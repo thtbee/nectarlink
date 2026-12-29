@@ -122,7 +122,7 @@ pub(super) fn load_guide_doc_content(raw_key: &str) -> (String, String) {
              End-to-end encrypted\n\
              Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device's key. On Linux it's a file that only your account can read.\n\n\
              You choose for each device\n\
-             Share PC folders, Remote input and showing this PC's screen are off for each device until you turn them on."
+             “See this PC's folders”, “Remote mouse, keyboard and Deck” and “Share PC screen to phone” are off for each device until you turn them on."
             ),
         ),
         "notifications" => (

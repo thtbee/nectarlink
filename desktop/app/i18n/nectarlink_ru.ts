@@ -7475,8 +7475,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="512"/>
-        <source>If your phone can&apos;t connect, try turning it off.</source>
-        <translation>Если телефон не подключается, попробуйте его выключить.</translation>
+        <source>If your phone can&apos;t connect, try turning the VPN off.</source>
+        <translation>Если телефон не подключается, попробуйте выключить VPN.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="517"/>
@@ -10315,7 +10315,7 @@ End-to-end encrypted
 Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device&apos;s key. On Linux it&apos;s a file that only your account can read.
 
 You choose for each device
-Share PC folders, Remote input and showing this PC&apos;s screen are off for each device until you turn them on.</source>
+“See this PC&apos;s folders”, “Remote mouse, keyboard and Deck” and “Share PC screen to phone” are off for each device until you turn them on.</source>
         <translation>Локально по умолчанию
 Телефон и ПК общаются напрямую через вашу сеть или USB-кабель. Если включить «Подключаться через мобильные данные», вне дома зашифрованный трафик может идти через ретранслятор. Проверка обновлений обращается к GitHub Releases. Выключить её можно в Настройки › Обновления › Проверять обновления.
 
@@ -10327,7 +10327,7 @@ Share PC folders, Remote input and showing this PC&apos;s screen are off for eac
 Каждое подключение использует QUIC с TLS 1.3 и сертификаты устройств Ed25519, которые проверяются при связывании. Windows, macOS и Android защищают ключ устройства. В Linux это файл, который может прочитать только ваша учётная запись.
 
 Вы решаете для каждого устройства
-Общие папки ПК, удалённый ввод и показ экрана этого ПК выключены для каждого устройства, пока вы их не включите.</translation>
+«Просматривать папки этого ПК», «Удалённая мышь, клавиатура и Deck» и «Показывать экран ПК на телефоне» выключены для каждого устройства, пока вы их не включите.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="671"/>
@@ -18849,8 +18849,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="339"/>
-        <source>In NectarLink on your phone, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
-        <translation>В NectarLink на телефоне нажмите «Связать ПК», затем «Связать устройство поблизости». Для ПК откройте эту страницу и на нём.</translation>
+        <source>During setup on your phone, pick this PC under “Nearby PCs”. After setup, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
+        <translation>Во время настройки на телефоне выберите этот ПК в разделе «ПК рядом». После настройки нажмите «Связать ПК», затем «Связать устройство поблизости». Для ПК откройте эту страницу и на нём.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="417"/>
@@ -18961,8 +18961,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
-        <source>Open NectarLink on your phone and tap “Pair a PC”.</source>
-        <translation>Откройте NectarLink на телефоне и нажмите «Связать ПК».</translation>
+        <source>Open NectarLink on your phone and scan this code.</source>
+        <translation>Откройте NectarLink на телефоне и отсканируйте этот код.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
@@ -23862,11 +23862,6 @@ What it needs
         <translation>Только строки с…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
-        <source>This phone can see this PC&apos;s webcam.</source>
-        <translation>Этот телефон может видеть веб-камеру этого ПК.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="210"/>
         <source>Only turn this on for a phone you trust.</source>
         <translation>Включайте это только для телефона, которому доверяете.</translation>
@@ -25639,7 +25634,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="49"/>
-        <source>Lowers the picture while this PC can&apos;t keep up.</source>
+        <source>Lowers the picture quality while this PC can&apos;t keep up.</source>
         <translation>Снижает качество картинки, пока этот ПК не успевает.</translation>
     </message>
     <message>
@@ -26428,7 +26423,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="33"/>
         <source>From the next start on, NectarLink deletes this PC&apos;s clipboard history, transfer history, chats, notification history and Timeline whenever it starts, also after a restart or a crash. This can&apos;t be undone. Pinned clips, files and what hasn&apos;t been sent yet stay, and your other devices keep their copies.</source>
-        <translation>Со следующего запуска NectarLink при каждом запуске удаляет историю буфера обмена, историю передач, чаты, историю уведомлений и Timeline этого ПК, в том числе после перезагрузки или сбоя. Это нельзя отменить. Закреплённые клипы, файлы и то, что ещё не отправлено, остаются, а другие ваши устройства сохраняют свои копии.</translation>
+        <translation>Со следующего запуска NectarLink при каждом запуске удаляет историю буфера обмена, историю передач, чаты, историю уведомлений и Timeline этого ПК, в том числе после перезагрузки или сбоя. Это нельзя отменить. Закреплённые фрагменты, файлы и то, что ещё не отправлено, остаются, а другие ваши устройства сохраняют свои копии.</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="630"/>
@@ -26599,7 +26594,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="465"/>
         <source>Pinned clips, files and what hasn&apos;t been sent yet stay.</source>
-        <translation>Закреплённые клипы, файлы и то, что ещё не отправлено, остаются.</translation>
+        <translation>Закреплённые фрагменты, файлы и то, что ещё не отправлено, остаются.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="473"/>
@@ -27923,8 +27918,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="174"/>
-        <source>This phone can browse and download shared PC files over mobile data.</source>
-        <translation>Этот телефон может просматривать и загружать общие файлы ПК через мобильные данные.</translation>
+        <source>Lets this phone browse and download shared PC files over mobile data.</source>
+        <translation>Разрешает этому телефону просматривать и загружать общие файлы ПК через мобильные данные.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="179"/>
@@ -27938,8 +27933,9 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="185"/>
-        <source>This phone can see this PC&apos;s screen.</source>
-        <translation>Этот телефон может видеть экран этого ПК.</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
+        <source>Lets this phone watch without asking.</source>
+        <translation>Разрешает этому телефону просмотр без запроса.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="188"/>

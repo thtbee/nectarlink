@@ -34,7 +34,7 @@
     <message>
         <location filename="rust_strings.h" line="14"/>
         <source>--incremental can&apos;t be used here. Leave it out.</source>
-        <translation>لا يمكن استخدام --incremental هنا. احذفه.</translation>
+        <translation>لا يمكن استخدام ‎--incremental هنا. احذفه.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="15"/>
@@ -129,7 +129,7 @@
     <message>
         <location filename="rust_strings.h" line="24"/>
         <source>NectarLink isn&apos;t ready yet.</source>
-        <translation>NectarLink ليس جاهزًا بعد.</translation>
+        <translation>‏NectarLink ليس جاهزًا بعد.</translation>
     </message>
     <message>
         <source>NectarLink isn&apos;t using adb. Turn on Use USB debugging in Settings, then restart NectarLink.</source>
@@ -335,7 +335,7 @@
     <message>
         <location filename="../qml/pages/AdbPage.qml" line="118"/>
         <source>No line has “%1”.</source>
-        <translation>لا يوجد سطر فيه “%1”.</translation>
+        <translation>لا يوجد سطر فيه «%1».</translation>
     </message>
     <message>
         <location filename="../qml/pages/AdbPage.qml" line="243"/>
@@ -2873,7 +2873,7 @@
     <message>
         <location filename="../qml/components/CallAudioTestCard.qml" line="240"/>
         <source>Loudness / peak. Normal speech is about -30 to -12, and 0 is the loudest.</source>
-        <translation>علو الصوت / الذروة. الكلام العادي بين -30 و-12 تقريبًا، و0 هو الأعلى.</translation>
+        <translation>علو الصوت / الذروة. الكلام العادي بين ‎-30 و‎-12 تقريبًا، و0 هو الأعلى.</translation>
     </message>
     <message>
         <location filename="../qml/components/CallAudioTestCard.qml" line="250"/>
@@ -3698,7 +3698,7 @@
     <message>
         <location filename="rust_strings.h" line="207"/>
         <source>Bluetooth connected (%1).</source>
-        <translation>Bluetooth متصل (%1).</translation>
+        <translation>‏Bluetooth متصل (%1).</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="208"/>
@@ -4556,7 +4556,7 @@
     <message>
         <location filename="../qml/components/CommandPalette.qml" line="171"/>
         <source>Type a command, setting, contact or app…</source>
-        <translation>اكتب أمرًا أو إعدادًا أو جهة اتصال أو تطبيقًا...</translation>
+        <translation>اكتب أمرًا أو إعدادًا أو جهة اتصال أو تطبيقًا…</translation>
     </message>
     <message>
         <location filename="../qml/components/CommandPalette.qml" line="172"/>
@@ -7408,8 +7408,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="512"/>
-        <source>If your phone can&apos;t connect, try turning it off.</source>
-        <translation>إن تعذّر على هاتفك الاتصال، فجرّب إيقافها.</translation>
+        <source>If your phone can&apos;t connect, try turning the VPN off.</source>
+        <translation>إن تعذّر على هاتفك الاتصال، فجرّب إيقاف VPN.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="517"/>
@@ -7454,7 +7454,7 @@
     <message>
         <location filename="rust_strings.h" line="533"/>
         <source>Needs the desktop portal (xdg-desktop-portal) or access to /dev/uinput.</source>
-        <translation>يحتاج إلى بوابة سطح المكتب (xdg-desktop-portal) أو الوصول إلى /dev/uinput.</translation>
+        <translation>يحتاج إلى بوابة سطح المكتب (xdg-desktop-portal) أو الوصول إلى ‎/dev/uinput.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="536"/>
@@ -10247,7 +10247,7 @@ End-to-end encrypted
 Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device&apos;s key. On Linux it&apos;s a file that only your account can read.
 
 You choose for each device
-Share PC folders, Remote input and showing this PC&apos;s screen are off for each device until you turn them on.</source>
+“See this PC&apos;s folders”, “Remote mouse, keyboard and Deck” and “Share PC screen to phone” are off for each device until you turn them on.</source>
         <translation>محلي افتراضيًا
 يتواصل هاتفك والكمبيوتر مباشرةً عبر شبكتك أو كابل USB. مع تشغيل «الاتصال عبر بيانات الجوال»، قد تمر البيانات المشفّرة عبر خادم ترحيل وأنت بعيد. يتصل فحص التحديثات بـ GitHub Releases. أوقفه في الإعدادات › التحديثات › التحقق من وجود تحديثات.
 
@@ -10259,7 +10259,7 @@ Share PC folders, Remote input and showing this PC&apos;s screen are off for eac
 يستخدم كل اتصال QUIC مع TLS 1.3 وشهادات أجهزة Ed25519 تُفحص عند الإقران. يحمي Windows وmacOS وAndroid مفتاح الجهاز. أما على Linux فهو ملف لا يستطيع قراءته إلا حسابك.
 
 أنت تختار لكل جهاز
-مشاركة مجلدات الكمبيوتر والإدخال عن بُعد وعرض شاشة هذا الكمبيوتر متوقفة لكل جهاز حتى تشغّلها.</translation>
+«رؤية مجلدات هذا الكمبيوتر» و«الماوس ولوحة المفاتيح وDeck عن بُعد» و«مشاركة شاشة الكمبيوتر مع الهاتف» متوقفة لكل جهاز حتى تشغّلها.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="671"/>
@@ -10527,7 +10527,7 @@ Where to find it
 What it needs
 - Phone, Call log and Contacts permissions on the phone.
 - Elevated and Android 12 or newer for mute, speaker, hold and keypad. On phones that allow it, with Android 13 or newer, the call&apos;s sound can move to this PC.</source>
-        <translation>يعرض المكالمات على الكمبيوتر مع «إجابة» و«كتم» و«رفض»، وسجل المكالمات وجهات الاتصال ولوحة الاتصال.
+        <translation>يعرض المكالمات على الكمبيوتر مع «رد» و«كتم الرنين» و«رفض»، وسجل المكالمات وجهات الاتصال ولوحة الاتصال.
 
 أين تجدها
 - الشريط الجانبي › المكالمات.
@@ -17786,7 +17786,7 @@ What it needs
     <message>
         <location filename="../qml/components/NavItem.qml" line="53"/>
         <source>%1, running</source>
-        <translation>%1، قيد التشغيل</translation>
+        <translation>‏%1، قيد التشغيل</translation>
     </message>
     <message>
         <location filename="../qml/components/NavItem.qml" line="56"/>
@@ -18716,8 +18716,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="339"/>
-        <source>In NectarLink on your phone, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
-        <translation>في NectarLink على هاتفك، انقر على «إقران كمبيوتر»، ثم «الإقران مع جهاز قريب بدلاً من ذلك». لإقران كمبيوتر، افتح هذه الصفحة عليه أيضًا.</translation>
+        <source>During setup on your phone, pick this PC under “Nearby PCs”. After setup, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
+        <translation>أثناء الإعداد على هاتفك، اختر هذا الكمبيوتر ضمن «أجهزة الكمبيوتر القريبة». بعد الإعداد، انقر على «إقران كمبيوتر»، ثم «الإقران مع جهاز قريب بدلاً من ذلك». لإقران كمبيوتر، افتح هذه الصفحة عليه أيضًا.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="417"/>
@@ -18824,8 +18824,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
-        <source>Open NectarLink on your phone and tap “Pair a PC”.</source>
-        <translation>افتح NectarLink على هاتفك وانقر على «إقران كمبيوتر».</translation>
+        <source>Open NectarLink on your phone and scan this code.</source>
+        <translation>افتح NectarLink على هاتفك وامسح هذا الرمز ضوئيًا.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
@@ -22130,7 +22130,7 @@ What it needs
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="168"/>
         <source>%1 is away from this PC. Its videos play again when it&apos;s near.</source>
-        <translation>%1 بعيد عن هذا الكمبيوتر. ستعمل مقاطع الفيديو مجددًا عندما يقترب.</translation>
+        <translation>‏%1 بعيد عن هذا الكمبيوتر. ستعمل مقاطع الفيديو مجددًا عندما يقترب.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="169"/>
@@ -22140,7 +22140,7 @@ What it needs
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="170"/>
         <source>%1 is busy right now. Try again in a moment.</source>
-        <translation>%1 مشغول الآن. حاول مرة أخرى بعد قليل.</translation>
+        <translation>‏%1 مشغول الآن. حاول مرة أخرى بعد قليل.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="171"/>
@@ -24176,11 +24176,6 @@ What it needs
         <translation>تُفتح الروابط المرسلة من هذا الهاتف في متصفحك.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
-        <source>This phone can see this PC&apos;s webcam.</source>
-        <translation>يمكن لهذا الهاتف رؤية كاميرا الويب في هذا الكمبيوتر.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="212"/>
         <source>Wi-Fi, Do Not Disturb, flashlight and volume, on Home.</source>
         <translation>‏Wi-Fi و«عدم الإزعاج» والمصباح ومستوى الصوت، في الصفحة الرئيسية.</translation>
@@ -25357,7 +25352,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="49"/>
-        <source>Lowers the picture while this PC can&apos;t keep up.</source>
+        <source>Lowers the picture quality while this PC can&apos;t keep up.</source>
         <translation>يخفّض جودة الصورة ما دام هذا الكمبيوتر لا يستطيع المجاراة.</translation>
     </message>
     <message>
@@ -26364,8 +26359,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="174"/>
-        <source>This phone can browse and download shared PC files over mobile data.</source>
-        <translation>يمكن لهذا الهاتف تصفّح ملفات الكمبيوتر المشارَكة وتنزيلها عبر بيانات الجوال.</translation>
+        <source>Lets this phone browse and download shared PC files over mobile data.</source>
+        <translation>يتيح لهذا الهاتف تصفّح ملفات الكمبيوتر المشارَكة وتنزيلها عبر بيانات الجوال.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="179"/>
@@ -26379,8 +26374,9 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="185"/>
-        <source>This phone can see this PC&apos;s screen.</source>
-        <translation>يمكن لهذا الهاتف رؤية شاشة هذا الكمبيوتر.</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
+        <source>Lets this phone watch without asking.</source>
+        <translation>يتيح لهذا الهاتف المشاهدة دون سؤال.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="188"/>
@@ -26450,7 +26446,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2286"/>
         <source>One pattern per line, as in .gitignore, like build/ or *.tmp. Ignored files don&apos;t sync and are never deleted.</source>
-        <translation>نمط واحد في كل سطر، كما في ‎.gitignore، مثل build/ أو *.tmp. الملفات المتجاهَلة لا تُزامَن ولا تُحذف أبدًا.</translation>
+        <translation>نمط واحد في كل سطر، كما في ‎.gitignore، مثل build/‎ أو ‎*.tmp. الملفات المتجاهَلة لا تُزامَن ولا تُحذف أبدًا.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2363"/>
@@ -28270,7 +28266,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="33"/>
         <source>From the next start on, NectarLink deletes this PC&apos;s clipboard history, transfer history, chats, notification history and Timeline whenever it starts, also after a restart or a crash. This can&apos;t be undone. Pinned clips, files and what hasn&apos;t been sent yet stay, and your other devices keep their copies.</source>
-        <translation>ابتداءً من التشغيل التالي، يحذف NectarLink سجل الحافظة وسجل عمليات النقل والدردشات وسجل الإشعارات وTimeline على هذا الكمبيوتر كلما بدأ، حتى بعد إعادة التشغيل أو التعطل. لا يمكن التراجع عن ذلك. تبقى المقاطع المثبّتة والملفات وما لم يُرسَل بعد، وتحتفظ أجهزتك الأخرى بنسخها.</translation>
+        <translation>ابتداءً من التشغيل التالي، يحذف NectarLink سجل الحافظة وسجل عمليات النقل والدردشات وسجل الإشعارات وTimeline على هذا الكمبيوتر كلما بدأ، حتى بعد إعادة التشغيل أو التعطل. لا يمكن التراجع عن ذلك. تبقى العناصر المثبّتة والملفات وما لم يُرسَل بعد، وتحتفظ أجهزتك الأخرى بنسخها.</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="630"/>
@@ -28491,7 +28487,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="465"/>
         <source>Pinned clips, files and what hasn&apos;t been sent yet stay.</source>
-        <translation>تبقى المقاطع المثبّتة والملفات وما لم يُرسَل بعد.</translation>
+        <translation>تبقى العناصر المثبّتة والملفات وما لم يُرسَل بعد.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="473"/>
@@ -29365,7 +29361,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="118"/>
         <source>Bluetooth is off on this PC</source>
-        <translation>Bluetooth متوقف على هذا الكمبيوتر</translation>
+        <translation>‏Bluetooth متوقف على هذا الكمبيوتر</translation>
     </message>
     <message>
         <source>No phone is paired with this PC yet. Select Pair over Bluetooth and add your phone. On the phone, keep Bluetooth settings open so the PC can find it.</source>
@@ -32651,12 +32647,12 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1341"/>
         <source>%1 (+%2 more)</source>
-        <translation>%1 (+%2 أخرى)</translation>
+        <translation>‏%1 (+%2 أخرى)</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1342"/>
         <source>%1 and %2 more</source>
-        <translation>%1 و%2 أخرى</translation>
+        <translation>‏%1 و%2 أخرى</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1344"/>
@@ -34376,7 +34372,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1448"/>
         <source>%1 is away from this PC. Bring it closer to use its screen.</source>
-        <translation>%1 بعيد عن هذا الكمبيوتر. قرّبه لاستخدام شاشته.</translation>
+        <translation>‏%1 بعيد عن هذا الكمبيوتر. قرّبه لاستخدام شاشته.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1449"/>

@@ -7474,8 +7474,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="512"/>
-        <source>If your phone can&apos;t connect, try turning it off.</source>
-        <translation>如果手机无法连接，请试着关闭它。</translation>
+        <source>If your phone can&apos;t connect, try turning the VPN off.</source>
+        <translation>如果手机无法连接，请试着关闭 VPN。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="517"/>
@@ -10274,7 +10274,7 @@ What it needs
         <translation>让手机和电脑上的文件夹保持一致，可单向或双向，并让手机打开你共享的电脑文件夹。
 
 位置
-- 设置 › 文件 › 同步文件夹.
+- 设置 › 文件 › 同步文件夹。
 - 设置 › 文件 › 口袋里的电脑。
 
 需要
@@ -10312,7 +10312,7 @@ End-to-end encrypted
 Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device&apos;s key. On Linux it&apos;s a file that only your account can read.
 
 You choose for each device
-Share PC folders, Remote input and showing this PC&apos;s screen are off for each device until you turn them on.</source>
+“See this PC&apos;s folders”, “Remote mouse, keyboard and Deck” and “Share PC screen to phone” are off for each device until you turn them on.</source>
         <translation>默认在本地
 手机和电脑通过你的网络或 USB 数据线直接通信。开启“通过移动数据连接”后，你外出时加密流量可以经过中继。检查更新会访问 GitHub Releases，可在设置 › 更新 › 检查更新中关闭。
 
@@ -10324,7 +10324,7 @@ NectarLink 会发送什么
 每个连接都使用 QUIC 和 TLS 1.3，并采用配对时核对的 Ed25519 设备证书。Windows、macOS 和 Android 会保护设备密钥。在 Linux 上，它是一个只有你的账户能读取的文件。
 
 由你为每台设备决定
-“共享电脑文件夹”“远程输入”和显示本机屏幕，对每台设备都默认关闭，直到你打开。</translation>
+“查看这台电脑的文件夹”“远程鼠标、键盘与 Deck”和“将电脑屏幕共享到手机”，对每台设备都默认关闭，直到你打开。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="671"/>
@@ -10592,7 +10592,7 @@ Where to find it
 What it needs
 - Phone, Call log and Contacts permissions on the phone.
 - Elevated and Android 12 or newer for mute, speaker, hold and keypad. On phones that allow it, with Android 13 or newer, the call&apos;s sound can move to this PC.</source>
-        <translation>在电脑上显示来电，可接听、静音或拒接，还有通话记录、联系人和拨号键盘。
+        <translation>在电脑上显示来电，可接听、关闭铃声或拒接，还有通话记录、联系人和拨号键盘。
 
 位置
 - 左侧导航栏 › 通话。
@@ -18784,8 +18784,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="339"/>
-        <source>In NectarLink on your phone, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
-        <translation>在手机上的 NectarLink 中，点按“配对电脑”，然后点按“改为与附近设备配对”。如果是电脑，请在那台电脑上也打开此页面。</translation>
+        <source>During setup on your phone, pick this PC under “Nearby PCs”. After setup, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
+        <translation>在手机上进行设置时，请在“附近的电脑”下选择这台电脑。设置完成后，点按“配对电脑”，然后点按“改为与附近设备配对”。如果是电脑，请在那台电脑上也打开此页面。</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="417"/>
@@ -18896,8 +18896,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
-        <source>Open NectarLink on your phone and tap “Pair a PC”.</source>
-        <translation>在手机上打开 NectarLink，点按“配对电脑”。</translation>
+        <source>Open NectarLink on your phone and scan this code.</source>
+        <translation>在手机上打开 NectarLink，扫描此二维码。</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
@@ -22991,7 +22991,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1100"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. In System Settings › Privacy &amp; Security › System &amp; App Protection Override, add NectarLink with + and choose Override System Protections.</source>
-        <translation>另一台设备尝试使用这台 Mac 的鼠标或键盘。请在系统设置 › 隐私与安全 › 系统与 App 保护覆盖中，用 + 添加 NectarLink，然后选择“绕过系统保护”。</translation>
+        <translation>另一台设备尝试使用这台 Mac 的鼠标或键盘。请在系统设置 › 隐私与安全性 › 系统与 App 保护覆盖中，用 + 添加 NectarLink，然后选择“绕过系统保护”。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1101"/>
@@ -23001,7 +23001,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1102"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. Turn on NectarLink in System Settings › Privacy &amp; Security › Device Control and Data Access.</source>
-        <translation>另一台设备尝试使用这台 Mac 的鼠标或键盘。请在系统设置 › 隐私与安全 › Device Control and Data Access 中打开 NectarLink。</translation>
+        <translation>另一台设备尝试使用这台 Mac 的鼠标或键盘。请在系统设置 › 隐私与安全性 › Device Control and Data Access 中打开 NectarLink。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1103"/>
@@ -24082,11 +24082,6 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="157"/>
         <source>Photos</source>
         <translation>照片</translation>
-    </message>
-    <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
-        <source>This phone can see this PC&apos;s webcam.</source>
-        <translation>这部手机可以查看此电脑的摄像头。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="212"/>
@@ -25434,7 +25429,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="49"/>
-        <source>Lowers the picture while this PC can&apos;t keep up.</source>
+        <source>Lowers the picture quality while this PC can&apos;t keep up.</source>
         <translation>当这台电脑跟不上时，降低画面质量。</translation>
     </message>
     <message>
@@ -26098,12 +26093,12 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsControlSection.qml" line="65"/>
         <source>Needed so another PC or phone can move this Mac&apos;s pointer and type here. In System Settings › Privacy &amp; Security › System &amp; App Protection Override, add NectarLink with + and choose Override System Protections.</source>
-        <translation>需要此权限，其他电脑或手机才能移动这台 Mac 的指针并在这里输入。请在系统设置 › 隐私与安全 › 系统与 App 保护覆盖中，用 + 添加 NectarLink，然后选择“绕过系统保护”。</translation>
+        <translation>需要此权限，其他电脑或手机才能移动这台 Mac 的指针并在这里输入。请在系统设置 › 隐私与安全性 › 系统与 App 保护覆盖中，用 + 添加 NectarLink，然后选择“绕过系统保护”。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsControlSection.qml" line="67"/>
         <source>Needed so another PC or phone can move this Mac&apos;s pointer and type here. Turn on NectarLink in System Settings › Privacy &amp; Security › Device Control and Data Access.</source>
-        <translation>需要此权限，其他电脑或手机才能移动这台 Mac 的指针并在这里输入。请在系统设置 › 隐私与安全 › Device Control and Data Access 中打开 NectarLink。</translation>
+        <translation>需要此权限，其他电脑或手机才能移动这台 Mac 的指针并在这里输入。请在系统设置 › 隐私与安全性 › Device Control and Data Access 中打开 NectarLink。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsControlSection.qml" line="115"/>
@@ -26239,7 +26234,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="33"/>
         <source>From the next start on, NectarLink deletes this PC&apos;s clipboard history, transfer history, chats, notification history and Timeline whenever it starts, also after a restart or a crash. This can&apos;t be undone. Pinned clips, files and what hasn&apos;t been sent yet stay, and your other devices keep their copies.</source>
-        <translation>从下次启动起，NectarLink 每次启动时都会删除这台电脑的剪贴板历史记录、传输历史记录、聊天、通知历史记录和 Timeline，重启或崩溃后也是如此。此操作无法撤销。已固定的剪贴内容、文件和尚未发送的内容会保留，你的其他设备会保留各自的副本。</translation>
+        <translation>从下次启动起，NectarLink 每次启动时都会删除这台电脑的剪贴板历史记录、传输历史记录、聊天、通知历史记录和 Timeline，重启或崩溃后也是如此。此操作无法撤销。已固定的片段、文件和尚未发送的内容会保留，你的其他设备会保留各自的副本。</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="630"/>
@@ -26391,7 +26386,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="465"/>
         <source>Pinned clips, files and what hasn&apos;t been sent yet stay.</source>
-        <translation>已固定的剪贴内容、文件和尚未发送的内容会保留。</translation>
+        <translation>已固定的片段、文件和尚未发送的内容会保留。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="473"/>
@@ -27405,8 +27400,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="174"/>
-        <source>This phone can browse and download shared PC files over mobile data.</source>
-        <translation>这部手机可以通过移动数据浏览和下载共享的电脑文件。</translation>
+        <source>Lets this phone browse and download shared PC files over mobile data.</source>
+        <translation>允许这部手机通过移动数据浏览和下载共享的电脑文件。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="179"/>
@@ -27420,8 +27415,9 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="185"/>
-        <source>This phone can see this PC&apos;s screen.</source>
-        <translation>这部手机可以查看这台电脑的屏幕。</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
+        <source>Lets this phone watch without asking.</source>
+        <translation>允许这部手机无需询问即可查看。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="188"/>

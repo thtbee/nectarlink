@@ -171,7 +171,7 @@ Item {
             { toggle: "pc_folders", icon: StrokeIcons.folder, kinds: ["phone", "tablet", "pc"],
               title: qsTr("See this PC's folders"), description: qsTr("Browse and download what “Your PC in your pocket” shares. It can't change anything there.") },
             { toggle: "remote_files", feature: "remote.pc_files", icon: StrokeIcons.globe, kinds: ["phone", "tablet"],
-              title: qsTr("Remote PC file access"), description: qsTr("This phone can browse and download shared PC files over mobile data.") }
+              title: qsTr("Remote PC file access"), description: qsTr("Lets this phone browse and download shared PC files over mobile data.") }
         ],
         clipboard: [
             { toggle: "clipboard", feature: ["clipboard.pc_to_phone", "clipboard.auto_phone_to_pc"], pcFeature: "pc.clipboard",
@@ -182,7 +182,7 @@ Item {
             { toggle: "mirroring", feature: "mirroring.view", icon: StrokeIcons.mirror, kinds: ["phone", "tablet"],
               title: qsTr("Screen mirroring"), description: qsTr("Its screen and apps in windows on this PC.") },
             { toggle: "pc_mirror", platforms: ["windows", "linux"], icon: StrokeIcons.laptop, kinds: ["phone", "tablet"],
-              title: qsTr("Share PC screen to phone"), description: qsTr("This phone can see this PC's screen.") },
+              title: qsTr("Share PC screen to phone"), description: qsTr("Lets this phone watch without asking.") },
             // Another PC has a switch of its own: what a phone was allowed never counts for it.
             { toggle: "pc_screen", platforms: ["windows", "linux"], icon: StrokeIcons.desktop, kinds: ["pc"],
               title: qsTr("Share this PC's screen"), description: qsTr("It may see it without asking. Control has its own switch.") }
@@ -191,7 +191,7 @@ Item {
             { toggle: "webcam", feature: "camera.webcam", icon: StrokeIcons.video, kinds: ["phone", "tablet"],
               title: qsTr("Webcam"), description: qsTr("Use it as this PC's camera, as NectarLink Webcam.") },
             { toggle: "pc_camera", platforms: ["linux"], icon: StrokeIcons.video, kinds: ["phone", "tablet"],
-              title: qsTr("Share PC webcam to phone"), description: qsTr("This phone can see this PC's webcam.") },
+              title: qsTr("Share PC webcam to phone"), description: qsTr("Lets this phone watch without asking.") },
             // As with the screen: only to take it back.
             { toggle: "pc_camera", platforms: ["linux"], icon: StrokeIcons.video, kinds: ["pc"], whileOn: true,
               title: qsTr("See this PC's webcam") }

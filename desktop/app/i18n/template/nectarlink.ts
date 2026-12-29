@@ -6942,7 +6942,7 @@
     </message>
     <message>
         <location filename="../rust_strings.h" line="512"/>
-        <source>If your phone can&apos;t connect, try turning it off.</source>
+        <source>If your phone can&apos;t connect, try turning the VPN off.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8491,7 +8491,7 @@ End-to-end encrypted
 Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device&apos;s key. On Linux it&apos;s a file that only your account can read.
 
 You choose for each device
-Share PC folders, Remote input and showing this PC&apos;s screen are off for each device until you turn them on.</source>
+“See this PC&apos;s folders”, “Remote mouse, keyboard and Deck” and “Share PC screen to phone” are off for each device until you turn them on.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -15147,7 +15147,7 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/pages/PairingPanel.qml" line="339"/>
-        <source>In NectarLink on your phone, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
+        <source>During setup on your phone, pick this PC under “Nearby PCs”. After setup, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -15177,7 +15177,7 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/pages/PairingPanel.qml" line="118"/>
-        <source>Open NectarLink on your phone and tap “Pair a PC”.</source>
+        <source>Open NectarLink on your phone and scan this code.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -19770,11 +19770,6 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../../qml/pages/SettingsPage.qml" line="194"/>
-        <source>This phone can see this PC&apos;s webcam.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <location filename="../../qml/pages/SettingsPage.qml" line="598"/>
         <source>When phone starts charging</source>
         <translation type="unfinished"></translation>
@@ -20842,7 +20837,7 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/components/SettingsScreenSection.qml" line="49"/>
-        <source>Lowers the picture while this PC can&apos;t keep up.</source>
+        <source>Lowers the picture quality while this PC can&apos;t keep up.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -21786,7 +21781,7 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/pages/SettingsPage.qml" line="174"/>
-        <source>This phone can browse and download shared PC files over mobile data.</source>
+        <source>Lets this phone browse and download shared PC files over mobile data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -21801,7 +21796,8 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/pages/SettingsPage.qml" line="185"/>
-        <source>This phone can see this PC&apos;s screen.</source>
+        <location filename="../../qml/pages/SettingsPage.qml" line="194"/>
+        <source>Lets this phone watch without asking.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

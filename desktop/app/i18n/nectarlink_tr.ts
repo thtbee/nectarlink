@@ -3434,7 +3434,7 @@
         <location filename="../qml/IslandWindow.qml" line="1883"/>
         <location filename="rust_strings.h" line="204"/>
         <source>Your headset isn&apos;t there. The sound is on the phone.</source>
-        <translation>Kulaklığın bağlı değil. Ses telefonda.</translation>
+        <translation>Kulaklığınız bağlı değil. Ses telefonda.</translation>
     </message>
     <message>
         <location filename="../qml/components/CallCard.qml" line="445"/>
@@ -3447,7 +3447,7 @@
         <location filename="../qml/components/SettingsCallsSection.qml" line="93"/>
         <location filename="rust_strings.h" line="203"/>
         <source>Your headset isn&apos;t there. Plug it in, or choose another speaker for calls.</source>
-        <translation>Kulaklığın bağlı değil. Tak ya da aramalar için başka bir hoparlör seç.</translation>
+        <translation>Kulaklığınız bağlı değil. Takın ya da aramalar için başka bir hoparlör seçin.</translation>
     </message>
 </context>
 <context>
@@ -7474,8 +7474,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="512"/>
-        <source>If your phone can&apos;t connect, try turning it off.</source>
-        <translation>Telefonunuz bağlanamıyorsa kapatmayı deneyin.</translation>
+        <source>If your phone can&apos;t connect, try turning the VPN off.</source>
+        <translation>Telefonunuz bağlanamıyorsa VPN&apos;i kapatmayı deneyin.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="517"/>
@@ -10312,7 +10312,7 @@ End-to-end encrypted
 Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device&apos;s key. On Linux it&apos;s a file that only your account can read.
 
 You choose for each device
-Share PC folders, Remote input and showing this PC&apos;s screen are off for each device until you turn them on.</source>
+“See this PC&apos;s folders”, “Remote mouse, keyboard and Deck” and “Share PC screen to phone” are off for each device until you turn them on.</source>
         <translation>Varsayılan olarak yerel
 Telefonunuz ve bilgisayarınız ağınız veya USB kablosu üzerinden doğrudan konuşur. Mobil veri üzerinden bağlan açıkken, siz uzaktayken şifreli trafik bir aktarma sunucusundan geçebilir. Güncelleme denetimi GitHub Releases&apos;e bağlanır. Ayarlar › Güncellemeler › Güncellemeleri denetle bölümünden kapatın.
 
@@ -10324,7 +10324,7 @@ Uçtan uca şifreli
 Her bağlantı TLS 1.3 ile QUIC ve eşleştirirken denetlenen Ed25519 cihaz sertifikaları kullanır. Windows, macOS ve Android cihazın anahtarını korur. Linux&apos;ta bu, yalnızca hesabınızın okuyabildiği bir dosyadır.
 
 Her cihaz için siz seçersiniz
-Bilgisayar klasörlerini paylaş, Uzaktan giriş ve bu bilgisayarın ekranını gösterme, siz açana kadar her cihaz için kapalıdır.</translation>
+“Bu bilgisayarın klasörlerini gör”, “Uzaktan fare, klavye ve Deck” ve “Bilgisayar ekranını telefonla paylaş”, siz açana kadar her cihaz için kapalıdır.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="671"/>
@@ -18780,8 +18780,8 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="339"/>
-        <source>In NectarLink on your phone, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
-        <translation>Telefonunuzdaki NectarLink&apos;te “Bilgisayar eşleştir”e, ardından “Bunun yerine yakındakiyle eşleştir”e dokunun. Bilgisayar için bu sayfayı orada da açın.</translation>
+        <source>During setup on your phone, pick this PC under “Nearby PCs”. After setup, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
+        <translation>Telefonunuzda kurulum sırasında “Yakındaki bilgisayarlar” altından bu bilgisayarı seçin. Kurulumdan sonra “Bilgisayar eşleştir”e, ardından “Bunun yerine yakındakiyle eşleştir”e dokunun. Bilgisayar için bu sayfayı orada da açın.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="417"/>
@@ -18892,8 +18892,8 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
-        <source>Open NectarLink on your phone and tap “Pair a PC”.</source>
-        <translation>Telefonunuzda NectarLink&apos;i açın ve “Bilgisayar eşleştir” seçeneğine dokunun.</translation>
+        <source>Open NectarLink on your phone and scan this code.</source>
+        <translation>Telefonunuzda NectarLink&apos;i açın ve bu kodu tarayın.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
@@ -23747,11 +23747,6 @@ Neler gerekir
         <translation>Yalnızca şunu içeren satırlar…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
-        <source>This phone can see this PC&apos;s webcam.</source>
-        <translation>Bu telefon bu bilgisayarın web kamerasını görebilir.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1664"/>
         <source>Move the mouse over that edge to use that PC. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time.</source>
         <translation>O bilgisayarı kullanmak için fareyi o kenardan öteye götürün. Dönmek için geri götürün veya Ctrl+Alt+Esc&apos;ye basın. O bilgisayar ilk seferde sorar.</translation>
@@ -25444,7 +25439,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="49"/>
-        <source>Lowers the picture while this PC can&apos;t keep up.</source>
+        <source>Lowers the picture quality while this PC can&apos;t keep up.</source>
         <translation>Bu bilgisayar yetişemezken görüntü kalitesini düşürür.</translation>
     </message>
     <message>
@@ -26249,7 +26244,7 @@ Neler gerekir
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="33"/>
         <source>From the next start on, NectarLink deletes this PC&apos;s clipboard history, transfer history, chats, notification history and Timeline whenever it starts, also after a restart or a crash. This can&apos;t be undone. Pinned clips, files and what hasn&apos;t been sent yet stay, and your other devices keep their copies.</source>
-        <translation>Bir sonraki başlangıçtan itibaren NectarLink her başladığında bu bilgisayarın pano geçmişini, aktarım geçmişini, sohbetlerini, bildirim geçmişini ve Timeline&apos;ını siler; yeniden başlatma veya çökme sonrasında da. Bu geri alınamaz. Sabitlenen klipler, dosyalar ve henüz gönderilmeyenler kalır, diğer cihazlarınız kendi kopyalarını korur.</translation>
+        <translation>Bir sonraki başlangıçtan itibaren NectarLink her başladığında bu bilgisayarın pano geçmişini, aktarım geçmişini, sohbetlerini, bildirim geçmişini ve Timeline&apos;ını siler; yeniden başlatma veya çökme sonrasında da. Bu geri alınamaz. Sabitlenen öğeler, dosyalar ve henüz gönderilmeyenler kalır, diğer cihazlarınız kendi kopyalarını korur.</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="630"/>
@@ -26401,7 +26396,7 @@ Neler gerekir
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="465"/>
         <source>Pinned clips, files and what hasn&apos;t been sent yet stay.</source>
-        <translation>Sabitlenen klipler, dosyalar ve henüz gönderilmeyenler kalır.</translation>
+        <translation>Sabitlenen öğeler, dosyalar ve henüz gönderilmeyenler kalır.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="473"/>
@@ -27549,8 +27544,8 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="174"/>
-        <source>This phone can browse and download shared PC files over mobile data.</source>
-        <translation>Bu telefon, paylaşılan bilgisayar dosyalarına mobil veriyle göz atabilir ve onları indirebilir.</translation>
+        <source>Lets this phone browse and download shared PC files over mobile data.</source>
+        <translation>Bu telefonun paylaşılan bilgisayar dosyalarına mobil veriyle göz atmasına ve onları indirmesine izin verir.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="179"/>
@@ -27564,8 +27559,9 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="185"/>
-        <source>This phone can see this PC&apos;s screen.</source>
-        <translation>Bu telefon bu bilgisayarın ekranını görebilir.</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
+        <source>Lets this phone watch without asking.</source>
+        <translation>Bu telefonun sormadan izlemesine izin verir.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="188"/>
@@ -27765,7 +27761,7 @@ Neler gerekir
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2911"/>
         <source>If the one you choose isn&apos;t there, the call stays on your phone.</source>
-        <translation>Seçtiğin cihaz bağlı değilse arama telefonunda kalır.</translation>
+        <translation>Seçtiğiniz cihaz bağlı değilse arama telefonunuzda kalır.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3094"/>

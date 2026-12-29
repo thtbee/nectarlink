@@ -7407,8 +7407,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="512"/>
-        <source>If your phone can&apos;t connect, try turning it off.</source>
-        <translation>Якщо телефон не під&apos;єднується, спробуйте його вимкнути.</translation>
+        <source>If your phone can&apos;t connect, try turning the VPN off.</source>
+        <translation>Якщо телефон не під&apos;єднується, спробуйте вимкнути VPN.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="517"/>
@@ -10247,7 +10247,7 @@ End-to-end encrypted
 Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device&apos;s key. On Linux it&apos;s a file that only your account can read.
 
 You choose for each device
-Share PC folders, Remote input and showing this PC&apos;s screen are off for each device until you turn them on.</source>
+“See this PC&apos;s folders”, “Remote mouse, keyboard and Deck” and “Share PC screen to phone” are off for each device until you turn them on.</source>
         <translation>Локально за замовчуванням
 Телефон і ПК спілкуються напряму через вашу мережу або USB-кабель. Якщо ввімкнути «Підключатися через мобільний інтернет», поза домом зашифрований трафік може йти через ретранслятор. Перевірка оновлень звертається до GitHub Releases. Вимкнути її можна в Налаштування › Оновлення › Перевіряти оновлення.
 
@@ -10259,7 +10259,7 @@ Share PC folders, Remote input and showing this PC&apos;s screen are off for eac
 Кожне з&apos;єднання використовує QUIC із TLS 1.3 і сертифікати пристроїв Ed25519, які перевіряються під час спарювання. Windows, macOS і Android захищають ключ пристрою. У Linux це файл, який може прочитати лише ваш обліковий запис.
 
 Ви вирішуєте для кожного пристрою
-Спільні папки ПК, віддалене введення й показ екрана цього ПК вимкнено для кожного пристрою, доки ви їх не ввімкнете.</translation>
+«Переглядати папки цього ПК», «Віддалена миша, клавіатура й Deck» і «Показувати екран ПК на телефоні» вимкнено для кожного пристрою, доки ви їх не ввімкнете.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="671"/>
@@ -18777,8 +18777,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="339"/>
-        <source>In NectarLink on your phone, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
-        <translation>У NectarLink на телефоні натисніть «Спарити ПК», а потім «Натомість спарити поблизу». Для ПК відкрийте цю сторінку й на ньому.</translation>
+        <source>During setup on your phone, pick this PC under “Nearby PCs”. After setup, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
+        <translation>Під час налаштування на телефоні виберіть цей ПК у розділі «ПК поблизу». Після налаштування натисніть «Спарити ПК», а потім «Натомість спарити поблизу». Для ПК відкрийте цю сторінку й на ньому.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="417"/>
@@ -18885,8 +18885,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
-        <source>Open NectarLink on your phone and tap “Pair a PC”.</source>
-        <translation>Відкрийте NectarLink на телефоні й натисніть «Спарити ПК».</translation>
+        <source>Open NectarLink on your phone and scan this code.</source>
+        <translation>Відкрийте NectarLink на телефоні й відскануйте цей код.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
@@ -23782,11 +23782,6 @@ What it needs
         <translation>Лише рядки з…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
-        <source>This phone can see this PC&apos;s webcam.</source>
-        <translation>Цей телефон може бачити вебкамеру цього ПК.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="210"/>
         <source>Only turn this on for a phone you trust.</source>
         <translation>Вмикайте це лише для телефона, якому довіряєте.</translation>
@@ -25492,7 +25487,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="49"/>
-        <source>Lowers the picture while this PC can&apos;t keep up.</source>
+        <source>Lowers the picture quality while this PC can&apos;t keep up.</source>
         <translation>Знижує якість зображення, поки цей ПК не встигає.</translation>
     </message>
     <message>
@@ -26512,8 +26507,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="174"/>
-        <source>This phone can browse and download shared PC files over mobile data.</source>
-        <translation>Цей телефон може переглядати й завантажувати спільні файли ПК через мобільний інтернет.</translation>
+        <source>Lets this phone browse and download shared PC files over mobile data.</source>
+        <translation>Дозволяє цьому телефону переглядати й завантажувати спільні файли ПК через мобільний інтернет.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="179"/>
@@ -26527,8 +26522,9 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="185"/>
-        <source>This phone can see this PC&apos;s screen.</source>
-        <translation>Цей телефон може бачити екран цього ПК.</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
+        <source>Lets this phone watch without asking.</source>
+        <translation>Дозволяє цьому телефону перегляд без запиту.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="188"/>
@@ -28431,7 +28427,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="33"/>
         <source>From the next start on, NectarLink deletes this PC&apos;s clipboard history, transfer history, chats, notification history and Timeline whenever it starts, also after a restart or a crash. This can&apos;t be undone. Pinned clips, files and what hasn&apos;t been sent yet stay, and your other devices keep their copies.</source>
-        <translation>Від наступного запуску NectarLink щоразу під час запуску видаляє історію буфера обміну, історію передач, чати, історію сповіщень і Timeline цього ПК, також після перезавантаження чи збою. Це не можна скасувати. Закріплені кліпи, файли й те, що ще не надіслано, залишаються, а інші ваші пристрої зберігають свої копії.</translation>
+        <translation>Від наступного запуску NectarLink щоразу під час запуску видаляє історію буфера обміну, історію передач, чати, історію сповіщень і Timeline цього ПК, також після перезавантаження чи збою. Це не можна скасувати. Закріплені фрагменти, файли й те, що ще не надіслано, залишаються, а інші ваші пристрої зберігають свої копії.</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="630"/>
@@ -28628,7 +28624,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="465"/>
         <source>Pinned clips, files and what hasn&apos;t been sent yet stay.</source>
-        <translation>Закріплені кліпи, файли й те, що ще не надіслано, залишаються.</translation>
+        <translation>Закріплені фрагменти, файли й те, що ще не надіслано, залишаються.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="473"/>

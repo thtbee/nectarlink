@@ -7490,8 +7490,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="512"/>
-        <source>If your phone can&apos;t connect, try turning it off.</source>
-        <translation>Jeśli telefon nie może się połączyć, spróbuj go wyłączyć.</translation>
+        <source>If your phone can&apos;t connect, try turning the VPN off.</source>
+        <translation>Jeśli telefon nie może się połączyć, spróbuj wyłączyć VPN.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="517"/>
@@ -10330,7 +10330,7 @@ End-to-end encrypted
 Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device&apos;s key. On Linux it&apos;s a file that only your account can read.
 
 You choose for each device
-Share PC folders, Remote input and showing this PC&apos;s screen are off for each device until you turn them on.</source>
+“See this PC&apos;s folders”, “Remote mouse, keyboard and Deck” and “Share PC screen to phone” are off for each device until you turn them on.</source>
         <translation>Domyślnie lokalnie
 Telefon i komputer rozmawiają bezpośrednio przez Twoją sieć lub kabel USB. Gdy włączysz Łącz przez dane komórkowe, zaszyfrowany ruch może iść poza domem przez serwer pośredniczący. Sprawdzanie aktualizacji łączy się z GitHub Releases. Wyłączysz je w Ustawienia › Aktualizacje › Sprawdź dostępność aktualizacji.
 
@@ -10342,7 +10342,7 @@ Szyfrowanie end-to-end
 Każde połączenie używa QUIC z TLS 1.3 i certyfikatów urządzeń Ed25519 sprawdzanych podczas parowania. Windows, macOS i Android chronią klucz urządzenia. W Linuksie to plik, który może odczytać tylko Twoje konto.
 
 Ty decydujesz dla każdego urządzenia
-Udostępnianie folderów komputera, zdalne sterowanie i pokazywanie ekranu tego komputera są wyłączone dla każdego urządzenia, dopóki ich nie włączysz.</translation>
+„Przeglądaj foldery tego komputera”, „Zdalna mysz, klawiatura i Deck” i „Udostępniaj ekran komputera na telefonie” są wyłączone dla każdego urządzenia, dopóki ich nie włączysz.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="671"/>
@@ -10463,7 +10463,7 @@ What it needs
         <translation>Otwiera na telefonie linki, filmy w tym samym momencie, miejsca i dokumenty z tego komputera.
 
 Gdzie znaleźć
-- Paleta poleceń › Otwórz skopiowany link na telefonie i Przekaż dokument do telefonu.
+- Paleta poleceń › Otwórz skopiowany link na telefonie i Przekaż dokument na telefon.
 
 Wymagania
 - Sparowany telefon. To, co wyślesz, gdy jest offline, poczeka.</translation>
@@ -10610,7 +10610,7 @@ Where to find it
 What it needs
 - Phone, Call log and Contacts permissions on the phone.
 - Elevated and Android 12 or newer for mute, speaker, hold and keypad. On phones that allow it, with Android 13 or newer, the call&apos;s sound can move to this PC.</source>
-        <translation>Pokazuje połączenia na komputerze z przyciskami Odbierz, Wycisz i Odrzuć, a także historię rozmów, kontakty i klawiaturę.
+        <translation>Pokazuje połączenia na komputerze z przyciskami Odbierz, Wycisz dzwonek i Odrzuć, a także historię rozmów, kontakty i klawiaturę.
 
 Gdzie znaleźć
 - Lewy pasek nawigacji › Rozmowy.
@@ -18884,8 +18884,8 @@ Wymagania
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="339"/>
-        <source>In NectarLink on your phone, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
-        <translation>W NectarLink na telefonie dotknij „Sparuj komputer”, a potem „Zamiast tego sparuj urządzenie w pobliżu”. Aby sparować komputer, otwórz tę stronę także na nim.</translation>
+        <source>During setup on your phone, pick this PC under “Nearby PCs”. After setup, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
+        <translation>Podczas konfiguracji na telefonie wybierz ten komputer w sekcji „Komputery w pobliżu”. Po konfiguracji dotknij „Sparuj komputer”, a potem „Zamiast tego sparuj urządzenie w pobliżu”. Aby sparować komputer, otwórz tę stronę także na nim.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="417"/>
@@ -18996,8 +18996,8 @@ Wymagania
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
-        <source>Open NectarLink on your phone and tap “Pair a PC”.</source>
-        <translation>Otwórz NectarLink na telefonie i dotknij „Sparuj komputer”.</translation>
+        <source>Open NectarLink on your phone and scan this code.</source>
+        <translation>Otwórz NectarLink na telefonie i zeskanuj ten kod.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
@@ -23897,11 +23897,6 @@ Wymagania
         <translation>Tylko wiersze z…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
-        <source>This phone can see this PC&apos;s webcam.</source>
-        <translation>Ten telefon może widzieć obraz z kamery tego komputera.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1664"/>
         <source>Move the mouse over that edge to use that PC. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time.</source>
         <translation>Przesuń mysz za tę krawędź, aby używać tamtego komputera. Wróć, przesuwając ją z powrotem lub naciskając Ctrl+Alt+Esc. Tamten komputer pyta za pierwszym razem.</translation>
@@ -25602,7 +25597,7 @@ Wymagania
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="49"/>
-        <source>Lowers the picture while this PC can&apos;t keep up.</source>
+        <source>Lowers the picture quality while this PC can&apos;t keep up.</source>
         <translation>Obniża jakość obrazu, gdy ten komputer nie nadąża.</translation>
     </message>
     <message>
@@ -26409,7 +26404,7 @@ Wymagania
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="33"/>
         <source>From the next start on, NectarLink deletes this PC&apos;s clipboard history, transfer history, chats, notification history and Timeline whenever it starts, also after a restart or a crash. This can&apos;t be undone. Pinned clips, files and what hasn&apos;t been sent yet stay, and your other devices keep their copies.</source>
-        <translation>Od następnego uruchomienia NectarLink przy każdym starcie usuwa historię schowka, historię przesyłania, czaty, historię powiadomień i Timeline tego komputera, także po ponownym uruchomieniu lub awarii. Nie można tego cofnąć. Przypięte wycinki, pliki i to, czego jeszcze nie wysłano, zostają, a inne urządzenia zachowują swoje kopie.</translation>
+        <translation>Od następnego uruchomienia NectarLink przy każdym starcie usuwa historię schowka, historię przesyłania, czaty, historię powiadomień i Timeline tego komputera, także po ponownym uruchomieniu lub awarii. Nie można tego cofnąć. Przypięte wpisy, pliki i to, czego jeszcze nie wysłano, zostają, a inne urządzenia zachowują swoje kopie.</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="630"/>
@@ -26575,7 +26570,7 @@ Wymagania
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="465"/>
         <source>Pinned clips, files and what hasn&apos;t been sent yet stay.</source>
-        <translation>Przypięte wycinki, pliki i to, czego jeszcze nie wysłano, zostają.</translation>
+        <translation>Przypięte wpisy, pliki i to, czego jeszcze nie wysłano, zostają.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="473"/>
@@ -27725,8 +27720,8 @@ Wymagania
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="174"/>
-        <source>This phone can browse and download shared PC files over mobile data.</source>
-        <translation>Ten telefon może przeglądać i pobierać udostępnione pliki komputera przez dane komórkowe.</translation>
+        <source>Lets this phone browse and download shared PC files over mobile data.</source>
+        <translation>Pozwala temu telefonowi przeglądać i pobierać udostępnione pliki komputera przez dane komórkowe.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="179"/>
@@ -27740,8 +27735,9 @@ Wymagania
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="185"/>
-        <source>This phone can see this PC&apos;s screen.</source>
-        <translation>Ten telefon może widzieć ekran tego komputera.</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
+        <source>Lets this phone watch without asking.</source>
+        <translation>Pozwala temu telefonowi na podgląd bez pytania.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="188"/>
@@ -30148,7 +30144,7 @@ Wymagania
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="265"/>
         <source>Plays when a phone rings this PC.</source>
-        <translation>Gra, gdy telefon dzwoni na ten komputer.</translation>
+        <translation>Gra, gdy telefon uruchamia dzwonek na tym komputerze.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="267"/>

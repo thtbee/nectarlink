@@ -7459,8 +7459,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="512"/>
-        <source>If your phone can&apos;t connect, try turning it off.</source>
-        <translation>Nếu điện thoại không kết nối được, hãy thử tắt nó.</translation>
+        <source>If your phone can&apos;t connect, try turning the VPN off.</source>
+        <translation>Nếu điện thoại không kết nối được, hãy thử tắt VPN.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="517"/>
@@ -8025,7 +8025,7 @@
         <location filename="../qml/pages/PairingPanel.qml" line="265"/>
         <location filename="rust_strings.h" line="541"/>
         <source>On public networks, other devices can&apos;t find this PC. If it&apos;s your home or work network, set it to Private.</source>
-        <translation>Trên mạng công cộng, thiết bị khác không tìm thấy PC này. Nếu đây là mạng ở nhà hoặc nơi làm việc, hãy đặt thành Private.</translation>
+        <translation>Trên mạng công cộng, thiết bị khác không tìm thấy PC này. Nếu đây là mạng ở nhà hoặc nơi làm việc, hãy đặt thành Riêng tư.</translation>
     </message>
 </context>
 <context>
@@ -8593,7 +8593,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="422"/>
         <source>A small pill on your screen, or in a Mac&apos;s menu bar, for calls, transfers, media and notifications.</source>
-        <translation>Một viên thuốc nhỏ trên màn hình, hoặc trên thanh menu của Mac, cho cuộc gọi, chuyển tệp, media và thông báo.</translation>
+        <translation>Một thanh nhỏ bo tròn trên màn hình, hoặc trên thanh menu của Mac, cho cuộc gọi, chuyển tệp, media và thông báo.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="437"/>
@@ -10242,7 +10242,7 @@ Tìm nó ở đâu
         <translation>Nếu điện thoại và PC của bạn không nhìn thấy nhau:
 
 1. Mở Chẩn đoán kết nối từ Cài đặt › Kết nối hoặc bảng lệnh, và nhấp Cho phép nếu tường lửa chặn NectarLink.
-2. Trong Windows, đặt mạng Wi-Fi của bạn thành Private, không phải Public.
+2. Trong Windows, đặt mạng Wi-Fi của bạn thành Riêng tư, không phải Công cộng.
 3. Đưa cả hai vào cùng một mạng, không phải Wi-Fi khách, và tắt cách ly máy khách trong bộ định tuyến.
 4. Hoặc kết nối bằng cáp USB, với gỡ lỗi USB đang bật.</translation>
     </message>
@@ -10297,7 +10297,7 @@ End-to-end encrypted
 Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device&apos;s key. On Linux it&apos;s a file that only your account can read.
 
 You choose for each device
-Share PC folders, Remote input and showing this PC&apos;s screen are off for each device until you turn them on.</source>
+“See this PC&apos;s folders”, “Remote mouse, keyboard and Deck” and “Share PC screen to phone” are off for each device until you turn them on.</source>
         <translation>Cục bộ theo mặc định
 Điện thoại và PC liên lạc trực tiếp qua mạng của bạn hoặc cáp USB. Khi bật Kết nối qua dữ liệu di động, dữ liệu mã hóa có thể đi qua máy chủ chuyển tiếp lúc bạn vắng nhà. Việc kiểm tra cập nhật liên hệ với GitHub Releases. Tắt trong Cài đặt › Cập nhật › Kiểm tra cập nhật.
 
@@ -10309,7 +10309,7 @@ Mã hóa đầu cuối
 Mỗi kết nối dùng QUIC với TLS 1.3 và chứng chỉ thiết bị Ed25519 được kiểm tra khi ghép nối. Windows, macOS và Android bảo vệ khóa của thiết bị. Trên Linux, đó là một tệp chỉ tài khoản của bạn đọc được.
 
 Bạn chọn cho từng thiết bị
-Chia sẻ thư mục PC, Điều khiển từ xa và hiển thị màn hình PC này đều tắt cho từng thiết bị cho đến khi bạn bật.</translation>
+“Xem thư mục của PC này”, “Chuột, bàn phím và Deck từ xa” và “Chia sẻ màn hình PC sang điện thoại” đều tắt cho từng thiết bị cho đến khi bạn bật.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="671"/>
@@ -10430,7 +10430,7 @@ What it needs
         <translation>Mở liên kết web, video đúng đoạn đang xem, địa điểm và tài liệu từ PC này trên điện thoại.
 
 Tìm nó ở đâu
-- Bảng lệnh › Mở liên kết đã sao chép trên điện thoại và Chuyển giao tài liệu sang điện thoại.
+- Bảng lệnh › Mở liên kết đã sao chép trên điện thoại và Chuyển tài liệu sang điện thoại.
 
 Nó cần gì
 - Một điện thoại đã ghép nối. Những gì bạn gửi khi nó ngoại tuyến sẽ chờ.</translation>
@@ -10577,7 +10577,7 @@ Where to find it
 What it needs
 - Phone, Call log and Contacts permissions on the phone.
 - Elevated and Android 12 or newer for mute, speaker, hold and keypad. On phones that allow it, with Android 13 or newer, the call&apos;s sound can move to this PC.</source>
-        <translation>Hiện cuộc gọi trên PC với Trả lời, Tắt chuông và Từ chối, cùng lịch sử cuộc gọi, danh bạ và bàn phím số.
+        <translation>Hiện cuộc gọi trên PC với Nghe, Tắt chuông và Từ chối, cùng lịch sử cuộc gọi, danh bạ và bàn phím số.
 
 Tìm nó ở đâu
 - Thanh điều hướng bên trái › Cuộc gọi.
@@ -10596,7 +10596,7 @@ Where to find it
 
 What it needs
 - Nectar Island turned on in Settings › General, where you choose what it shows.</source>
-        <translation>Hiện cuộc gọi, chuyển tệp, media và, nếu bạn muốn, thông báo trong một viên thuốc nhỏ trên màn hình.
+        <translation>Hiện cuộc gọi, chuyển tệp, media và, nếu bạn muốn, thông báo trong một thanh nhỏ bo tròn trên màn hình.
 
 Tìm nó ở đâu
 - Cài đặt › Chung › Nectar Island.
@@ -18749,8 +18749,8 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="339"/>
-        <source>In NectarLink on your phone, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
-        <translation>Trong NectarLink trên điện thoại, nhấn “Ghép nối PC”, rồi “Ghép nối lân cận thay thế”. Với PC, hãy mở trang này cả trên đó.</translation>
+        <source>During setup on your phone, pick this PC under “Nearby PCs”. After setup, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
+        <translation>Khi đang thiết lập trên điện thoại, chọn PC này trong “Các PC ở gần”. Sau khi thiết lập, nhấn “Ghép nối PC”, rồi “Ghép nối lân cận thay thế”. Với PC, hãy mở trang này cả trên đó.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="417"/>
@@ -18861,8 +18861,8 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
-        <source>Open NectarLink on your phone and tap “Pair a PC”.</source>
-        <translation>Mở NectarLink trên điện thoại của bạn và nhấn “Ghép nối PC”.</translation>
+        <source>Open NectarLink on your phone and scan this code.</source>
+        <translation>Mở NectarLink trên điện thoại của bạn và quét mã này.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
@@ -23716,11 +23716,6 @@ Nó cần gì
         <translation>Chỉ các dòng có…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
-        <source>This phone can see this PC&apos;s webcam.</source>
-        <translation>Điện thoại này có thể xem webcam của PC này.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="210"/>
         <source>Only turn this on for a phone you trust.</source>
         <translation>Chỉ bật tùy chọn này cho điện thoại bạn tin tưởng.</translation>
@@ -25163,7 +25158,7 @@ Nó cần gì
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="313"/>
         <source>On the menu bar icon, or as a pill below the menu bar.</source>
-        <translation>Trên biểu tượng thanh menu, hoặc dạng viên thuốc bên dưới thanh menu.</translation>
+        <translation>Trên biểu tượng thanh menu, hoặc dạng thanh nhỏ bên dưới thanh menu.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="335"/>
@@ -25178,7 +25173,7 @@ Nó cần gì
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="357"/>
         <source>What the pill shows.</source>
-        <translation>Viên thuốc hiện những gì.</translation>
+        <translation>Thanh nhỏ hiện những gì.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="472"/>
@@ -25288,7 +25283,7 @@ Nó cần gì
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="161"/>
         <source>NectarLink keeps running and stays in the Dock. Nectar Island can only float as a pill.</source>
-        <translation>NectarLink vẫn chạy và ở lại trên Dock. Nectar Island chỉ có thể là viên thuốc nổi.</translation>
+        <translation>NectarLink vẫn chạy và ở lại trên Dock. Nectar Island chỉ có thể là thanh nhỏ nổi.</translation>
     </message>
     <message>
         <source>NectarLink keeps running. Open it from your app launcher, or start it again.</source>
@@ -25302,7 +25297,7 @@ Nó cần gì
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="287"/>
         <source>Top-screen pill for calls, transfers and media.</source>
-        <translation>Viên thuốc trên đầu màn hình cho cuộc gọi, chuyển tệp và phương tiện.</translation>
+        <translation>Thanh nhỏ trên đầu màn hình cho cuộc gọi, chuyển tệp và phương tiện.</translation>
     </message>
     <message>
         <source>With a window under it, the pill gets small and clicks go through to the window. Rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls.</source>
@@ -25483,7 +25478,7 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="49"/>
-        <source>Lowers the picture while this PC can&apos;t keep up.</source>
+        <source>Lowers the picture quality while this PC can&apos;t keep up.</source>
         <translation>Giảm chất lượng hình khi PC này không theo kịp.</translation>
     </message>
     <message>
@@ -26265,7 +26260,7 @@ Nó cần gì
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="32"/>
         <source>Start empty each time?</source>
-        <translation>Khởi động trống mỗi lần?</translation>
+        <translation>Xóa lịch sử mỗi lần khởi động?</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="33"/>
@@ -26412,7 +26407,7 @@ Nó cần gì
         <location filename="../qml/components/SettingsStorageSection.qml" line="445"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="450"/>
         <source>Start empty</source>
-        <translation>Khởi động trống</translation>
+        <translation>Xóa lịch sử khi khởi động</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="447"/>
@@ -27178,7 +27173,7 @@ Nó cần gì
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="286"/>
         <source>Live calls, transfers and media in the menu bar, or as a floating pill.</source>
-        <translation>Cuộc gọi, chuyển tệp và media đang diễn ra trên thanh menu, hoặc dưới dạng viên thuốc nổi.</translation>
+        <translation>Cuộc gọi, chuyển tệp và media đang diễn ra trên thanh menu, hoặc dưới dạng thanh nhỏ nổi.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="312"/>
@@ -27751,8 +27746,8 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="174"/>
-        <source>This phone can browse and download shared PC files over mobile data.</source>
-        <translation>Điện thoại này có thể duyệt và tải xuống các tệp PC được chia sẻ qua dữ liệu di động.</translation>
+        <source>Lets this phone browse and download shared PC files over mobile data.</source>
+        <translation>Cho phép điện thoại này duyệt và tải xuống các tệp PC được chia sẻ qua dữ liệu di động.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="179"/>
@@ -27766,8 +27761,9 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="185"/>
-        <source>This phone can see this PC&apos;s screen.</source>
-        <translation>Điện thoại này có thể xem màn hình PC này.</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
+        <source>Lets this phone watch without asking.</source>
+        <translation>Cho phép điện thoại này xem mà không cần hỏi.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="188"/>
@@ -28556,7 +28552,7 @@ Nó cần gì
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="121"/>
         <source>Clears an automatically copied code after 45 seconds. Needs a Wayland desktop such as KDE Plasma or Sway.</source>
-        <translation>Xóa mã được sao chép tự động sau 45 giây. Cần màn hình nền Wayland như KDE Plasma hoặc Sway.</translation>
+        <translation>Xóa mã được sao chép tự động sau 45 giây. Cần môi trường desktop Wayland như KDE Plasma hoặc Sway.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="122"/>
@@ -29274,7 +29270,7 @@ Nó cần gì
     <message>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="218"/>
         <source>How many texts and missed calls are waiting, on the launcher and tray icons where your desktop shows it.</source>
-        <translation>Có bao nhiêu tin nhắn và cuộc gọi nhỡ đang chờ, trên biểu tượng trình khởi chạy và khay nếu màn hình nền có hiện.</translation>
+        <translation>Có bao nhiêu tin nhắn và cuộc gọi nhỡ đang chờ, trên biểu tượng trình khởi chạy và khay nếu môi trường desktop có hỗ trợ.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="267"/>
@@ -30093,7 +30089,7 @@ Nó cần gì
     <message>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="376"/>
         <source>This desktop doesn&apos;t tell whether someone is at the PC, so this rule can&apos;t lock it. Use Lock PC on disconnect.</source>
-        <translation>Màn hình nền này không cho biết có ai đang ở PC hay không, nên quy tắc này không khóa PC được. Hãy dùng Khóa PC khi ngắt kết nối.</translation>
+        <translation>Môi trường desktop này không cho biết có ai đang ở PC hay không, nên quy tắc này không khóa PC được. Hãy dùng Khóa PC khi ngắt kết nối.</translation>
     </message>
     <message>
         <source>Types the newest one-time code from the last 2 minutes into the field you&apos;re in. The clipboard isn&apos;t used.</source>
@@ -30275,7 +30271,7 @@ Nó cần gì
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="515"/>
         <source>Over a window, the pill gets small and clicks go through it. Rest the pointer on it to bring it back.</source>
-        <translation>Khi nằm trên một cửa sổ, viên thuốc nhỏ lại và cú nhấp đi xuyên qua. Để con trỏ trên đó để đưa nó trở lại.</translation>
+        <translation>Khi nằm trên một cửa sổ, thanh này nhỏ lại và cú nhấp đi xuyên qua. Để con trỏ trên đó để đưa nó trở lại.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="546"/>
@@ -30286,7 +30282,7 @@ Nó cần gì
         <location filename="../qml/components/SettingsGeneralSection.qml" line="565"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="569"/>
         <source>Small pill</source>
-        <translation>Viên nhỏ</translation>
+        <translation>Thanh nhỏ</translation>
     </message>
     <message>
         <source>Keep the Island small, without words or buttons. Point at it to open it. Something new shows it whole for a few seconds.</source>

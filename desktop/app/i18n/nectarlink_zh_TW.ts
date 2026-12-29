@@ -44,7 +44,7 @@
     <message>
         <location filename="rust_strings.h" line="16"/>
         <source>A quote isn&apos;t closed.</source>
-        <translation>有引號沒有閉合。</translation>
+        <translation>有引號沒有關閉。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="17"/>
@@ -2955,7 +2955,7 @@
     <message>
         <location filename="../qml/components/CallAudioTestCard.qml" line="185"/>
         <source>Testing this PC only. To test with the phone, update NectarLink there or turn on calls through this PC. Records 5 seconds and plays them back.</source>
-        <translation>僅測試這台電腦。要連同手機一起測試，請更新手機上的 NectarLink，或開啟透過此電腦通話。會錄製 5 秒並回放。</translation>
+        <translation>僅測試這台電腦。要連同手機一起測試，請更新手機上的 NectarLink，或開啟透過此電腦通話。會錄製 5 秒並播放。</translation>
     </message>
     <message>
         <location filename="../qml/components/CallAudioTestCard.qml" line="240"/>
@@ -7474,8 +7474,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="512"/>
-        <source>If your phone can&apos;t connect, try turning it off.</source>
-        <translation>如果手機無法連線，請試著關閉它。</translation>
+        <source>If your phone can&apos;t connect, try turning the VPN off.</source>
+        <translation>如果手機無法連線，請試著關閉 VPN。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="517"/>
@@ -7520,7 +7520,7 @@
     <message>
         <location filename="rust_strings.h" line="533"/>
         <source>Needs the desktop portal (xdg-desktop-portal) or access to /dev/uinput.</source>
-        <translation>需要桌面門戶（xdg-desktop-portal）或 /dev/uinput 的存取權限。</translation>
+        <translation>需要桌面入口（xdg-desktop-portal）或 /dev/uinput 的存取權限。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="536"/>
@@ -7545,12 +7545,12 @@
     <message>
         <location filename="rust_strings.h" line="546"/>
         <source>Open Settings → Apps → App management → NectarLink → Battery usage and turn on Allow background activity and Allow auto-launch.</source>
-        <translation>開啟 設定 → 應用程式 → 應用程式管理 → NectarLink → 耗電管理，開啟「允許背景活動」和「允許自啟動」。</translation>
+        <translation>開啟 設定 → 應用程式 → 應用程式管理 → NectarLink → 耗電管理，開啟「允許背景活動」和「允許自動啟動」。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="547"/>
         <source>Open Settings → Apps → Manage apps → NectarLink, turn on Autostart, and set Battery saver to No restrictions.</source>
-        <translation>開啟 設定 → 應用程式設定 → 應用程式管理 → NectarLink，開啟「自啟動」，並將省電策略設為「無限制」。</translation>
+        <translation>開啟 設定 → 應用程式設定 → 應用程式管理 → NectarLink，開啟「自動啟動」，並將省電策略設為「無限制」。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="548"/>
@@ -8029,7 +8029,7 @@
     <message>
         <location filename="rust_strings.h" line="552"/>
         <source>Open Settings → Battery → Background power consumption management → NectarLink and choose Unrestricted, and allow Autostart.</source>
-        <translation>開啟 設定 → 電池 → 背景耗電管理 → NectarLink，選擇「允許背景高耗電」，並允許自啟動。</translation>
+        <translation>開啟 設定 → 電池 → 背景耗電管理 → NectarLink，選擇「允許背景高耗電」，並允許自動啟動。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="553"/>
@@ -9725,7 +9725,7 @@
     <message>
         <location filename="../qml/components/GoBackSheet.qml" line="33"/>
         <source>The older version can&apos;t read your current data and uses its copy from before the update. Devices and history from since then will be missing, and so will chats from your phone&apos;s apps. Unsent items are paused.</source>
-        <translation>舊版本無法讀取目前的資料，將使用更新前的副本。此後新增的裝置和歷史記錄以及手機應用程式中的聊天將不會出現。未傳送的內容會暫停。</translation>
+        <translation>舊版本無法讀取目前的資料，將使用更新前的副本。此後新增的裝置和歷史紀錄以及手機應用程式中的聊天將不會出現。未傳送的內容會暫停。</translation>
     </message>
     <message>
         <location filename="../qml/components/GoBackSheet.qml" line="34"/>
@@ -10274,7 +10274,7 @@ What it needs
         <translation>讓手機和電腦上的資料夾保持一致，可單向或雙向，並讓手機開啟你分享的電腦資料夾。
 
 位置
-- 設定 › 檔案 › 同步資料夾.
+- 設定 › 檔案 › 同步資料夾。
 - 設定 › 檔案 › 口袋裡的電腦。
 
 需要
@@ -10312,7 +10312,7 @@ End-to-end encrypted
 Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device&apos;s key. On Linux it&apos;s a file that only your account can read.
 
 You choose for each device
-Share PC folders, Remote input and showing this PC&apos;s screen are off for each device until you turn them on.</source>
+“See this PC&apos;s folders”, “Remote mouse, keyboard and Deck” and “Share PC screen to phone” are off for each device until you turn them on.</source>
         <translation>預設留在本機
 手機和電腦透過你的網路或 USB 傳輸線直接通訊。開啟「透過行動數據連線」後，你外出時加密流量可以經過中繼。檢查更新會存取 GitHub Releases，可在設定 › 更新 › 檢查更新中關閉。
 
@@ -10320,11 +10320,11 @@ NectarLink 會傳送什麼
 - 每天一次計數：應用程式版本、你的系統、每項功能執行了多少次，以及一個僅用於統計安裝數的隨機數字。手機應用程式會另外傳送，並附上手機型號。不包含姓名、訊息、檔案或地址。可在「設定 › 儲存和隱私」中透過「傳送每日計數」關閉。
 - 問題報告，僅在你建立時傳送。傳送前你可以看到全部內容。
 
-端到端加密
+端對端加密
 每個連線都使用 QUIC 和 TLS 1.3，並採用配對時核對的 Ed25519 裝置憑證。Windows、macOS 和 Android 會保護裝置金鑰。在 Linux 上，它是一個只有你的帳戶能讀取的檔案。
 
 由你為每台裝置決定
-「分享電腦資料夾」「遠端輸入」和顯示本機螢幕，對每台裝置都預設關閉，直到你開啟。</translation>
+「查看這台電腦的資料夾」「遠端滑鼠、鍵盤與 Deck」和「將電腦螢幕分享到手機」，對每台裝置都預設關閉，直到你開啟。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="671"/>
@@ -10566,7 +10566,7 @@ Where to find it
 What it needs
 - PC to phone works whenever the phone is connected.
 - Phone to PC in the background needs Elevated on Android 10 and newer. Without it, tap the Send clipboard tile, or Send clipboard in the app.</source>
-        <translation>在電腦和手機之間分享複製的文字、圖片和小檔案。加密的歷史紀錄會按你在設定 › 剪貼簿中選擇的時長保留。你可以釘選片段，連結、電話號碼、地址和快遞單號還會帶有按鈕。
+        <translation>在電腦和手機之間分享複製的文字、圖片和小檔案。加密的歷史紀錄會按你在設定 › 剪貼簿中選擇的時長保留。你可以釘選片段，連結、電話號碼、地址和包裹追蹤號碼還會帶有按鈕。
 
 位置
 - 首頁 › 傳送剪貼簿。
@@ -10592,7 +10592,7 @@ Where to find it
 What it needs
 - Phone, Call log and Contacts permissions on the phone.
 - Elevated and Android 12 or newer for mute, speaker, hold and keypad. On phones that allow it, with Android 13 or newer, the call&apos;s sound can move to this PC.</source>
-        <translation>在電腦上顯示來電，可接聽、靜音或拒接，還有通話紀錄、聯絡人和撥號鍵盤。
+        <translation>在電腦上顯示來電，可接聽、關閉鈴聲或拒接，還有通話紀錄、聯絡人和撥號鍵盤。
 
 位置
 - 左側導覽列 › 通話。
@@ -18784,8 +18784,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="339"/>
-        <source>In NectarLink on your phone, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
-        <translation>在手機上的 NectarLink 中，輕觸「配對電腦」，然後輕觸「改為與附近裝置配對」。如果是電腦，請在那台電腦上也開啟此頁面。</translation>
+        <source>During setup on your phone, pick this PC under “Nearby PCs”. After setup, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
+        <translation>在手機上進行設定時，請在「附近的電腦」下選擇這台電腦。設定完成後，輕觸「配對電腦」，然後輕觸「改為與附近裝置配對」。如果是電腦，請在那台電腦上也開啟此頁面。</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="417"/>
@@ -18896,8 +18896,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
-        <source>Open NectarLink on your phone and tap “Pair a PC”.</source>
-        <translation>在手機上開啟 NectarLink，輕觸「配對電腦」。</translation>
+        <source>Open NectarLink on your phone and scan this code.</source>
+        <translation>在手機上開啟 NectarLink，掃描此 QR Code。</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
@@ -19108,7 +19108,7 @@ What it needs
     <message>
         <location filename="../qml/components/PcScreenStatus.qml" line="67"/>
         <source>It shows here once it&apos;s back. You can also pick another one.</source>
-        <translation>它恢復後會顯示在這裡。你也可以選擇其他顯示器。</translation>
+        <translation>它恢復後會顯示在這裡。你也可以選擇其他螢幕。</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenStatus.qml" line="68"/>
@@ -19144,7 +19144,7 @@ What it needs
     <message>
         <location filename="../qml/components/PcScreenStatus.qml" line="49"/>
         <source>The monitor isn&apos;t there</source>
-        <translation>找不到該顯示器</translation>
+        <translation>找不到該螢幕</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenStatus.qml" line="50"/>
@@ -24084,11 +24084,6 @@ What it needs
         <translation>照片</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
-        <source>This phone can see this PC&apos;s webcam.</source>
-        <translation>這部手機可以檢視此電腦的攝影機。</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="212"/>
         <source>Phone controls</source>
         <translation>手機控制</translation>
@@ -24365,7 +24360,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="188"/>
         <source>Smoother scrolling and animations. Turn it off if they stutter.</source>
-        <translation>讓捲動和動畫更流暢。如果出現卡頓，請關閉。</translation>
+        <translation>讓捲動和動畫更流暢。如果畫面不順，請關閉。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="603"/>
@@ -25434,7 +25429,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="49"/>
-        <source>Lowers the picture while this PC can&apos;t keep up.</source>
+        <source>Lowers the picture quality while this PC can&apos;t keep up.</source>
         <translation>當這台電腦跟不上時，降低畫面品質。</translation>
     </message>
     <message>
@@ -26239,7 +26234,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="33"/>
         <source>From the next start on, NectarLink deletes this PC&apos;s clipboard history, transfer history, chats, notification history and Timeline whenever it starts, also after a restart or a crash. This can&apos;t be undone. Pinned clips, files and what hasn&apos;t been sent yet stay, and your other devices keep their copies.</source>
-        <translation>從下次啟動起，NectarLink 每次啟動時都會刪除這台電腦的剪貼簿歷史紀錄、傳輸歷史紀錄、聊天、通知歷史紀錄和 Timeline，重新開機或當機後也一樣。此動作無法復原。已釘選的剪貼內容、檔案和尚未傳送的內容會保留，你的其他裝置會保留各自的副本。</translation>
+        <translation>從下次啟動起，NectarLink 每次啟動時都會刪除這台電腦的剪貼簿歷史紀錄、傳輸歷史紀錄、聊天、通知歷史紀錄和 Timeline，重新開機或當機後也一樣。此動作無法復原。已釘選的片段、檔案和尚未傳送的內容會保留，你的其他裝置會保留各自的副本。</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="630"/>
@@ -26391,7 +26386,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="465"/>
         <source>Pinned clips, files and what hasn&apos;t been sent yet stay.</source>
-        <translation>已釘選的剪貼內容、檔案和尚未傳送的內容會保留。</translation>
+        <translation>已釘選的片段、檔案和尚未傳送的內容會保留。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="473"/>
@@ -27405,8 +27400,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="174"/>
-        <source>This phone can browse and download shared PC files over mobile data.</source>
-        <translation>這部手機可以透過行動數據瀏覽和下載分享的電腦檔案。</translation>
+        <source>Lets this phone browse and download shared PC files over mobile data.</source>
+        <translation>允許這部手機透過行動數據瀏覽和下載分享的電腦檔案。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="179"/>
@@ -27420,8 +27415,9 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="185"/>
-        <source>This phone can see this PC&apos;s screen.</source>
-        <translation>這部手機可以檢視這台電腦的螢幕。</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
+        <source>Lets this phone watch without asking.</source>
+        <translation>允許這部手機無需詢問即可檢視。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="188"/>
@@ -27798,7 +27794,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="46"/>
         <source>Read or unread here is the same on the phone. Google Messages may keep its own badge.</source>
-        <translation>這裡的已讀或未讀狀態與手機一致。Google 訊息可能保留自己的角標。</translation>
+        <translation>這裡的已讀或未讀狀態與手機一致。Google 訊息可能保留自己的通知標記。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="61"/>
@@ -31614,7 +31610,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1235"/>
         <source>That device has no place at the monitors connected now. Put it at one in Settings › Control.</source>
-        <translation>該裝置在目前連接的顯示器旁沒有位置。請在 設定 › 控制 中將它放到其中一台旁邊。</translation>
+        <translation>該裝置在目前連接的螢幕旁沒有位置。請在 設定 › 控制 中將它放到其中一台旁邊。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1236"/>
@@ -33217,7 +33213,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1416"/>
         <source>The new version doesn&apos;t run on this PC, so this one stays.</source>
-        <translation>新版本無法在這部電腦上執行，因此保留此版本。</translation>
+        <translation>新版本無法在這台電腦上執行，因此保留此版本。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1417"/>

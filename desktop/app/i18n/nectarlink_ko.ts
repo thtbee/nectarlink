@@ -7377,8 +7377,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="512"/>
-        <source>If your phone can&apos;t connect, try turning it off.</source>
-        <translation>휴대폰이 연결되지 않으면 꺼 보세요.</translation>
+        <source>If your phone can&apos;t connect, try turning the VPN off.</source>
+        <translation>휴대폰이 연결되지 않으면 VPN을 꺼 보세요.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="517"/>
@@ -7992,7 +7992,7 @@
     <message>
         <location filename="../qml/components/DoctorSheet.qml" line="66"/>
         <source>Your phone can reach this PC. A few features need you:</source>
-        <translation>휴대폰이 이 PC에 연결할 수 있습니다. 몇 가지 기능은 직접 설정해야 합니다.</translation>
+        <translation>휴대폰이 이 PC에 연결할 수 있습니다. 몇 가지 기능은 직접 설정해야 합니다:</translation>
     </message>
     <message>
         <location filename="../qml/components/DoctorSheet.qml" line="67"/>
@@ -10211,7 +10211,7 @@ End-to-end encrypted
 Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device&apos;s key. On Linux it&apos;s a file that only your account can read.
 
 You choose for each device
-Share PC folders, Remote input and showing this PC&apos;s screen are off for each device until you turn them on.</source>
+“See this PC&apos;s folders”, “Remote mouse, keyboard and Deck” and “Share PC screen to phone” are off for each device until you turn them on.</source>
         <translation>기본적으로 로컬에서 작동
 휴대폰과 PC는 네트워크나 USB 케이블로 직접 통신합니다. 모바일 데이터로 연결을 켜면 외출 중에는 암호화된 트래픽이 릴레이를 거칠 수 있습니다. 업데이트를 확인할 때 GitHub Releases에 접속합니다. 설정 › 업데이트 › 업데이트 확인에서 끌 수 있습니다.
 
@@ -10223,7 +10223,7 @@ NectarLink가 보내는 정보
 모든 연결은 TLS 1.3 기반 QUIC와 페어링할 때 확인한 Ed25519 기기 인증서를 사용합니다. Windows, macOS, Android는 기기의 키를 보호합니다. Linux에서는 내 계정만 읽을 수 있는 파일입니다.
 
 기기마다 직접 선택합니다
-PC 폴더 공유, 원격 입력, 이 PC 화면 보여 주기는 켜기 전까지 모든 기기에서 꺼져 있습니다.</translation>
+“이 PC의 폴더 보기”, “원격 마우스, 키보드 및 Deck”, “PC 화면을 휴대폰에 공유”는 켜기 전까지 모든 기기에서 꺼져 있습니다.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="671"/>
@@ -10344,7 +10344,7 @@ What it needs
         <translation>이 PC의 웹 링크, 같은 지점부터 이어지는 동영상, 장소, 문서를 휴대폰에서 엽니다.
 
 찾는 위치
-- 명령 팔레트 › 복사한 링크를 휴대폰에서 열기 및 문서를 휴대폰으로 넘기기.
+- 명령 팔레트 › 복사한 링크를 휴대폰에서 열기 및 휴대폰으로 문서 넘기기.
 
 필요 조건
 - 페어링된 휴대폰. 오프라인일 때 보낸 항목은 기다립니다.</translation>
@@ -18475,8 +18475,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="339"/>
-        <source>In NectarLink on your phone, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
-        <translation>휴대폰의 NectarLink에서 “PC 페어링”을 탭한 다음 “대신 근처에서 페어링”을 탭하세요. PC라면 그 PC에서도 이 페이지를 여세요.</translation>
+        <source>During setup on your phone, pick this PC under “Nearby PCs”. After setup, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
+        <translation>휴대폰에서 설정하는 중이라면 “근처 PC”에서 이 PC를 선택하세요. 설정을 마친 뒤라면 “PC 페어링”을 탭한 다음 “대신 근처에서 페어링”을 탭하세요. PC라면 그 PC에서도 이 페이지를 여세요.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="417"/>
@@ -18583,8 +18583,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
-        <source>Open NectarLink on your phone and tap “Pair a PC”.</source>
-        <translation>휴대폰에서 NectarLink를 열고 “PC 페어링”을 탭하세요.</translation>
+        <source>Open NectarLink on your phone and scan this code.</source>
+        <translation>휴대폰에서 NectarLink를 열고 이 코드를 스캔하세요.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
@@ -22658,17 +22658,17 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1100"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. In System Settings › Privacy &amp; Security › System &amp; App Protection Override, add NectarLink with + and choose Override System Protections.</source>
-        <translation>다른 기기가 이 Mac의 마우스나 키보드를 쓰려고 했어요. 시스템 설정 › 개인정보 보호 및 보안 › 시스템 및 앱 보호 기능 오버라이드에서 +로 NectarLink를 추가하고 Override System Protections를 선택하세요.</translation>
+        <translation>다른 기기가 이 Mac의 마우스나 키보드를 쓰려고 했습니다. 시스템 설정 › 개인정보 보호 및 보안 › 시스템 및 앱 보호 기능 오버라이드에서 +로 NectarLink를 추가하고 Override System Protections를 선택하세요.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1101"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. Turn on NectarLink in System Settings › Privacy &amp; Security › Accessibility.</source>
-        <translation>다른 기기가 이 Mac의 마우스나 키보드를 쓰려고 했어요. 시스템 설정 › 개인정보 보호 및 보안 › 손쉬운 사용에서 NectarLink를 켜세요.</translation>
+        <translation>다른 기기가 이 Mac의 마우스나 키보드를 쓰려고 했습니다. 시스템 설정 › 개인정보 보호 및 보안 › 손쉬운 사용에서 NectarLink를 켜세요.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1102"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. Turn on NectarLink in System Settings › Privacy &amp; Security › Device Control and Data Access.</source>
-        <translation>다른 기기가 이 Mac의 마우스나 키보드를 쓰려고 했어요. 시스템 설정 › 개인정보 보호 및 보안 › Device Control and Data Access에서 NectarLink를 켜세요.</translation>
+        <translation>다른 기기가 이 Mac의 마우스나 키보드를 쓰려고 했습니다. 시스템 설정 › 개인정보 보호 및 보안 › Device Control and Data Access에서 NectarLink를 켜세요.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1103"/>
@@ -23815,11 +23815,6 @@ What it needs
         <translation>이 휴대폰에서 보낸 링크가 브라우저에서 열립니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
-        <source>This phone can see this PC&apos;s webcam.</source>
-        <translation>이 휴대폰에서 이 PC의 웹캠을 볼 수 있습니다.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="212"/>
         <source>Wi-Fi, Do Not Disturb, flashlight and volume, on Home.</source>
         <translation>홈에서 Wi-Fi, 방해 금지, 손전등, 음량을 제어합니다.</translation>
@@ -24710,7 +24705,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="357"/>
         <source>What the pill shows.</source>
-        <translation>알약에 표시할 내용.</translation>
+        <translation>알약 모양에 표시할 내용.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="472"/>
@@ -24735,7 +24730,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="515"/>
         <source>Over a window, the pill gets small and clicks go through it. Rest the pointer on it to bring it back.</source>
-        <translation>창 위에서는 알약이 작아지고 클릭이 통과합니다. 포인터를 올려 두면 다시 나타납니다.</translation>
+        <translation>창 위에서는 알약 모양 표시가 작아지고 클릭이 통과합니다. 포인터를 올려 두면 다시 나타납니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="585"/>
@@ -24981,7 +24976,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="49"/>
-        <source>Lowers the picture while this PC can&apos;t keep up.</source>
+        <source>Lowers the picture quality while this PC can&apos;t keep up.</source>
         <translation>이 PC가 따라가지 못하는 동안 화질을 낮춥니다.</translation>
     </message>
     <message>
@@ -25640,12 +25635,12 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsControlSection.qml" line="65"/>
         <source>Needed so another PC or phone can move this Mac&apos;s pointer and type here. In System Settings › Privacy &amp; Security › System &amp; App Protection Override, add NectarLink with + and choose Override System Protections.</source>
-        <translation>다른 PC나 휴대폰에서 이 Mac의 포인터를 움직이고 여기에 입력하려면 필요해요. 시스템 설정 › 개인정보 보호 및 보안 › 시스템 및 앱 보호 기능 오버라이드에서 +로 NectarLink를 추가하고 Override System Protections를 선택하세요.</translation>
+        <translation>다른 PC나 휴대폰에서 이 Mac의 포인터를 움직이고 여기에 입력하려면 필요합니다. 시스템 설정 › 개인정보 보호 및 보안 › 시스템 및 앱 보호 기능 오버라이드에서 +로 NectarLink를 추가하고 Override System Protections를 선택하세요.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsControlSection.qml" line="67"/>
         <source>Needed so another PC or phone can move this Mac&apos;s pointer and type here. Turn on NectarLink in System Settings › Privacy &amp; Security › Device Control and Data Access.</source>
-        <translation>다른 PC나 휴대폰에서 이 Mac의 포인터를 움직이고 여기에 입력하려면 필요해요. 시스템 설정 › 개인정보 보호 및 보안 › Device Control and Data Access에서 NectarLink를 켜세요.</translation>
+        <translation>다른 PC나 휴대폰에서 이 Mac의 포인터를 움직이고 여기에 입력하려면 필요합니다. 시스템 설정 › 개인정보 보호 및 보안 › Device Control and Data Access에서 NectarLink를 켜세요.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsControlSection.qml" line="115"/>
@@ -25983,8 +25978,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="174"/>
-        <source>This phone can browse and download shared PC files over mobile data.</source>
-        <translation>이 휴대폰에서 모바일 데이터로 공유된 PC 파일을 보고 다운로드할 수 있습니다.</translation>
+        <source>Lets this phone browse and download shared PC files over mobile data.</source>
+        <translation>이 휴대폰에서 모바일 데이터로 공유된 PC 파일을 보고 다운로드할 수 있게 합니다.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="179"/>
@@ -25998,8 +25993,9 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="185"/>
-        <source>This phone can see this PC&apos;s screen.</source>
-        <translation>이 휴대폰에서 이 PC의 화면을 볼 수 있습니다.</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
+        <source>Lets this phone watch without asking.</source>
+        <translation>이 휴대폰에서 묻지 않고 볼 수 있게 합니다.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="188"/>
@@ -27391,7 +27387,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsControlSection.qml" line="68"/>
         <source>Needed so another PC or phone can move this Mac&apos;s pointer and type here. Turn on NectarLink in System Settings › Privacy &amp; Security › Accessibility.</source>
-        <translation>다른 PC나 휴대폰에서 이 Mac의 포인터를 움직이고 여기에 입력하려면 필요해요. 시스템 설정 › 개인정보 보호 및 보안 › 손쉬운 사용에서 NectarLink를 켜세요.</translation>
+        <translation>다른 PC나 휴대폰에서 이 Mac의 포인터를 움직이고 여기에 입력하려면 필요합니다. 시스템 설정 › 개인정보 보호 및 보안 › 손쉬운 사용에서 NectarLink를 켜세요.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsControlSection.qml" line="83"/>
@@ -29392,12 +29388,12 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="175"/>
         <source>For Stream PC audio to phone, Play on phone and Sound on phone. The speakers come back when it stops.</source>
-        <translation>PC 오디오를 휴대폰으로 스트리밍, 휴대폰에서 재생, 휴대폰으로 소리 출력에 적용됩니다. 끝나면 스피커가 다시 켜집니다.</translation>
+        <translation>PC 오디오를 휴대폰으로 스트리밍, 휴대폰에서 재생, 휴대폰에서 소리 재생에 적용됩니다. 끝나면 스피커가 다시 켜집니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="176"/>
         <source>For Play on phone and Sound on phone. The speakers come back when it stops.</source>
-        <translation>휴대폰에서 재생, 휴대폰으로 소리 출력에 적용됩니다. 끝나면 스피커가 다시 켜집니다.</translation>
+        <translation>휴대폰에서 재생, 휴대폰에서 소리 재생에 적용됩니다. 끝나면 스피커가 다시 켜집니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="189"/>

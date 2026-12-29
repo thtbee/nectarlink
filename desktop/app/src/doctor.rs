@@ -420,7 +420,7 @@ pub fn diagnose(facts: &Facts, now_secs: i64) -> Vec<Check> {
             "vpn",
             Outcome::Warn,
             tr!("Doctor", "A VPN is on: %1", name),
-            tr!("Doctor", "If your phone can't connect, try turning it off."),
+            tr!("Doctor", "If your phone can't connect, try turning the VPN off."),
             None,
         ));
     }

@@ -34,7 +34,7 @@
     <message>
         <location filename="rust_strings.h" line="14"/>
         <source>--incremental can&apos;t be used here. Leave it out.</source>
-        <translation>اینجا نمی‌شود از --incremental استفاده کرد. برش دارید.</translation>
+        <translation>اینجا نمی‌شود از ‎--incremental استفاده کرد. برش دارید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="15"/>
@@ -224,22 +224,22 @@
     <message>
         <location filename="rust_strings.h" line="40"/>
         <source>adb %1 didn&apos;t run</source>
-        <translation>adb %1 اجرا نشد</translation>
+        <translation>‏adb %1 اجرا نشد</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="41"/>
         <source>adb %1 ended with exit code %2</source>
-        <translation>adb %1 با کد خروج %2 تمام شد</translation>
+        <translation>‏adb %1 با کد خروج %2 تمام شد</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="42"/>
         <source>adb %1 ended without an exit code</source>
-        <translation>adb %1 بدون کد خروج تمام شد</translation>
+        <translation>‏adb %1 بدون کد خروج تمام شد</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="43"/>
         <source>adb %1 is done</source>
-        <translation>adb %1 تمام شد</translation>
+        <translation>‏adb %1 تمام شد</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="44"/>
@@ -7185,8 +7185,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="512"/>
-        <source>If your phone can&apos;t connect, try turning it off.</source>
-        <translation>اگر گوشی‌تان وصل نمی‌شود، خاموشش کنید و ببینید درست می‌شود یا نه.</translation>
+        <source>If your phone can&apos;t connect, try turning the VPN off.</source>
+        <translation>اگر گوشی‌تان وصل نمی‌شود، VPN را خاموش کنید و ببینید درست می‌شود یا نه.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="517"/>
@@ -7221,7 +7221,7 @@
     <message>
         <location filename="rust_strings.h" line="531"/>
         <source>NectarLink runs without your graphics card</source>
-        <translation>NectarLink بدون کارت گرافیک اجرا می‌شود</translation>
+        <translation>‏NectarLink بدون کارت گرافیک اجرا می‌شود</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="532"/>
@@ -7231,7 +7231,7 @@
     <message>
         <location filename="rust_strings.h" line="533"/>
         <source>Needs the desktop portal (xdg-desktop-portal) or access to /dev/uinput.</source>
-        <translation>به درگاه دسکتاپ (xdg-desktop-portal) یا دسترسی به /dev/uinput نیاز دارد.</translation>
+        <translation>به درگاه دسکتاپ (xdg-desktop-portal) یا دسترسی به ‎/dev/uinput نیاز دارد.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="536"/>
@@ -8771,7 +8771,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="422"/>
         <source>A small pill on your screen, or in a Mac&apos;s menu bar, for calls, transfers, media and notifications.</source>
-        <translation>یک قرص کوچک روی صفحه، یا در نوار منوی مک، برای تماس‌ها، انتقال‌ها، رسانه و اعلان‌ها.</translation>
+        <translation>یک کپسول کوچک روی صفحه، یا در نوار منوی مک، برای تماس‌ها، انتقال‌ها، رسانه و اعلان‌ها.</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="437"/>
@@ -9623,7 +9623,7 @@ End-to-end encrypted
 Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device&apos;s key. On Linux it&apos;s a file that only your account can read.
 
 You choose for each device
-Share PC folders, Remote input and showing this PC&apos;s screen are off for each device until you turn them on.</source>
+“See this PC&apos;s folders”, “Remote mouse, keyboard and Deck” and “Share PC screen to phone” are off for each device until you turn them on.</source>
         <translation>به‌طور پیش‌فرض محلی
 گوشی و کامپیوتر مستقیم از راه شبکه شما یا کابل USB با هم حرف می‌زنند. وقتی «اتصال با اینترنت موبایل» روشن است، داده رمزگذاری‌شده بیرون از خانه می‌تواند از رله بگذرد. بررسی به‌روزرسانی به GitHub Releases وصل می‌شود. از تنظیمات › به‌روزرسانی‌ها › بررسی به‌روزرسانی خاموشش کنید.
 
@@ -9635,7 +9635,7 @@ Share PC folders, Remote input and showing this PC&apos;s screen are off for eac
 هر اتصال از QUIC با TLS 1.3 و گواهی‌های Ed25519 دستگاه استفاده می‌کند که موقع جفت کردن بررسی می‌شوند. ویندوز، مک و اندروید از کلید دستگاه محافظت می‌کنند. در لینوکس، فایلی است که فقط حساب شما می‌تواند بخواند.
 
 برای هر دستگاه خودتان انتخاب می‌کنید
-اشتراک پوشه‌های کامپیوتر، ورودی از راه دور و نشان دادن صفحه این کامپیوتر برای هر دستگاه خاموش‌اند تا وقتی خودتان روشنشان کنید.</translation>
+«دیدن پوشه‌های این کامپیوتر»، «ماوس، کیبورد و Deck از راه دور» و «اشتراک صفحه کامپیوتر با گوشی» برای هر دستگاه خاموش‌اند تا وقتی خودتان روشنشان کنید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="671"/>
@@ -9903,7 +9903,7 @@ Where to find it
 What it needs
 - Phone, Call log and Contacts permissions on the phone.
 - Elevated and Android 12 or newer for mute, speaker, hold and keypad. On phones that allow it, with Android 13 or newer, the call&apos;s sound can move to this PC.</source>
-        <translation>تماس‌ها را با دکمه‌های پاسخ، بی‌صدا و رد روی کامپیوتر نشان می‌دهد، همراه با سابقه تماس، مخاطبین و صفحه شماره‌گیری.
+        <translation>تماس‌ها را با دکمه‌های جواب دادن، بی‌صدا کردن زنگ و رد کردن روی کامپیوتر نشان می‌دهد، همراه با سابقه تماس، مخاطبین و صفحه شماره‌گیری.
 
 جای آن
 - نوار کناری › تماس‌ها.
@@ -9922,7 +9922,7 @@ Where to find it
 
 What it needs
 - Nectar Island turned on in Settings › General, where you choose what it shows.</source>
-        <translation>تماس‌ها، انتقال‌ها، رسانه و اگر بخواهید اعلان‌ها را در قرص کوچکی روی صفحه نشان می‌دهد.
+        <translation>تماس‌ها، انتقال‌ها، رسانه و اگر بخواهید اعلان‌ها را در کپسول کوچکی روی صفحه نشان می‌دهد.
 
 جای آن
 - تنظیمات › عمومی › Nectar Island.
@@ -15335,7 +15335,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="856"/>
         <source>No answer from %1. Click Try again, then tap Allow in the notification on the phone.</source>
-        <translation>%1 پاسخ نداد. روی «تلاش دوباره» کلیک کنید، بعد در اعلان گوشی «اجازه دادن» را بزنید.</translation>
+        <translation>‏%1 پاسخ نداد. روی «تلاش دوباره» کلیک کنید، بعد در اعلان گوشی «اجازه دادن» را بزنید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="857"/>
@@ -15818,7 +15818,7 @@ What it needs
     <message>
         <location filename="../qml/components/MirrorEnterQuestion.qml" line="84"/>
         <source>Should Enter send messages?</source>
-        <translation>Enter پیام را بفرستد؟</translation>
+        <translation>‏Enter پیام را بفرستد؟</translation>
     </message>
     <message>
         <location filename="../qml/components/MirrorEnterQuestion.qml" line="95"/>
@@ -16257,7 +16257,7 @@ What it needs
     <message>
         <location filename="../qml/components/NavItem.qml" line="53"/>
         <source>%1, running</source>
-        <translation>%1، در حال اجرا</translation>
+        <translation>‏%1، در حال اجرا</translation>
     </message>
     <message>
         <location filename="../qml/components/NavItem.qml" line="56"/>
@@ -17160,8 +17160,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="339"/>
-        <source>In NectarLink on your phone, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
-        <translation>در NectarLink گوشی، روی «جفت کردن کامپیوتر» و بعد «به‌جایش دستگاه نزدیک را جفت کنید» بزنید. برای کامپیوتر، این صفحه را روی آن هم باز کنید.</translation>
+        <source>During setup on your phone, pick this PC under “Nearby PCs”. After setup, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
+        <translation>هنگام راه‌اندازی در گوشی، این کامپیوتر را زیر «کامپیوترهای نزدیک» انتخاب کنید. پس از راه‌اندازی، روی «جفت کردن کامپیوتر» و بعد «به‌جایش دستگاه نزدیک را جفت کنید» بزنید. برای کامپیوتر، این صفحه را روی آن هم باز کنید.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="417"/>
@@ -17231,8 +17231,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
-        <source>Open NectarLink on your phone and tap “Pair a PC”.</source>
-        <translation>‏NectarLink را روی گوشی باز کنید و روی «جفت کردن کامپیوتر» بزنید.</translation>
+        <source>Open NectarLink on your phone and scan this code.</source>
+        <translation>‏NectarLink را روی گوشی باز کنید و این کد را اسکن کنید.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
@@ -17468,7 +17468,7 @@ What it needs
     <message>
         <location filename="../qml/components/PcScreenStatus.qml" line="67"/>
         <source>It shows here once it&apos;s back. You can also pick another one.</source>
-        <translation>وقتی برگردد، اینجا نشان داده می‌شود. می‌توانید نمایشگر دیگری هم انتخاب کنید.</translation>
+        <translation>وقتی برگردد، اینجا نشان داده می‌شود. می‌توانید مانیتور دیگری هم انتخاب کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenStatus.qml" line="68"/>
@@ -17504,7 +17504,7 @@ What it needs
     <message>
         <location filename="../qml/components/PcScreenStatus.qml" line="49"/>
         <source>The monitor isn&apos;t there</source>
-        <translation>نمایشگر آنجا نیست</translation>
+        <translation>مانیتور آنجا نیست</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenStatus.qml" line="50"/>
@@ -17530,7 +17530,7 @@ What it needs
     <message>
         <location filename="../qml/PcScreenWindow.qml" line="166"/>
         <source>Esc leaves full screen</source>
-        <translation>Esc از تمام‌صفحه خارج می‌شود</translation>
+        <translation>‏Esc از تمام‌صفحه خارج می‌شود</translation>
     </message>
 </context>
 <context>
@@ -20213,22 +20213,22 @@ What it needs
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="166"/>
         <source>%1 isn&apos;t connected any more.</source>
-        <translation>%1 دیگر متصل نیست.</translation>
+        <translation>‏%1 دیگر متصل نیست.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="168"/>
         <source>%1 is away from this PC. Its videos play again when it&apos;s near.</source>
-        <translation>%1 از این رایانه دور است. وقتی نزدیک باشد ویدیوهایش دوباره پخش می‌شوند.</translation>
+        <translation>‏%1 از این رایانه دور است. وقتی نزدیک باشد ویدیوهایش دوباره پخش می‌شوند.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="169"/>
         <source>%1 doesn&apos;t share its photos and files with this PC now.</source>
-        <translation>%1 اکنون عکس‌ها و فایل‌هایش را با این رایانه به اشتراک نمی‌گذارد.</translation>
+        <translation>‏%1 اکنون عکس‌ها و فایل‌هایش را با این رایانه به اشتراک نمی‌گذارد.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="170"/>
         <source>%1 is busy right now. Try again in a moment.</source>
-        <translation>%1 الان مشغول است. کمی بعد دوباره امتحان کنید.</translation>
+        <translation>‏%1 الان مشغول است. کمی بعد دوباره امتحان کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="171"/>
@@ -24140,7 +24140,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="313"/>
         <source>On the menu bar icon, or as a pill below the menu bar.</source>
-        <translation>روی آیکون نوار منو، یا به‌صورت قرصی زیر نوار منو.</translation>
+        <translation>روی آیکون نوار منو، یا به‌صورت کپسولی زیر نوار منو.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="335"/>
@@ -24155,7 +24155,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="357"/>
         <source>What the pill shows.</source>
-        <translation>قرص چه نشان بدهد.</translation>
+        <translation>کپسول چه نشان بدهد.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="472"/>
@@ -24175,7 +24175,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="515"/>
         <source>Over a window, the pill gets small and clicks go through it. Rest the pointer on it to bring it back.</source>
-        <translation>روی پنجره‌ها قرص کوچک می‌شود و کلیک از آن رد می‌شود. برای برگرداندنش نشانگر را رویش نگه دارید.</translation>
+        <translation>روی پنجره‌ها کپسول کوچک می‌شود و کلیک از آن رد می‌شود. برای برگرداندنش نشانگر را رویش نگه دارید.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="546"/>
@@ -24204,7 +24204,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="161"/>
         <source>NectarLink keeps running and stays in the Dock. Nectar Island can only float as a pill.</source>
-        <translation>‏NectarLink همچنان اجرا می‌شود و در Dock می‌ماند. Nectar Island فقط می‌تواند به شکل قرص شناور باشد.</translation>
+        <translation>‏NectarLink همچنان اجرا می‌شود و در Dock می‌ماند. Nectar Island فقط می‌تواند به شکل کپسول شناور باشد.</translation>
     </message>
     <message>
         <source>NectarLink keeps running. Open it from your app launcher, or start it again.</source>
@@ -24284,12 +24284,12 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="286"/>
         <source>Live calls, transfers and media in the menu bar, or as a floating pill.</source>
-        <translation>تماس‌ها، انتقال‌ها و رسانه زنده در نوار منو یا به شکل قرص شناور.</translation>
+        <translation>تماس‌ها، انتقال‌ها و رسانه زنده در نوار منو یا به شکل کپسول شناور.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="287"/>
         <source>Top-screen pill for calls, transfers and media.</source>
-        <translation>قرص بالای صفحه برای تماس‌ها، انتقال‌ها و رسانه.</translation>
+        <translation>کپسول بالای صفحه برای تماس‌ها، انتقال‌ها و رسانه.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="312"/>
@@ -24441,7 +24441,7 @@ What it needs
         <location filename="../qml/components/SettingsGeneralSection.qml" line="565"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="569"/>
         <source>Small pill</source>
-        <translation>قرص کوچک</translation>
+        <translation>کپسول کوچک</translation>
     </message>
     <message>
         <source>Keep the Island small, without words or buttons. Point at it to open it. Something new shows it whole for a few seconds.</source>
@@ -25182,7 +25182,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="49"/>
-        <source>Lowers the picture while this PC can&apos;t keep up.</source>
+        <source>Lowers the picture quality while this PC can&apos;t keep up.</source>
         <translation>وقتی این کامپیوتر کم می‌آورد، کیفیت تصویر را پایین می‌آورد.</translation>
     </message>
     <message>
@@ -25836,7 +25836,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="33"/>
         <source>From the next start on, NectarLink deletes this PC&apos;s clipboard history, transfer history, chats, notification history and Timeline whenever it starts, also after a restart or a crash. This can&apos;t be undone. Pinned clips, files and what hasn&apos;t been sent yet stay, and your other devices keep their copies.</source>
-        <translation>از شروع بعدی، NectarLink هر بار که شروع می‌شود تاریخچهٔ کلیپ‌بورد، تاریخچهٔ انتقال‌ها، چت‌ها، تاریخچهٔ اعلان‌ها و Timeline این کامپیوتر را حذف می‌کند، حتی پس از راه‌اندازی دوباره یا خرابی. این کار برگشت‌پذیر نیست. کلیپ‌های سنجاق‌شده، فایل‌ها و آنچه هنوز ارسال نشده می‌ماند و دستگاه‌های دیگرتان نسخه‌های خود را نگه می‌دارند.</translation>
+        <translation>از شروع بعدی، NectarLink هر بار که شروع می‌شود تاریخچهٔ کلیپ‌بورد، تاریخچهٔ انتقال‌ها، چت‌ها، تاریخچهٔ اعلان‌ها و Timeline این کامپیوتر را حذف می‌کند، حتی پس از راه‌اندازی دوباره یا خرابی. این کار برگشت‌پذیر نیست. کپی‌های سنجاق‌شده، فایل‌ها و آنچه هنوز ارسال نشده می‌ماند و دستگاه‌های دیگرتان نسخه‌های خود را نگه می‌دارند.</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="630"/>
@@ -26159,7 +26159,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="465"/>
         <source>Pinned clips, files and what hasn&apos;t been sent yet stay.</source>
-        <translation>کلیپ‌های سنجاق‌شده، فایل‌ها و آنچه هنوز ارسال نشده می‌ماند.</translation>
+        <translation>کپی‌های سنجاق‌شده، فایل‌ها و آنچه هنوز ارسال نشده می‌ماند.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="473"/>
@@ -26351,7 +26351,7 @@ What it needs
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="146"/>
         <source>Windows didn&apos;t accept that. Use your account password, not your PIN.</source>
-        <translation>Windows ورودی شما را نپذیرفت. به‌جای پین، رمز عبور حسابتان را وارد کنید.</translation>
+        <translation>‏Windows ورودی شما را نپذیرفت. به‌جای پین، رمز عبور حسابتان را وارد کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="147"/>
@@ -26786,18 +26786,14 @@ What it needs
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="174"/>
-        <source>This phone can browse and download shared PC files over mobile data.</source>
-        <translation>این گوشی می‌تواند فایل‌های اشتراکی کامپیوتر را با اینترنت موبایل ببیند و دانلود کند.</translation>
+        <source>Lets this phone browse and download shared PC files over mobile data.</source>
+        <translation>به این گوشی امکان می‌دهد فایل‌های اشتراکی کامپیوتر را با اینترنت موبایل ببیند و دانلود کند.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="185"/>
-        <source>This phone can see this PC&apos;s screen.</source>
-        <translation>این گوشی می‌تواند صفحه این کامپیوتر را ببیند.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="194"/>
-        <source>This phone can see this PC&apos;s webcam.</source>
-        <translation>این گوشی می‌تواند وب‌کم این کامپیوتر را ببیند.</translation>
+        <source>Lets this phone watch without asking.</source>
+        <translation>به این گوشی امکان می‌دهد بدون پرسیدن تماشا کند.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="212"/>
@@ -26822,7 +26818,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1721"/>
         <source>Longer over a maximized window or the taskbar, so you can reach what&apos;s there.</source>
-        <translation>روی پنجره تمام‌صفحه یا نوار وظیفه طولانی‌تر است تا به چیزهای آنجا برسید.</translation>
+        <translation>روی پنجره بزرگ‌شده یا نوار وظیفه طولانی‌تر است تا به چیزهای آنجا برسید.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1804"/>
@@ -26862,7 +26858,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2286"/>
         <source>One pattern per line, as in .gitignore, like build/ or *.tmp. Ignored files don&apos;t sync and are never deleted.</source>
-        <translation>در هر خط یک الگو، مثل .gitignore، برای نمونه build/ یا *.tmp. فایل‌های نادیده‌گرفته‌شده همگام نمی‌شوند و هیچ‌وقت حذف نمی‌شوند.</translation>
+        <translation>در هر خط یک الگو، مثل ‎.gitignore، برای نمونه build/‎ یا ‎*.tmp. فایل‌های نادیده‌گرفته‌شده همگام نمی‌شوند و هیچ‌وقت حذف نمی‌شوند.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2363"/>
@@ -29002,7 +28998,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1235"/>
         <source>That device has no place at the monitors connected now. Put it at one in Settings › Control.</source>
-        <translation>این دستگاه کنار نمایشگرهایی که اکنون وصل‌اند جایی ندارد. در تنظیمات › کنترل آن را کنار یکی بگذارید.</translation>
+        <translation>این دستگاه کنار مانیتورهایی که اکنون وصل‌اند جایی ندارد. در تنظیمات › کنترل آن را کنار یکی بگذارید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1236"/>

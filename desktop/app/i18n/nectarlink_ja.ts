@@ -7459,8 +7459,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="512"/>
-        <source>If your phone can&apos;t connect, try turning it off.</source>
-        <translation>スマートフォンが接続できない場合は、オフにしてみてください。</translation>
+        <source>If your phone can&apos;t connect, try turning the VPN off.</source>
+        <translation>スマートフォンが接続できない場合は、VPN をオフにしてみてください。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="517"/>
@@ -8593,7 +8593,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="422"/>
         <source>A small pill on your screen, or in a Mac&apos;s menu bar, for calls, transfers, media and notifications.</source>
-        <translation>通話、転送、メディア、通知を表示する、画面上 (Mac ではメニューバー) の小さなピルです。</translation>
+        <translation>通話、転送、メディア、通知を表示する、画面上 (Mac ではメニューバー) の小さなカプセル型の表示です。</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="437"/>
@@ -10259,7 +10259,7 @@ What it needs
         <translation>スマートフォンと PC のフォルダーを、一方向または双方向で同じ状態に保ちます。共有した PC のフォルダーをスマートフォンから開くこともできます。
 
 場所
-- 設定 › ファイル › 同期済みフォルダー.
+- 設定 › ファイル › 同期済みフォルダー。
 - 設定 › ファイル › ポケットの中のPC。
 
 要件
@@ -10297,7 +10297,7 @@ End-to-end encrypted
 Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device&apos;s key. On Linux it&apos;s a file that only your account can read.
 
 You choose for each device
-Share PC folders, Remote input and showing this PC&apos;s screen are off for each device until you turn them on.</source>
+“See this PC&apos;s folders”, “Remote mouse, keyboard and Deck” and “Share PC screen to phone” are off for each device until you turn them on.</source>
         <translation>デフォルトではローカル接続
 スマートフォンと PC は、ネットワークか USB ケーブルで直接通信します。「モバイルデータ通信で接続」がオンなら、外出中は暗号化した通信がリレーを経由することがあります。更新の確認では GitHub Releases に接続します。設定 › アップデート › アップデートを確認 でオフにできます。
 
@@ -10309,7 +10309,7 @@ NectarLink が送信するもの
 すべての接続で QUIC と TLS 1.3、そしてペアリング時に確認する Ed25519 のデバイス証明書を使います。Windows、macOS、Android はデバイスの鍵を保護します。Linux では、自分のアカウントだけが読めるファイルです。
 
 デバイスごとに選べます
-「PCのフォルダーを共有」「リモート入力」と、この PC の画面の表示は、オンにするまで各デバイスでオフです。</translation>
+「このPCのフォルダーを見る」「リモートマウス、キーボード＆Deck」「PC画面をスマートフォンに共有」は、オンにするまで各デバイスでオフです。</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="671"/>
@@ -10448,7 +10448,7 @@ What it needs
         <translation>この PC の音を、スマートフォンのスピーカーやヘッドホンで再生します。
 
 場所
-- ホーム › スマートフォンをスピーカーとして使用する
+- ホーム › スマートフォンをスピーカーとして使用。
 - 設定 › サウンドとメディア › PCの音声をスマートフォンにストリーミングする。
 
 要件
@@ -10596,7 +10596,7 @@ Where to find it
 
 What it needs
 - Nectar Island turned on in Settings › General, where you choose what it shows.</source>
-        <translation>通話、転送、メディアと、必要なら通知を、画面上の小さなピルに表示します。
+        <translation>通話、転送、メディアと、必要なら通知を、画面上の小さなカプセル型の表示に表示します。
 
 場所
 - 設定 › 全般 › Nectar Island。
@@ -18745,8 +18745,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="339"/>
-        <source>In NectarLink on your phone, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
-        <translation>スマートフォンの NectarLink で「PCをペアリング」、続いて「代わりに近くのデバイスとペアリングする」をタップしてください。PC の場合は、その PC でもこのページを開いてください。</translation>
+        <source>During setup on your phone, pick this PC under “Nearby PCs”. After setup, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
+        <translation>スマートフォンの初期設定中は、「近くのPC」でこの PC を選んでください。設定後は、「PCをペアリング」、続いて「代わりに近くのデバイスとペアリングする」をタップしてください。PC の場合は、その PC でもこのページを開いてください。</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="417"/>
@@ -18853,8 +18853,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
-        <source>Open NectarLink on your phone and tap “Pair a PC”.</source>
-        <translation>スマートフォンでNectarLinkを開き、「PCをペアリング」をタップしてください。</translation>
+        <source>Open NectarLink on your phone and scan this code.</source>
+        <translation>スマートフォンでNectarLinkを開き、このコードをスキャンしてください。</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
@@ -23708,11 +23708,6 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>含む行のみ…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
-        <source>This phone can see this PC&apos;s webcam.</source>
-        <translation>このスマートフォンから、この PC のウェブカメラを見られます。</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="210"/>
         <source>Only turn this on for a phone you trust.</source>
         <translation>信頼できるスマートフォンでのみオンにしてください。</translation>
@@ -25147,7 +25142,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="313"/>
         <source>On the menu bar icon, or as a pill below the menu bar.</source>
-        <translation>メニューバーのアイコンに、またはメニューバーの下のピルとして表示します。</translation>
+        <translation>メニューバーのアイコンに、またはメニューバーの下のカプセルとして表示します。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="335"/>
@@ -25162,7 +25157,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="357"/>
         <source>What the pill shows.</source>
-        <translation>ピルに表示するもの。</translation>
+        <translation>カプセルに表示するもの。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="472"/>
@@ -25272,7 +25267,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="161"/>
         <source>NectarLink keeps running and stays in the Dock. Nectar Island can only float as a pill.</source>
-        <translation>NectarLink は動作を続け、Dock に残ります。Nectar Island はフローティングピルとしてのみ表示できます。</translation>
+        <translation>NectarLink は動作を続け、Dock に残ります。Nectar Island はフローティングカプセルとしてのみ表示できます。</translation>
     </message>
     <message>
         <source>NectarLink keeps running. Open it from your app launcher, or start it again.</source>
@@ -25286,7 +25281,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="287"/>
         <source>Top-screen pill for calls, transfers and media.</source>
-        <translation>通話、転送、メディア用の画面上部ピル。</translation>
+        <translation>通話、転送、メディア用の画面上部のカプセル。</translation>
     </message>
     <message>
         <source>With a window under it, the pill gets small and clicks go through to the window. Rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls.</source>
@@ -25467,7 +25462,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="49"/>
-        <source>Lowers the picture while this PC can&apos;t keep up.</source>
+        <source>Lowers the picture quality while this PC can&apos;t keep up.</source>
         <translation>この PC の処理が追いつかない間、画質を下げます。</translation>
     </message>
     <message>
@@ -26249,7 +26244,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="32"/>
         <source>Start empty each time?</source>
-        <translation>毎回、空の状態で開始しますか?</translation>
+        <translation>毎回、空の状態で開始しますか？</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="33"/>
@@ -27162,7 +27157,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="286"/>
         <source>Live calls, transfers and media in the menu bar, or as a floating pill.</source>
-        <translation>進行中の通話、転送、メディアをメニューバーに、またはフローティングピルとして表示します。</translation>
+        <translation>進行中の通話、転送、メディアをメニューバーに、またはフローティングカプセルとして表示します。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="312"/>
@@ -27735,8 +27730,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="174"/>
-        <source>This phone can browse and download shared PC files over mobile data.</source>
-        <translation>このスマートフォンは、共有した PC のファイルをモバイルデータで参照、ダウンロードできます。</translation>
+        <source>Lets this phone browse and download shared PC files over mobile data.</source>
+        <translation>このスマートフォンで、共有した PC のファイルをモバイルデータで参照、ダウンロードできるようにします。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="179"/>
@@ -27750,8 +27745,9 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="185"/>
-        <source>This phone can see this PC&apos;s screen.</source>
-        <translation>このスマートフォンから、この PC の画面を見られます。</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
+        <source>Lets this phone watch without asking.</source>
+        <translation>このスマートフォンから、確認なしで見られるようにします。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="188"/>
@@ -30259,7 +30255,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="515"/>
         <source>Over a window, the pill gets small and clicks go through it. Rest the pointer on it to bring it back.</source>
-        <translation>ウィンドウに重なるとピルは小さくなり、クリックは下のウィンドウに届きます。ポインターを合わせると元に戻ります。</translation>
+        <translation>ウィンドウに重なるとカプセルは小さくなり、クリックは下のウィンドウに届きます。ポインターを合わせると元に戻ります。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="546"/>
@@ -30270,7 +30266,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/components/SettingsGeneralSection.qml" line="565"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="569"/>
         <source>Small pill</source>
-        <translation>小さなピル</translation>
+        <translation>小さなカプセル</translation>
     </message>
     <message>
         <source>Keep the Island small, without words or buttons. Point at it to open it. Something new shows it whole for a few seconds.</source>

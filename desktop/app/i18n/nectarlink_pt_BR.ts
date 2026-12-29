@@ -7467,8 +7467,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="512"/>
-        <source>If your phone can&apos;t connect, try turning it off.</source>
-        <translation>Se o celular não conseguir se conectar, tente desativá-la.</translation>
+        <source>If your phone can&apos;t connect, try turning the VPN off.</source>
+        <translation>Se o celular não conseguir se conectar, tente desativar a VPN.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="517"/>
@@ -10306,7 +10306,7 @@ End-to-end encrypted
 Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device&apos;s key. On Linux it&apos;s a file that only your account can read.
 
 You choose for each device
-Share PC folders, Remote input and showing this PC&apos;s screen are off for each device until you turn them on.</source>
+“See this PC&apos;s folders”, “Remote mouse, keyboard and Deck” and “Share PC screen to phone” are off for each device until you turn them on.</source>
         <translation>Local por padrão
 O celular e o PC conversam direto, pela sua rede ou por um cabo USB. Com Conectar usando dados móveis ativado, o tráfego criptografado pode passar por um retransmissor quando você está fora. A busca por atualizações acessa o GitHub Releases. Desative em Configurações › Atualizações › Verificar atualizações.
 
@@ -10318,7 +10318,7 @@ Criptografado de ponta a ponta
 Cada conexão usa QUIC com TLS 1.3 e certificados de dispositivo Ed25519 conferidos no pareamento. Windows, macOS e Android protegem a chave do dispositivo. No Linux, ela é um arquivo que só a sua conta pode ler.
 
 Você escolhe para cada dispositivo
-Compartilhar pastas do PC, Controle remoto e mostrar a tela deste PC ficam desativados em cada dispositivo até você ativar.</translation>
+“Ver as pastas deste PC”, “Mouse, teclado e Deck remotos” e “Compartilhar a tela do PC com o celular” ficam desativados em cada dispositivo até você ativar.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="671"/>
@@ -18811,8 +18811,8 @@ O que precisa
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="339"/>
-        <source>In NectarLink on your phone, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
-        <translation>No NectarLink do celular, toque em “Parear um PC” e depois em “Parear com um dispositivo próximo”. Para um PC, abra esta página nele também.</translation>
+        <source>During setup on your phone, pick this PC under “Nearby PCs”. After setup, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
+        <translation>Durante a configuração no celular, escolha este PC em “PCs por perto”. Depois da configuração, toque em “Parear um PC” e depois em “Parear com um dispositivo próximo”. Para um PC, abra esta página nele também.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="417"/>
@@ -18923,8 +18923,8 @@ O que precisa
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
-        <source>Open NectarLink on your phone and tap “Pair a PC”.</source>
-        <translation>Abra o NectarLink no seu celular e toque em “Parear um PC”.</translation>
+        <source>Open NectarLink on your phone and scan this code.</source>
+        <translation>Abra o NectarLink no seu celular e escaneie este código.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
@@ -23801,11 +23801,6 @@ O que precisa
         <translation>Só linhas com…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
-        <source>This phone can see this PC&apos;s webcam.</source>
-        <translation>Este celular pode ver a webcam deste PC.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="210"/>
         <source>Only turn this on for a phone you trust.</source>
         <translation>Ative isto somente para um celular em que você confia.</translation>
@@ -25583,8 +25578,8 @@ O que precisa
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="49"/>
-        <source>Lowers the picture while this PC can&apos;t keep up.</source>
-        <translation>Reduz a imagem enquanto este PC não dá conta.</translation>
+        <source>Lowers the picture quality while this PC can&apos;t keep up.</source>
+        <translation>Reduz a qualidade da imagem enquanto este PC não dá conta.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="50"/>
@@ -26375,7 +26370,7 @@ O que precisa
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="33"/>
         <source>From the next start on, NectarLink deletes this PC&apos;s clipboard history, transfer history, chats, notification history and Timeline whenever it starts, also after a restart or a crash. This can&apos;t be undone. Pinned clips, files and what hasn&apos;t been sent yet stay, and your other devices keep their copies.</source>
-        <translation>A partir do próximo início, o NectarLink exclui o histórico da área de transferência, o histórico de transferências, os chats, o histórico de notificações e a Timeline deste PC sempre que inicia, também depois de uma reinicialização ou falha. Isso não pode ser desfeito. Clipes fixados, arquivos e o que ainda não foi enviado ficam, e seus outros dispositivos mantêm as cópias deles.</translation>
+        <translation>A partir do próximo início, o NectarLink apaga o histórico da área de transferência, o histórico de transferências, os chats, o histórico de notificações e a Timeline deste PC sempre que inicia, também depois de uma reinicialização ou falha. Isso não pode ser desfeito. Itens fixados, arquivos e o que ainda não foi enviado ficam, e seus outros dispositivos mantêm as cópias deles.</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="630"/>
@@ -26539,7 +26534,7 @@ O que precisa
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="465"/>
         <source>Pinned clips, files and what hasn&apos;t been sent yet stay.</source>
-        <translation>Clipes fixados, arquivos e o que ainda não foi enviado ficam.</translation>
+        <translation>Itens fixados, arquivos e o que ainda não foi enviado ficam.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="473"/>
@@ -27888,8 +27883,8 @@ O que precisa
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="174"/>
-        <source>This phone can browse and download shared PC files over mobile data.</source>
-        <translation>Este celular pode explorar e baixar arquivos compartilhados do PC por dados móveis.</translation>
+        <source>Lets this phone browse and download shared PC files over mobile data.</source>
+        <translation>Permite que este celular explore e baixe arquivos compartilhados do PC por dados móveis.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="179"/>
@@ -27903,8 +27898,9 @@ O que precisa
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="185"/>
-        <source>This phone can see this PC&apos;s screen.</source>
-        <translation>Este celular pode ver a tela deste PC.</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
+        <source>Lets this phone watch without asking.</source>
+        <translation>Permite que este celular veja sem perguntar.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="188"/>
@@ -29936,7 +29932,7 @@ O que precisa
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="265"/>
         <source>Plays when a phone rings this PC.</source>
-        <translation>Toca quando um celular chama este PC.</translation>
+        <translation>Toca quando um celular faz este PC tocar.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="267"/>
@@ -32974,7 +32970,7 @@ O que precisa
     <message>
         <location filename="../qml/components/TrayClickRows.qml" line="51"/>
         <source>Skip back</source>
-        <translation>Voltar</translation>
+        <translation>Retroceder</translation>
     </message>
     <message>
         <location filename="../qml/components/TrayClickRows.qml" line="52"/>

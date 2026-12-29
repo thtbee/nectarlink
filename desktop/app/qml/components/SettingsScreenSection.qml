@@ -46,7 +46,7 @@ SettingsSection {
                         : Preferences.mirrorQuality === "smoother"
                         ? qsTranslate("SettingsPage", "A softer picture that holds up better on weak Wi-Fi.")
                         : Preferences.mirrorQuality === "adaptive"
-                        ? qsTranslate("SettingsPage", "Lowers the picture while this PC can't keep up.")
+                        ? qsTranslate("SettingsPage", "Lowers the picture quality while this PC can't keep up.")
                         : qsTranslate("SettingsPage", "Applies the next time you open a window.")
                     Segmented {
                         options: [

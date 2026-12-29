@@ -115,7 +115,7 @@ Item {
         property int align: Text.AlignLeft
         spacing: 2
         Repeater {
-            model: [qsTr("Open NectarLink on your phone and tap “Pair a PC”."), qsTr("Keep both on the same network.")]
+            model: [qsTr("Open NectarLink on your phone and scan this code."), qsTr("Keep both on the same network.")]
             delegate: Txt {
                 required property string modelData
                 width: parent.width
@@ -336,7 +336,7 @@ Item {
                 wrapMode: Text.WordWrap
                 role: "bodySmall"
                 muted: true
-                text: qsTr("In NectarLink on your phone, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.")
+                text: qsTr("During setup on your phone, pick this PC under “Nearby PCs”. After setup, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.")
             }
             Repeater {
                 model: Pairing.nearby

@@ -7376,8 +7376,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="512"/>
-        <source>If your phone can&apos;t connect, try turning it off.</source>
-        <translation>Si votre téléphone n&apos;arrive pas à se connecter, essayez de le désactiver.</translation>
+        <source>If your phone can&apos;t connect, try turning the VPN off.</source>
+        <translation>Si votre téléphone n&apos;arrive pas à se connecter, essayez de désactiver le VPN.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="517"/>
@@ -9620,7 +9620,7 @@
     <message>
         <location filename="../qml/components/GoBackSheet.qml" line="33"/>
         <source>The older version can&apos;t read your current data and uses its copy from before the update. Devices and history from since then will be missing, and so will chats from your phone&apos;s apps. Unsent items are paused.</source>
-        <translation>L&apos;ancienne version ne peut pas lire vos données actuelles et utilise sa copie d&apos;avant la mise à jour. Les appareils et l&apos;historique ajoutés depuis manqueront, tout comme les discussions des applis de votre téléphone. Les envois en attente sont mis en pause.</translation>
+        <translation>L&apos;ancienne version ne peut pas lire vos données actuelles et utilise sa copie d&apos;avant la mise à jour. Les appareils et l&apos;historique ajoutés depuis manqueront, tout comme les chats des applis de votre téléphone. Les envois en attente sont mis en pause.</translation>
     </message>
     <message>
         <location filename="../qml/components/GoBackSheet.qml" line="34"/>
@@ -10207,7 +10207,7 @@ End-to-end encrypted
 Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device&apos;s key. On Linux it&apos;s a file that only your account can read.
 
 You choose for each device
-Share PC folders, Remote input and showing this PC&apos;s screen are off for each device until you turn them on.</source>
+“See this PC&apos;s folders”, “Remote mouse, keyboard and Deck” and “Share PC screen to phone” are off for each device until you turn them on.</source>
         <translation>Local par défaut
 Votre téléphone et votre PC se parlent directement par votre réseau ou un câble USB. Avec Connexion par données mobiles, le trafic chiffré peut passer par un relais quand vous êtes absent. La recherche de mises à jour contacte GitHub Releases. Désactivez-la dans Paramètres › Mises à jour › Rechercher des mises à jour.
 
@@ -10219,7 +10219,7 @@ Chiffré de bout en bout
 Chaque connexion utilise QUIC avec TLS 1.3 et des certificats d&apos;appareil Ed25519 vérifiés à l&apos;association. Windows, macOS et Android protègent la clé de l&apos;appareil. Sur Linux, c&apos;est un fichier que seul votre compte peut lire.
 
 Vous choisissez pour chaque appareil
-Partager les dossiers du PC, le contrôle à distance et l&apos;affichage de l&apos;écran de ce PC sont désactivés pour chaque appareil jusqu&apos;à ce que vous les activiez.</translation>
+« Voir les dossiers de ce PC », « Souris, clavier et Deck à distance » et « Partager l&apos;écran du PC vers le téléphone » sont désactivés pour chaque appareil jusqu&apos;à ce que vous les activiez.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="671"/>
@@ -18488,8 +18488,8 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="339"/>
-        <source>In NectarLink on your phone, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
-        <translation>Dans NectarLink sur votre téléphone, touchez « Associer un PC », puis « Associer à proximité ». Pour un PC, ouvrez-y aussi cette page.</translation>
+        <source>During setup on your phone, pick this PC under “Nearby PCs”. After setup, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
+        <translation>Pendant la configuration sur votre téléphone, choisissez ce PC sous « PC à proximité ». Après la configuration, touchez « Associer un PC », puis « Associer à proximité ». Pour un PC, ouvrez-y aussi cette page.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="417"/>
@@ -18596,8 +18596,8 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
-        <source>Open NectarLink on your phone and tap “Pair a PC”.</source>
-        <translation>Ouvrez NectarLink sur votre téléphone et touchez « Associer un PC ».</translation>
+        <source>Open NectarLink on your phone and scan this code.</source>
+        <translation>Ouvrez NectarLink sur votre téléphone et scannez ce code.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
@@ -23785,11 +23785,6 @@ Ce qu&apos;il vous faut
         <translation>Les liens envoyés depuis ce téléphone s&apos;ouvrent dans votre navigateur.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
-        <source>This phone can see this PC&apos;s webcam.</source>
-        <translation>Ce téléphone peut voir la webcam de ce PC.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="212"/>
         <source>Wi-Fi, Do Not Disturb, flashlight and volume, on Home.</source>
         <translation>Wi-Fi, Ne pas déranger, lampe torche et volume, sur l&apos;Accueil.</translation>
@@ -24994,8 +24989,8 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="49"/>
-        <source>Lowers the picture while this PC can&apos;t keep up.</source>
-        <translation>Réduit l&apos;image tant que ce PC ne suit pas.</translation>
+        <source>Lowers the picture quality while this PC can&apos;t keep up.</source>
+        <translation>Réduit la qualité de l&apos;image tant que ce PC ne suit pas.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="50"/>
@@ -25992,8 +25987,8 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="174"/>
-        <source>This phone can browse and download shared PC files over mobile data.</source>
-        <translation>Ce téléphone peut parcourir et télécharger les fichiers partagés du PC par données mobiles.</translation>
+        <source>Lets this phone browse and download shared PC files over mobile data.</source>
+        <translation>Permet à ce téléphone de parcourir et de télécharger les fichiers partagés du PC par données mobiles.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="179"/>
@@ -26007,8 +26002,9 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="185"/>
-        <source>This phone can see this PC&apos;s screen.</source>
-        <translation>Ce téléphone peut voir l&apos;écran de ce PC.</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
+        <source>Lets this phone watch without asking.</source>
+        <translation>Permet à ce téléphone de regarder sans demander.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="188"/>
@@ -27787,7 +27783,7 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="33"/>
         <source>From the next start on, NectarLink deletes this PC&apos;s clipboard history, transfer history, chats, notification history and Timeline whenever it starts, also after a restart or a crash. This can&apos;t be undone. Pinned clips, files and what hasn&apos;t been sent yet stay, and your other devices keep their copies.</source>
-        <translation>À partir du prochain démarrage, NectarLink supprime l&apos;historique du presse-papiers, l&apos;historique des transferts, les chats, l&apos;historique des notifications et la Timeline de ce PC à chaque démarrage, même après un redémarrage ou un plantage. Cette action est irréversible. Les clips épinglés, les fichiers et ce qui n&apos;a pas encore été envoyé sont conservés, et vos autres appareils gardent leurs copies.</translation>
+        <translation>À partir du prochain démarrage, NectarLink supprime l&apos;historique du presse-papiers, l&apos;historique des transferts, les chats, l&apos;historique des notifications et la Timeline de ce PC à chaque démarrage, même après un redémarrage ou un plantage. Cette action est irréversible. Les éléments épinglés, les fichiers et ce qui n&apos;a pas encore été envoyé sont conservés, et vos autres appareils gardent leurs copies.</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="630"/>
@@ -27988,7 +27984,7 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="465"/>
         <source>Pinned clips, files and what hasn&apos;t been sent yet stay.</source>
-        <translation>Les clips épinglés, les fichiers et ce qui n&apos;a pas encore été envoyé sont conservés.</translation>
+        <translation>Les éléments épinglés, les fichiers et ce qui n&apos;a pas encore été envoyé sont conservés.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="473"/>
@@ -31255,7 +31251,7 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="rust_strings.h" line="1263"/>
         <source>Changes since then are missing, and so are chats from your phone&apos;s apps. Unsent items are paused.</source>
-        <translation>Les changements faits depuis manquent, tout comme les discussions des applis de votre téléphone. Les envois en attente sont en pause.</translation>
+        <translation>Les changements faits depuis manquent, tout comme les chats des applis de votre téléphone. Les envois en attente sont en pause.</translation>
     </message>
 </context>
 <context>

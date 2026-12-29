@@ -7391,8 +7391,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="512"/>
-        <source>If your phone can&apos;t connect, try turning it off.</source>
-        <translation>Jika ponsel Anda tidak bisa terhubung, coba matikan.</translation>
+        <source>If your phone can&apos;t connect, try turning the VPN off.</source>
+        <translation>Jika ponsel Anda tidak bisa terhubung, coba matikan VPN.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="517"/>
@@ -7957,7 +7957,7 @@
         <location filename="../qml/pages/PairingPanel.qml" line="265"/>
         <location filename="rust_strings.h" line="541"/>
         <source>On public networks, other devices can&apos;t find this PC. If it&apos;s your home or work network, set it to Private.</source>
-        <translation>Di jaringan publik, perangkat lain tidak bisa menemukan PC ini. Jika ini jaringan rumah atau kantor Anda, atur ke Private.</translation>
+        <translation>Di jaringan publik, perangkat lain tidak bisa menemukan PC ini. Jika ini jaringan rumah atau kantor Anda, atur ke Privat.</translation>
     </message>
 </context>
 <context>
@@ -10174,7 +10174,7 @@ Tempat menemukannya
         <translation>Jika ponsel dan PC Anda tidak saling melihat:
 
 1. Buka Connection Doctor dari Pengaturan › Koneksi atau palet perintah, lalu klik Izinkan jika firewall memblokir NectarLink.
-2. Di Windows, atur jaringan Wi-Fi Anda ke Private, bukan Public.
+2. Di Windows, atur jaringan Wi-Fi Anda ke Privat, bukan Publik.
 3. Hubungkan keduanya ke jaringan yang sama, bukan Wi-Fi tamu, dan matikan isolasi klien di router.
 4. Atau hubungkan dengan kabel USB, dengan USB debugging aktif.</translation>
     </message>
@@ -10229,7 +10229,7 @@ End-to-end encrypted
 Every connection uses QUIC with TLS 1.3, and Ed25519 device certificates checked when you pair. Windows, macOS and Android protect the device&apos;s key. On Linux it&apos;s a file that only your account can read.
 
 You choose for each device
-Share PC folders, Remote input and showing this PC&apos;s screen are off for each device until you turn them on.</source>
+“See this PC&apos;s folders”, “Remote mouse, keyboard and Deck” and “Share PC screen to phone” are off for each device until you turn them on.</source>
         <translation>Lokal secara default
 Ponsel dan PC berkomunikasi langsung lewat jaringan Anda atau kabel USB. Dengan Hubungkan lewat data seluler aktif, lalu lintas terenkripsi bisa lewat relay saat Anda sedang pergi. Pemeriksaan pembaruan menghubungi GitHub Releases. Matikan di Pengaturan › Pembaruan › Periksa pembaruan.
 
@@ -10241,7 +10241,7 @@ Terenkripsi ujung ke ujung
 Setiap koneksi memakai QUIC dengan TLS 1.3 dan sertifikat perangkat Ed25519 yang diperiksa saat dipasangkan. Windows, macOS, dan Android melindungi kunci perangkat. Di Linux, kunci itu berupa berkas yang hanya bisa dibaca akun Anda.
 
 Anda memilih untuk setiap perangkat
-Bagikan folder PC, Input jarak jauh, dan menampilkan layar PC ini mati untuk setiap perangkat sampai Anda mengaktifkannya.</translation>
+“Lihat folder PC ini”, “Mouse, keyboard &amp; Deck jarak jauh”, dan “Bagikan layar PC ke ponsel” mati untuk setiap perangkat sampai Anda mengaktifkannya.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="671"/>
@@ -10256,7 +10256,7 @@ What it needs
         <translation>Menjadikan ponsel touchpad, keyboard, remote presentasi, dan penunjuk laser untuk PC.
 
 Tempat menemukannya
-- Di ponsel Anda: Beranda › Kendali PC.
+- Di ponsel Anda: Beranda › Kendalikan PC.
 - Pengaturan › Kontrol › Mouse, keyboard &amp; Deck jarak jauh.
 
 Kebutuhannya
@@ -18677,8 +18677,8 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="339"/>
-        <source>In NectarLink on your phone, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
-        <translation>Di NectarLink pada ponsel, ketuk “Pasangkan PC”, lalu “Pasangkan di sekitar saja”. Untuk PC, buka halaman ini di sana juga.</translation>
+        <source>During setup on your phone, pick this PC under “Nearby PCs”. After setup, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
+        <translation>Saat penyiapan di ponsel Anda, pilih PC ini di bawah “PC di sekitar”. Setelah penyiapan, ketuk “Pasangkan PC”, lalu “Pasangkan di sekitar saja”. Untuk PC, buka halaman ini di sana juga.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="417"/>
@@ -18785,8 +18785,8 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
-        <source>Open NectarLink on your phone and tap “Pair a PC”.</source>
-        <translation>Buka NectarLink di ponsel Anda dan ketuk “Pasangkan PC”.</translation>
+        <source>Open NectarLink on your phone and scan this code.</source>
+        <translation>Buka NectarLink di ponsel Anda dan pindai kode ini.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="118"/>
@@ -23636,11 +23636,6 @@ Kebutuhannya
         <translation>Hanya baris dengan…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
-        <source>This phone can see this PC&apos;s webcam.</source>
-        <translation>Ponsel ini bisa melihat webcam PC ini.</translation>
-    </message>
-    <message>
         <location filename="../qml/pages/SettingsPage.qml" line="210"/>
         <source>Only turn this on for a phone you trust.</source>
         <translation>Aktifkan ini hanya untuk ponsel yang Anda percayai.</translation>
@@ -25177,7 +25172,7 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="546"/>
         <source>On top of App size.</source>
-        <translation>Di atas Ukuran aplikasi.</translation>
+        <translation>Ditambahkan ke Ukuran aplikasi.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="567"/>
@@ -25320,7 +25315,7 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="49"/>
-        <source>Lowers the picture while this PC can&apos;t keep up.</source>
+        <source>Lowers the picture quality while this PC can&apos;t keep up.</source>
         <translation>Menurunkan kualitas gambar selama PC ini kewalahan.</translation>
     </message>
     <message>
@@ -26338,8 +26333,8 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="174"/>
-        <source>This phone can browse and download shared PC files over mobile data.</source>
-        <translation>Ponsel ini bisa menelusuri dan mengunduh berkas PC yang dibagikan lewat data seluler.</translation>
+        <source>Lets this phone browse and download shared PC files over mobile data.</source>
+        <translation>Memungkinkan ponsel ini menelusuri dan mengunduh berkas PC yang dibagikan lewat data seluler.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="179"/>
@@ -26353,8 +26348,9 @@ Kebutuhannya
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="185"/>
-        <source>This phone can see this PC&apos;s screen.</source>
-        <translation>Ponsel ini bisa melihat layar PC ini.</translation>
+        <location filename="../qml/pages/SettingsPage.qml" line="194"/>
+        <source>Lets this phone watch without asking.</source>
+        <translation>Memungkinkan ponsel ini melihat tanpa bertanya.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="188"/>
@@ -28253,7 +28249,7 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="33"/>
         <source>From the next start on, NectarLink deletes this PC&apos;s clipboard history, transfer history, chats, notification history and Timeline whenever it starts, also after a restart or a crash. This can&apos;t be undone. Pinned clips, files and what hasn&apos;t been sent yet stay, and your other devices keep their copies.</source>
-        <translation>Mulai dari awal berikutnya, NectarLink menghapus riwayat papan klip, riwayat transfer, chat, riwayat notifikasi, dan Timeline PC ini setiap kali dimulai, juga setelah dimulai ulang atau mogok. Ini tidak dapat diurungkan. Klip yang disematkan, file, dan yang belum terkirim tetap ada, dan perangkat Anda yang lain menyimpan salinannya.</translation>
+        <translation>Mulai saat NectarLink dijalankan berikutnya, NectarLink menghapus riwayat papan klip, riwayat transfer, chat, riwayat notifikasi, dan Timeline PC ini setiap kali dimulai, juga setelah dimulai ulang atau mogok. Ini tidak dapat diurungkan. Klip yang disematkan, file, dan yang belum terkirim tetap ada, dan perangkat Anda yang lain menyimpan salinannya.</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="630"/>
