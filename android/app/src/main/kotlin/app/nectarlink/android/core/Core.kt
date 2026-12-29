@@ -245,6 +245,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         ),
         nameOf = { pc -> _state.value.distinctName(pc) },
         onKeyboardFromPc = { pc, on -> setKeyboardFromPc(pc, on) },
+        onPcScreenStopped = { pc -> pcScreenStopped(pc) },
         typingFrom = { pc -> pc in _state.value.keyboardFromPc },
         onKeyboardRefused = { pc -> keyboardAsksFirst(pc) },
         onAppWindowRefused = { pc, session, why ->
@@ -1420,6 +1421,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 val display = event.display?.toInt()
                 pcMirrorConfigDisplay = display
                 // Refused at first, then allowed on the PC: here it is after all.
+                pcMirror.shows(event.id)
                 _pcMirrorCaptureFailed.compareAndSet(event.id, null)
                 if (lastPcMirrorKeyframe?.pcId == event.id) lastPcMirrorKeyframe = null
                 _pcMirrorConfig.value = PcMirrorConfigState(
@@ -3740,6 +3742,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
      * session 0), or with [watch], what that PC player plays, with its sound (Play on phone).
      * With [sound] (Sound on phone), the PC's sound comes with its screen. With [camera], the
      * PC's webcam instead of its screen (`mirror.camera`): view only, without sound.
+     * Without [byPerson], a PC that stopped or refused isn't asked again.
      */
     fun startPcMirror(
         id: String,
@@ -3752,7 +3755,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         sound: Boolean = false,
         window: String? = null,
         camera: Boolean = false,
-    ): Job? = pcMirror.startPcMirror(id, maxSize, fps, bitrate, watch, display, clearCachedVideo, sound, window, camera)
+        byPerson: Boolean = true,
+    ): Job? = pcMirror.startPcMirror(id, maxSize, fps, bitrate, watch, display, clearCachedVideo, sound, window, camera, byPerson)
+
+    /** The PC that stopped showing its screen here or refused to ([CoreMirror.held]). */
+    internal val pcMirrorHeld: StateFlow<CoreMirror.Held?> get() = pcMirror.held
+
+    /** [pcId] ended this phone's view of it. */
+    internal fun pcScreenStopped(pcId: String) = pcMirror.stoppedThere(pcId)
 
     /** Stops an active PC-to-phone screen mirror session (`mirror.stop`, session 0). */
     fun stopPcMirror(id: String) = pcMirror.stopPcMirror(id)

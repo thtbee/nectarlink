@@ -619,6 +619,8 @@ change things that need a step from you, and its notes say so.
 - **Type on phone says what to do when the phone asks first.** It stopped without a word, and ended the phone's sound
   on the PC too.
 - **A chat message and a camera request from the same PC stay apart.** Tapping one could open the other.
+- **After Stop sharing on the PC, your phone doesn't open its screen again by itself** when the connection comes back,
+  nor after another device took it. Tap **Try again**, or open **Screen** anew.
 - **Two Quick actions widgets for two PCs each send to their own.** Clipboard and Files went to the same PC from both.
 - **Pairing again after "Stop reconnecting" makes one connection** instead of sometimes two, so the first thing you
   send right after it arrives.

@@ -66,6 +66,8 @@ import app.nectarlink.core.PenTool
 internal fun BoxScope.PcMirrorStatusCard(
     pcName: String,
     captureFailed: Boolean,
+    // The PC ended it, rather than it failing.
+    stopped: Boolean,
     // With the PC away there's nothing to connect to, so nothing spins.
     pcOnline: Boolean,
     // Wakes the PC, when it can be.
@@ -89,7 +91,8 @@ internal fun BoxScope.PcMirrorStatusCard(
         if (captureFailed) {
             Text(
                 text = stringResource(
-                    if (chooseAfterFailure != null) R.string.pc_mirror_source_unavailable
+                    if (stopped) R.string.settings_elevated_state_stopped
+                    else if (chooseAfterFailure != null) R.string.pc_mirror_source_unavailable
                     else R.string.pc_mirror_capture_failed,
                 ),
                 style = MaterialTheme.typography.bodyMedium,

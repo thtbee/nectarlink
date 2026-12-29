@@ -894,6 +894,9 @@ size of that monitor in its own pixels (each side 320 to 16384):
 - **Stop sharing is for every PC.** When the PC's user stops sharing, whoever looked, no
   paired PC comes back by itself after that: also not one that waits, or that wasn't
   connected. Each gets `STOPPED` until someone there asks.
+- **A phone that views a PC** has no `no_prompt`. After `mirror.stop` for session 0, `DENIED`,
+  `STOPPED` or `IN_USE` it doesn't send `mirror.start` again until its user asks; after a
+  lost connection it does by itself.
 - A yes given for this once ("Allow once") outlives a lost connection for 2
   minutes, counted from the first loss by a clock that goes on during sleep, for
   that view only: the same paired PC, its `mirror.start` with `monitor`, in the

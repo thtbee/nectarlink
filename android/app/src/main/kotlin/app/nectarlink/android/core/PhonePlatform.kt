@@ -117,6 +117,8 @@ internal class PhonePlatform(
     private val nameOf: (String) -> String = { "" },
     /** Notifies when a PC starts or stops typing on this phone without mirroring. */
     private val onKeyboardFromPc: (String, Boolean) -> Unit = { _, _ -> },
+    /** A PC ended session 0, which this phone's view of its screen is too. */
+    private val onPcScreenStopped: (String) -> Unit = {},
     /** Whether "Typing from" a PC shows now. */
     private val typingFrom: (String) -> Boolean = { false },
     /** Tells a PC that wants to type here that this phone asks first. */
@@ -382,6 +384,7 @@ internal class PhonePlatform(
             appWindows.displayOf(pcId, session)?.let { Elevated.liftFingers(it) }
             return appWindows.close(pcId, session)
         }
+        onPcScreenStopped(pcId)
         PcInput.liftFingers()
         // Its typing ends with the screen, if it's shown that (MirrorService). This stop can also be
         // for the phone's sound alone, and the PC types on then.

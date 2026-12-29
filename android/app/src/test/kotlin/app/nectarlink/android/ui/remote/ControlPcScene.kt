@@ -40,6 +40,15 @@ internal class ControlPcScene(context: Context) {
             if (refuses) throw NectarlinkException.Denied()
             got += "hold ${keys.joinToString("+")}|${buttons.joinToString("+")}"
         }
+        var screenAsks = 0
+        var screenAnswer: NectarlinkException? = null
+        override suspend fun startPcMirror(
+            pcId: String, maxSize: UInt, fps: UInt, bitrate: UInt, watch: String?, display: UInt?, sound: Boolean, window: String?, camera: Boolean,
+        ) {
+            screenAsks++
+            screenAnswer?.let { throw it }
+        }
+        override suspend fun mirrorStop(pcId: String, session: UInt) = Unit
         override suspend fun deckPress(id: String, tile: String) { got += "deck $tile" }
     }
 
@@ -48,12 +57,19 @@ internal class ControlPcScene(context: Context) {
     /** Control is turned off at the PC, or on again. */
     var refuses by node::refuses
 
+    /** How often the PC was asked for its screen, and what it answers instead of a yes. */
+    val screenAsks by node::screenAsks
+    var screenAnswer by node::screenAnswer
+
     val core = Core(context, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined + CoroutineExceptionHandler { _, _ -> }))
 
     init {
         field("node").set(core, node)
         field("isRunning").set(core, true)
     }
+
+    /** The core runs, so asking for the PC's screen reaches the PC, and at once. */
+    fun running() = field("runScope").set(core, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined))
 
     /** Shows [devices] as paired. */
     fun paired(vararg devices: Device) {

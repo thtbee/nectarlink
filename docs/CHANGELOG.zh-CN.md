@@ -359,6 +359,8 @@ missing.
   手机需要先询问时，“在手机上输入”会说明该怎么做
 - A chat message and a camera request from the same PC stay apart
   同一台电脑的聊天消息和相机请求不再混淆
+- After Stop sharing on the PC, your phone doesn't open its screen again by itself
+  在电脑上停止共享后，手机不再自行重新打开电脑屏幕
 - Two Quick actions widgets for two PCs each send to their own
   两台电脑各自的快捷操作小组件会发送到各自的电脑
 - Pairing again after "Stop reconnecting" makes one connection

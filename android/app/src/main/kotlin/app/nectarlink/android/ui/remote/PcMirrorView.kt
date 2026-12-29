@@ -215,9 +215,11 @@ internal fun PcMirrorView(
     val mirrorConfig by core.pcMirrorConfig.collectAsStateWithLifecycle()
     val failedPc by core.pcMirrorCaptureFailed.collectAsStateWithLifecycle()
     val secureScreenState by core.pcMirrorSecureScreen.collectAsStateWithLifecycle()
+    val held by core.pcMirrorHeld.collectAsStateWithLifecycle()
     val captureFailed = failedPc == pcId
+    val stoppedThere = held?.let { it.pcId == pcId && it.stopped } == true
     // Another source helps when the picked one is gone; the whole screen is worth asking for again.
-    val chooseAfterFailure = onChooseSource.takeIf { viewOnly != null || selectedDisplay != null }
+    val chooseAfterFailure = onChooseSource.takeIf { !stoppedThere && (viewOnly != null || selectedDisplay != null) }
     val activeConfig = mirrorConfig?.takeIf { it.pcId == pcId }
     val effectiveCodec = activeConfig?.codec ?: "h264"
 
@@ -439,7 +441,10 @@ internal fun PcMirrorView(
     }
     val session = viewingSession
     val canView = session != null && (watch != null || pcInfo.online)
-    var requestTick by remember(pcId) { mutableIntStateOf(0) }
+    var requestTick by rememberSaveable(pcId) { mutableIntStateOf(0) }
+    // What somebody here asked for last: this page, another source, Try again. Saved, so the
+    // phone turning, or coming back to the app, isn't one of them.
+    var askedFor by rememberSaveable(pcId, watch) { mutableStateOf<String?>(null) }
     val attempt = remember(core, pcId, watch, session, canView, requestTick, sourceSelectionTick) { Any() }
     val surfaceState: MutableState<DecoderTarget<Surface>?> = remember { mutableStateOf(null) }
     val surface by surfaceState
@@ -824,6 +829,9 @@ internal fun PcMirrorView(
             "PcMirrorView",
             "startPcMirror maxSize=$maxSize fps=$frameRate bitrate=$bitrate sound=$withSound",
         )
+        val wanted = "$sourceSelectionTick/$requestTick"
+        val byPerson = askedFor != wanted
+        askedFor = wanted
         val request = core.startPcMirror(
             pcId,
             maxSize = maxSize,
@@ -835,6 +843,7 @@ internal fun PcMirrorView(
             sound = withSound,
             window = window,
             camera = camera,
+            byPerson = byPerson,
         ) ?: return@LaunchedEffect
         asked = true
         if (initialRequest) {
@@ -1463,6 +1472,7 @@ internal fun PcMirrorView(
                     PcMirrorStatusCard(
                         pcName = pcName,
                         captureFailed = captureFailed,
+                        stopped = stoppedThere,
                         pcOnline = watch != null || pcInfo.online,
                         onWake = if (pcInfo.canWake) ({ core.wake(pcId) }) else null,
                         secureScreen = secureScreen,
