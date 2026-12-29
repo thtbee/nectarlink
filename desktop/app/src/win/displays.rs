@@ -194,9 +194,40 @@ pub(crate) fn what_windows_says() -> Vec<String> {
 /// paths in, not by the digits in `DISPLAYn`, which the driver hands out. Windows
 /// documents neither. PowerToys, also Microsoft's, goes by the order too. The
 /// name comes along in case it's ever wrong.
+///
+/// While the PC is locked Windows says none of it: then as it last did.
 pub fn labels(displays: &[Display]) -> Vec<Label> {
-    let devices: Vec<String> = displays.iter().map(|d| device_name(d.monitor).unwrap_or_default()).collect();
-    label_all(&devices, &active_paths().unwrap_or_default())
+    static KNOWN: Mutex<KnownLabels> = Mutex::new(KnownLabels(Vec::new()));
+    let screens =
+        displays.iter().map(|d| (device_name(d.monitor).unwrap_or_default(), d.rect)).collect::<Vec<_>>();
+    let paths = active_paths();
+    KNOWN.lock().unwrap_or_else(|e| e.into_inner()).label(screens, paths.as_deref())
+}
+
+/// The screens as Windows last said what they are, each by its GDI name and its place.
+struct KnownLabels(Vec<(String, RECT, Label)>);
+
+impl KnownLabels {
+    /// A label for each of `screens`: from `paths`, or while Windows doesn't answer, or
+    /// names none of them, the one that a screen of that name had at that same place.
+    fn label(&mut self, screens: Vec<(String, RECT)>, paths: Option<&[Path]>) -> Vec<Label> {
+        let is_named = |path: &Path| screens.iter().any(|(d, _)| !d.is_empty() && *d == path.device);
+        if let Some(paths) = paths.filter(|paths| paths.iter().any(is_named)) {
+            let devices: Vec<String> = screens.iter().map(|(device, _)| device.clone()).collect();
+            let labels = label_all(&devices, paths);
+            self.0 = screens.into_iter().zip(&labels).map(|((d, at), l)| (d, at, l.clone())).collect();
+            return labels;
+        }
+        let before = |(device, at): &(String, RECT)| {
+            let same = |(d, r, _): &&(String, RECT, Label)| !device.is_empty() && d == device && r == at;
+            self.0.iter().find(same).map(|(.., label)| label.clone())
+        };
+        let known: Vec<Option<Label>> = screens.iter().map(before).collect();
+        // Numbers for all or for none, as in `label_all`.
+        let all_known = known.iter().all(Option::is_some);
+        let label = |label: Label| Label { number: label.number.filter(|_| all_known), ..label };
+        known.into_iter().map(|known| known.map(label).unwrap_or_default()).collect()
+    }
 }
 
 /// Whether Windows didn't say which monitor is which the last time [`monitors`]
@@ -435,6 +466,40 @@ mod tests {
         assert_eq!((labels[0].number, labels[1].number), (None, None));
         assert_eq!(labels[0].name.as_deref(), Some("One"));
         assert_eq!(label_all(&[String::new()], &[path("", "Lost")]), [Label::default()]);
+    }
+
+    /// A monitor that comes back while its PC is locked is found by its name and kind.
+    #[test]
+    fn a_locked_pcs_screens_are_what_they_were_before() {
+        let of = |device: &str| (device.to_owned(), rect(0, 0, 1920, 1080));
+        let beside = |device: &str| (device.to_owned(), rect(1920, 0, 1920, 1080));
+        let paths = [
+            Path {
+                device: "A".into(),
+                ..described(HDMI, r"PCI#VEN_10DE#4&1", "DELA1E4", r"PCI\VEN_10DE\4&1")
+            },
+            Path {
+                device: "B".into(),
+                name: "VDD by MTT".into(),
+                ..described(HDMI, r"ROOT#DISPLAY#0000", "MTT1337", r"ROOT\DISPLAY\0000")
+            },
+        ];
+        let mut known = KnownLabels(Vec::new());
+        assert_eq!(known.label(vec![of("A")], None), [Label::default()], "nothing was said yet");
+        let said = known.label(vec![of("A"), beside("B")], Some(&paths));
+        assert_eq!((said[1].name.as_deref(), said[1].is_virtual), (Some("VDD by MTT"), Some(true)));
+        assert_eq!(known.label(vec![of("A"), beside("B")], None), said);
+        assert_eq!(known.label(vec![of("A"), beside("B")], None), said, "for as long as it's locked");
+        // Another place, or another name: it may be another monitor.
+        let now = known.label(vec![of("A"), of("B")], None);
+        assert_eq!((now[0].is_virtual, now[0].number), (Some(false), None), "and no mix of two counts");
+        assert_eq!(now[1], Label::default());
+        assert_eq!(known.label(vec![(String::new(), rect(0, 0, 1920, 1080))], None), [Label::default()]);
+        assert_eq!(known.label(vec![of("A"), beside("B")], Some(&[])), said, "an answer that names none");
+        // Windows answers again: only that counts.
+        let anew = Path { device: "B".into(), name: "LG".into(), ..Path::default() };
+        assert_eq!(known.label(vec![beside("B")], Some(&[anew]))[0].name.as_deref(), Some("LG"));
+        assert_eq!(known.label(vec![beside("B")], None)[0].name.as_deref(), Some("LG"));
     }
 
     const HDMI: i32 = 5;
