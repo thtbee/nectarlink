@@ -94,7 +94,7 @@ fn the_relauncher_really_runs_its_script() {
 fn the_relauncher_counts_only_once_its_script_runs() {
     let limit = Duration::from_secs(60);
     let runs = "'ready'\nStart-Sleep -Seconds 30";
-    says_ready(&mut hidden_powershell(runs), limit).unwrap().cancel();
+    says_ready(&mut hidden_powershell(runs), limit).unwrap().end();
     assert!(says_ready(&mut hidden_powershell("exit 1"), limit).is_err(), "it ended without a word");
     let started = Instant::now();
     assert!(
@@ -170,6 +170,25 @@ fn the_relauncher_opens_the_app_once_the_old_copy_has_quit_from_any_folder() {
     opens(relauncher);
 }
 
+#[cfg(windows)]
+#[test]
+fn quitting_while_an_update_waits_keeps_the_app_closed() {
+    let wait = || {
+        let runs = &mut hidden_powershell("'ready'\nStart-Sleep -Seconds 60");
+        keep_waiting(says_ready(runs, Duration::from_secs(60)).unwrap());
+    };
+    let waits = || RELAUNCHER.lock().unwrap().is_some();
+    wait();
+    // For the update.
+    FOR_UPDATE.store(true, Ordering::Release);
+    quitting();
+    assert!(waits() && !FOR_GOOD.load(Ordering::Acquire));
+    // The user's own Quit. Setup may still ask this copy to make way after that.
+    FOR_UPDATE.store(false, Ordering::Release);
+    quitting();
+    assert!(!waits() && FOR_GOOD.swap(false, Ordering::AcqRel));
+}
+
 #[test]
 fn the_app_quits_for_the_task_only_once_that_installs() {
     let before = "[1] installing 0.2.0\nsetup finished\r\n";
@@ -218,7 +237,7 @@ fn notices_a_newer_version_once() {
 #[test]
 fn the_relauncher_refuses_paths_and_versions_that_could_break_its_script() {
     let spawn_relauncher = |exe: &Path, version: &str, shown| {
-        super::spawn_relauncher(exe, version, shown, Duration::from_secs(1)).map(drop)
+        super::spawn_relauncher(exe, version, shown, Duration::from_secs(1))
     };
     let odd = Path::new("C:\\Program Files\\two\nlines\\nectarlink-desktop.exe");
     assert!(spawn_relauncher(odd, "0.2.0", false).is_err());

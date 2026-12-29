@@ -1063,6 +1063,8 @@ fn main() -> ExitCode {
 
     SHUTTING_DOWN.store(true, Ordering::Release);
     core_stop::quitting();
+    #[cfg(windows)]
+    updater::quitting();
     tracing::info!(code, "shutting down");
     // First: the rest takes seconds, and a phone may have a key down.
     held_down::end();

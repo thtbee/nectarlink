@@ -45,10 +45,9 @@ pub(super) fn install_with_prompt(_update: &Update, _staged: &Path) -> Result<()
     let exe = std::env::current_exe().map_err(|e| failed(e.to_string()))?;
     let log_before = update_log();
     let relauncher = spawn_relauncher(&exe, env!("CARGO_PKG_VERSION"), true, RELAUNCHER_READY)
-        .inspect_err(|e| tracing::warn!(error = e, "the installer has to open the new version"))
-        .ok();
+        .inspect_err(|e| tracing::warn!(error = e, "the installer has to open the new version"));
     let mut arguments = format!("{ELEVATED_ARG} {}", channel().as_str());
-    if relauncher.is_none() {
+    if relauncher.is_err() {
         arguments = format!("{arguments} {OPEN_AFTER_ARG}");
     }
     let started = crate::platform::elevated::start(&exe, &arguments);
@@ -56,14 +55,12 @@ pub(super) fn install_with_prompt(_update: &Update, _staged: &Path) -> Result<()
     if matches!(code, Some(Some(0) | None)) {
         std::thread::spawn(move || {
             let why = installer_stopped(&log_before);
-            if let Some(relauncher) = relauncher {
-                relauncher.cancel();
-            }
+            cancel_relauncher();
             tracing::warn!(?why, "the installer stopped before it closed this copy");
             crate::bridge::updater::installer_stopped(stopped_text(why));
         });
-    } else if let Some(relauncher) = relauncher {
-        relauncher.cancel();
+    } else {
+        cancel_relauncher();
     }
     match started {
         Ok(_) => match code.flatten() {

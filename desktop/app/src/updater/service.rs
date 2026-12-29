@@ -20,7 +20,7 @@ pub(super) fn install_with_task(shown: bool) -> Result<(), String> {
         return Err(format!("couldn't note the attempt: {e}"));
     }
     let log_before = update_log();
-    let relauncher = spawn_relauncher(&exe, env!("CARGO_PKG_VERSION"), shown, RELAUNCHER_READY)?;
+    spawn_relauncher(&exe, env!("CARGO_PKG_VERSION"), shown, RELAUNCHER_READY)?;
     let mut cmd = std::process::Command::new(windows.join(r"System32\schtasks.exe"));
     cmd.args(["/Run", "/TN", TASK]).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
     cmd.creation_flags(CREATE_NO_WINDOW);
@@ -30,7 +30,7 @@ pub(super) fn install_with_task(shown: bool) -> Result<(), String> {
         .and_then(|status| if status.success() { Ok(()) } else { Err(format!("schtasks /Run: {status}")) })
         .and_then(|()| wait_for_task(&log_before));
     if let Err(e) = started {
-        relauncher.cancel();
+        cancel_relauncher();
         return Err(e);
     }
     toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
@@ -81,10 +81,11 @@ pub(super) fn task_said(before: &str, log: &str) -> Option<Result<(), String>> {
 
 /// Setup asks this copy, like every other on the PC, to make way for an update
 /// (`win::setup_asks`): it saves and quits, and with `reopen` comes back in the
-/// tray once setup is done, unless something already waits to open it.
+/// tray once setup is done, unless something already waits to open it or the
+/// user just quit it.
 #[cfg(windows)]
 pub fn make_way(reopen: bool) {
-    if reopen && !RELAUNCHER.load(Ordering::Acquire) {
+    if reopen && !FOR_GOOD.load(Ordering::Acquire) && waiting().is_none() {
         // This copy quits either way, and PowerShell may take its time to start.
         let started = std::env::current_exe()
             .map_err(|e| e.to_string())
@@ -116,10 +117,40 @@ pub(super) fn spawn_relauncher(
     version: &str,
     shown: bool,
     limit: Duration,
-) -> Result<Relauncher, String> {
-    let relauncher = says_ready(&mut relauncher(exe, version, shown)?, limit)?;
-    RELAUNCHER.store(true, Ordering::Release);
-    Ok(relauncher)
+) -> Result<(), String> {
+    keep_waiting(says_ready(&mut relauncher(exe, version, shown)?, limit)?);
+    Ok(())
+}
+
+#[cfg(windows)]
+fn waiting() -> MutexGuard<'static, Option<Relauncher>> {
+    RELAUNCHER.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// `relauncher` opens the app once it has quit, instead of one that waited before.
+#[cfg(windows)]
+pub(super) fn keep_waiting(relauncher: Relauncher) {
+    if let Some(before) = waiting().replace(relauncher) {
+        before.end();
+    }
+}
+
+/// The app doesn't quit after all, or for good.
+#[cfg(windows)]
+pub(super) fn cancel_relauncher() {
+    if let Some(relauncher) = waiting().take() {
+        relauncher.end();
+    }
+}
+
+/// This copy ends. Unless that's for an update, the user wants it closed, also
+/// when one is about to install: nothing opens it again.
+#[cfg(windows)]
+pub fn quitting() {
+    if !FOR_UPDATE.load(Ordering::Acquire) {
+        FOR_GOOD.store(true, Ordering::Release);
+        cancel_relauncher();
+    }
 }
 
 /// A hidden PowerShell that waits until this copy has quit, and then (up to 15
@@ -156,11 +187,9 @@ pub(super) struct Relauncher(pub(super) std::process::Child);
 
 #[cfg(windows)]
 impl Relauncher {
-    /// The app doesn't quit after all.
-    pub(super) fn cancel(mut self) {
+    pub(super) fn end(mut self) {
         let _ = self.0.kill();
         let _ = self.0.wait();
-        RELAUNCHER.store(false, Ordering::Release);
     }
 }
 

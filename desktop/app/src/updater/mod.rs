@@ -71,6 +71,8 @@ use crate::{
 /// before the installer ends it is then known to have made way for it.
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 fn quit_for_update() {
+    #[cfg(windows)]
+    FOR_UPDATE.store(true, Ordering::Release);
     use nectarlink_core::diag::crash::{Ending, note_ending};
     note_ending(Some(Ending::Update));
     crate::bridge::app::request_quit();
@@ -148,9 +150,15 @@ pub const OPEN_AFTER_ARG: &str = "--open-after";
 /// The app's file name, as Windows lists what runs.
 #[cfg(windows)]
 const APP_EXE: &str = "nectarlink-desktop.exe";
-/// Whether something waits to open the app again once this copy has quit.
+/// What waits to open the app again once this copy has quit.
 #[cfg(windows)]
-static RELAUNCHER: AtomicBool = AtomicBool::new(false);
+static RELAUNCHER: Mutex<Option<Relauncher>> = Mutex::new(None);
+/// This copy quits for an update ([`quit_for_update`]), and comes back.
+#[cfg(windows)]
+static FOR_UPDATE: AtomicBool = AtomicBool::new(false);
+/// This copy quits because the user wants that, and stays closed.
+#[cfg(windows)]
+static FOR_GOOD: AtomicBool = AtomicBool::new(false);
 /// How often to see whether a check is due. By the clock, not by one long wait: that stands still
 /// while the PC sleeps.
 const LOOK_EVERY: Duration = Duration::from_secs(5 * 60);
