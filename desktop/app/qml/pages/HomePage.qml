@@ -13,6 +13,8 @@ Item {
     id: page
     property bool active: true
     property bool externalDeviceBar: false
+    // The picture on the phone shown is on its way (HomeDeviceCard).
+    property bool pictureLoading: false
     property int current: AppController.currentDevice
     Connections {
         target: AppController

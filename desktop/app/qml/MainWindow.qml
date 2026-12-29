@@ -24,6 +24,33 @@ NativeWindow {
 
     // On screen once its first frame is there, not as an empty frame before.
     holdUntilDrawn: true
+    // And with the first frame as it stays: Home, not the welcome page the
+    // core's start would show first, and the phone's picture on it. Without
+    // them after a while it shows as it is.
+    readonly property bool coreStarting: AppController.status === "starting" && Preferences.walkthroughCompleted
+    readonly property bool pictureLoading: currentPage !== null && currentPage.pictureLoading === true
+    readyToShow: !coreStarting && (!pictureLoading || pictureWait.over)
+    holdLimit: coreStarting ? 1500 : 1000
+    Timer {
+        id: pictureWait
+        property bool over: false
+        interval: 80
+        onTriggered: over = true
+    }
+    Connections {
+        target: window
+        enabled: window.held && !window.coreStarting && !pictureWait.over
+        function onFrameSwapped() { if (!pictureWait.running) pictureWait.start() }
+    }
+    onHeldChanged: {
+        if (!held) {
+            Theme.opening = false
+        } else if (wantBackdrop) {
+            // Nobody sees it settle.
+            micaSettle.stop()
+            micaVisible = true
+        }
+    }
 
     readonly property bool showWalkthrough: AppController.status === "ready" && !Preferences.walkthroughCompleted
     readonly property bool welcome: AppController.status !== "ready" || showWalkthrough
@@ -447,6 +474,9 @@ NativeWindow {
         y = sy + normalY
         if (Preferences.windowMaximized)
             showMaximized()
+        // Where windows aren't held, it's on screen already.
+        if (!held)
+            Theme.opening = false
         restoreCompleteTimer.restart()
     }
 
@@ -623,7 +653,7 @@ NativeWindow {
                             : (Theme.dark ? 0.48 : 0.56)))
             )
             : window.windowSurface
-        Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }
+        Behavior on color { enabled: !window.held; ColorAnimation { duration: Theme.fadeNormal } }
     }
 
     // Hive: the living comb behind everything, growing from the logo. It
@@ -1018,7 +1048,7 @@ NativeWindow {
                                 : Theme.bloomLight && window.page !== "home"
                                     ? Qt.rgba(Theme.tonedSurface.r, Theme.tonedSurface.g, Theme.tonedSurface.b, window.micaVisible ? 0.84 : 1)
                                     : Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, window.micaVisible ? (Theme.dark ? 0.44 : 0.52) : (Theme.dark ? 0.56 : 0.68))))))
-            Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }
+            Behavior on color { enabled: !window.held; ColorAnimation { duration: Theme.fadeNormal } }
             border.width: 0
 
             // Glass: gentle overhead reflection across the top edge of the frosted content sheet.

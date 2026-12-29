@@ -328,6 +328,7 @@ QtObject {
         trayTrimTimer.stop()
         if (!mainLoader.active || !mainLoader.item) {
             AppController.noteMainAsked()
+            Theme.opening = true
             mainLoader.active = false
             mainLoader.active = true
         } else {

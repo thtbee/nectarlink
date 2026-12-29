@@ -88,7 +88,7 @@ start of `main` with `cold=true`:
   (`holdUntilDrawn` in `cpp/native_window.cpp`).
 - **bare**: how long it could be seen with nothing in it. It should be 0 on Windows.
 - **still**: nothing has moved since then. Left out if that didn't happen in 5 seconds.
-- **forced**: something else than the first frame put it on screen: the 1 s limit, minimizing it, or the
+- **forced**: something else than a finished frame put it on screen: the time limit, minimizing it, or the
   thread that watches over it. It should be `false` on a working PC.
 
 `scripts\ui-check.ps1 -Passes reopen, reopen-no-frame` opens and closes a test instance and fails when the

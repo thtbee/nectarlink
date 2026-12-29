@@ -66,6 +66,9 @@ QtObject {
     // Windows draws without a graphics driver (the main window says so):
     // every animated frame then costs CPU, so the comb keeps still.
     property bool softwareRendering: false
+    // The main window is being opened and can't be seen yet: what loads for it
+    // is there when it can, without fading in.
+    property bool opening: false
     // False where the processor draws (Linux and macOS, when the graphics
     // driver doesn't work): shaders, and layers with an effect, draw nothing
     // there, and take what they're put on with them.

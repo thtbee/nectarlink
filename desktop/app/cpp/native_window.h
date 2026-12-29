@@ -65,6 +65,12 @@ class NativeWindow : public QQuickWindow
     // shows; it holds once. Where Windows won't cloak it, and on Linux and the
     // Mac, it does nothing. See startHold() for everything that ends it.
     Q_PROPERTY(bool holdUntilDrawn READ holdUntilDrawn WRITE setHoldUntilDrawn NOTIFY holdUntilDrawnChanged)
+    // Off while the first picture isn't finished: the hold then goes on past the
+    // first frame, to the first one drawn with this on, and no longer than
+    // `holdLimit`.
+    Q_PROPERTY(bool readyToShow READ readyToShow WRITE setReadyToShow NOTIFY readyToShowChanged)
+    // How long a hold may last, in ms. Changed during one, it starts anew, once.
+    Q_PROPERTY(int holdLimit READ holdLimit WRITE setHoldLimit NOTIFY holdLimitChanged)
     // The window is held that way now.
     Q_PROPERTY(bool held READ held NOTIFY heldChanged)
 
@@ -73,6 +79,10 @@ public:
     ~NativeWindow() override;
     bool holdUntilDrawn() const { return m_holdUntilDrawn; }
     void setHoldUntilDrawn(bool on);
+    bool readyToShow() const { return m_readyToShow.load(std::memory_order_relaxed); }
+    void setReadyToShow(bool ready);
+    int holdLimit() const { return m_holdLimit; }
+    void setHoldLimit(int ms);
     bool held() const { return m_held; }
     bool softwareRendering() const { return m_softwareRendering; }
     bool closeGuard() const { return m_closeGuard; }
@@ -132,6 +142,8 @@ signals:
     void closeBlocked();
     void softwareRenderingChanged();
     void holdUntilDrawnChanged();
+    void readyToShowChanged();
+    void holdLimitChanged();
     void heldChanged();
 
 protected:
@@ -169,10 +181,14 @@ private:
     void dropHold();
     void noteOpening();
     void noteShown();
-    void framePresented(qint64 ms);
+    void framePresented(qint64 ms, bool ready);
     void reportOpening();
 
     bool m_holdUntilDrawn = false;
+    // Read where frames are presented.
+    std::atomic<bool> m_readyToShow { true };
+    int m_holdLimit = 1000;
+    bool m_holdExtended = false;
     bool m_held = false;
     // One hold for a window's life.
     bool m_holdUsed = false;

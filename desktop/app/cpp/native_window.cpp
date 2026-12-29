@@ -60,13 +60,9 @@ struct CloakGuard {
 
 namespace {
 
-// A first frame that takes longer than this comes to a window that's already
-// on screen, as it did before windows were held.
-constexpr int kHoldMs = 1000;
-
 // scripts/ui-check.ps1: warns when the window was on screen with nothing in
-// it, or is still cloaked 2 s later. NECTARLINK_HOLD_MS is another kHoldMs, so
-// a slow machine doesn't decide it, and with NECTARLINK_HOLD_NO_FRAME the
+// it, or is still cloaked 2 s later. NECTARLINK_HOLD_MS is another holdLimit,
+// so a slow machine doesn't decide it, and with NECTARLINK_HOLD_NO_FRAME the
 // first frame isn't heard, so the time limit has to end the hold.
 bool checksOpening()
 {
@@ -74,11 +70,11 @@ bool checksOpening()
     return on;
 }
 
-int holdMs()
+int holdMs(int limit)
 {
     bool ok = false;
     const int asked = checksOpening() ? qEnvironmentVariableIntValue("NECTARLINK_HOLD_MS", &ok) : 0;
-    return ok && asked > 0 ? asked : kHoldMs;
+    return ok && asked > 0 ? asked : limit;
 }
 
 #ifdef _WIN32
@@ -98,15 +94,15 @@ bool isCloaked(HWND hwnd)
     return SUCCEEDED(DwmGetWindowAttribute(hwnd, kCloaked, &value, sizeof(value))) && (value & kCloakedByApp) != 0;
 }
 
-// Takes the cloak off 2 s after the window should have: its own thread hangs
-// then, most likely in the graphics driver. Whether the thread is there. DWM takes the cloak off for any thread of the
-// app, whether or not the window's own answers.
-bool watchCloak(const std::shared_ptr<CloakGuard> &guard)
+// Takes the cloak off after `wait`, when the window should long have done it:
+// its own thread hangs then, most likely in the graphics driver. DWM does it for
+// any thread of the app, whether or not the window's own answers. Returns
+// whether the thread is there.
+bool watchCloak(const std::shared_ptr<CloakGuard> &guard, std::chrono::milliseconds wait)
 {
     try {
-        std::thread([guard] {
+        std::thread([guard, wait]() mutable {
             std::unique_lock<std::mutex> held(guard->lock);
-            auto wait = std::chrono::milliseconds(holdMs() + 2000);
             while (!guard->changed.wait_for(held, wait, [&guard] { return guard->over; })) {
                 if (setCloaked(guard->hwnd, false)) {
                     guard->lifted = true;
@@ -591,7 +587,8 @@ NativeWindow::NativeWindow(QWindow *parent)
         if (!m_awaitFrame.load(std::memory_order_relaxed))
             return;
         const qint64 ms = nectarlink_main_open_ms();
-        QMetaObject::invokeMethod(this, [this, ms] { framePresented(ms); }, Qt::QueuedConnection);
+        const bool ready = m_readyToShow.load(std::memory_order_relaxed);
+        QMetaObject::invokeMethod(this, [this, ms, ready] { framePresented(ms, ready); }, Qt::QueuedConnection);
     }, Qt::DirectConnection);
     m_holdTimer.setSingleShot(true);
     connect(&m_holdTimer, &QTimer::timeout, this, [this] { endHold(true); });
@@ -739,17 +736,40 @@ void NativeWindow::setHoldUntilDrawn(bool on)
     emit holdUntilDrawnChanged();
 }
 
+void NativeWindow::setReadyToShow(bool ready)
+{
+    if (m_readyToShow.exchange(ready) == ready)
+        return;
+    // The frame that shows it.
+    if (ready && m_held)
+        update();
+    emit readyToShowChanged();
+}
+
+void NativeWindow::setHoldLimit(int ms)
+{
+    if (m_holdLimit == ms)
+        return;
+    m_holdLimit = ms;
+    if (m_held && !m_holdExtended) {
+        m_holdExtended = true;
+        m_holdTimer.start(holdMs(ms));
+    }
+    emit holdLimitChanged();
+}
+
 // Cloaks the window as it's made, before Windows shows it. A window that stays
 // cloaked is far worse than an empty frame, so every way a frame may not come
 // ends in endHold(), or in the guard's thread when this one hangs:
-// - the first frame is out (framePresented);
-// - none in kHoldMs: the session is locked, the display is off, a remote
-//   session is away, or the window is off every screen, where Windows asks for
-//   no painting. The time runs from the first show and nothing starts it anew,
-//   being asked to the front again neither;
+// - the first frame that's ready is out (framePresented);
+// - none in holdLimit: the core hasn't started yet, the session is locked, the
+//   display is off, a remote session is away, or the window is off every
+//   screen, where Windows asks for no painting. The time runs from the first
+//   show. Another limit starts it anew, once, and being asked to the front
+//   again never does;
 // - it's minimized, also by how the app was started;
-// - the graphics driver hangs, in the first frame or before it: the guard, 3 s
-//   after this;
+// - the graphics driver hangs, in the first frame or before it: the guard, 2 s
+//   after the limit;
 // - there's nothing to draw with: Qt ends the app after a message box, which
 //   keeps neither the timer nor the guard from their work;
 // - it's closed: its HWND goes, cloak and all, and the next window is new.
@@ -762,7 +782,8 @@ void NativeWindow::startHold()
     m_holdUsed = true;
     auto guard = std::make_shared<CloakGuard>();
     guard->hwnd = hwndOf(this);
-    if (!watchCloak(guard))
+    // Counted from the first limit: time enough for a second one as well.
+    if (!watchCloak(guard, std::chrono::milliseconds(holdMs(m_holdLimit) + 2000)))
         return;
     m_guard = std::move(guard);
     if (!setCloaked(m_guard->hwnd, true)) {
@@ -770,7 +791,7 @@ void NativeWindow::startHold()
         return;
     }
     m_held = true;
-    m_holdTimer.start(holdMs());
+    m_holdTimer.start(holdMs(m_holdLimit));
     emit heldChanged();
 #endif
 }
@@ -842,13 +863,13 @@ void NativeWindow::noteShown()
 {
     m_opening.shown = nectarlink_main_open_ms();
     if (m_held)
-        m_holdTimer.start(holdMs());
+        m_holdTimer.start(holdMs(m_holdLimit));
     else if (m_opening.visible < 0)
         m_opening.visible = m_opening.shown;
 }
 
-// A frame was presented `ms` after the window was asked for.
-void NativeWindow::framePresented(qint64 ms)
+// A frame was presented `ms` after the window was asked for, `ready` or not.
+void NativeWindow::framePresented(qint64 ms, bool ready)
 {
     static const bool deaf = checksOpening() && qEnvironmentVariableIsSet("NECTARLINK_HOLD_NO_FRAME");
     if (m_opening.frame < 0) {
@@ -859,7 +880,7 @@ void NativeWindow::framePresented(qint64 ms)
 #endif
         m_reportTimer.start();
     }
-    if (m_held && !deaf)
+    if (m_held && ready && !deaf)
         endHold(false);
     if (!m_held)
         m_awaitFrame.store(false, std::memory_order_relaxed);

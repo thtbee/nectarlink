@@ -308,7 +308,9 @@ Item {
             anchors.fill: parent
             source: item.iconUrl
             sourceSize: Qt.size(64, 64)
-            asynchronous: true
+            // A small file of the app's own: read at once for a window that
+            // isn't on screen yet, so no initial shows in its place.
+            asynchronous: !Theme.opening
             smooth: true
             mipmap: true
             visible: status === Image.Ready
