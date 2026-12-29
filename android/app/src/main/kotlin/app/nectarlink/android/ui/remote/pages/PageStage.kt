@@ -44,9 +44,11 @@ internal class PageStage(
 
     /** The page after [from] that shows, or the one before; round at the ends. */
     fun beside(from: ControlPage, later: Boolean): String {
-        val shown = pages.shown
-        val at = shown.indexOfFirst { it.id == from.id }
-        return shown[(at + if (later) 1 else shown.size - 1).mod(shown.size)].id
+        // From its place among all of them: a page that's hidden can be open too.
+        val all = pages.pages
+        val by = if (later) 1 else -1
+        return generateSequence(all.indexOfFirst { it.id == from.id } + by) { it + by }
+            .map { all[it.mod(all.size)] }.first { !it.hidden }.id
     }
 }
 
@@ -91,7 +93,7 @@ internal fun rememberPresses(
             },
             onRefused = { why -> Toast.makeText(context, currentNames.why(why), Toast.LENGTH_SHORT).show() },
         )
-        Presses(line, scope, pc = { now.pc }, pages = { now.pages })
+        Presses(line, scope, pc = { now.pc }, there = { now.device.online }, pages = { now.pages })
     }
     val focused = LocalWindowInfo.current.isWindowFocused
     val holds = stage.active && stage.device.online && focused

@@ -46,7 +46,7 @@ internal class CorePressLine(
     override fun refused(why: Lack) = onRefused(why)
 
     /** The one place held keys leave the phone. */
-    override fun hold(held: Held) = sendHold(core, pcId, held)
+    override fun hold(held: Held) = sendHold(core, pcId, held, onStatus)
 
     override fun mouseButton(button: String, down: Boolean) =
         core.remoteButton(pcId, button, if (down) "down" else "up", onStatus)

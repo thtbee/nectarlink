@@ -196,8 +196,12 @@ fun RemoteScreen(
         }
     }
     LaunchedEffect(page.id, editing) { if (!editing) state?.showed(page.id) }
-    // A page that's hidden shows only while it's edited.
-    LaunchedEffect(editing, page.hidden) { if (!editing && page.hidden) pageId = pages.shown.first().id }
+    // A page that's hidden goes once it isn't edited any more. A button can still open it.
+    var wasEditing by remember { mutableStateOf(false) }
+    LaunchedEffect(editing) {
+        if (wasEditing && !editing && page.hidden) pageId = pages.shown.first().id
+        wasEditing = editing
+    }
     // A button from a settings file that waits for a yes.
     var turningOn by remember(device.id) { mutableStateOf<PageButton?>(null) }
     BackHandler(enabled = editing && !screenFullScreen) { state?.back() }
@@ -257,7 +261,8 @@ fun RemoteScreen(
     // Check access on entry and poll while denied (only while visible) so the
     // prompt banner clears as soon as the user clicks Allow on the PC.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(device.id, device.online, lifecycle) {
+    // Again once a press is refused: control was turned off at the PC meanwhile.
+    LaunchedEffect(device.id, device.online, lifecycle, access == Core.RemoteAccess.Denied) {
         if (!device.online) {
             access = Core.RemoteAccess.Offline
             return@LaunchedEffect

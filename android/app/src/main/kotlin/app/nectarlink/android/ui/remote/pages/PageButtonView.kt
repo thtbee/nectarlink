@@ -62,13 +62,18 @@ internal data class ButtonFace(
 @Composable
 internal fun PageButtonView(face: ButtonFace, touch: ButtonTouch, size: RowSize, modifier: Modifier = Modifier) {
     val touchable = rememberTouchable(touch)
-    val tap = touchable.onClick
-    val touched = modifier.then(touchable.modifier)
+    // The finger is followed here, whichever look is drawn in it: one that goes takes its finger along,
+    // and a button that's held gets another look as it goes down.
+    Box(modifier.then(touchable.modifier), propagateMinConstraints = true) { ButtonInItsLook(face, touchable.onClick, size) }
+}
+
+@Composable
+private fun ButtonInItsLook(face: ButtonFace, tap: () -> Unit, size: RowSize) {
     if (face.faint) {
-        KeyFace(face, tap, touched, border = MaterialTheme.colorScheme.outlineVariant, color = Color.Transparent, alpha = UNAVAILABLE_ALPHA)
+        KeyFace(face, tap, border = MaterialTheme.colorScheme.outlineVariant, color = Color.Transparent, alpha = UNAVAILABLE_ALPHA)
         return
     }
-    val named = touched.semantics {
+    val named = Modifier.semantics {
         if (face.description != face.label) contentDescription = face.description
         face.on?.let { selected = it }
     }
@@ -77,7 +82,6 @@ internal fun PageButtonView(face: ButtonFace, touch: ButtonTouch, size: RowSize,
         face.look == ButtonLook.KEY -> KeyFace(
             face,
             tap,
-            touched,
             border = if (face.on == true) scheme.primary else scheme.outlineVariant,
             color = when {
                 face.on == true -> scheme.secondaryContainer
@@ -131,7 +135,7 @@ private fun WordLabel(face: ButtonFace, size: RowSize) {
 
 /** A key, as on a keyboard. */
 @Composable
-private fun KeyFace(face: ButtonFace, onTap: () -> Unit, modifier: Modifier, border: Color, color: Color, alpha: Float = 1f) {
+private fun KeyFace(face: ButtonFace, onTap: () -> Unit, border: Color, color: Color, alpha: Float = 1f) {
     val scheme = MaterialTheme.colorScheme
     val on = face.on
     Surface(
@@ -139,7 +143,7 @@ private fun KeyFace(face: ButtonFace, onTap: () -> Unit, modifier: Modifier, bor
         color = color,
         contentColor = (if (on == true) scheme.onSecondaryContainer else scheme.onSurface).copy(alpha = alpha),
         border = BorderStroke(1.dp, border),
-        modifier = modifier
+        modifier = Modifier
             .semantics(mergeDescendants = true) {
                 role = if (on != null) Role.Switch else Role.Button
                 if (on != null) selected = on

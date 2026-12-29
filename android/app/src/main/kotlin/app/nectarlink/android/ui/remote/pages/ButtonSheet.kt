@@ -31,7 +31,8 @@ internal fun ColumnScope.ButtonSheet(state: PagesState, page: ControlPage, board
             stringResource(R.string.pages_name), button.name ?: stringResource(R.string.pages_name_own), NectarIcons.TextFields,
             onClick = { state.sheet = EditSheet.Name },
         )
-        if (PagesState.canBeHeld(button.act)) {
+        val canBeHeld = canBeHeldOn(board, button.act)
+        if (canBeHeld) {
             SheetLabel(R.string.pages_when_pressed)
             SheetChoices {
                 SheetChoice(stringResource(R.string.pages_press_once), button.press == Press.ONCE) { change { it.copy(press = Press.ONCE) } }
@@ -39,7 +40,8 @@ internal fun ColumnScope.ButtonSheet(state: PagesState, page: ControlPage, board
                 SheetChoice(stringResource(R.string.pages_press_stays), button.press == Press.STAYS) { change { it.copy(press = Press.STAYS) } }
             }
         }
-        pressNote(button, pc)?.let { SheetNote(stringResource(it, pc.name)) }
+        // One that can't be held has only what's said of a single press.
+        pressNote(if (canBeHeld) button else button.copy(press = Press.ONCE), pc)?.let { SheetNote(stringResource(it, pc.name)) }
         // In the bar and at the sides they're all one size.
         if (board == Board.ROWS) {
             SheetLabel(R.string.pages_width)

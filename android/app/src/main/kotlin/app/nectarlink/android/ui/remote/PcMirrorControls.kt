@@ -46,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -302,7 +303,8 @@ internal fun IconBar(
         horizontalArrangement = Arrangement.spacedBy(ICON_BAR_GAP, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(ICON_BAR_GAP),
     ) {
-        for (button in buttons) IconBarButton(button, dark)
+        // By name, not by place: when one before it comes or goes, a finger stays on the button it holds.
+        for (button in buttons) key(button.id.ifEmpty { button.label }) { IconBarButton(button, dark) }
         if (menu.isNotEmpty()) HiddenScreenControls(menu, size = ICON_BAR_BUTTON, inCard = !dark)
     }
 }

@@ -1168,6 +1168,9 @@ internal fun PcMirrorView(
         canPress = { currentCanSendInput && session != null && viewingSession === session },
         session = attempt,
     )
+    // The bar and the sides have buttons of their own: what's down on the ones that went is let go.
+    val showing = activeButtons.mapTo(HashSet()) { it.id }
+    LaunchedEffect(buttons.presses, showing) { buttons.presses?.keepOnly(showing) }
 
     val standardScreen = PageKinds.screen()
     val customFullscreen = screen.left != standardScreen.left || screen.right != standardScreen.right
@@ -1570,6 +1573,8 @@ internal fun PcMirrorView(
                         canSendInput = canSendInput,
                         isFullScreen = isFullScreen,
                         keyboardFocusRequester = keyboardFocusRequester,
+                        presses = buttons.presses,
+                        onStatus = onStatus,
                     )
                 }
 

@@ -182,6 +182,8 @@ internal fun PageView(page: ControlPage, stage: PageStage, padOnly: PadOnly, mod
         val besideWidth = minOf(BESIDE_WIDTH, maxWidth / 2)
         val alone = padOnly.now == true
         val layout = PageLayout.of(page, maxWidth.value.toInt(), maxHeight.value.toInt(), keyboard = imeVisible || showKeyboard, padOnly = alone)
+        val showing = layout.rows.flatMapTo(HashSet()) { row -> row.buttons.map { it.id } }
+        LaunchedEffect(presses, showing) { presses.keepOnly(showing) }
         // While typing, a strip of touchpad stays when there's room for it and the
         // field, so the pointer can move without closing the keyboard (#52).
         val padWhileTyping = imeVisible && page.surface == Surface.TOUCHPAD && maxHeight >= ROOM_FOR_PAD_WHILE_TYPING
