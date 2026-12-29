@@ -39,6 +39,7 @@ use crate::{
     core_host,
     i18n::tr,
     platform::toast,
+    quit_watchdog::DEADLINE,
     state::{Changes, CoreStatus},
 };
 
@@ -70,8 +71,12 @@ const UI_WITHIN: Duration = Duration::from_secs(4);
 const UPDATE_WITHIN: Duration = Duration::from_secs(10);
 /// How long quitting may take once the core has stopped, recordings included.
 const QUIT_WITHIN: Duration = Duration::from_secs(15);
+/// The same while the core runs: recordings get the time they always have at quit, and
+/// what follows them ends by itself in the watchdog's.
+const QUIT_WITH_CORE_WITHIN: Duration =
+    UI_WITHIN.saturating_add(crate::mirror::SAVE_WAIT).saturating_add(DEADLINE).saturating_add(UI_WITHIN);
 /// How long the new copy waits for this one to end: longer than all of the above.
-pub const OLD_COPY_TAKES: Duration = Duration::from_secs(45);
+pub const OLD_COPY_TAKES: Duration = Duration::from_secs(75);
 /// How often, and how far apart, the new copy tries to start its core: Windows
 /// may need a moment to have something to give again. Not for long, as nothing is
 /// on screen until then: after that it opens to say that NectarLink stopped.
@@ -133,6 +138,17 @@ impl Why {
     /// itself if its core doesn't start.
     pub fn before_ready(self, check: impl FnOnce() -> io::Result<()>) -> io::Result<()> {
         if self == Why::Asked { Ok(()) } else { check() }
+    }
+
+    /// How long recordings may take to be finished in the copy that ends. Without a core
+    /// there's nothing more to come; with it, a long one's sound still has to go in.
+    fn recordings_within(self) -> Duration {
+        if self == Why::CantDraw { crate::mirror::SAVE_WAIT } else { RECORDINGS_WITHIN }
+    }
+
+    /// How long that copy may take to end, recordings included.
+    fn quit_within(self) -> Duration {
+        if self == Why::CantDraw { QUIT_WITH_CORE_WITHIN } else { QUIT_WITHIN }
     }
 
     /// From the command line. Anything unknown reads as asked: nothing is said.
@@ -496,7 +512,7 @@ impl Watch {
     }
 
     /// Opens NectarLink again in place of this copy. `Ok` never comes back in
-    /// practice: this copy ends within [`QUIT_WITHIN`].
+    /// practice: this copy ends within [`Why::quit_within`].
     fn reopen(&self, why: Why) -> Result<(), String> {
         let shown = WINDOW_SHOWN.load(Ordering::Relaxed) || why == Why::Asked || !crate::quit::has_tray();
         self.start_new_copy(why, shown)?;
@@ -510,9 +526,9 @@ impl Watch {
         }
         if !crate::SHUTTING_DOWN.load(Ordering::Acquire) {
             tracing::warn!("the interface doesn't quit; finishing recordings from here");
-            crate::mirror::finish_recordings(RECORDINGS_WITHIN);
+            crate::mirror::finish_recordings(why.recordings_within());
         }
-        end_after(QUIT_WITHIN.saturating_sub(asked.elapsed()))
+        end_after(why.quit_within().saturating_sub(asked.elapsed()))
     }
 
     /// Starts the new copy, and waits until it runs.
@@ -871,8 +887,12 @@ mod tests {
     /// The new copy waits longer than this one may take to end.
     #[test]
     fn the_new_copy_outwaits_the_old_one() {
-        assert!(READY_WITHIN + UI_WITHIN + RECORDINGS_WITHIN + QUIT_WITHIN < OLD_COPY_TAKES);
-        assert!(UI_WITHIN + RECORDINGS_WITHIN < QUIT_WITHIN);
+        for why in [Why::Resources, Why::Other, Why::Asked, Why::CantDraw] {
+            assert!(READY_WITHIN + why.quit_within() < OLD_COPY_TAKES, "{why:?}");
+            assert!(UI_WITHIN + why.recordings_within() < why.quit_within(), "{why:?}");
+        }
+        // With the core running, quitting itself waits this long for them (`main`).
+        assert!(UI_WITHIN + crate::mirror::SAVE_WAIT + DEADLINE < Why::CantDraw.quit_within());
         // And makes up its mind while this one still waits to hear it.
         assert!(crate::bootstrap::ANSWER_WITHIN * 2 < READY_WITHIN);
     }
