@@ -857,6 +857,20 @@ async fn a_fetch_ends_when_the_file_changed_or_nobody_comes_back() {
     assert!(same_files(&film, &into.path().join("whole")));
     assert_eq!(whole.hash, blake3::hash(&std::fs::read(&film).unwrap()));
 
+    // Written over in place, as long as before, with the connection up all along.
+    let mut hold = pc.node.hold_at("fetch.read");
+    let written = async {
+        use std::io::{Seek, SeekFrom, Write};
+        with_timeout("some of it is here", hold.reached()).await;
+        let mut there = std::fs::OpenOptions::new().write(true).open(&film).unwrap();
+        there.seek(SeekFrom::Start(95 * 1024 * 1024)).unwrap();
+        there.write_all(&[9; 5]).unwrap();
+        there.set_modified(std::time::SystemTime::now() + Duration::from_secs(10)).unwrap();
+        hold.release();
+    };
+    let (ended, ()) = tokio::join!(fetch("written", WAIT, true), written);
+    assert!(matches!(ended, Err(Error::Protocol(_))), "{ended:?}");
+
     let mut hold = pc.node.hold_at("fetch.read");
     let changed = async {
         with_timeout("some of it is here", hold.reached()).await;

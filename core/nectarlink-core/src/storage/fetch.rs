@@ -103,6 +103,10 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
                 continue;
             }
             if let Some(file) = file.filter(|file| file.size == done) {
+                self.check_at_end(file).await?;
+                if self.is_cancelled() {
+                    return Err(Stopped::Cancelled);
+                }
                 writer.flush_and_close().await.map_err(|e| cant_write("flush", &e))?;
                 return Ok(file);
             }
@@ -252,6 +256,19 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
             return Err(TransferFailure::Other("phone sent more bytes than length".into()));
         }
         Ok(())
+    }
+
+    /// Whether the other device still has the `file` that came: one written meanwhile would
+    /// be a bit of both versions. All of it is here, so not being able to ask is no error.
+    async fn check_at_end(&self, file: StorageVersion) -> std::result::Result<(), TransferFailure> {
+        let Some(session) = self.session() else { return Ok(()) };
+        // Reading nothing of it tells its size and date now.
+        let asked = tokio::select! {
+            biased;
+            () = self.cancelled() => return Ok(()),
+            asked = open_read_stream(self.shared, &session, self.path.clone(), 0, Some(0)) => asked,
+        };
+        asked.map_or(Ok(()), |(now, _)| self.check(&now, Some(file)))
     }
 
     fn is_cancelled(&self) -> bool {

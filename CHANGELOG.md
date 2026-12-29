@@ -639,6 +639,8 @@ change things that need a step from you, and its notes say so.
   it open on the PC, both versions are kept, as in File Explorer, and a notification says so.
 - **Synced files and downloads go on after a dropped connection.** A large file from the phone in a synced folder,
   or one you get on the phone from **Browse PC files**, goes on where it was instead of starting again or ending.
+- **A file that changes while it's copied from the other device no longer arrives as a mix of both versions.** The
+  copy fails instead, and you can start it again.
 - **Turning the phone's screen on no longer drops a connection that only needs a moment to wake up.** The same goes
   for waking the PC and for Refresh.
 - **With its screen off, your phone finds its PC again sooner** when the PC was there only for a short while.
