@@ -232,6 +232,7 @@ const MOST_COMPARED: u64 = 2 << 30;
 
 /// What to do with a file here that the phone may have a file of the same name for.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(not(windows), allow(dead_code))]
 enum Sending {
     /// Send it, over one of these versions or where nothing is.
     Over(Vec<PhoneVersion>),
@@ -246,6 +247,7 @@ enum Sending {
 /// Only if it was made from that version (`base`), or is it (`ours`: its own
 /// size and date), sent before with the phone's answer lost on the way. A file
 /// without a `base` was put here with nobody seeing what the phone has.
+#[cfg_attr(not(windows), allow(dead_code))]
 fn sending(base: Option<PhoneVersion>, ours: PhoneVersion, there: Option<PhoneVersion>) -> Sending {
     match there {
         None => Sending::Over(Vec::new()),

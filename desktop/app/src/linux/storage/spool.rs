@@ -257,15 +257,20 @@ impl Link {
         Spool::create(&self.stage).map_err(|e| io_errno(&e))
     }
 
-    /// Saves `source` as `rel_path` on the phone, or beside it if the phone's file isn't
-    /// what it was made from (`origin`) anymore. The mount's end leaves it time
+    /// Saves `source` as `rel_path` on the phone, and keeps the phone's file beside it if
+    /// that isn't what it was made from (`base`). The mount's end leaves it time
     /// ([`time_to_save`]).
-    pub(super) fn upload(&self, rel_path: &str, source: &Path, origin: &Origin) -> Result<Saved, i32> {
+    pub(super) fn upload(
+        &self,
+        rel_path: &str,
+        source: &Path,
+        base: Option<PhoneVersion>,
+    ) -> Result<Saved, i32> {
         let Some(node) = core_host::node() else {
             return Err(-libc::ENOTCONN);
         };
         let saved = self.ask(End::Over, async {
-            let saving = crate::storage::save(&node, self.device, rel_path, source, origin);
+            let saving = crate::storage::save(&node, self.device, rel_path, source, base);
             tokio::pin!(saving);
             let saved = tokio::select! {
                 saved = &mut saving => saved,
@@ -277,12 +282,7 @@ impl Link {
             };
             saved.map_err(|e| storage_errno(&e))
         })?;
-        // Once: what's saved there again stays under that name.
-        if let Saved::Beside(copy) = &saved
-            && origin.copy.as_ref().is_none_or(|before| before.path != copy.path)
-        {
-            crate::storage::tell_both(self.device, rel_path, &copy.path);
-        }
+        crate::storage::tell_saved(self.device, rel_path, &saved);
         Ok(saved)
     }
 
@@ -515,7 +515,7 @@ impl FuseMount {
             inos.filter_map(|ino| state.unsaved(*ino).map(|file| (*ino, file))).collect()
         };
         for (ino, file) in unsaved {
-            if let Ok(saved) = self.link.upload(&file.rel_path, &file.spool, &file.origin) {
+            if let Ok(saved) = self.link.upload(&file.rel_path, &file.spool, file.base) {
                 lock(&self.state).saved(ino, &file.rel_path, &saved);
             }
         }
@@ -583,17 +583,13 @@ pub(super) fn load_for_writing(state_arc: &Arc<Mutex<FuseState>>, fh: u64) -> Re
     };
     h.wrote = true;
     let who = h.who;
-    let base = match h.seen {
-        // Read here before the phone changed it: the program doesn't know the new version.
-        Some(seen) => Some(seen),
-        // All of the phone's stays.
-        None if h.appends => Some(version),
-        // It may write all of it anew, from what it read before.
-        None => lock(&link.versions).origin(who, &rel_path, Some(version)).base,
-    };
+    // It may write all of it anew, from what it read before. Not when it only adds to the
+    // end: all of the phone's stays then.
+    let base =
+        if h.appends { Some(version) } else { lock(&link.versions).base(who, &rel_path, Some(version)) };
     // One that's there has only what the phone had too (`needs_loading`).
     if !state.edits.get(&ino).is_some_and(|edit| edit.spool.unsaved()) {
-        state.start_edit(ino, spool, true, Origin { base, copy: None }, who);
+        state.start_edit(ino, spool, true, base, who);
     }
     Ok(())
 }
@@ -622,17 +618,17 @@ pub(super) fn truncate_file(
         }
         Arc::clone(&state.link)
     };
-    let (mut spool, origin) = if size == 0 {
-        (link.new_spool()?, lock(state_arc).origin_of(ino, who))
+    let (mut spool, base) = if size == 0 {
+        (link.new_spool()?, lock(state_arc).base_of(ino, who))
     } else {
         let (spool, version) = link.download(rel_path)?;
-        let base = lock(&link.versions).origin(who, rel_path, Some(version)).base;
-        (spool, Origin { base, copy: None })
+        let base = lock(&link.versions).base(who, rel_path, Some(version));
+        (spool, base)
     };
     spool.set_len(size).map_err(|e| io_errno(&e))?;
-    let saved = link.upload(rel_path, &spool.path, &origin)?;
+    let saved = link.upload(rel_path, &spool.path, base)?;
     let mut state = lock(state_arc);
-    lock(&link.versions).saved(who, rel_path, origin.base, &saved, size == 0);
+    lock(&link.versions).saved(who, rel_path, &saved, size == 0);
     state.forget_read(ino);
     state.invalidate_dir(parent_and_name(rel_path).0);
     Ok(())
@@ -650,8 +646,8 @@ pub(super) fn empty_for_writing(state_arc: &Arc<Mutex<FuseState>>, ino: u64, fh:
             spool.mark_unsaved(&state.link.phone, rel_path).map_err(|e| io_errno(&e))?;
         }
         let who = state.handles.get(&fh).and_then(|h| h.who);
-        let origin = state.origin_of(ino, who);
-        state.start_edit(ino, spool, false, origin, who);
+        let base = state.base_of(ino, who);
+        state.start_edit(ino, spool, false, base, who);
     }
     // Only once it worked: until then the file is what the phone has.
     if let Some(h) = state.handles.get_mut(&fh) {

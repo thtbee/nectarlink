@@ -145,7 +145,6 @@ fn handle(nodeid: u64, rel_path: &str) -> OpenFileHandle {
         appends: false,
         wrote: false,
         flushed: false,
-        seen: None,
         read_cache_offset: 0,
         read_cache_data: Vec::new(),
     }
@@ -354,7 +353,7 @@ fn unsaved_writes_decide_the_reported_size() {
     let mut spool = Spool::create(&dir).unwrap();
     spool.write_at(0, &[0; 9]).unwrap();
     spool.mark_unsaved("Pixel", "a.bin").unwrap();
-    state.start_edit(ino, spool, false, Origin::default(), None);
+    state.start_edit(ino, spool, false, None, None);
     assert_eq!(state.unsaved_len(ino), Some(9));
     state.edits.get_mut(&ino).unwrap().spool.mark_saved();
     assert_eq!(state.unsaved_len(ino), None, "saved: the phone knows");
@@ -545,7 +544,7 @@ mod fuse_requests {
             let mut h = handle(nodeid, rel_path);
             h.wrote = true;
             let mut state = lock(&self.state);
-            state.start_edit(nodeid, spool, false, Origin::default(), None);
+            state.start_edit(nodeid, spool, false, None, None);
             state.handles.insert(fh, h);
         }
 
@@ -668,7 +667,7 @@ mod fuse_requests {
         // The phone's own file with a change in it: that's nowhere else.
         let mut spool = Spool::create(&k.spools).unwrap();
         spool.write_at(0, b"the phone's").unwrap();
-        lock(&k.state).start_edit(3, spool, true, Origin::default(), None);
+        lock(&k.state).start_edit(3, spool, true, None, None);
         lock(&k.state).save_refused(3, -libc::ENOSPC);
         assert!(!refused(&k));
     }
@@ -706,8 +705,8 @@ mod fuse_requests {
     /// Each way a program gets at a file, and the phone's version its save may replace.
     #[test]
     fn a_change_is_made_from_the_version_its_program_saw() {
-        let mut k = Kernel::new("origin");
-        let base = |k: &Kernel| lock(&k.state).edits[&3].origin.base;
+        let mut k = Kernel::new("base");
+        let base = |k: &Kernel| lock(&k.state).edits[&3].base;
         let (listed, read) =
             (PhoneVersion { size: 5, modified: 1500 }, PhoneVersion { size: 9, modified: 900 });
         // Emptied without anyone reading it: what the folder showed.
@@ -715,7 +714,7 @@ mod fuse_requests {
         assert_eq!(base(&k), Some(listed));
         // Saved: the next save replaces that one, also from another program.
         let own = PhoneVersion { size: 4, modified: 2000 };
-        lock(&k.state).saved(3, "DCIM/a.jpg", &Saved::There(own));
+        lock(&k.state).saved(3, "DCIM/a.jpg", &Saved::There { version: own, over: Some(listed) });
         assert_eq!(base(&k), Some(own));
         assert_eq!(k.call(FUSE_RELEASE, 3, as_bytes(&release_in(fh))), Reply::ok(&[]));
         k.open(3, libc::O_WRONLY | libc::O_TRUNC);
@@ -728,7 +727,7 @@ mod fuse_requests {
         lock(&link.versions).seen(None, "DCIM/a.jpg", read);
         k.open(3, libc::O_WRONLY | libc::O_TRUNC);
         assert_eq!(base(&k), Some(read));
-        assert_eq!(lock(&k.state).unsaved(3).unwrap().origin, Origin { base: Some(read), copy: None });
+        assert_eq!(lock(&k.state).unsaved(3).unwrap().base, Some(read));
     }
 
     /// A viewer that shows what the phone changed doesn't have the editor save over it.
@@ -750,13 +749,19 @@ mod fuse_requests {
         let mut made_from = |pid: u32| {
             k.pid = pid;
             k.open(3, libc::O_WRONLY | libc::O_TRUNC);
-            lock(&k.state).edits[&3].origin.base
+            lock(&k.state).edits[&3].base
         };
         assert_eq!(made_from(viewer), Some(new));
         // The same file, still open there: now it's what the editor has.
         assert_eq!(made_from(editor), Some(old));
         // Another one, which wasn't seen reading it, may have either.
         assert_eq!(made_from(0), None);
+        // Reading what that one is writing tells nothing of what it's from.
+        assert_eq!(lock(&link.versions).base(Program::of(viewer), "DCIM/a.jpg", None), Some(new));
+        k.pid = viewer;
+        let reader = k.open(3, libc::O_RDONLY);
+        assert_eq!(k.call(FUSE_READ, 3, as_bytes(&read_in(reader, 0, 10))), Reply::ok(b""));
+        assert_eq!(lock(&link.versions).base(Program::of(viewer), "DCIM/a.jpg", None), None);
         other.kill().unwrap();
         other.wait().unwrap();
     }
