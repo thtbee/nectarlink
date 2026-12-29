@@ -5,10 +5,15 @@ package app.nectarlink.android.camera
 import android.Manifest
 import android.app.Application
 import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
+import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.android.webcam.WebcamDeclineReceiver
 import app.nectarlink.android.webcam.WebcamRequest
 import app.nectarlink.android.webcam.WebcamRequests
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,6 +42,31 @@ class RequestDeclineTest {
         assertEquals(WebcamDeclineReceiver::class.java.name, swiped.savedIntent.component?.className)
         assertEquals("pc", swiped.savedIntent.getStringExtra(WebcamDeclineReceiver.EXTRA_PC))
         assertEquals(posted().deleteIntent, posted().actions.last().actionIntent)
+    }
+
+    /** Android keeps one PendingIntent for all that differ only in their extras: a chat's opens NectarLink too. */
+    @Test
+    fun aCameraRequestAndAnotherNotificationOfThatPcStayApart() {
+        fun other() = PendingIntent.getActivity(
+            app, "pc".hashCode(), Intent(app, MainActivity::class.java).putExtra("open_chat", "pc"),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val chat = other()
+        WebcamRequests.show(app, WebcamRequest("pc"), "Desk")
+        assertFalse(shadowOf(chat).savedIntent.hasExtra("webcam_auto_start"))
+        other()
+        val start = shadowOf(posted().contentIntent).savedIntent
+        assertTrue(start.hasExtra("webcam_auto_start") && !start.hasExtra("open_chat"))
+    }
+
+    @Test
+    fun aPhotoRequestStaysWithItsPc() {
+        ContinuityCameraRequests.show(app, "pc", "request-1", "photo", "Desk")
+        val first = posted()
+        ContinuityCameraRequests.show(app, "other", "request-1", "scan", "Laptop")
+        for (intent in listOf(first.contentIntent, first.deleteIntent)) {
+            assertEquals("pc", shadowOf(intent).savedIntent.getStringExtra(ContinuityCameraRequests.EXTRA_PC_ID))
+        }
     }
 
     @Test
