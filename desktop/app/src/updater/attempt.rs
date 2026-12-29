@@ -78,10 +78,11 @@ pub(super) fn may_try_now(version: &str) -> bool {
     may_try(now(), read(&core_host::host().data_dir).as_ref(), version)
 }
 
-/// Whether the task was asked for an update that didn't install: "Update"
-/// then asks for an administrator instead of handing it over again.
-pub(super) fn task_failed() -> bool {
-    read(&core_host::host().data_dir).is_some()
+/// Whether the task was asked for `version` and didn't install it: "Update"
+/// then asks for an administrator instead of handing it over again. Not after
+/// another version: that one may not have run here, which isn't the task's fault.
+pub(super) fn task_failed(data_dir: &Path, version: &str) -> bool {
+    read(data_dir).is_some_and(|attempt| attempt.version == version)
 }
 
 /// Notes that the task is about to be asked for `version`.
@@ -111,7 +112,8 @@ pub(super) fn settle(data_dir: &Path, current: &str) {
 }
 
 /// An attempt that's still there when the app starts failed. Returns why the first time it's
-/// asked, from what the task and setup wrote (`last`) since then.
+/// asked, from what the task and setup wrote (`last`) since then. Not when this PC went back:
+/// that's counted where it's said ([`tell_if_back`]).
 pub(super) fn newly_failed(data_dir: &Path, last: Option<&result::Last>) -> Option<Outcome> {
     let attempt = read(data_dir).filter(|attempt| attempt.count > attempt.counted)?;
     let outcome = last
@@ -121,7 +123,7 @@ pub(super) fn newly_failed(data_dir: &Path, last: Option<&result::Last>) -> Opti
     if let Err(e) = write(data_dir, &Attempt { counted: attempt.count, ..attempt }) {
         tracing::debug!(error = %e, "couldn't note that the failed update was counted");
     }
-    Some(outcome)
+    (!matches!(outcome, Outcome::WentBack | Outcome::TakenBack)).then_some(outcome)
 }
 
 /// The attempt that was just made failed while the app went on: it's counted already.
@@ -225,10 +227,23 @@ mod tests {
         note_asked(dir.path(), "0.2.0").unwrap();
         note_counted(dir.path());
         assert_eq!(newly_failed(dir.path(), Some(&now)), None, "counted when it failed");
+        // It was installed, never ran and went back.
+        note_asked(dir.path(), "0.2.0").unwrap();
+        let back = last(Outcome::WentBack, asked_at + 9);
+        assert_eq!(newly_failed(dir.path(), Some(&back)), None, "counted where it's said");
         // A note from a version that didn't count yet.
         std::fs::write(dir.path().join(ATTEMPT_FILE), r#"{"version":"0.2.0","count":2,"at":5,"told":true}"#)
             .unwrap();
         assert_eq!(newly_failed(dir.path(), None), Some(Outcome::NotStarted));
+    }
+
+    #[test]
+    fn only_the_version_the_task_didnt_install_asks_for_an_administrator() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(!task_failed(dir.path(), "0.2.0"));
+        note_asked(dir.path(), "0.2.0").unwrap();
+        assert!(task_failed(dir.path(), "0.2.0"));
+        assert!(!task_failed(dir.path(), "0.2.1"), "the one with the fix");
     }
 
     #[test]
