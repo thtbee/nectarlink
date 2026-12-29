@@ -1666,7 +1666,7 @@
         <translation>Bazı mesajlar temizlenemedi. Tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="102"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="108"/>
         <location filename="rust_strings.h" line="115"/>
         <source>Stop sharing</source>
         <translation>Paylaşımı durdur</translation>
@@ -2021,22 +2021,22 @@
 <context>
     <name>AppsPage</name>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="382"/>
+        <location filename="../qml/pages/AppsPage.qml" line="395"/>
         <source>Install an app on %1</source>
         <translation>%1 cihazına uygulama yükle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="384"/>
+        <location filename="../qml/pages/AppsPage.qml" line="397"/>
         <source>Android apps (*.apk)</source>
         <translation>Android uygulamaları (*.apk)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="395"/>
+        <location filename="../qml/pages/AppsPage.qml" line="408"/>
         <source>Phone apps</source>
         <translation>Telefon uygulamaları</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="396"/>
+        <location filename="../qml/pages/AppsPage.qml" line="409"/>
         <source>Open %1&apos;s apps here</source>
         <translation>%1 uygulamalarını burada açın</translation>
     </message>
@@ -2045,12 +2045,12 @@
         <translation type="vanished">Uygulamalarını bu bilgisayarda pencerelerde açmak için telefonunuzu eşleştirin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="242"/>
+        <location filename="../qml/pages/AppsPage.qml" line="252"/>
         <source>Opening apps in windows isn&apos;t supported on this phone.</source>
         <translation>Bu telefonda uygulamaları pencerelerde açma desteklenmiyor.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="244"/>
+        <location filename="../qml/pages/AppsPage.qml" line="254"/>
         <source>Opening apps in windows needs Android %1 or newer on the phone.</source>
         <translation>Uygulamaları pencerelerde açmak için telefonda Android %1 veya üstü gerekir.</translation>
     </message>
@@ -2059,47 +2059,47 @@
         <translation type="vanished">Uygulamaları pencerelerde açmak için telefonda Elevated&apos;ın çalışıyor olması gerekir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="248"/>
+        <location filename="../qml/pages/AppsPage.qml" line="259"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
         <translation>Uygulamalarını burada açmak için telefondaki NectarLink&apos;te Kablosuz hata ayıklamayı ayarlayın.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="351"/>
+        <location filename="../qml/pages/AppsPage.qml" line="364"/>
         <source>Show turned-off apps</source>
         <translation>Kapalı uygulamaları göster</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="352"/>
+        <location filename="../qml/pages/AppsPage.qml" line="365"/>
         <source>Show hidden apps (%1)</source>
         <translation>Gizli uygulamaları göster (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="352"/>
+        <location filename="../qml/pages/AppsPage.qml" line="365"/>
         <source>Show hidden apps</source>
         <translation>Gizli uygulamaları göster</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="354"/>
+        <location filename="../qml/pages/AppsPage.qml" line="367"/>
         <source>Hide the same apps on all phones</source>
         <translation>Tüm telefonlarda gizle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="355"/>
+        <location filename="../qml/pages/AppsPage.qml" line="368"/>
         <source>Pin the same apps on all phones</source>
         <translation>Tüm telefonlarda sabitle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="448"/>
+        <location filename="../qml/pages/AppsPage.qml" line="463"/>
         <source>Search apps</source>
         <translation>Uygulamalarda ara</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="452"/>
+        <location filename="../qml/pages/AppsPage.qml" line="467"/>
         <source>Search %1&apos;s apps</source>
         <translation>%1 uygulamalarında ara</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="465"/>
+        <location filename="../qml/pages/AppsPage.qml" line="480"/>
         <source>System apps</source>
         <translation>Sistem uygulamaları</translation>
     </message>
@@ -2108,17 +2108,17 @@
         <translation type="vanished">%1 üzerindeki tüm uygulamaları, önceden yüklü olanlar dahil listeler</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="475"/>
+        <location filename="../qml/pages/AppsPage.qml" line="490"/>
         <source>Install an app (.apk) on %1</source>
         <translation>%1 cihazına uygulama (.apk) yükle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="482"/>
+        <location filename="../qml/pages/AppsPage.qml" line="497"/>
         <source>Refresh</source>
         <translation>Yenile</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="492"/>
+        <location filename="../qml/pages/AppsPage.qml" line="507"/>
         <source>More</source>
         <translation>Daha fazla</translation>
     </message>
@@ -2127,37 +2127,37 @@
         <translation type="vanished">Bir uygulamayla neler yapabileceğinizi görmek için ona sağ tıklayın veya basılı tutun.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="578"/>
+        <location filename="../qml/pages/AppsPage.qml" line="604"/>
         <source>No apps match.</source>
         <translation>Eşleşen uygulama yok.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="579"/>
+        <location filename="../qml/pages/AppsPage.qml" line="605"/>
         <source>No apps to open.</source>
         <translation>Açılacak uygulama yok.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="579"/>
+        <location filename="../qml/pages/AppsPage.qml" line="605"/>
         <source>The phone listed no apps.</source>
         <translation>Telefon hiç uygulama listelemedi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="580"/>
+        <location filename="../qml/pages/AppsPage.qml" line="606"/>
         <source>Getting the phone&apos;s apps…</source>
         <translation>Telefonun uygulamaları alınıyor…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="587"/>
+        <location filename="../qml/pages/AppsPage.qml" line="613"/>
         <source>Try again</source>
         <translation>Tekrar dene</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="641"/>
+        <location filename="../qml/pages/AppsPage.qml" line="667"/>
         <source>Pinned</source>
         <translation>Sabitlenenler</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="653"/>
+        <location filename="../qml/pages/AppsPage.qml" line="679"/>
         <source>Recent</source>
         <translation>Son kullanılanlar</translation>
     </message>
@@ -2179,7 +2179,7 @@
         <translation>Kapalı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="247"/>
+        <location filename="../qml/pages/AppsPage.qml" line="257"/>
         <source>Opening apps in windows needs Elevated on the phone.</source>
         <translation>Uygulamaları pencerede açmak için telefonda Elevated gerekir.</translation>
     </message>
@@ -2189,123 +2189,123 @@
         <translation>USB kablosuyla başlatmak için bu bilgisayarda adb de gerekir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="359"/>
+        <location filename="../qml/pages/AppsPage.qml" line="372"/>
         <source>Phone screen on the desktop</source>
         <translation>Telefon ekranı masaüstünde</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="359"/>
+        <location filename="../qml/pages/AppsPage.qml" line="372"/>
         <source>Phone screen in the app menu</source>
         <translation>Telefon ekranı uygulama menüsünde</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="398"/>
+        <location filename="../qml/pages/AppsPage.qml" line="411"/>
         <source>Pair your phone to open its apps here.</source>
         <translation>Uygulamalarını burada açmak için telefonunuzu eşleştirin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="466"/>
+        <location filename="../qml/pages/AppsPage.qml" line="481"/>
         <source>Every app on %1, preinstalled ones too</source>
         <translation>%1 cihazındaki tüm uygulamalar, önceden yüklenenler dahil</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="538"/>
+        <location filename="../qml/pages/AppsPage.qml" line="554"/>
         <source>Right-click an app for more.</source>
         <translation>Daha fazlası için bir uygulamaya sağ tıklayın.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="784"/>
+        <location filename="../qml/pages/AppsPage.qml" line="810"/>
         <source>Drop to install on %1</source>
         <translation>%1 cihazına yüklemek için bırakın</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="998"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1024"/>
         <source>%1, hidden</source>
         <translation>%1, gizli</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1000"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1026"/>
         <source>%1, turned off</source>
         <translation>%1, kapalı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1004"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1030"/>
         <source>%1, open</source>
         <translation>%1, açık</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1008"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1034"/>
         <source>Command+Shift+Left or Command+Shift+Right moves it.</source>
         <translation>Command+Shift+Sol veya Command+Shift+Sağ ile taşınır.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1009"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1035"/>
         <source>Ctrl+Shift+Left or Ctrl+Shift+Right moves it.</source>
         <translation>Ctrl+Shift+Sol veya Ctrl+Shift+Sağ ile taşınır.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1116"/>
-        <location filename="../qml/pages/AppsPage.qml" line="1167"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1142"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1193"/>
         <source>Off</source>
         <translation>Kapalı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1116"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1142"/>
         <source>Hidden</source>
         <translation>Gizli</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1166"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1192"/>
         <source>Removed</source>
         <translation>Kaldırıldı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1166"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1192"/>
         <source>Data kept</source>
         <translation>Veriler korundu</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1167"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1193"/>
         <source>Preinstalled</source>
         <translation>Önceden yüklü</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1171"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1197"/>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1268"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1294"/>
         <source>Turned off on %1.</source>
         <translation>%1 cihazında kapatıldı.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1278"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1304"/>
         <source>Removed from %1.</source>
         <translation>%1 cihazından kaldırıldı.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1279"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1305"/>
         <source>Uninstalled, but its data is still on the phone.</source>
         <translation>Kaldırıldı ama verileri hâlâ telefonda.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1424"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1450"/>
         <source>Deletes its accounts, settings and files on the phone. This can&apos;t be undone.</source>
         <translation>Telefondaki hesaplarını, ayarlarını ve dosyalarını siler. Bu geri alınamaz.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1443"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1469"/>
         <source>It won&apos;t run or show up until you turn it on again.</source>
         <translation>Siz yeniden açana kadar çalışmaz ve görünmez.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1506"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1532"/>
         <source>You can restore it from System apps.</source>
         <translation>Sistem uygulamalarından geri yükleyebilirsiniz.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1515"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1541"/>
         <source>Its settings and files stay on the phone.</source>
         <translation>Ayarları ve dosyaları telefonda kalır.</translation>
     </message>
@@ -2322,102 +2322,102 @@
         <translation type="vanished">Verileri korunarak kaldırıldı. Eski haliyle geri almak için yeniden yükleyin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1287"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1313"/>
         <source>Open in a window</source>
         <translation>Pencerede aç</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1300"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1326"/>
         <source>Unpin on all phones</source>
         <translation>Tüm telefonlarda sabitlemeyi kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1300"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1326"/>
         <source>Pin on all phones</source>
         <translation>Tüm telefonlarda sabitle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1301"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1327"/>
         <source>Unpin</source>
         <translation>Sabitlemeyi kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1301"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1327"/>
         <source>Pin to the top</source>
         <translation>En üste sabitle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1332"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1358"/>
         <source>Move left</source>
         <translation>Sola taşı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1340"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1366"/>
         <source>Move right</source>
         <translation>Sağa taşı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1352"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1378"/>
         <source>Show on all phones</source>
         <translation>Tüm telefonlarda göster</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1352"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1378"/>
         <source>Hide on all phones</source>
         <translation>Tüm telefonlarda gizle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1353"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1379"/>
         <source>Show on this page</source>
         <translation>Bu sayfada göster</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1353"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1379"/>
         <source>Hide from this page</source>
         <translation>Bu sayfadan gizle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1368"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1394"/>
         <source>Remove from desktop</source>
         <translation>Masaüstünden kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1368"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1394"/>
         <source>Remove from app menu</source>
         <translation>Uygulama menüsünden kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1369"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1395"/>
         <source>Add to desktop</source>
         <translation>Masaüstüne ekle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1369"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1395"/>
         <source>Add to app menu</source>
         <translation>Uygulama menüsüne ekle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1386"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1412"/>
         <source>App info on the phone</source>
         <translation>Telefonda uygulama bilgisi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1395"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1421"/>
         <source>Force stop</source>
         <translation>Durmaya zorla</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1404"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1430"/>
         <source>Turn on</source>
         <translation>Aç</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1414"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1440"/>
         <source>Clear all of %1&apos;s data</source>
         <translation>%1 uygulamasının tüm verilerini temizle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1415"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1441"/>
         <source>Clear storage</source>
         <translation>Depolamayı temizle</translation>
     </message>
@@ -2426,12 +2426,12 @@
         <translation type="vanished">Telefondaki hesapları, ayarları ve dosyaları silinir. Bu işlem geri alınamaz.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1433"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1459"/>
         <source>Turn off %1</source>
         <translation>%1 uygulamasını kapat</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1434"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1460"/>
         <source>Turn off</source>
         <translation>Kapat</translation>
     </message>
@@ -2440,27 +2440,27 @@
         <translation type="vanished">Telefonda kalır ancak yeniden açana kadar çalışmaz ve görünmez.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1454"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1480"/>
         <source>Android and other apps may rely on %1.</source>
         <translation>Android ve diğer uygulamalar %1 uygulamasına bağlı olabilir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1467"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1493"/>
         <source>Uninstall it from %1</source>
         <translation>%1 cihazından kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1468"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1494"/>
         <source>Uninstall</source>
         <translation>Kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1490"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1516"/>
         <source>Remove %1 from %2</source>
         <translation>%1 uygulamasını %2 üzerinden kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1491"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1517"/>
         <source>Remove</source>
         <translation>Kaldır</translation>
     </message>
@@ -2469,8 +2469,8 @@
         <translation type="vanished">Android bir kopyasını saklar, böylece Sistem uygulamaları bölümünden geri yükleyebilirsiniz.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1514"/>
-        <location filename="../qml/pages/AppsPage.qml" line="1519"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1540"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1545"/>
         <source>Keep its data</source>
         <translation>Verilerini koru</translation>
     </message>
@@ -2479,12 +2479,12 @@
         <translation type="vanished">Ayarları ve dosyaları, geri geldiğinde kullanılmak üzere telefonda kalır.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1530"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1556"/>
         <source>Restore</source>
         <translation>Geri yükle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="992"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1018"/>
         <source>%1 (Work)</source>
         <translation>%1 (İş)</translation>
     </message>
@@ -2493,22 +2493,22 @@
         <translation type="vanished">Uygulamaları pencerelerde açmak için telefonda Elevated&apos;ın çalışıyor olması gerekir. Telefondaki NectarLink&apos;te kurun ya da telefonu USB hata ayıklama açıkken bu bilgisayara takın. Kabloyla bağlanmak için bu bilgisayarda adb de gerekir: Ayarlar › Telefona yükle onu indirir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="993"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1019"/>
         <source>%1 (Clone)</source>
         <translation>%1 (Klon)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1003"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1029"/>
         <source>%1 (Work), open</source>
         <translation>%1 (İş), açık</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1004"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1030"/>
         <source>%1 (Clone), open</source>
         <translation>%1 (Klon), açık</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1080"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1106"/>
         <source>Clone</source>
         <translation>Klon</translation>
     </message>
@@ -4401,8 +4401,8 @@
     <name>ClipboardExcludedAppsRow</name>
     <message>
         <location filename="../qml/components/ClipboardExcludedAppsRow.qml" line="35"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="927"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="928"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="943"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="944"/>
         <source>Apps kept out of clipboard history</source>
         <translation>Pano geçmişinin dışında tutulan uygulamalar</translation>
     </message>
@@ -8068,6 +8068,8 @@
     </message>
     <message>
         <location filename="../qml/components/DoctorSheet.qml" line="30"/>
+        <location filename="../qml/pages/AppsPage.qml" line="413"/>
+        <location filename="../qml/pages/AppsPage.qml" line="569"/>
         <source>Set up USB</source>
         <translation>USB&apos;yi kur</translation>
     </message>
@@ -8077,27 +8079,27 @@
         <translation>Bağlantı Doktoru</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="62"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="63"/>
         <source>Checking network and firewall…</source>
         <translation>Ağ ve güvenlik duvarı denetleniyor…</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="64"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="65"/>
         <source>Everything looks right.</source>
         <translation>Her şey yolunda görünüyor.</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="66"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="67"/>
         <source>Your phone can reach this PC. A few features need you:</source>
         <translation>Telefonunuz bu bilgisayara ulaşabiliyor. Birkaç özellik sizi bekliyor:</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="67"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="68"/>
         <source>What keeps your phone from connecting:</source>
         <translation>Telefonunuzun bağlanmasını engelleyenler:</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="192"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="193"/>
         <source>Measures the connection to your phone.</source>
         <translation>Telefonunuzla bağlantıyı ölçer.</translation>
     </message>
@@ -8110,17 +8112,17 @@
         <translation type="vanished">Telefonunuzun bu bilgisayara ulaşmasını engelleyen sorunlar:</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="147"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="148"/>
         <source>Firewall settings</source>
         <translation>Güvenlik duvarı ayarları</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="187"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="188"/>
         <source>Round trip and speed</source>
         <translation>Gidiş dönüş ve hız</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="191"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="192"/>
         <source>Measuring. This takes a few seconds.</source>
         <translation>Ölçülüyor. Bu birkaç saniye sürer.</translation>
     </message>
@@ -8129,22 +8131,22 @@
         <translation type="vanished">Telefonunuzla olan bağlantıyı şu anki bağlantı şekliyle ölçer.</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="206"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="207"/>
         <source>Test the connection</source>
         <translation>Bağlantıyı test et</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="258"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="259"/>
         <source>Report a problem</source>
         <translation>Sorun bildir</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="266"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="267"/>
         <source>Check again</source>
         <translation>Tekrar denetle</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="270"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="271"/>
         <source>Done</source>
         <translation>Bitti</translation>
     </message>
@@ -8267,8 +8269,9 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="613"/>
-        <source>The phone asks before it shares its screen. Mirror it first, then try again.</source>
-        <translation>Telefon, ekranını paylaşmadan önce soruyor. Önce ekranını yansıtın, sonra yeniden deneyin.</translation>
+        <source>The phone asks first. Mirror its screen, tap Always allow this PC on the phone, then try again.</source>
+        <oldsource>The phone asks before it shares its screen. Mirror it first, then try again.</oldsource>
+        <translation type="unfinished">Telefon, ekranını paylaşmadan önce soruyor. Önce ekranını yansıtın, sonra yeniden deneyin.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="614"/>
@@ -9700,7 +9703,7 @@
 <context>
     <name>Format</name>
     <message>
-        <location filename="../qml/Format.qml" line="127"/>
+        <location filename="../qml/Format.qml" line="129"/>
         <source>%1%</source>
         <translation>%%1</translation>
     </message>
@@ -10400,9 +10403,20 @@ How it works
 
 Power levels on Android
 - Standard: works right away with regular Android permissions.
-- Elevated (optional): uses Wireless debugging or root for phone apps in their own windows, mirroring without a prompt, and more phone controls.
+- Elevated (optional): uses Wireless debugging or root for phone apps in their own windows, mirroring without Android&apos;s prompt, and more phone controls.
 - Assist (optional): uses Android&apos;s Accessibility service, once you turn it on, so your PC&apos;s mouse and keyboard can control the phone.</source>
-        <translation>NectarLink, Android telefonunuzu ve bilgisayarınızı ağınız veya USB kablosu üzerinden doğrudan bağlar.
+        <oldsource>NectarLink links your Android phone and your PC directly, over your network or a USB cable.
+
+How it works
+- Devices find each other over Wi-Fi (mDNS) or a USB cable (adb) and connect over QUIC (TLS 1.3).
+- Each device has its own Ed25519 key, and both sides check it on every connection.
+- There&apos;s no account and no cloud. A daily count of how often each feature worked, without your name or anything of yours in it, is on in most builds. Turn it off in Settings › Storage and privacy.
+
+Power levels on Android
+- Standard: works right away with regular Android permissions.
+- Elevated (optional): uses Wireless debugging or root for phone apps in their own windows, mirroring without a prompt, and more phone controls.
+- Assist (optional): uses Android&apos;s Accessibility service, once you turn it on, so your PC&apos;s mouse and keyboard can control the phone.</oldsource>
+        <translation type="unfinished">NectarLink, Android telefonunuzu ve bilgisayarınızı ağınız veya USB kablosu üzerinden doğrudan bağlar.
 
 Nasıl çalışır
 - Cihazlar birbirini Wi-Fi (mDNS) veya USB kablosu (adb) üzerinden bulur ve QUIC (TLS 1.3) ile bağlanır.
@@ -10690,9 +10704,20 @@ Where to find it
 
 What it needs
 - Without extras, the whole screen, after you tap Start now on Android&apos;s prompt.
-- Elevated skips the prompt and opens single apps.
+- Elevated skips Android&apos;s prompt and opens single apps.
+- A new phone asks first, until you tap Always allow this PC on it.
 - Assist or Elevated to click, scroll and type in the window.</source>
-        <translation>Telefonunuzun ekranını bu bilgisayarda bir pencerede gösterir veya telefon uygulamalarını tek tek kendi pencerelerinde açar.
+        <oldsource>Shows your phone&apos;s screen in a window on this PC, or opens single phone apps in their own windows.
+
+Where to find it
+- Left rail › Apps.
+- Home › Mirror screen.
+
+What it needs
+- Without extras, the whole screen, after you tap Start now on Android&apos;s prompt.
+- Elevated skips the prompt and opens single apps.
+- Assist or Elevated to click, scroll and type in the window.</oldsource>
+        <translation type="unfinished">Telefonunuzun ekranını bu bilgisayarda bir pencerede gösterir veya telefon uygulamalarını tek tek kendi pencerelerinde açar.
 
 Nerede bulunur
 - Sol gezinme çubuğu › Uygulamalar.
@@ -13137,7 +13162,7 @@ Neler gerekir
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="328"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="110"/>
         <location filename="../qml/components/HomeUnencryptedSheet.qml" line="35"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="93"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="99"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="42"/>
         <location filename="../qml/components/ShelfEditSheet.qml" line="59"/>
         <source>Cancel</source>
@@ -14131,7 +14156,7 @@ Neler gerekir
     </message>
     <message numerus="yes">
         <location filename="../qml/components/HomeTransferRows.qml" line="44"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1347"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1363"/>
         <source>+%n more</source>
         <translation>
             <numerusform>+%n daha</numerusform>
@@ -15959,7 +15984,7 @@ Neler gerekir
         <translation type="vanished">Grup mesajları henüz bilgisayardan gönderilemiyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="826"/>
+        <location filename="rust_strings.h" line="827"/>
         <source>Only image or voice-note audio files can be attached.</source>
         <translation>Yalnızca görüntü veya sesli not dosyaları eklenebilir.</translation>
     </message>
@@ -15968,7 +15993,7 @@ Neler gerekir
         <translation type="vanished">Mesaj gönderilmedi: bu konuşma henüz yüklenmedi. Birazdan tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="827"/>
+        <location filename="rust_strings.h" line="828"/>
         <source>Picture saved.</source>
         <translation>Resim kaydedildi.</translation>
     </message>
@@ -16004,21 +16029,26 @@ Neler gerekir
     </message>
     <message>
         <location filename="rust_strings.h" line="824"/>
+        <source>Not sent. The SIM this was for isn&apos;t in the phone any more. Send again to use another.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="825"/>
         <source>Not sent. The conversation is still loading. Try again in a moment.</source>
         <translation>Gönderilmedi. Konuşma hâlâ yükleniyor. Birazdan yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="831"/>
+        <location filename="rust_strings.h" line="832"/>
         <source>The picture couldn&apos;t be saved.</source>
         <translation>Resim kaydedilemedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="832"/>
+        <location filename="rust_strings.h" line="833"/>
         <source>The share sheet couldn&apos;t be opened.</source>
         <translation>Paylaşım menüsü açılamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="835"/>
+        <location filename="rust_strings.h" line="836"/>
         <source>Too large to send. The limit is 900 KB.</source>
         <translation>Göndermek için çok büyük. Sınır 900 KB.</translation>
     </message>
@@ -16058,7 +16088,7 @@ Neler gerekir
         <translation>Şu anda hiçbir telefon bu bilgisayardan mesaj gönderemiyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="825"/>
+        <location filename="rust_strings.h" line="826"/>
         <source>Notifications are turned off for this phone.</source>
         <translation>Bu telefon için bildirimler kapalı.</translation>
     </message>
@@ -16067,12 +16097,12 @@ Neler gerekir
         <translation type="vanished">Bu ek veya mesaj çok büyük (MMS en fazla 900 KB destekler).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="828"/>
+        <location filename="rust_strings.h" line="829"/>
         <source>The phone couldn&apos;t send it.</source>
         <translation>Telefon bunu gönderemedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="829"/>
+        <location filename="rust_strings.h" line="830"/>
         <source>The phone didn&apos;t answer. Check there if your text went out before you send it again.</source>
         <translation>Telefon yanıt vermedi. Yeniden göndermeden önce mesajınızın gidip gitmediğine telefondan bakın.</translation>
     </message>
@@ -16081,17 +16111,17 @@ Neler gerekir
         <translation type="vanished">Telefon bu bilgisayar için SMS göndermiyor. Telefondaki NectarLink uygulamasından izin verin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="830"/>
+        <location filename="rust_strings.h" line="831"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Telefon bağlı değil.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="833"/>
+        <location filename="rust_strings.h" line="834"/>
         <source>To reply to a group, update NectarLink on the phone.</source>
         <translation>Bir gruba yanıt vermek için telefondaki NectarLink&apos;i güncelleyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="834"/>
+        <location filename="rust_strings.h" line="835"/>
         <source>To text a group, update NectarLink on the phone.</source>
         <translation>Bir gruba mesaj göndermek için telefondaki NectarLink&apos;i güncelleyin.</translation>
     </message>
@@ -16826,62 +16856,62 @@ Neler gerekir
 <context>
     <name>Mirror</name>
     <message>
-        <location filename="rust_strings.h" line="845"/>
+        <location filename="rust_strings.h" line="846"/>
         <source>Couldn&apos;t start recording.</source>
         <translation>Kayıt başlatılamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="846"/>
+        <location filename="rust_strings.h" line="847"/>
         <source>Enter can&apos;t press Send while Assist is off. On your phone, open NectarLink › Settings › Power and permissions and tap Allow under Assist.</source>
         <translation>Assist kapalıyken Enter, Gönder düğmesine basamaz. Telefonunuzda NectarLink › Ayarlar › Yetki ve izinler bölümünü açın ve Assist altında İzin ver&apos;e dokunun.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="847"/>
+        <location filename="rust_strings.h" line="848"/>
         <source>HDC can&apos;t see %1. Check the cable or the wireless address in Settings.</source>
         <translation>HDC %1 cihazını göremiyor. Ayarlar&apos;da kabloyu veya kablosuz adresi kontrol edin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="848"/>
+        <location filename="rust_strings.h" line="849"/>
         <source>HDC didn&apos;t take that: %1</source>
         <translation>HDC bunu kabul etmedi: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="849"/>
+        <location filename="rust_strings.h" line="850"/>
         <source>If %1 asks, choose a new virtual screen there.</source>
         <translation>%1 sorarsa orada yeni bir sanal ekran seçin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="851"/>
+        <location filename="rust_strings.h" line="852"/>
         <source>Lowering the picture so this PC keeps up</source>
         <translation>Bu bilgisayar yetişsin diye görüntü düşürülüyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="852"/>
+        <location filename="rust_strings.h" line="853"/>
         <source>Mirror recording</source>
         <translation>Yansıtma kaydı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="853"/>
+        <location filename="rust_strings.h" line="854"/>
         <source>Mirror screenshot</source>
         <translation>Yansıtma ekran görüntüsü</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="854"/>
+        <location filename="rust_strings.h" line="855"/>
         <source>Mirroring is turned off for this phone.</source>
         <translation>Bu telefon için yansıtma kapalı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="856"/>
+        <location filename="rust_strings.h" line="857"/>
         <source>No answer from %1. Click Try again, then tap Allow in the notification on the phone.</source>
         <translation>%1 yanıt vermedi. Tekrar dene&apos;ye tıklayın, ardından telefondaki bildirimde İzin ver&apos;e dokunun.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="857"/>
+        <location filename="rust_strings.h" line="858"/>
         <source>Nothing was recorded, because no video arrived.</source>
         <translation>Video gelmediği için hiçbir şey kaydedilmedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="858"/>
+        <location filename="rust_strings.h" line="859"/>
         <source>On your phone, turn on Assist in NectarLink&apos;s settings</source>
         <translation>Telefonda, NectarLink ayarlarından Assist&apos;i açın</translation>
     </message>
@@ -16898,92 +16928,92 @@ Neler gerekir
         <translation type="vanished">Telefon ekranı, bu telefonun ayarlarında belirlendiği gibi kapalı. Açmak için telefona dokunun veya bir ses düğmesine basın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="863"/>
+        <location filename="rust_strings.h" line="864"/>
         <source>Phone screen on for a call or an alarm.</source>
         <translation>Telefon ekranı bir arama veya alarm için açık.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="864"/>
+        <location filename="rust_strings.h" line="865"/>
         <source>Phone screen on: it was picked up.</source>
         <translation>Telefon ekranı açık: telefon eline alındı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="868"/>
+        <location filename="rust_strings.h" line="869"/>
         <source>Recording from %1 in %2 files, saved in Downloads/Nectarlink</source>
         <translation>%1 kaydı, %2 dosya olarak İndirilenler/Nectarlink klasörüne kaydedildi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="869"/>
+        <location filename="rust_strings.h" line="870"/>
         <source>Recording from %1 in %2 files, saved in Downloads\Nectarlink</source>
         <translation>%1 kaydı, %2 dosya olarak İndirilenler\Nectarlink klasörüne kaydedildi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="870"/>
+        <location filename="rust_strings.h" line="871"/>
         <source>Recording from %1, saved in Downloads/Nectarlink</source>
         <translation>%1 kaydı, İndirilenler/Nectarlink klasörüne kaydedildi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="871"/>
+        <location filename="rust_strings.h" line="872"/>
         <source>Recording from %1, saved in Downloads\Nectarlink</source>
         <translation>%1 kaydı, İndirilenler\Nectarlink klasörüne kaydedildi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="873"/>
+        <location filename="rust_strings.h" line="874"/>
         <source>Saved %1</source>
         <translation>Kaydedildi: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="874"/>
+        <location filename="rust_strings.h" line="875"/>
         <source>Saved %1 to Downloads/Nectarlink.</source>
         <translation>%1, İndirilenler/Nectarlink klasörüne kaydedildi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="875"/>
+        <location filename="rust_strings.h" line="876"/>
         <source>Saved %1 to Downloads\Nectarlink.</source>
         <translation>%1, İndirilenler\Nectarlink klasörüne kaydedildi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="876"/>
+        <location filename="rust_strings.h" line="877"/>
         <source>Saved the recording in %1 files to Downloads/Nectarlink.</source>
         <translation>Kayıt, %1 dosya olarak İndirilenler/Nectarlink klasörüne kaydedildi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="877"/>
+        <location filename="rust_strings.h" line="878"/>
         <source>Saved the recording in %1 files to Downloads\Nectarlink.</source>
         <translation>Kayıt, %1 dosya olarak İndirilenler\Nectarlink klasörüne kaydedildi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="879"/>
+        <location filename="rust_strings.h" line="880"/>
         <source>Screenshot copied to clipboard.</source>
         <translation>Ekran görüntüsü panoya kopyalandı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="880"/>
+        <location filename="rust_strings.h" line="881"/>
         <source>Screenshot from %1, saved in Downloads/Nectarlink</source>
         <translation>%1 ekran görüntüsü, İndirilenler/Nectarlink klasörüne kaydedildi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="881"/>
+        <location filename="rust_strings.h" line="882"/>
         <source>Screenshot from %1, saved in Downloads\Nectarlink</source>
         <translation>%1 ekran görüntüsü, İndirilenler\Nectarlink klasörüne kaydedildi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="882"/>
+        <location filename="rust_strings.h" line="883"/>
         <source>Sending %1 files…</source>
         <translation>%1 dosya gönderiliyor…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="883"/>
+        <location filename="rust_strings.h" line="884"/>
         <source>Sending %1…</source>
         <translation>Gönderiliyor: %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="884"/>
+        <location filename="rust_strings.h" line="885"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
         <translation>Uygulamalarını burada açmak için telefondaki NectarLink&apos;te Kablosuz hata ayıklamayı ayarlayın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="885"/>
+        <location filename="rust_strings.h" line="886"/>
         <source>Show in folder</source>
         <translation>Klasörde göster</translation>
     </message>
@@ -16992,22 +17022,22 @@ Neler gerekir
         <translation type="vanished">Uygulama telefonda açılmadı. Tekrar deneyin veya Kablosuz hata ayıklamayı kontrol etmek için telefonda NectarLink&apos;i açın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="888"/>
+        <location filename="rust_strings.h" line="889"/>
         <source>The connection to %1 was lost.</source>
         <translation>%1 ile bağlantı kesildi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="889"/>
+        <location filename="rust_strings.h" line="890"/>
         <source>The drive is almost full, so the recording stopped.</source>
         <translation>Sürücü neredeyse dolu olduğu için kayıt durduruldu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="891"/>
+        <location filename="rust_strings.h" line="893"/>
         <source>The phone ignores taps from this PC. In its Developer options, turn on USB debugging (Security settings).</source>
         <translation>Telefon bu bilgisayardan gelen dokunuşları yok sayıyor. Geliştirici seçeneklerinde USB hata ayıklama (Güvenlik ayarları) seçeneğini açın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="892"/>
+        <location filename="rust_strings.h" line="894"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Telefon bağlı değil.</translation>
     </message>
@@ -17016,42 +17046,42 @@ Neler gerekir
         <translation type="vanished">Kayıt tamamlanamadı ve oynatılamayabilir. Kaydedilen kısım %1 içinde.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="893"/>
+        <location filename="rust_strings.h" line="895"/>
         <source>The recording couldn&apos;t be saved.</source>
         <translation>Kayıt kaydedilemedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="894"/>
+        <location filename="rust_strings.h" line="896"/>
         <source>The recording stopped, because its file can&apos;t be written.</source>
         <translation>Dosyasına yazılamadığı için kayıt durduruldu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="896"/>
+        <location filename="rust_strings.h" line="898"/>
         <source>The screenshot couldn&apos;t be copied to the clipboard.</source>
         <translation>Ekran görüntüsü panoya kopyalanamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="897"/>
+        <location filename="rust_strings.h" line="899"/>
         <source>The screenshot couldn&apos;t be saved.</source>
         <translation>Ekran görüntüsü kaydedilemedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="898"/>
+        <location filename="rust_strings.h" line="900"/>
         <source>The sound couldn&apos;t be put in the recording. It&apos;s in %1.</source>
         <translation>Ses kayda eklenemedi. Ses %1 içinde.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="899"/>
+        <location filename="rust_strings.h" line="901"/>
         <source>This PC can&apos;t decode %1 video.</source>
         <translation>Bu bilgisayar %1 videosunun kodunu çözemiyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="900"/>
+        <location filename="rust_strings.h" line="902"/>
         <source>This PC can&apos;t decode the phone&apos;s video.</source>
         <translation>Bu bilgisayar telefonun videosunun kodunu çözemiyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="886"/>
+        <location filename="rust_strings.h" line="887"/>
         <source>Showing the phone&apos;s video needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>Telefonun videosunu göstermek için Windows&apos;ta Media Feature Pack gerekir. Ayarlar › Sistem › İsteğe bağlı özellikler bölümünden ekleyin.</translation>
     </message>
@@ -17060,32 +17090,32 @@ Neler gerekir
         <translation type="vanished">%1 cihazı ekran paylaşımı için izin isteyemedi. NectarLink&apos;in telefonda bildirim gösterebildiğini kontrol edin veya NectarLink&apos;i orada açıp yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="837"/>
+        <location filename="rust_strings.h" line="838"/>
         <source>%1 couldn&apos;t show its screen.</source>
         <translation>%1 ekranını gösteremedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="839"/>
+        <location filename="rust_strings.h" line="840"/>
         <source>%1&apos;s screen</source>
         <translation>%1 ekranı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="860"/>
+        <location filename="rust_strings.h" line="861"/>
         <source>Phone screen off until you close the mirror.</source>
         <translation>Siz yansıtmayı kapatana kadar telefon ekranı kapalı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="861"/>
+        <location filename="rust_strings.h" line="862"/>
         <source>Phone screen off. The toolbar turns it back on.</source>
         <translation>Telefon ekranı kapalı. Araç çubuğundan yeniden açabilirsiniz.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="862"/>
+        <location filename="rust_strings.h" line="863"/>
         <source>Phone screen off. Touch the phone to light it.</source>
         <translation>Telefon ekranı kapalı. Açmak için telefona dokunun.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="901"/>
+        <location filename="rust_strings.h" line="903"/>
         <source>This PC keeps up again: sharper picture</source>
         <translation>Bu bilgisayar yine yetişiyor: daha net görüntü</translation>
     </message>
@@ -17094,67 +17124,67 @@ Neler gerekir
         <translation type="vanished">Bu telefondaki uygulama henüz ekranını paylaşmıyor. Telefondaki NectarLink&apos;i güncelleyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="903"/>
+        <location filename="rust_strings.h" line="905"/>
         <source>Turning the phone to landscape</source>
         <translation>Telefon yataya çevriliyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="904"/>
+        <location filename="rust_strings.h" line="906"/>
         <source>Turning the phone to portrait</source>
         <translation>Telefon dikeye çevriliyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="905"/>
+        <location filename="rust_strings.h" line="907"/>
         <source>Update NectarLink on %1 to see its screen.</source>
         <translation>Ekranını görmek için %1 üzerindeki NectarLink&apos;i güncelleyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="908"/>
+        <location filename="rust_strings.h" line="910"/>
         <source>Wait for the screen to appear first.</source>
         <translation>Önce ekranın görünmesini bekleyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="859"/>
+        <location filename="rust_strings.h" line="860"/>
         <source>Open</source>
         <translation>Aç</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="890"/>
+        <location filename="rust_strings.h" line="892"/>
         <source>The phone couldn&apos;t start the app: %1</source>
         <translation>Telefon uygulamayı başlatamadı: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="841"/>
+        <location filename="rust_strings.h" line="842"/>
         <source>Couldn&apos;t copy screenshot</source>
         <translation>Ekran görüntüsü kopyalanamadı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="836"/>
+        <location filename="rust_strings.h" line="837"/>
         <source>%1 couldn&apos;t ask to share its screen. Allow NectarLink&apos;s notifications on the phone, or open NectarLink there, then try again.</source>
         <translation>%1 ekranını paylaşmayı soramadı. Telefonda NectarLink bildirimlerine izin verin veya orada NectarLink&apos;i açın, sonra yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="840"/>
+        <location filename="rust_strings.h" line="841"/>
         <source>Controlling through HDC</source>
         <translation>HDC ile kontrol ediliyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="842"/>
+        <location filename="rust_strings.h" line="843"/>
         <source>Couldn&apos;t read the phone&apos;s screen size through HDC.</source>
         <translation>Telefonun ekran boyutu HDC ile okunamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="843"/>
+        <location filename="rust_strings.h" line="844"/>
         <source>Couldn&apos;t save screenshot</source>
         <translation>Ekran görüntüsü kaydedilemedi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="844"/>
+        <location filename="rust_strings.h" line="845"/>
         <source>Couldn&apos;t start recording</source>
         <translation>Kayıt başlatılamadı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="850"/>
+        <location filename="rust_strings.h" line="851"/>
         <source>Keeping phone awake while mirroring</source>
         <translation>Yansıtma sırasında telefon uyanık kalacak</translation>
     </message>
@@ -17163,62 +17193,67 @@ Neler gerekir
         <translation type="vanished">Telefonunuzda İzin ver&apos;e dokunun veya NectarLink&apos;te Bilgisayardan denetim&apos;i açın</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="865"/>
+        <location filename="rust_strings.h" line="866"/>
         <source>Phone screen turned back on</source>
         <translation>Telefon ekranı yeniden açıldı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="866"/>
+        <location filename="rust_strings.h" line="867"/>
         <source>Phone screen turned off</source>
         <translation>Telefon ekranı kapatıldı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="867"/>
+        <location filename="rust_strings.h" line="868"/>
         <source>Phone sleep timeout restored</source>
         <translation>Telefonun uyku süresi geri yüklendi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="872"/>
+        <location filename="rust_strings.h" line="873"/>
         <source>Recording started</source>
         <translation>Kayıt başladı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="878"/>
+        <location filename="rust_strings.h" line="879"/>
         <source>Screenshot copied to clipboard</source>
         <translation>Ekran görüntüsü panoya kopyalandı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="887"/>
+        <location filename="rust_strings.h" line="888"/>
         <source>The app didn&apos;t open on the phone. Try again, or check Wireless debugging in NectarLink there.</source>
         <translation>Uygulama telefonda açılmadı. Yeniden deneyin veya oradaki NectarLink&apos;te Kablosuz hata ayıklamayı kontrol edin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="895"/>
+        <location filename="rust_strings.h" line="891"/>
+        <source>The phone asks first. Tap Allow in its notification there, then open the app again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="897"/>
         <source>The recording wasn&apos;t finished and may not play. It&apos;s in %1.</source>
         <translation>Kayıt tamamlanmadı ve oynatılamayabilir. Şurada: %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="902"/>
+        <location filename="rust_strings.h" line="904"/>
         <source>This phone can&apos;t mirror at that quality, so it&apos;s using Balanced</source>
         <translation>Bu telefon o kalitede yansıtamıyor, bu yüzden Dengeli kullanılıyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="906"/>
+        <location filename="rust_strings.h" line="908"/>
         <source>Update NectarLink on the phone to see its screen.</source>
         <translation>Ekranını görmek için telefonda NectarLink&apos;i güncelleyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="907"/>
+        <location filename="rust_strings.h" line="909"/>
         <source>Wait for the screen to appear first</source>
         <translation>Önce ekranın görünmesini bekleyin</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="855"/>
+        <location filename="rust_strings.h" line="856"/>
         <source>Mirroring stopped because %1 moved away.</source>
         <translation>%1 uzaklaştığı için yansıtma durdu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="838"/>
+        <location filename="rust_strings.h" line="839"/>
         <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
         <translation>%1 bu bilgisayardan uzakta. Ekranını yansıtmak için yaklaştır.</translation>
     </message>
@@ -17226,32 +17261,32 @@ Neler gerekir
 <context>
     <name>MirrorDrag</name>
     <message>
-        <location filename="rust_strings.h" line="909"/>
+        <location filename="rust_strings.h" line="911"/>
         <source>That file couldn&apos;t be kept on this PC.</source>
         <translation>Bu dosya bu bilgisayarda tutulamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="910"/>
+        <location filename="rust_strings.h" line="912"/>
         <source>That file is gone from the phone.</source>
         <translation>Bu dosya artık telefonda yok.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="911"/>
+        <location filename="rust_strings.h" line="913"/>
         <source>The phone couldn&apos;t send that file.</source>
         <translation>Telefon bu dosyayı gönderemedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="912"/>
+        <location filename="rust_strings.h" line="914"/>
         <source>The phone doesn&apos;t share that with this PC. Allow it in NectarLink on the phone.</source>
         <translation>Telefon bunu bu bilgisayarla paylaşmıyor. Telefondaki NectarLink&apos;te izin verin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="913"/>
+        <location filename="rust_strings.h" line="915"/>
         <source>The phone is away from this PC.</source>
         <translation>Telefon bu bilgisayardan uzakta.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="914"/>
+        <location filename="rust_strings.h" line="916"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Telefon bağlı değil.</translation>
     </message>
@@ -17736,8 +17771,8 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="46"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="48"/>
         <location filename="../qml/components/PcScreenStatus.qml" line="52"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="56"/>
         <source>Starting…</source>
         <translation>Başlatılıyor…</translation>
     </message>
@@ -17763,7 +17798,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="65"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="110"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="116"/>
         <source>Try again</source>
         <translation>Tekrar dene</translation>
     </message>
@@ -17848,7 +17883,7 @@ Neler gerekir
 <context>
     <name>Mp4</name>
     <message>
-        <location filename="rust_strings.h" line="915"/>
+        <location filename="rust_strings.h" line="917"/>
         <source>No video frames were recorded yet.</source>
         <translation>Henüz hiç video karesi kaydedilmedi.</translation>
     </message>
@@ -18134,72 +18169,72 @@ Neler gerekir
 <context>
     <name>Notifications</name>
     <message>
-        <location filename="rust_strings.h" line="916"/>
+        <location filename="rust_strings.h" line="918"/>
         <source>Code copied</source>
         <translation>Kod kopyalandı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="917"/>
+        <location filename="rust_strings.h" line="919"/>
         <source>Copied</source>
         <translation>Kopyalandı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="918"/>
+        <location filename="rust_strings.h" line="920"/>
         <source>Copy code</source>
         <translation>Kodu kopyala</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="919"/>
+        <location filename="rust_strings.h" line="921"/>
         <source>Dismiss</source>
         <translation>Kapat</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="920"/>
+        <location filename="rust_strings.h" line="922"/>
         <source>Dismissed %1 from %2</source>
         <translation>%2 kaynağından %1 kapatıldı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="921"/>
+        <location filename="rust_strings.h" line="923"/>
         <source>Dismissed %1 notifications</source>
         <translation>%1 bildirim kapatıldı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="922"/>
+        <location filename="rust_strings.h" line="924"/>
         <source>Dismissed from %1</source>
         <translation>%1 kaynağından kapatıldı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="925"/>
+        <location filename="rust_strings.h" line="927"/>
         <source>Notification dismissed</source>
         <translation>Bildirim kapatıldı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="926"/>
+        <location filename="rust_strings.h" line="928"/>
         <source>Open</source>
         <translation>Aç</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="927"/>
+        <location filename="rust_strings.h" line="929"/>
         <source>Reply</source>
         <translation>Yanıtla</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="929"/>
+        <location filename="rust_strings.h" line="931"/>
         <source>That notification is gone from the phone.</source>
         <translation>Bu bildirim artık telefonda yok.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="928"/>
+        <location filename="rust_strings.h" line="930"/>
         <source>Send</source>
         <translation>Gönder</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="924"/>
+        <location filename="rust_strings.h" line="926"/>
         <source>No code from the last 2 minutes.</source>
         <translation>Son 2 dakikada kod yok.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="923"/>
+        <location filename="rust_strings.h" line="925"/>
         <source>Let go of the shortcut&apos;s keys to type the code.</source>
         <translation>Kodu yazmak için kısayol tuşlarını bırakın.</translation>
     </message>
@@ -18625,72 +18660,72 @@ Neler gerekir
 <context>
     <name>Obs</name>
     <message>
-        <location filename="rust_strings.h" line="930"/>
+        <location filename="rust_strings.h" line="932"/>
         <source>OBS asks for a password. Add it in Settings › Control › OBS Studio.</source>
         <translation>OBS parola istiyor. Ayarlar › Kontrol › OBS Studio bölümünden ekleyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="931"/>
+        <location filename="rust_strings.h" line="933"/>
         <source>OBS closed the connection.</source>
         <translation>OBS bağlantıyı kapattı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="932"/>
+        <location filename="rust_strings.h" line="934"/>
         <source>OBS didn&apos;t accept the connection.</source>
         <translation>OBS bağlantıyı kabul etmedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="933"/>
+        <location filename="rust_strings.h" line="935"/>
         <source>OBS didn&apos;t answer in time.</source>
         <translation>OBS zamanında yanıt vermedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="934"/>
+        <location filename="rust_strings.h" line="936"/>
         <source>OBS isn&apos;t reachable on port %1. Turn on its WebSocket server.</source>
         <translation>OBS&apos;ye %1 bağlantı noktasından ulaşılamıyor. OBS&apos;nin WebSocket sunucusunu açın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="935"/>
+        <location filename="rust_strings.h" line="937"/>
         <source>OBS refused the connection.</source>
         <translation>OBS bağlantıyı reddetti.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="936"/>
+        <location filename="rust_strings.h" line="938"/>
         <source>OBS rejected the password. Check it in Settings › Control › OBS Studio.</source>
         <translation>OBS parolayı reddetti. Ayarlar › Kontrol › OBS Studio bölümünden kontrol edin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="937"/>
+        <location filename="rust_strings.h" line="939"/>
         <source>OBS sent an oversized message.</source>
         <translation>OBS çok büyük bir ileti gönderdi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="938"/>
+        <location filename="rust_strings.h" line="940"/>
         <source>OBS sent an unexpected greeting.</source>
         <translation>OBS beklenmeyen bir karşılama iletisi gönderdi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="939"/>
+        <location filename="rust_strings.h" line="941"/>
         <source>OBS sent an unreadable login challenge.</source>
         <translation>OBS okunamayan bir kimlik doğrulama isteği gönderdi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="940"/>
+        <location filename="rust_strings.h" line="942"/>
         <source>OBS sent unreadable data.</source>
         <translation>OBS okunamayan veriler gönderdi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="941"/>
+        <location filename="rust_strings.h" line="943"/>
         <source>OBS: %1</source>
         <translation>OBS: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="942"/>
+        <location filename="rust_strings.h" line="944"/>
         <source>The service on that port isn&apos;t OBS.</source>
         <translation>Bu bağlantı noktasındaki hizmet OBS değil.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="943"/>
+        <location filename="rust_strings.h" line="945"/>
         <source>the request failed</source>
         <translation>istek başarısız oldu</translation>
     </message>
@@ -19011,17 +19046,17 @@ Neler gerekir
         <translation type="vanished">Hoparlör olarak telefon kapatıldı: bu bilgisayarın sesi kaydedilemedi. PipeWire veya PulseAudio&apos;nun çalıştığını kontrol edin, sonra yeniden açın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="944"/>
+        <location filename="rust_strings.h" line="946"/>
         <source>Media is off for %1. Turn it on in Settings, then try again.</source>
         <translation>Medya %1 için kapalı. Ayarlar&apos;dan açın, sonra yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="945"/>
+        <location filename="rust_strings.h" line="947"/>
         <source>Phone as speaker turned off. Check that PipeWire or PulseAudio is running, then turn it on again.</source>
         <translation>Hoparlör olarak telefon kapandı. PipeWire veya PulseAudio&apos;nun çalıştığını kontrol edin, sonra yeniden açın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="946"/>
+        <location filename="rust_strings.h" line="948"/>
         <source>Phone as speaker turned off. Install pulseaudio-utils or pipewire-bin, then turn it on again.</source>
         <translation>Hoparlör olarak telefon kapandı. pulseaudio-utils veya pipewire-bin yükleyin, sonra yeniden açın.</translation>
     </message>
@@ -19029,7 +19064,7 @@ Neler gerekir
 <context>
     <name>PcMirror</name>
     <message>
-        <location filename="rust_strings.h" line="947"/>
+        <location filename="rust_strings.h" line="949"/>
         <source>Can&apos;t find the player&apos;s window. Play the video on this PC again, then turn on Play on phone.</source>
         <translation>Oynatıcının penceresi bulunamıyor. Videoyu bu bilgisayarda yeniden oynatın, ardından Telefonda oynat&apos;ı açın.</translation>
     </message>
@@ -19038,7 +19073,7 @@ Neler gerekir
     <name>PcScreenWindow</name>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="89"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="83"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="89"/>
         <source>Screen %1</source>
         <translation>Ekran %1</translation>
     </message>
@@ -19078,22 +19113,22 @@ Neler gerekir
         <translation>Monitör olarak kullan</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="51"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="55"/>
         <source>Allow it on %1</source>
         <translation>%1 üzerinde izin verin</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="53"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="57"/>
         <source>Not allowed on %1</source>
         <translation>%1 üzerinde izin verilmedi</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="54"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="58"/>
         <source>%1 is looking at this PC</source>
         <translation>%1 bu bilgisayarı izliyor</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="55"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="59"/>
         <source>%1&apos;s screen has stopped</source>
         <translation>%1 ekranının gösterimi durdu</translation>
     </message>
@@ -19102,53 +19137,58 @@ Neler gerekir
         <translation type="vanished">%1 şu anda bu monitöre sahip değil. Geri geldiğinde burada görünür. Başka bir tane de seçebilirsin.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="67"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="71"/>
         <source>It shows here once it&apos;s back. You can also pick another one.</source>
         <translation>Geri geldiğinde burada görünür. Başka birini de seçebilirsiniz.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="68"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="73"/>
+        <source>Another device is looking at it now. The monitor comes back by itself.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="74"/>
         <source>The connection was lost. The monitor comes back by itself.</source>
         <translation>Bağlantı kesildi. Monitör kendiliğinden geri gelir.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="69"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="75"/>
         <source>%1 asks whether this PC may see its screen.</source>
         <translation>%1, bu bilgisayarın ekranını görüp göremeyeceğini soruyor.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="71"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="77"/>
         <source>You can ask again in a minute.</source>
         <translation>Bir dakika sonra yeniden sorabilirsiniz.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="72"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="78"/>
         <source>Try again asks on %1. Choose Allow for this device there, and it comes back by itself next time.</source>
         <translation>“Tekrar dene”, %1 cihazında izin ister. Orada “Bu cihaz için izin ver” seçeneğini seçerseniz bir dahaki sefere kendiliğinden geri gelir.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="73"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="79"/>
         <source>Stop that first, then you can see its screen.</source>
         <translation>Önce onu durdurun, sonra ekranını görebilirsiniz.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="65"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="69"/>
         <location filename="../qml/PcScreenWindow.qml" line="40"/>
         <source>%1 is locked. Unlock it there to go on.</source>
         <translation>%1 kilitli. Devam etmek için kilidini orada açın.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="49"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="53"/>
         <source>The monitor isn&apos;t there</source>
         <translation>Monitör yok</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="50"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="54"/>
         <source>Waiting for %1</source>
         <translation>%1 bekleniyor</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="66"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="70"/>
         <location filename="../qml/PcScreenWindow.qml" line="41"/>
         <source>Windows is asking for permission on %1. Answer it there to go on.</source>
         <translation>Windows, %1 üzerinde izin istiyor. Devam etmek için orada yanıtlayın.</translation>
@@ -19168,11 +19208,21 @@ Neler gerekir
         <source>Esc leaves full screen</source>
         <translation>Esc tam ekrandan çıkar</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="950"/>
+        <source>%1 is looking at this PC. The monitor comes back once that&apos;s over.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="951"/>
+        <source>The monitor on %1 is off for now</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>PcStorage</name>
     <message>
-        <location filename="rust_strings.h" line="948"/>
+        <location filename="rust_strings.h" line="952"/>
         <source>%1 can&apos;t see this PC&apos;s folders yet. Turn on “See this PC&apos;s folders” for it in Settings › Files.</source>
         <translation>%1 henüz bu bilgisayarın klasörlerini göremiyor. Ayarlar › Dosyalar bölümünde bu cihaz için “Bu bilgisayarın klasörlerini gör” seçeneğini açın.</translation>
     </message>
@@ -19446,37 +19496,37 @@ Neler gerekir
 <context>
     <name>PhoneFiles</name>
     <message>
-        <location filename="rust_strings.h" line="949"/>
+        <location filename="rust_strings.h" line="953"/>
         <source>%1 could run a program on this PC, so it doesn&apos;t open from here. Save it to the PC first if you trust it.</source>
         <translation>%1 bu bilgisayarda bir program çalıştırabilir, bu yüzden buradan açılmıyor. Güveniyorsanız önce bilgisayara kaydedin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="950"/>
+        <location filename="rust_strings.h" line="954"/>
         <source>%1 couldn&apos;t be brought over.</source>
         <translation>%1 aktarılamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="951"/>
+        <location filename="rust_strings.h" line="955"/>
         <source>%1 couldn&apos;t be deleted.</source>
         <translation>%1 silinemedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="952"/>
+        <location filename="rust_strings.h" line="956"/>
         <source>%1 couldn&apos;t be moved.</source>
         <translation>%1 öğe taşınamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="953"/>
+        <location filename="rust_strings.h" line="957"/>
         <source>%1 couldn&apos;t be sent.</source>
         <translation>%1 gönderilemedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="954"/>
+        <location filename="rust_strings.h" line="958"/>
         <source>%1 doesn&apos;t open from here. If you trust it, save it to the PC first.</source>
         <translation>%1 buradan açılmaz. Güveniyorsanız önce bilgisayara kaydedin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="955"/>
+        <location filename="rust_strings.h" line="959"/>
         <source>%1 is too large to open from here. Save it to the PC instead.</source>
         <translation>%1 buradan açılamayacak kadar büyük. Bunun yerine bilgisayara kaydedin.</translation>
     </message>
@@ -19485,172 +19535,172 @@ Neler gerekir
         <translation type="vanished">%1 buradan açılan bir dosya türü değil. Güveniyorsanız önce bilgisayara kaydedin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="956"/>
+        <location filename="rust_strings.h" line="960"/>
         <source>A name can&apos;t have / or \ in it, or be . or ..</source>
         <translation>Ad / veya \ içeremez; . ya da .. olamaz.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="957"/>
+        <location filename="rust_strings.h" line="961"/>
         <source>Deleted %1 items.</source>
         <translation>%1 öğe silindi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="958"/>
+        <location filename="rust_strings.h" line="962"/>
         <source>Deleted %1.</source>
         <translation>%1 silindi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="959"/>
+        <location filename="rust_strings.h" line="963"/>
         <source>Deleted 1 item.</source>
         <translation>1 öğe silindi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="960"/>
+        <location filename="rust_strings.h" line="964"/>
         <source>Moved %1 items to %2.</source>
         <translation>%1 öğe %2 konumuna taşındı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="961"/>
+        <location filename="rust_strings.h" line="965"/>
         <source>Moved %1 items to the phone&apos;s trash and deleted %2.</source>
         <translation>%1 öğe telefonun çöp kutusuna taşındı ve %2 öğe silindi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="962"/>
+        <location filename="rust_strings.h" line="966"/>
         <source>Moved %1 items to the phone&apos;s trash.</source>
         <translation>%1 öğe telefonun çöp kutusuna taşındı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="963"/>
+        <location filename="rust_strings.h" line="967"/>
         <source>Moved %1 to %2.</source>
         <translation>%1, %2 konumuna taşındı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="964"/>
+        <location filename="rust_strings.h" line="968"/>
         <source>Moved %1 to the phone&apos;s trash.</source>
         <translation>%1 telefonun çöp kutusuna taşındı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="965"/>
+        <location filename="rust_strings.h" line="969"/>
         <source>Moved 1 item to %1.</source>
         <translation>1 öğe %1 konumuna taşındı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="966"/>
+        <location filename="rust_strings.h" line="970"/>
         <source>Moved 1 item to the phone&apos;s trash.</source>
         <translation>1 öğe telefonun çöp kutusuna taşındı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="967"/>
+        <location filename="rust_strings.h" line="971"/>
         <source>New folder</source>
         <translation>Yeni klasör</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="968"/>
+        <location filename="rust_strings.h" line="972"/>
         <source>Not enough room on this PC. They need %1. Free up some space, then drag again.</source>
         <translation>Bu bilgisayarda yeterli yer yok. %1 gerekiyor. Biraz yer açın, sonra yeniden sürükleyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="970"/>
+        <location filename="rust_strings.h" line="974"/>
         <source>Nothing was saved.</source>
         <translation>Hiçbir şey kaydedilmedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="971"/>
+        <location filename="rust_strings.h" line="975"/>
         <source>Nothing was sent.</source>
         <translation>Hiçbir şey gönderilmedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="972"/>
+        <location filename="rust_strings.h" line="976"/>
         <source>Saved %1 files to %2.</source>
         <translation>%1 dosya %2 konumuna kaydedildi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="973"/>
+        <location filename="rust_strings.h" line="977"/>
         <source>Saved %1 to %2.</source>
         <translation>%1, %2 konumuna kaydedildi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="974"/>
+        <location filename="rust_strings.h" line="978"/>
         <source>Saved 1 file to %1.</source>
         <translation>1 dosya %1 konumuna kaydedildi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="975"/>
+        <location filename="rust_strings.h" line="979"/>
         <source>Sent %1 files to the phone.</source>
         <translation>%1 dosya telefona gönderildi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="976"/>
+        <location filename="rust_strings.h" line="980"/>
         <source>Sent %1 to the phone.</source>
         <translation>%1 telefona gönderildi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="977"/>
+        <location filename="rust_strings.h" line="981"/>
         <source>Sent 1 file to the phone.</source>
         <translation>1 dosya telefona gönderildi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="978"/>
+        <location filename="rust_strings.h" line="982"/>
         <source>Some were left out: one Save takes up to %1 files, %2 folders deep.</source>
         <translation>Bazıları dahil edilmedi: tek bir kaydetme en fazla %1 dosya ve %2 klasör derinliği alır.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="980"/>
+        <location filename="rust_strings.h" line="984"/>
         <source>That isn&apos;t a path on the phone. Try one like /DCIM/Camera.</source>
         <translation>Bu, telefonda bir yol değil. /DCIM/Camera gibi bir yol deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="981"/>
+        <location filename="rust_strings.h" line="985"/>
         <source>That&apos;s gone from the phone.</source>
         <translation>Bu artık telefonda yok.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="982"/>
+        <location filename="rust_strings.h" line="986"/>
         <source>The phone couldn&apos;t do that.</source>
         <translation>Telefon bunu yapamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="983"/>
+        <location filename="rust_strings.h" line="987"/>
         <source>The phone doesn&apos;t let this PC change its files.</source>
         <translation>Telefon, bu bilgisayarın dosyalarını değiştirmesine izin vermiyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="984"/>
+        <location filename="rust_strings.h" line="988"/>
         <source>The phone doesn&apos;t share its files with this PC.</source>
         <translation>Telefon dosyalarını bu bilgisayarla paylaşmıyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="985"/>
+        <location filename="rust_strings.h" line="989"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Telefon bağlı değil.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="986"/>
+        <location filename="rust_strings.h" line="990"/>
         <source>There&apos;s already something called %1 here.</source>
         <translation>Burada zaten %1 adında bir öğe var.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="987"/>
+        <location filename="rust_strings.h" line="991"/>
         <source>There&apos;s no folder at %1 on the phone.</source>
         <translation>Telefonda %1 konumunda klasör yok.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="988"/>
+        <location filename="rust_strings.h" line="992"/>
         <source>This PC couldn&apos;t write the file.</source>
         <translation>Bu bilgisayar dosyayı yazamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="989"/>
+        <location filename="rust_strings.h" line="993"/>
         <source>Type a name.</source>
         <translation>Bir ad yazın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="969"/>
+        <location filename="rust_strings.h" line="973"/>
         <source>Nothing could be brought over to drag.</source>
         <translation>Sürüklemek için hiçbir şey aktarılamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="979"/>
+        <location filename="rust_strings.h" line="983"/>
         <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
         <translation>Bazıları dahil edilmedi: tek bir sürükleme en fazla %1 dosya ve %2 klasör derinliği alır.</translation>
     </message>
@@ -20359,32 +20409,32 @@ Neler gerekir
 <context>
     <name>PhoneInstall</name>
     <message>
-        <location filename="rust_strings.h" line="990"/>
+        <location filename="rust_strings.h" line="994"/>
         <source>Android said: %1</source>
         <translation>Android&apos;in yanıtı: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="991"/>
+        <location filename="rust_strings.h" line="995"/>
         <source>Another build of NectarLink is on this phone</source>
         <translation>Bu telefonda NectarLink&apos;in başka bir sürümü var</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="992"/>
+        <location filename="rust_strings.h" line="996"/>
         <source>Check this PC&apos;s internet connection and try again. (%1)</source>
         <translation>Bu bilgisayarın internet bağlantısını kontrol edip yeniden deneyin. (%1)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="993"/>
+        <location filename="rust_strings.h" line="997"/>
         <source>Couldn&apos;t download the phone app</source>
         <translation>Telefon uygulaması indirilemedi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="994"/>
+        <location filename="rust_strings.h" line="998"/>
         <source>Free up some storage on the phone, then try again.</source>
         <translation>Telefonda biraz yer açıp yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="995"/>
+        <location filename="rust_strings.h" line="999"/>
         <source>In Developer options, turn on Install via USB, then try again. On Xiaomi, Redmi and POCO phones it may ask you to sign in to a Xiaomi account first.</source>
         <translation>Geliştirici seçeneklerinde USB üzerinden yükle&apos;yi açıp yeniden deneyin. Xiaomi, Redmi ve POCO telefonlarda önce bir Xiaomi hesabıyla oturum açmanız istenebilir.</translation>
     </message>
@@ -20397,67 +20447,67 @@ Neler gerekir
         <translation type="vanished">Farklı imzalanmış (bir test sürümü ya da başka bir mağazadan), bu yüzden Android onu güncellemez. Değiştirmek onu, eşleştiği bilgisayarlar dahil verileriyle birlikte kaldırır ve ardından bunu yükler.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="996"/>
+        <location filename="rust_strings.h" line="1000"/>
         <source>It was signed differently (a test build, or one from another store), so Android can&apos;t update it. Replacing it deletes it with its data, including its paired PCs, then installs this one.</source>
         <translation>Farklı imzalanmış (bir test sürümü veya başka bir mağazadan), bu yüzden Android onu güncelleyemez. Değiştirmek, eşleştirilmiş bilgisayarları dahil tüm verileriyle birlikte onu siler, sonra bunu yükler.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="997"/>
+        <location filename="rust_strings.h" line="1001"/>
         <source>Keep it plugged in and unlocked until the install is done, then try again.</source>
         <translation>Yükleme bitene kadar telefonu takılı ve kilidi açık tutun, sonra yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="998"/>
+        <location filename="rust_strings.h" line="1002"/>
         <source>NectarLink needs Android 8.0 or newer.</source>
         <translation>NectarLink, Android 8.0 veya daha yenisini gerektirir.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="999"/>
+        <location filename="rust_strings.h" line="1003"/>
         <source>Open NectarLink on the phone to pair it.</source>
         <translation>Eşleştirmek için telefonda NectarLink&apos;i açın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1000"/>
+        <location filename="rust_strings.h" line="1004"/>
         <source>The download was damaged</source>
         <translation>İndirilen dosya bozuk</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1001"/>
+        <location filename="rust_strings.h" line="1005"/>
         <source>The download was damaged, so it wasn&apos;t installed. Try again.</source>
         <translation>İndirilen dosya bozuktu, bu yüzden yüklenmedi. Yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1002"/>
+        <location filename="rust_strings.h" line="1006"/>
         <source>The install was stopped on the phone</source>
         <translation>Yükleme telefonda durduruldu</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1003"/>
+        <location filename="rust_strings.h" line="1007"/>
         <source>The phone already has a newer version</source>
         <translation>Telefonda zaten daha yeni bir sürüm var</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1004"/>
+        <location filename="rust_strings.h" line="1008"/>
         <source>The phone asked whether to allow it and the answer was no, or Google Play Protect stopped it. Try again and allow it on the phone. If Play Protect stops it, turn off Verify apps over USB in Developer options for the install.</source>
         <translation>Telefon yüklemeye izin verilip verilmeyeceğini sordu ve yanıt hayır oldu ya da Google Play Protect durdurdu. Yeniden deneyin ve telefonda izin verin. Play Protect durdurursa, yükleme sırasında Geliştirici seçeneklerinde USB üzerinden uygulamaları doğrula&apos;yı kapatın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1005"/>
+        <location filename="rust_strings.h" line="1009"/>
         <source>The phone blocks installs over USB</source>
         <translation>Telefon USB üzerinden yüklemeyi engelliyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1006"/>
+        <location filename="rust_strings.h" line="1010"/>
         <source>The phone didn&apos;t install it</source>
         <translation>Telefon yüklemedi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1007"/>
+        <location filename="rust_strings.h" line="1011"/>
         <source>The phone is out of space</source>
         <translation>Telefonda yer kalmadı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1008"/>
+        <location filename="rust_strings.h" line="1012"/>
         <source>The phone stopped answering</source>
         <translation>Telefon yanıt vermeyi bıraktı</translation>
     </message>
@@ -20466,7 +20516,7 @@ Neler gerekir
         <translation type="vanished">Yüklenecek bir şey yok. Eşleştirmek için telefonda NectarLink&apos;i açın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1009"/>
+        <location filename="rust_strings.h" line="1013"/>
         <source>This phone&apos;s Android is too old</source>
         <translation>Bu telefonun Android sürümü çok eski</translation>
     </message>
@@ -20777,19 +20827,19 @@ Neler gerekir
 <context>
     <name>PhoneMic</name>
     <message>
-        <location filename="rust_strings.h" line="1010"/>
+        <location filename="rust_strings.h" line="1014"/>
         <source>Tap Start on %1 to use its microphone.</source>
         <translation>Mikrofonunu kullanmak için %1 cihazında Başlat&apos;a dokunun.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="44"/>
-        <location filename="rust_strings.h" line="1011"/>
+        <location filename="rust_strings.h" line="1015"/>
         <source>The microphone is turned off for this PC on %1.</source>
         <translation>%1 cihazında bu bilgisayar için mikrofon kapalı.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
-        <location filename="rust_strings.h" line="1012"/>
+        <location filename="rust_strings.h" line="1016"/>
         <source>Update NectarLink on %1 to use its microphone.</source>
         <translation>Mikrofonunu kullanmak için %1 cihazındaki NectarLink&apos;i güncelleyin.</translation>
     </message>
@@ -20797,27 +20847,27 @@ Neler gerekir
 <context>
     <name>PhonePicker</name>
     <message>
-        <location filename="rust_strings.h" line="1013"/>
+        <location filename="rust_strings.h" line="1017"/>
         <source>That file can&apos;t be attached.</source>
         <translation>Bu dosya eklenemez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1014"/>
+        <location filename="rust_strings.h" line="1018"/>
         <source>That file is gone from the phone.</source>
         <translation>Bu dosya artık telefonda yok.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1015"/>
+        <location filename="rust_strings.h" line="1019"/>
         <source>That file is too large to attach.</source>
         <translation>Bu dosya eklenemeyecek kadar büyük.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1016"/>
+        <location filename="rust_strings.h" line="1020"/>
         <source>The phone couldn&apos;t send that file.</source>
         <translation>Telefon bu dosyayı gönderemedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1017"/>
+        <location filename="rust_strings.h" line="1021"/>
         <source>The phone doesn&apos;t share that with this PC. Allow it in NectarLink on the phone.</source>
         <translation>Telefon bunu bu bilgisayarla paylaşmıyor. Telefondaki NectarLink&apos;te izin verin.</translation>
     </message>
@@ -20826,7 +20876,7 @@ Neler gerekir
         <translation type="vanished">Telefon bunu bu bilgisayarla paylaşmıyor. Telefondaki NectarLink uygulamasından izin verin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1018"/>
+        <location filename="rust_strings.h" line="1022"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Telefon bağlı değil.</translation>
     </message>
@@ -21162,27 +21212,27 @@ Neler gerekir
         <translation type="vanished">%1 cihazı ses paylaşımı için izin isteyemedi. Çalışıyorsa telefonda Elevated&apos;ı yeniden başlatın veya NectarLink&apos;in orada bildirim gösterebildiğini kontrol edin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1019"/>
+        <location filename="rust_strings.h" line="1023"/>
         <source>%1 couldn&apos;t ask to share its sound. Restart Elevated there, or allow NectarLink&apos;s notifications.</source>
         <translation>%1 sesini paylaşmayı soramadı. Orada Elevated&apos;ı yeniden başlatın veya NectarLink bildirimlerine izin verin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1020"/>
+        <location filename="rust_strings.h" line="1024"/>
         <source>%1 didn&apos;t start sharing its sound. Try again.</source>
         <translation>%1 cihazı sesini paylaşmaya başlamadı. Tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1021"/>
+        <location filename="rust_strings.h" line="1025"/>
         <source>Install pulseaudio-utils or pipewire-bin to hear the phone here, then try again.</source>
         <translation>Telefonu burada duymak için pulseaudio-utils veya pipewire-bin yükleyin, sonra yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1022"/>
+        <location filename="rust_strings.h" line="1026"/>
         <source>Mirroring is turned off for this phone.</source>
         <translation>Bu telefon için yansıtma kapalı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1023"/>
+        <location filename="rust_strings.h" line="1027"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Telefon bağlı değil.</translation>
     </message>
@@ -21191,12 +21241,12 @@ Neler gerekir
         <translation type="vanished">Telefonun sesi bu bilgisayarda çalınamıyor: pacat, pw-play veya aplay gerekiyor. pulseaudio-utils veya pipewire-bin paketini kurun, sonra yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1024"/>
+        <location filename="rust_strings.h" line="1028"/>
         <source>The phone&apos;s sound can&apos;t play on this PC: its speakers couldn&apos;t be started.</source>
         <translation>Telefonun sesi bu bilgisayarda çalınamıyor: hoparlörler başlatılamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1025"/>
+        <location filename="rust_strings.h" line="1029"/>
         <source>Update NectarLink on %1 to play its sound here.</source>
         <translation>Sesini burada çalmak için %1 cihazındaki NectarLink&apos;i güncelleyin.</translation>
     </message>
@@ -21204,72 +21254,72 @@ Neler gerekir
 <context>
     <name>PhotoBackup</name>
     <message>
-        <location filename="rust_strings.h" line="1026"/>
+        <location filename="rust_strings.h" line="1030"/>
         <source>Can&apos;t write to the backup folder.</source>
         <translation>Yedekleme klasörüne yazılamıyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1027"/>
+        <location filename="rust_strings.h" line="1031"/>
         <source>Copying, %1 left</source>
         <translation>Kopyalanıyor, %1 kaldı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1028"/>
+        <location filename="rust_strings.h" line="1032"/>
         <source>Looking for new photos…</source>
         <translation>Yeni fotoğraflar aranıyor…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1029"/>
+        <location filename="rust_strings.h" line="1033"/>
         <source>Off</source>
         <translation>Kapalı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1030"/>
+        <location filename="rust_strings.h" line="1034"/>
         <source>Photo backup couldn&apos;t save some items</source>
         <translation>Fotoğraf yedekleme bazı öğeleri kaydedemedi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1031"/>
+        <location filename="rust_strings.h" line="1035"/>
         <source>Photos are turned off for this PC on %1.</source>
         <translation>%1 cihazında bu bilgisayar için fotoğraflar kapalı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1032"/>
+        <location filename="rust_strings.h" line="1036"/>
         <source>The backup folder&apos;s drive is full.</source>
         <translation>Yedekleme klasörünün bulunduğu sürücü dolu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1033"/>
+        <location filename="rust_strings.h" line="1037"/>
         <source>The backup stopped. It tries again in a few minutes.</source>
         <translation>Yedekleme durdu. Birkaç dakika içinde yeniden denenecek.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1034"/>
+        <location filename="rust_strings.h" line="1038"/>
         <source>They&apos;re still on %1. The backup tries them again later.</source>
         <translation>Hâlâ %1 üzerinde duruyorlar. Yedekleme daha sonra yeniden deneyecek.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1035"/>
+        <location filename="rust_strings.h" line="1039"/>
         <source>Up to date</source>
         <translation>Güncel</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1036"/>
+        <location filename="rust_strings.h" line="1040"/>
         <source>Up to date, %1 backed up</source>
         <translation>Güncel, %1 yedeklendi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1037"/>
+        <location filename="rust_strings.h" line="1041"/>
         <source>Update NectarLink on %1 to back up its photos.</source>
         <translation>Fotoğraflarını yedeklemek için %1 cihazındaki NectarLink&apos;i güncelleyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1038"/>
+        <location filename="rust_strings.h" line="1042"/>
         <source>Waiting for %1</source>
         <translation>%1 bekleniyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1039"/>
+        <location filename="rust_strings.h" line="1043"/>
         <source>Waiting for Wi-Fi</source>
         <translation>Wi-Fi bekleniyor</translation>
     </message>
@@ -21277,22 +21327,22 @@ Neler gerekir
 <context>
     <name>Photos</name>
     <message>
-        <location filename="rust_strings.h" line="1040"/>
+        <location filename="rust_strings.h" line="1044"/>
         <source>%1 saved · %2 failed to save · %3 not fetched</source>
         <translation>%1 kaydedildi · %2 kaydedilemedi · %3 indirilmedi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1041"/>
+        <location filename="rust_strings.h" line="1045"/>
         <source>Bringing the photo over. Drag it again in a moment.</source>
         <translation>Fotoğraf getiriliyor. Birazdan yeniden sürükleyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1042"/>
+        <location filename="rust_strings.h" line="1046"/>
         <source>Confirm on your phone to move them to the trash.</source>
         <translation>Çöp kutusuna taşımak için telefonunuzda onaylayın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1043"/>
+        <location filename="rust_strings.h" line="1047"/>
         <source>Copied to clipboard.</source>
         <translation>Panoya kopyalandı.</translation>
     </message>
@@ -21301,7 +21351,7 @@ Neler gerekir
         <translation type="vanished">Tüm öğeler indirilemedi. Özgün dosyalar telefonda kaldı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1048"/>
+        <location filename="rust_strings.h" line="1052"/>
         <source>Couldn&apos;t open the share window. Try Save instead.</source>
         <translation>Paylaşma penceresi açılamadı. Bunun yerine Kaydet&apos;i deneyin.</translation>
     </message>
@@ -21314,57 +21364,57 @@ Neler gerekir
         <translation type="vanished">Panoya yazılamadı. Özgün dosyalar telefonda kaldı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1050"/>
+        <location filename="rust_strings.h" line="1054"/>
         <source>From %1</source>
         <translation>Kaynak: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1051"/>
+        <location filename="rust_strings.h" line="1055"/>
         <source>Move stopped after saving %1 of %2 items. The phone originals were kept.</source>
         <translation>%2 öğeden %1 tanesi kaydedildikten sonra taşıma durdu. Özgün dosyalar telefonda kaldı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1052"/>
+        <location filename="rust_strings.h" line="1056"/>
         <source>Moved %1 items to %2.</source>
         <translation>%1 öğe %2 konumuna taşındı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1053"/>
+        <location filename="rust_strings.h" line="1057"/>
         <source>Moved 1 item to %1.</source>
         <translation>1 öğe %1 konumuna taşındı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1054"/>
+        <location filename="rust_strings.h" line="1058"/>
         <source>New photo</source>
         <translation>Yeni fotoğraf</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1055"/>
+        <location filename="rust_strings.h" line="1059"/>
         <source>New screenshot</source>
         <translation>Yeni ekran görüntüsü</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1056"/>
+        <location filename="rust_strings.h" line="1060"/>
         <source>No recent photos found on the phone.</source>
         <translation>Telefonda son fotoğraf bulunamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1057"/>
+        <location filename="rust_strings.h" line="1061"/>
         <source>Opening latest photo…</source>
         <translation>Son fotoğraf açılıyor…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1059"/>
+        <location filename="rust_strings.h" line="1063"/>
         <source>Saved %1 items to %2.</source>
         <translation>%1 öğe %2 konumuna kaydedildi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1062"/>
+        <location filename="rust_strings.h" line="1066"/>
         <source>Saved to %1. Confirm on your phone to move the originals to the trash.</source>
         <translation>%1 konumuna kaydedildi. Orijinalleri çöp kutusuna taşımak için telefonunuzda onaylayın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1073"/>
+        <location filename="rust_strings.h" line="1077"/>
         <source>Update NectarLink on the phone to move originals. You can still save a copy.</source>
         <translation>Orijinalleri taşımak için telefondaki NectarLink’i güncelleyin. Yine de bir kopya kaydedebilirsiniz.</translation>
     </message>
@@ -21377,82 +21427,82 @@ Neler gerekir
         <translation type="vanished">%1, %2 konumuna kaydedildi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1070"/>
+        <location filename="rust_strings.h" line="1074"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>Telefon bunları sakladı. Bilgisayardan silmek için telefonda Tüm dosyalara erişim gerekir (Android 11 veya üstü).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1049"/>
+        <location filename="rust_strings.h" line="1053"/>
         <source>Deleted %1 of %2.</source>
         <translation>%2 öğeden %1 tanesi silindi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1045"/>
+        <location filename="rust_strings.h" line="1049"/>
         <source>Couldn&apos;t copy them to the clipboard.</source>
         <translation>Panoya kopyalanamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1046"/>
+        <location filename="rust_strings.h" line="1050"/>
         <source>Couldn&apos;t copy them. They&apos;re in Downloads.</source>
         <translation>Kopyalanamadı. İndirilenler klasöründeler.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1047"/>
+        <location filename="rust_strings.h" line="1051"/>
         <source>Couldn&apos;t download all selected items.</source>
         <translation>Seçilen öğelerin tümü indirilemedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1060"/>
+        <location filename="rust_strings.h" line="1064"/>
         <source>Saved 1 item to %1.</source>
         <translation>1 öğe %1 konumuna kaydedildi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1061"/>
+        <location filename="rust_strings.h" line="1065"/>
         <source>Saved to %1. Check the phone&apos;s trash to confirm which originals were moved.</source>
         <translation>%1 konumuna kaydedildi. Hangi orijinallerin taşındığını telefonun çöp kutusundan kontrol edin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1063"/>
+        <location filename="rust_strings.h" line="1067"/>
         <source>Saved to %1. Moved %2 of %3 originals to the phone&apos;s trash.</source>
         <translation>%1 konumuna kaydedildi. %3 orijinalin %2 tanesi telefonun çöp kutusuna taşındı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1064"/>
+        <location filename="rust_strings.h" line="1068"/>
         <source>Select at most %1 items at once.</source>
         <translation>Aynı anda en fazla %1 öğe seçin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1065"/>
+        <location filename="rust_strings.h" line="1069"/>
         <source>Select at most %1 items to share at once.</source>
         <translation>Paylaşmak için en fazla %1 öğe seçin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1066"/>
+        <location filename="rust_strings.h" line="1070"/>
         <source>That isn&apos;t a photo or video, so it&apos;s shown in its folder.</source>
         <translation>Bu bir fotoğraf veya video değil, bu yüzden klasöründe gösteriliyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1067"/>
+        <location filename="rust_strings.h" line="1071"/>
         <source>That photo isn&apos;t on the phone anymore.</source>
         <translation>Bu fotoğraf artık telefonda değil.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1068"/>
+        <location filename="rust_strings.h" line="1072"/>
         <source>The phone doesn&apos;t share photos or files with this PC.</source>
         <translation>Telefon bu bilgisayarla fotoğraf veya dosya paylaşmıyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1069"/>
+        <location filename="rust_strings.h" line="1073"/>
         <source>The phone isn&apos;t connected right now.</source>
         <translation>Telefon şu anda bağlı değil.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1071"/>
+        <location filename="rust_strings.h" line="1075"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>Fotoğraf panoya kopyalanamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1072"/>
+        <location filename="rust_strings.h" line="1076"/>
         <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
         <translation>Fotoğraf kopyalanamadı. %1 klasöründe.</translation>
     </message>
@@ -21465,12 +21515,12 @@ Neler gerekir
         <translation type="vanished">Fotoğraf kopyalanamadı. İndirilenler\Nectarlink klasöründe.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1044"/>
+        <location filename="rust_strings.h" line="1048"/>
         <source>Copy</source>
         <translation>Kopyala</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1058"/>
+        <location filename="rust_strings.h" line="1062"/>
         <source>Save</source>
         <translation>Kaydet</translation>
     </message>
@@ -22212,32 +22262,32 @@ Neler gerekir
 <context>
     <name>PlayOnPhone</name>
     <message>
-        <location filename="rust_strings.h" line="1074"/>
+        <location filename="rust_strings.h" line="1078"/>
         <source>Connect your phone to play on it.</source>
         <translation>Telefonunuzda oynatmak için telefonunuzu bağlayın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1075"/>
+        <location filename="rust_strings.h" line="1079"/>
         <source>Media is turned off for %1.</source>
         <translation>%1 için medya kapalı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1076"/>
+        <location filename="rust_strings.h" line="1080"/>
         <source>Opening in %1 on %2. Tap the notification there.</source>
         <translation>%2 cihazında %1 ile açılıyor. Oradaki bildirime dokunun.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1077"/>
+        <location filename="rust_strings.h" line="1081"/>
         <source>Sent to %1. Tap the notification there.</source>
         <translation>%1 cihazına gönderildi. Oradaki bildirime dokunun.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1078"/>
+        <location filename="rust_strings.h" line="1082"/>
         <source>Tap the notification on %1 to watch.</source>
         <translation>İzlemek için %1 cihazındaki bildirime dokunun.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1079"/>
+        <location filename="rust_strings.h" line="1083"/>
         <source>Update NectarLink on %1 to play on it.</source>
         <translation>Telefonda oynatmak için %1 cihazındaki NectarLink&apos;i güncelleyin.</translation>
     </message>
@@ -22245,52 +22295,52 @@ Neler gerekir
 <context>
     <name>Prefs</name>
     <message>
-        <location filename="rust_strings.h" line="1080"/>
+        <location filename="rust_strings.h" line="1084"/>
         <source>Choose a folder on one of this PC&apos;s drives.</source>
         <translation>Bu bilgisayarın sürücülerinden birinde bir klasör seçin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1081"/>
+        <location filename="rust_strings.h" line="1085"/>
         <source>Connected to OBS.</source>
         <translation>OBS&apos;ye bağlanıldı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1082"/>
+        <location filename="rust_strings.h" line="1086"/>
         <source>Couldn&apos;t change this. Your system didn&apos;t allow it.</source>
         <translation>Bu değiştirilemedi. Sisteminiz buna izin vermedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1083"/>
+        <location filename="rust_strings.h" line="1087"/>
         <source>Couldn&apos;t read this file.</source>
         <translation>Bu dosya okunamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1084"/>
+        <location filename="rust_strings.h" line="1088"/>
         <source>Couldn&apos;t save the password.</source>
         <translation>Parola kaydedilemedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1085"/>
+        <location filename="rust_strings.h" line="1089"/>
         <source>Couldn&apos;t save the settings.</source>
         <translation>Ayarlar kaydedilemedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1086"/>
+        <location filename="rust_strings.h" line="1090"/>
         <source>Files can&apos;t be saved in that folder. Choose another one.</source>
         <translation>Bu klasöre dosya kaydedilemiyor. Başka bir klasör seçin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1087"/>
+        <location filename="rust_strings.h" line="1091"/>
         <source>Move NectarLink to the Applications folder first.</source>
         <translation>Önce NectarLink&apos;i Uygulamalar klasörüne taşıyın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1088"/>
+        <location filename="rust_strings.h" line="1092"/>
         <source>Settings imported.</source>
         <translation>Ayarlar içe aktarıldı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1089"/>
+        <location filename="rust_strings.h" line="1093"/>
         <source>Settings saved to a file.</source>
         <translation>Ayarlar bir dosyaya kaydedildi.</translation>
     </message>
@@ -22299,17 +22349,17 @@ Neler gerekir
         <translation type="vanished">Bu, bu bilgisayarda bir klasör değil. Sürücülerinden birinde bir klasör seçin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1090"/>
+        <location filename="rust_strings.h" line="1094"/>
         <source>These are a phone&apos;s settings. Export a file from a PC instead.</source>
         <translation>Bunlar bir telefonun ayarları. Bunun yerine bir PC&apos;den dosya dışa aktar.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1091"/>
+        <location filename="rust_strings.h" line="1095"/>
         <source>These settings are from a newer NectarLink. Update NectarLink to import them.</source>
         <translation>Bu ayarlar daha yeni bir NectarLink sürümünden. İçe aktarmak için NectarLink&apos;i güncelle.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1092"/>
+        <location filename="rust_strings.h" line="1096"/>
         <source>This isn&apos;t a NectarLink settings file.</source>
         <translation>Bu bir NectarLink ayar dosyası değil.</translation>
     </message>
@@ -22716,37 +22766,37 @@ Neler gerekir
 <context>
     <name>Recordings</name>
     <message>
-        <location filename="rust_strings.h" line="1098"/>
+        <location filename="rust_strings.h" line="1102"/>
         <source>Recording from %1 saved</source>
         <translation>%1 kaydı kaydedildi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1097"/>
+        <location filename="rust_strings.h" line="1101"/>
         <source>Open</source>
         <translation>Aç</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1099"/>
+        <location filename="rust_strings.h" line="1103"/>
         <source>Show in folder</source>
         <translation>Klasörde göster</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1094"/>
+        <location filename="rust_strings.h" line="1098"/>
         <source>%1 · %2 markers</source>
         <translation>%1 · %2 işaret</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1095"/>
+        <location filename="rust_strings.h" line="1099"/>
         <source>%1 · 1 marker</source>
         <translation>%1 · 1 işaret</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1093"/>
+        <location filename="rust_strings.h" line="1097"/>
         <source>%1 markers</source>
         <translation>%1 işaret</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1096"/>
+        <location filename="rust_strings.h" line="1100"/>
         <source>1 marker</source>
         <translation>1 işaret</translation>
     </message>
@@ -22985,27 +23035,27 @@ Neler gerekir
         <translation type="vanished">Erişilebilirlik&apos;te NectarLink&apos;e izin verin</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1100"/>
+        <location filename="rust_strings.h" line="1104"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. In System Settings › Privacy &amp; Security › System &amp; App Protection Override, add NectarLink with + and choose Override System Protections.</source>
         <translation>Başka bir cihaz bu Mac&apos;in faresini veya klavyesini kullanmaya çalıştı. Sistem Ayarları › Gizlilik ve Güvenlik › Sistem ve Uygulama Koruması Geçersiz Kılma bölümünde + ile NectarLink&apos;i ekleyin ve Sistem Korumalarını Aş&apos;ı seçin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1101"/>
+        <location filename="rust_strings.h" line="1105"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. Turn on NectarLink in System Settings › Privacy &amp; Security › Accessibility.</source>
         <translation>Başka bir cihaz bu Mac&apos;in faresini veya klavyesini kullanmaya çalıştı. Sistem Ayarları › Gizlilik ve Güvenlik › Erişilebilirlik&apos;te NectarLink&apos;i açın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1102"/>
+        <location filename="rust_strings.h" line="1106"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. Turn on NectarLink in System Settings › Privacy &amp; Security › Device Control and Data Access.</source>
         <translation>Başka bir cihaz bu Mac&apos;in faresini veya klavyesini kullanmaya çalıştı. Sistem Ayarları › Gizlilik ve Güvenlik › Device Control and Data Access bölümünde NectarLink&apos;i açın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1103"/>
+        <location filename="rust_strings.h" line="1107"/>
         <source>Let NectarLink use this Mac&apos;s mouse and keyboard</source>
         <translation>NectarLink&apos;in bu Mac&apos;in faresini ve klavyesini kullanmasına izin verin</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1104"/>
+        <location filename="rust_strings.h" line="1108"/>
         <source>Open System Settings</source>
         <translation>Sistem Ayarları&apos;nı aç</translation>
     </message>
@@ -23013,17 +23063,17 @@ Neler gerekir
 <context>
     <name>ReportRequests</name>
     <message>
-        <location filename="rust_strings.h" line="1105"/>
+        <location filename="rust_strings.h" line="1109"/>
         <source>%1 asks for this PC&apos;s log</source>
         <translation>%1 bu bilgisayarın günlüğünü istiyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1107"/>
+        <location filename="rust_strings.h" line="1111"/>
         <source>Don&apos;t share</source>
         <translation>Paylaşma</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1108"/>
+        <location filename="rust_strings.h" line="1112"/>
         <source>For a problem report you&apos;re making. The log has no names, messages, files, numbers or addresses. You see the whole report before it&apos;s sent.</source>
         <translation>Hazırladığınız bir sorun raporu için. Günlükte ad, mesaj, dosya, numara veya adres yoktur. Rapor gönderilmeden önce tamamını görürsünüz.</translation>
     </message>
@@ -23032,37 +23082,37 @@ Neler gerekir
         <translation type="vanished">Rapor #%1. GitHub&apos;da okumak için aç.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1111"/>
+        <location filename="rust_strings.h" line="1115"/>
         <source>Share</source>
         <translation>Paylaş</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1113"/>
+        <location filename="rust_strings.h" line="1117"/>
         <source>There&apos;s a reply to your report</source>
         <translation>Raporuna bir yanıt var</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1116"/>
+        <location filename="rust_strings.h" line="1120"/>
         <source>Your phone</source>
         <translation>Telefonunuz</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1118"/>
+        <location filename="rust_strings.h" line="1122"/>
         <source>Your report was closed</source>
         <translation>Raporun kapatıldı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1110"/>
+        <location filename="rust_strings.h" line="1114"/>
         <source>Report #%1. Open it to read it.</source>
         <translation>Rapor #%1. Okumak için açın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1109"/>
+        <location filename="rust_strings.h" line="1113"/>
         <source>Reply</source>
         <translation>Yanıtla</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1115"/>
+        <location filename="rust_strings.h" line="1119"/>
         <source>You</source>
         <translation>Siz</translation>
     </message>
@@ -23071,22 +23121,22 @@ Neler gerekir
         <translation type="vanished">Aynı sorunu yaşayan biri</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1117"/>
+        <location filename="rust_strings.h" line="1121"/>
         <source>Your reply wasn&apos;t sent</source>
         <translation>Yanıtınız gönderilmedi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1112"/>
+        <location filename="rust_strings.h" line="1116"/>
         <source>That&apos;s the most replies for today. Try again tomorrow.</source>
         <translation>Bugünkü yanıt sınırına ulaşıldı. Yarın yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1114"/>
+        <location filename="rust_strings.h" line="1118"/>
         <source>This report can&apos;t take replies any more.</source>
         <translation>Bu rapor artık yanıt kabul etmiyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1106"/>
+        <location filename="rust_strings.h" line="1110"/>
         <source>Check the connection, then send it again from Your reports.</source>
         <translation>Bağlantıyı denetleyin, ardından Raporlarınız&apos;dan yeniden gönderin.</translation>
     </message>
@@ -23320,27 +23370,27 @@ Neler gerekir
 <context>
     <name>SendTo</name>
     <message>
-        <location filename="rust_strings.h" line="1126"/>
+        <location filename="rust_strings.h" line="1130"/>
         <source>Copied to your phone&apos;s clipboard.</source>
         <translation>Telefonunuzun panosuna kopyalandı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1127"/>
+        <location filename="rust_strings.h" line="1131"/>
         <source>Couldn&apos;t reach %1.</source>
         <translation>%1 cihazına ulaşılamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1129"/>
+        <location filename="rust_strings.h" line="1133"/>
         <source>Couldn&apos;t send %1</source>
         <translation>Gönderilemedi: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1130"/>
+        <location filename="rust_strings.h" line="1134"/>
         <source>Couldn&apos;t send to %1</source>
         <translation>%1 cihazına gönderilemedi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1131"/>
+        <location filename="rust_strings.h" line="1135"/>
         <source>Couldn&apos;t share with %1</source>
         <translation>%1 ile paylaşılamadı</translation>
     </message>
@@ -23349,122 +23399,122 @@ Neler gerekir
         <translation type="vanished">Dosya bütünlük denetimini geçemedi; devam edebilmek için kısmi dosya saklandı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1137"/>
+        <location filename="rust_strings.h" line="1141"/>
         <source>Send to %1 with NectarLink</source>
         <translation>NectarLink ile %1 cihazına gönder</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1138"/>
+        <location filename="rust_strings.h" line="1142"/>
         <source>Send with NectarLink</source>
         <translation>NectarLink ile gönder</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1139"/>
+        <location filename="rust_strings.h" line="1143"/>
         <source>Sending to %1…</source>
         <translation>%1 cihazına gönderiliyor…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1140"/>
+        <location filename="rust_strings.h" line="1144"/>
         <source>Sent to %1</source>
         <translation>%1 cihazına gönderildi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1144"/>
+        <location filename="rust_strings.h" line="1148"/>
         <source>The transfer didn&apos;t go through.</source>
         <translation>Aktarım tamamlanamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1147"/>
+        <location filename="rust_strings.h" line="1151"/>
         <source>Waiting for %1…</source>
         <translation>%1 bekleniyor…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1119"/>
+        <location filename="rust_strings.h" line="1123"/>
         <source>%1 doesn&apos;t accept files from this PC.</source>
         <translation>%1 bu bilgisayardan dosya kabul etmiyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1121"/>
+        <location filename="rust_strings.h" line="1125"/>
         <source>%1 is offline. Will send when it&apos;s back.</source>
         <translation>%1 çevrimdışı. Geri geldiğinde gönderilecek.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1122"/>
+        <location filename="rust_strings.h" line="1126"/>
         <source>%1 is out of space.</source>
         <translation>%1 üzerinde yer kalmadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1124"/>
+        <location filename="rust_strings.h" line="1128"/>
         <source>Cancel</source>
         <translation>İptal</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1132"/>
+        <location filename="rust_strings.h" line="1136"/>
         <source>Files are turned off for this device. Turn them on in NectarLink.</source>
         <translation>Bu cihaz için dosyalar kapalı. NectarLink&apos;ten açın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1135"/>
+        <location filename="rust_strings.h" line="1139"/>
         <source>Paused</source>
         <translation>Duraklatıldı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1123"/>
+        <location filename="rust_strings.h" line="1127"/>
         <source>%1 of %2</source>
         <translation>%1 / %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1120"/>
+        <location filename="rust_strings.h" line="1124"/>
         <source>%1 files</source>
         <translation>%1 dosya</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1125"/>
+        <location filename="rust_strings.h" line="1129"/>
         <source>Copied to the clipboard there.</source>
         <translation>Oradaki panoya kopyalandı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1128"/>
+        <location filename="rust_strings.h" line="1132"/>
         <source>Couldn&apos;t send</source>
         <translation>Gönderilemedi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1133"/>
+        <location filename="rust_strings.h" line="1137"/>
         <source>No phone paired</source>
         <translation>Eşleştirilmiş telefon yok</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1134"/>
+        <location filename="rust_strings.h" line="1138"/>
         <source>Pair your phone in NectarLink to share with it.</source>
         <translation>Paylaşmak için telefonunuzu NectarLink&apos;te eşleştirin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1136"/>
+        <location filename="rust_strings.h" line="1140"/>
         <source>Preparing…</source>
         <translation>Hazırlanıyor…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1141"/>
+        <location filename="rust_strings.h" line="1145"/>
         <source>That device isn&apos;t paired with this PC anymore.</source>
         <translation>Bu cihaz artık bu bilgisayarla eşli değil.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1142"/>
+        <location filename="rust_strings.h" line="1146"/>
         <source>That&apos;s too many files to send at once.</source>
         <translation>Bir kerede gönderilemeyecek kadar çok dosya var.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1143"/>
+        <location filename="rust_strings.h" line="1147"/>
         <source>The file arrived damaged. Send it again.</source>
         <translation>Dosya hasarlı geldi. Yeniden gönderin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1145"/>
+        <location filename="rust_strings.h" line="1149"/>
         <source>There&apos;s nothing to send in there.</source>
         <translation>Orada gönderilecek bir şey yok.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1146"/>
+        <location filename="rust_strings.h" line="1150"/>
         <source>Those files can&apos;t be read.</source>
         <translation>Bu dosyalar okunamıyor.</translation>
     </message>
@@ -23713,7 +23763,7 @@ Neler gerekir
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2882"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2898"/>
         <source>Copy</source>
         <translation>Kopyala</translation>
     </message>
@@ -23728,7 +23778,7 @@ Neler gerekir
         <translation type="vanished">Canlı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2801"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2817"/>
         <source>Log</source>
         <translation>Günlük</translation>
     </message>
@@ -23737,27 +23787,27 @@ Neler gerekir
         <translation type="vanished">Neyin ters gittiğini bulmak için USB kablosu, bağlantı ve aramaların sesi hakkında daha fazlasını kaydeder. Adlar, numaralar ve mesajlar asla kaydedilmez.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2861"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2877"/>
         <source>Nothing logged that matches.</source>
         <translation>Eşleşen kayıt yok.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2823"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2839"/>
         <source>Only lines with…</source>
         <translation>Yalnızca şunu içeren satırlar…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1664"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1680"/>
         <source>Move the mouse over that edge to use that PC. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time.</source>
         <translation>O bilgisayarı kullanmak için fareyi o kenardan öteye götürün. Dönmek için geri götürün veya Ctrl+Alt+Esc&apos;ye basın. O bilgisayar ilk seferde sorar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1665"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1681"/>
         <source>Move the mouse over that edge to use the phone. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.</source>
         <translation>Telefonu kullanmak için fareyi o kenardan öteye götürün. Dönmek için geri götürün veya Ctrl+Alt+Esc&apos;ye basın. Elevated gerekir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1683"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1699"/>
         <source>Arrange…</source>
         <translation>Düzenle…</translation>
     </message>
@@ -23766,12 +23816,12 @@ Neler gerekir
         <translation type="vanished">Anında (kenara doğru kararlı bir hareket gerekir)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2876"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2892"/>
         <source>Open folder</source>
         <translation>Klasörü aç</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2818"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2834"/>
         <source>Show only lines with</source>
         <translation>Yalnızca şunu içeren satırları göster</translation>
     </message>
@@ -23952,27 +24002,27 @@ Neler gerekir
         <translation type="vanished">Devam etmesine yardım et</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="590"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="606"/>
         <source>When phone connects</source>
         <translation>Telefon bağlandığında</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="591"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="607"/>
         <source>When phone disconnects</source>
         <translation>Telefonun bağlantısı kesildiğinde</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="595"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="611"/>
         <source>When phone rings</source>
         <translation>Telefon çaldığında</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="596"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="612"/>
         <source>When call ends</source>
         <translation>Arama bittiğinde</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="597"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="613"/>
         <source>When phone battery is low</source>
         <translation>Telefonun pili azaldığında</translation>
     </message>
@@ -23981,42 +24031,42 @@ Neler gerekir
         <translation type="vanished">Telefon şarj olduğunda</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="605"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="621"/>
         <source>Lock this PC</source>
         <translation>Bu bilgisayarı kilitle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="606"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="622"/>
         <source>Sleep this PC</source>
         <translation>Bu bilgisayarı uyku moduna al</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="608"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="624"/>
         <source>Pause PC media</source>
         <translation>Bilgisayardaki medyayı duraklat</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="610"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="626"/>
         <source>Resume PC media</source>
         <translation>Bilgisayardaki medyayı sürdür</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="611"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="627"/>
         <source>Mute PC audio</source>
         <translation>Bilgisayar sesini kapat</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="612"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="628"/>
         <source>Unmute PC audio</source>
         <translation>Bilgisayar sesini aç</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="613"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="629"/>
         <source>Run command</source>
         <translation>Komut çalıştır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="617"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="633"/>
         <source>Show notification</source>
         <translation>Bildirim göster</translation>
     </message>
@@ -24205,52 +24255,52 @@ Neler gerekir
         <translation>Arka planda da durdurur</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="563"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="579"/>
         <source>Honey</source>
         <translation>Bal</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="564"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="580"/>
         <source>Sage</source>
         <translation>Adaçayı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="565"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="581"/>
         <source>Lavender</source>
         <translation>Lavanta</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="566"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="582"/>
         <source>Ocean</source>
         <translation>Okyanus</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="567"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="583"/>
         <source>Black</source>
         <translation>Siyah</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="598"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="614"/>
         <source>When phone starts charging</source>
         <translation>Telefon şarj olmaya başladığında</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="719"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="735"/>
         <source>Delete %n chat notes?</source>
         <translation>
             <numerusform>%n sohbet notu silinsin mi?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="725"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="949"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="741"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="965"/>
         <source>Chat notes on this PC older than %n days are deleted now. Files stay, and your other devices keep their copies.</source>
         <translation>
             <numerusform>Bu bilgisayardaki %n günden eski sohbet notları şimdi silinir. Dosyalarınız kalır, diğer cihazlarınız da kendi kopyalarını tutar.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="753"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="769"/>
         <source>Delete %n clips?</source>
         <translation>
             <numerusform>%n öğe silinsin mi?</numerusform>
@@ -24273,17 +24323,17 @@ Neler gerekir
         <translation type="vanished">Ekran, kamera ve kontrol</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="811"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="827"/>
         <source>Back up photos to</source>
         <translation>Fotoğrafları şuraya yedekle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="820"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="836"/>
         <source>Sync into</source>
         <translation>Şuraya eşitle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="832"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="848"/>
         <source>Save recordings in</source>
         <translation>Kayıtları şuraya kaydet</translation>
     </message>
@@ -24666,7 +24716,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="121"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3054"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3070"/>
         <source>Unpair</source>
         <translation>Eşleştirmeyi kaldır</translation>
     </message>
@@ -24706,13 +24756,13 @@ Neler gerekir
         <translation>Diğer cihazlarınızın gördüğü ad. Bilgisayarın adı olan %1 için boş bırakın.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1570"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1573"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1586"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1589"/>
         <source>Keep phone screen off</source>
         <translation>Telefon ekranını kapalı tut</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1571"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1587"/>
         <source>Mirroring and app windows start with this phone&apos;s screen off. Needs Elevated.</source>
         <translation>Yansıtma ve uygulama pencereleri bu telefonun ekranı kapalıyken başlar. Elevated gerekir.</translation>
     </message>
@@ -24819,7 +24869,7 @@ Neler gerekir
         <translation>macOS&apos;ta henüz yok.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1657"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1673"/>
         <source>Beside this PC</source>
         <translation>Bu bilgisayarın yanında</translation>
     </message>
@@ -24833,154 +24883,154 @@ Neler gerekir
         <location filename="../qml/components/SettingsClipboardSection.qml" line="412"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="231"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="309"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1673"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1689"/>
         <source>Off</source>
         <translation>Kapalı</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="82"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="80"/>
         <source>Left of the monitor</source>
         <translation>Monitörün solunda</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="83"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="81"/>
         <source>Right of the monitor</source>
         <translation>Monitörün sağında</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="84"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="82"/>
         <source>Above the monitor</source>
         <translation>Monitörün üstünde</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="85"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="83"/>
         <source>Below the monitor</source>
         <translation>Monitörün altında</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="86"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="84"/>
         <source>Left of monitor %1</source>
         <translation>Monitör %1 solunda</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="87"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="85"/>
         <source>Right of monitor %1</source>
         <translation>Monitör %1 sağında</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="88"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="86"/>
         <source>Above monitor %1</source>
         <translation>Monitör %1 üstünde</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="89"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="87"/>
         <source>Below monitor %1</source>
         <translation>Monitör %1 altında</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="343"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="341"/>
         <source>Around your monitors</source>
         <translation>Monitörlerinizin çevresi</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="349"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="347"/>
         <source>Drag a device to the edge it sits at. Your mouse goes over there.</source>
         <translation>Bir cihazı bulunduğu kenara sürükleyin. Fareniz oradan geçer.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="392"/>
-        <location filename="../qml/components/MonitorsSheet.qml" line="589"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="390"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="587"/>
         <source>Monitor %1</source>
         <translation>Monitör %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="393"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="391"/>
         <source>Left out</source>
         <translation>Dışarıda bırakıldı</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="423"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="421"/>
         <source>Main</source>
         <translation>Ana</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="479"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="477"/>
         <source>Start of where the mouse crosses</source>
         <translation>Farenin geçtiği yerin başlangıcı</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="480"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="478"/>
         <source>End of where the mouse crosses</source>
         <translation>Farenin geçtiği yerin sonu</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="590"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="588"/>
         <source>Left out, no device can be at its edges. The mouse still moves onto it as always.</source>
         <translation>Dışarıda bırakılan monitörün kenarlarında cihaz olamaz. Fare yine her zamanki gibi oraya gider.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="593"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="591"/>
         <source>Leave out</source>
         <translation>Dışarıda bırak</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="614"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="612"/>
         <source>Pick an edge.</source>
         <translation>Bir kenar seçin.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="615"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="613"/>
         <source>Waits until its monitor is there, and not left out.</source>
         <translation>Monitörü bağlanana ve dışarıda bırakılmayana kadar bekler.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="619"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="617"/>
         <source>Turned off with a shortcut.</source>
         <translation>Kısayolla kapatıldı.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="621"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="619"/>
         <source>Update NectarLink on it to use this edge.</source>
         <translation>Bu kenarı kullanmak için cihazdaki NectarLink&apos;i güncelleyin.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="622"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="620"/>
         <source>Not connected.</source>
         <translation>Bağlı değil.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="638"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="636"/>
         <source>Move</source>
         <translation>Taşı</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="646"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="644"/>
         <source>Take away</source>
         <translation>Kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="660"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="658"/>
         <source>Where the mouse crosses</source>
         <translation>Farenin geçtiği yer</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="665"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="663"/>
         <source>Whole edge</source>
         <translation>Tüm kenar</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="666"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="664"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="369"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="497"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1674"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1690"/>
         <source>Left</source>
         <translation>Sol</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="668"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="666"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="370"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="499"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1675"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1691"/>
         <source>Right</source>
         <translation>Sağ</translation>
     </message>
@@ -25033,7 +25083,7 @@ Neler gerekir
         <location filename="../qml/components/SettingsClipboardSection.qml" line="393"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="244"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="252"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1700"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1716"/>
         <source>%1%</source>
         <translation>%%1</translation>
     </message>
@@ -25096,13 +25146,13 @@ Neler gerekir
         <translation type="vanished">Neyin yanlış gittiğini anlat</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1233"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1256"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1249"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1272"/>
         <source>Search settings</source>
         <translation>Ayarlarda ara</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1290"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1306"/>
         <source>No setting matches &quot;%1&quot;.</source>
         <translation>&quot;%1&quot; ile eşleşen ayar yok.</translation>
     </message>
@@ -25799,7 +25849,7 @@ Neler gerekir
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="339"/>
         <location filename="../qml/components/SettingsFilesSection.qml" line="342"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="931"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="947"/>
         <source>Your PC in your pocket</source>
         <translation>Bilgisayarınız cebinizde</translation>
     </message>
@@ -25821,7 +25871,7 @@ Neler gerekir
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="128"/>
         <location filename="../qml/components/SettingsFilesSection.qml" line="130"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="930"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="946"/>
         <source>Open files shared from the phone</source>
         <translation>Telefondan paylaşılan dosyaları aç</translation>
     </message>
@@ -26157,7 +26207,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/SettingsControlSection.qml" line="197"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2388"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2404"/>
         <source>Save</source>
         <translation>Kaydet</translation>
     </message>
@@ -26175,7 +26225,7 @@ Neler gerekir
         <location filename="../qml/components/SettingsClipboardSection.qml" line="140"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="145"/>
         <location filename="../qml/pages/SettingsPage.qml" line="471"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="932"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="948"/>
         <source>Sync copied passwords</source>
         <translation>Kopyalanan parolaları eşitle</translation>
     </message>
@@ -26247,7 +26297,7 @@ Neler gerekir
         <translation>Bir sonraki başlangıçtan itibaren NectarLink her başladığında bu bilgisayarın pano geçmişini, aktarım geçmişini, sohbetlerini, bildirim geçmişini ve Timeline&apos;ını siler; yeniden başlatma veya çökme sonrasında da. Bu geri alınamaz. Sabitlenen öğeler, dosyalar ve henüz gönderilmeyenler kalır, diğer cihazlarınız kendi kopyalarını korur.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="630"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="628"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="35"/>
         <source>Turn on</source>
         <translation>Aç</translation>
@@ -26638,7 +26688,7 @@ Neler gerekir
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="57"/>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="65"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="933"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="949"/>
         <source>Use USB debugging</source>
         <translation>USB hata ayıklamayı kullan</translation>
     </message>
@@ -26657,7 +26707,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="169"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2427"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2443"/>
         <source>Network interface</source>
         <translation>Ağ arayüzü</translation>
     </message>
@@ -26669,13 +26719,13 @@ Neler gerekir
         <location filename="../qml/components/SettingsCallsSection.qml" line="60"/>
         <location filename="../qml/components/SettingsCallsSection.qml" line="90"/>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="174"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2434"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2897"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2450"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2913"/>
         <source>System default</source>
         <translation>Sistem varsayılanı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2433"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2449"/>
         <source>%1 · Direct (without a VPN)</source>
         <translation>%1 · Doğrudan (VPN olmadan)</translation>
     </message>
@@ -26948,37 +26998,37 @@ Neler gerekir
         <translation type="vanished">Klasör eşitle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2111"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2127"/>
         <source>Folder on the phone</source>
         <translation>Telefondaki klasör</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2183"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2199"/>
         <source>Folder on this PC</source>
         <translation>Bu bilgisayardaki klasör</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2200"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2216"/>
         <source>Choose…</source>
         <translation>Seç…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2208"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2224"/>
         <source>Each phone folder gets a folder of its own inside the one you chose.</source>
         <translation>Her telefon klasörü, seçtiğiniz klasörün içinde kendi klasörünü alır.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2244"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2260"/>
         <source>Phone to PC</source>
         <translation>Telefondan bilgisayara</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2245"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2261"/>
         <source>PC to phone</source>
         <translation>Bilgisayardan telefona</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2246"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2262"/>
         <source>Both ways</source>
         <translation>Her iki yönde</translation>
     </message>
@@ -26995,14 +27045,14 @@ Neler gerekir
         <translation type="vanished">Telefondaki yeni ve değişen dosyalar bilgisayara kopyalanır. Bilgisayardan telefona hiçbir şey gitmez.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2269"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2274"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2285"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2290"/>
         <source>Also remove from the PC</source>
         <translation>Bilgisayardan da kaldır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2269"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2274"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2285"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2290"/>
         <source>Also remove deleted files</source>
         <translation>Silinen dosyaları da kaldır</translation>
     </message>
@@ -27015,139 +27065,139 @@ Neler gerekir
         <translation type="vanished">Telefonda sildiğin eşitlenmiş dosya PC&apos;nin Geri Dönüşüm Kutusu&apos;na gider.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2390"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2406"/>
         <source>Add</source>
         <translation>Ekle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2509"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2525"/>
         <source>Phone&apos;s hotspot network</source>
         <translation>Telefonun hotspot ağı</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2518"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2534"/>
         <source>Wi-Fi networks this PC has joined before. Your system keeps their passwords; NectarLink never sees them.</source>
         <translation>Bu bilgisayarın daha önce katıldığı Wi-Fi ağları. Parolalarını sisteminiz saklar; NectarLink bunları asla görmez.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2519"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2535"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from your system Wi-Fi list first.</source>
         <translation>Bu bilgisayar henüz hiç Wi-Fi ağı kaydetmedi. Önce telefonun hotspot&apos;una bir kez sisteminizin Wi-Fi listesinden katılın.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2521"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2537"/>
         <source>Wi-Fi networks this PC has joined before. Windows keeps their passwords; NectarLink never sees them.</source>
         <translation>Bu bilgisayarın daha önce katıldığı Wi-Fi ağları. Parolalarını Windows saklar; NectarLink bunları asla görmez.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2522"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2538"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from Windows&apos; Wi-Fi list first.</source>
         <translation>Bu bilgisayar henüz hiç Wi-Fi ağı kaydetmedi. Önce telefonun hotspot&apos;una bir kez Windows&apos;un Wi-Fi listesinden katılın.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2559"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2575"/>
         <source>Don&apos;t join</source>
         <translation>Katılma</translation>
     </message>
     <message>
         <location filename="../qml/components/LanguageSheet.qml" line="150"/>
-        <location filename="../qml/components/MonitorsSheet.qml" line="689"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="687"/>
         <location filename="../qml/components/PcScreenCopyHint.qml" line="65"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1058"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2459"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2568"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2747"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2885"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2930"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2970"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2993"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3024"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1074"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2475"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2584"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2763"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2901"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2946"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2986"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3009"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3040"/>
         <source>Close</source>
         <translation>Kapat</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="951"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="967"/>
         <source>Timeline entries on this PC older than 30 days are deleted now.</source>
         <translation>Bu bilgisayardaki 30 günden eski Timeline kayıtları şimdi silinir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="952"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="968"/>
         <source>Timeline entries on this PC older than 90 days are deleted now.</source>
         <translation>Bu bilgisayardaki 90 günden eski Timeline kayıtları şimdi silinir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="953"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="969"/>
         <source>Timeline entries on this PC older than a year are deleted now.</source>
         <translation>Bu bilgisayardaki bir yıldan eski Timeline kayıtları şimdi silinir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="956"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="972"/>
         <source>Notification history older than a day is deleted now.</source>
         <translation>Bir günden eski bildirim geçmişi şimdi silinir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="957"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="973"/>
         <source>Notification history older than 3 days is deleted now.</source>
         <translation>3 günden eski bildirim geçmişi şimdi silinir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="958"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="974"/>
         <source>Notification history older than a week is deleted now.</source>
         <translation>Bir haftadan eski bildirim geçmişi şimdi silinir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="959"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="975"/>
         <source>Notification history older than 30 days is deleted now.</source>
         <translation>30 günden eski bildirim geçmişi şimdi silinir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="972"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="988"/>
         <source>Export settings</source>
         <translation>Ayarları dışa aktar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="974"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="986"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="990"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1002"/>
         <source>Settings files (*.json)</source>
         <translation>Ayar dosyaları (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="984"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1000"/>
         <source>Import settings</source>
         <translation>Ayarları içe aktar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1012"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1028"/>
         <source>Import settings?</source>
         <translation>Ayarlar içe aktarılsın mı?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1012"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1028"/>
         <source>Can&apos;t import these settings</source>
         <translation>Bu ayarlar içe aktarılamıyor</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1021"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1037"/>
         <source>Settings it changes: %1. The rest stay as they are.</source>
         <translation>Değişen ayarlar: %1. Diğerleri olduğu gibi kalır.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1023"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1039"/>
         <source>Your settings already match this file.</source>
         <translation>Ayarların zaten bu dosyayla aynı.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1051"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1067"/>
         <source>Left out: %1</source>
         <translation>Dışarıda bırakılanlar: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1661"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1677"/>
         <source>Update NectarLink on that PC to use this edge.</source>
         <translation>Bu kenarı kullanmak için o bilgisayardaki NectarLink&apos;i güncelleyin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1662"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1678"/>
         <source>Update NectarLink on this phone to use this edge.</source>
         <translation>Bu kenarı kullanmak için bu telefondaki NectarLink&apos;i güncelleyin.</translation>
     </message>
@@ -27168,18 +27218,18 @@ Neler gerekir
         <translation type="vanished">Tümü</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="667"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="665"/>
         <source>Middle</source>
         <translation>Orta</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1697"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1713"/>
         <source>Zone height</source>
         <translation>Bölge yüksekliği</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1718"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1730"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1734"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1746"/>
         <source>Edge delay</source>
         <translation>Kenar gecikmesi</translation>
     </message>
@@ -27196,18 +27246,18 @@ Neler gerekir
         <translation type="vanished">Ekranı kaplayan bir pencerenin veya görev çubuğunun üzerinde biraz daha uzundur, böylece oradakilere ulaşabilirsiniz.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1732"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1748"/>
         <source>Instant</source>
         <translation>Anında</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1733"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1749"/>
         <source>%1 s</source>
         <translation>%1 sn</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1803"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1807"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1819"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1823"/>
         <source>Drag with left button to scroll</source>
         <translation>Kaydırmak için sol tuşla sürükle</translation>
     </message>
@@ -27216,14 +27266,14 @@ Neler gerekir
         <translation type="vanished">Telefonda sol tuşu basılı tutup sürükleyerek fare sürüklemesi yerine parmakla kaydırma gibi kaydırın.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1823"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1827"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1839"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1843"/>
         <source>Hide this PC&apos;s pointer while it&apos;s on that PC</source>
         <translation>Bu bilgisayarın işaretçisi diğer bilgisayardayken gizlensin</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1824"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1828"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1840"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1844"/>
         <source>Hide the PC pointer while it&apos;s on the phone</source>
         <translation>Bilgisayar işaretçisi telefondayken gizlensin</translation>
     </message>
@@ -27236,44 +27286,44 @@ Neler gerekir
         <translation type="vanished">Döndüğünüz kenarda, aynı yükseklikte yeniden görünür.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="2389"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2405"/>
         <source>Add %n folders</source>
         <translation>
             <numerusform>%n klasör ekle</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2457"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2473"/>
         <source>Couldn&apos;t use this network interface.</source>
         <translation>Bu ağ arayüzü kullanılamadı.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2830"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2846"/>
         <source>Show new lines</source>
         <translation>Yeni satırları göster</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3007"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3023"/>
         <source>Play the phone&apos;s microphone into</source>
         <translation>Telefonun mikrofonunu şu çıkışa çal</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3040"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3056"/>
         <source>Unpair %1?</source>
         <translation>%1 eşleştirmesi kaldırılsın mı?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3046"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3062"/>
         <source>Both devices forget each other. You can pair them again any time.</source>
         <translation>İki cihaz da birbirini unutur. İstediğiniz zaman yeniden eşleştirebilirsiniz.</translation>
     </message>
     <message>
         <location filename="../qml/components/ConfirmSheet.qml" line="43"/>
-        <location filename="../qml/components/MonitorsSheet.qml" line="638"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1058"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2385"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3051"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3108"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="636"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1074"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2401"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3067"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3124"/>
         <source>Cancel</source>
         <translation>İptal</translation>
     </message>
@@ -27584,57 +27634,57 @@ Neler gerekir
         <translation>Bilgisayarın web kamerasını telefonla paylaş</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1719"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1735"/>
         <source>How long to push against the edge.</source>
         <translation>Kenara ne kadar süre itileceği.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1721"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1737"/>
         <source>Longer over a maximized window or the taskbar, so you can reach what&apos;s there.</source>
         <translation>Ekranı kaplayan bir pencerenin veya görev çubuğunun üzerinde daha uzundur, böylece oradakilere ulaşabilirsiniz.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1804"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1820"/>
         <source>Dragging scrolls like a finger instead of like a mouse.</source>
         <translation>Sürüklemek fare gibi değil, parmak gibi kaydırır.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1874"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1890"/>
         <source>You can switch back any time in Appearance.</source>
         <translation>Görünüm bölümünden istediğiniz zaman geri dönebilirsiniz.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2260"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2276"/>
         <source>Copies new and changed files from the PC to the phone. Nothing is deleted.</source>
         <translation>Yeni ve değişen dosyaları bilgisayardan telefona kopyalar. Hiçbir şey silinmez.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2262"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2278"/>
         <source>Copies changes both ways. If a file changed on both sides, both versions are kept.</source>
         <translation>Değişiklikleri iki yönde de kopyalar. Bir dosya iki tarafta da değiştiyse iki sürüm de saklanır.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2263"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2279"/>
         <source>Copies new and changed files from the phone to the PC.</source>
         <translation>Yeni ve değişen dosyaları telefondan bilgisayara kopyalar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2271"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2287"/>
         <source>A file you delete on one side is deleted on the other. The PC uses the Recycle Bin, and keeps the file if its drive has none. The phone moves photos and videos to its trash if it has one. Other files are gone for good.</source>
         <translation>Bir tarafta sildiğiniz dosya diğer tarafta da silinir. Bilgisayar Geri Dönüşüm Kutusu&apos;nu kullanır, sürücüsünde kutu yoksa dosyayı tutar. Telefon, çöp kutusu varsa fotoğraf ve videoları oraya taşır. Diğer dosyalar kalıcı olarak silinir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2286"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2302"/>
         <source>One pattern per line, as in .gitignore, like build/ or *.tmp. Ignored files don&apos;t sync and are never deleted.</source>
         <translation>.gitignore&apos;daki gibi satır başına bir desen, örneğin build/ veya *.tmp. Yok sayılan dosyalar eşitlenmez ve asla silinmez.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2363"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2379"/>
         <source>Files and folders that start with a dot, like .env.</source>
         <translation>.env gibi noktayla başlayan dosya ve klasörler.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3103"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3119"/>
         <source>Deletes clipboard history with pinned clips, Timeline, chat notes, notification history, cached messages, photo thumbnails and transfer history on this PC, and copied items and links waiting to be sent. Chats from apps can&apos;t be read again. Paired devices, settings and downloaded files stay.</source>
         <translation>Bu bilgisayardaki sabitlenmiş öğelerle birlikte pano geçmişini, Timeline&apos;ı, sohbet notlarını, bildirim geçmişini, önbelleğe alınmış mesajları, fotoğraf küçük resimlerini, aktarım geçmişini ve gönderilmeyi bekleyen kopyalanmış öğelerle bağlantıları siler. Uygulamalardaki sohbetler bir daha okunamaz. Eşleştirilmiş cihazlar, ayarlar ve indirilen dosyalar kalır.</translation>
     </message>
@@ -27678,27 +27728,27 @@ Neler gerekir
         <translation>Ana Sayfa&apos;da Wi-Fi, Rahatsız Etmeyin, el feneri ve ses düzeyi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="615"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="631"/>
         <source>Run adb command</source>
         <translation>adb komutu çalıştır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="791"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="807"/>
         <source>Uses the phone&apos;s fingerprint sensor. An administrator approves it once.</source>
         <translation>Telefonun parmak izi sensörünü kullanır. Bir yönetici bunu bir kez onaylar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="880"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="896"/>
         <source>Let agents send files from</source>
         <translation>Ajanların dosya gönderebileceği klasör</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1022"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1038"/>
         <source>Nothing else in this file changes a setting.</source>
         <translation>Bu dosyadaki başka hiçbir şey bir ayarı değiştirmiyor.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1042"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1058"/>
         <source>Left out, change yourself if you want: %1</source>
         <translation>Uygulanmadı, isterseniz kendiniz değiştirin: %1</translation>
     </message>
@@ -27711,7 +27761,7 @@ Neler gerekir
         <translation type="vanished">Üst kenarı kullanmak için bu telefondaki NectarLink&apos;i güncelleyin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1697"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1713"/>
         <source>Zone width</source>
         <translation>Bölge genişliği</translation>
     </message>
@@ -27720,37 +27770,37 @@ Neler gerekir
         <translation type="vanished">Ekranı kaplayan bir pencerenin üzerinde biraz daha uzundur, böylece sekmelerine ve düğmelerine ulaşabilirsiniz.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1748"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1764"/>
         <source>Keys on that Mac</source>
         <translation>O Mac&apos;teki tuşlar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1750"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1766"/>
         <source>In the same places as on a Mac&apos;s keyboard: Ctrl is Control, Win is Option and Alt is Command.</source>
         <translation>Mac klavyesindekiyle aynı yerlerde: Ctrl Control, Win Option, Alt ise Command olur.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1752"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1768"/>
         <source>Pick what each key is there.</source>
         <translation>Her tuşun orada ne olacağını seçin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1753"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1769"/>
         <source>Ctrl is Command, Win is Control and Alt is Option, so Ctrl+C copies there too.</source>
         <translation>Ctrl Command, Win Control, Alt ise Option olur; böylece Ctrl+C orada da kopyalar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1757"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1773"/>
         <source>As on Windows</source>
         <translation>Windows&apos;taki gibi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1758"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1774"/>
         <source>As on a Mac</source>
         <translation>Mac&apos;teki gibi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1759"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1775"/>
         <source>Your own</source>
         <translation>Özel</translation>
     </message>
@@ -27759,12 +27809,12 @@ Neler gerekir
         <translation type="vanished">Üst kenarda, diğer ekrandan ayrıldığınız yerde yeniden görünür.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2911"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2927"/>
         <source>If the one you choose isn&apos;t there, the call stays on your phone.</source>
         <translation>Seçtiğiniz cihaz bağlı değilse arama telefonunuzda kalır.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3094"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3110"/>
         <source>Clear all local history and caches?</source>
         <translation>Tüm yerel geçmiş ve önbellekler temizlensin mi?</translation>
     </message>
@@ -27791,12 +27841,12 @@ Neler gerekir
         <translation type="vanished">İzin verilecek %1 öğe</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="614"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="630"/>
         <source>Run Deck tile</source>
         <translation>Deck kutucuğunu çalıştır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="718"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="734"/>
         <source>Delete 1 chat note?</source>
         <translation>1 sohbet notu silinsin mi?</translation>
     </message>
@@ -27805,19 +27855,19 @@ Neler gerekir
         <translation type="vanished">%1 sohbet notu silinsin mi?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="720"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="736"/>
         <source>Delete older chat notes?</source>
         <translation>Eski sohbet notları silinsin mi?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="722"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="946"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="738"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="962"/>
         <source>Chat notes on this PC older than a day are deleted now. Files stay, and your other devices keep their copies.</source>
         <translation>Bu bilgisayardaki bir günden eski sohbet notları şimdi silinir. Dosyalar kalır ve diğer cihazlarınız kendi kopyalarını tutar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="724"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="948"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="740"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="964"/>
         <source>Chat notes on this PC older than a week are deleted now. Files stay, and your other devices keep their copies.</source>
         <translation>Bu bilgisayardaki bir haftadan eski sohbet notları şimdi silinir. Dosyalar kalır ve diğer cihazlarınız kendi kopyalarını tutar.</translation>
     </message>
@@ -27828,13 +27878,13 @@ Neler gerekir
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="136"/>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="152"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="726"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="757"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="742"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="773"/>
         <source>Delete</source>
         <translation>Sil</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="752"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="768"/>
         <source>Delete 1 clip?</source>
         <translation>1 öğe silinsin mi?</translation>
     </message>
@@ -27843,48 +27893,48 @@ Neler gerekir
         <translation type="vanished">%1 öğe silinsin mi?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="754"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="770"/>
         <source>Delete older clips?</source>
         <translation>Eski öğeler silinsin mi?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="756"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="772"/>
         <source>Saved clips on this PC that the new limit leaves out are deleted now. Pinned clips stay.</source>
         <translation>Bu bilgisayarda kayıtlı olup yeni sınırın dışında kalan öğeler şimdi silinir. Sabitlenenler kalır.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="798"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="814"/>
         <source>Save texts and calls as</source>
         <translation>Mesajları ve aramaları farklı kaydet</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="800"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="816"/>
         <source>JSON files (*.json)</source>
         <translation>JSON dosyaları (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="889"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="905"/>
         <source>Choose a video file</source>
         <translation>Bir video dosyası seçin</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="892"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="908"/>
         <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
         <translation>Videolar (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="893"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="986"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="909"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1002"/>
         <source>All files (*)</source>
         <translation>Tüm dosyalar (*)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1183"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1199"/>
         <source>Settings</source>
         <translation>Ayarlar</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1271"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1287"/>
         <source>Fold all</source>
         <translation>Tümünü daralt</translation>
     </message>
@@ -28956,8 +29006,8 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="106"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2633"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2687"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2649"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2703"/>
         <source>Font</source>
         <translation>Yazı tipi</translation>
     </message>
@@ -29260,23 +29310,23 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="620"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1064"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1080"/>
         <source>Import</source>
         <translation>İçe aktar</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="666"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="664"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="381"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="478"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1676"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1692"/>
         <source>Top</source>
         <translation>Üst</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="668"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="666"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="383"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="479"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1676"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1692"/>
         <source>Bottom</source>
         <translation>Alt</translation>
     </message>
@@ -29324,7 +29374,7 @@ Neler gerekir
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="67"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="71"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="929"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="945"/>
         <source>Send a daily count</source>
         <translation>Günlük sayım gönder</translation>
     </message>
@@ -29557,7 +29607,7 @@ Neler gerekir
         <translation>Gönderildi. %1 üzerinde tamamlayın.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1865"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1881"/>
         <source>Try Settings on one page?</source>
         <translation>Ayarlar&apos;ı tek sayfada denemek ister misiniz?</translation>
     </message>
@@ -29566,88 +29616,88 @@ Neler gerekir
         <translation type="vanished">Tüm bölümler tek sayfada, her biri bulunduğu yerde açılır. İstediğiniz zaman Görünüm&apos;den geri dönebilirsiniz.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1881"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1897"/>
         <source>Not now</source>
         <translation>Şimdi değil</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1888"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1904"/>
         <source>Try</source>
         <translation>Dene</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1927"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1943"/>
         <source>Build output</source>
         <translation>Derleme çıktıları</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1928"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1944"/>
         <source>Temp and caches</source>
         <translation>Geçici dosyalar ve önbellekler</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1929"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1945"/>
         <source>OS junk</source>
         <translation>İşletim sistemi artıkları</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1930"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1946"/>
         <source>Version control</source>
         <translation>Sürüm denetimi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2076"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2092"/>
         <source>Edit synced folder</source>
         <translation>Eşitlenen klasörü düzenle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2076"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2092"/>
         <source>Sync folders</source>
         <translation>Klasörleri eşitle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2085"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2101"/>
         <source>The phone asks once to let this PC in. NectarLink there also needs All files access, or this folder under Selected folders only.</source>
         <translation>Telefon, bu bilgisayara izin vermek için bir kez sorar. Oradaki NectarLink ayrıca Tüm dosyalara erişim iznine ya da bu klasörün Yalnızca seçili klasörler altında olmasına ihtiyaç duyar.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2090"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2106"/>
         <source>Sync with</source>
         <translation>Eşitlenecek telefon</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2090"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2106"/>
         <source>Pair a phone to sync this folder with.</source>
         <translation>Bu klasörü eşitlemek için bir telefon eşleştirin.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2145"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2161"/>
         <source>Another folder on the phone</source>
         <translation>Telefondaki başka bir klasör</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2159"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2175"/>
         <source>Another folder, like WhatsApp/Media</source>
         <translation>Başka bir klasör, ör. WhatsApp/Media</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2169"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2185"/>
         <source>Hide the phone&apos;s folders</source>
         <translation>Telefonun klasörlerini gizle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2169"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2185"/>
         <source>Browse the phone&apos;s folders</source>
         <translation>Telefonun klasörlerine göz at</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2190"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2206"/>
         <source>A folder of its own for each, in Pictures, Music, Videos or Documents</source>
         <translation>Her biri için Resimler, Müzik, Videolar veya Belgeler içinde ayrı bir klasör</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2207"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2211"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2223"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2227"/>
         <source>Keep each folder&apos;s name</source>
         <translation>Her klasörün adını koru</translation>
     </message>
@@ -29660,13 +29710,13 @@ Neler gerekir
         <translation type="vanished">Bir tarafta sildiğiniz eşitlenmiş dosya diğer taraftan da kalkar. Bilgisayarda Geri Dönüşüm Kutusu&apos;na gider, sürücüsünde kutu yoksa yerinde kalır. Telefonda fotoğraf ve videolar, Android&apos;de varsa çöp kutusuna gider; diğer dosyalar kalıcı olarak silinir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2272"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2288"/>
         <source>A synced file you delete on the phone goes to the PC&apos;s Recycle Bin. It stays if its drive has none.</source>
         <translation>Telefonda sildiğiniz eşitlenmiş dosya bilgisayarın Geri Dönüşüm Kutusu&apos;na gider. Sürücüsünde kutu yoksa yerinde kalır.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2280"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2336"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2296"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2352"/>
         <source>Ignore patterns</source>
         <translation>Yoksayma desenleri</translation>
     </message>
@@ -29675,8 +29725,8 @@ Neler gerekir
         <translation type="vanished">Bu klasöre göre satır başına bir gitignore tarzı desen girin (ör. build/, *.tmp, !keep.me). Yoksayılan dosyaların eşitlenmesi durur ve asla silinmez.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2362"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2366"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2378"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2382"/>
         <source>Include dotfiles</source>
         <translation>Noktalı dosyaları dahil et</translation>
     </message>
@@ -29689,28 +29739,28 @@ Neler gerekir
         <translation type="vanished">%1 klasör ekle</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2658"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2668"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2674"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2684"/>
         <source>Search fonts</source>
         <translation>Yazı tiplerinde ara</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2736"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2752"/>
         <source>No fonts match.</source>
         <translation>Eşleşen yazı tipi yok.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2743"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2759"/>
         <source>Only fonts with the letters for %1 are listed.</source>
         <translation>Yalnızca %1 harflerini içeren yazı tipleri listelenir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2946"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2962"/>
         <source>Talk on calls through</source>
         <translation>Aramalarda şununla konuş</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2965"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2981"/>
         <source>No microphone found on this PC.</source>
         <translation>Bu bilgisayarda mikrofon bulunamadı.</translation>
     </message>
@@ -29723,13 +29773,13 @@ Neler gerekir
         <translation type="vanished">Bu bilgisayardaki pano geçmişini, Timeline&apos;ı, bildirim geçmişini, önbellekteki mesajları, fotoğraf küçük resimlerini ve aktarım geçmişini siler. Eşleştirilmiş cihazlar, ayarlar ve indirilen dosyalar korunur.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3112"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3128"/>
         <source>Clear everything</source>
         <translation>Her şeyi temizle</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="508"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3135"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3151"/>
         <source>Remove from list</source>
         <translation>Listeden kaldır</translation>
     </message>
@@ -29889,12 +29939,12 @@ Neler gerekir
         <translation>Ses düzeyi</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="842"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="858"/>
         <source>Choose a ring sound</source>
         <translation>Çaldırma sesi seç</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="844"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="860"/>
         <source>Sounds (%1)</source>
         <translation>Sesler (%1)</translation>
     </message>
@@ -30029,7 +30079,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="100"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="870"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="886"/>
         <source>Save received files in</source>
         <translation>Alınan dosyaları kaydetme yeri</translation>
     </message>
@@ -30065,7 +30115,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="84"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2906"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2922"/>
         <source>Speaker for calls</source>
         <translation>Aramalar için hoparlör</translation>
     </message>
@@ -30076,7 +30126,7 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="88"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2899"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2915"/>
         <source>Windows&apos; device for calls</source>
         <translation>Windows&apos;un arama cihazı</translation>
     </message>
@@ -30304,12 +30354,12 @@ Neler gerekir
         <translation>çık çıkış kapat durdur sonlandır</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="593"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="609"/>
         <source>When phone moves away</source>
         <translation>Telefon uzaklaştığında</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="594"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="610"/>
         <source>When phone comes back</source>
         <translation>Telefon geri geldiğinde</translation>
     </message>
@@ -30415,237 +30465,237 @@ Neler gerekir
 <context>
     <name>SettingsSearch</name>
     <message>
-        <location filename="rust_strings.h" line="1148"/>
+        <location filename="rust_strings.h" line="1152"/>
         <source>DND, silent, focus</source>
         <translation>Rahatsız etme, sessiz, odaklanma</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1149"/>
+        <location filename="rust_strings.h" line="1153"/>
         <source>Wake-on-LAN, WoL, turn on PC</source>
         <translation>Wake-on-LAN, WoL, bilgisayarı aç</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1150"/>
+        <location filename="rust_strings.h" line="1154"/>
         <source>Wi-Fi, internet, firewall, can&apos;t connect</source>
         <translation>Wi-Fi, internet, ağ, güvenlik duvarı, bağlanmıyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1151"/>
+        <location filename="rust_strings.h" line="1155"/>
         <source>accent color, wallpaper color</source>
         <translation>Vurgu rengi, duvar kağıdı rengi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1152"/>
+        <location filename="rust_strings.h" line="1156"/>
         <source>add phone, connect phone, QR code, new device</source>
         <translation>Telefon ekle, telefon bağla, QR kod, karekod</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1153"/>
+        <location filename="rust_strings.h" line="1157"/>
         <source>address book, phone book</source>
         <translation>Adres defteri, telefon rehberi, rehber</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1154"/>
+        <location filename="rust_strings.h" line="1158"/>
         <source>animations, effects</source>
         <translation>Animasyonlar, efektler, geçişler</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1155"/>
+        <location filename="rust_strings.h" line="1159"/>
         <source>audio delay, latency, stutter</source>
         <translation>Ses gecikmesi, takılma, donma</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1156"/>
+        <location filename="rust_strings.h" line="1160"/>
         <source>audio, music, speakers, volume</source>
         <translation>Müzik, hoparlör, ses düzeyi, ses seviyesi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1157"/>
+        <location filename="rust_strings.h" line="1161"/>
         <source>automation, routines, when phone leaves</source>
         <translation>Otomasyon, rutinler, otomatik işlem</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1158"/>
+        <location filename="rust_strings.h" line="1162"/>
         <source>autostart, startup, boot</source>
         <translation>Otomatik başlatma, başlangıç, açılışta çalıştır</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1159"/>
+        <location filename="rust_strings.h" line="1163"/>
         <source>bug, feedback, not working</source>
         <translation>Hata, geri bildirim, çalışmıyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1160"/>
+        <location filename="rust_strings.h" line="1164"/>
         <source>call audio, headset, speakerphone</source>
         <translation>Arama sesi, kulaklık, hoparlörden konuşma</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1161"/>
+        <location filename="rust_strings.h" line="1165"/>
         <source>camera upload, sync photos</source>
         <translation>Fotoğraf yükleme, fotoğraf eşitleme, senkronizasyon</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1162"/>
+        <location filename="rust_strings.h" line="1166"/>
         <source>cast, scrcpy, phone screen</source>
         <translation>Telefon ekranı, ekran paylaşma, scrcpy</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1163"/>
+        <location filename="rust_strings.h" line="1167"/>
         <source>changelog, release notes</source>
         <translation>Sürüm notları, değişiklikler, neler yeni</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1164"/>
+        <location filename="rust_strings.h" line="1168"/>
         <source>charging, low battery, full battery</source>
         <translation>Şarj, düşük pil, batarya, dolu pil</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1165"/>
+        <location filename="rust_strings.h" line="1169"/>
         <source>clear cache, delete everything, reset</source>
         <translation>Önbelleği temizle, her şeyi sil, sıfırla</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1166"/>
+        <location filename="rust_strings.h" line="1170"/>
         <source>clear cache, free up space</source>
         <translation>Önbelleği temizle, yer aç</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1167"/>
+        <location filename="rust_strings.h" line="1171"/>
         <source>copy and paste</source>
         <translation>Kopyala yapıştır, kopyalama</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1168"/>
+        <location filename="rust_strings.h" line="1172"/>
         <source>dark mode, light mode, dark theme, night mode</source>
         <translation>Koyu mod, karanlık mod, gece modu, açık mod, koyu tema</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1169"/>
+        <location filename="rust_strings.h" line="1173"/>
         <source>disk space, data, delete</source>
         <translation>Disk alanı, veriler, sil</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1170"/>
+        <location filename="rust_strings.h" line="1174"/>
         <source>donate, sponsor</source>
         <translation>Bağış, bağış yap, sponsor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1171"/>
+        <location filename="rust_strings.h" line="1175"/>
         <source>download folder, save location</source>
         <translation>İndirme klasörü, kayıt yeri, indirilenler</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1172"/>
+        <location filename="rust_strings.h" line="1176"/>
         <source>drive, browse phone storage</source>
         <translation>Sürücü, telefon depolama alanı, telefon dosyaları</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1173"/>
+        <location filename="rust_strings.h" line="1177"/>
         <source>export, import, backup, restore, move to another PC</source>
         <translation>Dışa aktar, içe aktar, yedekle, geri yükle, başka bilgisayara taşı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1174"/>
+        <location filename="rust_strings.h" line="1178"/>
         <source>fingerprint, sign in, password</source>
         <translation>Parmak izi, oturum aç, şifre, parola</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1175"/>
+        <location filename="rust_strings.h" line="1179"/>
         <source>fingerprint, sign in, sleep, Wake-on-LAN</source>
         <translation>Parmak izi, oturum aç, uyku, Wake-on-LAN</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1176"/>
+        <location filename="rust_strings.h" line="1180"/>
         <source>font size, bigger text, larger</source>
         <translation>Yazı boyutu, yazı tipi boyutu, büyük yazı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1177"/>
+        <location filename="rust_strings.h" line="1181"/>
         <source>hide page, reorder pages, menu</source>
         <translation>Sayfayı gizle, sayfaları sırala, menü</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1178"/>
+        <location filename="rust_strings.h" line="1182"/>
         <source>hotkeys, keyboard shortcuts, key bindings, automation</source>
         <translation>Klavye kısayolları, kısayol tuşları, tuş atamaları, otomasyon</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1179"/>
+        <location filename="rust_strings.h" line="1183"/>
         <source>louder, volume</source>
         <translation>Daha yüksek, ses düzeyi, ses açma</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1180"/>
+        <location filename="rust_strings.h" line="1184"/>
         <source>mark as read, unread</source>
         <translation>Okundu olarak işaretle, okunmadı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1181"/>
+        <location filename="rust_strings.h" line="1185"/>
         <source>minimize to tray, run in background</source>
         <translation>Tepsiye küçült, arka planda çalıştır, sistem tepsisi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1182"/>
+        <location filename="rust_strings.h" line="1186"/>
         <source>mirroring, cast, screen share</source>
         <translation>Ekran yansıtma, yayınlama, ekran paylaşımı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1183"/>
+        <location filename="rust_strings.h" line="1187"/>
         <source>mobile data, save data</source>
         <translation>Mobil veri, veri tasarrufu</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1184"/>
+        <location filename="rust_strings.h" line="1188"/>
         <source>mouse, keyboard, remote control, touchpad</source>
         <translation>Fare, klavye, uzaktan kumanda, dokunmatik yüzey</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1185"/>
+        <location filename="rust_strings.h" line="1189"/>
         <source>mute, silent, ringtone</source>
         <translation>Sessize al, sessiz, zil sesi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1186"/>
+        <location filename="rust_strings.h" line="1190"/>
         <source>phone as speaker, headphones</source>
         <translation>Telefonu hoparlör yap, kulaklık</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1187"/>
+        <location filename="rust_strings.h" line="1191"/>
         <source>pictures, gallery, camera roll</source>
         <translation>Resimler, galeri, görseller</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1188"/>
+        <location filename="rust_strings.h" line="1192"/>
         <source>pop-ups, banners, alerts</source>
         <translation>Açılır pencere, uyarılar, bildirim balonu</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1189"/>
+        <location filename="rust_strings.h" line="1193"/>
         <source>remote, internet, LTE, 5G</source>
         <translation>Uzaktan, internet, 4.5G, 5G</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1190"/>
+        <location filename="rust_strings.h" line="1194"/>
         <source>rename computer, device name</source>
         <translation>Bilgisayarı yeniden adlandır, cihaz adı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1191"/>
+        <location filename="rust_strings.h" line="1195"/>
         <source>resolution, bitrate, blurry</source>
         <translation>Çözünürlük, bit hızı, bulanık</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1192"/>
+        <location filename="rust_strings.h" line="1196"/>
         <source>right-click menu, context menu</source>
         <translation>Sağ tık menüsü, bağlam menüsü</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1193"/>
+        <location filename="rust_strings.h" line="1197"/>
         <source>ringtone, find phone</source>
         <translation>Telefonumu bul, zil sesi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1194"/>
+        <location filename="rust_strings.h" line="1198"/>
         <source>share mouse, second screen, Universal Control, monitors, crossing zone</source>
         <translation>Fare paylaşma, ikinci ekran, Universal Control, monitörler, Geçiş bölgesi</translation>
     </message>
@@ -30654,52 +30704,52 @@ Neler gerekir
         <translation type="vanished">Fare paylaşma, ikinci ekran, Universal Control</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1195"/>
+        <location filename="rust_strings.h" line="1199"/>
         <source>skin, style, look</source>
         <translation>Görünüm, stil, dış görünüş</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1196"/>
+        <location filename="rust_strings.h" line="1200"/>
         <source>telemetry, analytics, tracking, usage data</source>
         <translation>Telemetri, istatistik, izleme, kullanım verileri</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1197"/>
+        <location filename="rust_strings.h" line="1201"/>
         <source>tethering, mobile hotspot, share internet</source>
         <translation>İnternet paylaşımı, mobil erişim noktası, kişisel erişim noktası</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1198"/>
+        <location filename="rust_strings.h" line="1202"/>
         <source>touchpad, remote control</source>
         <translation>Dokunmatik yüzey, uzaktan kumanda</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1199"/>
+        <location filename="rust_strings.h" line="1203"/>
         <source>transfers, share files, downloads</source>
         <translation>Aktarımlar, dosya paylaşma, indirilenler</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1200"/>
+        <location filename="rust_strings.h" line="1204"/>
         <source>translation, change language</source>
         <translation>Çeviri, dili değiştir, Türkçe</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1201"/>
+        <location filename="rust_strings.h" line="1205"/>
         <source>troubleshoot, firewall, can&apos;t connect, VPN</source>
         <translation>Sorun giderme, güvenlik duvarı, bağlanmıyor, VPN</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1202"/>
+        <location filename="rust_strings.h" line="1206"/>
         <source>unpair, remove phone, forget device, disconnect</source>
         <translation>Eşleştirmeyi kaldır, telefonu kaldır, cihazı unut, bağlantıyı kes</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1203"/>
+        <location filename="rust_strings.h" line="1207"/>
         <source>webcam, video calls, Zoom, Teams</source>
         <translation>Web kamerası, görüntülü arama, Zoom, Teams</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1204"/>
+        <location filename="rust_strings.h" line="1208"/>
         <source>zoom, scale, bigger, DPI</source>
         <translation>Yakınlaştırma, ölçek, büyüt, DPI</translation>
     </message>
@@ -30707,17 +30757,17 @@ Neler gerekir
 <context>
     <name>Setup</name>
     <message>
-        <location filename="rust_strings.h" line="1207"/>
+        <location filename="rust_strings.h" line="1211"/>
         <source>Choose a folder on a drive inside this PC, not a USB or network drive.</source>
         <translation>USB veya ağ sürücüsü değil, bu bilgisayarın içindeki bir sürücüde bir klasör seçin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1208"/>
+        <location filename="rust_strings.h" line="1212"/>
         <source>Choose a folder on one of this PC&apos;s drives.</source>
         <translation>Bu bilgisayarın sürücülerinden birinde bir klasör seçin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1211"/>
+        <location filename="rust_strings.h" line="1215"/>
         <source>Couldn&apos;t start setup: %1</source>
         <translation>Kurulum başlatılamadı: %1</translation>
     </message>
@@ -30726,42 +30776,42 @@ Neler gerekir
         <translation type="vanished">NectarLink kaldırılamadı: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1215"/>
+        <location filename="rust_strings.h" line="1219"/>
         <source>Setup can&apos;t use that folder. Choose another one.</source>
         <translation>Kurulum bu klasörü kullanamıyor. Başka bir klasör seçin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1216"/>
+        <location filename="rust_strings.h" line="1220"/>
         <source>Setup is taking too long. Try again after restarting the PC.</source>
         <translation>Kurulum çok uzun sürüyor. Bilgisayarı yeniden başlattıktan sonra tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1218"/>
+        <location filename="rust_strings.h" line="1222"/>
         <source>Setup stopped with code %1.</source>
         <translation>Kurulum %1 koduyla durdu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1219"/>
+        <location filename="rust_strings.h" line="1223"/>
         <source>That drive can&apos;t keep the app&apos;s files safe (it isn&apos;t NTFS). Choose another drive.</source>
         <translation>Bu sürücü uygulamanın dosyalarını koruyamaz (NTFS değil). Başka bir sürücü seçin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1220"/>
+        <location filename="rust_strings.h" line="1224"/>
         <source>That folder&apos;s path is too long. Choose one closer to the top of a drive.</source>
         <translation>Bu klasörün yolu çok uzun. Sürücünün en üstüne daha yakın bir klasör seçin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1221"/>
+        <location filename="rust_strings.h" line="1225"/>
         <source>The uninstaller is missing. Reinstall NectarLink, then uninstall it.</source>
         <translation>Kaldırma programı eksik. NectarLink&apos;i yeniden kurun, ardından kaldırın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1222"/>
+        <location filename="rust_strings.h" line="1226"/>
         <source>There&apos;s a file named %1 there. Choose another place.</source>
         <translation>Orada %1 adlı bir dosya var. Başka bir yer seçin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1223"/>
+        <location filename="rust_strings.h" line="1227"/>
         <source>There&apos;s already a %1 folder there with files in it. Choose another place.</source>
         <translation>Orada içinde dosyalar olan bir %1 klasörü zaten var. Başka bir yer seçin.</translation>
     </message>
@@ -30770,37 +30820,37 @@ Neler gerekir
         <translation type="vanished">Kaldırma %1 koduyla durdu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1225"/>
+        <location filename="rust_strings.h" line="1229"/>
         <source>Updates here will ask for your permission each time.</source>
         <translation>Buradaki güncellemeler her seferinde izninizi isteyecek.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1205"/>
+        <location filename="rust_strings.h" line="1209"/>
         <source>Adding shortcuts</source>
         <translation>Kısayollar ekleniyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1206"/>
+        <location filename="rust_strings.h" line="1210"/>
         <source>Allowing through Windows Firewall</source>
         <translation>Windows Güvenlik Duvarı&apos;nda izin veriliyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1209"/>
+        <location filename="rust_strings.h" line="1213"/>
         <source>Closing NectarLink</source>
         <translation>NectarLink kapatılıyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1210"/>
+        <location filename="rust_strings.h" line="1214"/>
         <source>Copying files</source>
         <translation>Dosyalar kopyalanıyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1212"/>
+        <location filename="rust_strings.h" line="1216"/>
         <source>Not enough space on the disk.</source>
         <translation>Diskte yeterli alan yok.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1213"/>
+        <location filename="rust_strings.h" line="1217"/>
         <source>Removing files</source>
         <translation>Dosyalar kaldırılıyor</translation>
     </message>
@@ -30809,22 +30859,22 @@ Neler gerekir
         <translation type="vanished">Güvenlik duvarı ayarlanıyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1214"/>
+        <location filename="rust_strings.h" line="1218"/>
         <source>Setting up updates</source>
         <translation>Güncellemeler ayarlanıyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1217"/>
+        <location filename="rust_strings.h" line="1221"/>
         <source>Setup needs your permission to install. Nothing was changed.</source>
         <translation>Kurulum için izniniz gerekiyor. Hiçbir şey değiştirilmedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1224"/>
+        <location filename="rust_strings.h" line="1228"/>
         <source>Uninstalling needs your permission. Nothing was changed.</source>
         <translation>Kaldırma için izniniz gerekiyor. Hiçbir şey değiştirilmedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1226"/>
+        <location filename="rust_strings.h" line="1230"/>
         <source>Waiting for permission</source>
         <translation>İzin bekleniyor</translation>
     </message>
@@ -31560,72 +31610,71 @@ Neler gerekir
         <translation type="vanished">“Bu bilgisayarın yanında” kapalı. Telefonunuzun hangi tarafta olduğunu Ayarlar › Kontrol bölümünde seçin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1227"/>
+        <location filename="rust_strings.h" line="1231"/>
         <source>Another PC&apos;s mouse is on this PC. Bring it back first.</source>
         <translation>Bu bilgisayarda başka bir bilgisayarın faresi var. Önce onu geri alın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1228"/>
+        <location filename="rust_strings.h" line="1232"/>
         <source>Another mouse is there right now. Bring that one back first.</source>
         <translation>Şu anda orada başka bir fare var. Önce onu geri alın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1229"/>
+        <location filename="rust_strings.h" line="1233"/>
         <source>Lock phone</source>
         <translation>Telefonu kilitle</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1230"/>
+        <location filename="rust_strings.h" line="1234"/>
         <source>No device is beside this PC. Put one there in Settings › Control.</source>
         <translation>Bu bilgisayarın yanında cihaz yok. Ayarlar › Kontrol bölümünden bir cihaz yerleştirin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1231"/>
+        <location filename="rust_strings.h" line="1235"/>
         <source>Open Command Palette</source>
         <translation>Komut paletini aç</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1232"/>
+        <location filename="rust_strings.h" line="1236"/>
         <source>Open File Shelf</source>
         <translation>Shelf&apos;i aç</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1233"/>
+        <location filename="rust_strings.h" line="1237"/>
         <source>Scan document with phone</source>
         <translation>Telefonla belge tara</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1234"/>
+        <location filename="rust_strings.h" line="1238"/>
         <source>Take photo with phone</source>
         <translation>Telefonla fotoğraf çek</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1235"/>
+        <location filename="rust_strings.h" line="1239"/>
         <source>That device has no place at the monitors connected now. Put it at one in Settings › Control.</source>
         <translation>Bu cihazın şu anda bağlı monitörlerde yeri yok. Ayarlar › Kontrol bölümünden birine yerleştirin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1236"/>
+        <location filename="rust_strings.h" line="1240"/>
         <source>The mouse can&apos;t go over to %1 yet</source>
         <translation>Fare henüz %1 cihazına geçemiyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1237"/>
         <source>The phone asks before it shares its screen. Mirror it first, then try again.</source>
-        <translation>Telefon, ekranını paylaşmadan önce soruyor. Önce ekranını yansıtın, sonra yeniden deneyin.</translation>
+        <translation type="vanished">Telefon, ekranını paylaşmadan önce soruyor. Önce ekranını yansıtın, sonra yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1238"/>
+        <location filename="rust_strings.h" line="1241"/>
         <source>The phone can&apos;t take the mouse right now. Check that Elevated is on.</source>
         <translation>Telefon şu anda fareyi alamıyor. Elevated&apos;ın açık olduğundan emin olun.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1239"/>
+        <location filename="rust_strings.h" line="1242"/>
         <source>To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it.</source>
         <translation>Telefonu bu bilgisayardan kilitlemek için telefonda Assist veya Elevated&apos;ı açın ve bu bilgisayarın ekranını yansıtmasına izin verin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1240"/>
+        <location filename="rust_strings.h" line="1243"/>
         <source>Update NectarLink on the other device to use the mouse there from this edge.</source>
         <translation>Fareyi bu kenardan orada kullanmak için diğer cihazdaki NectarLink&apos;i güncelleyin.</translation>
     </message>
@@ -31634,7 +31683,7 @@ Neler gerekir
         <translation type="vanished">Fareyi üst kenardan diğer cihazda kullanmak için o cihazdaki NectarLink&apos;i güncelleyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1241"/>
+        <location filename="rust_strings.h" line="1244"/>
         <source>Update NectarLink on the phone to lock it from this PC.</source>
         <translation>Telefonu bu bilgisayardan kilitlemek için telefondaki NectarLink&apos;i güncelleyin.</translation>
     </message>
@@ -31674,72 +31723,72 @@ Neler gerekir
 <context>
     <name>Storage</name>
     <message>
-        <location filename="rust_strings.h" line="1242"/>
+        <location filename="rust_strings.h" line="1245"/>
         <source>%1 changed on both devices</source>
         <translation>%1 iki cihazda da değişti</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1243"/>
+        <location filename="rust_strings.h" line="1246"/>
         <source>%1 couldn&apos;t be saved on %2</source>
         <translation>%1, %2 cihazına kaydedilemedi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1244"/>
+        <location filename="rust_strings.h" line="1247"/>
         <source>%1 files are waiting for %2</source>
         <translation>%1 dosya %2 cihazını bekliyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1245"/>
+        <location filename="rust_strings.h" line="1248"/>
         <source>%1 files never reached %2</source>
         <translation>%1 dosya %2 cihazına ulaşmadı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1246"/>
+        <location filename="rust_strings.h" line="1249"/>
         <source>%1&apos;s files aren&apos;t shared with this PC</source>
         <translation>%1 cihazının dosyaları bu bilgisayarla paylaşılmıyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1247"/>
+        <location filename="rust_strings.h" line="1250"/>
         <source>%1&apos;s folders can&apos;t be changed from here</source>
         <translation>%1 cihazının klasörleri buradan değiştirilemez</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1248"/>
+        <location filename="rust_strings.h" line="1251"/>
         <source>1 file is waiting for %1</source>
         <translation>1 dosya %1 cihazını bekliyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1249"/>
+        <location filename="rust_strings.h" line="1252"/>
         <source>1 file never reached %1</source>
         <translation>1 dosya %1 cihazına ulaşmadı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1250"/>
+        <location filename="rust_strings.h" line="1253"/>
         <source>Both versions are kept. The one from this PC is now “%1”.</source>
         <translation>İki sürüm de saklandı. Bu bilgisayardaki sürümün adı artık “%1”.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1251"/>
+        <location filename="rust_strings.h" line="1254"/>
         <source>NectarLink sends what&apos;s waiting as soon as the phone can take it.</source>
         <translation>NectarLink, telefon alabilecek duruma gelir gelmez bekleyenleri gönderir.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1252"/>
+        <location filename="rust_strings.h" line="1255"/>
         <source>On that PC, open Settings › Files. Turn on “Your PC in your pocket”, and “See this PC&apos;s folders” for this one.</source>
         <translation>Diğer bilgisayarda Ayarlar › Dosyalar bölümünü açın. “Bilgisayarınız cebinizde” seçeneğini, ardından şu an kullandığınız bilgisayar için “Bu bilgisayarın klasörlerini gör” seçeneğini açın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1253"/>
+        <location filename="rust_strings.h" line="1256"/>
         <source>On the phone, allow All files access for NectarLink.</source>
         <translation>Telefonda NectarLink için Tüm dosyalara erişim izni verin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1254"/>
+        <location filename="rust_strings.h" line="1257"/>
         <source>On the phone, turn on Browse this phone&apos;s storage for this PC in NectarLink.</source>
         <translation>Telefonda NectarLink&apos;te bu bilgisayar için Bu telefonun depolama alanına göz at seçeneğini açın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1255"/>
+        <location filename="rust_strings.h" line="1258"/>
         <source>Some files weren&apos;t copied. Make room on the phone, then copy them again.</source>
         <translation>Bazı dosyalar kopyalanmadı. Telefonda yer açın, sonra yeniden kopyalayın.</translation>
     </message>
@@ -31748,32 +31797,32 @@ Neler gerekir
         <translation type="vanished">Telefonda NectarLink&apos;te Bu telefonun depolama alanına göz at seçeneğini açın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1256"/>
+        <location filename="rust_strings.h" line="1259"/>
         <source>Still on this PC, in %1.</source>
         <translation>Hâlâ bu bilgisayarda, %1 klasöründe.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1257"/>
+        <location filename="rust_strings.h" line="1260"/>
         <source>The phone&apos;s folder isn&apos;t available</source>
         <translation>Telefonunuzun klasörü kullanılamıyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1258"/>
+        <location filename="rust_strings.h" line="1261"/>
         <source>There&apos;s no room left on %1</source>
         <translation>%1 cihazında yer kalmadı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1259"/>
+        <location filename="rust_strings.h" line="1262"/>
         <source>Unsaved file</source>
         <translation>Kaydedilmemiş dosya</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1260"/>
+        <location filename="rust_strings.h" line="1263"/>
         <source>What you wrote is in %1 on this PC.</source>
         <translation>Yazdıklarınız bu bilgisayarda, %1 klasöründe.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1261"/>
+        <location filename="rust_strings.h" line="1264"/>
         <source>You can open and copy its files. What you add or change stays on this PC.</source>
         <translation>Dosyalarını açıp kopyalayabilirsiniz. Ekledikleriniz veya değiştirdikleriniz bu bilgisayarda kalır.</translation>
     </message>
@@ -31785,72 +31834,72 @@ Neler gerekir
 <context>
     <name>StoredData</name>
     <message>
-        <location filename="rust_strings.h" line="1264"/>
+        <location filename="rust_strings.h" line="1267"/>
         <source>Check your settings</source>
         <translation>Ayarlarınızı kontrol edin</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1267"/>
+        <location filename="rust_strings.h" line="1270"/>
         <source>NectarLink went back to its copy from the last update. Check your devices in Settings.</source>
         <translation>NectarLink son güncellemedeki kopyasına döndü. Ayarlar&apos;da cihazlarınızı kontrol edin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1268"/>
+        <location filename="rust_strings.h" line="1271"/>
         <source>NectarLink&apos;s database was damaged</source>
         <translation>NectarLink&apos;in veritabanı hasarlıydı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1269"/>
+        <location filename="rust_strings.h" line="1272"/>
         <source>Please pair your devices again.</source>
         <translation>Lütfen cihazlarınızı yeniden eşleştirin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1270"/>
+        <location filename="rust_strings.h" line="1273"/>
         <source>Some history couldn&apos;t be cleared</source>
         <translation>Geçmişin bir kısmı temizlenemedi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1271"/>
+        <location filename="rust_strings.h" line="1274"/>
         <source>Some of them couldn&apos;t be read and were reset.</source>
         <translation>Bazıları okunamadı ve sıfırlandı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1272"/>
+        <location filename="rust_strings.h" line="1275"/>
         <source>The file was damaged, so NectarLink went back to its last copy.</source>
         <translation>Dosya hasarlı olduğu için NectarLink son kopyasına döndü.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1273"/>
+        <location filename="rust_strings.h" line="1276"/>
         <source>The file was damaged, so they were reset, with clipboard sharing off.</source>
         <translation>Dosya hasarlı olduğu için ayarlar sıfırlandı; pano paylaşımı kapalı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1274"/>
+        <location filename="rust_strings.h" line="1277"/>
         <source>You can clear it in Settings, under Storage and privacy.</source>
         <translation>Ayarlar&apos;da, Depolama ve gizlilik altında temizleyebilirsiniz.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1275"/>
+        <location filename="rust_strings.h" line="1278"/>
         <source>Your devices are still paired, but some history may be gone.</source>
         <translation>Cihazlarınız hâlâ eşleştirilmiş, ancak geçmişin bir kısmı kaybolmuş olabilir.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1262"/>
+        <location filename="rust_strings.h" line="1265"/>
         <source>A newer version changed your data, so this one can&apos;t read it. The next update brings it back.</source>
         <translation>Daha yeni bir sürüm verilerinizi değiştirdi, bu yüzden bu sürüm onları okuyamıyor. Bir sonraki güncelleme onları geri getirir.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1265"/>
+        <location filename="rust_strings.h" line="1268"/>
         <source>NectarLink can&apos;t open your data</source>
         <translation>NectarLink verilerinizi açamıyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1266"/>
+        <location filename="rust_strings.h" line="1269"/>
         <source>NectarLink uses its copy from before the update</source>
         <translation>NectarLink güncellemeden önceki kopyasını kullanıyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1263"/>
+        <location filename="rust_strings.h" line="1266"/>
         <source>Changes since then are missing, and so are chats from your phone&apos;s apps. Unsent items are paused.</source>
         <translation>O zamandan beri yapılan değişiklikler ve telefonunuzdaki uygulamaların sohbetleri yok. Gönderilmemiş öğeler duraklatıldı.</translation>
     </message>
@@ -31858,102 +31907,102 @@ Neler gerekir
 <context>
     <name>TextsBackup</name>
     <message>
-        <location filename="rust_strings.h" line="1276"/>
+        <location filename="rust_strings.h" line="1279"/>
         <source>%1 picture messages couldn&apos;t be read this time. The next backup tries them again.</source>
         <translation>%1 MMS bu sefer okunamadı. Sonraki yedekleme yeniden dener.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1277"/>
+        <location filename="rust_strings.h" line="1280"/>
         <source>A phone no longer paired</source>
         <translation>Artık eşleştirilmemiş bir telefon</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1278"/>
+        <location filename="rust_strings.h" line="1281"/>
         <source>Backing up call history, %1 looked at</source>
         <translation>Arama geçmişi yedekleniyor, %1 incelendi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1279"/>
+        <location filename="rust_strings.h" line="1282"/>
         <source>Backing up picture messages, %1 looked at</source>
         <translation>MMS&apos;ler yedekleniyor, %1 incelendi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1280"/>
+        <location filename="rust_strings.h" line="1283"/>
         <source>Backing up texts, %1 looked at</source>
         <translation>SMS&apos;ler yedekleniyor, %1 incelendi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1281"/>
+        <location filename="rust_strings.h" line="1284"/>
         <source>Call history was left out: the phone doesn&apos;t let NectarLink read it, or Calls is off for it.</source>
         <translation>Arama geçmişi atlandı: telefon NectarLink&apos;in okumasına izin vermiyor veya bu telefon için Aramalar kapalı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1282"/>
+        <location filename="rust_strings.h" line="1285"/>
         <source>Couldn&apos;t delete the backup. Try again.</source>
         <translation>Yedek silinemedi. Tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1283"/>
+        <location filename="rust_strings.h" line="1286"/>
         <source>Couldn&apos;t save the file there. Try another folder.</source>
         <translation>Dosya oraya kaydedilemedi. Başka bir klasör deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1284"/>
+        <location filename="rust_strings.h" line="1287"/>
         <source>No longer paired. The backup stays on this PC until you delete it.</source>
         <translation>Artık eşleştirilmemiş. Yedek, siz silene kadar bu bilgisayarda kalır.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1285"/>
+        <location filename="rust_strings.h" line="1288"/>
         <source>Not backed up yet</source>
         <translation>Henüz yedeklenmedi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1286"/>
+        <location filename="rust_strings.h" line="1289"/>
         <source>Off. Turn on Back up texts and calls for %1 above.</source>
         <translation>Kapalı. Yukarıda %1 için Mesajları ve aramaları yedekle seçeneğini açın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1287"/>
+        <location filename="rust_strings.h" line="1290"/>
         <source>Part of the backup couldn&apos;t be read, so the file wasn&apos;t saved.</source>
         <translation>Yedeğin bir kısmı okunamadı, bu yüzden dosya kaydedilmedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1288"/>
+        <location filename="rust_strings.h" line="1291"/>
         <source>Part of the last backup didn&apos;t finish. It tries again later.</source>
         <translation>Son yedeklemenin bir kısmı bitmedi. Daha sonra yeniden denenecek.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1289"/>
+        <location filename="rust_strings.h" line="1292"/>
         <source>Saved to %1</source>
         <translation>%1 konumuna kaydedildi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1290"/>
+        <location filename="rust_strings.h" line="1293"/>
         <source>Saving the file…</source>
         <translation>Dosya kaydediliyor…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1291"/>
+        <location filename="rust_strings.h" line="1294"/>
         <source>Texts were left out: the phone doesn&apos;t let NectarLink read them, or Messages is off for it.</source>
         <translation>SMS&apos;ler atlandı: telefon NectarLink&apos;in okumasına izin vermiyor veya bu telefon için Mesajlar kapalı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1292"/>
+        <location filename="rust_strings.h" line="1295"/>
         <source>Texts: %1 · Picture messages: %2 · Calls: %3</source>
         <translation>SMS: %1 · MMS: %2 · Aramalar: %3</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1293"/>
+        <location filename="rust_strings.h" line="1296"/>
         <source>The last backup didn&apos;t finish. It tries again later.</source>
         <translation>Son yedekleme bitmedi. Daha sonra yeniden denenecek.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1294"/>
+        <location filename="rust_strings.h" line="1297"/>
         <source>This backup was made under another account or before the system&apos;s keys were reset, so this PC can&apos;t open it. Delete it to start a new one.</source>
         <translation>Bu yedek başka bir hesapla veya sistem anahtarları sıfırlanmadan önce oluşturuldu, bu yüzden bu bilgisayar onu açamıyor. Yenisini başlatmak için silin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1295"/>
+        <location filename="rust_strings.h" line="1298"/>
         <source>Waiting for %1</source>
         <translation>%1 bekleniyor</translation>
     </message>
@@ -31961,202 +32010,202 @@ Neler gerekir
 <context>
     <name>Timeline</name>
     <message>
-        <location filename="rust_strings.h" line="1296"/>
+        <location filename="rust_strings.h" line="1299"/>
         <source>%1h %2m</source>
         <translation>%1 sa %2 dk</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1297"/>
+        <location filename="rust_strings.h" line="1300"/>
         <source>%1m %2s</source>
         <translation>%1 dk %2 sn</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1298"/>
+        <location filename="rust_strings.h" line="1301"/>
         <source>%1s</source>
         <translation>%1 sn</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1299"/>
+        <location filename="rust_strings.h" line="1302"/>
         <source>App window #%1</source>
         <translation>Uygulama penceresi #%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1300"/>
+        <location filename="rust_strings.h" line="1303"/>
         <source>Clip (removed from clipboard history)</source>
         <translation>Pano öğesi (pano geçmişinden kaldırıldı)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1301"/>
+        <location filename="rust_strings.h" line="1304"/>
         <source>Copied image</source>
         <translation>Kopyalanan görüntü</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1302"/>
+        <location filename="rust_strings.h" line="1305"/>
         <source>Copied link to clipboard.</source>
         <translation>Bağlantı panoya kopyalandı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1303"/>
+        <location filename="rust_strings.h" line="1306"/>
         <source>Copied to clipboard.</source>
         <translation>Panoya kopyalandı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1304"/>
+        <location filename="rust_strings.h" line="1307"/>
         <source>Document</source>
         <translation>Belge</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1305"/>
+        <location filename="rust_strings.h" line="1308"/>
         <source>File</source>
         <translation>Dosya</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1306"/>
+        <location filename="rust_strings.h" line="1309"/>
         <source>Files: %1</source>
         <translation>Dosyalar: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1307"/>
+        <location filename="rust_strings.h" line="1310"/>
         <source>Folder</source>
         <translation>Klasör</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1308"/>
+        <location filename="rust_strings.h" line="1311"/>
         <source>From %1</source>
         <translation>Kaynak: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1309"/>
+        <location filename="rust_strings.h" line="1312"/>
         <source>In progress</source>
         <translation>Devam ediyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1310"/>
+        <location filename="rust_strings.h" line="1313"/>
         <source>Markers: %1</source>
         <translation>İşaretler: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1311"/>
+        <location filename="rust_strings.h" line="1314"/>
         <source>No phone is paired yet.</source>
         <translation>Henüz eşleştirilmiş telefon yok.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1312"/>
+        <location filename="rust_strings.h" line="1315"/>
         <source>Only %1 of %2 files</source>
         <translation>Yalnızca %1/%2 dosya</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1313"/>
+        <location filename="rust_strings.h" line="1316"/>
         <source>Opened from %1</source>
         <translation>%1 kaynağından açıldı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1314"/>
+        <location filename="rust_strings.h" line="1317"/>
         <source>Opened on %1</source>
         <translation>%1 cihazında açıldı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1315"/>
+        <location filename="rust_strings.h" line="1318"/>
         <source>Phone microphone</source>
         <translation>Telefon mikrofonu</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1316"/>
+        <location filename="rust_strings.h" line="1319"/>
         <source>Phone webcam</source>
         <translation>Telefon web kamerası</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1317"/>
+        <location filename="rust_strings.h" line="1320"/>
         <source>Photo</source>
         <translation>Fotoğraf</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1318"/>
+        <location filename="rust_strings.h" line="1321"/>
         <source>Recorded on %1</source>
         <translation>%1 cihazında kaydedildi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1319"/>
+        <location filename="rust_strings.h" line="1322"/>
         <source>Saved from %1</source>
         <translation>%1 kaynağından kaydedildi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1320"/>
+        <location filename="rust_strings.h" line="1323"/>
         <source>Screen mirroring</source>
         <translation>Ekran yansıtma</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1321"/>
+        <location filename="rust_strings.h" line="1324"/>
         <source>Sending to %1…</source>
         <translation>%1 cihazına gönderiliyor…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1322"/>
+        <location filename="rust_strings.h" line="1325"/>
         <source>Sent clip to %1.</source>
         <translation>Pano öğesi %1 cihazına gönderildi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1324"/>
+        <location filename="rust_strings.h" line="1327"/>
         <source>Sent to %1</source>
         <translation>%1 cihazına gönderildi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1325"/>
+        <location filename="rust_strings.h" line="1328"/>
         <source>Session</source>
         <translation>Oturum</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1326"/>
+        <location filename="rust_strings.h" line="1329"/>
         <source>That clip is no longer in clipboard history.</source>
         <translation>Bu öğe artık pano geçmişinde değil.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1327"/>
+        <location filename="rust_strings.h" line="1330"/>
         <source>That entry couldn&apos;t be removed. Try again.</source>
         <translation>Bu kayıt kaldırılamadı. Tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1328"/>
+        <location filename="rust_strings.h" line="1331"/>
         <source>That file was moved or deleted.</source>
         <translation>Bu dosya taşınmış veya silinmiş.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1329"/>
+        <location filename="rust_strings.h" line="1332"/>
         <source>That isn&apos;t a web link.</source>
         <translation>Bu bir web bağlantısı değil.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1330"/>
+        <location filename="rust_strings.h" line="1333"/>
         <source>That photo was moved or deleted.</source>
         <translation>Bu fotoğraf taşınmış veya silinmiş.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1331"/>
+        <location filename="rust_strings.h" line="1334"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
         <translation>Timeline temizlenemedi. Tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1332"/>
+        <location filename="rust_strings.h" line="1335"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>Fotoğraf panoya kopyalanamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1333"/>
+        <location filename="rust_strings.h" line="1336"/>
         <source>Voice recording</source>
         <translation>Ses kaydı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1334"/>
+        <location filename="rust_strings.h" line="1337"/>
         <source>With %1</source>
         <translation>%1 ile</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1335"/>
+        <location filename="rust_strings.h" line="1338"/>
         <source>device</source>
         <translation>cihaz</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1323"/>
+        <location filename="rust_strings.h" line="1326"/>
         <source>Sent note to %1.</source>
         <translation>Not %1 cihazına gönderildi.</translation>
     </message>
@@ -32332,31 +32381,31 @@ Neler gerekir
     <name>TransferItem</name>
     <message>
         <location filename="../qml/Format.qml" line="69"/>
-        <location filename="rust_strings.h" line="1336"/>
+        <location filename="rust_strings.h" line="1339"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="70"/>
-        <location filename="rust_strings.h" line="1338"/>
+        <location filename="rust_strings.h" line="1341"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="70"/>
-        <location filename="rust_strings.h" line="1339"/>
+        <location filename="rust_strings.h" line="1342"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="71"/>
-        <location filename="rust_strings.h" line="1337"/>
+        <location filename="rust_strings.h" line="1340"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="71"/>
-        <location filename="rust_strings.h" line="1340"/>
+        <location filename="rust_strings.h" line="1343"/>
         <source>%1 TB</source>
         <translation>%1 TB</translation>
     </message>
@@ -32537,7 +32586,7 @@ Neler gerekir
         <translation type="vanished">BLAKE3 bütünlük denetimi başarısız oldu</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1348"/>
+        <location filename="rust_strings.h" line="1351"/>
         <source>Camera request</source>
         <translation>Kamera isteği</translation>
     </message>
@@ -32550,37 +32599,37 @@ Neler gerekir
         <translation type="vanished">Kaynak dosyalar okunamıyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1349"/>
+        <location filename="rust_strings.h" line="1352"/>
         <source>Clipboard text</source>
         <translation>Pano metni</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1350"/>
+        <location filename="rust_strings.h" line="1353"/>
         <source>Copied image</source>
         <translation>Kopyalanan görüntü</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1351"/>
+        <location filename="rust_strings.h" line="1354"/>
         <source>Couldn&apos;t read the file: %1</source>
         <translation>Dosya okunamadı: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1352"/>
+        <location filename="rust_strings.h" line="1355"/>
         <source>Couldn&apos;t read the files</source>
         <translation>Dosyalar okunamadı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1353"/>
+        <location filename="rust_strings.h" line="1356"/>
         <source>Couldn&apos;t send</source>
         <translation>Gönderilemedi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1355"/>
+        <location filename="rust_strings.h" line="1358"/>
         <source>Device unreachable</source>
         <translation>Cihaza ulaşılamıyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1356"/>
+        <location filename="rust_strings.h" line="1359"/>
         <source>Document handoff</source>
         <translation>Belge aktarımı</translation>
     </message>
@@ -32589,12 +32638,12 @@ Neler gerekir
         <translation type="vanished">Süresi doldu (kamera isteklerinin süresi 2 dakika sonra dolar)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1358"/>
+        <location filename="rust_strings.h" line="1361"/>
         <source>Expired (waited more than 24 hours)</source>
         <translation>Süresi doldu (24 saatten fazla beklendi)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1359"/>
+        <location filename="rust_strings.h" line="1362"/>
         <source>Expired (waited more than 7 days)</source>
         <translation>Süresi doldu (7 günden fazla beklendi)</translation>
     </message>
@@ -32603,52 +32652,52 @@ Neler gerekir
         <translation type="vanished">Gönderilemedi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1360"/>
+        <location filename="rust_strings.h" line="1363"/>
         <source>File sharing is disabled for this device</source>
         <translation>Bu cihaz için dosya paylaşımı devre dışı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1361"/>
+        <location filename="rust_strings.h" line="1364"/>
         <source>File was deleted before sending: %1</source>
         <translation>Dosya gönderilmeden önce silindi: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1362"/>
+        <location filename="rust_strings.h" line="1365"/>
         <source>File was modified before sending: %1</source>
         <translation>Dosya gönderilmeden önce değiştirildi: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1363"/>
+        <location filename="rust_strings.h" line="1366"/>
         <source>Files are turned off for that device.</source>
         <translation>Bu cihaz için dosyalar kapalı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1364"/>
+        <location filename="rust_strings.h" line="1367"/>
         <source>Folder · %1 files</source>
         <translation>Klasör · %1 dosya</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1365"/>
+        <location filename="rust_strings.h" line="1368"/>
         <source>Folder · 1 file</source>
         <translation>Klasör · 1 dosya</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1366"/>
+        <location filename="rust_strings.h" line="1369"/>
         <source>From %1, opened from %2</source>
         <translation>Kaynak: %1, %2 klasöründen açıldı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1367"/>
+        <location filename="rust_strings.h" line="1370"/>
         <source>From %1, saved in %2</source>
         <translation>Kaynak: %1, %2 klasörüne kaydedildi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1368"/>
+        <location filename="rust_strings.h" line="1371"/>
         <source>Interrupted by shutdown</source>
         <translation>Kapatma nedeniyle kesildi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1369"/>
+        <location filename="rust_strings.h" line="1372"/>
         <source>Nearby device</source>
         <translation>Yakındaki cihaz</translation>
     </message>
@@ -32661,132 +32710,132 @@ Neler gerekir
         <translation type="vanished">Alıcı cihaz reddetti</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1376"/>
+        <location filename="rust_strings.h" line="1379"/>
         <source>Scan document with phone</source>
         <translation>Telefonla belge tara</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1378"/>
+        <location filename="rust_strings.h" line="1381"/>
         <source>Take photo with phone</source>
         <translation>Telefonla fotoğraf çek</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1379"/>
+        <location filename="rust_strings.h" line="1382"/>
         <source>Task finished</source>
         <translation>Görev tamamlandı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1380"/>
+        <location filename="rust_strings.h" line="1383"/>
         <source>Task started</source>
         <translation>Görev başlatıldı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1381"/>
+        <location filename="rust_strings.h" line="1384"/>
         <source>That&apos;s too many files to send at once.</source>
         <translation>Bir kerede gönderilemeyecek kadar çok dosya var.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1382"/>
+        <location filename="rust_strings.h" line="1385"/>
         <source>The file arrived damaged. Send it again.</source>
         <translation>Dosya hasarlı geldi. Yeniden gönderin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1383"/>
+        <location filename="rust_strings.h" line="1386"/>
         <source>The file picker didn&apos;t open. You can drag files onto this window instead.</source>
         <translation>Dosya seçici açılmadı. Bunun yerine dosyaları bu pencereye sürükleyebilirsiniz.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1385"/>
+        <location filename="rust_strings.h" line="1388"/>
         <source>The other device refused it</source>
         <translation>Diğer cihaz reddetti</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1386"/>
+        <location filename="rust_strings.h" line="1389"/>
         <source>The transfer didn&apos;t go through.</source>
         <translation>Aktarım tamamlanamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1387"/>
+        <location filename="rust_strings.h" line="1390"/>
         <source>There&apos;s no space on this PC to keep a copy for later. Send it again.</source>
         <translation>Bu bilgisayarda sonrası için bir kopya saklayacak yer yok. Yeniden gönderin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1388"/>
+        <location filename="rust_strings.h" line="1391"/>
         <source>There&apos;s nothing to send in there.</source>
         <translation>Orada gönderilecek bir şey yok.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1389"/>
+        <location filename="rust_strings.h" line="1392"/>
         <source>These files are already on their way. Cancel stops them all.</source>
         <translation>Bu dosyalar zaten yolda. İptal, hepsini durdurur.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1390"/>
+        <location filename="rust_strings.h" line="1393"/>
         <source>Voice recording</source>
         <translation>Ses kaydı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1391"/>
+        <location filename="rust_strings.h" line="1394"/>
         <source>Voice recording · %1 markers</source>
         <translation>Ses kaydı · %1 işaret</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1392"/>
+        <location filename="rust_strings.h" line="1395"/>
         <source>Voice recording · 1 marker</source>
         <translation>Ses kaydı · 1 işaret</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1374"/>
+        <location filename="rust_strings.h" line="1377"/>
         <source>Open</source>
         <translation>Aç</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1341"/>
+        <location filename="rust_strings.h" line="1344"/>
         <source>%1 (+%2 more)</source>
         <translation>%1 (+%2 daha)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1342"/>
+        <location filename="rust_strings.h" line="1345"/>
         <source>%1 and %2 more</source>
         <translation>%1 ve %2 tane daha</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1346"/>
+        <location filename="rust_strings.h" line="1349"/>
         <source>1 file</source>
         <translation>1 dosya</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1357"/>
+        <location filename="rust_strings.h" line="1360"/>
         <source>Expired (after 2 minutes)</source>
         <translation>Süresi doldu (2 dakika sonra)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1370"/>
+        <location filename="rust_strings.h" line="1373"/>
         <source>NectarLink was closed before this was sent. Send it again.</source>
         <translation>Bu gönderilmeden NectarLink kapatıldı. Yeniden gönderin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1371"/>
+        <location filename="rust_strings.h" line="1374"/>
         <source>Not a paired device. Accept to save to %1.</source>
         <translation>Eşleştirilmiş bir cihaz değil. %1 konumuna kaydetmek için kabul edin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1372"/>
+        <location filename="rust_strings.h" line="1375"/>
         <source>Not enough space on the other device</source>
         <translation>Diğer cihazda yeterli alan yok</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1373"/>
+        <location filename="rust_strings.h" line="1376"/>
         <source>Not your paired %1: a device nearby uses the same name. Accept only if you expect this. It saves to %2.</source>
         <translation>Eşleştirdiğiniz %1 değil: yakındaki bir cihaz aynı adı kullanıyor. Yalnızca bunu bekliyorsanız kabul edin. %2 konumuna kaydedilir.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1377"/>
+        <location filename="rust_strings.h" line="1380"/>
         <source>Show in folder</source>
         <translation>Klasörde göster</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1384"/>
+        <location filename="rust_strings.h" line="1387"/>
         <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files.</source>
         <translation>Alınan dosyalar için seçilen klasör kullanılamıyor, bu yüzden %1 klasörüne kaydediliyor. Ayarlar › Dosyalar bölümüne bakın.</translation>
     </message>
@@ -32803,32 +32852,32 @@ Neler gerekir
         <translation type="vanished">Kaynak: %1, İndirilenler\Nectarlink klasörüne kaydedildi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1343"/>
+        <location filename="rust_strings.h" line="1346"/>
         <source>%1 files</source>
         <translation>%1 dosya</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1344"/>
+        <location filename="rust_strings.h" line="1347"/>
         <source>%1 items</source>
         <translation>%1 öğe</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1345"/>
+        <location filename="rust_strings.h" line="1348"/>
         <source>%1 wants to send %2</source>
         <translation>%1, %2 göndermek istiyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1347"/>
+        <location filename="rust_strings.h" line="1350"/>
         <source>Accept</source>
         <translation>Kabul et</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1354"/>
+        <location filename="rust_strings.h" line="1357"/>
         <source>Decline</source>
         <translation>Reddet</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1375"/>
+        <location filename="rust_strings.h" line="1378"/>
         <source>Paused when NectarLink went back to an older version</source>
         <translation>NectarLink eski bir sürüme döndüğünde duraklatıldı</translation>
     </message>
@@ -33040,12 +33089,12 @@ Neler gerekir
 <context>
     <name>Unlock</name>
     <message>
-        <location filename="rust_strings.h" line="1393"/>
+        <location filename="rust_strings.h" line="1396"/>
         <source>Set up unlocking with %1 again</source>
         <translation>%1 ile kilit açmayı yeniden kur</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1394"/>
+        <location filename="rust_strings.h" line="1397"/>
         <source>Windows didn&apos;t accept the password saved for it, so it was probably changed. Set it up again under Unlock this PC with the phone.</source>
         <translation>Windows bunun için kaydedilen parolayı kabul etmedi, büyük olasılıkla parola değişti. “Bu bilgisayarın kilidini telefonla aç” bölümünden yeniden kurun.</translation>
     </message>
@@ -33053,182 +33102,182 @@ Neler gerekir
 <context>
     <name>Updater</name>
     <message>
-        <location filename="rust_strings.h" line="1398"/>
+        <location filename="rust_strings.h" line="1401"/>
         <source>Couldn&apos;t check for updates. Check your internet connection.</source>
         <translation>Güncellemeler denetlenemedi. İnternet bağlantınızı kontrol edin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1404"/>
+        <location filename="rust_strings.h" line="1407"/>
         <source>NectarLink %1 is available</source>
         <translation>NectarLink %1 kullanılabilir</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1405"/>
+        <location filename="rust_strings.h" line="1408"/>
         <source>NectarLink %1 is available.</source>
         <translation>NectarLink %1 kullanılabilir.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1408"/>
+        <location filename="rust_strings.h" line="1411"/>
         <source>NectarLink is still on the version you had. Try again from Settings.</source>
         <translation>NectarLink hâlâ önceki sürümde. Ayarlar&apos;dan tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1409"/>
+        <location filename="rust_strings.h" line="1412"/>
         <source>NectarLink is up to date.</source>
         <translation>NectarLink güncel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1410"/>
+        <location filename="rust_strings.h" line="1413"/>
         <source>NectarLink is updated to %1</source>
         <translation>NectarLink %1 sürümüne güncellendi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1412"/>
+        <location filename="rust_strings.h" line="1415"/>
         <source>Nightly %1</source>
         <translation>Nightly %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1413"/>
+        <location filename="rust_strings.h" line="1416"/>
         <source>Nightly %1 (%2)</source>
         <translation>Nightly %1 (%2)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1415"/>
+        <location filename="rust_strings.h" line="1418"/>
         <source>The download was damaged, so it wasn&apos;t installed. Try again.</source>
         <translation>İndirilen dosya bozuk olduğu için kurulmadı. Tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1418"/>
+        <location filename="rust_strings.h" line="1421"/>
         <source>The update couldn&apos;t be downloaded. Check your internet connection and try again.</source>
         <translation>Güncelleme indirilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1419"/>
+        <location filename="rust_strings.h" line="1422"/>
         <source>The update couldn&apos;t be saved. Check that there&apos;s free space and try again.</source>
         <translation>Güncelleme kaydedilemedi. Boş alan olduğunu kontrol edip tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1420"/>
+        <location filename="rust_strings.h" line="1423"/>
         <source>The update couldn&apos;t be started. Try again.</source>
         <translation>Güncelleme başlatılamadı. Tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1421"/>
+        <location filename="rust_strings.h" line="1424"/>
         <source>The update didn&apos;t install</source>
         <translation>Güncelleme kurulmadı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1422"/>
+        <location filename="rust_strings.h" line="1425"/>
         <source>The update is installed. Restart NectarLink to use it.</source>
         <translation>Güncelleme kuruldu. Kullanmak için NectarLink&apos;i yeniden başlatın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1423"/>
+        <location filename="rust_strings.h" line="1426"/>
         <source>There isn&apos;t enough free space on your drive. Free some up, then try again from Settings.</source>
         <translation>Sürücünüzde yeterli boş alan yok. Biraz yer açın, sonra Ayarlar&apos;dan tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1427"/>
+        <location filename="rust_strings.h" line="1430"/>
         <source>Update now, or later from Settings.</source>
         <translation>Şimdi veya daha sonra Ayarlar&apos;dan güncelleyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1428"/>
+        <location filename="rust_strings.h" line="1431"/>
         <source>Updates for this copy come from your package manager.</source>
         <translation>Bu kopyanın güncellemeleri paket yöneticinizden gelir.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1430"/>
+        <location filename="rust_strings.h" line="1433"/>
         <source>Your phone reconnects on its own.</source>
         <translation>Telefonunuz kendiliğinden yeniden bağlanır.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1426"/>
+        <location filename="rust_strings.h" line="1429"/>
         <source>Update</source>
         <translation>Güncelle</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1397"/>
+        <location filename="rust_strings.h" line="1400"/>
         <source>Another program was using NectarLink&apos;s files. Restart your PC, then try again from Settings.</source>
         <translation>Başka bir program NectarLink&apos;in dosyalarını kullanıyordu. Bilgisayarınızı yeniden başlatın, sonra Ayarlar&apos;dan tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1425"/>
+        <location filename="rust_strings.h" line="1428"/>
         <source>There&apos;s no update to install.</source>
         <translation>Yüklenecek güncelleme yok.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1399"/>
+        <location filename="rust_strings.h" line="1402"/>
         <source>It couldn&apos;t be downloaded.</source>
         <translation>İndirilemedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1400"/>
+        <location filename="rust_strings.h" line="1403"/>
         <source>It didn&apos;t run on this PC.</source>
         <translation>Bu bilgisayarda çalışmadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1401"/>
+        <location filename="rust_strings.h" line="1404"/>
         <source>It didn&apos;t start, so the older version is back.</source>
         <translation>Başlamadı, bu yüzden eski sürüm geri geldi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1402"/>
+        <location filename="rust_strings.h" line="1405"/>
         <source>It waits for the next version after %1.</source>
         <translation>%1 sürümünden sonraki sürümü bekliyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1403"/>
+        <location filename="rust_strings.h" line="1406"/>
         <source>NectarLink %1 had trouble starting</source>
         <translation>NectarLink %1 başlarken sorun yaşadı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1406"/>
+        <location filename="rust_strings.h" line="1409"/>
         <source>NectarLink %1 is back</source>
         <translation>NectarLink %1 geri geldi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1407"/>
+        <location filename="rust_strings.h" line="1410"/>
         <source>NectarLink couldn&apos;t go back. Try again.</source>
         <translation>NectarLink geri dönemedi. Tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1411"/>
+        <location filename="rust_strings.h" line="1414"/>
         <source>NectarLink&apos;s updater is missing. Install the new version from the download page.</source>
         <translation>NectarLink&apos;in güncelleme programı yok. Yeni sürümü indirme sayfasından yükleyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1414"/>
+        <location filename="rust_strings.h" line="1417"/>
         <source>Setup couldn&apos;t finish.</source>
         <translation>Kurulum tamamlanamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1416"/>
+        <location filename="rust_strings.h" line="1419"/>
         <source>The new version doesn&apos;t run on this PC, so this one stays.</source>
         <translation>Yeni sürüm bu bilgisayarda çalışmıyor, bu yüzden bu sürüm kalıyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1417"/>
+        <location filename="rust_strings.h" line="1420"/>
         <source>The older version can&apos;t read your current data, so this one stays.</source>
         <translation>Eski sürüm şu anki verilerinizi okuyamıyor, bu yüzden bu sürüm kalıyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1424"/>
+        <location filename="rust_strings.h" line="1427"/>
         <source>There wasn&apos;t enough free space on your drive.</source>
         <translation>Sürücünüzde yeterli boş alan yoktu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1429"/>
+        <location filename="rust_strings.h" line="1432"/>
         <source>You went back to the older version.</source>
         <translation>Eski sürüme döndünüz.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1395"/>
+        <location filename="rust_strings.h" line="1398"/>
         <source>%1 didn&apos;t start on this PC. NectarLink waits for the next version.</source>
         <translation>%1 bu bilgisayarda başlamadı. NectarLink sonraki sürümü bekliyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1396"/>
+        <location filename="rust_strings.h" line="1399"/>
         <source>Another program was using NectarLink&apos;s files.</source>
         <translation>Başka bir program NectarLink&apos;in dosyalarını kullanıyordu.</translation>
     </message>
@@ -34085,87 +34134,87 @@ Neler gerekir
 <context>
     <name>WebShare</name>
     <message>
-        <location filename="rust_strings.h" line="1431"/>
+        <location filename="rust_strings.h" line="1434"/>
         <source>Choose files</source>
         <translation>Dosya seç</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1434"/>
+        <location filename="rust_strings.h" line="1437"/>
         <source>Didn&apos;t go through</source>
         <translation>Tamamlanamadı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1435"/>
+        <location filename="rust_strings.h" line="1438"/>
         <source>Download</source>
         <translation>İndir</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1436"/>
+        <location filename="rust_strings.h" line="1439"/>
         <source>Files</source>
         <translation>Dosyalar</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1437"/>
+        <location filename="rust_strings.h" line="1440"/>
         <source>Files from %1</source>
         <translation>%1 dosyaları</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1438"/>
+        <location filename="rust_strings.h" line="1441"/>
         <source>Not enough room on %1</source>
         <translation>%1 üzerinde yeterli yer yok</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1439"/>
+        <location filename="rust_strings.h" line="1442"/>
         <source>Nothing to download yet.</source>
         <translation>Henüz indirilecek bir şey yok.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1440"/>
+        <location filename="rust_strings.h" line="1443"/>
         <source>Reconnecting…</source>
         <translation>Yeniden bağlanıyor…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1442"/>
+        <location filename="rust_strings.h" line="1445"/>
         <source>Send files to %1</source>
         <translation>%1 cihazına dosya gönder</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1443"/>
+        <location filename="rust_strings.h" line="1446"/>
         <source>Sending…</source>
         <translation>Gönderiliyor…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1444"/>
+        <location filename="rust_strings.h" line="1447"/>
         <source>Sent</source>
         <translation>Gönderildi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1446"/>
+        <location filename="rust_strings.h" line="1449"/>
         <source>This share has ended. Ask for a new QR code.</source>
         <translation>Bu paylaşım sona erdi. Yeni bir QR kodu isteyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1447"/>
+        <location filename="rust_strings.h" line="1450"/>
         <source>or drop them here</source>
         <translation>veya buraya bırakın</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1432"/>
+        <location filename="rust_strings.h" line="1435"/>
         <source>Copied</source>
         <translation>Kopyalandı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1433"/>
+        <location filename="rust_strings.h" line="1436"/>
         <source>Copy</source>
         <translation>Kopyala</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1441"/>
+        <location filename="rust_strings.h" line="1444"/>
         <source>Selected. Copy it from your browser&apos;s menu.</source>
         <translation>Seçildi. Tarayıcınızın menüsünden kopyalayın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1445"/>
+        <location filename="rust_strings.h" line="1448"/>
         <source>Text</source>
         <translation>Metin</translation>
     </message>
@@ -34488,222 +34537,222 @@ Neler gerekir
 <context>
     <name>Webcam</name>
     <message>
-        <location filename="rust_strings.h" line="1448"/>
+        <location filename="rust_strings.h" line="1451"/>
         <source>%1 is away from this PC. Bring it closer to use its screen.</source>
         <translation>%1 bu bilgisayardan uzakta. Ekranını kullanmak için yaklaştırın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1449"/>
+        <location filename="rust_strings.h" line="1452"/>
         <source>Allow NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions, then try again.</source>
         <translation>Sistem Ayarları › Genel › Giriş Öğeleri ve Uzantılar › Kamera Uzantıları bölümünde NectarLink Webcam&apos;e izin verip tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1452"/>
+        <location filename="rust_strings.h" line="1455"/>
         <source>Choose a video file before starting the webcam.</source>
         <translation>Web kamerasını başlatmadan önce bir video dosyası seçin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1453"/>
+        <location filename="rust_strings.h" line="1456"/>
         <source>Choose a window before starting the webcam.</source>
         <translation>Web kamerasını başlatmadan önce bir pencere seçin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1455"/>
+        <location filename="rust_strings.h" line="1458"/>
         <source>Couldn&apos;t open that video file. Try an MP4, MOV, or WMV video.</source>
         <translation>Bu video dosyası açılamadı. MP4, MOV veya WMV video deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1457"/>
+        <location filename="rust_strings.h" line="1460"/>
         <source>Couldn&apos;t start that webcam source.</source>
         <translation>Bu web kamerası kaynağı başlatılamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1456"/>
+        <location filename="rust_strings.h" line="1459"/>
         <source>Couldn&apos;t start capturing that window.</source>
         <translation>Bu pencerenin yakalanması başlatılamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1450"/>
+        <location filename="rust_strings.h" line="1453"/>
         <source>Another app&apos;s virtual camera is running. NectarLink&apos;s will be removed when you restart your PC.</source>
         <translation>Başka bir uygulamanın sanal kamerası çalışıyor. NectarLink&apos;inki, bilgisayarınızı yeniden başlattığınızda kaldırılır.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1451"/>
+        <location filename="rust_strings.h" line="1454"/>
         <source>Another app&apos;s virtual camera is running. Restart your PC to add NectarLink&apos;s.</source>
         <translation>Başka bir uygulamanın sanal kamerası çalışıyor. NectarLink&apos;inkini eklemek için bilgisayarınızı yeniden başlatın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1454"/>
+        <location filename="rust_strings.h" line="1457"/>
         <source>Couldn&apos;t get administrator rights for this.</source>
         <translation>Bunun için yönetici hakları alınamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1458"/>
+        <location filename="rust_strings.h" line="1461"/>
         <source>If other apps only show a still image after updating, restart your PC.</source>
         <translation>Güncellemeden sonra diğer uygulamalar yalnızca sabit bir görüntü gösteriyorsa bilgisayarı yeniden başlatın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1459"/>
+        <location filename="rust_strings.h" line="1462"/>
         <source>Looping %1 · %2 × %3 · %4 fps</source>
         <translation>Döngüde: %1 · %2 × %3 · %4 fps</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1460"/>
+        <location filename="rust_strings.h" line="1463"/>
         <source>Move NectarLink.app to the Applications folder, then try again.</source>
         <translation>NectarLink.app&apos;i Uygulamalar klasörüne taşıyıp tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1461"/>
+        <location filename="rust_strings.h" line="1464"/>
         <source>Opening video file…</source>
         <translation>Video dosyası açılıyor…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1462"/>
+        <location filename="rust_strings.h" line="1465"/>
         <source>PC window</source>
         <translation>Bilgisayar penceresi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1463"/>
+        <location filename="rust_strings.h" line="1466"/>
         <source>Phone camera</source>
         <translation>Telefon kamerası</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1464"/>
+        <location filename="rust_strings.h" line="1467"/>
         <source>Phone screen</source>
         <translation>Telefon ekranı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1465"/>
+        <location filename="rust_strings.h" line="1468"/>
         <source>Playing a video file needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>Video dosyası oynatmak için Windows Media Feature Pack gerekir. Ayarlar › Sistem › İsteğe bağlı özellikler bölümünden ekleyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1466"/>
+        <location filename="rust_strings.h" line="1469"/>
         <source>Screen mirroring is turned off for this phone.</source>
         <translation>Bu telefon için ekran yansıtma kapalı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1467"/>
+        <location filename="rust_strings.h" line="1470"/>
         <source>Starting camera on %1…</source>
         <translation>%1 cihazında kamera başlatılıyor…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1468"/>
+        <location filename="rust_strings.h" line="1471"/>
         <source>Starting window capture…</source>
         <translation>Pencere yakalama başlatılıyor…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1469"/>
+        <location filename="rust_strings.h" line="1472"/>
         <source>Stopped reading the video file.</source>
         <translation>Video dosyasının okunması durdu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1470"/>
+        <location filename="rust_strings.h" line="1473"/>
         <source>Streaming %1 · %2 × %3 · %4 fps</source>
         <translation>Aktarılıyor: %1 · %2 × %3 · %4 fps</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1471"/>
+        <location filename="rust_strings.h" line="1474"/>
         <source>Streaming %1 × %2 · %3 fps from %4</source>
         <translation>%4 cihazından %1 × %2 · %3 fps aktarılıyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1472"/>
+        <location filename="rust_strings.h" line="1475"/>
         <source>Streaming %1&apos;s screen · %2 × %3 · %4 fps</source>
         <translation>%1 ekranı aktarılıyor · %2 × %3 · %4 fps</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1473"/>
+        <location filename="rust_strings.h" line="1476"/>
         <source>That file didn&apos;t produce any video frames.</source>
         <translation>Bu dosyadan hiç video karesi alınamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1474"/>
+        <location filename="rust_strings.h" line="1477"/>
         <source>That file doesn&apos;t have a video track this PC can read.</source>
         <translation>Bu dosyada bu bilgisayarın okuyabileceği bir video parçası yok.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1475"/>
+        <location filename="rust_strings.h" line="1478"/>
         <source>That window is no longer open.</source>
         <translation>Bu pencere artık açık değil.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1476"/>
+        <location filename="rust_strings.h" line="1479"/>
         <source>The camera extension isn&apos;t inside this copy of NectarLink.app.</source>
         <translation>Kamera uzantısı bu NectarLink.app kopyasının içinde değil.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1477"/>
+        <location filename="rust_strings.h" line="1480"/>
         <source>The camera extension request failed (%1).</source>
         <translation>Kamera uzantısı isteği başarısız oldu (%1).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1478"/>
+        <location filename="rust_strings.h" line="1481"/>
         <source>The camera extension request failed: %1</source>
         <translation>Kamera uzantısı isteği başarısız oldu: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1479"/>
+        <location filename="rust_strings.h" line="1482"/>
         <source>The camera extension request was canceled.</source>
         <translation>Kamera uzantısı isteği iptal edildi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1480"/>
+        <location filename="rust_strings.h" line="1483"/>
         <source>The camera extension wasn&apos;t approved in time. Click Set up again, then turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>Kamera uzantısı zamanında onaylanmadı. Kur&apos;a yeniden tıklayın, ardından Sistem Ayarları › Genel › Giriş Öğeleri ve Uzantılar › Kamera Uzantıları bölümünde NectarLink Webcam&apos;i açın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1481"/>
+        <location filename="rust_strings.h" line="1484"/>
         <source>The camera extension will be ready after you restart your Mac.</source>
         <translation>Kamera uzantısı Mac&apos;inizi yeniden başlattıktan sonra hazır olur.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1482"/>
+        <location filename="rust_strings.h" line="1485"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Telefon bağlı değil.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1483"/>
+        <location filename="rust_strings.h" line="1486"/>
         <source>The selected video file couldn&apos;t be found.</source>
         <translation>Seçilen video dosyası bulunamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1484"/>
+        <location filename="rust_strings.h" line="1487"/>
         <source>The selected window was closed.</source>
         <translation>Seçilen pencere kapatıldı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1485"/>
+        <location filename="rust_strings.h" line="1488"/>
         <source>The v4l2loopback module didn&apos;t load. Install it with your package manager, then try again.</source>
         <translation>v4l2loopback modülü yüklenmedi. Paket yöneticinizle kurup tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1486"/>
+        <location filename="rust_strings.h" line="1489"/>
         <source>The virtual camera couldn&apos;t be removed. Try again.</source>
         <translation>Sanal kamera kaldırılamadı. Tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1487"/>
+        <location filename="rust_strings.h" line="1490"/>
         <source>The virtual camera couldn&apos;t be set up. Try again.</source>
         <translation>Sanal kamera kurulamadı. Tekrar deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1488"/>
+        <location filename="rust_strings.h" line="1491"/>
         <source>This PC can&apos;t decode that video file&apos;s format.</source>
         <translation>Bu bilgisayar bu video dosyasının biçimini çözemiyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1491"/>
+        <location filename="rust_strings.h" line="1494"/>
         <source>Turn on Screen mirroring and Webcam for this phone.</source>
         <translation>Bu telefon için Ekran yansıtma ve Web kamerası&apos;nı açın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1492"/>
+        <location filename="rust_strings.h" line="1495"/>
         <source>Update NectarLink on the phone to use it as a webcam.</source>
         <translation>Web kamerası olarak kullanmak için telefonda NectarLink&apos;i güncelleyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1498"/>
+        <location filename="rust_strings.h" line="1501"/>
         <source>macOS doesn&apos;t let this copy of NectarLink add a camera. It isn&apos;t signed for that.</source>
         <translation>macOS, NectarLink&apos;in bu kopyasının kamera eklemesine izin vermiyor. Bunun için imzalanmamış.</translation>
     </message>
@@ -34712,12 +34761,12 @@ Neler gerekir
         <translation type="vanished">Bu bilgisayar telefonun kamera videosunu çözemiyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1489"/>
+        <location filename="rust_strings.h" line="1492"/>
         <source>This copy of NectarLink doesn&apos;t include the camera extension. Install NectarLink from its DMG into the Applications folder.</source>
         <translation>Bu NectarLink kopyası kamera uzantısını içermiyor. NectarLink&apos;i DMG dosyasından Uygulamalar klasörüne kurun.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1490"/>
+        <location filename="rust_strings.h" line="1493"/>
         <source>This phone can&apos;t share its screen. Update NectarLink on the phone.</source>
         <translation>Bu telefon ekranını paylaşamıyor. Telefondaki NectarLink&apos;i güncelleyin.</translation>
     </message>
@@ -34730,27 +34779,27 @@ Neler gerekir
         <translation type="vanished">Bu telefonun ekranını web kamerası olarak kullanmak için telefonda Ekran yansıtma ve Web kamerası&apos;nı açın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1493"/>
+        <location filename="rust_strings.h" line="1496"/>
         <source>Video file</source>
         <translation>Video dosyası</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1494"/>
+        <location filename="rust_strings.h" line="1497"/>
         <source>Waiting for %1 to share its screen…</source>
         <translation>%1 cihazının ekranını paylaşması bekleniyor…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1495"/>
+        <location filename="rust_strings.h" line="1498"/>
         <source>Waiting for your approval: turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>Onayınız bekleniyor: Sistem Ayarları › Genel › Giriş Öğeleri ve Uzantılar › Kamera Uzantıları bölümünde NectarLink Webcam&apos;i açın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1496"/>
+        <location filename="rust_strings.h" line="1499"/>
         <source>Webcam is turned off for this phone.</source>
         <translation>Bu telefon için Web kamerası kapalı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1497"/>
+        <location filename="rust_strings.h" line="1500"/>
         <source>Window capture isn&apos;t available on macOS yet.</source>
         <translation>Pencere yakalama macOS&apos;ta henüz kullanılamıyor.</translation>
     </message>
@@ -34759,17 +34808,17 @@ Neler gerekir
         <translation type="vanished">macOS, bu NectarLink kopyasının kamera uzantısını kurmasına izin vermedi: imzası veya hazırlama profili sistem uzantılarına izin vermiyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1499"/>
+        <location filename="rust_strings.h" line="1502"/>
         <source>macOS rejected the camera extension: %1</source>
         <translation>macOS kamera uzantısını reddetti: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1500"/>
+        <location filename="rust_strings.h" line="1503"/>
         <source>video file</source>
         <translation>video dosyası</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1501"/>
+        <location filename="rust_strings.h" line="1504"/>
         <source>window</source>
         <translation>pencere</translation>
     </message>
@@ -34940,192 +34989,197 @@ Neler gerekir
 <context>
     <name>WifiShare</name>
     <message>
-        <location filename="rust_strings.h" line="1502"/>
+        <location filename="rust_strings.h" line="1505"/>
         <source>%1 already has %2</source>
         <translation>%1 zaten %2 ağına sahip</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1503"/>
+        <location filename="rust_strings.h" line="1506"/>
         <source>%1 can&apos;t take a network now. Try again later.</source>
         <translation>%1 şu anda ağ alamıyor. Daha sonra yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1504"/>
+        <location filename="rust_strings.h" line="1507"/>
         <source>%1 couldn&apos;t save it</source>
         <translation>%1 kaydedemedi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1505"/>
+        <location filename="rust_strings.h" line="1508"/>
         <source>%1 didn&apos;t save it</source>
         <translation>%1 kaydetmedi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1506"/>
+        <location filename="rust_strings.h" line="1509"/>
         <source>%1 had already got the password.</source>
         <translation>%1 parolayı zaten almıştı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1507"/>
+        <location filename="rust_strings.h" line="1510"/>
         <source>%1 has %2 now</source>
         <translation>%1 artık %2 ağına sahip</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1508"/>
+        <location filename="rust_strings.h" line="1511"/>
         <source>%1 is on this PC already.</source>
         <translation>%1 zaten bu bilgisayarda.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1509"/>
+        <location filename="rust_strings.h" line="1512"/>
         <source>%1 is saved.</source>
         <translation>%1 kaydedildi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1510"/>
+        <location filename="rust_strings.h" line="1513"/>
         <source>%1 is sharing a Wi-Fi network</source>
         <translation>%1 bir Wi-Fi ağı paylaşıyor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1511"/>
+        <location filename="rust_strings.h" line="1514"/>
         <source>%1 isn&apos;t connected any more</source>
         <translation>%1 artık bağlı değil</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1512"/>
+        <location filename="rust_strings.h" line="1515"/>
         <source>%1 isn&apos;t connected.</source>
         <translation>%1 bağlı değil.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1513"/>
+        <location filename="rust_strings.h" line="1516"/>
         <source>A work or school network can&apos;t be shared.</source>
         <translation>İş veya okul ağı paylaşılamaz.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1514"/>
+        <location filename="rust_strings.h" line="1517"/>
         <source>Can&apos;t be shared. Add it by hand.</source>
         <translation>Paylaşılamaz. Elle ekleyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1515"/>
+        <location filename="rust_strings.h" line="1518"/>
         <source>Connected</source>
         <translation>Bağlandı</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1516"/>
+        <location filename="rust_strings.h" line="1519"/>
         <source>Couldn&apos;t copy the password.</source>
         <translation>Parola kopyalanamadı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1517"/>
+        <location filename="rust_strings.h" line="1520"/>
         <source>Couldn&apos;t reach %1. Try again.</source>
         <translation>%1 cihazına ulaşılamadı. Yeniden deneyin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1518"/>
+        <location filename="rust_strings.h" line="1521"/>
         <source>Couldn&apos;t read the password. Type it instead.</source>
         <translation>Parola okunamadı. Elle yazın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1519"/>
+        <location filename="rust_strings.h" line="1522"/>
         <source>Enter the name, and a password of 8 to 63 letters, digits or signs.</source>
         <translation>Adı ve 8 ile 63 arası İngilizce harf, rakam veya işaretten oluşan parolayı girin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1520"/>
+        <location filename="rust_strings.h" line="1523"/>
+        <source>If NectarLink&apos;s notifications are off there, turn them on and share it again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1524"/>
         <source>It got the password, but says it didn&apos;t save it.</source>
         <translation>Parolayı aldı ama kaydetmediğini söylüyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1521"/>
+        <location filename="rust_strings.h" line="1525"/>
         <source>It hasn&apos;t said whether it saved it.</source>
         <translation>Kaydedip kaydetmediği bilinmiyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1522"/>
+        <location filename="rust_strings.h" line="1526"/>
         <source>It stays there until someone removes it.</source>
         <translation>Biri kaldırana kadar orada kalır.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1523"/>
+        <location filename="rust_strings.h" line="1527"/>
         <source>Joined %1.</source>
         <translation>%1 ağına bağlanıldı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1524"/>
+        <location filename="rust_strings.h" line="1528"/>
         <source>No answer from %1</source>
         <translation>%1 yanıt vermedi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1525"/>
+        <location filename="rust_strings.h" line="1529"/>
         <source>No password</source>
         <translation>Parola yok</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1526"/>
+        <location filename="rust_strings.h" line="1530"/>
         <source>Nothing was changed.</source>
         <translation>Hiçbir şey değişmedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1527"/>
+        <location filename="rust_strings.h" line="1531"/>
         <source>Open NectarLink to answer.</source>
         <translation>Yanıtlamak için NectarLink&apos;i açın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1528"/>
+        <location filename="rust_strings.h" line="1532"/>
         <source>Password copied. It leaves the clipboard in a minute.</source>
         <translation>Parola kopyalandı. Bir dakika içinde panodan silinir.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1529"/>
+        <location filename="rust_strings.h" line="1533"/>
         <source>Saved %1, but couldn&apos;t join it: it&apos;s out of reach, or the password is wrong.</source>
         <translation>%1 kaydedildi ama bağlanılamadı: kapsama alanı dışında veya parola yanlış.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1530"/>
+        <location filename="rust_strings.h" line="1534"/>
         <source>Sent to %1</source>
         <translation>%1 cihazına gönderildi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1531"/>
+        <location filename="rust_strings.h" line="1535"/>
         <source>That didn&apos;t work. Share it again from %1.</source>
         <translation>Olmadı. %1 cihazından yeniden paylaşın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1532"/>
+        <location filename="rust_strings.h" line="1536"/>
         <source>The password wasn&apos;t sent.</source>
         <translation>Parola gönderilmedi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1533"/>
+        <location filename="rust_strings.h" line="1537"/>
         <source>This PC can&apos;t save it. Pick %1 in its Wi-Fi list.</source>
         <translation>Bu bilgisayar kaydedemiyor. Wi-Fi listesinden %1 ağını seçin.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1534"/>
+        <location filename="rust_strings.h" line="1538"/>
         <source>This PC can&apos;t use WPA3, which %1 needs.</source>
         <translation>Bu bilgisayar, %1 ağının gerektirdiği WPA3&apos;ü kullanamıyor.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1535"/>
+        <location filename="rust_strings.h" line="1539"/>
         <source>This PC kept its own %1, which has other security. If the new one is right, remove the old one first.</source>
         <translation>Bu bilgisayar, güvenliği farklı olan kendi %1 ağını korudu. Yenisi doğruysa önce eskisini kaldırın.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1536"/>
+        <location filename="rust_strings.h" line="1540"/>
         <source>To share %1 with %2</source>
         <translation>%1 ağını %2 ile paylaşmak için</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1537"/>
+        <location filename="rust_strings.h" line="1541"/>
         <source>Turned off on %1.</source>
         <translation>%1 cihazında kapalı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1538"/>
+        <location filename="rust_strings.h" line="1542"/>
         <source>Turned off on this PC.</source>
         <translation>Bu bilgisayarda kapalı.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1539"/>
+        <location filename="rust_strings.h" line="1543"/>
         <source>Update NectarLink on %1.</source>
         <translation>%1 cihazındaki NectarLink&apos;i güncelleyin.</translation>
     </message>

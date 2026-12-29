@@ -1598,7 +1598,7 @@
         <translation>Certains messages n&apos;ont pas pu être effacés. Réessayez.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="102"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="108"/>
         <location filename="rust_strings.h" line="115"/>
         <source>Stop sharing</source>
         <translation>Arrêter le partage</translation>
@@ -1953,22 +1953,22 @@
 <context>
     <name>AppsPage</name>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="382"/>
+        <location filename="../qml/pages/AppsPage.qml" line="395"/>
         <source>Install an app on %1</source>
         <translation>Installer une appli sur %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="384"/>
+        <location filename="../qml/pages/AppsPage.qml" line="397"/>
         <source>Android apps (*.apk)</source>
         <translation>Applications Android (*.apk)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="395"/>
+        <location filename="../qml/pages/AppsPage.qml" line="408"/>
         <source>Phone apps</source>
         <translation>Applications du téléphone</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="396"/>
+        <location filename="../qml/pages/AppsPage.qml" line="409"/>
         <source>Open %1&apos;s apps here</source>
         <translation>Ouvrir les applis de %1 ici</translation>
     </message>
@@ -1977,57 +1977,57 @@
         <translation type="vanished">Associez votre téléphone pour ouvrir ses applis dans des fenêtres sur ce PC.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="242"/>
+        <location filename="../qml/pages/AppsPage.qml" line="252"/>
         <source>Opening apps in windows isn&apos;t supported on this phone.</source>
         <translation>L&apos;ouverture d&apos;applis dans des fenêtres n&apos;est pas prise en charge sur ce téléphone.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="244"/>
+        <location filename="../qml/pages/AppsPage.qml" line="254"/>
         <source>Opening apps in windows needs Android %1 or newer on the phone.</source>
         <translation>L&apos;ouverture d&apos;applis dans des fenêtres nécessite Android %1 ou ultérieur sur le téléphone.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="248"/>
+        <location filename="../qml/pages/AppsPage.qml" line="259"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
         <translation>Configurez le débogage sans fil dans NectarLink sur le téléphone pour ouvrir ses applis ici.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="351"/>
+        <location filename="../qml/pages/AppsPage.qml" line="364"/>
         <source>Show turned-off apps</source>
         <translation>Afficher les applis désactivées</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="352"/>
+        <location filename="../qml/pages/AppsPage.qml" line="365"/>
         <source>Show hidden apps (%1)</source>
         <translation>Afficher les applis masquées (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="352"/>
+        <location filename="../qml/pages/AppsPage.qml" line="365"/>
         <source>Show hidden apps</source>
         <translation>Afficher les applis masquées</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="354"/>
+        <location filename="../qml/pages/AppsPage.qml" line="367"/>
         <source>Hide the same apps on all phones</source>
         <translation>Masquer sur tous les téléphones</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="355"/>
+        <location filename="../qml/pages/AppsPage.qml" line="368"/>
         <source>Pin the same apps on all phones</source>
         <translation>Épingler sur tous les téléphones</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="448"/>
+        <location filename="../qml/pages/AppsPage.qml" line="463"/>
         <source>Search apps</source>
         <translation>Rechercher des applis</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="452"/>
+        <location filename="../qml/pages/AppsPage.qml" line="467"/>
         <source>Search %1&apos;s apps</source>
         <translation>Rechercher dans les applis de %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="465"/>
+        <location filename="../qml/pages/AppsPage.qml" line="480"/>
         <source>System apps</source>
         <translation>Applis système</translation>
     </message>
@@ -2036,17 +2036,17 @@
         <translation type="vanished">Liste toutes les applis de %1, y compris celles préinstallées</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="475"/>
+        <location filename="../qml/pages/AppsPage.qml" line="490"/>
         <source>Install an app (.apk) on %1</source>
         <translation>Installer une appli (.apk) sur %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="482"/>
+        <location filename="../qml/pages/AppsPage.qml" line="497"/>
         <source>Refresh</source>
         <translation>Actualiser</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="492"/>
+        <location filename="../qml/pages/AppsPage.qml" line="507"/>
         <source>More</source>
         <translation>Plus</translation>
     </message>
@@ -2055,37 +2055,37 @@
         <translation type="vanished">Faites un clic droit ou un appui long sur une appli pour voir les actions disponibles.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="578"/>
+        <location filename="../qml/pages/AppsPage.qml" line="604"/>
         <source>No apps match.</source>
         <translation>Aucune appli ne correspond.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="579"/>
+        <location filename="../qml/pages/AppsPage.qml" line="605"/>
         <source>No apps to open.</source>
         <translation>Aucune appli à ouvrir.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="579"/>
+        <location filename="../qml/pages/AppsPage.qml" line="605"/>
         <source>The phone listed no apps.</source>
         <translation>Le téléphone n&apos;a listé aucune appli.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="580"/>
+        <location filename="../qml/pages/AppsPage.qml" line="606"/>
         <source>Getting the phone&apos;s apps…</source>
         <translation>Chargement des applis du téléphone…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="587"/>
+        <location filename="../qml/pages/AppsPage.qml" line="613"/>
         <source>Try again</source>
         <translation>Réessayer</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="641"/>
+        <location filename="../qml/pages/AppsPage.qml" line="667"/>
         <source>Pinned</source>
         <translation>Épinglées</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="653"/>
+        <location filename="../qml/pages/AppsPage.qml" line="679"/>
         <source>Recent</source>
         <translation>Récentes</translation>
     </message>
@@ -2107,7 +2107,7 @@
         <translation>Désactivées</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="247"/>
+        <location filename="../qml/pages/AppsPage.qml" line="257"/>
         <source>Opening apps in windows needs Elevated on the phone.</source>
         <translation>Ouvrir des applis dans des fenêtres nécessite Elevated sur le téléphone.</translation>
     </message>
@@ -2117,123 +2117,123 @@
         <translation>Pour le démarrer par câble USB, ce PC a aussi besoin d&apos;adb.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="359"/>
+        <location filename="../qml/pages/AppsPage.qml" line="372"/>
         <source>Phone screen on the desktop</source>
         <translation>Écran du téléphone sur le bureau</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="359"/>
+        <location filename="../qml/pages/AppsPage.qml" line="372"/>
         <source>Phone screen in the app menu</source>
         <translation>Écran du téléphone dans le menu d&apos;applications</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="398"/>
+        <location filename="../qml/pages/AppsPage.qml" line="411"/>
         <source>Pair your phone to open its apps here.</source>
         <translation>Associez votre téléphone pour ouvrir ses applis ici.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="466"/>
+        <location filename="../qml/pages/AppsPage.qml" line="481"/>
         <source>Every app on %1, preinstalled ones too</source>
         <translation>Toutes les applis de %1, même préinstallées</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="538"/>
+        <location filename="../qml/pages/AppsPage.qml" line="554"/>
         <source>Right-click an app for more.</source>
         <translation>Clic droit sur une appli pour en voir plus.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="784"/>
+        <location filename="../qml/pages/AppsPage.qml" line="810"/>
         <source>Drop to install on %1</source>
         <translation>Déposer pour installer sur %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="998"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1024"/>
         <source>%1, hidden</source>
         <translation>%1, masquée</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1000"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1026"/>
         <source>%1, turned off</source>
         <translation>%1, désactivée</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1004"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1030"/>
         <source>%1, open</source>
         <translation>%1, ouverte</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1008"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1034"/>
         <source>Command+Shift+Left or Command+Shift+Right moves it.</source>
         <translation>Command+Maj+Gauche ou Command+Maj+Droite la déplace.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1009"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1035"/>
         <source>Ctrl+Shift+Left or Ctrl+Shift+Right moves it.</source>
         <translation>Ctrl+Maj+Gauche ou Ctrl+Maj+Droite la déplace.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1116"/>
-        <location filename="../qml/pages/AppsPage.qml" line="1167"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1142"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1193"/>
         <source>Off</source>
         <translation>Désactivé</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1116"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1142"/>
         <source>Hidden</source>
         <translation>Masquée</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1166"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1192"/>
         <source>Removed</source>
         <translation>Retirée</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1166"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1192"/>
         <source>Data kept</source>
         <translation>Données gardées</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1167"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1193"/>
         <source>Preinstalled</source>
         <translation>Préinstallée</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1171"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1197"/>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1268"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1294"/>
         <source>Turned off on %1.</source>
         <translation>Désactivée sur %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1278"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1304"/>
         <source>Removed from %1.</source>
         <translation>Retirée de %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1279"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1305"/>
         <source>Uninstalled, but its data is still on the phone.</source>
         <translation>Désinstallée, mais ses données sont encore sur le téléphone.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1424"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1450"/>
         <source>Deletes its accounts, settings and files on the phone. This can&apos;t be undone.</source>
         <translation>Supprime ses comptes, réglages et fichiers sur le téléphone. Action irréversible.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1443"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1469"/>
         <source>It won&apos;t run or show up until you turn it on again.</source>
         <translation>Elle ne s&apos;exécute pas et n&apos;apparaît plus tant que vous ne la réactivez pas.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1506"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1532"/>
         <source>You can restore it from System apps.</source>
         <translation>Vous pouvez la restaurer depuis Applis système.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1515"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1541"/>
         <source>Its settings and files stay on the phone.</source>
         <translation>Ses réglages et fichiers restent sur le téléphone.</translation>
     </message>
@@ -2250,102 +2250,102 @@
         <translation type="vanished">Désinstallée avec ses données gardées. Réinstallez-la pour la retrouver telle qu&apos;elle était.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1287"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1313"/>
         <source>Open in a window</source>
         <translation>Ouvrir dans une fenêtre</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1300"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1326"/>
         <source>Unpin on all phones</source>
         <translation>Désépingler sur tous les téléphones</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1300"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1326"/>
         <source>Pin on all phones</source>
         <translation>Épingler sur tous les téléphones</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1301"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1327"/>
         <source>Unpin</source>
         <translation>Désépingler</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1301"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1327"/>
         <source>Pin to the top</source>
         <translation>Épingler en haut</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1332"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1358"/>
         <source>Move left</source>
         <translation>Déplacer vers la gauche</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1340"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1366"/>
         <source>Move right</source>
         <translation>Déplacer vers la droite</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1352"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1378"/>
         <source>Show on all phones</source>
         <translation>Afficher sur tous les téléphones</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1352"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1378"/>
         <source>Hide on all phones</source>
         <translation>Masquer sur tous les téléphones</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1353"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1379"/>
         <source>Show on this page</source>
         <translation>Afficher sur cette page</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1353"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1379"/>
         <source>Hide from this page</source>
         <translation>Masquer de cette page</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1368"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1394"/>
         <source>Remove from desktop</source>
         <translation>Retirer du bureau</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1368"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1394"/>
         <source>Remove from app menu</source>
         <translation>Retirer du menu d&apos;applications</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1369"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1395"/>
         <source>Add to desktop</source>
         <translation>Ajouter au bureau</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1369"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1395"/>
         <source>Add to app menu</source>
         <translation>Ajouter au menu d&apos;applications</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1386"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1412"/>
         <source>App info on the phone</source>
         <translation>Infos de l&apos;appli sur le téléphone</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1395"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1421"/>
         <source>Force stop</source>
         <translation>Forcer l&apos;arrêt</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1404"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1430"/>
         <source>Turn on</source>
         <translation>Activer</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1414"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1440"/>
         <source>Clear all of %1&apos;s data</source>
         <translation>Effacer toutes les données de %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1415"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1441"/>
         <source>Clear storage</source>
         <translation>Effacer le stockage</translation>
     </message>
@@ -2354,12 +2354,12 @@
         <translation type="vanished">Ses comptes, réglages et fichiers sur le téléphone sont supprimés. Action irréversible.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1433"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1459"/>
         <source>Turn off %1</source>
         <translation>Désactiver %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1434"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1460"/>
         <source>Turn off</source>
         <translation>Désactiver</translation>
     </message>
@@ -2368,27 +2368,27 @@
         <translation type="vanished">Elle reste sur le téléphone mais ne s&apos;exécute ni n&apos;apparaît tant que vous ne la réactivez pas.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1454"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1480"/>
         <source>Android and other apps may rely on %1.</source>
         <translation>Android et d&apos;autres applis peuvent dépendre de %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1467"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1493"/>
         <source>Uninstall it from %1</source>
         <translation>La désinstaller de %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1468"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1494"/>
         <source>Uninstall</source>
         <translation>Désinstaller</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1490"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1516"/>
         <source>Remove %1 from %2</source>
         <translation>Retirer %1 de %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1491"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1517"/>
         <source>Remove</source>
         <translation>Retirer</translation>
     </message>
@@ -2397,8 +2397,8 @@
         <translation type="vanished">Android en garde une copie, vous pouvez donc la restaurer depuis Applis système.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1514"/>
-        <location filename="../qml/pages/AppsPage.qml" line="1519"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1540"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1545"/>
         <source>Keep its data</source>
         <translation>Garder ses données</translation>
     </message>
@@ -2407,12 +2407,12 @@
         <translation type="vanished">Ses paramètres et fichiers restent sur le téléphone, pour quand elle reviendra.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1530"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1556"/>
         <source>Restore</source>
         <translation>Restaurer</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="992"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1018"/>
         <source>%1 (Work)</source>
         <translation>%1 (Pro)</translation>
     </message>
@@ -2421,22 +2421,22 @@
         <translation type="vanished">L&apos;ouverture d&apos;applis dans des fenêtres nécessite Elevated sur le téléphone. Configurez-le dans NectarLink sur le téléphone ou branchez le téléphone en USB avec le débogage USB activé. Un câble nécessite aussi adb sur ce PC : Paramètres › Installer sur un téléphone le récupère.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="993"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1019"/>
         <source>%1 (Clone)</source>
         <translation>%1 (Clone)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1003"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1029"/>
         <source>%1 (Work), open</source>
         <translation>%1 (Pro), ouverte</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1004"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1030"/>
         <source>%1 (Clone), open</source>
         <translation>%1 (Clone), ouverte</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1080"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1106"/>
         <source>Clone</source>
         <translation>Clone</translation>
     </message>
@@ -4311,8 +4311,8 @@
     <name>ClipboardExcludedAppsRow</name>
     <message>
         <location filename="../qml/components/ClipboardExcludedAppsRow.qml" line="35"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="927"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="928"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="943"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="944"/>
         <source>Apps kept out of clipboard history</source>
         <translation>Applis exclues de l&apos;historique du presse-papiers</translation>
     </message>
@@ -7970,6 +7970,8 @@
     </message>
     <message>
         <location filename="../qml/components/DoctorSheet.qml" line="30"/>
+        <location filename="../qml/pages/AppsPage.qml" line="413"/>
+        <location filename="../qml/pages/AppsPage.qml" line="569"/>
         <source>Set up USB</source>
         <translation>Configurer l&apos;USB</translation>
     </message>
@@ -7979,27 +7981,27 @@
         <translation>Diagnostic de connexion</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="62"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="63"/>
         <source>Checking network and firewall…</source>
         <translation>Vérification du réseau et du pare-feu…</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="64"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="65"/>
         <source>Everything looks right.</source>
         <translation>Tout semble correct.</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="66"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="67"/>
         <source>Your phone can reach this PC. A few features need you:</source>
         <translation>Votre téléphone peut joindre ce PC. Quelques fonctions ont besoin de vous :</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="67"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="68"/>
         <source>What keeps your phone from connecting:</source>
         <translation>Ce qui empêche votre téléphone de se connecter :</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="192"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="193"/>
         <source>Measures the connection to your phone.</source>
         <translation>Mesure la connexion à votre téléphone.</translation>
     </message>
@@ -8012,17 +8014,17 @@
         <translation type="vanished">Problèmes empêchant votre téléphone de joindre ce PC :</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="147"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="148"/>
         <source>Firewall settings</source>
         <translation>Paramètres du pare-feu</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="187"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="188"/>
         <source>Round trip and speed</source>
         <translation>Latence et débit</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="191"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="192"/>
         <source>Measuring. This takes a few seconds.</source>
         <translation>Mesure en cours. Cela prend quelques secondes.</translation>
     </message>
@@ -8031,22 +8033,22 @@
         <translation type="vanished">Mesure la connexion vers votre téléphone, telle qu&apos;elle est établie actuellement.</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="206"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="207"/>
         <source>Test the connection</source>
         <translation>Tester la connexion</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="258"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="259"/>
         <source>Report a problem</source>
         <translation>Signaler un problème</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="266"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="267"/>
         <source>Check again</source>
         <translation>Vérifier à nouveau</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="270"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="271"/>
         <source>Done</source>
         <translation>Terminé</translation>
     </message>
@@ -8170,8 +8172,9 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="613"/>
-        <source>The phone asks before it shares its screen. Mirror it first, then try again.</source>
-        <translation>Le téléphone demande avant de partager son écran. Affichez d&apos;abord son écran sur le PC, puis réessayez.</translation>
+        <source>The phone asks first. Mirror its screen, tap Always allow this PC on the phone, then try again.</source>
+        <oldsource>The phone asks before it shares its screen. Mirror it first, then try again.</oldsource>
+        <translation type="unfinished">Le téléphone demande avant de partager son écran. Affichez d&apos;abord son écran sur le PC, puis réessayez.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="614"/>
@@ -9595,7 +9598,7 @@
 <context>
     <name>Format</name>
     <message>
-        <location filename="../qml/Format.qml" line="127"/>
+        <location filename="../qml/Format.qml" line="129"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
@@ -10295,9 +10298,20 @@ How it works
 
 Power levels on Android
 - Standard: works right away with regular Android permissions.
-- Elevated (optional): uses Wireless debugging or root for phone apps in their own windows, mirroring without a prompt, and more phone controls.
+- Elevated (optional): uses Wireless debugging or root for phone apps in their own windows, mirroring without Android&apos;s prompt, and more phone controls.
 - Assist (optional): uses Android&apos;s Accessibility service, once you turn it on, so your PC&apos;s mouse and keyboard can control the phone.</source>
-        <translation>NectarLink relie directement votre téléphone Android et votre PC, par votre réseau ou un câble USB.
+        <oldsource>NectarLink links your Android phone and your PC directly, over your network or a USB cable.
+
+How it works
+- Devices find each other over Wi-Fi (mDNS) or a USB cable (adb) and connect over QUIC (TLS 1.3).
+- Each device has its own Ed25519 key, and both sides check it on every connection.
+- There&apos;s no account and no cloud. A daily count of how often each feature worked, without your name or anything of yours in it, is on in most builds. Turn it off in Settings › Storage and privacy.
+
+Power levels on Android
+- Standard: works right away with regular Android permissions.
+- Elevated (optional): uses Wireless debugging or root for phone apps in their own windows, mirroring without a prompt, and more phone controls.
+- Assist (optional): uses Android&apos;s Accessibility service, once you turn it on, so your PC&apos;s mouse and keyboard can control the phone.</oldsource>
+        <translation type="unfinished">NectarLink relie directement votre téléphone Android et votre PC, par votre réseau ou un câble USB.
 
 Fonctionnement
 - Les appareils se trouvent par Wi-Fi (mDNS) ou câble USB (adb) et se connectent par QUIC (TLS 1.3).
@@ -10585,9 +10599,20 @@ Where to find it
 
 What it needs
 - Without extras, the whole screen, after you tap Start now on Android&apos;s prompt.
-- Elevated skips the prompt and opens single apps.
+- Elevated skips Android&apos;s prompt and opens single apps.
+- A new phone asks first, until you tap Always allow this PC on it.
 - Assist or Elevated to click, scroll and type in the window.</source>
-        <translation>Affiche l&apos;écran de votre téléphone dans une fenêtre sur ce PC, ou ouvre des applis du téléphone dans leurs propres fenêtres.
+        <oldsource>Shows your phone&apos;s screen in a window on this PC, or opens single phone apps in their own windows.
+
+Where to find it
+- Left rail › Apps.
+- Home › Mirror screen.
+
+What it needs
+- Without extras, the whole screen, after you tap Start now on Android&apos;s prompt.
+- Elevated skips the prompt and opens single apps.
+- Assist or Elevated to click, scroll and type in the window.</oldsource>
+        <translation type="unfinished">Affiche l&apos;écran de votre téléphone dans une fenêtre sur ce PC, ou ouvre des applis du téléphone dans leurs propres fenêtres.
 
 Où le trouver
 - Barre de navigation gauche › Applications.
@@ -12945,7 +12970,7 @@ Ce qu&apos;il vous faut
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="328"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="110"/>
         <location filename="../qml/components/HomeUnencryptedSheet.qml" line="35"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="93"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="99"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="42"/>
         <location filename="../qml/components/ShelfEditSheet.qml" line="59"/>
         <source>Cancel</source>
@@ -13877,7 +13902,7 @@ Ce qu&apos;il vous faut
     </message>
     <message numerus="yes">
         <location filename="../qml/components/HomeTransferRows.qml" line="44"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1347"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1363"/>
         <source>+%n more</source>
         <translation>
             <numerusform>+%n autre</numerusform>
@@ -15660,7 +15685,7 @@ Ce qu&apos;il vous faut
         <translation>La pièce jointe fait %1 (les MMS acceptent jusqu&apos;à 900 Ko)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="826"/>
+        <location filename="rust_strings.h" line="827"/>
         <source>Only image or voice-note audio files can be attached.</source>
         <translation>Seuls les fichiers image ou note vocale peuvent être joints.</translation>
     </message>
@@ -15669,7 +15694,7 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Le SMS n&apos;a pas été envoyé : cette conversation n&apos;est pas encore chargée. Réessayez dans un instant.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="827"/>
+        <location filename="rust_strings.h" line="828"/>
         <source>Picture saved.</source>
         <translation>Image enregistrée.</translation>
     </message>
@@ -15705,21 +15730,26 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="rust_strings.h" line="824"/>
+        <source>Not sent. The SIM this was for isn&apos;t in the phone any more. Send again to use another.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="825"/>
         <source>Not sent. The conversation is still loading. Try again in a moment.</source>
         <translation>Non envoyé. La conversation est encore en chargement. Réessayez dans un instant.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="831"/>
+        <location filename="rust_strings.h" line="832"/>
         <source>The picture couldn&apos;t be saved.</source>
         <translation>Impossible d&apos;enregistrer l&apos;image.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="832"/>
+        <location filename="rust_strings.h" line="833"/>
         <source>The share sheet couldn&apos;t be opened.</source>
         <translation>Impossible d&apos;ouvrir le menu de partage.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="835"/>
+        <location filename="rust_strings.h" line="836"/>
         <source>Too large to send. The limit is 900 KB.</source>
         <translation>Trop volumineux pour être envoyé. La limite est de 900 Ko.</translation>
     </message>
@@ -15759,7 +15789,7 @@ Ce qu&apos;il vous faut
         <translation>Aucun téléphone ne peut envoyer de SMS depuis ce PC actuellement.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="825"/>
+        <location filename="rust_strings.h" line="826"/>
         <source>Notifications are turned off for this phone.</source>
         <translation>Les notifications sont désactivées pour ce téléphone.</translation>
     </message>
@@ -15768,12 +15798,12 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Cette pièce jointe ou ce message est trop volumineux (les MMS acceptent jusqu&apos;à 900 Ko).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="828"/>
+        <location filename="rust_strings.h" line="829"/>
         <source>The phone couldn&apos;t send it.</source>
         <translation>Le téléphone n&apos;a pas pu l&apos;envoyer.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="829"/>
+        <location filename="rust_strings.h" line="830"/>
         <source>The phone didn&apos;t answer. Check there if your text went out before you send it again.</source>
         <translation>Le téléphone n&apos;a pas répondu. Vérifiez dessus si votre SMS est parti avant de le renvoyer.</translation>
     </message>
@@ -15782,17 +15812,17 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Le téléphone n&apos;envoie pas de SMS pour ce PC. Autorisez-le dans NectarLink sur le téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="830"/>
+        <location filename="rust_strings.h" line="831"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Le téléphone n&apos;est pas connecté.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="833"/>
+        <location filename="rust_strings.h" line="834"/>
         <source>To reply to a group, update NectarLink on the phone.</source>
         <translation>Pour répondre à un groupe, mettez à jour NectarLink sur le téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="834"/>
+        <location filename="rust_strings.h" line="835"/>
         <source>To text a group, update NectarLink on the phone.</source>
         <translation>Pour écrire à un groupe, mettez à jour NectarLink sur le téléphone.</translation>
     </message>
@@ -16534,62 +16564,62 @@ Ce qu&apos;il vous faut
 <context>
     <name>Mirror</name>
     <message>
-        <location filename="rust_strings.h" line="845"/>
+        <location filename="rust_strings.h" line="846"/>
         <source>Couldn&apos;t start recording.</source>
         <translation>Impossible de démarrer l&apos;enregistrement.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="846"/>
+        <location filename="rust_strings.h" line="847"/>
         <source>Enter can&apos;t press Send while Assist is off. On your phone, open NectarLink › Settings › Power and permissions and tap Allow under Assist.</source>
         <translation>Entrée ne peut pas appuyer sur Envoyer tant qu&apos;Assist est désactivé. Sur votre téléphone, ouvrez NectarLink › Paramètres › Niveau d&apos;accès et autorisations et touchez Autoriser sous Assist.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="847"/>
+        <location filename="rust_strings.h" line="848"/>
         <source>HDC can&apos;t see %1. Check the cable or the wireless address in Settings.</source>
         <translation>HDC ne voit pas %1. Vérifiez le câble ou l&apos;adresse sans fil dans Paramètres.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="848"/>
+        <location filename="rust_strings.h" line="849"/>
         <source>HDC didn&apos;t take that: %1</source>
         <translation>HDC n&apos;a pas accepté : %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="849"/>
+        <location filename="rust_strings.h" line="850"/>
         <source>If %1 asks, choose a new virtual screen there.</source>
         <translation>Si %1 le demande, choisissez-y un nouvel écran virtuel.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="851"/>
+        <location filename="rust_strings.h" line="852"/>
         <source>Lowering the picture so this PC keeps up</source>
         <translation>Qualité réduite pour que ce PC suive le rythme</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="852"/>
+        <location filename="rust_strings.h" line="853"/>
         <source>Mirror recording</source>
         <translation>Enregistrement de la recopie</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="853"/>
+        <location filename="rust_strings.h" line="854"/>
         <source>Mirror screenshot</source>
         <translation>Capture de la recopie</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="854"/>
+        <location filename="rust_strings.h" line="855"/>
         <source>Mirroring is turned off for this phone.</source>
         <translation>La recopie d&apos;écran est désactivée pour ce téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="856"/>
+        <location filename="rust_strings.h" line="857"/>
         <source>No answer from %1. Click Try again, then tap Allow in the notification on the phone.</source>
         <translation>Pas de réponse de %1. Cliquez sur Réessayer, puis touchez Autoriser dans la notification du téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="857"/>
+        <location filename="rust_strings.h" line="858"/>
         <source>Nothing was recorded, because no video arrived.</source>
         <translation>Rien n&apos;a été enregistré, car aucune vidéo n&apos;est arrivée.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="858"/>
+        <location filename="rust_strings.h" line="859"/>
         <source>On your phone, turn on Assist in NectarLink&apos;s settings</source>
         <translation>Sur votre téléphone, activez Assist dans les paramètres de NectarLink</translation>
     </message>
@@ -16606,92 +16636,92 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Écran du téléphone éteint, comme réglé pour ce téléphone dans les réglages. Touchez le téléphone ou appuyez sur un bouton de volume pour l&apos;allumer.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="863"/>
+        <location filename="rust_strings.h" line="864"/>
         <source>Phone screen on for a call or an alarm.</source>
         <translation>Écran du téléphone allumé pour un appel ou une alarme.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="864"/>
+        <location filename="rust_strings.h" line="865"/>
         <source>Phone screen on: it was picked up.</source>
         <translation>Écran du téléphone allumé : le téléphone a été pris en main.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="868"/>
+        <location filename="rust_strings.h" line="869"/>
         <source>Recording from %1 in %2 files, saved in Downloads/Nectarlink</source>
         <translation>Enregistrement de %1 en %2 fichiers, sauvegardé dans Downloads/Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="869"/>
+        <location filename="rust_strings.h" line="870"/>
         <source>Recording from %1 in %2 files, saved in Downloads\Nectarlink</source>
         <translation>Enregistrement de %1 en %2 fichiers, sauvegardé dans Downloads\Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="870"/>
+        <location filename="rust_strings.h" line="871"/>
         <source>Recording from %1, saved in Downloads/Nectarlink</source>
         <translation>Enregistrement de %1, sauvegardé dans Downloads/Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="871"/>
+        <location filename="rust_strings.h" line="872"/>
         <source>Recording from %1, saved in Downloads\Nectarlink</source>
         <translation>Enregistrement de %1, sauvegardé dans Downloads\Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="873"/>
+        <location filename="rust_strings.h" line="874"/>
         <source>Saved %1</source>
         <translation>%1 enregistré</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="874"/>
+        <location filename="rust_strings.h" line="875"/>
         <source>Saved %1 to Downloads/Nectarlink.</source>
         <translation>%1 enregistré dans Downloads/Nectarlink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="875"/>
+        <location filename="rust_strings.h" line="876"/>
         <source>Saved %1 to Downloads\Nectarlink.</source>
         <translation>%1 enregistré dans Downloads\Nectarlink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="876"/>
+        <location filename="rust_strings.h" line="877"/>
         <source>Saved the recording in %1 files to Downloads/Nectarlink.</source>
         <translation>Enregistrement sauvegardé en %1 fichiers dans Downloads/Nectarlink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="877"/>
+        <location filename="rust_strings.h" line="878"/>
         <source>Saved the recording in %1 files to Downloads\Nectarlink.</source>
         <translation>Enregistrement sauvegardé en %1 fichiers dans Downloads\Nectarlink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="879"/>
+        <location filename="rust_strings.h" line="880"/>
         <source>Screenshot copied to clipboard.</source>
         <translation>Capture d&apos;écran copiée dans le presse-papiers.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="880"/>
+        <location filename="rust_strings.h" line="881"/>
         <source>Screenshot from %1, saved in Downloads/Nectarlink</source>
         <translation>Capture de %1, sauvegardée dans Downloads/Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="881"/>
+        <location filename="rust_strings.h" line="882"/>
         <source>Screenshot from %1, saved in Downloads\Nectarlink</source>
         <translation>Capture de %1, sauvegardée dans Downloads\Nectarlink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="882"/>
+        <location filename="rust_strings.h" line="883"/>
         <source>Sending %1 files…</source>
         <translation>Envoi de %1 fichiers…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="883"/>
+        <location filename="rust_strings.h" line="884"/>
         <source>Sending %1…</source>
         <translation>Envoi de %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="884"/>
+        <location filename="rust_strings.h" line="885"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
         <translation>Configurez le débogage sans fil dans NectarLink sur le téléphone pour ouvrir ses applis ici.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="885"/>
+        <location filename="rust_strings.h" line="886"/>
         <source>Show in folder</source>
         <translation>Afficher dans le dossier</translation>
     </message>
@@ -16700,22 +16730,22 @@ Ce qu&apos;il vous faut
         <translation type="vanished">L&apos;appli ne s&apos;est pas ouverte sur le téléphone. Réessayez, ou ouvrez NectarLink sur le téléphone pour vérifier le débogage sans fil.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="888"/>
+        <location filename="rust_strings.h" line="889"/>
         <source>The connection to %1 was lost.</source>
         <translation>La connexion avec %1 a été perdue.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="889"/>
+        <location filename="rust_strings.h" line="890"/>
         <source>The drive is almost full, so the recording stopped.</source>
         <translation>Le disque est presque plein, l&apos;enregistrement s&apos;est donc arrêté.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="891"/>
+        <location filename="rust_strings.h" line="893"/>
         <source>The phone ignores taps from this PC. In its Developer options, turn on USB debugging (Security settings).</source>
         <translation>Le téléphone ignore les clics de ce PC. Dans ses Options pour les développeurs, activez Débogage USB (Paramètres de sécurité).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="892"/>
+        <location filename="rust_strings.h" line="894"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Le téléphone n&apos;est pas connecté.</translation>
     </message>
@@ -16724,42 +16754,42 @@ Ce qu&apos;il vous faut
         <translation type="vanished">L&apos;enregistrement n&apos;a pas pu être terminé et risque de ne pas être lisible. Ce qui a été enregistré est dans %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="893"/>
+        <location filename="rust_strings.h" line="895"/>
         <source>The recording couldn&apos;t be saved.</source>
         <translation>Impossible de sauvegarder l&apos;enregistrement.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="894"/>
+        <location filename="rust_strings.h" line="896"/>
         <source>The recording stopped, because its file can&apos;t be written.</source>
         <translation>L&apos;enregistrement s&apos;est arrêté, car son fichier ne peut pas être écrit.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="896"/>
+        <location filename="rust_strings.h" line="898"/>
         <source>The screenshot couldn&apos;t be copied to the clipboard.</source>
         <translation>Impossible de copier la capture d&apos;écran dans le presse-papiers.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="897"/>
+        <location filename="rust_strings.h" line="899"/>
         <source>The screenshot couldn&apos;t be saved.</source>
         <translation>Impossible d&apos;enregistrer la capture d&apos;écran.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="898"/>
+        <location filename="rust_strings.h" line="900"/>
         <source>The sound couldn&apos;t be put in the recording. It&apos;s in %1.</source>
         <translation>Impossible d&apos;ajouter le son à l&apos;enregistrement. Il est dans %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="899"/>
+        <location filename="rust_strings.h" line="901"/>
         <source>This PC can&apos;t decode %1 video.</source>
         <translation>Ce PC ne peut pas décoder la vidéo %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="900"/>
+        <location filename="rust_strings.h" line="902"/>
         <source>This PC can&apos;t decode the phone&apos;s video.</source>
         <translation>Ce PC ne peut pas décoder la vidéo du téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="886"/>
+        <location filename="rust_strings.h" line="887"/>
         <source>Showing the phone&apos;s video needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>Afficher la vidéo du téléphone nécessite le Media Feature Pack de Windows. Ajoutez-le dans Paramètres › Système › Fonctionnalités facultatives.</translation>
     </message>
@@ -16768,32 +16798,32 @@ Ce qu&apos;il vous faut
         <translation type="vanished">%1 n&apos;a pas pu demander à partager son écran. Vérifiez que NectarLink peut afficher des notifications sur le téléphone, ou ouvrez-y NectarLink, puis réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="837"/>
+        <location filename="rust_strings.h" line="838"/>
         <source>%1 couldn&apos;t show its screen.</source>
         <translation>%1 n&apos;a pas pu afficher son écran.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="839"/>
+        <location filename="rust_strings.h" line="840"/>
         <source>%1&apos;s screen</source>
         <translation>Écran de %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="860"/>
+        <location filename="rust_strings.h" line="861"/>
         <source>Phone screen off until you close the mirror.</source>
         <translation>Écran du téléphone éteint jusqu&apos;à la fermeture de la recopie.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="861"/>
+        <location filename="rust_strings.h" line="862"/>
         <source>Phone screen off. The toolbar turns it back on.</source>
         <translation>Écran du téléphone éteint. La barre d&apos;outils le rallume.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="862"/>
+        <location filename="rust_strings.h" line="863"/>
         <source>Phone screen off. Touch the phone to light it.</source>
         <translation>Écran du téléphone éteint. Touchez le téléphone pour le rallumer.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="901"/>
+        <location filename="rust_strings.h" line="903"/>
         <source>This PC keeps up again: sharper picture</source>
         <translation>Ce PC suit de nouveau : image plus nette</translation>
     </message>
@@ -16802,67 +16832,67 @@ Ce qu&apos;il vous faut
         <translation type="vanished">L&apos;appli de ce téléphone ne partage pas encore son écran. Mettez à jour NectarLink sur le téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="903"/>
+        <location filename="rust_strings.h" line="905"/>
         <source>Turning the phone to landscape</source>
         <translation>Passage du téléphone en paysage</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="904"/>
+        <location filename="rust_strings.h" line="906"/>
         <source>Turning the phone to portrait</source>
         <translation>Passage du téléphone en portrait</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="905"/>
+        <location filename="rust_strings.h" line="907"/>
         <source>Update NectarLink on %1 to see its screen.</source>
         <translation>Mettez à jour NectarLink sur %1 pour voir son écran.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="908"/>
+        <location filename="rust_strings.h" line="910"/>
         <source>Wait for the screen to appear first.</source>
         <translation>Attendez d&apos;abord que l&apos;écran apparaisse.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="859"/>
+        <location filename="rust_strings.h" line="860"/>
         <source>Open</source>
         <translation>Ouvrir</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="890"/>
+        <location filename="rust_strings.h" line="892"/>
         <source>The phone couldn&apos;t start the app: %1</source>
         <translation>Le téléphone n&apos;a pas pu lancer l&apos;appli : %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="841"/>
+        <location filename="rust_strings.h" line="842"/>
         <source>Couldn&apos;t copy screenshot</source>
         <translation>Impossible de copier la capture d&apos;écran</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="836"/>
+        <location filename="rust_strings.h" line="837"/>
         <source>%1 couldn&apos;t ask to share its screen. Allow NectarLink&apos;s notifications on the phone, or open NectarLink there, then try again.</source>
         <translation>%1 n&apos;a pas pu demander à partager son écran. Autorisez les notifications de NectarLink sur le téléphone, ou ouvrez-y NectarLink, puis réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="840"/>
+        <location filename="rust_strings.h" line="841"/>
         <source>Controlling through HDC</source>
         <translation>Contrôle via HDC</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="842"/>
+        <location filename="rust_strings.h" line="843"/>
         <source>Couldn&apos;t read the phone&apos;s screen size through HDC.</source>
         <translation>Impossible de lire la taille de l&apos;écran du téléphone via HDC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="843"/>
+        <location filename="rust_strings.h" line="844"/>
         <source>Couldn&apos;t save screenshot</source>
         <translation>Impossible d&apos;enregistrer la capture d&apos;écran</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="844"/>
+        <location filename="rust_strings.h" line="845"/>
         <source>Couldn&apos;t start recording</source>
         <translation>Impossible de démarrer l&apos;enregistrement</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="850"/>
+        <location filename="rust_strings.h" line="851"/>
         <source>Keeping phone awake while mirroring</source>
         <translation>Le téléphone reste éveillé pendant la recopie</translation>
     </message>
@@ -16871,62 +16901,67 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Sur votre téléphone, touchez Autoriser / activez Contrôle depuis votre PC dans NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="865"/>
+        <location filename="rust_strings.h" line="866"/>
         <source>Phone screen turned back on</source>
         <translation>Écran du téléphone rallumé</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="866"/>
+        <location filename="rust_strings.h" line="867"/>
         <source>Phone screen turned off</source>
         <translation>Écran du téléphone éteint</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="867"/>
+        <location filename="rust_strings.h" line="868"/>
         <source>Phone sleep timeout restored</source>
         <translation>Délai de mise en veille du téléphone rétabli</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="872"/>
+        <location filename="rust_strings.h" line="873"/>
         <source>Recording started</source>
         <translation>Enregistrement démarré</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="878"/>
+        <location filename="rust_strings.h" line="879"/>
         <source>Screenshot copied to clipboard</source>
         <translation>Capture d&apos;écran copiée dans le presse-papiers</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="887"/>
+        <location filename="rust_strings.h" line="888"/>
         <source>The app didn&apos;t open on the phone. Try again, or check Wireless debugging in NectarLink there.</source>
         <translation>L&apos;appli ne s&apos;est pas ouverte sur le téléphone. Réessayez, ou vérifiez-y le débogage sans fil dans NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="895"/>
+        <location filename="rust_strings.h" line="891"/>
+        <source>The phone asks first. Tap Allow in its notification there, then open the app again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="897"/>
         <source>The recording wasn&apos;t finished and may not play. It&apos;s in %1.</source>
         <translation>L&apos;enregistrement n&apos;est pas terminé et risque de ne pas être lisible. Il est dans %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="902"/>
+        <location filename="rust_strings.h" line="904"/>
         <source>This phone can&apos;t mirror at that quality, so it&apos;s using Balanced</source>
         <translation>Ce téléphone ne peut pas recopier à cette qualité ; mode Équilibré utilisé</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="906"/>
+        <location filename="rust_strings.h" line="908"/>
         <source>Update NectarLink on the phone to see its screen.</source>
         <translation>Mettez à jour NectarLink sur le téléphone pour voir son écran.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="907"/>
+        <location filename="rust_strings.h" line="909"/>
         <source>Wait for the screen to appear first</source>
         <translation>Attendez d&apos;abord que l&apos;écran apparaisse</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="855"/>
+        <location filename="rust_strings.h" line="856"/>
         <source>Mirroring stopped because %1 moved away.</source>
         <translation>Recopie arrêtée car %1 s&apos;est éloigné.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="838"/>
+        <location filename="rust_strings.h" line="839"/>
         <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
         <translation>%1 est loin de ce PC. Rapprochez-le pour recopier son écran.</translation>
     </message>
@@ -16934,32 +16969,32 @@ Ce qu&apos;il vous faut
 <context>
     <name>MirrorDrag</name>
     <message>
-        <location filename="rust_strings.h" line="909"/>
+        <location filename="rust_strings.h" line="911"/>
         <source>That file couldn&apos;t be kept on this PC.</source>
         <translation>Impossible de conserver ce fichier sur ce PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="910"/>
+        <location filename="rust_strings.h" line="912"/>
         <source>That file is gone from the phone.</source>
         <translation>Ce fichier n&apos;est plus sur le téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="911"/>
+        <location filename="rust_strings.h" line="913"/>
         <source>The phone couldn&apos;t send that file.</source>
         <translation>Le téléphone n&apos;a pas pu envoyer ce fichier.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="912"/>
+        <location filename="rust_strings.h" line="914"/>
         <source>The phone doesn&apos;t share that with this PC. Allow it in NectarLink on the phone.</source>
         <translation>Le téléphone ne partage pas cela avec ce PC. Autorisez-le dans NectarLink sur le téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="913"/>
+        <location filename="rust_strings.h" line="915"/>
         <source>The phone is away from this PC.</source>
         <translation>Le téléphone est loin de ce PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="914"/>
+        <location filename="rust_strings.h" line="916"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Le téléphone n&apos;est pas connecté.</translation>
     </message>
@@ -17483,8 +17518,8 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="46"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="48"/>
         <location filename="../qml/components/PcScreenStatus.qml" line="52"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="56"/>
         <source>Starting…</source>
         <translation>Démarrage…</translation>
     </message>
@@ -17510,7 +17545,7 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="65"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="110"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="116"/>
         <source>Try again</source>
         <translation>Réessayer</translation>
     </message>
@@ -17552,7 +17587,7 @@ Ce qu&apos;il vous faut
 <context>
     <name>Mp4</name>
     <message>
-        <location filename="rust_strings.h" line="915"/>
+        <location filename="rust_strings.h" line="917"/>
         <source>No video frames were recorded yet.</source>
         <translation>Aucune image vidéo n&apos;a encore été enregistrée.</translation>
     </message>
@@ -17842,72 +17877,72 @@ Ce qu&apos;il vous faut
 <context>
     <name>Notifications</name>
     <message>
-        <location filename="rust_strings.h" line="916"/>
+        <location filename="rust_strings.h" line="918"/>
         <source>Code copied</source>
         <translation>Code copié</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="917"/>
+        <location filename="rust_strings.h" line="919"/>
         <source>Copied</source>
         <translation>Copié</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="918"/>
+        <location filename="rust_strings.h" line="920"/>
         <source>Copy code</source>
         <translation>Copier le code</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="919"/>
+        <location filename="rust_strings.h" line="921"/>
         <source>Dismiss</source>
         <translation>Ignorer</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="920"/>
+        <location filename="rust_strings.h" line="922"/>
         <source>Dismissed %1 from %2</source>
         <translation>%1 effacée de %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="921"/>
+        <location filename="rust_strings.h" line="923"/>
         <source>Dismissed %1 notifications</source>
         <translation>%1 notifications effacées</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="922"/>
+        <location filename="rust_strings.h" line="924"/>
         <source>Dismissed from %1</source>
         <translation>Effacée de %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="925"/>
+        <location filename="rust_strings.h" line="927"/>
         <source>Notification dismissed</source>
         <translation>Notification effacée</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="926"/>
+        <location filename="rust_strings.h" line="928"/>
         <source>Open</source>
         <translation>Ouvrir</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="927"/>
+        <location filename="rust_strings.h" line="929"/>
         <source>Reply</source>
         <translation>Répondre</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="929"/>
+        <location filename="rust_strings.h" line="931"/>
         <source>That notification is gone from the phone.</source>
         <translation>Cette notification n&apos;est plus sur le téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="928"/>
+        <location filename="rust_strings.h" line="930"/>
         <source>Send</source>
         <translation>Envoyer</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="924"/>
+        <location filename="rust_strings.h" line="926"/>
         <source>No code from the last 2 minutes.</source>
         <translation>Aucun code reçu au cours des 2 dernières minutes.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="923"/>
+        <location filename="rust_strings.h" line="925"/>
         <source>Let go of the shortcut&apos;s keys to type the code.</source>
         <translation>Relâchez les touches du raccourci pour saisir le code.</translation>
     </message>
@@ -18333,72 +18368,72 @@ Ce qu&apos;il vous faut
 <context>
     <name>Obs</name>
     <message>
-        <location filename="rust_strings.h" line="930"/>
+        <location filename="rust_strings.h" line="932"/>
         <source>OBS asks for a password. Add it in Settings › Control › OBS Studio.</source>
         <translation>OBS demande un mot de passe. Ajoutez-le dans Paramètres › Contrôle › OBS Studio.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="931"/>
+        <location filename="rust_strings.h" line="933"/>
         <source>OBS closed the connection.</source>
         <translation>OBS a fermé la connexion.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="932"/>
+        <location filename="rust_strings.h" line="934"/>
         <source>OBS didn&apos;t accept the connection.</source>
         <translation>OBS n’a pas accepté la connexion.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="933"/>
+        <location filename="rust_strings.h" line="935"/>
         <source>OBS didn&apos;t answer in time.</source>
         <translation>OBS n’a pas répondu à temps.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="934"/>
+        <location filename="rust_strings.h" line="936"/>
         <source>OBS isn&apos;t reachable on port %1. Turn on its WebSocket server.</source>
         <translation>OBS est injoignable sur le port %1. Activez son serveur WebSocket.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="935"/>
+        <location filename="rust_strings.h" line="937"/>
         <source>OBS refused the connection.</source>
         <translation>OBS a refusé la connexion.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="936"/>
+        <location filename="rust_strings.h" line="938"/>
         <source>OBS rejected the password. Check it in Settings › Control › OBS Studio.</source>
         <translation>OBS a refusé le mot de passe. Vérifiez-le dans Paramètres › Contrôle › OBS Studio.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="937"/>
+        <location filename="rust_strings.h" line="939"/>
         <source>OBS sent an oversized message.</source>
         <translation>OBS a envoyé un message trop volumineux.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="938"/>
+        <location filename="rust_strings.h" line="940"/>
         <source>OBS sent an unexpected greeting.</source>
         <translation>OBS a envoyé un message d’accueil inattendu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="939"/>
+        <location filename="rust_strings.h" line="941"/>
         <source>OBS sent an unreadable login challenge.</source>
         <translation>OBS a envoyé un défi d’authentification illisible.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="940"/>
+        <location filename="rust_strings.h" line="942"/>
         <source>OBS sent unreadable data.</source>
         <translation>OBS a envoyé des données illisibles.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="941"/>
+        <location filename="rust_strings.h" line="943"/>
         <source>OBS: %1</source>
         <translation>OBS : %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="942"/>
+        <location filename="rust_strings.h" line="944"/>
         <source>The service on that port isn&apos;t OBS.</source>
         <translation>Le service sur ce port n&apos;est pas OBS.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="943"/>
+        <location filename="rust_strings.h" line="945"/>
         <source>the request failed</source>
         <translation>la requête a échoué</translation>
     </message>
@@ -18715,17 +18750,17 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Téléphone comme haut-parleur désactivé : impossible de capturer le son de ce PC. Vérifiez que PipeWire ou PulseAudio fonctionne, puis réactivez-le.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="944"/>
+        <location filename="rust_strings.h" line="946"/>
         <source>Media is off for %1. Turn it on in Settings, then try again.</source>
         <translation>Médias est désactivé pour %1. Activez-le dans les Paramètres, puis réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="945"/>
+        <location filename="rust_strings.h" line="947"/>
         <source>Phone as speaker turned off. Check that PipeWire or PulseAudio is running, then turn it on again.</source>
         <translation>Téléphone comme haut-parleur s&apos;est désactivé. Vérifiez que PipeWire ou PulseAudio fonctionne, puis réactivez-le.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="946"/>
+        <location filename="rust_strings.h" line="948"/>
         <source>Phone as speaker turned off. Install pulseaudio-utils or pipewire-bin, then turn it on again.</source>
         <translation>Téléphone comme haut-parleur s&apos;est désactivé. Installez pulseaudio-utils ou pipewire-bin, puis réactivez-le.</translation>
     </message>
@@ -18733,7 +18768,7 @@ Ce qu&apos;il vous faut
 <context>
     <name>PcMirror</name>
     <message>
-        <location filename="rust_strings.h" line="947"/>
+        <location filename="rust_strings.h" line="949"/>
         <source>Can&apos;t find the player&apos;s window. Play the video on this PC again, then turn on Play on phone.</source>
         <translation>Fenêtre du lecteur introuvable. Relancez la vidéo sur ce PC, puis activez Lire sur le téléphone.</translation>
     </message>
@@ -18742,7 +18777,7 @@ Ce qu&apos;il vous faut
     <name>PcScreenWindow</name>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="89"/>
-        <location filename="../qml/components/PcScreenStatus.qml" line="83"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="89"/>
         <source>Screen %1</source>
         <translation>Écran %1</translation>
     </message>
@@ -18782,22 +18817,22 @@ Ce qu&apos;il vous faut
         <translation>Utiliser comme moniteur</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="51"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="55"/>
         <source>Allow it on %1</source>
         <translation>Autorisez-le sur %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="53"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="57"/>
         <source>Not allowed on %1</source>
         <translation>Non autorisé sur %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="54"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="58"/>
         <source>%1 is looking at this PC</source>
         <translation>%1 regarde ce PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="55"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="59"/>
         <source>%1&apos;s screen has stopped</source>
         <translation>L&apos;écran de %1 n&apos;est plus affiché</translation>
     </message>
@@ -18806,53 +18841,58 @@ Ce qu&apos;il vous faut
         <translation type="vanished">%1 n’a pas cet écran pour le moment. Il s’affichera ici dès son retour. Vous pouvez aussi en choisir un autre.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="67"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="71"/>
         <source>It shows here once it&apos;s back. You can also pick another one.</source>
         <translation>Il s&apos;affichera ici dès son retour. Vous pouvez aussi en choisir un autre.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="68"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="73"/>
+        <source>Another device is looking at it now. The monitor comes back by itself.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PcScreenStatus.qml" line="74"/>
         <source>The connection was lost. The monitor comes back by itself.</source>
         <translation>La connexion a été perdue. Le moniteur revient tout seul.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="69"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="75"/>
         <source>%1 asks whether this PC may see its screen.</source>
         <translation>%1 demande si ce PC peut voir son écran.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="71"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="77"/>
         <source>You can ask again in a minute.</source>
         <translation>Vous pourrez redemander dans une minute.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="72"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="78"/>
         <source>Try again asks on %1. Choose Allow for this device there, and it comes back by itself next time.</source>
         <translation>« Réessayer » demande l&apos;autorisation sur %1. Choisissez-y « Autoriser pour cet appareil » et il reviendra tout seul la prochaine fois.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="73"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="79"/>
         <source>Stop that first, then you can see its screen.</source>
         <translation>Arrêtez d&apos;abord cela, puis vous pourrez voir son écran.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="65"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="69"/>
         <location filename="../qml/PcScreenWindow.qml" line="40"/>
         <source>%1 is locked. Unlock it there to go on.</source>
         <translation>%1 est verrouillé. Déverrouillez-le là-bas pour continuer.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="49"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="53"/>
         <source>The monitor isn&apos;t there</source>
         <translation>L’écran n’est pas là</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="50"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="54"/>
         <source>Waiting for %1</source>
         <translation>En attente de %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/PcScreenStatus.qml" line="66"/>
+        <location filename="../qml/components/PcScreenStatus.qml" line="70"/>
         <location filename="../qml/PcScreenWindow.qml" line="41"/>
         <source>Windows is asking for permission on %1. Answer it there to go on.</source>
         <translation>Windows demande une autorisation sur %1. Répondez là-bas pour continuer.</translation>
@@ -18872,11 +18912,21 @@ Ce qu&apos;il vous faut
         <source>Esc leaves full screen</source>
         <translation>Échap quitte le plein écran</translation>
     </message>
+    <message>
+        <location filename="rust_strings.h" line="950"/>
+        <source>%1 is looking at this PC. The monitor comes back once that&apos;s over.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="951"/>
+        <source>The monitor on %1 is off for now</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>PcStorage</name>
     <message>
-        <location filename="rust_strings.h" line="948"/>
+        <location filename="rust_strings.h" line="952"/>
         <source>%1 can&apos;t see this PC&apos;s folders yet. Turn on “See this PC&apos;s folders” for it in Settings › Files.</source>
         <translation>%1 ne peut pas encore voir les dossiers de ce PC. Activez « Voir les dossiers de ce PC » pour cet appareil dans Paramètres › Fichiers.</translation>
     </message>
@@ -19151,37 +19201,37 @@ Ce qu&apos;il vous faut
 <context>
     <name>PhoneFiles</name>
     <message>
-        <location filename="rust_strings.h" line="949"/>
+        <location filename="rust_strings.h" line="953"/>
         <source>%1 could run a program on this PC, so it doesn&apos;t open from here. Save it to the PC first if you trust it.</source>
         <translation>%1 pourrait exécuter un programme sur ce PC et ne s&apos;ouvre donc pas d&apos;ici. Enregistrez-le d&apos;abord sur le PC si vous lui faites confiance.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="950"/>
+        <location filename="rust_strings.h" line="954"/>
         <source>%1 couldn&apos;t be brought over.</source>
         <translation>Impossible de récupérer %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="951"/>
+        <location filename="rust_strings.h" line="955"/>
         <source>%1 couldn&apos;t be deleted.</source>
         <translation>Impossible de supprimer %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="952"/>
+        <location filename="rust_strings.h" line="956"/>
         <source>%1 couldn&apos;t be moved.</source>
         <translation>Impossible de déplacer %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="953"/>
+        <location filename="rust_strings.h" line="957"/>
         <source>%1 couldn&apos;t be sent.</source>
         <translation>Impossible d&apos;envoyer %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="954"/>
+        <location filename="rust_strings.h" line="958"/>
         <source>%1 doesn&apos;t open from here. If you trust it, save it to the PC first.</source>
         <translation>%1 ne s&apos;ouvre pas d&apos;ici. Si vous lui faites confiance, enregistrez-le d&apos;abord sur le PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="955"/>
+        <location filename="rust_strings.h" line="959"/>
         <source>%1 is too large to open from here. Save it to the PC instead.</source>
         <translation>%1 est trop volumineux pour être ouvert d&apos;ici. Enregistrez-le plutôt sur le PC.</translation>
     </message>
@@ -19190,172 +19240,172 @@ Ce qu&apos;il vous faut
         <translation type="vanished">%1 n&apos;est pas un type de fichier qui s&apos;ouvre d&apos;ici. Enregistrez-le d&apos;abord sur le PC si vous lui faites confiance.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="956"/>
+        <location filename="rust_strings.h" line="960"/>
         <source>A name can&apos;t have / or \ in it, or be . or ..</source>
         <translation>Un nom ne peut pas contenir / ou \, ni être . ou ..</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="957"/>
+        <location filename="rust_strings.h" line="961"/>
         <source>Deleted %1 items.</source>
         <translation>%1 éléments supprimés.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="958"/>
+        <location filename="rust_strings.h" line="962"/>
         <source>Deleted %1.</source>
         <translation>%1 supprimé.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="959"/>
+        <location filename="rust_strings.h" line="963"/>
         <source>Deleted 1 item.</source>
         <translation>1 élément supprimé.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="960"/>
+        <location filename="rust_strings.h" line="964"/>
         <source>Moved %1 items to %2.</source>
         <translation>%1 éléments déplacés vers %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="961"/>
+        <location filename="rust_strings.h" line="965"/>
         <source>Moved %1 items to the phone&apos;s trash and deleted %2.</source>
         <translation>%1 éléments déplacés dans la corbeille du téléphone et %2 supprimés.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="962"/>
+        <location filename="rust_strings.h" line="966"/>
         <source>Moved %1 items to the phone&apos;s trash.</source>
         <translation>%1 éléments déplacés dans la corbeille du téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="963"/>
+        <location filename="rust_strings.h" line="967"/>
         <source>Moved %1 to %2.</source>
         <translation>%1 déplacé vers %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="964"/>
+        <location filename="rust_strings.h" line="968"/>
         <source>Moved %1 to the phone&apos;s trash.</source>
         <translation>%1 déplacé dans la corbeille du téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="965"/>
+        <location filename="rust_strings.h" line="969"/>
         <source>Moved 1 item to %1.</source>
         <translation>1 élément déplacé vers %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="966"/>
+        <location filename="rust_strings.h" line="970"/>
         <source>Moved 1 item to the phone&apos;s trash.</source>
         <translation>1 élément déplacé dans la corbeille du téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="967"/>
+        <location filename="rust_strings.h" line="971"/>
         <source>New folder</source>
         <translation>Nouveau dossier</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="968"/>
+        <location filename="rust_strings.h" line="972"/>
         <source>Not enough room on this PC. They need %1. Free up some space, then drag again.</source>
         <translation>Pas assez de place sur ce PC. Il faut %1. Libérez de l&apos;espace, puis glissez-les à nouveau.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="970"/>
+        <location filename="rust_strings.h" line="974"/>
         <source>Nothing was saved.</source>
         <translation>Rien n&apos;a été enregistré.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="971"/>
+        <location filename="rust_strings.h" line="975"/>
         <source>Nothing was sent.</source>
         <translation>Rien n&apos;a été envoyé.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="972"/>
+        <location filename="rust_strings.h" line="976"/>
         <source>Saved %1 files to %2.</source>
         <translation>%1 fichiers enregistrés dans %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="973"/>
+        <location filename="rust_strings.h" line="977"/>
         <source>Saved %1 to %2.</source>
         <translation>%1 enregistré dans %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="974"/>
+        <location filename="rust_strings.h" line="978"/>
         <source>Saved 1 file to %1.</source>
         <translation>1 fichier enregistré dans %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="975"/>
+        <location filename="rust_strings.h" line="979"/>
         <source>Sent %1 files to the phone.</source>
         <translation>%1 fichiers envoyés au téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="976"/>
+        <location filename="rust_strings.h" line="980"/>
         <source>Sent %1 to the phone.</source>
         <translation>%1 envoyé au téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="977"/>
+        <location filename="rust_strings.h" line="981"/>
         <source>Sent 1 file to the phone.</source>
         <translation>1 fichier envoyé au téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="978"/>
+        <location filename="rust_strings.h" line="982"/>
         <source>Some were left out: one Save takes up to %1 files, %2 folders deep.</source>
         <translation>Certains ont été ignorés : un enregistrement prend jusqu&apos;à %1 fichiers et %2 niveaux de dossiers.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="980"/>
+        <location filename="rust_strings.h" line="984"/>
         <source>That isn&apos;t a path on the phone. Try one like /DCIM/Camera.</source>
         <translation>Ce n&apos;est pas un chemin sur le téléphone. Essayez par exemple /DCIM/Camera.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="981"/>
+        <location filename="rust_strings.h" line="985"/>
         <source>That&apos;s gone from the phone.</source>
         <translation>Cet élément n&apos;est plus sur le téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="982"/>
+        <location filename="rust_strings.h" line="986"/>
         <source>The phone couldn&apos;t do that.</source>
         <translation>Le téléphone n&apos;a pas pu faire cela.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="983"/>
+        <location filename="rust_strings.h" line="987"/>
         <source>The phone doesn&apos;t let this PC change its files.</source>
         <translation>Le téléphone n&apos;autorise pas ce PC à modifier ses fichiers.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="984"/>
+        <location filename="rust_strings.h" line="988"/>
         <source>The phone doesn&apos;t share its files with this PC.</source>
         <translation>Le téléphone ne partage pas ses fichiers avec ce PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="985"/>
+        <location filename="rust_strings.h" line="989"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Le téléphone n&apos;est pas connecté.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="986"/>
+        <location filename="rust_strings.h" line="990"/>
         <source>There&apos;s already something called %1 here.</source>
         <translation>Il y a déjà un élément nommé %1 ici.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="987"/>
+        <location filename="rust_strings.h" line="991"/>
         <source>There&apos;s no folder at %1 on the phone.</source>
         <translation>Il n&apos;y a aucun dossier à %1 sur le téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="988"/>
+        <location filename="rust_strings.h" line="992"/>
         <source>This PC couldn&apos;t write the file.</source>
         <translation>Ce PC n&apos;a pas pu écrire le fichier.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="989"/>
+        <location filename="rust_strings.h" line="993"/>
         <source>Type a name.</source>
         <translation>Saisissez un nom.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="969"/>
+        <location filename="rust_strings.h" line="973"/>
         <source>Nothing could be brought over to drag.</source>
         <translation>Impossible de récupérer quoi que ce soit à glisser.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="979"/>
+        <location filename="rust_strings.h" line="983"/>
         <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
         <translation>Certains ont été ignorés : un glisser prend jusqu&apos;à %1 fichiers et %2 niveaux de dossiers.</translation>
     </message>
@@ -20059,32 +20109,32 @@ Ce qu&apos;il vous faut
 <context>
     <name>PhoneInstall</name>
     <message>
-        <location filename="rust_strings.h" line="990"/>
+        <location filename="rust_strings.h" line="994"/>
         <source>Android said: %1</source>
         <translation>Android a indiqué : %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="991"/>
+        <location filename="rust_strings.h" line="995"/>
         <source>Another build of NectarLink is on this phone</source>
         <translation>Une autre version de NectarLink est installée sur ce téléphone</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="992"/>
+        <location filename="rust_strings.h" line="996"/>
         <source>Check this PC&apos;s internet connection and try again. (%1)</source>
         <translation>Vérifiez la connexion Internet de ce PC et réessayez. (%1)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="993"/>
+        <location filename="rust_strings.h" line="997"/>
         <source>Couldn&apos;t download the phone app</source>
         <translation>Impossible de télécharger l&apos;appli téléphone</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="994"/>
+        <location filename="rust_strings.h" line="998"/>
         <source>Free up some storage on the phone, then try again.</source>
         <translation>Libérez de l&apos;espace sur le téléphone, puis réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="995"/>
+        <location filename="rust_strings.h" line="999"/>
         <source>In Developer options, turn on Install via USB, then try again. On Xiaomi, Redmi and POCO phones it may ask you to sign in to a Xiaomi account first.</source>
         <translation>Dans les Options pour les développeurs, activez Installer via USB, puis réessayez. Sur Xiaomi, Redmi et POCO, il peut vous être demandé de vous connecter à un compte Xiaomi.</translation>
     </message>
@@ -20097,67 +20147,67 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Elle a une signature différente (version de test ou d&apos;une autre boutique), donc Android refuse de la mettre à jour. La remplacer la supprime avec ses données, y compris les PC associés, puis installe celle-ci.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="996"/>
+        <location filename="rust_strings.h" line="1000"/>
         <source>It was signed differently (a test build, or one from another store), so Android can&apos;t update it. Replacing it deletes it with its data, including its paired PCs, then installs this one.</source>
         <translation>Elle a une signature différente (version de test ou d&apos;une autre boutique), donc Android ne peut pas la mettre à jour. La remplacer la supprime avec ses données, y compris ses PC associés, puis installe celle-ci.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="997"/>
+        <location filename="rust_strings.h" line="1001"/>
         <source>Keep it plugged in and unlocked until the install is done, then try again.</source>
         <translation>Gardez-le branché et déverrouillé jusqu&apos;à la fin de l&apos;installation, puis réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="998"/>
+        <location filename="rust_strings.h" line="1002"/>
         <source>NectarLink needs Android 8.0 or newer.</source>
         <translation>NectarLink nécessite Android 8.0 ou ultérieur.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="999"/>
+        <location filename="rust_strings.h" line="1003"/>
         <source>Open NectarLink on the phone to pair it.</source>
         <translation>Ouvrez NectarLink sur le téléphone pour l&apos;associer.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1000"/>
+        <location filename="rust_strings.h" line="1004"/>
         <source>The download was damaged</source>
         <translation>Le téléchargement est endommagé</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1001"/>
+        <location filename="rust_strings.h" line="1005"/>
         <source>The download was damaged, so it wasn&apos;t installed. Try again.</source>
         <translation>Le téléchargement était endommagé, il n&apos;a donc pas été installé. Réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1002"/>
+        <location filename="rust_strings.h" line="1006"/>
         <source>The install was stopped on the phone</source>
         <translation>L&apos;installation a été interrompue sur le téléphone</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1003"/>
+        <location filename="rust_strings.h" line="1007"/>
         <source>The phone already has a newer version</source>
         <translation>Le téléphone a déjà une version plus récente</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1004"/>
+        <location filename="rust_strings.h" line="1008"/>
         <source>The phone asked whether to allow it and the answer was no, or Google Play Protect stopped it. Try again and allow it on the phone. If Play Protect stops it, turn off Verify apps over USB in Developer options for the install.</source>
         <translation>Le téléphone a refusé l&apos;installation ou Google Play Protect l&apos;a bloquée. Réessayez et autorisez-la sur le téléphone. Si Play Protect la bloque, désactivez Vérifier les applis via USB dans les Options pour les développeurs le temps de l&apos;installation.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1005"/>
+        <location filename="rust_strings.h" line="1009"/>
         <source>The phone blocks installs over USB</source>
         <translation>Le téléphone bloque les installations par USB</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1006"/>
+        <location filename="rust_strings.h" line="1010"/>
         <source>The phone didn&apos;t install it</source>
         <translation>Le téléphone ne l&apos;a pas installée</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1007"/>
+        <location filename="rust_strings.h" line="1011"/>
         <source>The phone is out of space</source>
         <translation>Le téléphone manque d&apos;espace</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1008"/>
+        <location filename="rust_strings.h" line="1012"/>
         <source>The phone stopped answering</source>
         <translation>Le téléphone ne répond plus</translation>
     </message>
@@ -20166,7 +20216,7 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Rien à installer. Ouvrez NectarLink sur le téléphone pour l&apos;associer.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1009"/>
+        <location filename="rust_strings.h" line="1013"/>
         <source>This phone&apos;s Android is too old</source>
         <translation>La version d&apos;Android de ce téléphone est trop ancienne</translation>
     </message>
@@ -20474,19 +20524,19 @@ Ce qu&apos;il vous faut
 <context>
     <name>PhoneMic</name>
     <message>
-        <location filename="rust_strings.h" line="1010"/>
+        <location filename="rust_strings.h" line="1014"/>
         <source>Tap Start on %1 to use its microphone.</source>
         <translation>Touchez Démarrer sur %1 pour utiliser son microphone.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="44"/>
-        <location filename="rust_strings.h" line="1011"/>
+        <location filename="rust_strings.h" line="1015"/>
         <source>The microphone is turned off for this PC on %1.</source>
         <translation>Le microphone est désactivé pour ce PC sur %1.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
-        <location filename="rust_strings.h" line="1012"/>
+        <location filename="rust_strings.h" line="1016"/>
         <source>Update NectarLink on %1 to use its microphone.</source>
         <translation>Mettez à jour NectarLink sur %1 pour utiliser son microphone.</translation>
     </message>
@@ -20494,27 +20544,27 @@ Ce qu&apos;il vous faut
 <context>
     <name>PhonePicker</name>
     <message>
-        <location filename="rust_strings.h" line="1013"/>
+        <location filename="rust_strings.h" line="1017"/>
         <source>That file can&apos;t be attached.</source>
         <translation>Impossible de joindre ce fichier.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1014"/>
+        <location filename="rust_strings.h" line="1018"/>
         <source>That file is gone from the phone.</source>
         <translation>Ce fichier n&apos;est plus sur le téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1015"/>
+        <location filename="rust_strings.h" line="1019"/>
         <source>That file is too large to attach.</source>
         <translation>Ce fichier est trop volumineux pour être joint.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1016"/>
+        <location filename="rust_strings.h" line="1020"/>
         <source>The phone couldn&apos;t send that file.</source>
         <translation>Le téléphone n&apos;a pas pu envoyer ce fichier.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1017"/>
+        <location filename="rust_strings.h" line="1021"/>
         <source>The phone doesn&apos;t share that with this PC. Allow it in NectarLink on the phone.</source>
         <translation>Le téléphone ne partage pas cela avec ce PC. Autorisez-le dans NectarLink sur le téléphone.</translation>
     </message>
@@ -20523,7 +20573,7 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Le téléphone ne partage pas cela avec ce PC. Autorisez-le dans NectarLink sur le téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1018"/>
+        <location filename="rust_strings.h" line="1022"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Le téléphone n&apos;est pas connecté.</translation>
     </message>
@@ -20859,27 +20909,27 @@ Ce qu&apos;il vous faut
         <translation type="vanished">%1 n&apos;a pas pu demander à partager son son. Redémarrez Elevated sur le téléphone s&apos;il tourne, ou vérifiez que NectarLink peut y afficher des notifications.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1019"/>
+        <location filename="rust_strings.h" line="1023"/>
         <source>%1 couldn&apos;t ask to share its sound. Restart Elevated there, or allow NectarLink&apos;s notifications.</source>
         <translation>%1 n&apos;a pas pu demander à partager son son. Redémarrez-y Elevated, ou autorisez les notifications de NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1020"/>
+        <location filename="rust_strings.h" line="1024"/>
         <source>%1 didn&apos;t start sharing its sound. Try again.</source>
         <translation>%1 n&apos;a pas commencé à partager son son. Réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1021"/>
+        <location filename="rust_strings.h" line="1025"/>
         <source>Install pulseaudio-utils or pipewire-bin to hear the phone here, then try again.</source>
         <translation>Installez pulseaudio-utils ou pipewire-bin pour entendre le téléphone ici, puis réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1022"/>
+        <location filename="rust_strings.h" line="1026"/>
         <source>Mirroring is turned off for this phone.</source>
         <translation>La recopie d&apos;écran est désactivée pour ce téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1023"/>
+        <location filename="rust_strings.h" line="1027"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Le téléphone n&apos;est pas connecté.</translation>
     </message>
@@ -20888,12 +20938,12 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Le son du téléphone ne peut pas être lu sur ce PC : il nécessite pacat, pw-play ou aplay. Installez pulseaudio-utils ou pipewire-bin, puis réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1024"/>
+        <location filename="rust_strings.h" line="1028"/>
         <source>The phone&apos;s sound can&apos;t play on this PC: its speakers couldn&apos;t be started.</source>
         <translation>Le son du téléphone ne peut pas être lu sur ce PC : impossible de démarrer les haut-parleurs.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1025"/>
+        <location filename="rust_strings.h" line="1029"/>
         <source>Update NectarLink on %1 to play its sound here.</source>
         <translation>Mettez à jour NectarLink sur %1 pour lire son son ici.</translation>
     </message>
@@ -20901,72 +20951,72 @@ Ce qu&apos;il vous faut
 <context>
     <name>PhotoBackup</name>
     <message>
-        <location filename="rust_strings.h" line="1026"/>
+        <location filename="rust_strings.h" line="1030"/>
         <source>Can&apos;t write to the backup folder.</source>
         <translation>Impossible d&apos;écrire dans le dossier de sauvegarde.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1027"/>
+        <location filename="rust_strings.h" line="1031"/>
         <source>Copying, %1 left</source>
         <translation>Copie, %1 restants</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1028"/>
+        <location filename="rust_strings.h" line="1032"/>
         <source>Looking for new photos…</source>
         <translation>Recherche de nouvelles photos…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1029"/>
+        <location filename="rust_strings.h" line="1033"/>
         <source>Off</source>
         <translation>Désactivé</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1030"/>
+        <location filename="rust_strings.h" line="1034"/>
         <source>Photo backup couldn&apos;t save some items</source>
         <translation>La sauvegarde des photos n&apos;a pas pu enregistrer certains éléments</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1031"/>
+        <location filename="rust_strings.h" line="1035"/>
         <source>Photos are turned off for this PC on %1.</source>
         <translation>Les photos sont désactivées pour ce PC sur %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1032"/>
+        <location filename="rust_strings.h" line="1036"/>
         <source>The backup folder&apos;s drive is full.</source>
         <translation>Le disque du dossier de sauvegarde est plein.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1033"/>
+        <location filename="rust_strings.h" line="1037"/>
         <source>The backup stopped. It tries again in a few minutes.</source>
         <translation>La sauvegarde s&apos;est arrêtée. Elle réessaiera dans quelques minutes.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1034"/>
+        <location filename="rust_strings.h" line="1038"/>
         <source>They&apos;re still on %1. The backup tries them again later.</source>
         <translation>Ils restent sur %1. La sauvegarde réessaiera plus tard.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1035"/>
+        <location filename="rust_strings.h" line="1039"/>
         <source>Up to date</source>
         <translation>À jour</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1036"/>
+        <location filename="rust_strings.h" line="1040"/>
         <source>Up to date, %1 backed up</source>
         <translation>À jour, %1 sauvegardées</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1037"/>
+        <location filename="rust_strings.h" line="1041"/>
         <source>Update NectarLink on %1 to back up its photos.</source>
         <translation>Mettez à jour NectarLink sur %1 pour sauvegarder ses photos.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1038"/>
+        <location filename="rust_strings.h" line="1042"/>
         <source>Waiting for %1</source>
         <translation>En attente de %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1039"/>
+        <location filename="rust_strings.h" line="1043"/>
         <source>Waiting for Wi-Fi</source>
         <translation>En attente du Wi-Fi</translation>
     </message>
@@ -20974,7 +21024,7 @@ Ce qu&apos;il vous faut
 <context>
     <name>Photos</name>
     <message>
-        <location filename="rust_strings.h" line="1043"/>
+        <location filename="rust_strings.h" line="1047"/>
         <source>Copied to clipboard.</source>
         <translation>Copié dans le presse-papiers.</translation>
     </message>
@@ -20983,7 +21033,7 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Impossible de télécharger tous les éléments sélectionnés. Les originaux sur le téléphone ont été conservés.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1048"/>
+        <location filename="rust_strings.h" line="1052"/>
         <source>Couldn&apos;t open the share window. Try Save instead.</source>
         <translation>Impossible d&apos;ouvrir la fenêtre de partage. Essayez plutôt Enregistrer.</translation>
     </message>
@@ -20996,57 +21046,57 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Impossible de copier dans le presse-papiers. Les originaux sur le téléphone ont été conservés.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1050"/>
+        <location filename="rust_strings.h" line="1054"/>
         <source>From %1</source>
         <translation>De %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1051"/>
+        <location filename="rust_strings.h" line="1055"/>
         <source>Move stopped after saving %1 of %2 items. The phone originals were kept.</source>
         <translation>Déplacement arrêté après l&apos;enregistrement de %1 sur %2 éléments. Les originaux sur le téléphone ont été conservés.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1052"/>
+        <location filename="rust_strings.h" line="1056"/>
         <source>Moved %1 items to %2.</source>
         <translation>%1 éléments déplacés vers %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1053"/>
+        <location filename="rust_strings.h" line="1057"/>
         <source>Moved 1 item to %1.</source>
         <translation>1 élément déplacé vers %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1054"/>
+        <location filename="rust_strings.h" line="1058"/>
         <source>New photo</source>
         <translation>Nouvelle photo</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1055"/>
+        <location filename="rust_strings.h" line="1059"/>
         <source>New screenshot</source>
         <translation>Nouvelle capture d&apos;écran</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1056"/>
+        <location filename="rust_strings.h" line="1060"/>
         <source>No recent photos found on the phone.</source>
         <translation>Aucune photo récente trouvée sur le téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1057"/>
+        <location filename="rust_strings.h" line="1061"/>
         <source>Opening latest photo…</source>
         <translation>Ouverture de la dernière photo…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1059"/>
+        <location filename="rust_strings.h" line="1063"/>
         <source>Saved %1 items to %2.</source>
         <translation>%1 éléments enregistrés dans %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1062"/>
+        <location filename="rust_strings.h" line="1066"/>
         <source>Saved to %1. Confirm on your phone to move the originals to the trash.</source>
         <translation>Enregistré dans %1. Confirmez sur votre téléphone pour mettre les originaux dans la corbeille.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1073"/>
+        <location filename="rust_strings.h" line="1077"/>
         <source>Update NectarLink on the phone to move originals. You can still save a copy.</source>
         <translation>Mettez à jour NectarLink sur le téléphone pour déplacer les originaux. Vous pouvez tout de même enregistrer une copie.</translation>
     </message>
@@ -21055,107 +21105,107 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Ce qui est arrivé n&apos;est ni une photo ni une vidéo et n&apos;a donc pas été ouvert. Le fichier est affiché dans son dossier.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1070"/>
+        <location filename="rust_strings.h" line="1074"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>Le téléphone les a conservés. La suppression depuis le PC nécessite l&apos;Accès à tous les fichiers sur le téléphone (Android 11 ou ultérieur).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1049"/>
+        <location filename="rust_strings.h" line="1053"/>
         <source>Deleted %1 of %2.</source>
         <translation>%1 sur %2 supprimés.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1040"/>
+        <location filename="rust_strings.h" line="1044"/>
         <source>%1 saved · %2 failed to save · %3 not fetched</source>
         <translation>%1 enregistrés · %2 échecs · %3 non récupérés</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1041"/>
+        <location filename="rust_strings.h" line="1045"/>
         <source>Bringing the photo over. Drag it again in a moment.</source>
         <translation>Récupération de la photo. Faites-la glisser à nouveau dans un instant.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1042"/>
+        <location filename="rust_strings.h" line="1046"/>
         <source>Confirm on your phone to move them to the trash.</source>
         <translation>Confirmez sur votre téléphone pour les mettre dans la corbeille.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1045"/>
+        <location filename="rust_strings.h" line="1049"/>
         <source>Couldn&apos;t copy them to the clipboard.</source>
         <translation>Impossible de les copier dans le presse-papiers.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1046"/>
+        <location filename="rust_strings.h" line="1050"/>
         <source>Couldn&apos;t copy them. They&apos;re in Downloads.</source>
         <translation>Impossible de les copier. Ils sont dans Téléchargements.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1047"/>
+        <location filename="rust_strings.h" line="1051"/>
         <source>Couldn&apos;t download all selected items.</source>
         <translation>Impossible de télécharger tous les éléments sélectionnés.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1060"/>
+        <location filename="rust_strings.h" line="1064"/>
         <source>Saved 1 item to %1.</source>
         <translation>1 élément enregistré dans %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1061"/>
+        <location filename="rust_strings.h" line="1065"/>
         <source>Saved to %1. Check the phone&apos;s trash to confirm which originals were moved.</source>
         <translation>Enregistré dans %1. Vérifiez la corbeille du téléphone pour voir quels originaux ont été déplacés.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1063"/>
+        <location filename="rust_strings.h" line="1067"/>
         <source>Saved to %1. Moved %2 of %3 originals to the phone&apos;s trash.</source>
         <translation>Enregistré dans %1. %2 originaux sur %3 déplacés dans la corbeille du téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1064"/>
+        <location filename="rust_strings.h" line="1068"/>
         <source>Select at most %1 items at once.</source>
         <translation>Sélectionnez au maximum %1 éléments à la fois.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1065"/>
+        <location filename="rust_strings.h" line="1069"/>
         <source>Select at most %1 items to share at once.</source>
         <translation>Sélectionnez au maximum %1 éléments à partager à la fois.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1066"/>
+        <location filename="rust_strings.h" line="1070"/>
         <source>That isn&apos;t a photo or video, so it&apos;s shown in its folder.</source>
         <translation>Ce n&apos;est ni une photo ni une vidéo, le fichier est donc affiché dans son dossier.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1067"/>
+        <location filename="rust_strings.h" line="1071"/>
         <source>That photo isn&apos;t on the phone anymore.</source>
         <translation>Cette photo n&apos;est plus sur le téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1068"/>
+        <location filename="rust_strings.h" line="1072"/>
         <source>The phone doesn&apos;t share photos or files with this PC.</source>
         <translation>Le téléphone ne partage ni photos ni fichiers avec ce PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1069"/>
+        <location filename="rust_strings.h" line="1073"/>
         <source>The phone isn&apos;t connected right now.</source>
         <translation>Le téléphone n&apos;est pas connecté actuellement.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1071"/>
+        <location filename="rust_strings.h" line="1075"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>Impossible de copier la photo dans le presse-papiers.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1072"/>
+        <location filename="rust_strings.h" line="1076"/>
         <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
         <translation>Impossible de copier la photo. Elle se trouve dans %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1044"/>
+        <location filename="rust_strings.h" line="1048"/>
         <source>Copy</source>
         <translation>Copier</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1058"/>
+        <location filename="rust_strings.h" line="1062"/>
         <source>Save</source>
         <translation>Enregistrer</translation>
     </message>
@@ -21904,32 +21954,32 @@ Ce qu&apos;il vous faut
 <context>
     <name>PlayOnPhone</name>
     <message>
-        <location filename="rust_strings.h" line="1074"/>
+        <location filename="rust_strings.h" line="1078"/>
         <source>Connect your phone to play on it.</source>
         <translation>Connectez votre téléphone pour lire dessus.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1075"/>
+        <location filename="rust_strings.h" line="1079"/>
         <source>Media is turned off for %1.</source>
         <translation>Les médias sont désactivés pour %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1076"/>
+        <location filename="rust_strings.h" line="1080"/>
         <source>Opening in %1 on %2. Tap the notification there.</source>
         <translation>Ouverture dans %1 sur %2. Touchez la notification là-bas.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1077"/>
+        <location filename="rust_strings.h" line="1081"/>
         <source>Sent to %1. Tap the notification there.</source>
         <translation>Envoyé à %1. Touchez la notification là-bas.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1078"/>
+        <location filename="rust_strings.h" line="1082"/>
         <source>Tap the notification on %1 to watch.</source>
         <translation>Touchez la notification sur %1 pour regarder.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1079"/>
+        <location filename="rust_strings.h" line="1083"/>
         <source>Update NectarLink on %1 to play on it.</source>
         <translation>Mettez à jour NectarLink sur %1 pour lire dessus.</translation>
     </message>
@@ -21937,52 +21987,52 @@ Ce qu&apos;il vous faut
 <context>
     <name>Prefs</name>
     <message>
-        <location filename="rust_strings.h" line="1080"/>
+        <location filename="rust_strings.h" line="1084"/>
         <source>Choose a folder on one of this PC&apos;s drives.</source>
         <translation>Choisissez un dossier sur l&apos;un des disques de ce PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1081"/>
+        <location filename="rust_strings.h" line="1085"/>
         <source>Connected to OBS.</source>
         <translation>Connecté à OBS.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1082"/>
+        <location filename="rust_strings.h" line="1086"/>
         <source>Couldn&apos;t change this. Your system didn&apos;t allow it.</source>
         <translation>Impossible de modifier cela. Votre système ne l&apos;a pas autorisé.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1083"/>
+        <location filename="rust_strings.h" line="1087"/>
         <source>Couldn&apos;t read this file.</source>
         <translation>Impossible de lire ce fichier.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1084"/>
+        <location filename="rust_strings.h" line="1088"/>
         <source>Couldn&apos;t save the password.</source>
         <translation>Impossible d&apos;enregistrer le mot de passe.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1085"/>
+        <location filename="rust_strings.h" line="1089"/>
         <source>Couldn&apos;t save the settings.</source>
         <translation>Impossible d&apos;enregistrer les paramètres.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1086"/>
+        <location filename="rust_strings.h" line="1090"/>
         <source>Files can&apos;t be saved in that folder. Choose another one.</source>
         <translation>Impossible d&apos;enregistrer des fichiers dans ce dossier. Choisissez-en un autre.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1087"/>
+        <location filename="rust_strings.h" line="1091"/>
         <source>Move NectarLink to the Applications folder first.</source>
         <translation>Déplacez d&apos;abord NectarLink dans le dossier Applications.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1088"/>
+        <location filename="rust_strings.h" line="1092"/>
         <source>Settings imported.</source>
         <translation>Paramètres importés.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1089"/>
+        <location filename="rust_strings.h" line="1093"/>
         <source>Settings saved to a file.</source>
         <translation>Paramètres enregistrés dans un fichier.</translation>
     </message>
@@ -21991,17 +22041,17 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Ce n&apos;est pas un dossier de ce PC. Choisissez un dossier sur l&apos;un de ses disques.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1090"/>
+        <location filename="rust_strings.h" line="1094"/>
         <source>These are a phone&apos;s settings. Export a file from a PC instead.</source>
         <translation>Ce sont les paramètres d&apos;un téléphone. Exportez plutôt un fichier depuis un PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1091"/>
+        <location filename="rust_strings.h" line="1095"/>
         <source>These settings are from a newer NectarLink. Update NectarLink to import them.</source>
         <translation>Ces paramètres viennent d&apos;une version plus récente de NectarLink. Mettez NectarLink à jour pour les importer.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1092"/>
+        <location filename="rust_strings.h" line="1096"/>
         <source>This isn&apos;t a NectarLink settings file.</source>
         <translation>Ce n&apos;est pas un fichier de paramètres NectarLink.</translation>
     </message>
@@ -22411,37 +22461,37 @@ Ce qu&apos;il vous faut
 <context>
     <name>Recordings</name>
     <message>
-        <location filename="rust_strings.h" line="1098"/>
+        <location filename="rust_strings.h" line="1102"/>
         <source>Recording from %1 saved</source>
         <translation>Enregistrement de %1 sauvegardé</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1097"/>
+        <location filename="rust_strings.h" line="1101"/>
         <source>Open</source>
         <translation>Ouvrir</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1099"/>
+        <location filename="rust_strings.h" line="1103"/>
         <source>Show in folder</source>
         <translation>Afficher dans le dossier</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1094"/>
+        <location filename="rust_strings.h" line="1098"/>
         <source>%1 · %2 markers</source>
         <translation>%1 · %2 marqueurs</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1095"/>
+        <location filename="rust_strings.h" line="1099"/>
         <source>%1 · 1 marker</source>
         <translation>%1 · 1 marqueur</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1093"/>
+        <location filename="rust_strings.h" line="1097"/>
         <source>%1 markers</source>
         <translation>%1 marqueurs</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1096"/>
+        <location filename="rust_strings.h" line="1100"/>
         <source>1 marker</source>
         <translation>1 marqueur</translation>
     </message>
@@ -22680,27 +22730,27 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Autorisez NectarLink dans Accessibilité</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1100"/>
+        <location filename="rust_strings.h" line="1104"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. In System Settings › Privacy &amp; Security › System &amp; App Protection Override, add NectarLink with + and choose Override System Protections.</source>
         <translation>Un autre appareil a essayé d&apos;utiliser la souris ou le clavier de ce Mac. Dans Réglages Système › Confidentialité et sécurité › Ignorer les protections du système et des apps, ajoutez NectarLink avec +, puis choisissez Ignorer les protections du système.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1101"/>
+        <location filename="rust_strings.h" line="1105"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. Turn on NectarLink in System Settings › Privacy &amp; Security › Accessibility.</source>
         <translation>Un autre appareil a essayé d&apos;utiliser la souris ou le clavier de ce Mac. Activez NectarLink dans Réglages Système › Confidentialité et sécurité › Accessibilité.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1102"/>
+        <location filename="rust_strings.h" line="1106"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. Turn on NectarLink in System Settings › Privacy &amp; Security › Device Control and Data Access.</source>
         <translation>Un autre appareil a essayé d&apos;utiliser la souris ou le clavier de ce Mac. Activez NectarLink dans Réglages Système › Confidentialité et sécurité › Device Control and Data Access.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1103"/>
+        <location filename="rust_strings.h" line="1107"/>
         <source>Let NectarLink use this Mac&apos;s mouse and keyboard</source>
         <translation>Autorisez NectarLink à utiliser la souris et le clavier de ce Mac</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1104"/>
+        <location filename="rust_strings.h" line="1108"/>
         <source>Open System Settings</source>
         <translation>Ouvrir Réglages Système</translation>
     </message>
@@ -22708,52 +22758,52 @@ Ce qu&apos;il vous faut
 <context>
     <name>ReportRequests</name>
     <message>
-        <location filename="rust_strings.h" line="1105"/>
+        <location filename="rust_strings.h" line="1109"/>
         <source>%1 asks for this PC&apos;s log</source>
         <translation>%1 demande le journal de ce PC</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1107"/>
+        <location filename="rust_strings.h" line="1111"/>
         <source>Don&apos;t share</source>
         <translation>Ne pas partager</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1108"/>
+        <location filename="rust_strings.h" line="1112"/>
         <source>For a problem report you&apos;re making. The log has no names, messages, files, numbers or addresses. You see the whole report before it&apos;s sent.</source>
         <translation>Pour un rapport de problème que vous préparez. Le journal ne contient aucun nom, message, fichier, numéro ni adresse. Vous voyez tout le rapport avant l&apos;envoi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1111"/>
+        <location filename="rust_strings.h" line="1115"/>
         <source>Share</source>
         <translation>Partager</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1113"/>
+        <location filename="rust_strings.h" line="1117"/>
         <source>There&apos;s a reply to your report</source>
         <translation>Une réponse a été publiée sur votre rapport</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1116"/>
+        <location filename="rust_strings.h" line="1120"/>
         <source>Your phone</source>
         <translation>Votre téléphone</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1118"/>
+        <location filename="rust_strings.h" line="1122"/>
         <source>Your report was closed</source>
         <translation>Votre rapport a été fermé</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1110"/>
+        <location filename="rust_strings.h" line="1114"/>
         <source>Report #%1. Open it to read it.</source>
         <translation>Rapport #%1. Ouvrez-le pour le lire.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1109"/>
+        <location filename="rust_strings.h" line="1113"/>
         <source>Reply</source>
         <translation>Répondre</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1115"/>
+        <location filename="rust_strings.h" line="1119"/>
         <source>You</source>
         <translation>Vous</translation>
     </message>
@@ -22762,22 +22812,22 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Quelqu&apos;un ayant le même problème</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1117"/>
+        <location filename="rust_strings.h" line="1121"/>
         <source>Your reply wasn&apos;t sent</source>
         <translation>Votre réponse n&apos;a pas été envoyée</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1112"/>
+        <location filename="rust_strings.h" line="1116"/>
         <source>That&apos;s the most replies for today. Try again tomorrow.</source>
         <translation>Limite de réponses atteinte pour aujourd&apos;hui. Réessayez demain.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1114"/>
+        <location filename="rust_strings.h" line="1118"/>
         <source>This report can&apos;t take replies any more.</source>
         <translation>Ce rapport n&apos;accepte plus de réponses.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1106"/>
+        <location filename="rust_strings.h" line="1110"/>
         <source>Check the connection, then send it again from Your reports.</source>
         <translation>Vérifiez la connexion, puis renvoyez-le depuis Vos rapports.</translation>
     </message>
@@ -23011,27 +23061,27 @@ Ce qu&apos;il vous faut
 <context>
     <name>SendTo</name>
     <message>
-        <location filename="rust_strings.h" line="1126"/>
+        <location filename="rust_strings.h" line="1130"/>
         <source>Copied to your phone&apos;s clipboard.</source>
         <translation>Copié dans le presse-papiers de votre téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1127"/>
+        <location filename="rust_strings.h" line="1131"/>
         <source>Couldn&apos;t reach %1.</source>
         <translation>Impossible de joindre %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1129"/>
+        <location filename="rust_strings.h" line="1133"/>
         <source>Couldn&apos;t send %1</source>
         <translation>Impossible d&apos;envoyer %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1130"/>
+        <location filename="rust_strings.h" line="1134"/>
         <source>Couldn&apos;t send to %1</source>
         <translation>Impossible d&apos;envoyer à %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1131"/>
+        <location filename="rust_strings.h" line="1135"/>
         <source>Couldn&apos;t share with %1</source>
         <translation>Impossible de partager avec %1</translation>
     </message>
@@ -23040,122 +23090,122 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Le fichier a échoué à la vérification d&apos;intégrité ; fichier partiel conservé pour reprendre.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1137"/>
+        <location filename="rust_strings.h" line="1141"/>
         <source>Send to %1 with NectarLink</source>
         <translation>Envoyer à %1 avec NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1138"/>
+        <location filename="rust_strings.h" line="1142"/>
         <source>Send with NectarLink</source>
         <translation>Envoyer avec NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1139"/>
+        <location filename="rust_strings.h" line="1143"/>
         <source>Sending to %1…</source>
         <translation>Envoi vers %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1140"/>
+        <location filename="rust_strings.h" line="1144"/>
         <source>Sent to %1</source>
         <translation>Envoyé à %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1144"/>
+        <location filename="rust_strings.h" line="1148"/>
         <source>The transfer didn&apos;t go through.</source>
         <translation>Le transfert n&apos;a pas abouti.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1147"/>
+        <location filename="rust_strings.h" line="1151"/>
         <source>Waiting for %1…</source>
         <translation>En attente de %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1119"/>
+        <location filename="rust_strings.h" line="1123"/>
         <source>%1 doesn&apos;t accept files from this PC.</source>
         <translation>%1 n&apos;accepte pas les fichiers de ce PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1121"/>
+        <location filename="rust_strings.h" line="1125"/>
         <source>%1 is offline. Will send when it&apos;s back.</source>
         <translation>%1 est hors ligne. L&apos;envoi se fera à son retour.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1122"/>
+        <location filename="rust_strings.h" line="1126"/>
         <source>%1 is out of space.</source>
         <translation>%1 manque d&apos;espace.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1124"/>
+        <location filename="rust_strings.h" line="1128"/>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1132"/>
+        <location filename="rust_strings.h" line="1136"/>
         <source>Files are turned off for this device. Turn them on in NectarLink.</source>
         <translation>Les fichiers sont désactivés pour cet appareil. Activez-les dans NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1135"/>
+        <location filename="rust_strings.h" line="1139"/>
         <source>Paused</source>
         <translation>En pause</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1123"/>
+        <location filename="rust_strings.h" line="1127"/>
         <source>%1 of %2</source>
         <translation>%1 sur %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1120"/>
+        <location filename="rust_strings.h" line="1124"/>
         <source>%1 files</source>
         <translation>%1 fichiers</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1125"/>
+        <location filename="rust_strings.h" line="1129"/>
         <source>Copied to the clipboard there.</source>
         <translation>Copié dans son presse-papiers.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1128"/>
+        <location filename="rust_strings.h" line="1132"/>
         <source>Couldn&apos;t send</source>
         <translation>Impossible d&apos;envoyer</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1133"/>
+        <location filename="rust_strings.h" line="1137"/>
         <source>No phone paired</source>
         <translation>Aucun téléphone associé</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1134"/>
+        <location filename="rust_strings.h" line="1138"/>
         <source>Pair your phone in NectarLink to share with it.</source>
         <translation>Associez votre téléphone dans NectarLink pour partager avec lui.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1136"/>
+        <location filename="rust_strings.h" line="1140"/>
         <source>Preparing…</source>
         <translation>Préparation…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1141"/>
+        <location filename="rust_strings.h" line="1145"/>
         <source>That device isn&apos;t paired with this PC anymore.</source>
         <translation>Cet appareil n&apos;est plus associé à ce PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1142"/>
+        <location filename="rust_strings.h" line="1146"/>
         <source>That&apos;s too many files to send at once.</source>
         <translation>Il y a trop de fichiers à envoyer en une fois.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1143"/>
+        <location filename="rust_strings.h" line="1147"/>
         <source>The file arrived damaged. Send it again.</source>
         <translation>Le fichier est arrivé endommagé. Renvoyez-le.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1145"/>
+        <location filename="rust_strings.h" line="1149"/>
         <source>There&apos;s nothing to send in there.</source>
         <translation>Il n&apos;y a rien à envoyer ici.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1146"/>
+        <location filename="rust_strings.h" line="1150"/>
         <source>Those files can&apos;t be read.</source>
         <translation>Impossible de lire ces fichiers.</translation>
     </message>
@@ -23404,7 +23454,7 @@ Ce qu&apos;il vous faut
 <context>
     <name>SettingsPage</name>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2882"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2898"/>
         <source>Copy</source>
         <translation>Copier</translation>
     </message>
@@ -23419,7 +23469,7 @@ Ce qu&apos;il vous faut
         <translation type="vanished">En direct</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2801"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2817"/>
         <source>Log</source>
         <translation>Journal</translation>
     </message>
@@ -23428,12 +23478,12 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Enregistre plus de détails sur le câble USB, la connexion et le son des appels pour diagnostiquer les pannes. Noms, numéros et messages ne sont jamais journalisés.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2861"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2877"/>
         <source>Nothing logged that matches.</source>
         <translation>Aucune ligne ne correspond.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2823"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2839"/>
         <source>Only lines with…</source>
         <translation>Uniquement les lignes avec…</translation>
     </message>
@@ -23442,12 +23492,12 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Instantané (nécessite un mouvement franc vers le bord)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2876"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2892"/>
         <source>Open folder</source>
         <translation>Ouvrir le dossier</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2818"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2834"/>
         <source>Show only lines with</source>
         <translation>Afficher uniquement les lignes contenant</translation>
     </message>
@@ -23565,52 +23615,52 @@ Ce qu&apos;il vous faut
         <translation>L&apos;arrête aussi en arrière-plan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="563"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="579"/>
         <source>Honey</source>
         <translation>Miel</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="564"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="580"/>
         <source>Sage</source>
         <translation>Sauge</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="565"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="581"/>
         <source>Lavender</source>
         <translation>Lavande</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="566"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="582"/>
         <source>Ocean</source>
         <translation>Océan</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="567"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="583"/>
         <source>Black</source>
         <translation>Noir</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="590"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="606"/>
         <source>When phone connects</source>
         <translation>Quand le téléphone se connecte</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="591"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="607"/>
         <source>When phone disconnects</source>
         <translation>Quand le téléphone se déconnecte</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="595"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="611"/>
         <source>When phone rings</source>
         <translation>Quand le téléphone sonne</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="596"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="612"/>
         <source>When call ends</source>
         <translation>Quand un appel se termine</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="597"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="613"/>
         <source>When phone battery is low</source>
         <translation>Quand la batterie du téléphone est faible</translation>
     </message>
@@ -23619,42 +23669,42 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Quand le téléphone est chargé</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="605"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="621"/>
         <source>Lock this PC</source>
         <translation>Verrouiller ce PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="606"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="622"/>
         <source>Sleep this PC</source>
         <translation>Mettre ce PC en veille</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="608"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="624"/>
         <source>Pause PC media</source>
         <translation>Mettre en pause les médias du PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="610"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="626"/>
         <source>Resume PC media</source>
         <translation>Reprendre les médias du PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="611"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="627"/>
         <source>Mute PC audio</source>
         <translation>Couper l&apos;audio du PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="612"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="628"/>
         <source>Unmute PC audio</source>
         <translation>Rétablir l&apos;audio du PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="613"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="629"/>
         <source>Run command</source>
         <translation>Exécuter une commande</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="617"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="633"/>
         <source>Show notification</source>
         <translation>Afficher une notification</translation>
     </message>
@@ -23790,17 +23840,17 @@ Ce qu&apos;il vous faut
         <translation>Wi-Fi, Ne pas déranger, lampe torche et volume, sur l&apos;Accueil.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="598"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="614"/>
         <source>When phone starts charging</source>
         <translation>Quand le téléphone commence à charger</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="615"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="631"/>
         <source>Run adb command</source>
         <translation>Exécuter une commande adb</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="719"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="735"/>
         <source>Delete %n chat notes?</source>
         <translation>
             <numerusform>Supprimer %n note de chat ?</numerusform>
@@ -23808,8 +23858,8 @@ Ce qu&apos;il vous faut
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="725"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="949"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="741"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="965"/>
         <source>Chat notes on this PC older than %n days are deleted now. Files stay, and your other devices keep their copies.</source>
         <translation>
             <numerusform>Les notes de chat de plus de %n jour sur ce PC sont supprimées maintenant. Les fichiers restent, et vos autres appareils gardent leurs copies.</numerusform>
@@ -23817,7 +23867,7 @@ Ce qu&apos;il vous faut
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="753"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="769"/>
         <source>Delete %n clips?</source>
         <translation>
             <numerusform>Supprimer %n élément ?</numerusform>
@@ -23825,17 +23875,17 @@ Ce qu&apos;il vous faut
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="811"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="827"/>
         <source>Back up photos to</source>
         <translation>Sauvegarder les photos dans</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="820"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="836"/>
         <source>Sync into</source>
         <translation>Synchroniser dans</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="832"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="848"/>
         <source>Save recordings in</source>
         <translation>Enregistrer les mémos dans</translation>
     </message>
@@ -24176,7 +24226,7 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="121"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3054"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3070"/>
         <source>Unpair</source>
         <translation>Dissocier</translation>
     </message>
@@ -24334,18 +24384,18 @@ Ce qu&apos;il vous faut
         <translation>Pas encore sur macOS.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1570"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1573"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1586"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1589"/>
         <source>Keep phone screen off</source>
         <translation>Garder l&apos;écran du téléphone éteint</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1571"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1587"/>
         <source>Mirroring and app windows start with this phone&apos;s screen off. Needs Elevated.</source>
         <translation>La recopie et les fenêtres d&apos;applis démarrent avec l&apos;écran du téléphone éteint. Nécessite Elevated.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1657"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1673"/>
         <source>Beside this PC</source>
         <translation>À côté de ce PC</translation>
     </message>
@@ -24371,154 +24421,154 @@ Ce qu&apos;il vous faut
         <location filename="../qml/components/SettingsClipboardSection.qml" line="412"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="231"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="309"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1673"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1689"/>
         <source>Off</source>
         <translation>Désactivé</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="82"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="80"/>
         <source>Left of the monitor</source>
         <translation>À gauche de l&apos;écran</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="83"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="81"/>
         <source>Right of the monitor</source>
         <translation>À droite de l&apos;écran</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="84"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="82"/>
         <source>Above the monitor</source>
         <translation>Au-dessus de l&apos;écran</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="85"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="83"/>
         <source>Below the monitor</source>
         <translation>Sous l&apos;écran</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="86"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="84"/>
         <source>Left of monitor %1</source>
         <translation>À gauche de l&apos;écran %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="87"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="85"/>
         <source>Right of monitor %1</source>
         <translation>À droite de l&apos;écran %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="88"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="86"/>
         <source>Above monitor %1</source>
         <translation>Au-dessus de l&apos;écran %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="89"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="87"/>
         <source>Below monitor %1</source>
         <translation>Sous l&apos;écran %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="343"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="341"/>
         <source>Around your monitors</source>
         <translation>Autour de vos écrans</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="349"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="347"/>
         <source>Drag a device to the edge it sits at. Your mouse goes over there.</source>
         <translation>Faites glisser un appareil vers le bord où il se trouve. Votre souris y passe.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="392"/>
-        <location filename="../qml/components/MonitorsSheet.qml" line="589"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="390"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="587"/>
         <source>Monitor %1</source>
         <translation>Écran %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="393"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="391"/>
         <source>Left out</source>
         <translation>Exclu</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="423"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="421"/>
         <source>Main</source>
         <translation>Principal</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="479"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="477"/>
         <source>Start of where the mouse crosses</source>
         <translation>Début de la zone de passage de la souris</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="480"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="478"/>
         <source>End of where the mouse crosses</source>
         <translation>Fin de la zone de passage de la souris</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="590"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="588"/>
         <source>Left out, no device can be at its edges. The mouse still moves onto it as always.</source>
         <translation>S&apos;il est exclu, aucun appareil ne peut être à ses bords. La souris y va toujours comme avant.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="593"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="591"/>
         <source>Leave out</source>
         <translation>Exclure</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="614"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="612"/>
         <source>Pick an edge.</source>
         <translation>Choisissez un bord.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="615"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="613"/>
         <source>Waits until its monitor is there, and not left out.</source>
         <translation>Attend que son écran soit là et ne soit pas exclu.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="619"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="617"/>
         <source>Turned off with a shortcut.</source>
         <translation>Désactivé avec un raccourci.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="621"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="619"/>
         <source>Update NectarLink on it to use this edge.</source>
         <translation>Mettez à jour NectarLink sur cet appareil pour utiliser ce bord.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="622"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="620"/>
         <source>Not connected.</source>
         <translation>Déconnecté.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="638"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="636"/>
         <source>Move</source>
         <translation>Déplacer</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="646"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="644"/>
         <source>Take away</source>
         <translation>Retirer</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="660"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="658"/>
         <source>Where the mouse crosses</source>
         <translation>Où passe la souris</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="665"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="663"/>
         <source>Whole edge</source>
         <translation>Bord entier</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="666"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="664"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="369"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="497"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1674"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1690"/>
         <source>Left</source>
         <translation>Gauche</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="668"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="666"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="370"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="499"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1675"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1691"/>
         <source>Right</source>
         <translation>Droite</translation>
     </message>
@@ -24605,7 +24655,7 @@ Ce qu&apos;il vous faut
         <location filename="../qml/components/SettingsClipboardSection.qml" line="393"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="244"/>
         <location filename="../qml/components/SettingsSoundSection.qml" line="252"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1700"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1716"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
@@ -24670,13 +24720,13 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Déverrouillez ce PC avec le lecteur d’empreintes du téléphone. Désactivé par défaut. La configuration nécessite une seule autorisation d’administrateur.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1233"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1256"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1249"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1272"/>
         <source>Search settings</source>
         <translation>Rechercher dans les paramètres</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1290"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1306"/>
         <source>No setting matches &quot;%1&quot;.</source>
         <translation>Aucun paramètre ne correspond à « %1 ».</translation>
     </message>
@@ -25321,7 +25371,7 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="339"/>
         <location filename="../qml/components/SettingsFilesSection.qml" line="342"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="931"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="947"/>
         <source>Your PC in your pocket</source>
         <translation>Votre PC dans votre poche</translation>
     </message>
@@ -25343,7 +25393,7 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="128"/>
         <location filename="../qml/components/SettingsFilesSection.qml" line="130"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="930"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="946"/>
         <source>Open files shared from the phone</source>
         <translation>Ouvrir les fichiers partagés depuis le téléphone</translation>
     </message>
@@ -25698,7 +25748,7 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/components/SettingsControlSection.qml" line="197"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2388"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2404"/>
         <source>Save</source>
         <translation>Enregistrer</translation>
     </message>
@@ -25716,7 +25766,7 @@ Ce qu&apos;il vous faut
         <location filename="../qml/components/SettingsClipboardSection.qml" line="140"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="145"/>
         <location filename="../qml/pages/SettingsPage.qml" line="471"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="932"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="948"/>
         <source>Sync copied passwords</source>
         <translation>Synchroniser les mots de passe copiés</translation>
     </message>
@@ -26027,27 +26077,27 @@ Ce qu&apos;il vous faut
         <translation>Partager la webcam du PC avec le téléphone</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1719"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1735"/>
         <source>How long to push against the edge.</source>
         <translation>Combien de temps pousser contre le bord.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1721"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1737"/>
         <source>Longer over a maximized window or the taskbar, so you can reach what&apos;s there.</source>
         <translation>Plus long au-dessus d&apos;une fenêtre agrandie ou de la barre des tâches, pour atteindre ce qui s&apos;y trouve.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1804"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1820"/>
         <source>Dragging scrolls like a finger instead of like a mouse.</source>
         <translation>Glisser fait défiler comme un doigt, pas comme une souris.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1874"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1890"/>
         <source>You can switch back any time in Appearance.</source>
         <translation>Vous pouvez revenir en arrière à tout moment dans Apparence.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3103"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3119"/>
         <source>Deletes clipboard history with pinned clips, Timeline, chat notes, notification history, cached messages, photo thumbnails and transfer history on this PC, and copied items and links waiting to be sent. Chats from apps can&apos;t be read again. Paired devices, settings and downloaded files stay.</source>
         <translation>Supprime l&apos;historique du presse-papiers avec les extraits épinglés, la Timeline, les notes de chat, l&apos;historique des notifications, les messages en cache, les miniatures de photos et l&apos;historique des transferts sur ce PC, ainsi que les éléments et liens copiés en attente d&apos;envoi. Les chats des applis ne pourront plus être lus. Appareils associés, paramètres et fichiers téléchargés restent.</translation>
     </message>
@@ -26086,27 +26136,27 @@ Ce qu&apos;il vous faut
         <translation>Utiliser cet appareil pour contrôler ce PC.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1661"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1677"/>
         <source>Update NectarLink on that PC to use this edge.</source>
         <translation>Mettez à jour NectarLink sur ce PC-là pour utiliser ce bord.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1662"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1678"/>
         <source>Update NectarLink on this phone to use this edge.</source>
         <translation>Mettez à jour NectarLink sur ce téléphone pour utiliser ce bord.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1664"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1680"/>
         <source>Move the mouse over that edge to use that PC. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time.</source>
         <translation>Passez la souris au-delà de ce bord pour utiliser cet autre PC. Ramenez-la, ou appuyez sur Ctrl+Alt+Échap, pour revenir. Il demande la première fois.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1665"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1681"/>
         <source>Move the mouse over that edge to use the phone. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.</source>
         <translation>Passez la souris au-delà de ce bord pour utiliser le téléphone. Ramenez-la, ou appuyez sur Ctrl+Alt+Échap, pour revenir. Nécessite Elevated.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1683"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1699"/>
         <source>Arrange…</source>
         <translation>Disposer…</translation>
     </message>
@@ -26119,7 +26169,7 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Il réapparaît sur le bord par lequel vous revenez, au même endroit.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2911"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2927"/>
         <source>If the one you choose isn&apos;t there, the call stays on your phone.</source>
         <translation>Si celui que vous choisissez n&apos;est pas là, l&apos;appel reste sur votre téléphone.</translation>
     </message>
@@ -26146,12 +26196,12 @@ Ce qu&apos;il vous faut
         <translation type="vanished">%1 à autoriser</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="614"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="630"/>
         <source>Run Deck tile</source>
         <translation>Lancer une tuile du Deck</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="718"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="734"/>
         <source>Delete 1 chat note?</source>
         <translation>Supprimer 1 note de chat ?</translation>
     </message>
@@ -26160,19 +26210,19 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Supprimer %1 notes de chat ?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="720"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="736"/>
         <source>Delete older chat notes?</source>
         <translation>Supprimer les anciennes notes de chat ?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="722"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="946"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="738"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="962"/>
         <source>Chat notes on this PC older than a day are deleted now. Files stay, and your other devices keep their copies.</source>
         <translation>Les notes de chat sur ce PC de plus d&apos;un jour sont supprimées maintenant. Les fichiers restent et vos autres appareils gardent leurs copies.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="724"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="948"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="740"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="964"/>
         <source>Chat notes on this PC older than a week are deleted now. Files stay, and your other devices keep their copies.</source>
         <translation>Les notes de chat sur ce PC de plus d&apos;une semaine sont supprimées maintenant. Les fichiers restent et vos autres appareils gardent leurs copies.</translation>
     </message>
@@ -26183,13 +26233,13 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="136"/>
         <location filename="../qml/components/SettingsMessagesSection.qml" line="152"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="726"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="757"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="742"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="773"/>
         <source>Delete</source>
         <translation>Supprimer</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="752"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="768"/>
         <source>Delete 1 clip?</source>
         <translation>Supprimer 1 élément ?</translation>
     </message>
@@ -26198,144 +26248,144 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Supprimer %1 éléments ?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="754"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="770"/>
         <source>Delete older clips?</source>
         <translation>Supprimer les anciens éléments ?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="756"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="772"/>
         <source>Saved clips on this PC that the new limit leaves out are deleted now. Pinned clips stay.</source>
         <translation>Les éléments enregistrés sur ce PC qui dépassent la nouvelle limite sont supprimés maintenant. Les éléments épinglés restent.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="791"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="807"/>
         <source>Uses the phone&apos;s fingerprint sensor. An administrator approves it once.</source>
         <translation>Utilise le lecteur d&apos;empreintes du téléphone. Un administrateur l&apos;approuve une fois.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="798"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="814"/>
         <source>Save texts and calls as</source>
         <translation>Enregistrer SMS et appels sous</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="800"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="816"/>
         <source>JSON files (*.json)</source>
         <translation>Fichiers JSON (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="880"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="896"/>
         <source>Let agents send files from</source>
         <translation>Autoriser les agents à envoyer des fichiers depuis</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="889"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="905"/>
         <source>Choose a video file</source>
         <translation>Choisir un fichier vidéo</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="892"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="908"/>
         <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
         <translation>Vidéos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="893"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="986"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="909"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1002"/>
         <source>All files (*)</source>
         <translation>Tous les fichiers (*)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="951"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="967"/>
         <source>Timeline entries on this PC older than 30 days are deleted now.</source>
         <translation>Les entrées de la Timeline sur ce PC de plus de 30 jours sont supprimées maintenant.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="952"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="968"/>
         <source>Timeline entries on this PC older than 90 days are deleted now.</source>
         <translation>Les entrées de la Timeline sur ce PC de plus de 90 jours sont supprimées maintenant.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="953"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="969"/>
         <source>Timeline entries on this PC older than a year are deleted now.</source>
         <translation>Les entrées de la Timeline sur ce PC de plus de un an sont supprimées maintenant.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="956"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="972"/>
         <source>Notification history older than a day is deleted now.</source>
         <translation>L&apos;historique des notifications de plus de un jour est supprimé maintenant.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="957"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="973"/>
         <source>Notification history older than 3 days is deleted now.</source>
         <translation>L&apos;historique des notifications de plus de 3 jours est supprimé maintenant.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="958"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="974"/>
         <source>Notification history older than a week is deleted now.</source>
         <translation>L&apos;historique des notifications de plus de une semaine est supprimé maintenant.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="959"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="975"/>
         <source>Notification history older than 30 days is deleted now.</source>
         <translation>L&apos;historique des notifications de plus de 30 jours est supprimé maintenant.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="972"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="988"/>
         <source>Export settings</source>
         <translation>Exporter les paramètres</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="974"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="986"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="990"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1002"/>
         <source>Settings files (*.json)</source>
         <translation>Fichiers de paramètres (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="984"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1000"/>
         <source>Import settings</source>
         <translation>Importer des paramètres</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1012"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1028"/>
         <source>Import settings?</source>
         <translation>Importer les paramètres ?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1012"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1028"/>
         <source>Can&apos;t import these settings</source>
         <translation>Impossible d&apos;importer ces paramètres</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1021"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1037"/>
         <source>Settings it changes: %1. The rest stay as they are.</source>
         <translation>Paramètres modifiés : %1. Les autres restent inchangés.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1022"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1038"/>
         <source>Nothing else in this file changes a setting.</source>
         <translation>Rien d&apos;autre dans ce fichier ne change un paramètre.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1023"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1039"/>
         <source>Your settings already match this file.</source>
         <translation>Vos paramètres correspondent déjà à ce fichier.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1042"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1058"/>
         <source>Left out, change yourself if you want: %1</source>
         <translation>Laissé de côté, à modifier vous-même si vous le souhaitez : %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1051"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1067"/>
         <source>Left out: %1</source>
         <translation>Ignorés : %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1183"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1199"/>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1271"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1287"/>
         <source>Fold all</source>
         <translation>Tout replier</translation>
     </message>
@@ -27385,8 +27435,8 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="106"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2633"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2687"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2649"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2703"/>
         <source>Font</source>
         <translation>Police</translation>
     </message>
@@ -27689,23 +27739,23 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="620"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1064"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1080"/>
         <source>Import</source>
         <translation>Importer</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="666"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="664"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="381"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="478"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1676"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1692"/>
         <source>Top</source>
         <translation>Haut</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="668"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="666"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="383"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="479"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1676"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1692"/>
         <source>Bottom</source>
         <translation>Bas</translation>
     </message>
@@ -27786,7 +27836,7 @@ Ce qu&apos;il vous faut
         <translation>À partir du prochain démarrage, NectarLink supprime l&apos;historique du presse-papiers, l&apos;historique des transferts, les chats, l&apos;historique des notifications et la Timeline de ce PC à chaque démarrage, même après un redémarrage ou un plantage. Cette action est irréversible. Les éléments épinglés, les fichiers et ce qui n&apos;a pas encore été envoyé sont conservés, et vos autres appareils gardent leurs copies.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="630"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="628"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="35"/>
         <source>Turn on</source>
         <translation>Activer</translation>
@@ -27799,7 +27849,7 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="67"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="71"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="929"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="945"/>
         <source>Send a daily count</source>
         <translation>Envoyer un comptage quotidien</translation>
     </message>
@@ -28174,7 +28224,7 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="57"/>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="65"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="933"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="949"/>
         <source>Use USB debugging</source>
         <translation>Utiliser le débogage USB</translation>
     </message>
@@ -28249,7 +28299,7 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="169"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2427"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2443"/>
         <source>Network interface</source>
         <translation>Interface réseau</translation>
     </message>
@@ -28310,23 +28360,23 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Tout</translation>
     </message>
     <message>
-        <location filename="../qml/components/MonitorsSheet.qml" line="667"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="665"/>
         <source>Middle</source>
         <translation>Milieu</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1697"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1713"/>
         <source>Zone height</source>
         <translation>Hauteur de la zone</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1697"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1713"/>
         <source>Zone width</source>
         <translation>Largeur de la zone</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1718"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1730"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1734"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1746"/>
         <source>Edge delay</source>
         <translation>Délai au bord</translation>
     </message>
@@ -28343,53 +28393,53 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Un peu plus long au-dessus d&apos;une fenêtre agrandie, pour que vous puissiez atteindre ses onglets et ses boutons.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1732"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1748"/>
         <source>Instant</source>
         <translation>Instantané</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1733"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1749"/>
         <source>%1 s</source>
         <translation>%1 s</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1748"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1764"/>
         <source>Keys on that Mac</source>
         <translation>Touches sur ce Mac</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1750"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1766"/>
         <source>In the same places as on a Mac&apos;s keyboard: Ctrl is Control, Win is Option and Alt is Command.</source>
         <translation>Aux mêmes places que sur le clavier d&apos;un Mac : Ctrl est Control, Win est Option et Alt est Command.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1752"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1768"/>
         <source>Pick what each key is there.</source>
         <translation>Choisissez ce qu&apos;est chaque touche là-bas.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1753"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1769"/>
         <source>Ctrl is Command, Win is Control and Alt is Option, so Ctrl+C copies there too.</source>
         <translation>Ctrl est Command, Win est Control et Alt est Option : Ctrl+C copie donc aussi là-bas.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1757"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1773"/>
         <source>As on Windows</source>
         <translation>Comme sous Windows</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1758"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1774"/>
         <source>As on a Mac</source>
         <translation>Comme sur un Mac</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1759"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1775"/>
         <source>Your own</source>
         <translation>Personnalisé</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1803"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1807"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1819"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1823"/>
         <source>Drag with left button to scroll</source>
         <translation>Faire glisser avec le bouton gauche pour défiler</translation>
     </message>
@@ -28398,14 +28448,14 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Maintenez le bouton gauche enfoncé et faites glisser sur le téléphone pour défiler comme au doigt au lieu de glisser à la souris.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1823"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1827"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1839"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1843"/>
         <source>Hide this PC&apos;s pointer while it&apos;s on that PC</source>
         <translation>Masquer le pointeur de ce PC quand il est sur l&apos;autre PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1824"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1828"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1840"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1844"/>
         <source>Hide the PC pointer while it&apos;s on the phone</source>
         <translation>Masquer le pointeur du PC quand il est sur le téléphone</translation>
     </message>
@@ -28418,32 +28468,32 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Il réapparaît sur le bord par lequel vous revenez, à la même hauteur.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1927"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1943"/>
         <source>Build output</source>
         <translation>Fichiers de compilation</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1928"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1944"/>
         <source>Temp and caches</source>
         <translation>Fichiers temporaires et caches</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1929"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1945"/>
         <source>OS junk</source>
         <translation>Fichiers système inutiles</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1930"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1946"/>
         <source>Version control</source>
         <translation>Gestion de versions</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2169"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2185"/>
         <source>Hide the phone&apos;s folders</source>
         <translation>Masquer les dossiers du téléphone</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2169"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2185"/>
         <source>Browse the phone&apos;s folders</source>
         <translation>Parcourir les dossiers du téléphone</translation>
     </message>
@@ -28452,13 +28502,13 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Un fichier synchronisé supprimé d&apos;un côté disparaît de l&apos;autre. Sur le PC, il va dans la Corbeille, ou reste si son lecteur n&apos;en a pas. Sur le téléphone, photos et vidéos vont dans la corbeille quand Android en a une, et les autres fichiers sont supprimés définitivement.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2272"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2288"/>
         <source>A synced file you delete on the phone goes to the PC&apos;s Recycle Bin. It stays if its drive has none.</source>
         <translation>Un fichier synchronisé supprimé sur le téléphone va dans la Corbeille du PC. Il reste si son lecteur n&apos;en a pas.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2280"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2336"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2296"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2352"/>
         <source>Ignore patterns</source>
         <translation>Motifs d&apos;exclusion</translation>
     </message>
@@ -28467,8 +28517,8 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Un motif de style gitignore par ligne, relatif à ce dossier (ex. build/, *.tmp, !keep.me). Les fichiers ignorés cessent de se synchroniser et ne sont jamais supprimés.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2362"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2366"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2378"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2382"/>
         <source>Include dotfiles</source>
         <translation>Inclure les fichiers commençant par un point</translation>
     </message>
@@ -28477,7 +28527,7 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Synchronise les fichiers et dossiers dont le nom commence par un point, comme .env ou .config. Lorsque l&apos;option est désactivée, vous pouvez toujours inclure certains fichiers précis avec des motifs ! ci-dessus (ex. !.env).</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="2389"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2405"/>
         <source>Add %n folders</source>
         <translation>
             <numerusform>Ajouter %n dossier</numerusform>
@@ -28485,23 +28535,23 @@ Ce qu&apos;il vous faut
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2457"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2473"/>
         <source>Couldn&apos;t use this network interface.</source>
         <translation>Impossible d&apos;utiliser cette interface réseau.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2830"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2846"/>
         <source>Show new lines</source>
         <translation>Afficher les nouvelles lignes</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3094"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3110"/>
         <source>Clear all local history and caches?</source>
         <translation>Effacer tout l&apos;historique local et les caches ?</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="508"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3135"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3151"/>
         <source>Remove from list</source>
         <translation>Retirer de la liste</translation>
     </message>
@@ -28509,13 +28559,13 @@ Ce qu&apos;il vous faut
         <location filename="../qml/components/SettingsCallsSection.qml" line="60"/>
         <location filename="../qml/components/SettingsCallsSection.qml" line="90"/>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="174"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2434"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2897"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2450"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2913"/>
         <source>System default</source>
         <translation>Par défaut du système</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2433"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2449"/>
         <source>%1 · Direct (without a VPN)</source>
         <translation>%1 · Direct (sans VPN)</translation>
     </message>
@@ -28845,7 +28895,7 @@ Ce qu&apos;il vous faut
         <translation>Envoyé. Terminez sur %1.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1865"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1881"/>
         <source>Try Settings on one page?</source>
         <translation>Essayer les Paramètres sur une seule page ?</translation>
     </message>
@@ -28854,63 +28904,63 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Toutes les sections sur une page, chacune s&apos;ouvrant sur place. Modifiable à tout moment dans Apparence.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1881"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1897"/>
         <source>Not now</source>
         <translation>Pas maintenant</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1888"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1904"/>
         <source>Try</source>
         <translation>Essayer</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2085"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2101"/>
         <source>The phone asks once to let this PC in. NectarLink there also needs All files access, or this folder under Selected folders only.</source>
         <translation>Le téléphone demande une fois d&apos;autoriser ce PC. NectarLink y a aussi besoin de l&apos;Accès à tous les fichiers, ou de ce dossier sous Dossiers sélectionnés uniquement.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2090"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2106"/>
         <source>Sync with</source>
         <translation>Synchroniser avec</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2090"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2106"/>
         <source>Pair a phone to sync this folder with.</source>
         <translation>Associez un téléphone avec lequel synchroniser ce dossier.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2111"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2127"/>
         <source>Folder on the phone</source>
         <translation>Dossier sur le téléphone</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2145"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2161"/>
         <source>Another folder on the phone</source>
         <translation>Un autre dossier sur le téléphone</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2159"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2175"/>
         <source>Another folder, like WhatsApp/Media</source>
         <translation>Un autre dossier, comme WhatsApp/Media</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2183"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2199"/>
         <source>Folder on this PC</source>
         <translation>Dossier sur ce PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2190"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2206"/>
         <source>A folder of its own for each, in Pictures, Music, Videos or Documents</source>
         <translation>Un dossier dédié pour chacun, dans Images, Musique, Vidéos ou Documents</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2200"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2216"/>
         <source>Choose…</source>
         <translation>Choisir…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2207"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2211"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2223"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2227"/>
         <source>Keep each folder&apos;s name</source>
         <translation>Conserver le nom de chaque dossier</translation>
     </message>
@@ -28919,17 +28969,17 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Chaque dossier du téléphone va dans un sous-dossier à son nom dans le dossier choisi, plutôt que directement dedans.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2244"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2260"/>
         <source>Phone to PC</source>
         <translation>Téléphone vers PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2245"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2261"/>
         <source>PC to phone</source>
         <translation>PC vers téléphone</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2246"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2262"/>
         <source>Both ways</source>
         <translation>Dans les deux sens</translation>
     </message>
@@ -28946,14 +28996,14 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Les fichiers nouveaux ou modifiés sur le téléphone sont copiés sur le PC. Rien du PC ne va sur le téléphone.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2269"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2274"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2285"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2290"/>
         <source>Also remove from the PC</source>
         <translation>Supprimer aussi du PC</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2269"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2274"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2285"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2290"/>
         <source>Also remove deleted files</source>
         <translation>Supprimer aussi les fichiers effacés</translation>
     </message>
@@ -28970,78 +29020,78 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Ajouter %1 dossiers</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2390"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2406"/>
         <source>Add</source>
         <translation>Ajouter</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2509"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2525"/>
         <source>Phone&apos;s hotspot network</source>
         <translation>Réseau du point d&apos;accès du téléphone</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2518"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2534"/>
         <source>Wi-Fi networks this PC has joined before. Your system keeps their passwords; NectarLink never sees them.</source>
         <translation>Réseaux Wi-Fi déjà rejoints par ce PC. Votre système garde leurs mots de passe ; NectarLink ne les voit jamais.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2519"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2535"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from your system Wi-Fi list first.</source>
         <translation>Ce PC n&apos;a encore enregistré aucun réseau Wi-Fi. Rejoignez d&apos;abord une fois le point d&apos;accès du téléphone depuis la liste Wi-Fi du système.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2521"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2537"/>
         <source>Wi-Fi networks this PC has joined before. Windows keeps their passwords; NectarLink never sees them.</source>
         <translation>Réseaux Wi-Fi déjà rejoints par ce PC. Windows garde leurs mots de passe ; NectarLink ne les voit jamais.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2522"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2538"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from Windows&apos; Wi-Fi list first.</source>
         <translation>Ce PC n&apos;a encore enregistré aucun réseau Wi-Fi. Rejoignez d&apos;abord une fois le point d&apos;accès du téléphone depuis la liste Wi-Fi de Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2559"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2575"/>
         <source>Don&apos;t join</source>
         <translation>Ne pas rejoindre</translation>
     </message>
     <message>
         <location filename="../qml/components/LanguageSheet.qml" line="150"/>
-        <location filename="../qml/components/MonitorsSheet.qml" line="689"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="687"/>
         <location filename="../qml/components/PcScreenCopyHint.qml" line="65"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1058"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2459"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2568"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2747"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2885"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2930"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2970"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2993"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3024"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1074"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2475"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2584"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2763"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2901"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2946"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2986"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3009"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3040"/>
         <source>Close</source>
         <translation>Fermer</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3007"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3023"/>
         <source>Play the phone&apos;s microphone into</source>
         <translation>Envoyer le micro du téléphone vers</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3040"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3056"/>
         <source>Unpair %1?</source>
         <translation>Dissocier %1 ?</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3046"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3062"/>
         <source>Both devices forget each other. You can pair them again any time.</source>
         <translation>Les deux appareils s&apos;oublient mutuellement. Vous pourrez les associer de nouveau à tout moment.</translation>
     </message>
     <message>
         <location filename="../qml/components/ConfirmSheet.qml" line="43"/>
-        <location filename="../qml/components/MonitorsSheet.qml" line="638"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1058"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2385"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3051"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3108"/>
+        <location filename="../qml/components/MonitorsSheet.qml" line="636"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1074"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2401"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3067"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3124"/>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
@@ -29138,73 +29188,73 @@ Ce qu&apos;il vous faut
         <translation>Nightly</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2076"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2092"/>
         <source>Edit synced folder</source>
         <translation>Modifier le dossier synchronisé</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2076"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2092"/>
         <source>Sync folders</source>
         <translation>Synchroniser les dossiers</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2208"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2224"/>
         <source>Each phone folder gets a folder of its own inside the one you chose.</source>
         <translation>Chaque dossier du téléphone a son propre dossier dans celui que vous avez choisi.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2260"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2276"/>
         <source>Copies new and changed files from the PC to the phone. Nothing is deleted.</source>
         <translation>Copie les fichiers nouveaux et modifiés du PC vers le téléphone. Rien n&apos;est supprimé.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2262"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2278"/>
         <source>Copies changes both ways. If a file changed on both sides, both versions are kept.</source>
         <translation>Copie les changements dans les deux sens. Si un fichier a changé des deux côtés, les deux versions sont gardées.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2263"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2279"/>
         <source>Copies new and changed files from the phone to the PC.</source>
         <translation>Copie les fichiers nouveaux et modifiés du téléphone vers le PC.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2271"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2287"/>
         <source>A file you delete on one side is deleted on the other. The PC uses the Recycle Bin, and keeps the file if its drive has none. The phone moves photos and videos to its trash if it has one. Other files are gone for good.</source>
         <translation>Un fichier supprimé d&apos;un côté est supprimé de l&apos;autre. Le PC utilise la Corbeille, et garde le fichier si son disque n&apos;en a pas. Le téléphone met photos et vidéos dans sa corbeille s&apos;il en a une. Les autres fichiers disparaissent définitivement.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2286"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2302"/>
         <source>One pattern per line, as in .gitignore, like build/ or *.tmp. Ignored files don&apos;t sync and are never deleted.</source>
         <translation>Un motif par ligne, comme dans .gitignore, par exemple build/ ou *.tmp. Les fichiers ignorés ne sont pas synchronisés et jamais supprimés.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2363"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2379"/>
         <source>Files and folders that start with a dot, like .env.</source>
         <translation>Fichiers et dossiers qui commencent par un point, comme .env.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2658"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2668"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2674"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2684"/>
         <source>Search fonts</source>
         <translation>Rechercher une police</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2736"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2752"/>
         <source>No fonts match.</source>
         <translation>Aucune police ne correspond.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2743"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2759"/>
         <source>Only fonts with the letters for %1 are listed.</source>
         <translation>Seules les polices contenant les caractères pour %1 sont affichées.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2946"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2962"/>
         <source>Talk on calls through</source>
         <translation>Parler pendant les appels via</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2965"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2981"/>
         <source>No microphone found on this PC.</source>
         <translation>Aucun microphone trouvé sur ce PC.</translation>
     </message>
@@ -29217,7 +29267,7 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Supprime l&apos;historique du presse-papiers, la Timeline, l&apos;historique des notifications, les messages en cache, les miniatures photo et l&apos;historique des transferts sur ce PC. Les appareils associés, paramètres et fichiers téléchargés sont conservés.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3112"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3128"/>
         <source>Clear everything</source>
         <translation>Tout effacer</translation>
     </message>
@@ -29333,12 +29383,12 @@ Ce qu&apos;il vous faut
         <translation>Volume</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="842"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="858"/>
         <source>Choose a ring sound</source>
         <translation>Choisir une sonnerie</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="844"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="860"/>
         <source>Sounds (%1)</source>
         <translation>Sons (%1)</translation>
     </message>
@@ -29473,7 +29523,7 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="100"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="870"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="886"/>
         <source>Save received files in</source>
         <translation>Enregistrer les fichiers reçus dans</translation>
     </message>
@@ -29509,7 +29559,7 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="84"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2906"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2922"/>
         <source>Speaker for calls</source>
         <translation>Haut-parleur pour les appels</translation>
     </message>
@@ -29520,7 +29570,7 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="88"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2899"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2915"/>
         <source>Windows&apos; device for calls</source>
         <translation>Périphérique de Windows pour les appels</translation>
     </message>
@@ -29744,12 +29794,12 @@ Ce qu&apos;il vous faut
         <translation>quitter fermer arrêter éteindre</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="593"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="609"/>
         <source>When phone moves away</source>
         <translation>Quand le téléphone s&apos;éloigne</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="594"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="610"/>
         <source>When phone comes back</source>
         <translation>Quand le téléphone revient</translation>
     </message>
@@ -29855,237 +29905,237 @@ Ce qu&apos;il vous faut
 <context>
     <name>SettingsSearch</name>
     <message>
-        <location filename="rust_strings.h" line="1148"/>
+        <location filename="rust_strings.h" line="1152"/>
         <source>DND, silent, focus</source>
         <translation>Ne pas déranger, silencieux, concentration</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1149"/>
+        <location filename="rust_strings.h" line="1153"/>
         <source>Wake-on-LAN, WoL, turn on PC</source>
         <translation>Wake-on-LAN, WoL, allumer le PC, sortir de veille</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1150"/>
+        <location filename="rust_strings.h" line="1154"/>
         <source>Wi-Fi, internet, firewall, can&apos;t connect</source>
         <translation>Wi-Fi, internet, réseau, pare-feu, connexion impossible</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1151"/>
+        <location filename="rust_strings.h" line="1155"/>
         <source>accent color, wallpaper color</source>
         <translation>Couleur d&apos;accentuation, couleur du fond d&apos;écran</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1152"/>
+        <location filename="rust_strings.h" line="1156"/>
         <source>add phone, connect phone, QR code, new device</source>
         <translation>Ajouter un téléphone, connecter un téléphone, code QR, jumeler, appairer</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1153"/>
+        <location filename="rust_strings.h" line="1157"/>
         <source>address book, phone book</source>
         <translation>Carnet d&apos;adresses, répertoire</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1154"/>
+        <location filename="rust_strings.h" line="1158"/>
         <source>animations, effects</source>
         <translation>Mouvement, effets, transitions</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1155"/>
+        <location filename="rust_strings.h" line="1159"/>
         <source>audio delay, latency, stutter</source>
         <translation>Décalage du son, latence, saccades</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1156"/>
+        <location filename="rust_strings.h" line="1160"/>
         <source>audio, music, speakers, volume</source>
         <translation>Audio, musique, haut-parleurs, volume</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1157"/>
+        <location filename="rust_strings.h" line="1161"/>
         <source>automation, routines, when phone leaves</source>
         <translation>Automatisation, routines, déclencheur</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1158"/>
+        <location filename="rust_strings.h" line="1162"/>
         <source>autostart, startup, boot</source>
         <translation>Démarrage automatique, lancer au démarrage, ouverture de session</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1159"/>
+        <location filename="rust_strings.h" line="1163"/>
         <source>bug, feedback, not working</source>
         <translation>Bug, erreur, avis, ne marche pas</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1160"/>
+        <location filename="rust_strings.h" line="1164"/>
         <source>call audio, headset, speakerphone</source>
         <translation>Son des appels, casque, mains libres</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1161"/>
+        <location filename="rust_strings.h" line="1165"/>
         <source>camera upload, sync photos</source>
         <translation>Envoi des photos, synchroniser les photos, sauvegarder les photos</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1162"/>
+        <location filename="rust_strings.h" line="1166"/>
         <source>cast, scrcpy, phone screen</source>
         <translation>Écran du téléphone, caster, miroir, scrcpy</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1163"/>
+        <location filename="rust_strings.h" line="1167"/>
         <source>changelog, release notes</source>
         <translation>Notes de version, journal des modifications, changements</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1164"/>
+        <location filename="rust_strings.h" line="1168"/>
         <source>charging, low battery, full battery</source>
         <translation>Charge, batterie faible, batterie pleine</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1165"/>
+        <location filename="rust_strings.h" line="1169"/>
         <source>clear cache, delete everything, reset</source>
         <translation>Vider le cache, tout supprimer, réinitialiser</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1166"/>
+        <location filename="rust_strings.h" line="1170"/>
         <source>clear cache, free up space</source>
         <translation>Vider le cache, libérer de l&apos;espace</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1167"/>
+        <location filename="rust_strings.h" line="1171"/>
         <source>copy and paste</source>
         <translation>Copier coller, copier et coller</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1168"/>
+        <location filename="rust_strings.h" line="1172"/>
         <source>dark mode, light mode, dark theme, night mode</source>
         <translation>Mode sombre, mode clair, thème sombre, mode nuit</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1169"/>
+        <location filename="rust_strings.h" line="1173"/>
         <source>disk space, data, delete</source>
         <translation>Espace disque, données, supprimer</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1170"/>
+        <location filename="rust_strings.h" line="1174"/>
         <source>donate, sponsor</source>
         <translation>Faire un don, sponsor</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1171"/>
+        <location filename="rust_strings.h" line="1175"/>
         <source>download folder, save location</source>
         <translation>Dossier de téléchargement, emplacement, téléchargements</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1172"/>
+        <location filename="rust_strings.h" line="1176"/>
         <source>drive, browse phone storage</source>
         <translation>Lecteur, stockage du téléphone, parcourir le téléphone</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1173"/>
+        <location filename="rust_strings.h" line="1177"/>
         <source>export, import, backup, restore, move to another PC</source>
         <translation>Exporter, importer, sauvegarde, restaurer, transférer vers un autre PC</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1174"/>
+        <location filename="rust_strings.h" line="1178"/>
         <source>fingerprint, sign in, password</source>
         <translation>Empreinte, ouvrir une session, mot de passe</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1175"/>
+        <location filename="rust_strings.h" line="1179"/>
         <source>fingerprint, sign in, sleep, Wake-on-LAN</source>
         <translation>Empreinte, ouvrir une session, veille, Wake-on-LAN</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1176"/>
+        <location filename="rust_strings.h" line="1180"/>
         <source>font size, bigger text, larger</source>
         <translation>Taille de police, gros caractères, agrandir le texte</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1177"/>
+        <location filename="rust_strings.h" line="1181"/>
         <source>hide page, reorder pages, menu</source>
         <translation>Masquer une page, réorganiser les pages, menu</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1178"/>
+        <location filename="rust_strings.h" line="1182"/>
         <source>hotkeys, keyboard shortcuts, key bindings, automation</source>
         <translation>Raccourcis clavier, touches, combinaisons de touches, automatisation</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1179"/>
+        <location filename="rust_strings.h" line="1183"/>
         <source>louder, volume</source>
         <translation>Plus fort, volume</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1180"/>
+        <location filename="rust_strings.h" line="1184"/>
         <source>mark as read, unread</source>
         <translation>Marquer comme lu, non lu</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1181"/>
+        <location filename="rust_strings.h" line="1185"/>
         <source>minimize to tray, run in background</source>
         <translation>Réduire dans la zone de notification, arrière-plan</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1182"/>
+        <location filename="rust_strings.h" line="1186"/>
         <source>mirroring, cast, screen share</source>
         <translation>Recopie d&apos;écran, caster, partage d&apos;écran</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1183"/>
+        <location filename="rust_strings.h" line="1187"/>
         <source>mobile data, save data</source>
         <translation>Données mobiles, économiser les données</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1184"/>
+        <location filename="rust_strings.h" line="1188"/>
         <source>mouse, keyboard, remote control, touchpad</source>
         <translation>Souris, clavier, télécommande, pavé tactile</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1185"/>
+        <location filename="rust_strings.h" line="1189"/>
         <source>mute, silent, ringtone</source>
         <translation>Muet, silencieux, sonnerie</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1186"/>
+        <location filename="rust_strings.h" line="1190"/>
         <source>phone as speaker, headphones</source>
         <translation>Téléphone comme enceinte, casque, écouteurs</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1187"/>
+        <location filename="rust_strings.h" line="1191"/>
         <source>pictures, gallery, camera roll</source>
         <translation>Images, galerie, pellicule</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1188"/>
+        <location filename="rust_strings.h" line="1192"/>
         <source>pop-ups, banners, alerts</source>
         <translation>Pop-ups, bannières, alertes</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1189"/>
+        <location filename="rust_strings.h" line="1193"/>
         <source>remote, internet, LTE, 5G</source>
         <translation>À distance, internet, 4G, 5G</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1190"/>
+        <location filename="rust_strings.h" line="1194"/>
         <source>rename computer, device name</source>
         <translation>Renommer l&apos;ordinateur, nom de l&apos;appareil</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1191"/>
+        <location filename="rust_strings.h" line="1195"/>
         <source>resolution, bitrate, blurry</source>
         <translation>Résolution, débit, flou</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1192"/>
+        <location filename="rust_strings.h" line="1196"/>
         <source>right-click menu, context menu</source>
         <translation>Clic droit, menu contextuel</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1193"/>
+        <location filename="rust_strings.h" line="1197"/>
         <source>ringtone, find phone</source>
         <translation>Retrouver mon téléphone, localiser, faire sonner</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1194"/>
+        <location filename="rust_strings.h" line="1198"/>
         <source>share mouse, second screen, Universal Control, monitors, crossing zone</source>
         <translation>Partager la souris, deuxième écran, Universal Control, écrans, Zone de passage</translation>
     </message>
@@ -30094,52 +30144,52 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Partager la souris, deuxième écran, Universal Control</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1195"/>
+        <location filename="rust_strings.h" line="1199"/>
         <source>skin, style, look</source>
         <translation>Style, apparence, habillage</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1196"/>
+        <location filename="rust_strings.h" line="1200"/>
         <source>telemetry, analytics, tracking, usage data</source>
         <translation>Télémétrie, statistiques, suivi, données d&apos;utilisation</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1197"/>
+        <location filename="rust_strings.h" line="1201"/>
         <source>tethering, mobile hotspot, share internet</source>
         <translation>Partage de connexion, internet mobile, hotspot</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1198"/>
+        <location filename="rust_strings.h" line="1202"/>
         <source>touchpad, remote control</source>
         <translation>Pavé tactile, télécommande, contrôle à distance</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1199"/>
+        <location filename="rust_strings.h" line="1203"/>
         <source>transfers, share files, downloads</source>
         <translation>Transferts, partager des fichiers, téléchargements</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1200"/>
+        <location filename="rust_strings.h" line="1204"/>
         <source>translation, change language</source>
         <translation>Traduction, changer de langue, français</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1201"/>
+        <location filename="rust_strings.h" line="1205"/>
         <source>troubleshoot, firewall, can&apos;t connect, VPN</source>
         <translation>Dépannage, pare-feu, connexion impossible, VPN</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1202"/>
+        <location filename="rust_strings.h" line="1206"/>
         <source>unpair, remove phone, forget device, disconnect</source>
         <translation>Dissocier, retirer un téléphone, oublier l&apos;appareil, déconnecter</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1203"/>
+        <location filename="rust_strings.h" line="1207"/>
         <source>webcam, video calls, Zoom, Teams</source>
         <translation>Webcam, appels vidéo, Zoom, Teams</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1204"/>
+        <location filename="rust_strings.h" line="1208"/>
         <source>zoom, scale, bigger, DPI</source>
         <translation>Zoom, échelle, plus grand, DPI</translation>
     </message>
@@ -30147,17 +30197,17 @@ Ce qu&apos;il vous faut
 <context>
     <name>Setup</name>
     <message>
-        <location filename="rust_strings.h" line="1207"/>
+        <location filename="rust_strings.h" line="1211"/>
         <source>Choose a folder on a drive inside this PC, not a USB or network drive.</source>
         <translation>Choisissez un dossier sur un disque interne de ce PC, pas sur une clé USB ou un lecteur réseau.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1208"/>
+        <location filename="rust_strings.h" line="1212"/>
         <source>Choose a folder on one of this PC&apos;s drives.</source>
         <translation>Choisissez un dossier sur l&apos;un des disques de ce PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1211"/>
+        <location filename="rust_strings.h" line="1215"/>
         <source>Couldn&apos;t start setup: %1</source>
         <translation>Impossible de démarrer l&apos;installation : %1</translation>
     </message>
@@ -30166,42 +30216,42 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Impossible de désinstaller NectarLink : %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1215"/>
+        <location filename="rust_strings.h" line="1219"/>
         <source>Setup can&apos;t use that folder. Choose another one.</source>
         <translation>Le programme d&apos;installation ne peut pas utiliser ce dossier. Choisissez-en un autre.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1216"/>
+        <location filename="rust_strings.h" line="1220"/>
         <source>Setup is taking too long. Try again after restarting the PC.</source>
         <translation>L&apos;installation prend trop de temps. Réessayez après avoir redémarré le PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1218"/>
+        <location filename="rust_strings.h" line="1222"/>
         <source>Setup stopped with code %1.</source>
         <translation>Installation arrêtée avec le code %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1219"/>
+        <location filename="rust_strings.h" line="1223"/>
         <source>That drive can&apos;t keep the app&apos;s files safe (it isn&apos;t NTFS). Choose another drive.</source>
         <translation>Ce disque ne peut pas sécuriser les fichiers de l&apos;appli (il n&apos;est pas en NTFS). Choisissez un autre disque.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1220"/>
+        <location filename="rust_strings.h" line="1224"/>
         <source>That folder&apos;s path is too long. Choose one closer to the top of a drive.</source>
         <translation>Le chemin de ce dossier est trop long. Choisissez-en un plus proche de la racine du disque.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1221"/>
+        <location filename="rust_strings.h" line="1225"/>
         <source>The uninstaller is missing. Reinstall NectarLink, then uninstall it.</source>
         <translation>Le programme de désinstallation est manquant. Réinstallez NectarLink puis désinstallez-le.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1222"/>
+        <location filename="rust_strings.h" line="1226"/>
         <source>There&apos;s a file named %1 there. Choose another place.</source>
         <translation>Un fichier nommé %1 existe déjà ici. Choisissez un autre emplacement.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1223"/>
+        <location filename="rust_strings.h" line="1227"/>
         <source>There&apos;s already a %1 folder there with files in it. Choose another place.</source>
         <translation>Un dossier %1 non vide existe déjà ici. Choisissez un autre emplacement.</translation>
     </message>
@@ -30210,37 +30260,37 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Désinstallation arrêtée avec le code %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1225"/>
+        <location filename="rust_strings.h" line="1229"/>
         <source>Updates here will ask for your permission each time.</source>
         <translation>Les mises à jour ici vous demanderont votre autorisation à chaque fois.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1205"/>
+        <location filename="rust_strings.h" line="1209"/>
         <source>Adding shortcuts</source>
         <translation>Ajout des raccourcis</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1206"/>
+        <location filename="rust_strings.h" line="1210"/>
         <source>Allowing through Windows Firewall</source>
         <translation>Autorisation dans le Pare-feu Windows</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1209"/>
+        <location filename="rust_strings.h" line="1213"/>
         <source>Closing NectarLink</source>
         <translation>Fermeture de NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1210"/>
+        <location filename="rust_strings.h" line="1214"/>
         <source>Copying files</source>
         <translation>Copie des fichiers</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1212"/>
+        <location filename="rust_strings.h" line="1216"/>
         <source>Not enough space on the disk.</source>
         <translation>Espace disque insuffisant.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1213"/>
+        <location filename="rust_strings.h" line="1217"/>
         <source>Removing files</source>
         <translation>Suppression des fichiers</translation>
     </message>
@@ -30249,22 +30299,22 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Configuration du pare-feu</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1214"/>
+        <location filename="rust_strings.h" line="1218"/>
         <source>Setting up updates</source>
         <translation>Configuration des mises à jour</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1217"/>
+        <location filename="rust_strings.h" line="1221"/>
         <source>Setup needs your permission to install. Nothing was changed.</source>
         <translation>L&apos;installation nécessite votre autorisation. Rien n&apos;a été modifié.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1224"/>
+        <location filename="rust_strings.h" line="1228"/>
         <source>Uninstalling needs your permission. Nothing was changed.</source>
         <translation>La désinstallation nécessite votre autorisation. Rien n&apos;a été modifié.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1226"/>
+        <location filename="rust_strings.h" line="1230"/>
         <source>Waiting for permission</source>
         <translation>En attente d&apos;autorisation</translation>
     </message>
@@ -30959,72 +31009,71 @@ Ce qu&apos;il vous faut
         <translation type="vanished">« À côté de ce PC » est désactivé. Choisissez le côté de votre téléphone dans Paramètres › Contrôle.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1227"/>
+        <location filename="rust_strings.h" line="1231"/>
         <source>Another PC&apos;s mouse is on this PC. Bring it back first.</source>
         <translation>La souris d&apos;un autre PC est sur ce PC. Ramenez-la d&apos;abord.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1228"/>
+        <location filename="rust_strings.h" line="1232"/>
         <source>Another mouse is there right now. Bring that one back first.</source>
         <translation>Une autre souris s&apos;y trouve en ce moment. Ramenez-la d&apos;abord.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1229"/>
+        <location filename="rust_strings.h" line="1233"/>
         <source>Lock phone</source>
         <translation>Verrouiller le téléphone</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1230"/>
+        <location filename="rust_strings.h" line="1234"/>
         <source>No device is beside this PC. Put one there in Settings › Control.</source>
         <translation>Aucun appareil n&apos;est à côté de ce PC. Placez-en un dans Paramètres › Contrôle.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1231"/>
+        <location filename="rust_strings.h" line="1235"/>
         <source>Open Command Palette</source>
         <translation>Ouvrir la Palette de commandes</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1232"/>
+        <location filename="rust_strings.h" line="1236"/>
         <source>Open File Shelf</source>
         <translation>Ouvrir Shelf</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1233"/>
+        <location filename="rust_strings.h" line="1237"/>
         <source>Scan document with phone</source>
         <translation>Numériser un document avec le téléphone</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1234"/>
+        <location filename="rust_strings.h" line="1238"/>
         <source>Take photo with phone</source>
         <translation>Prendre une photo avec le téléphone</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1235"/>
+        <location filename="rust_strings.h" line="1239"/>
         <source>That device has no place at the monitors connected now. Put it at one in Settings › Control.</source>
         <translation>Cet appareil n&apos;a pas de place autour des écrans connectés actuellement. Placez-le à côté de l&apos;un d&apos;eux dans Paramètres › Contrôle.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1236"/>
+        <location filename="rust_strings.h" line="1240"/>
         <source>The mouse can&apos;t go over to %1 yet</source>
         <translation>La souris ne peut pas encore passer sur %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1237"/>
         <source>The phone asks before it shares its screen. Mirror it first, then try again.</source>
-        <translation>Le téléphone demande avant de partager son écran. Affichez d&apos;abord son écran sur le PC, puis réessayez.</translation>
+        <translation type="vanished">Le téléphone demande avant de partager son écran. Affichez d&apos;abord son écran sur le PC, puis réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1238"/>
+        <location filename="rust_strings.h" line="1241"/>
         <source>The phone can&apos;t take the mouse right now. Check that Elevated is on.</source>
         <translation>Le téléphone ne peut pas recevoir la souris pour le moment. Vérifiez qu&apos;Elevated est activé.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1239"/>
+        <location filename="rust_strings.h" line="1242"/>
         <source>To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it.</source>
         <translation>Pour verrouiller le téléphone depuis ce PC, activez-y Assist ou Elevated et autorisez ce PC à recopier son écran.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1240"/>
+        <location filename="rust_strings.h" line="1243"/>
         <source>Update NectarLink on the other device to use the mouse there from this edge.</source>
         <translation>Mettez à jour NectarLink sur l&apos;autre appareil pour y utiliser la souris depuis ce bord.</translation>
     </message>
@@ -31033,7 +31082,7 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Mettez à jour NectarLink sur l&apos;autre appareil pour y utiliser la souris depuis le bord supérieur.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1241"/>
+        <location filename="rust_strings.h" line="1244"/>
         <source>Update NectarLink on the phone to lock it from this PC.</source>
         <translation>Mettez à jour NectarLink sur le téléphone pour le verrouiller depuis ce PC.</translation>
     </message>
@@ -31073,72 +31122,72 @@ Ce qu&apos;il vous faut
 <context>
     <name>Storage</name>
     <message>
-        <location filename="rust_strings.h" line="1242"/>
+        <location filename="rust_strings.h" line="1245"/>
         <source>%1 changed on both devices</source>
         <translation>%1 a été modifié sur les deux appareils</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1243"/>
+        <location filename="rust_strings.h" line="1246"/>
         <source>%1 couldn&apos;t be saved on %2</source>
         <translation>Impossible d&apos;enregistrer %1 sur %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1244"/>
+        <location filename="rust_strings.h" line="1247"/>
         <source>%1 files are waiting for %2</source>
         <translation>%1 fichiers en attente pour %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1245"/>
+        <location filename="rust_strings.h" line="1248"/>
         <source>%1 files never reached %2</source>
         <translation>%1 fichiers ne sont jamais arrivés sur %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1246"/>
+        <location filename="rust_strings.h" line="1249"/>
         <source>%1&apos;s files aren&apos;t shared with this PC</source>
         <translation>Les fichiers de %1 ne sont pas partagés avec ce PC</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1247"/>
+        <location filename="rust_strings.h" line="1250"/>
         <source>%1&apos;s folders can&apos;t be changed from here</source>
         <translation>Les dossiers de %1 ne peuvent pas être modifiés d&apos;ici</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1248"/>
+        <location filename="rust_strings.h" line="1251"/>
         <source>1 file is waiting for %1</source>
         <translation>1 fichier en attente pour %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1249"/>
+        <location filename="rust_strings.h" line="1252"/>
         <source>1 file never reached %1</source>
         <translation>1 fichier n&apos;est jamais arrivé sur %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1250"/>
+        <location filename="rust_strings.h" line="1253"/>
         <source>Both versions are kept. The one from this PC is now “%1”.</source>
         <translation>Les deux versions sont gardées. Celle de ce PC s&apos;appelle maintenant « %1 ».</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1251"/>
+        <location filename="rust_strings.h" line="1254"/>
         <source>NectarLink sends what&apos;s waiting as soon as the phone can take it.</source>
         <translation>NectarLink envoie ce qui est en attente dès que le téléphone peut le recevoir.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1252"/>
+        <location filename="rust_strings.h" line="1255"/>
         <source>On that PC, open Settings › Files. Turn on “Your PC in your pocket”, and “See this PC&apos;s folders” for this one.</source>
         <translation>Sur l&apos;autre PC, ouvrez Paramètres › Fichiers. Activez « Votre PC dans votre poche », puis « Voir les dossiers de ce PC » pour ce PC-ci.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1253"/>
+        <location filename="rust_strings.h" line="1256"/>
         <source>On the phone, allow All files access for NectarLink.</source>
         <translation>Sur le téléphone, accordez l&apos;Accès à tous les fichiers pour NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1254"/>
+        <location filename="rust_strings.h" line="1257"/>
         <source>On the phone, turn on Browse this phone&apos;s storage for this PC in NectarLink.</source>
         <translation>Sur le téléphone, activez Parcourir le stockage de ce téléphone pour ce PC dans NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1255"/>
+        <location filename="rust_strings.h" line="1258"/>
         <source>Some files weren&apos;t copied. Make room on the phone, then copy them again.</source>
         <translation>Certains fichiers n&apos;ont pas été copiés. Libérez de la place sur le téléphone, puis copiez-les à nouveau.</translation>
     </message>
@@ -31147,32 +31196,32 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Sur le téléphone, activez Parcourir le stockage de ce téléphone dans NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1256"/>
+        <location filename="rust_strings.h" line="1259"/>
         <source>Still on this PC, in %1.</source>
         <translation>Toujours sur ce PC, dans %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1257"/>
+        <location filename="rust_strings.h" line="1260"/>
         <source>The phone&apos;s folder isn&apos;t available</source>
         <translation>Le dossier du téléphone n&apos;est pas disponible</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1258"/>
+        <location filename="rust_strings.h" line="1261"/>
         <source>There&apos;s no room left on %1</source>
         <translation>Il n&apos;y a plus de place sur %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1259"/>
+        <location filename="rust_strings.h" line="1262"/>
         <source>Unsaved file</source>
         <translation>Fichier non enregistré</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1260"/>
+        <location filename="rust_strings.h" line="1263"/>
         <source>What you wrote is in %1 on this PC.</source>
         <translation>Ce que vous avez écrit se trouve dans %1 sur ce PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1261"/>
+        <location filename="rust_strings.h" line="1264"/>
         <source>You can open and copy its files. What you add or change stays on this PC.</source>
         <translation>Vous pouvez ouvrir et copier ses fichiers. Ce que vous ajoutez ou modifiez reste sur ce PC.</translation>
     </message>
@@ -31184,72 +31233,72 @@ Ce qu&apos;il vous faut
 <context>
     <name>StoredData</name>
     <message>
-        <location filename="rust_strings.h" line="1264"/>
+        <location filename="rust_strings.h" line="1267"/>
         <source>Check your settings</source>
         <translation>Vérifiez vos paramètres</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1267"/>
+        <location filename="rust_strings.h" line="1270"/>
         <source>NectarLink went back to its copy from the last update. Check your devices in Settings.</source>
         <translation>NectarLink est revenu à sa copie de la dernière mise à jour. Vérifiez vos appareils dans les Paramètres.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1268"/>
+        <location filename="rust_strings.h" line="1271"/>
         <source>NectarLink&apos;s database was damaged</source>
         <translation>La base de données de NectarLink était endommagée</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1269"/>
+        <location filename="rust_strings.h" line="1272"/>
         <source>Please pair your devices again.</source>
         <translation>Veuillez associer à nouveau vos appareils.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1270"/>
+        <location filename="rust_strings.h" line="1273"/>
         <source>Some history couldn&apos;t be cleared</source>
         <translation>Une partie de l&apos;historique n&apos;a pas pu être effacée</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1271"/>
+        <location filename="rust_strings.h" line="1274"/>
         <source>Some of them couldn&apos;t be read and were reset.</source>
         <translation>Certains n&apos;ont pas pu être lus et ont été réinitialisés.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1272"/>
+        <location filename="rust_strings.h" line="1275"/>
         <source>The file was damaged, so NectarLink went back to its last copy.</source>
         <translation>Le fichier était endommagé, NectarLink est donc revenu à sa dernière copie.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1273"/>
+        <location filename="rust_strings.h" line="1276"/>
         <source>The file was damaged, so they were reset, with clipboard sharing off.</source>
         <translation>Le fichier était endommagé, ils ont donc été réinitialisés, avec le partage du presse-papiers désactivé.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1274"/>
+        <location filename="rust_strings.h" line="1277"/>
         <source>You can clear it in Settings, under Storage and privacy.</source>
         <translation>Vous pouvez l&apos;effacer dans les Paramètres, sous Stockage et confidentialité.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1275"/>
+        <location filename="rust_strings.h" line="1278"/>
         <source>Your devices are still paired, but some history may be gone.</source>
         <translation>Vos appareils sont toujours associés, mais une partie de l&apos;historique a peut-être disparu.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1262"/>
+        <location filename="rust_strings.h" line="1265"/>
         <source>A newer version changed your data, so this one can&apos;t read it. The next update brings it back.</source>
         <translation>Une version plus récente a modifié vos données, celle-ci ne peut donc pas les lire. La prochaine mise à jour les ramènera.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1265"/>
+        <location filename="rust_strings.h" line="1268"/>
         <source>NectarLink can&apos;t open your data</source>
         <translation>NectarLink ne peut pas ouvrir vos données</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1266"/>
+        <location filename="rust_strings.h" line="1269"/>
         <source>NectarLink uses its copy from before the update</source>
         <translation>NectarLink utilise sa copie d&apos;avant la mise à jour</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1263"/>
+        <location filename="rust_strings.h" line="1266"/>
         <source>Changes since then are missing, and so are chats from your phone&apos;s apps. Unsent items are paused.</source>
         <translation>Les changements faits depuis manquent, tout comme les chats des applis de votre téléphone. Les envois en attente sont en pause.</translation>
     </message>
@@ -31257,102 +31306,102 @@ Ce qu&apos;il vous faut
 <context>
     <name>TextsBackup</name>
     <message>
-        <location filename="rust_strings.h" line="1276"/>
+        <location filename="rust_strings.h" line="1279"/>
         <source>%1 picture messages couldn&apos;t be read this time. The next backup tries them again.</source>
         <translation>%1 MMS n&apos;ont pas pu être lus cette fois. La prochaine sauvegarde réessaiera.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1277"/>
+        <location filename="rust_strings.h" line="1280"/>
         <source>A phone no longer paired</source>
         <translation>Un téléphone qui n&apos;est plus associé</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1278"/>
+        <location filename="rust_strings.h" line="1281"/>
         <source>Backing up call history, %1 looked at</source>
         <translation>Sauvegarde du journal d&apos;appels, %1 parcourus</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1279"/>
+        <location filename="rust_strings.h" line="1282"/>
         <source>Backing up picture messages, %1 looked at</source>
         <translation>Sauvegarde des MMS, %1 parcourus</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1280"/>
+        <location filename="rust_strings.h" line="1283"/>
         <source>Backing up texts, %1 looked at</source>
         <translation>Sauvegarde des SMS, %1 parcourus</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1281"/>
+        <location filename="rust_strings.h" line="1284"/>
         <source>Call history was left out: the phone doesn&apos;t let NectarLink read it, or Calls is off for it.</source>
         <translation>Le journal d&apos;appels a été laissé de côté : le téléphone ne permet pas à NectarLink de le lire, ou Appels est désactivé pour lui.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1282"/>
+        <location filename="rust_strings.h" line="1285"/>
         <source>Couldn&apos;t delete the backup. Try again.</source>
         <translation>Impossible de supprimer la sauvegarde. Réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1283"/>
+        <location filename="rust_strings.h" line="1286"/>
         <source>Couldn&apos;t save the file there. Try another folder.</source>
         <translation>Impossible d&apos;enregistrer le fichier ici. Essayez un autre dossier.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1284"/>
+        <location filename="rust_strings.h" line="1287"/>
         <source>No longer paired. The backup stays on this PC until you delete it.</source>
         <translation>N&apos;est plus associé. La sauvegarde reste sur ce PC jusqu&apos;à ce que vous la supprimiez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1285"/>
+        <location filename="rust_strings.h" line="1288"/>
         <source>Not backed up yet</source>
         <translation>Pas encore sauvegardé</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1286"/>
+        <location filename="rust_strings.h" line="1289"/>
         <source>Off. Turn on Back up texts and calls for %1 above.</source>
         <translation>Désactivé. Activez Sauvegarder SMS et appels pour %1 ci-dessus.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1287"/>
+        <location filename="rust_strings.h" line="1290"/>
         <source>Part of the backup couldn&apos;t be read, so the file wasn&apos;t saved.</source>
         <translation>Une partie de la sauvegarde n&apos;a pas pu être lue, le fichier n&apos;a donc pas été enregistré.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1288"/>
+        <location filename="rust_strings.h" line="1291"/>
         <source>Part of the last backup didn&apos;t finish. It tries again later.</source>
         <translation>Une partie de la dernière sauvegarde n&apos;a pas abouti. Nouvel essai plus tard.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1289"/>
+        <location filename="rust_strings.h" line="1292"/>
         <source>Saved to %1</source>
         <translation>Enregistré dans %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1290"/>
+        <location filename="rust_strings.h" line="1293"/>
         <source>Saving the file…</source>
         <translation>Enregistrement du fichier…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1291"/>
+        <location filename="rust_strings.h" line="1294"/>
         <source>Texts were left out: the phone doesn&apos;t let NectarLink read them, or Messages is off for it.</source>
         <translation>Les SMS ont été laissés de côté : le téléphone ne permet pas à NectarLink de les lire, ou Messages est désactivé pour lui.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1292"/>
+        <location filename="rust_strings.h" line="1295"/>
         <source>Texts: %1 · Picture messages: %2 · Calls: %3</source>
         <translation>SMS : %1 · MMS : %2 · Appels : %3</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1293"/>
+        <location filename="rust_strings.h" line="1296"/>
         <source>The last backup didn&apos;t finish. It tries again later.</source>
         <translation>La dernière sauvegarde n&apos;a pas abouti. Nouvel essai plus tard.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1294"/>
+        <location filename="rust_strings.h" line="1297"/>
         <source>This backup was made under another account or before the system&apos;s keys were reset, so this PC can&apos;t open it. Delete it to start a new one.</source>
         <translation>Cette sauvegarde a été faite sous un autre compte ou avant la réinitialisation des clés du système, ce PC ne peut donc pas l&apos;ouvrir. Supprimez-la pour en commencer une nouvelle.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1295"/>
+        <location filename="rust_strings.h" line="1298"/>
         <source>Waiting for %1</source>
         <translation>En attente de %1</translation>
     </message>
@@ -31360,202 +31409,202 @@ Ce qu&apos;il vous faut
 <context>
     <name>Timeline</name>
     <message>
-        <location filename="rust_strings.h" line="1296"/>
+        <location filename="rust_strings.h" line="1299"/>
         <source>%1h %2m</source>
         <translation>%1 h %2 min</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1297"/>
+        <location filename="rust_strings.h" line="1300"/>
         <source>%1m %2s</source>
         <translation>%1 min %2 s</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1298"/>
+        <location filename="rust_strings.h" line="1301"/>
         <source>%1s</source>
         <translation>%1 s</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1299"/>
+        <location filename="rust_strings.h" line="1302"/>
         <source>App window #%1</source>
         <translation>Fenêtre d&apos;appli #%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1300"/>
+        <location filename="rust_strings.h" line="1303"/>
         <source>Clip (removed from clipboard history)</source>
         <translation>Élément (supprimé de l&apos;historique du presse-papiers)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1301"/>
+        <location filename="rust_strings.h" line="1304"/>
         <source>Copied image</source>
         <translation>Image copiée</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1302"/>
+        <location filename="rust_strings.h" line="1305"/>
         <source>Copied link to clipboard.</source>
         <translation>Lien copié dans le presse-papiers.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1303"/>
+        <location filename="rust_strings.h" line="1306"/>
         <source>Copied to clipboard.</source>
         <translation>Copié dans le presse-papiers.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1304"/>
+        <location filename="rust_strings.h" line="1307"/>
         <source>Document</source>
         <translation>Document</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1305"/>
+        <location filename="rust_strings.h" line="1308"/>
         <source>File</source>
         <translation>Fichier</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1306"/>
+        <location filename="rust_strings.h" line="1309"/>
         <source>Files: %1</source>
         <translation>Fichiers : %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1307"/>
+        <location filename="rust_strings.h" line="1310"/>
         <source>Folder</source>
         <translation>Dossier</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1308"/>
+        <location filename="rust_strings.h" line="1311"/>
         <source>From %1</source>
         <translation>De %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1309"/>
+        <location filename="rust_strings.h" line="1312"/>
         <source>In progress</source>
         <translation>En cours</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1310"/>
+        <location filename="rust_strings.h" line="1313"/>
         <source>Markers: %1</source>
         <translation>Marqueurs : %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1311"/>
+        <location filename="rust_strings.h" line="1314"/>
         <source>No phone is paired yet.</source>
         <translation>Aucun téléphone n&apos;est encore associé.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1312"/>
+        <location filename="rust_strings.h" line="1315"/>
         <source>Only %1 of %2 files</source>
         <translation>Seulement %1 fichiers sur %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1313"/>
+        <location filename="rust_strings.h" line="1316"/>
         <source>Opened from %1</source>
         <translation>Ouvert depuis %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1314"/>
+        <location filename="rust_strings.h" line="1317"/>
         <source>Opened on %1</source>
         <translation>Ouvert sur %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1315"/>
+        <location filename="rust_strings.h" line="1318"/>
         <source>Phone microphone</source>
         <translation>Microphone du téléphone</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1316"/>
+        <location filename="rust_strings.h" line="1319"/>
         <source>Phone webcam</source>
         <translation>Webcam du téléphone</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1317"/>
+        <location filename="rust_strings.h" line="1320"/>
         <source>Photo</source>
         <translation>Photo</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1318"/>
+        <location filename="rust_strings.h" line="1321"/>
         <source>Recorded on %1</source>
         <translation>Enregistré sur %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1319"/>
+        <location filename="rust_strings.h" line="1322"/>
         <source>Saved from %1</source>
         <translation>Enregistré depuis %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1320"/>
+        <location filename="rust_strings.h" line="1323"/>
         <source>Screen mirroring</source>
         <translation>Recopie d&apos;écran</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1321"/>
+        <location filename="rust_strings.h" line="1324"/>
         <source>Sending to %1…</source>
         <translation>Envoi vers %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1322"/>
+        <location filename="rust_strings.h" line="1325"/>
         <source>Sent clip to %1.</source>
         <translation>Élément envoyé à %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1324"/>
+        <location filename="rust_strings.h" line="1327"/>
         <source>Sent to %1</source>
         <translation>Envoyé à %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1325"/>
+        <location filename="rust_strings.h" line="1328"/>
         <source>Session</source>
         <translation>Session</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1326"/>
+        <location filename="rust_strings.h" line="1329"/>
         <source>That clip is no longer in clipboard history.</source>
         <translation>Cet élément n&apos;est plus dans l&apos;historique du presse-papiers.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1327"/>
+        <location filename="rust_strings.h" line="1330"/>
         <source>That entry couldn&apos;t be removed. Try again.</source>
         <translation>Impossible de retirer cette entrée. Réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1328"/>
+        <location filename="rust_strings.h" line="1331"/>
         <source>That file was moved or deleted.</source>
         <translation>Ce fichier a été déplacé ou supprimé.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1329"/>
+        <location filename="rust_strings.h" line="1332"/>
         <source>That isn&apos;t a web link.</source>
         <translation>Ce n&apos;est pas un lien web.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1330"/>
+        <location filename="rust_strings.h" line="1333"/>
         <source>That photo was moved or deleted.</source>
         <translation>Cette photo a été déplacée ou supprimée.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1331"/>
+        <location filename="rust_strings.h" line="1334"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
         <translation>Impossible d&apos;effacer la Timeline. Réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1332"/>
+        <location filename="rust_strings.h" line="1335"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>Impossible de copier la photo dans le presse-papiers.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1333"/>
+        <location filename="rust_strings.h" line="1336"/>
         <source>Voice recording</source>
         <translation>Enregistrement vocal</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1334"/>
+        <location filename="rust_strings.h" line="1337"/>
         <source>With %1</source>
         <translation>Avec %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1335"/>
+        <location filename="rust_strings.h" line="1338"/>
         <source>device</source>
         <translation>appareil</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1323"/>
+        <location filename="rust_strings.h" line="1326"/>
         <source>Sent note to %1.</source>
         <translation>Note envoyée à %1.</translation>
     </message>
@@ -31731,31 +31780,31 @@ Ce qu&apos;il vous faut
     <name>TransferItem</name>
     <message>
         <location filename="../qml/Format.qml" line="69"/>
-        <location filename="rust_strings.h" line="1336"/>
+        <location filename="rust_strings.h" line="1339"/>
         <source>%1 B</source>
         <translation>%1 o</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="70"/>
-        <location filename="rust_strings.h" line="1338"/>
+        <location filename="rust_strings.h" line="1341"/>
         <source>%1 KB</source>
         <translation>%1 Ko</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="70"/>
-        <location filename="rust_strings.h" line="1339"/>
+        <location filename="rust_strings.h" line="1342"/>
         <source>%1 MB</source>
         <translation>%1 Mo</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="71"/>
-        <location filename="rust_strings.h" line="1337"/>
+        <location filename="rust_strings.h" line="1340"/>
         <source>%1 GB</source>
         <translation>%1 Go</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="71"/>
-        <location filename="rust_strings.h" line="1340"/>
+        <location filename="rust_strings.h" line="1343"/>
         <source>%1 TB</source>
         <translation>%1 To</translation>
     </message>
@@ -31936,7 +31985,7 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Échec de la vérification d’intégrité BLAKE3</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1348"/>
+        <location filename="rust_strings.h" line="1351"/>
         <source>Camera request</source>
         <translation>Demande d’accès à la caméra</translation>
     </message>
@@ -31949,22 +31998,22 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Impossible de lire les fichiers sources</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1349"/>
+        <location filename="rust_strings.h" line="1352"/>
         <source>Clipboard text</source>
         <translation>Texte du presse-papiers</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1350"/>
+        <location filename="rust_strings.h" line="1353"/>
         <source>Copied image</source>
         <translation>Image copiée</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1355"/>
+        <location filename="rust_strings.h" line="1358"/>
         <source>Device unreachable</source>
         <translation>Appareil inaccessible</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1356"/>
+        <location filename="rust_strings.h" line="1359"/>
         <source>Document handoff</source>
         <translation>Continuité du document</translation>
     </message>
@@ -31973,12 +32022,12 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Expiré (les demandes d’accès à la caméra expirent après 2 minutes)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1358"/>
+        <location filename="rust_strings.h" line="1361"/>
         <source>Expired (waited more than 24 hours)</source>
         <translation>Expiré (plus de 24 heures d’attente)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1359"/>
+        <location filename="rust_strings.h" line="1362"/>
         <source>Expired (waited more than 7 days)</source>
         <translation>Expiré (plus de 7 jours d’attente)</translation>
     </message>
@@ -31987,52 +32036,52 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Échec de l’envoi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1360"/>
+        <location filename="rust_strings.h" line="1363"/>
         <source>File sharing is disabled for this device</source>
         <translation>Le partage de fichiers est désactivé pour cet appareil</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1361"/>
+        <location filename="rust_strings.h" line="1364"/>
         <source>File was deleted before sending: %1</source>
         <translation>Fichier supprimé avant l’envoi : %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1362"/>
+        <location filename="rust_strings.h" line="1365"/>
         <source>File was modified before sending: %1</source>
         <translation>Fichier modifié avant l’envoi : %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1363"/>
+        <location filename="rust_strings.h" line="1366"/>
         <source>Files are turned off for that device.</source>
         <translation>Les fichiers sont désactivés pour cet appareil.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1364"/>
+        <location filename="rust_strings.h" line="1367"/>
         <source>Folder · %1 files</source>
         <translation>Dossier · %1 fichiers</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1365"/>
+        <location filename="rust_strings.h" line="1368"/>
         <source>Folder · 1 file</source>
         <translation>Dossier · 1 fichier</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1366"/>
+        <location filename="rust_strings.h" line="1369"/>
         <source>From %1, opened from %2</source>
         <translation>De %1, ouvert depuis %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1367"/>
+        <location filename="rust_strings.h" line="1370"/>
         <source>From %1, saved in %2</source>
         <translation>De %1, enregistré dans %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1368"/>
+        <location filename="rust_strings.h" line="1371"/>
         <source>Interrupted by shutdown</source>
         <translation>Interrompu par l’arrêt de l’appareil</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1369"/>
+        <location filename="rust_strings.h" line="1372"/>
         <source>Nearby device</source>
         <translation>Appareil à proximité</translation>
     </message>
@@ -32045,177 +32094,177 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Refusé par l’appareil destinataire</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1376"/>
+        <location filename="rust_strings.h" line="1379"/>
         <source>Scan document with phone</source>
         <translation>Numériser un document avec le téléphone</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1378"/>
+        <location filename="rust_strings.h" line="1381"/>
         <source>Take photo with phone</source>
         <translation>Prendre une photo avec le téléphone</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1379"/>
+        <location filename="rust_strings.h" line="1382"/>
         <source>Task finished</source>
         <translation>Tâche terminée</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1380"/>
+        <location filename="rust_strings.h" line="1383"/>
         <source>Task started</source>
         <translation>Tâche démarrée</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1381"/>
+        <location filename="rust_strings.h" line="1384"/>
         <source>That&apos;s too many files to send at once.</source>
         <translation>Il y a trop de fichiers à envoyer en une fois.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1382"/>
+        <location filename="rust_strings.h" line="1385"/>
         <source>The file arrived damaged. Send it again.</source>
         <translation>Le fichier est arrivé endommagé. Renvoyez-le.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1383"/>
+        <location filename="rust_strings.h" line="1386"/>
         <source>The file picker didn&apos;t open. You can drag files onto this window instead.</source>
         <translation>Le sélecteur de fichiers ne s&apos;est pas ouvert. Vous pouvez glisser des fichiers sur cette fenêtre.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1385"/>
+        <location filename="rust_strings.h" line="1388"/>
         <source>The other device refused it</source>
         <translation>L&apos;autre appareil a refusé</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1386"/>
+        <location filename="rust_strings.h" line="1389"/>
         <source>The transfer didn&apos;t go through.</source>
         <translation>Le transfert n&apos;a pas abouti.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1387"/>
+        <location filename="rust_strings.h" line="1390"/>
         <source>There&apos;s no space on this PC to keep a copy for later. Send it again.</source>
         <translation>Il n&apos;y a pas de place sur ce PC pour garder une copie pour plus tard. Renvoyez-le.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1388"/>
+        <location filename="rust_strings.h" line="1391"/>
         <source>There&apos;s nothing to send in there.</source>
         <translation>Il n&apos;y a rien à envoyer ici.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1389"/>
+        <location filename="rust_strings.h" line="1392"/>
         <source>These files are already on their way. Cancel stops them all.</source>
         <translation>Ces fichiers sont déjà en route. Annuler les arrête tous.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1390"/>
+        <location filename="rust_strings.h" line="1393"/>
         <source>Voice recording</source>
         <translation>Enregistrement vocal</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1391"/>
+        <location filename="rust_strings.h" line="1394"/>
         <source>Voice recording · %1 markers</source>
         <translation>Enregistrement vocal · %1 marqueurs</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1392"/>
+        <location filename="rust_strings.h" line="1395"/>
         <source>Voice recording · 1 marker</source>
         <translation>Enregistrement vocal · 1 marqueur</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1374"/>
+        <location filename="rust_strings.h" line="1377"/>
         <source>Open</source>
         <translation>Ouvrir</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1357"/>
+        <location filename="rust_strings.h" line="1360"/>
         <source>Expired (after 2 minutes)</source>
         <translation>Expiré (après 2 minutes)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1370"/>
+        <location filename="rust_strings.h" line="1373"/>
         <source>NectarLink was closed before this was sent. Send it again.</source>
         <translation>NectarLink a été fermé avant l&apos;envoi. Renvoyez-le.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1371"/>
+        <location filename="rust_strings.h" line="1374"/>
         <source>Not a paired device. Accept to save to %1.</source>
         <translation>Ce n&apos;est pas un appareil associé. Acceptez pour enregistrer dans %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1372"/>
+        <location filename="rust_strings.h" line="1375"/>
         <source>Not enough space on the other device</source>
         <translation>Pas assez d&apos;espace sur l&apos;autre appareil</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1373"/>
+        <location filename="rust_strings.h" line="1376"/>
         <source>Not your paired %1: a device nearby uses the same name. Accept only if you expect this. It saves to %2.</source>
         <translation>Ce n&apos;est pas votre %1 associé : un appareil à proximité utilise le même nom. N&apos;acceptez que si vous vous y attendez. Enregistrement dans %2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1377"/>
+        <location filename="rust_strings.h" line="1380"/>
         <source>Show in folder</source>
         <translation>Afficher dans le dossier</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1384"/>
+        <location filename="rust_strings.h" line="1387"/>
         <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files.</source>
         <translation>Le dossier choisi pour les fichiers reçus n&apos;est pas disponible ; ils sont enregistrés dans %1. Vérifiez Paramètres › Fichiers.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1343"/>
+        <location filename="rust_strings.h" line="1346"/>
         <source>%1 files</source>
         <translation>%1 fichiers</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1341"/>
+        <location filename="rust_strings.h" line="1344"/>
         <source>%1 (+%2 more)</source>
         <translation>%1 (+%2 autres)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1342"/>
+        <location filename="rust_strings.h" line="1345"/>
         <source>%1 and %2 more</source>
         <translation>%1 et %2 autres</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1344"/>
+        <location filename="rust_strings.h" line="1347"/>
         <source>%1 items</source>
         <translation>%1 éléments</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1345"/>
+        <location filename="rust_strings.h" line="1348"/>
         <source>%1 wants to send %2</source>
         <translation>%1 veut envoyer %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1346"/>
+        <location filename="rust_strings.h" line="1349"/>
         <source>1 file</source>
         <translation>1 fichier</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1347"/>
+        <location filename="rust_strings.h" line="1350"/>
         <source>Accept</source>
         <translation>Accepter</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1351"/>
+        <location filename="rust_strings.h" line="1354"/>
         <source>Couldn&apos;t read the file: %1</source>
         <translation>Impossible de lire le fichier : %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1352"/>
+        <location filename="rust_strings.h" line="1355"/>
         <source>Couldn&apos;t read the files</source>
         <translation>Impossible de lire les fichiers</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1353"/>
+        <location filename="rust_strings.h" line="1356"/>
         <source>Couldn&apos;t send</source>
         <translation>Impossible d&apos;envoyer</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1354"/>
+        <location filename="rust_strings.h" line="1357"/>
         <source>Decline</source>
         <translation>Refuser</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1375"/>
+        <location filename="rust_strings.h" line="1378"/>
         <source>Paused when NectarLink went back to an older version</source>
         <translation>En pause depuis que NectarLink est revenu à une version plus ancienne</translation>
     </message>
@@ -32427,12 +32476,12 @@ Ce qu&apos;il vous faut
 <context>
     <name>Unlock</name>
     <message>
-        <location filename="rust_strings.h" line="1393"/>
+        <location filename="rust_strings.h" line="1396"/>
         <source>Set up unlocking with %1 again</source>
         <translation>Reconfigurer le déverrouillage avec %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1394"/>
+        <location filename="rust_strings.h" line="1397"/>
         <source>Windows didn&apos;t accept the password saved for it, so it was probably changed. Set it up again under Unlock this PC with the phone.</source>
         <translation>Windows a refusé le mot de passe enregistré : il a probablement changé. Reconfigurez-le sous Déverrouiller ce PC avec le téléphone.</translation>
     </message>
@@ -32440,182 +32489,182 @@ Ce qu&apos;il vous faut
 <context>
     <name>Updater</name>
     <message>
-        <location filename="rust_strings.h" line="1398"/>
+        <location filename="rust_strings.h" line="1401"/>
         <source>Couldn&apos;t check for updates. Check your internet connection.</source>
         <translation>Impossible de vérifier les mises à jour. Vérifiez votre connexion Internet.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1404"/>
+        <location filename="rust_strings.h" line="1407"/>
         <source>NectarLink %1 is available</source>
         <translation>NectarLink %1 est disponible</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1405"/>
+        <location filename="rust_strings.h" line="1408"/>
         <source>NectarLink %1 is available.</source>
         <translation>NectarLink %1 est disponible.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1408"/>
+        <location filename="rust_strings.h" line="1411"/>
         <source>NectarLink is still on the version you had. Try again from Settings.</source>
         <translation>NectarLink est toujours sur votre version précédente. Réessayez depuis les Paramètres.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1409"/>
+        <location filename="rust_strings.h" line="1412"/>
         <source>NectarLink is up to date.</source>
         <translation>NectarLink est à jour.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1410"/>
+        <location filename="rust_strings.h" line="1413"/>
         <source>NectarLink is updated to %1</source>
         <translation>NectarLink est mis à jour vers %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1412"/>
+        <location filename="rust_strings.h" line="1415"/>
         <source>Nightly %1</source>
         <translation>Nightly %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1413"/>
+        <location filename="rust_strings.h" line="1416"/>
         <source>Nightly %1 (%2)</source>
         <translation>Nightly %1 (%2)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1415"/>
+        <location filename="rust_strings.h" line="1418"/>
         <source>The download was damaged, so it wasn&apos;t installed. Try again.</source>
         <translation>Le téléchargement est endommagé et n&apos;a pas été installé. Réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1418"/>
+        <location filename="rust_strings.h" line="1421"/>
         <source>The update couldn&apos;t be downloaded. Check your internet connection and try again.</source>
         <translation>Impossible de télécharger la mise à jour. Vérifiez votre connexion Internet et réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1419"/>
+        <location filename="rust_strings.h" line="1422"/>
         <source>The update couldn&apos;t be saved. Check that there&apos;s free space and try again.</source>
         <translation>Impossible d&apos;enregistrer la mise à jour. Vérifiez l&apos;espace libre et réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1420"/>
+        <location filename="rust_strings.h" line="1423"/>
         <source>The update couldn&apos;t be started. Try again.</source>
         <translation>Impossible de démarrer la mise à jour. Réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1421"/>
+        <location filename="rust_strings.h" line="1424"/>
         <source>The update didn&apos;t install</source>
         <translation>La mise à jour ne s&apos;est pas installée</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1422"/>
+        <location filename="rust_strings.h" line="1425"/>
         <source>The update is installed. Restart NectarLink to use it.</source>
         <translation>La mise à jour est installée. Redémarrez NectarLink pour l&apos;utiliser.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1423"/>
+        <location filename="rust_strings.h" line="1426"/>
         <source>There isn&apos;t enough free space on your drive. Free some up, then try again from Settings.</source>
         <translation>Il n&apos;y a pas assez d&apos;espace libre sur votre disque. Libérez-en, puis réessayez depuis les Paramètres.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1427"/>
+        <location filename="rust_strings.h" line="1430"/>
         <source>Update now, or later from Settings.</source>
         <translation>Mettez à jour maintenant, ou plus tard depuis les Paramètres.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1428"/>
+        <location filename="rust_strings.h" line="1431"/>
         <source>Updates for this copy come from your package manager.</source>
         <translation>Les mises à jour de cette copie proviennent de votre gestionnaire de paquets.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1430"/>
+        <location filename="rust_strings.h" line="1433"/>
         <source>Your phone reconnects on its own.</source>
         <translation>Votre téléphone se reconnecte tout seul.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1426"/>
+        <location filename="rust_strings.h" line="1429"/>
         <source>Update</source>
         <translation>Mettre à jour</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1397"/>
+        <location filename="rust_strings.h" line="1400"/>
         <source>Another program was using NectarLink&apos;s files. Restart your PC, then try again from Settings.</source>
         <translation>Un autre programme utilisait les fichiers de NectarLink. Redémarrez votre PC, puis réessayez depuis les Paramètres.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1425"/>
+        <location filename="rust_strings.h" line="1428"/>
         <source>There&apos;s no update to install.</source>
         <translation>Aucune mise à jour à installer.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1399"/>
+        <location filename="rust_strings.h" line="1402"/>
         <source>It couldn&apos;t be downloaded.</source>
         <translation>Le téléchargement a échoué.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1400"/>
+        <location filename="rust_strings.h" line="1403"/>
         <source>It didn&apos;t run on this PC.</source>
         <translation>Elle n&apos;a pas fonctionné sur ce PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1401"/>
+        <location filename="rust_strings.h" line="1404"/>
         <source>It didn&apos;t start, so the older version is back.</source>
         <translation>Elle n&apos;a pas démarré, l&apos;ancienne version est donc de retour.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1402"/>
+        <location filename="rust_strings.h" line="1405"/>
         <source>It waits for the next version after %1.</source>
         <translation>Il attend la prochaine version après %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1403"/>
+        <location filename="rust_strings.h" line="1406"/>
         <source>NectarLink %1 had trouble starting</source>
         <translation>NectarLink %1 a eu du mal à démarrer</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1406"/>
+        <location filename="rust_strings.h" line="1409"/>
         <source>NectarLink %1 is back</source>
         <translation>NectarLink %1 est de retour</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1407"/>
+        <location filename="rust_strings.h" line="1410"/>
         <source>NectarLink couldn&apos;t go back. Try again.</source>
         <translation>NectarLink n&apos;a pas pu revenir en arrière. Réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1411"/>
+        <location filename="rust_strings.h" line="1414"/>
         <source>NectarLink&apos;s updater is missing. Install the new version from the download page.</source>
         <translation>Le programme de mise à jour de NectarLink est introuvable. Installez la nouvelle version depuis la page de téléchargement.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1414"/>
+        <location filename="rust_strings.h" line="1417"/>
         <source>Setup couldn&apos;t finish.</source>
         <translation>L&apos;installation n&apos;a pas pu se terminer.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1416"/>
+        <location filename="rust_strings.h" line="1419"/>
         <source>The new version doesn&apos;t run on this PC, so this one stays.</source>
         <translation>La nouvelle version ne fonctionne pas sur ce PC, celle-ci reste donc en place.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1417"/>
+        <location filename="rust_strings.h" line="1420"/>
         <source>The older version can&apos;t read your current data, so this one stays.</source>
         <translation>L&apos;ancienne version ne peut pas lire vos données actuelles, celle-ci reste donc en place.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1424"/>
+        <location filename="rust_strings.h" line="1427"/>
         <source>There wasn&apos;t enough free space on your drive.</source>
         <translation>Il n&apos;y avait pas assez d&apos;espace libre sur votre disque.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1429"/>
+        <location filename="rust_strings.h" line="1432"/>
         <source>You went back to the older version.</source>
         <translation>Vous êtes revenu à l&apos;ancienne version.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1395"/>
+        <location filename="rust_strings.h" line="1398"/>
         <source>%1 didn&apos;t start on this PC. NectarLink waits for the next version.</source>
         <translation>%1 n&apos;a pas démarré sur ce PC. NectarLink attend la prochaine version.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1396"/>
+        <location filename="rust_strings.h" line="1399"/>
         <source>Another program was using NectarLink&apos;s files.</source>
         <translation>Un autre programme utilisait les fichiers de NectarLink.</translation>
     </message>
@@ -33473,87 +33522,87 @@ Ce qu&apos;il vous faut
 <context>
     <name>WebShare</name>
     <message>
-        <location filename="rust_strings.h" line="1431"/>
+        <location filename="rust_strings.h" line="1434"/>
         <source>Choose files</source>
         <translation>Choisir des fichiers</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1434"/>
+        <location filename="rust_strings.h" line="1437"/>
         <source>Didn&apos;t go through</source>
         <translation>N&apos;a pas abouti</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1435"/>
+        <location filename="rust_strings.h" line="1438"/>
         <source>Download</source>
         <translation>Télécharger</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1436"/>
+        <location filename="rust_strings.h" line="1439"/>
         <source>Files</source>
         <translation>Fichiers</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1437"/>
+        <location filename="rust_strings.h" line="1440"/>
         <source>Files from %1</source>
         <translation>Fichiers de %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1438"/>
+        <location filename="rust_strings.h" line="1441"/>
         <source>Not enough room on %1</source>
         <translation>Pas assez de place sur %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1439"/>
+        <location filename="rust_strings.h" line="1442"/>
         <source>Nothing to download yet.</source>
         <translation>Rien à télécharger pour l&apos;instant.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1440"/>
+        <location filename="rust_strings.h" line="1443"/>
         <source>Reconnecting…</source>
         <translation>Reconnexion…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1442"/>
+        <location filename="rust_strings.h" line="1445"/>
         <source>Send files to %1</source>
         <translation>Envoyer des fichiers à %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1443"/>
+        <location filename="rust_strings.h" line="1446"/>
         <source>Sending…</source>
         <translation>Envoi…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1444"/>
+        <location filename="rust_strings.h" line="1447"/>
         <source>Sent</source>
         <translation>Envoyé</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1446"/>
+        <location filename="rust_strings.h" line="1449"/>
         <source>This share has ended. Ask for a new QR code.</source>
         <translation>Ce partage est terminé. Demandez un nouveau QR code.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1447"/>
+        <location filename="rust_strings.h" line="1450"/>
         <source>or drop them here</source>
         <translation>ou déposez-les ici</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1432"/>
+        <location filename="rust_strings.h" line="1435"/>
         <source>Copied</source>
         <translation>Copié</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1433"/>
+        <location filename="rust_strings.h" line="1436"/>
         <source>Copy</source>
         <translation>Copier</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1441"/>
+        <location filename="rust_strings.h" line="1444"/>
         <source>Selected. Copy it from your browser&apos;s menu.</source>
         <translation>Sélectionné. Copiez-le depuis le menu du navigateur.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1445"/>
+        <location filename="rust_strings.h" line="1448"/>
         <source>Text</source>
         <translation>Texte</translation>
     </message>
@@ -33878,222 +33927,222 @@ Ce qu&apos;il vous faut
 <context>
     <name>Webcam</name>
     <message>
-        <location filename="rust_strings.h" line="1448"/>
+        <location filename="rust_strings.h" line="1451"/>
         <source>%1 is away from this PC. Bring it closer to use its screen.</source>
         <translation>%1 est trop loin de ce PC. Rapprochez-le pour utiliser son écran.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1449"/>
+        <location filename="rust_strings.h" line="1452"/>
         <source>Allow NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions, then try again.</source>
         <translation>Autorisez NectarLink Webcam dans Réglages Système › Général › Ouverture et extensions › Extensions de caméra, puis réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1452"/>
+        <location filename="rust_strings.h" line="1455"/>
         <source>Choose a video file before starting the webcam.</source>
         <translation>Choisissez un fichier vidéo avant de démarrer la webcam.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1453"/>
+        <location filename="rust_strings.h" line="1456"/>
         <source>Choose a window before starting the webcam.</source>
         <translation>Choisissez une fenêtre avant de démarrer la webcam.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1455"/>
+        <location filename="rust_strings.h" line="1458"/>
         <source>Couldn&apos;t open that video file. Try an MP4, MOV, or WMV video.</source>
         <translation>Impossible d&apos;ouvrir ce fichier vidéo. Essayez une vidéo MP4, MOV ou WMV.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1457"/>
+        <location filename="rust_strings.h" line="1460"/>
         <source>Couldn&apos;t start that webcam source.</source>
         <translation>Impossible de démarrer cette source de webcam.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1456"/>
+        <location filename="rust_strings.h" line="1459"/>
         <source>Couldn&apos;t start capturing that window.</source>
         <translation>Impossible de démarrer la capture de cette fenêtre.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1450"/>
+        <location filename="rust_strings.h" line="1453"/>
         <source>Another app&apos;s virtual camera is running. NectarLink&apos;s will be removed when you restart your PC.</source>
         <translation>La caméra virtuelle d&apos;une autre appli est active. Celle de NectarLink sera retirée au redémarrage de votre PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1451"/>
+        <location filename="rust_strings.h" line="1454"/>
         <source>Another app&apos;s virtual camera is running. Restart your PC to add NectarLink&apos;s.</source>
         <translation>La caméra virtuelle d&apos;une autre appli est active. Redémarrez votre PC pour ajouter celle de NectarLink.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1454"/>
+        <location filename="rust_strings.h" line="1457"/>
         <source>Couldn&apos;t get administrator rights for this.</source>
         <translation>Impossible d&apos;obtenir les droits administrateur pour cela.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1458"/>
+        <location filename="rust_strings.h" line="1461"/>
         <source>If other apps only show a still image after updating, restart your PC.</source>
         <translation>Si les autres applications affichent une image fixe après la mise à jour, redémarrez le PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1459"/>
+        <location filename="rust_strings.h" line="1462"/>
         <source>Looping %1 · %2 × %3 · %4 fps</source>
         <translation>En boucle : %1 · %2 × %3 · %4 ips</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1460"/>
+        <location filename="rust_strings.h" line="1463"/>
         <source>Move NectarLink.app to the Applications folder, then try again.</source>
         <translation>Déplacez NectarLink.app dans le dossier Applications, puis réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1461"/>
+        <location filename="rust_strings.h" line="1464"/>
         <source>Opening video file…</source>
         <translation>Ouverture du fichier vidéo…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1462"/>
+        <location filename="rust_strings.h" line="1465"/>
         <source>PC window</source>
         <translation>Fenêtre du PC</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1463"/>
+        <location filename="rust_strings.h" line="1466"/>
         <source>Phone camera</source>
         <translation>Caméra du téléphone</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1464"/>
+        <location filename="rust_strings.h" line="1467"/>
         <source>Phone screen</source>
         <translation>Écran du téléphone</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1465"/>
+        <location filename="rust_strings.h" line="1468"/>
         <source>Playing a video file needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>La lecture d&apos;un fichier vidéo nécessite le Media Feature Pack de Windows. Ajoutez-le dans Paramètres › Système › Fonctionnalités facultatives.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1466"/>
+        <location filename="rust_strings.h" line="1469"/>
         <source>Screen mirroring is turned off for this phone.</source>
         <translation>La recopie d&apos;écran est désactivée pour ce téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1467"/>
+        <location filename="rust_strings.h" line="1470"/>
         <source>Starting camera on %1…</source>
         <translation>Démarrage de la caméra sur %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1468"/>
+        <location filename="rust_strings.h" line="1471"/>
         <source>Starting window capture…</source>
         <translation>Démarrage de la capture de la fenêtre…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1469"/>
+        <location filename="rust_strings.h" line="1472"/>
         <source>Stopped reading the video file.</source>
         <translation>Lecture du fichier vidéo arrêtée.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1470"/>
+        <location filename="rust_strings.h" line="1473"/>
         <source>Streaming %1 · %2 × %3 · %4 fps</source>
         <translation>Diffusion : %1 · %2 × %3 · %4 ips</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1471"/>
+        <location filename="rust_strings.h" line="1474"/>
         <source>Streaming %1 × %2 · %3 fps from %4</source>
         <translation>Diffusion %1 × %2 · %3 ips depuis %4</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1472"/>
+        <location filename="rust_strings.h" line="1475"/>
         <source>Streaming %1&apos;s screen · %2 × %3 · %4 fps</source>
         <translation>Diffusion de l&apos;écran de %1 · %2 × %3 · %4 ips</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1473"/>
+        <location filename="rust_strings.h" line="1476"/>
         <source>That file didn&apos;t produce any video frames.</source>
         <translation>Ce fichier n&apos;a produit aucune image vidéo.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1474"/>
+        <location filename="rust_strings.h" line="1477"/>
         <source>That file doesn&apos;t have a video track this PC can read.</source>
         <translation>Ce fichier n&apos;a pas de piste vidéo lisible par ce PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1475"/>
+        <location filename="rust_strings.h" line="1478"/>
         <source>That window is no longer open.</source>
         <translation>Cette fenêtre n&apos;est plus ouverte.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1476"/>
+        <location filename="rust_strings.h" line="1479"/>
         <source>The camera extension isn&apos;t inside this copy of NectarLink.app.</source>
         <translation>L&apos;extension de caméra ne se trouve pas dans cette copie de NectarLink.app.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1477"/>
+        <location filename="rust_strings.h" line="1480"/>
         <source>The camera extension request failed (%1).</source>
         <translation>La demande d&apos;extension de caméra a échoué (%1).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1478"/>
+        <location filename="rust_strings.h" line="1481"/>
         <source>The camera extension request failed: %1</source>
         <translation>La demande d&apos;extension de caméra a échoué : %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1479"/>
+        <location filename="rust_strings.h" line="1482"/>
         <source>The camera extension request was canceled.</source>
         <translation>La demande d&apos;extension de caméra a été annulée.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1480"/>
+        <location filename="rust_strings.h" line="1483"/>
         <source>The camera extension wasn&apos;t approved in time. Click Set up again, then turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>L&apos;extension de caméra n&apos;a pas été approuvée à temps. Cliquez de nouveau sur Configurer, puis activez NectarLink Webcam dans Réglages Système › Général › Ouverture et extensions › Extensions de caméra.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1481"/>
+        <location filename="rust_strings.h" line="1484"/>
         <source>The camera extension will be ready after you restart your Mac.</source>
         <translation>L&apos;extension de caméra sera prête après le redémarrage de votre Mac.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1482"/>
+        <location filename="rust_strings.h" line="1485"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>Le téléphone n&apos;est pas connecté.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1483"/>
+        <location filename="rust_strings.h" line="1486"/>
         <source>The selected video file couldn&apos;t be found.</source>
         <translation>Le fichier vidéo choisi est introuvable.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1484"/>
+        <location filename="rust_strings.h" line="1487"/>
         <source>The selected window was closed.</source>
         <translation>La fenêtre choisie a été fermée.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1485"/>
+        <location filename="rust_strings.h" line="1488"/>
         <source>The v4l2loopback module didn&apos;t load. Install it with your package manager, then try again.</source>
         <translation>Le module v4l2loopback ne s&apos;est pas chargé. Installez-le avec votre gestionnaire de paquets, puis réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1486"/>
+        <location filename="rust_strings.h" line="1489"/>
         <source>The virtual camera couldn&apos;t be removed. Try again.</source>
         <translation>Impossible de retirer la caméra virtuelle. Réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1487"/>
+        <location filename="rust_strings.h" line="1490"/>
         <source>The virtual camera couldn&apos;t be set up. Try again.</source>
         <translation>Impossible de configurer la caméra virtuelle. Réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1488"/>
+        <location filename="rust_strings.h" line="1491"/>
         <source>This PC can&apos;t decode that video file&apos;s format.</source>
         <translation>Ce PC ne peut pas décoder le format de ce fichier vidéo.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1491"/>
+        <location filename="rust_strings.h" line="1494"/>
         <source>Turn on Screen mirroring and Webcam for this phone.</source>
         <translation>Activez Recopie d&apos;écran et Webcam pour ce téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1492"/>
+        <location filename="rust_strings.h" line="1495"/>
         <source>Update NectarLink on the phone to use it as a webcam.</source>
         <translation>Mettez à jour NectarLink sur le téléphone pour l&apos;utiliser comme webcam.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1498"/>
+        <location filename="rust_strings.h" line="1501"/>
         <source>macOS doesn&apos;t let this copy of NectarLink add a camera. It isn&apos;t signed for that.</source>
         <translation>macOS ne laisse pas cette copie de NectarLink ajouter une caméra. Elle n&apos;est pas signée pour cela.</translation>
     </message>
@@ -34102,12 +34151,12 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Ce PC ne peut pas décoder la vidéo de la caméra du téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1489"/>
+        <location filename="rust_strings.h" line="1492"/>
         <source>This copy of NectarLink doesn&apos;t include the camera extension. Install NectarLink from its DMG into the Applications folder.</source>
         <translation>Cette copie de NectarLink n&apos;inclut pas l&apos;extension de caméra. Installez NectarLink depuis son DMG dans le dossier Applications.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1490"/>
+        <location filename="rust_strings.h" line="1493"/>
         <source>This phone can&apos;t share its screen. Update NectarLink on the phone.</source>
         <translation>Ce téléphone ne peut pas partager son écran. Mettez à jour NectarLink sur le téléphone.</translation>
     </message>
@@ -34120,27 +34169,27 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Pour utiliser l&apos;écran de ce téléphone comme webcam, activez Recopie d&apos;écran et Webcam pour ce téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1493"/>
+        <location filename="rust_strings.h" line="1496"/>
         <source>Video file</source>
         <translation>Fichier vidéo</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1494"/>
+        <location filename="rust_strings.h" line="1497"/>
         <source>Waiting for %1 to share its screen…</source>
         <translation>En attente du partage d&apos;écran de %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1495"/>
+        <location filename="rust_strings.h" line="1498"/>
         <source>Waiting for your approval: turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>En attente de votre approbation : activez NectarLink Webcam dans Réglages Système › Général › Ouverture et extensions › Extensions de caméra.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1496"/>
+        <location filename="rust_strings.h" line="1499"/>
         <source>Webcam is turned off for this phone.</source>
         <translation>La Webcam est désactivée pour ce téléphone.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1497"/>
+        <location filename="rust_strings.h" line="1500"/>
         <source>Window capture isn&apos;t available on macOS yet.</source>
         <translation>La capture de fenêtre n&apos;est pas encore disponible sur macOS.</translation>
     </message>
@@ -34149,17 +34198,17 @@ Ce qu&apos;il vous faut
         <translation type="vanished">macOS n&apos;a pas autorisé cette copie de NectarLink à installer l&apos;extension de caméra : sa signature ou son profil ne permet pas les extensions système.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1499"/>
+        <location filename="rust_strings.h" line="1502"/>
         <source>macOS rejected the camera extension: %1</source>
         <translation>macOS a rejeté l&apos;extension de caméra : %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1500"/>
+        <location filename="rust_strings.h" line="1503"/>
         <source>video file</source>
         <translation>fichier vidéo</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1501"/>
+        <location filename="rust_strings.h" line="1504"/>
         <source>window</source>
         <translation>fenêtre</translation>
     </message>
@@ -34316,192 +34365,197 @@ Ce qu&apos;il vous faut
 <context>
     <name>WifiShare</name>
     <message>
-        <location filename="rust_strings.h" line="1502"/>
+        <location filename="rust_strings.h" line="1505"/>
         <source>%1 already has %2</source>
         <translation>%1 a déjà %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1503"/>
+        <location filename="rust_strings.h" line="1506"/>
         <source>%1 can&apos;t take a network now. Try again later.</source>
         <translation>%1 ne peut pas recevoir de réseau maintenant. Réessayez plus tard.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1504"/>
+        <location filename="rust_strings.h" line="1507"/>
         <source>%1 couldn&apos;t save it</source>
         <translation>%1 n&apos;a pas pu l&apos;enregistrer</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1505"/>
+        <location filename="rust_strings.h" line="1508"/>
         <source>%1 didn&apos;t save it</source>
         <translation>%1 ne l&apos;a pas enregistré</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1506"/>
+        <location filename="rust_strings.h" line="1509"/>
         <source>%1 had already got the password.</source>
         <translation>%1 avait déjà reçu le mot de passe.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1507"/>
+        <location filename="rust_strings.h" line="1510"/>
         <source>%1 has %2 now</source>
         <translation>%1 a maintenant %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1508"/>
+        <location filename="rust_strings.h" line="1511"/>
         <source>%1 is on this PC already.</source>
         <translation>%1 est déjà sur ce PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1509"/>
+        <location filename="rust_strings.h" line="1512"/>
         <source>%1 is saved.</source>
         <translation>%1 est enregistré.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1510"/>
+        <location filename="rust_strings.h" line="1513"/>
         <source>%1 is sharing a Wi-Fi network</source>
         <translation>%1 partage un réseau Wi-Fi</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1511"/>
+        <location filename="rust_strings.h" line="1514"/>
         <source>%1 isn&apos;t connected any more</source>
         <translation>%1 n&apos;est plus connecté</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1512"/>
+        <location filename="rust_strings.h" line="1515"/>
         <source>%1 isn&apos;t connected.</source>
         <translation>%1 n&apos;est pas connecté.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1513"/>
+        <location filename="rust_strings.h" line="1516"/>
         <source>A work or school network can&apos;t be shared.</source>
         <translation>Un réseau professionnel ou scolaire ne peut pas être partagé.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1514"/>
+        <location filename="rust_strings.h" line="1517"/>
         <source>Can&apos;t be shared. Add it by hand.</source>
         <translation>Partage impossible. Ajoutez-le à la main.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1515"/>
+        <location filename="rust_strings.h" line="1518"/>
         <source>Connected</source>
         <translation>Connecté</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1516"/>
+        <location filename="rust_strings.h" line="1519"/>
         <source>Couldn&apos;t copy the password.</source>
         <translation>Impossible de copier le mot de passe.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1517"/>
+        <location filename="rust_strings.h" line="1520"/>
         <source>Couldn&apos;t reach %1. Try again.</source>
         <translation>Impossible de joindre %1. Réessayez.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1518"/>
+        <location filename="rust_strings.h" line="1521"/>
         <source>Couldn&apos;t read the password. Type it instead.</source>
         <translation>Impossible de lire le mot de passe. Saisissez-le.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1519"/>
+        <location filename="rust_strings.h" line="1522"/>
         <source>Enter the name, and a password of 8 to 63 letters, digits or signs.</source>
         <translation>Saisissez le nom et un mot de passe de 8 à 63 lettres sans accent, chiffres ou signes.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1520"/>
+        <location filename="rust_strings.h" line="1523"/>
+        <source>If NectarLink&apos;s notifications are off there, turn them on and share it again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1524"/>
         <source>It got the password, but says it didn&apos;t save it.</source>
         <translation>Il a reçu le mot de passe, mais dit ne pas l&apos;avoir enregistré.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1521"/>
+        <location filename="rust_strings.h" line="1525"/>
         <source>It hasn&apos;t said whether it saved it.</source>
         <translation>Il n&apos;a pas dit s&apos;il l&apos;a enregistré.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1522"/>
+        <location filename="rust_strings.h" line="1526"/>
         <source>It stays there until someone removes it.</source>
         <translation>Il y reste jusqu&apos;à ce que quelqu&apos;un le supprime.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1523"/>
+        <location filename="rust_strings.h" line="1527"/>
         <source>Joined %1.</source>
         <translation>Connecté à %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1524"/>
+        <location filename="rust_strings.h" line="1528"/>
         <source>No answer from %1</source>
         <translation>Pas de réponse de %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1525"/>
+        <location filename="rust_strings.h" line="1529"/>
         <source>No password</source>
         <translation>Sans mot de passe</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1526"/>
+        <location filename="rust_strings.h" line="1530"/>
         <source>Nothing was changed.</source>
         <translation>Rien n&apos;a changé.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1527"/>
+        <location filename="rust_strings.h" line="1531"/>
         <source>Open NectarLink to answer.</source>
         <translation>Ouvrez NectarLink pour répondre.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1528"/>
+        <location filename="rust_strings.h" line="1532"/>
         <source>Password copied. It leaves the clipboard in a minute.</source>
         <translation>Mot de passe copié. Il quitte le presse-papiers dans une minute.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1529"/>
+        <location filename="rust_strings.h" line="1533"/>
         <source>Saved %1, but couldn&apos;t join it: it&apos;s out of reach, or the password is wrong.</source>
         <translation>%1 est enregistré, mais la connexion a échoué : il est hors de portée ou le mot de passe est faux.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1530"/>
+        <location filename="rust_strings.h" line="1534"/>
         <source>Sent to %1</source>
         <translation>Envoyé à %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1531"/>
+        <location filename="rust_strings.h" line="1535"/>
         <source>That didn&apos;t work. Share it again from %1.</source>
         <translation>Cela n&apos;a pas marché. Partagez-le à nouveau depuis %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1532"/>
+        <location filename="rust_strings.h" line="1536"/>
         <source>The password wasn&apos;t sent.</source>
         <translation>Le mot de passe n&apos;a pas été envoyé.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1533"/>
+        <location filename="rust_strings.h" line="1537"/>
         <source>This PC can&apos;t save it. Pick %1 in its Wi-Fi list.</source>
         <translation>Ce PC ne peut pas l&apos;enregistrer. Choisissez %1 dans sa liste Wi-Fi.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1534"/>
+        <location filename="rust_strings.h" line="1538"/>
         <source>This PC can&apos;t use WPA3, which %1 needs.</source>
         <translation>Ce PC ne prend pas en charge WPA3, nécessaire pour %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1535"/>
+        <location filename="rust_strings.h" line="1539"/>
         <source>This PC kept its own %1, which has other security. If the new one is right, remove the old one first.</source>
         <translation>Ce PC a gardé son propre réseau %1, dont la sécurité est différente. Si le nouveau est le bon, supprimez d&apos;abord l&apos;ancien.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1536"/>
+        <location filename="rust_strings.h" line="1540"/>
         <source>To share %1 with %2</source>
         <translation>Pour partager %1 avec %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1537"/>
+        <location filename="rust_strings.h" line="1541"/>
         <source>Turned off on %1.</source>
         <translation>Désactivé sur %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1538"/>
+        <location filename="rust_strings.h" line="1542"/>
         <source>Turned off on this PC.</source>
         <translation>Désactivé sur ce PC.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1539"/>
+        <location filename="rust_strings.h" line="1543"/>
         <source>Update NectarLink on %1.</source>
         <translation>Mettez à jour NectarLink sur %1.</translation>
     </message>

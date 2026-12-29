@@ -610,7 +610,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Errors", "The device didn't answer in time."), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "The device isn't connected right now."), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "The device's app doesn't support that yet."), // desktop/app/src/bridge/app/errors.rs
-    QT_TRANSLATE_NOOP("Errors", "The phone asks before it shares its screen. Mirror it first, then try again."), // desktop/app/src/bridge/app/errors.rs
+    QT_TRANSLATE_NOOP("Errors", "The phone asks first. Mirror its screen, tap Always allow this PC on the phone, then try again."), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "The phone is away from this PC. Bring it closer and try again."), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "There isn't enough free space on the device."), // desktop/app/src/bridge/app/errors.rs
     QT_TRANSLATE_NOOP("Errors", "This picture is %1. Only pictures up to %2 can wait for an offline device."), // desktop/app/src/bridge/app/errors.rs
@@ -673,7 +673,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Guide", "Messages"), // desktop/app/src/bridge/app/guide.rs
     QT_TRANSLATE_NOOP("Guide", "Most features work with regular Android permissions. Two optional extras do more:\n\nElevated (Wireless debugging or root)\n- Mirrors the screen without Android's prompt each time.\n- Opens phone apps in their own windows on the PC.\n- Turns the phone's Wi-Fi and Bluetooth on and off.\n\nAssist (Android Accessibility service)\n- Clicks, scrolls and makes gestures when you control the phone from your PC.\n- To type, it reads the text field you're typing in and finds the Send button. It only acts on what you do on the PC, and doesn't collect or share what's on your screen."), // desktop/app/src/bridge/app/guide.rs
     QT_TRANSLATE_NOOP("Guide", "Nectar Island"), // desktop/app/src/bridge/app/guide.rs
-    QT_TRANSLATE_NOOP("Guide", "NectarLink links your Android phone and your PC directly, over your network or a USB cable.\n\nHow it works\n- Devices find each other over Wi-Fi (mDNS) or a USB cable (adb) and connect over QUIC (TLS 1.3).\n- Each device has its own Ed25519 key, and both sides check it on every connection.\n- There's no account and no cloud. A daily count of how often each feature worked, without your name or anything of yours in it, is on in most builds. Turn it off in Settings › Storage and privacy.\n\nPower levels on Android\n- Standard: works right away with regular Android permissions.\n- Elevated (optional): uses Wireless debugging or root for phone apps in their own windows, mirroring without a prompt, and more phone controls.\n- Assist (optional): uses Android's Accessibility service, once you turn it on, so your PC's mouse and keyboard can control the phone."), // desktop/app/src/bridge/app/guide.rs
+    QT_TRANSLATE_NOOP("Guide", "NectarLink links your Android phone and your PC directly, over your network or a USB cable.\n\nHow it works\n- Devices find each other over Wi-Fi (mDNS) or a USB cable (adb) and connect over QUIC (TLS 1.3).\n- Each device has its own Ed25519 key, and both sides check it on every connection.\n- There's no account and no cloud. A daily count of how often each feature worked, without your name or anything of yours in it, is on in most builds. Turn it off in Settings › Storage and privacy.\n\nPower levels on Android\n- Standard: works right away with regular Android permissions.\n- Elevated (optional): uses Wireless debugging or root for phone apps in their own windows, mirroring without Android's prompt, and more phone controls.\n- Assist (optional): uses Android's Accessibility service, once you turn it on, so your PC's mouse and keyboard can control the phone."), // desktop/app/src/bridge/app/guide.rs
     QT_TRANSLATE_NOOP("Guide", "NectarLink overview"), // desktop/app/src/bridge/app/guide.rs
     QT_TRANSLATE_NOOP("Guide", "Notifications"), // desktop/app/src/bridge/app/guide.rs
     QT_TRANSLATE_NOOP("Guide", "One searchable list of the files, photos, clips, links, chat notes and voice recordings that went between your devices.\n\nWhere to find it\n- Top bar › Timeline.\n- Home › Timeline.\n\nWhat it needs\n- Nothing. Choose how long it's kept in Settings › Storage and privacy."), // desktop/app/src/bridge/app/guide.rs
@@ -700,7 +700,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Guide", "Shows this PC's screen on your phone, which can also be a touchpad or laser pointer.\n\nWhere to find it\n- In NectarLink on your phone.\n- Settings › Screen › Share PC screen to phone.\n\nWhat it needs\n- Share PC screen to phone turned on for the phone, or your OK when the PC asks."), // desktop/app/src/bridge/app/guide.rs
     QT_TRANSLATE_NOOP("Guide", "Shows your phone's notifications on Home and as pop-ups on your PC. Reply, use their buttons, dismiss one or many, and undo that.\n\nWhere to find it\n- Home › Notifications.\n- Settings › Notifications for rules per app (Show, No pop-ups or Hide) and Do Not Disturb sync.\n- Settings › Clipboard › Copy one-time codes.\n\nWhat it needs\n- Notification access for NectarLink on the phone.\n- Notifications turned on for the phone on your PC."), // desktop/app/src/bridge/app/guide.rs
     QT_TRANSLATE_NOOP("Guide", "Shows your phone's recent photos and screenshots without copying them all first. Open them in full size, copy or save them, or drag them into other apps.\n\nWhere to find it\n- Left rail › Photos.\n- Shelf › Latest photo and screenshot.\n\nWhat it needs\n- Photos and Media permission on the phone."), // desktop/app/src/bridge/app/guide.rs
-    QT_TRANSLATE_NOOP("Guide", "Shows your phone's screen in a window on this PC, or opens single phone apps in their own windows.\n\nWhere to find it\n- Left rail › Apps.\n- Home › Mirror screen.\n\nWhat it needs\n- Without extras, the whole screen, after you tap Start now on Android's prompt.\n- Elevated skips the prompt and opens single apps.\n- Assist or Elevated to click, scroll and type in the window."), // desktop/app/src/bridge/app/guide.rs
+    QT_TRANSLATE_NOOP("Guide", "Shows your phone's screen in a window on this PC, or opens single phone apps in their own windows.\n\nWhere to find it\n- Left rail › Apps.\n- Home › Mirror screen.\n\nWhat it needs\n- Without extras, the whole screen, after you tap Start now on Android's prompt.\n- Elevated skips Android's prompt and opens single apps.\n- A new phone asks first, until you tap Always allow this PC on it.\n- Assist or Elevated to click, scroll and type in the window."), // desktop/app/src/bridge/app/guide.rs
     QT_TRANSLATE_NOOP("Guide", "Take photo with phone"), // desktop/app/src/bridge/app/guide.rs
     QT_TRANSLATE_NOOP("Guide", "Takes a photo or scans a document with your phone, copies it to this PC's clipboard and pastes it into the window you're in.\n\nWhere to find it\n- Home › Take photo.\n\nWhat it needs\n- Camera permission on the phone."), // desktop/app/src/bridge/app/guide.rs
     QT_TRANSLATE_NOOP("Guide", "Timeline"), // desktop/app/src/bridge/app/guide.rs
@@ -821,6 +821,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Messages", "Deleted on this PC only. The phone refused."), // desktop/app/src/messages/actions.rs
     QT_TRANSLATE_NOOP("Messages", "Messages are turned off for this phone."), // desktop/app/src/messages/actions.rs
     QT_TRANSLATE_NOOP("Messages", "No phone can send texts from this PC right now."), // desktop/app/src/bridge/app/handle.rs
+    QT_TRANSLATE_NOOP("Messages", "Not sent. The SIM this was for isn't in the phone any more. Send again to use another."), // desktop/app/src/messages/actions.rs
     QT_TRANSLATE_NOOP("Messages", "Not sent. The conversation is still loading. Try again in a moment."), // desktop/app/src/messages/actions.rs
     QT_TRANSLATE_NOOP("Messages", "Notifications are turned off for this phone."), // desktop/app/src/messages/actions.rs
     QT_TRANSLATE_NOOP("Messages", "Only image or voice-note audio files can be attached."), // desktop/app/src/messages/attachments.rs
@@ -887,6 +888,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Mirror", "The app didn't open on the phone. Try again, or check Wireless debugging in NectarLink there."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "The connection to %1 was lost."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "The drive is almost full, so the recording stopped."), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "The phone asks first. Tap Allow in its notification there, then open the app again."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "The phone couldn't start the app: %1"), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "The phone ignores taps from this PC. In its Developer options, turn on USB debugging (Security settings)."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "The phone isn't connected."), // desktop/app/src/mirror/mod.rs
@@ -945,6 +947,8 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("PcAudio", "Phone as speaker turned off. Check that PipeWire or PulseAudio is running, then turn it on again."), // desktop/app/src/pc_audio_stream/imp/linux.rs
     QT_TRANSLATE_NOOP("PcAudio", "Phone as speaker turned off. Install pulseaudio-utils or pipewire-bin, then turn it on again."), // desktop/app/src/pc_audio_stream/imp/linux.rs
     QT_TRANSLATE_NOOP("PcMirror", "Can't find the player's window. Play the video on this PC again, then turn on Play on phone."), // desktop/app/src/pc_mirror/imp/mod.rs
+    QT_TRANSLATE_NOOP("PcScreenWindow", "%1 is looking at this PC. The monitor comes back once that's over."), // desktop/app/src/pc_mirror/imp/mod.rs
+    QT_TRANSLATE_NOOP("PcScreenWindow", "The monitor on %1 is off for now"), // desktop/app/src/pc_mirror/imp/mod.rs
     QT_TRANSLATE_NOOP("PcStorage", "%1 can't see this PC's folders yet. Turn on “See this PC's folders” for it in Settings › Files."), // desktop/app/src/pc_storage.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "%1 could run a program on this PC, so it doesn't open from here. Save it to the PC first if you trust it."), // desktop/app/src/phone_files/jobs.rs
     QT_TRANSLATE_NOOP("PhoneFiles", "%1 couldn't be brought over."), // desktop/app/src/phone_files/drag.rs
@@ -1234,7 +1238,6 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Shortcuts", "Take photo with phone"), // desktop/app/src/linux/tray/portal_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "That device has no place at the monitors connected now. Put it at one in Settings › Control."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "The mouse can't go over to %1 yet"), // desktop/app/src/beside_shortcuts.rs
-    QT_TRANSLATE_NOOP("Shortcuts", "The phone asks before it shares its screen. Mirror it first, then try again."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "The phone can't take the mouse right now. Check that Elevated is on."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Update NectarLink on the other device to use the mouse there from this edge."), // desktop/app/src/beside_shortcuts.rs
@@ -1517,6 +1520,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("WifiShare", "Couldn't reach %1. Try again."), // desktop/app/src/wifi_share.rs
     QT_TRANSLATE_NOOP("WifiShare", "Couldn't read the password. Type it instead."), // desktop/app/src/wifi_share.rs
     QT_TRANSLATE_NOOP("WifiShare", "Enter the name, and a password of 8 to 63 letters, digits or signs."), // desktop/app/src/wifi_share.rs
+    QT_TRANSLATE_NOOP("WifiShare", "If NectarLink's notifications are off there, turn them on and share it again."), // desktop/app/src/wifi_share.rs
     QT_TRANSLATE_NOOP("WifiShare", "It got the password, but says it didn't save it."), // desktop/app/src/wifi_share.rs
     QT_TRANSLATE_NOOP("WifiShare", "It hasn't said whether it saved it."), // desktop/app/src/wifi_share.rs
     QT_TRANSLATE_NOOP("WifiShare", "It stays there until someone removes it."), // desktop/app/src/wifi_share.rs
