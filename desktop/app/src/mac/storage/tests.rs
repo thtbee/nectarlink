@@ -202,6 +202,40 @@ fn accepts_valid_host_and_basic_auth() {
     srv.join().unwrap();
 }
 
+/// Finder asks for an empty file too. What's saved there later was made from that one, and
+/// not from what the phone wrote into it since.
+#[test]
+fn an_empty_file_that_was_opened_counts_as_read() {
+    let device = DeviceId([1; 32]);
+    let expected = format_basic_auth("user123", "secret456");
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let cache = Mutex::new(DirCache::default());
+    let entry = StorageEntry { name: "notes.txt".into(), size: 0, modified: 1500, is_dir: false };
+    lock(&cache).insert_dir(String::new(), Arc::new(vec![entry]));
+    let versions = Arc::clone(&lock(&cache).versions);
+    let stop = AtomicBool::new(false);
+    let since = PhoneVersion { size: 9, modified: 2000 };
+    for (method, base) in [("HEAD", since), ("GET", PhoneVersion { size: 0, modified: 1500 })] {
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                let (sock, _) = listener.accept().unwrap();
+                handle_connection(sock, device, &cache, &stop, port, &expected, a_place);
+            });
+            let mut client = TcpStream::connect(("127.0.0.1", port)).unwrap();
+            let req = format!(
+                "{method} /notes.txt HTTP/1.1\r\nHost: localhost:{port}\r\nAuthorization: {expected}\r\n\
+                 Connection: close\r\n\r\n"
+            );
+            client.write_all(req.as_bytes()).unwrap();
+            let mut resp = String::new();
+            let _ = client.read_to_string(&mut resp);
+            assert!(resp.starts_with("HTTP/1.1 200 OK\r\n"), "got: {resp}");
+        });
+        assert_eq!(lock(&versions).base(None, "notes.txt", Some(since)), Some(base), "{method}");
+    }
+}
+
 #[test]
 fn decodes_chunked_transfer_encoding() {
     let raw = b"5\r\nhello\r\n6\r\n world\r\n0\r\n\r\n";

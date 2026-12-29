@@ -142,6 +142,7 @@ fn handle(nodeid: u64, rel_path: &str) -> OpenFileHandle {
         nodeid,
         rel_path: rel_path.to_owned(),
         who: None,
+        reads: true,
         appends: false,
         wrote: false,
         flushed: false,
@@ -764,6 +765,36 @@ mod fuse_requests {
         assert_eq!(lock(&link.versions).base(Program::of(viewer), "DCIM/a.jpg", None), None);
         other.kill().unwrap();
         other.wait().unwrap();
+    }
+
+    /// The kernel reads nothing of an empty file, so opening it has to count.
+    #[test]
+    fn an_empty_file_that_was_opened_counts_as_read() {
+        let mut k = Kernel::new("empty");
+        let link = Arc::clone(&lock(&k.state).link);
+        let since = PhoneVersion { size: 9, modified: 2000 };
+        let base = |rel: &str| lock(&link.versions).base(None, rel, Some(since));
+        let list = |k: &Kernel, a, b| {
+            let entry =
+                |name: &str, size| StorageEntry { name: name.into(), size, modified: 1500, is_dir: false };
+            lock(&k.state).cache_dir("DCIM", Arc::new(vec![entry("a.jpg", a), entry("b.jpg", b)]));
+        };
+        list(&k, 0, 5);
+        lock(&k.state).intern_path("DCIM/a.jpg", InodeMeta { is_dir: false, size: 0, modified_ms: 0 });
+        let b = lock(&k.state).intern_path("DCIM/b.jpg", file_meta());
+        // Only to write tells nothing of what's in there.
+        k.open(3, libc::O_WRONLY);
+        assert_eq!(base("DCIM/a.jpg"), Some(since));
+        k.open(3, libc::O_RDONLY);
+        let empty = PhoneVersion { size: 0, modified: 1500 };
+        assert_eq!(base("DCIM/a.jpg"), Some(empty));
+
+        // Emptied on the phone after it was opened, and before it's read.
+        k.open(b, libc::O_RDWR);
+        assert_eq!(base("DCIM/b.jpg"), Some(since), "not empty: a read tells");
+        list(&k, 0, 0);
+        assert_eq!(k.call(FUSE_GETATTR, b, &[]).error, 0);
+        assert_eq!(base("DCIM/b.jpg"), Some(empty));
     }
 
     #[test]

@@ -103,6 +103,12 @@ pub(super) fn handle_get_or_head(
     }
 
     let total = entry.size;
+    if total == 0 && !head_only {
+        // Nothing of it is asked of the phone, but a program has it now.
+        let version = PhoneVersion { size: 0, modified: entry.modified.max(0) };
+        let versions = Arc::clone(&lock(cache).versions);
+        lock(&versions).seen(None, &rel_owned, version);
+    }
     let last_mod = format_rfc1123(entry.modified);
     let etag = format!("\"{}-{}\"", entry.size, entry.modified);
 
@@ -352,8 +358,8 @@ pub(super) fn handle_delete(
     match core_host::host().runtime.block_on(deleting) {
         Ok(kept) => {
             if let Some(kept) = kept {
-                crate::storage::tell_phones_kept(device, &kept);
-                lock(cache).invalidate(&kept);
+                crate::storage::tell_phones_kept(device, &kept.of, &kept.path);
+                lock(cache).invalidate(&kept.path);
             }
             lock(cache).invalidate(rel);
             send_empty_status(stream, "204 No Content")
@@ -398,8 +404,8 @@ pub(super) fn handle_move(
     let renaming = crate::storage::rename(&node, device, &versions, None, &old_owned, &dest_rel, replace);
     match core_host::host().runtime.block_on(renaming) {
         Ok(kept) => {
-            if kept {
-                crate::storage::tell_phones_kept(device, &dest_rel);
+            if let Some(phones) = kept {
+                crate::storage::tell_phones_kept(device, &dest_rel, &phones);
             }
             let mut c = lock(cache);
             c.invalidate(rel);

@@ -20,6 +20,8 @@ pub(super) struct OpenFileHandle {
     pub(super) rel_path: String,
     /// Who opened it.
     pub(super) who: Option<Program>,
+    /// It was opened to read, whether or not to write as well.
+    pub(super) reads: bool,
     /// Everything written goes after what's there.
     pub(super) appends: bool,
     /// The file was changed through this one: closing it saves the file.
@@ -208,6 +210,19 @@ impl FuseState {
         Some(PhoneVersion { size: meta.size, modified: meta.modified_ms.max(0) })
     }
 
+    /// Notes for those who have the file `ino` open to read that it's empty, if it is: the
+    /// kernel doesn't ask for any of it then.
+    fn note_empty(&self, ino: u64) {
+        let Some(version) = self.listed(ino).filter(|version| version.size == 0) else { return };
+        let Some(rel_path) = self.ino_to_path.get(&ino).filter(|_| !self.edits.contains_key(&ino)) else {
+            return;
+        };
+        let mut versions = lock(&self.link.versions);
+        for handle in self.handles.values().filter(|handle| handle.nodeid == ino && handle.reads) {
+            versions.seen(handle.who, rel_path, version);
+        }
+    }
+
     /// What `who`, writing all of the file `ino` anew, made it from.
     pub(super) fn base_of(&self, ino: u64, who: Option<Program>) -> Option<PhoneVersion> {
         let rel_path = self.ino_to_path.get(&ino)?;
@@ -299,7 +314,7 @@ impl FuseState {
             lock(&self.link.versions).saved(edit.who, rel_path, saved, whole);
             edit.spool.mark_saved();
             edit.saved_at = Some(Instant::now());
-            if let Saved::There { version, .. } | Saved::Kept(version) | Saved::Same(version) = saved {
+            if let Saved::There { version, .. } | Saved::Kept { version, .. } | Saved::Same(version) = saved {
                 edit.base = Some(*version);
             }
         }
@@ -683,6 +698,8 @@ fn fuse_getattr(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &FuseInHea
     let mut state = lock(state_arc);
     match refresh_inode_meta(&mut state, hdr.nodeid) {
         Ok(meta) => {
+            // Also asked by the kernel before a read, to see where the file ends.
+            state.note_empty(hdr.nodeid);
             let out = state.attr_out(hdr.nodeid, &meta);
             send_fuse_reply(fuse_fd, hdr.unique, 0, as_bytes(&out));
         }
@@ -847,6 +864,7 @@ fn fuse_open(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &FuseInHeader
             nodeid: hdr.nodeid,
             rel_path,
             who,
+            reads: (open_in.flags as i32 & libc::O_ACCMODE) != libc::O_WRONLY,
             appends: (open_in.flags as i32 & libc::O_APPEND) != 0,
             wrote: false,
             flushed: false,
@@ -854,6 +872,11 @@ fn fuse_open(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &FuseInHeader
             read_cache_data: Vec::new(),
         },
     );
+    if !empties(&open_in) && state.listed(hdr.nodeid).is_some_and(|version| version.size == 0) {
+        // A file that was made here just now has its date only in a new listing.
+        let _ = refresh_inode_meta(&mut state, hdr.nodeid);
+        state.note_empty(hdr.nodeid);
+    }
     drop(state);
     if empties(&open_in)
         && let Err(err) = empty_for_writing(state_arc, hdr.nodeid, fh)
@@ -975,6 +998,7 @@ fn fuse_create_or_mknod(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &F
                 nodeid: ino,
                 rel_path: child_rel,
                 who,
+                reads: false,
                 appends: false,
                 wrote: false,
                 flushed: false,
@@ -1245,7 +1269,7 @@ fn fuse_unlink_or_rmdir(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &F
     });
     match deleted {
         Ok(None) => {}
-        Ok(Some(kept)) => crate::storage::tell_phones_kept(link.device, &kept),
+        Ok(Some(kept)) => crate::storage::tell_phones_kept(link.device, &kept.of, &kept.path),
         Err(errno) => {
             send_fuse_reply(fuse_fd, hdr.unique, errno, &[]);
             return;
@@ -1342,8 +1366,8 @@ fn fuse_rename(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &FuseInHead
             return;
         }
     };
-    if kept {
-        crate::storage::tell_phones_kept(link.device, &new_rel);
+    if let Some(phones) = kept {
+        crate::storage::tell_phones_kept(link.device, &new_rel, &phones);
     }
     let mut state = lock(state_arc);
     state.invalidate_dir(&old_parent);

@@ -130,8 +130,8 @@ pub(crate) enum Saved {
     /// To its own place, where the phone has this version now, instead of the one `over` if
     /// there was any.
     There { version: PhoneVersion, over: Option<PhoneVersion> },
-    /// The same, with the phone's version kept beside it.
-    Kept(PhoneVersion),
+    /// The same, with the phone's version kept beside it, at the path `phones`.
+    Kept { version: PhoneVersion, phones: String },
     /// Nowhere: the phone's file, of this version, holds the very same.
     Same(PhoneVersion),
     /// To this path beside the phone's version, which wouldn't move.
@@ -386,7 +386,7 @@ impl Versions {
                     *file.took_by(who) = Took::One(version);
                 }
             }
-            Saved::Kept(version) => {
+            Saved::Kept { version, .. } => {
                 let file = self.file(rel);
                 *file.took_by(who) = Took::One(version);
                 file.replaced(None, version);
@@ -506,8 +506,14 @@ async fn version_after(node: &Node, device: DeviceId, rel: &str, done: StorageWr
         return answered;
     }
     // An older phone answers with the date it was asked for, whatever the file has.
+    with_its_date(node, device, rel, answered).await
+}
+
+/// `version`, sent to `rel`, with the date it has there. Of another size, it's what the
+/// phone wrote since, which nobody here has.
+async fn with_its_date(node: &Node, device: DeviceId, rel: &str, version: PhoneVersion) -> PhoneVersion {
     let now = phone_version(node, device, rel).await.ok().flatten();
-    now.filter(|now| now.size == done.size).unwrap_or(answered)
+    now.filter(|now| now.size == version.size).unwrap_or(version)
 }
 
 /// Saves the file `source` as `rel` on the phone. `base`: the version it was made from, if
@@ -586,8 +592,8 @@ pub(crate) async fn placed(
     match put_in_place(node, device, &path, rel).await {
         Ok(kept) => {
             // Some phones can't keep the date.
-            let version = phone_version(node, device, rel).await.ok().flatten().unwrap_or(version);
-            if kept { Saved::Kept(version) } else { Saved::There { version, over: None } }
+            let version = with_its_date(node, device, rel, version).await;
+            kept.map_or(Saved::There { version, over: None }, |phones| Saved::Kept { version, phones })
         }
         Err(error) => {
             tracing::warn!(%error, "a file stays beside the phone's version");
@@ -596,10 +602,10 @@ pub(crate) async fn placed(
     }
 }
 
-/// Renames `new` to `rel` on the phone, and whatever is there to a name beside it: whether
-/// there was something. All of the new file is on the phone before the other moves, so that
+/// Renames `new` to `rel` on the phone, and whatever is there to a name beside it, which is
+/// returned if there was anything. All of the new file is on the phone before the other moves, so that
 /// at no moment there's less than both.
-async fn put_in_place(node: &Node, device: DeviceId, new: &str, rel: &str) -> Result<bool, Error> {
+async fn put_in_place(node: &Node, device: DeviceId, new: &str, rel: &str) -> Result<Option<String>, Error> {
     let mut kept = None;
     let mut tries = 0;
     loop {
@@ -608,7 +614,7 @@ async fn put_in_place(node: &Node, device: DeviceId, new: &str, rel: &str) -> Re
             node.storage_rename(device, rel, beside.as_str(), false).await?;
             kept = Some(beside);
         }
-        let Err(e) = node.storage_rename(device, new, rel, false).await else { return Ok(kept.is_some()) };
+        let Err(e) = node.storage_rename(device, new, rel, false).await else { return Ok(kept) };
         tries += 1;
         // Another program on the phone may have put one there at that very moment.
         if tries < TRIES && phone_version(node, device, rel).await?.is_some() {
@@ -651,7 +657,7 @@ async fn free_beside(node: &Node, device: DeviceId, rel: &str) -> Result<String,
 }
 
 /// Renames `from` to `to` on the phone for `who`. Many programs save by writing a new file
-/// and renaming it over the old one: whether the phone's version was kept beside it.
+/// and renaming it over the old one: the path of the phone's version, if that was kept.
 pub(crate) async fn rename(
     node: &Node,
     device: DeviceId,
@@ -660,7 +666,7 @@ pub(crate) async fn rename(
     from: &str,
     to: &str,
     replace: bool,
-) -> Result<bool, Error> {
+) -> Result<Option<String>, Error> {
     let (moving, replacing) = {
         let versions = lock(versions);
         (versions.took(who, from), versions.took(who, to))
@@ -677,30 +683,36 @@ pub(crate) async fn rename(
         Place::Keeping(_) => (put_in_place(node, device, from, to).await?, None),
         Place::Over(over) => {
             node.storage_rename(device, from, to, replace).await?;
-            (false, over)
+            (None, over)
         }
     };
     // Some phones can't keep the date.
     let after = if known { phone_version(node, device, to).await.ok().flatten() } else { None };
     let after = after.filter(|after| before.is_some_and(|before| before.size == after.size));
     let mut versions = lock(versions);
-    versions.moved(who, (from, to), (before, after), over, kept);
+    versions.moved(who, (from, to), (before, after), over, kept.is_some());
     if before.is_some() && before != one(moving) {
         versions.aside.insert(Known::key(to), from.to_owned());
     }
     Ok(kept)
 }
 
+/// The phone's version of the file `of`, which is at `path` now.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct PhonesKept {
+    pub(crate) of: String,
+    pub(crate) path: String,
+}
+
 /// Deletes the file `rel` on the phone. One a program moved aside to save another in its
-/// place, which had changed on the phone and nobody saw, is kept beside that one: its new
-/// path is returned then.
+/// place, which had changed on the phone and nobody saw, is kept beside that one.
 pub(crate) async fn delete(
     node: &Node,
     device: DeviceId,
     versions: &Mutex<Versions>,
     who: Option<Program>,
     rel: &str,
-) -> Result<Option<String>, Error> {
+) -> Result<Option<PhonesKept>, Error> {
     let from = lock(versions).aside.get(&Known::key(rel)).cloned();
     if let Some(from) = from
         && phone_version(node, device, &from).await?.is_some()
@@ -708,7 +720,7 @@ pub(crate) async fn delete(
         let kept = free_beside(node, device, &from).await?;
         node.storage_rename(device, rel, kept.as_str(), false).await?;
         lock(versions).gone(who, rel);
-        return Ok(Some(kept));
+        return Ok(Some(PhonesKept { of: from, path: kept }));
     }
     node.storage_delete(device, rel, true).await?;
     lock(versions).gone(who, rel);
@@ -721,21 +733,17 @@ pub(crate) fn tell_both(device: DeviceId, rel: &str, copy: &str) {
     tell(device, rel, tr!("Storage", "Both versions are kept. The one from this PC is now “%1”.", copy));
 }
 
-/// The same when it's the phone's version that has another name now.
-pub(crate) fn tell_phones_kept(device: DeviceId, rel: &str) {
-    let body = tr!(
-        "FolderSync",
-        "Files changed on both sides: %1. The other version is beside each, with “conflict” in its name.",
-        1
-    );
-    tell(device, rel, body);
+/// The same when it's the phone's version that is at `copy` now.
+pub(crate) fn tell_phones_kept(device: DeviceId, rel: &str, copy: &str) {
+    let copy = name_of(copy);
+    tell(device, rel, tr!("Storage", "Your version is saved. The phone's is now “%1”.", copy));
 }
 
 /// Says what a save did besides saving, if anything.
 pub(crate) fn tell_saved(device: DeviceId, rel: &str, saved: &Saved) {
     match saved {
         Saved::There { .. } | Saved::Same(_) => {}
-        Saved::Kept(_) => tell_phones_kept(device, rel),
+        Saved::Kept { phones, .. } => tell_phones_kept(device, rel, phones),
         Saved::Beside(copy) => tell_both(device, rel, copy),
     }
 }

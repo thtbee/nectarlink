@@ -63,7 +63,7 @@ fn what_one_program_reads_isnt_what_another_has() {
     assert_eq!([EDITOR, VIEWER, OTHER].map(|who| base(&versions, who)), [Some(OWN), None, Some(next)]);
     // Once the phone's is kept elsewhere, nobody can replace any more of it.
     let last = version(5, 50);
-    versions.saved(EDITOR, "a.txt", &Saved::Kept(last), true);
+    versions.saved(EDITOR, "a.txt", &Saved::Kept { version: last, phones: String::new() }, true);
     assert_eq!([EDITOR, VIEWER, OTHER].map(|who| base(&versions, who)), [Some(last); 3]);
 }
 
@@ -115,7 +115,7 @@ fn what_is_kept_of_read_files_stays_small_and_loses_nothing() {
     }
     assert!(versions.files.len() < MOST_FILES);
     assert_eq!(versions.base(ANY, "0.txt", Some(NEW)), None, "it was read, but which one?");
-    versions.saved(ANY, "0.txt", &Saved::Kept(OWN), true);
+    versions.saved(ANY, "0.txt", &Saved::Kept { version: OWN, phones: String::new() }, true);
     assert_eq!(versions.base(ANY, "0.txt", Some(NEW)), Some(OWN));
 }
 
@@ -225,11 +225,11 @@ impl Folder {
         saved
     }
 
-    async fn rename(&self, who: Option<Program>, from: &str, to: &str) -> bool {
+    async fn rename(&self, who: Option<Program>, from: &str, to: &str) -> Option<String> {
         rename(&self.two.pc, self.two.phone_id, &self.versions, who, from, to, true).await.unwrap()
     }
 
-    async fn delete(&self, who: Option<Program>, rel: &str) -> Option<String> {
+    async fn delete(&self, who: Option<Program>, rel: &str) -> Option<PhonesKept> {
         delete(&self.two.pc, self.two.phone_id, &self.versions, who, rel).await.unwrap()
     }
 
@@ -403,7 +403,7 @@ async fn a_new_file_goes_in_place_of_one_nobody_saw_which_is_kept() {
     f.clear();
     // The phone got one after the folder was listed.
     f.on_phone("a.txt", "the phone's own");
-    assert!(matches!(f.write_listed(EDITOR, "a.txt", "nobody saw it", None).await, Saved::Kept(_)));
+    assert!(matches!(f.write_listed(EDITOR, "a.txt", "nobody saw it", None).await, Saved::Kept { .. }));
     f.holds("a.txt", "nobody saw it", &["the phone's own"], "not listed");
     f.clear();
     // Replaced on purpose: the folder showed it.
@@ -423,7 +423,7 @@ async fn moving_files_by_hand_does_what_it_says() {
     // Nobody opened them: as `mv` does.
     f.on_phone("a.txt", "never read here");
     f.on_phone("b.txt", "neither");
-    assert!(!f.rename(OTHER, "b.txt", "a.txt").await);
+    assert_eq!(f.rename(OTHER, "b.txt", "a.txt").await, None);
     f.holds("a.txt", "neither", &[], "mv");
     // A file with a change nobody saw, moved and deleted by hand, goes.
     f.read(EDITOR, "a.txt").await;
@@ -455,5 +455,50 @@ async fn a_file_sent_as_it_comes_in_keeps_a_changed_one_once() {
         lock(&f.versions).saved(ANY, "a.txt", &saved, true);
         f.holds("a.txt", text, &["changed on the phone"], text);
     }
+    f.two.stop().await;
+}
+
+/// What the notification names is the phone's version, whichever way the program saves.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_name_given_for_the_phones_version_is_where_it_is() {
+    let f = Folder::new().await;
+    for way in WAYS {
+        f.on_phone("a.txt", "before");
+        f.read(EDITOR, "a.txt").await;
+        f.on_phone("a.txt", "changed on the phone");
+        let (of, path) = match way {
+            Way::Empties => match f.write(EDITOR, "a.txt", "mine").await {
+                Saved::Kept { phones, .. } => ("a.txt".to_owned(), phones),
+                saved => panic!("{saved:?}"),
+            },
+            Way::RenamesOver => {
+                f.write(EDITOR, ".new.tmp", "mine").await;
+                ("a.txt".to_owned(), f.rename(EDITOR, ".new.tmp", "a.txt").await.unwrap())
+            }
+            Way::MovesAside => {
+                f.rename(EDITOR, "a.txt", "a.txt~").await;
+                f.write(EDITOR, "a.txt", "mine").await;
+                let kept = f.delete(EDITOR, "a.txt~").await.unwrap();
+                (kept.of, kept.path)
+            }
+        };
+        assert_eq!(of, "a.txt", "{way:?}");
+        assert!(f.files().contains(&(path, "changed on the phone".into())), "{way:?}");
+        f.holds("a.txt", "mine", &["changed on the phone"], "saved");
+        f.clear();
+    }
+    f.two.stop().await;
+}
+
+/// The phone writes to the file right after a save got there: that isn't ours.
+#[tokio::test(flavor = "multi_thread")]
+async fn what_the_phone_writes_right_after_a_save_isnt_taken_for_it() {
+    let f = Folder::new().await;
+    let sent = version(4, 1);
+    f.on_phone("a.txt", "mine");
+    let there = f.there("a.txt").await.unwrap();
+    assert_eq!(with_its_date(&f.two.pc, f.two.phone_id, "a.txt", sent).await, there);
+    f.on_phone("a.txt", "written since");
+    assert_eq!(with_its_date(&f.two.pc, f.two.phone_id, "a.txt", sent).await, sent);
     f.two.stop().await;
 }
