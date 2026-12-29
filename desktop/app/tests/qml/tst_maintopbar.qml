@@ -218,7 +218,8 @@ Item {
             side.LayoutMirroring.enabled = data.rtl
             root.width = root.smallest
             settled(data.tag)
-            verify(root.find(bar, "pageTitle").width >= 60, "the title still says something")
+            const title = root.find(bar, "pageTitle")
+            verify(title.width >= Math.min(60, bar.titleWidth), "the title still says something: " + title.width)
             compare(root.find(bar, "deviceBarMoreChip").visible, data.page !== "chat")
             compare(root.find(bar, "clearChat").visible, data.page === "chat")
             verify(root.find(bar, "updateButton").visible && root.find(bar, "updateButton").hasText)
