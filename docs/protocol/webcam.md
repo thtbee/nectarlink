@@ -113,7 +113,8 @@ An updated phone prefers `h265` only when the connected receiver advertises
 `camera.virtual.hevc` and a hardware HEVC Main-profile surface encoder supports
 the requested dimensions and frame rate. Otherwise it uses `h264`. Windows
 advertises HEVC only when its installed Media Foundation decoder can initialize
-with a GPU device manager. The phone falls back to H.264 if the HEVC encoder
+with a GPU device manager on the graphics card that draws the app's windows. A
+second card that decodes HEVC doesn't count: its pictures would have to be copied. The phone falls back to H.264 if the HEVC encoder
 cannot start, or reconfigures the existing stream to H.264 after a HEVC drain error.
 
 For HEVC, `Config.codec` is `h265`, `Frame` and `Keyframe` contain Annex B HEVC

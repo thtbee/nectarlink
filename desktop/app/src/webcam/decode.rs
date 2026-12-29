@@ -264,7 +264,7 @@ pub(super) fn decode(
     waiting: &AtomicUsize,
     asks: &KeyframeAsks,
 ) {
-    let mut decoder = match Decoder::new_gpu("h264") {
+    let mut decoder = match crate::mirror::new_decoder("h264", PREVIEW_STREAM, (0, 0)) {
         Ok(decoder) => decoder,
         Err(e) => {
             tracing::error!(error = %e, "no H.264 decoder for webcam");
@@ -310,7 +310,8 @@ pub(super) fn decode(
         match item {
             Item::Config(config) => {
                 if decoder.codec() != config.codec {
-                    match Decoder::new_gpu(&config.codec) {
+                    let first = (config.width, config.height);
+                    match crate::mirror::new_decoder(&config.codec, PREVIEW_STREAM, first) {
                         Ok(next) => {
                             decoder = next;
                             tracing::info!(codec = %config.codec, gpu = decoder.gpu_known(), "webcam decoder changed");
@@ -326,6 +327,10 @@ pub(super) fn decode(
                     decoder.flush();
                 }
                 size = (config.width, config.height);
+                #[cfg(windows)]
+                if let Err(error) = decoder.follow(PREVIEW_STREAM, size) {
+                    tracing::warn!(%error, "no webcam decoder for the new size; keeping the old one");
+                }
                 #[cfg(target_os = "macos")]
                 {
                     picture_box = config.picture;

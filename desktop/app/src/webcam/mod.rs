@@ -41,7 +41,7 @@ use crate::{
     core_host,
     i18n::tr,
     platform::{
-        h264::{Decoder, to_bgrx},
+        h264::to_bgrx,
         vcam::{self, VirtualCameraHandle},
     },
     second_phone,

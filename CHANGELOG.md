@@ -1641,6 +1641,9 @@ change things that need a step from you, and its notes say so.
   Music may do. They go to such an app the way a headset's buttons do. The first press can take a moment, and a first
   skip may need a second press. Seeking in such an app still only works on the phone
   ([#1842](https://github.com/thtbee/nectarlink/issues/1842)).
+- **On a PC with two graphics cards, your phone's screen is decoded on the one that draws it.** It could be decoded on
+  the other one, and copying every picture between them made it stutter. When the one that draws can't decode H.265,
+  the phone sends H.264. Windows ([#1822](https://github.com/thtbee/nectarlink/issues/1822)).
 
 ## 0.1.7 (2026-12-14)
 

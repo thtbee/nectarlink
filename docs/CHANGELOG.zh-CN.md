@@ -1101,3 +1101,5 @@ missing.
   多部手机同时用作手柄时不再互相干扰
 - Play, pause and skip on the PC also reach music apps on your phone that ignore other apps' controls
   电脑上的播放、暂停和切歌也能控制不理会其他应用的手机音乐应用
+- On a PC with two graphics cards, your phone's screen is decoded on the one that draws it
+  电脑有两块显卡时，手机画面在绘制界面的那块显卡上解码

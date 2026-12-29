@@ -26,6 +26,11 @@ pub mod ffi {
         /// is unavailable so the caller can fall back to `video_frame`.
         #[allow(dead_code)]
         fn video_gpu_frame(stream: &str, width: u32, height: u32, epoch: u64, handle: usize) -> bool;
+        /// The graphics card (its LUID) that draws the stream's window, or
+        /// any stream's while its own hasn't drawn; 0 when none has. Windows
+        /// only. Any thread.
+        #[allow(dead_code)]
+        fn video_card(stream: &str) -> u64;
         /// The stream ended: its views go blank. Any thread.
         fn video_clear(stream: &str);
 

@@ -115,7 +115,7 @@ impl Sink {
 
 impl Video {
     /// Starts the decoder thread for a stream whose first config says `codec`.
-    pub(super) fn start(window: Window, codec: String) -> Video {
+    pub(super) fn start(window: Window, first: &MirrorConfig) -> Video {
         let (queue, items) = sync_channel(BACKLOG);
         let waiting = Arc::new(AtomicUsize::new(0));
         let counter = waiting.clone();
@@ -126,8 +126,9 @@ impl Video {
             *newest += 1;
             *newest
         });
+        let (codec, size) = (first.codec.clone(), (first.width, first.height));
         let started = std::thread::Builder::new().name("mirror-decoder".into()).spawn(move || {
-            decode(window, &codec, &items, &counter);
+            decode(window, &codec, size, &items, &counter);
             // Another PC's screen changes streams without a stop: the newer
             // one's pictures stay.
             if newest_decoder(window, |newest| *newest) == number && !pc::is_changing(&window) {
@@ -218,7 +219,7 @@ impl MirrorSink for Sink {
         if !can_record(codec) {
             stop_recording(self.window);
         }
-        let video = self.video.get_or_init(|| Video::start(self.window, config.codec.clone()));
+        let video = self.video.get_or_init(|| Video::start(self.window, &config));
         // The format matters: wait for room rather than drop it.
         let _ = video.queue.send(Item::Config(config));
     }
@@ -367,15 +368,33 @@ fn give_up(window: Window, codec: &str) {
     }
 }
 
+/// A decoder for `stream`'s pictures, on the GPU when the PC has one (falling
+/// back to software on its own). On Windows, on the card that draws them.
+pub(crate) fn new_decoder(codec: &str, stream: &str, size: (u32, u32)) -> Result<Decoder, String> {
+    #[cfg(windows)]
+    let made = Decoder::for_stream(codec, stream, size);
+    #[cfg(not(windows))]
+    let made = {
+        let _ = (stream, size);
+        Decoder::new_gpu(codec)
+    };
+    made.map_err(|e| e.to_string())
+}
+
 /// The decoder thread: decodes everything (later pictures depend on
 /// earlier ones), shows the newest picture of each batch.
-pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waiting: &AtomicUsize) {
+pub(super) fn decode(
+    window: Window,
+    codec: &str,
+    first_size: (u32, u32),
+    items: &Receiver<Item>,
+    waiting: &AtomicUsize,
+) {
     let stream = window.key();
-    // On the GPU when the PC has one (falling back to software on its own),
-    // so big phone screens and several app windows stay smooth. In the first
-    // config's codec, so an H.265 stream doesn't start an H.264 decoder only
-    // to replace it at once.
-    let mut decoder = match Decoder::new_gpu(codec) {
+    // On the GPU, so big phone screens and several app windows stay smooth. In
+    // the first config's codec, so an H.265 stream doesn't start an H.264
+    // decoder only to replace it at once.
+    let mut decoder = match new_decoder(codec, &stream, first_size) {
         Ok(decoder) => decoder,
         Err(e) => {
             tracing::error!(error = %e, %codec, "no decoder for codec");
@@ -401,7 +420,7 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
         match item {
             Item::Config(config) => {
                 if decoder.codec() != config.codec {
-                    match Decoder::new_gpu(&config.codec) {
+                    match new_decoder(&config.codec, &stream, (config.width, config.height)) {
                         Ok(next) => {
                             decoder = next;
                             #[cfg(windows)]
@@ -425,9 +444,33 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
                 }
                 size = (config.width, config.height);
                 gate.reset();
+                // Another size can belong on another card.
+                #[cfg(windows)]
+                match decoder.follow(&stream, size) {
+                    Ok(true) => gpu_off = GpuOff::default(),
+                    Ok(false) => {}
+                    Err(error) => tracing::warn!(%error, "no decoder for the new size; keeping the old one"),
+                }
             }
             Item::Packet { keyframe, time_us, data, sequence, received } => {
                 waiting.fetch_sub(1, Ordering::AcqRel);
+                // The window drew for the first time, or went to another card.
+                #[cfg(windows)]
+                if decoder.window_moved(&stream) {
+                    match decoder.follow(&stream, size) {
+                        Ok(true) => {
+                            tracing::info!(gpu = decoder.on_gpu(), "decoding moved with the window");
+                            gate.reset();
+                        }
+                        Ok(false) => {}
+                        Err(error) => tracing::warn!(%error, "can't decode where the window is drawn"),
+                    }
+                    // What the window couldn't show before may work now.
+                    if gpu_off.is_off() {
+                        gpu_publisher = crate::platform::gpu_video::GpuVideoPublisher::new();
+                        gpu_off = GpuOff::default();
+                    }
+                }
                 let age = received.elapsed();
                 stats.queue_age(age);
                 let (accept, reset) = gate.packet(sequence, keyframe);
@@ -476,7 +519,11 @@ pub(super) fn decode(window: Window, codec: &str, items: &Receiver<Item>, waitin
                         gpu_publisher = crate::platform::gpu_video::GpuVideoPublisher::new();
                     }
                     #[cfg(windows)]
-                    let gpu_published = if !gpu_off.is_off() && decoder.on_gpu() && src_w > 0 && src_h > 0 {
+                    let gpu_published = if !gpu_off.is_off()
+                        && decoder.shares_with_window()
+                        && src_w > 0
+                        && src_h > 0
+                    {
                         match frame.gpu_surface() {
                             Ok(Some((texture, index))) => {
                                 let (dst_w, dst_h) = if w > 0 && h > 0 { (w, h) } else { (src_w, src_h) };
