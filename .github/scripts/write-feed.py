@@ -27,6 +27,11 @@ import sys
 import time
 
 SCHEMA = 1
+# The only addresses the apps take a file from (RELEASE_DOWNLOADS in desktop/app/src/feed.rs and
+# AppUpdater.kt). A feed names them also when the repository has another name by now: apps that are
+# installed drop every other one. GitHub sends the old address on, and without that they go to the
+# second place.
+APPS_DOWNLOADS = "https://github.com/thtbee/nectarlink/releases/download/"
 
 
 def gh(*args: str) -> str:
@@ -63,7 +68,7 @@ def main() -> None:
             sums[parts[1].lstrip("*")] = parts[0]
     prefix = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/"
     files = [
-        {"name": a["name"], "url": a["url"], "sha256": sums[a["name"]], "size": a["size"]}
+        {"name": a["name"], "url": APPS_DOWNLOADS + a["url"].removeprefix(prefix), "sha256": sums[a["name"]], "size": a["size"]}
         for a in release["assets"]
         if a["name"] in sums and a["url"].startswith(prefix)
     ]

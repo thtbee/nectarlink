@@ -188,8 +188,8 @@ jobs:
       contents: write  # the release and the feed
     needs: [plan, build, signer]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    # Holds FEED_SIGNING_KEY, for main and release tags only.
+    timeout-minutes: 40
+    # Holds FEED_SIGNING_KEY and the second place's keys, for main and release tags only.
     environment: feed-signing
     env:
       GH_TOKEN: ${{ github.token }}
@@ -251,6 +251,7 @@ jobs:
           FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
         run: bash source/.github/scripts/sign-feed.sh seal source nightly.json nightly.sig.json
       - name: Publish the nightly feed
+        id: feed
         run: bash source/.github/scripts/publish-feed.sh nightly nightly.json nightly.sig.json
       - name: Tell Discord
         env:
@@ -270,3 +271,12 @@ jobs:
             echo "removing $tag"
             gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
           done
+      # Last, and also when a step after the feed failed: what's on GitHub is out by now, and
+      # nothing here holds it up. It fails loudly; second-place.yml does it again.
+      - name: Copy it to the second place
+        if: ${{ !cancelled() && steps.feed.outcome == 'success' }}
+        env:
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_KEY_ID: ${{ secrets.R2_KEY_ID }}
+          R2_SECRET: ${{ secrets.R2_SECRET }}
+        run: python3 source/.github/scripts/second-place.py nightly.sig.json --files files
