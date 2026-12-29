@@ -15,7 +15,7 @@
   refused   asking to go back when that isn't allowed, also from another account
   cut-off   the updater ended at each step of the swap, and of the way back; from a PC with no
             updater yet; with a file held when it goes on; setup ended after the swap
-  held      a file another program has open, and a full drive
+  held      a file another program has open, and a full drive, also in a folder of the user's own
   updaters  an old updater handing over to a new one, and a new one that's gone, broken or half
             written
   blocked   an app that's gone or can't be started once it's installed
@@ -211,8 +211,7 @@ function Offer([string]$setup, [string]$oldest = $oldestOk) {
     Copy-Item $setup (Join-Path $shared 'updates')
 }
 
-# A PC with the old version, its data, and the app running.
-function Fresh([string]$canUse = '0') {
+function Uninstall {
     WaitForTask
     StopApps
     if (Test-Path (Join-Path $dir 'uninstall.exe')) {
@@ -221,6 +220,10 @@ function Fresh([string]$canUse = '0') {
         WaitFor 'the last test is uninstalled' 60 { -not (Test-Path $dir) -and -not (Test-Path $key) -and
             -not (Test-Path $uninstallKey) -and -not (Get-Process Un_*, Au_* -ErrorAction SilentlyContinue) }
     }
+}
+# A PC with the old version, its data, and the app running.
+function Fresh([string]$canUse = '0') {
+    Uninstall
     Remove-Item -Recurse -Force $data, $shared, $feedDir -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force $data, $feedDir | Out-Null
     Set-Content (Join-Path $data 'data.txt') 'mine'
@@ -549,6 +552,26 @@ switch ($Part) {
         Update
         Check 'the result says so' ((Result).outcome -eq 'no_space')
         CheckOldStays 'a full drive'
+
+        Write-Host "== in a folder of the user's own, with room only without the version before"
+        Uninstall
+        $dir = 'C:\Nectarlink'
+        foreach ($setup in (Setup $old), (Setup '0.1.10')) {
+            Start-Process $setup -ArgumentList '/S', "/D=$dir" -Wait
+        }
+        Check "0.1.10 is installed there, without the task, and $old is kept" ((Installed) -eq '0.1.10' -and
+            (Value 'Previous') -eq $old -and (Test-Path "$dir\previous\nectarlink-desktop.exe") -and -not (HasTask 'Nectarlink Update'))
+        fsutil.exe file createnew "$dir\previous\filler.bin" 4294967296 | Out-Host
+        # It needs 2 GB more than there is, for the files and setup's own copy of them.
+        $free = [IO.DriveInfo]::new('C').AvailableFreeSpace / 1MB
+        Start-Process (Setup '0.1.11' -megabytes ([int](($free + 2048) / 2))) -ArgumentList '/S' -Wait
+        Check 'the update takes its room' ((Installed) -eq '0.1.11' -and (Get-Content "$dir\version.txt") -eq '0.1.11' -and
+            -not (Test-Path "$dir\previous\filler.bin"))
+        Write-Host '== and the version before goes after its time, when somebody updates'
+        Check '0.1.10 is kept' ((Value 'Previous') -eq '0.1.10' -and (Test-Path "$dir\previous"))
+        Set-ItemProperty $key PreviousUntil ([string]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - 1))
+        Start-Process (Value 'Updater') -ArgumentList '--elevated', 'stable' -Wait
+        Check 'it is gone' ($null -eq (Value 'Previous') -and -not (Test-Path "$dir\previous"))
     }
     'updaters' {
         Write-Host '== an old updater hands over to a new one'

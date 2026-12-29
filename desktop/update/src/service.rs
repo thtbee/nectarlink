@@ -65,7 +65,11 @@ pub fn run_task() -> ExitCode {
 
 /// The same after the administrator prompt, on the channel the user follows.
 pub fn run_elevated(channel: &str) -> ExitCode {
-    Install::here().map_or(ExitCode::FAILURE, |install| install.latest(Channel::parse(channel)))
+    Install::here().map_or(ExitCode::FAILURE, |install| {
+        // Without the task, nobody else does.
+        install.tidy();
+        install.latest(Channel::parse(channel))
+    })
 }
 
 /// Going back after the administrator prompt, where there's no task.

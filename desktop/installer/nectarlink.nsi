@@ -122,6 +122,8 @@ Var Renew
 ; 1 once nobody else can have put anything in $INSTDIR, a link in place of
 ; update.log say.
 Var DirChecked
+; There's room only without "previous", in a folder that isn't checked yet.
+Var SpaceShort
 ; 1 when a running copy was asked to quit (SignalCopies).
 Var HeardAsk
 ; setup.busy, open so no second setup starts (0: not taken).
@@ -931,6 +933,10 @@ Section "Install"
           ; Rather no way back to the version before last than no update.
           RMDir /r "$INSTDIR\previous"
           Call CheckSpace
+        ${ElseIf} ${FileExists} "$INSTDIR\previous\*.*"
+        ${AndIf} $INSTDIR == $PreviousDir
+          ; The same in a folder of the user's own, once it's looked through (below).
+          StrCpy $SpaceShort 1
         ${Else}
           SetErrors
         ${EndIf}
@@ -974,6 +980,22 @@ Section "Install"
           !insertmacro Progress "error ${INSTALL_FOLDER_ERROR}"
           SetErrorLevel 2
           Quit
+        ${EndIf}
+      ${EndIf}
+      ${If} $SpaceShort == 1
+        ; Still before anything is closed. Others could have changed a folder that
+        ; doesn't pass: nothing in it is deleted for this.
+        !insertmacro RunFolderCheck "-Existing"
+        ClearErrors
+        ${If} $0 == 0
+        ${AndIf} $Renew != 1
+          RMDir /r "$INSTDIR\previous"
+          Call CheckSpace
+        ${Else}
+          SetErrors
+        ${EndIf}
+        ${If} ${Errors}
+          !insertmacro StopSetup "${SPACE_ERROR}" "not enough free space" "no_space"
         ${EndIf}
       ${EndIf}
       ${If} $UnpackOnly == 1
