@@ -303,7 +303,11 @@ impl cxx_qt::Initialize for qobject::Updater {
             // An install started from its notification before QML asked for
             // the Updater shows where it is; otherwise nothing is downloading
             // (0 would show an empty bar).
-            self.as_mut().set_update_busy(busy());
+            // One that installs by itself isn't shown: Update can still be
+            // clicked, and goes on with it. Each lock is let go before the next.
+            let shown = installing().is_some();
+            let unseen = *by_itself();
+            self.as_mut().set_update_busy(shown || (busy() && !unseen));
             let install = installing().clone();
             match install {
                 Some((progress, status)) => {
