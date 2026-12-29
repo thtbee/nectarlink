@@ -210,8 +210,11 @@ pub(super) fn read_service_channel() -> Option<Channel> {
     None
 }
 
+/// Whether to look for updates by itself. Turned on again, it looks soon.
 pub fn set_auto(on: bool) {
-    AUTO.store(on, Ordering::Relaxed);
+    if !AUTO.swap(on, Ordering::Relaxed) && on {
+        check_soon();
+    }
 }
 
 /// Whether a newer release installs by itself at a quiet moment.

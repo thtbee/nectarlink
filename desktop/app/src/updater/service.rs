@@ -33,6 +33,7 @@ pub(super) fn install_with_task(shown: bool) -> Result<(), String> {
         relauncher.cancel();
         return Err(e);
     }
+    toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
     tracing::info!(version = update.version, "updating; quitting for the installer");
     quit_for_update();
     Ok(())

@@ -44,7 +44,6 @@ pub(super) fn prepare_install() -> Option<(u64, Update)> {
         *found() = Some(update.clone());
         mark_checked();
     }
-    toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
     Some((started, update))
 }
 
@@ -56,6 +55,7 @@ pub(super) fn prepare_install() -> Option<(u64, Update)> {
 pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
     let no_update = || tr!("Updater", "There's no update to install.");
     let (started, update) = prepare_install().ok_or_else(no_update)?;
+    toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
     let staged = match stage(&update, progress) {
         Ok(staged) => staged,
         // The task and the elevated update download it for themselves then.

@@ -91,8 +91,12 @@ pub(super) fn pops_up_now(version: &str) -> bool {
     look_on_disk(
         &core_host::host().data_dir,
         version,
-        // Not where nothing would do it: on Linux, or when another account turned it off.
-        AUTO_INSTALL.load(Ordering::Relaxed) && can_install_unattended() && !off_for_another_account(),
+        // Not where nothing would do it: on Linux, without the update task, or when another
+        // account turned it off.
+        AUTO_INSTALL.load(Ordering::Relaxed)
+            && can_install_unattended()
+            && task_may_install()
+            && task_installs(),
         crate::bridge::updater::installing_now(),
         attempt::now(),
     )

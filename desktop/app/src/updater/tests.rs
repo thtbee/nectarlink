@@ -759,6 +759,18 @@ fn check_schedule_is_hourly_on_nightly_and_twelve_hours_on_stable() {
 }
 
 #[test]
+fn turning_checks_on_looks_soon() {
+    let asked = || std::mem::take(&mut *SOON.0.lock().unwrap());
+    set_auto(false);
+    asked();
+    set_auto(true);
+    assert!(asked());
+    // As at every start and change of another setting.
+    set_auto(true);
+    assert!(!asked());
+}
+
+#[test]
 fn a_channel_switch_retires_in_flight_checks_and_downloads() {
     let nightly = service_update("0.1.7-nightly.8");
     let stable = service_update("0.1.7");
