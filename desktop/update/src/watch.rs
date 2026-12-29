@@ -119,6 +119,8 @@ pub struct State {
     pub failed: u32,
     /// It failed too often, but there was no way back. The app says so once it runs.
     pub no_way_back: bool,
+    /// That's because the version before can't use the data, as it said itself.
+    pub cant_use_data: bool,
 }
 
 impl State {
@@ -314,11 +316,14 @@ mod windows_side {
                 Next::Later => return,
                 Next::OpenAgain => {}
                 Next::GoBack => {
-                    if go_back(dir) {
+                    // Asked first: afterwards it may be gone.
+                    let cant_use_data = says_it_cant_use_the_data(dir);
+                    if !cant_use_data && go_back(dir) {
                         // Installed again by hand, it gets as many starts as any.
                         forget(data);
                     } else {
                         state.no_way_back = true;
+                        state.cant_use_data = cant_use_data;
                         save(data, &state);
                     }
                     // Whichever it is now. It says what happened.
@@ -353,13 +358,22 @@ mod windows_side {
     /// Whether the version that's kept can use the data as it is now, asked of itself. It changes
     /// nothing.
     pub fn can_use_the_data(dir: &Path) -> Option<bool> {
-        let mut cmd = std::process::Command::new(dir.join(PREVIOUS).join(APP_EXE));
-        cmd.arg("--can-use-data").current_dir(std::env::temp_dir());
-        match Process::of(start_quietly(&mut cmd).ok()?).exit_code(Duration::from_secs(60)) {
-            Some(0) => Some(true),
-            Some(10) => Some(false),
+        match ask_about_the_data(dir)? {
+            0 => Some(true),
+            10 => Some(false),
             _ => None,
         }
+    }
+
+    /// Whether it answered that it can't. Not when it's gone, doesn't start or doesn't answer.
+    fn says_it_cant_use_the_data(dir: &Path) -> bool {
+        ask_about_the_data(dir) == Some(1)
+    }
+
+    fn ask_about_the_data(dir: &Path) -> Option<u32> {
+        let mut cmd = std::process::Command::new(dir.join(PREVIOUS).join(APP_EXE));
+        cmd.arg("--can-use-data").current_dir(std::env::temp_dir());
+        Process::of(start_quietly(&mut cmd).ok()?).exit_code(Duration::from_secs(60))
     }
 
     /// Goes back to the version that's kept, and waits until it's done. False when that can't be.

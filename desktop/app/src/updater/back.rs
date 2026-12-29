@@ -77,7 +77,7 @@ fn with_core(up: u8) -> Option<bool> {
     }
 }
 
-/// Says once that this version often didn't start, and why it's still here.
+/// Says once that this version often didn't start, and why it's still here if that's known.
 #[cfg(windows)]
 fn tell_if_stuck(data_dir: &Path) {
     use nectarlink_update::watch;
@@ -87,8 +87,18 @@ fn tell_if_stuck(data_dir: &Path) {
         after_start(
             false,
             tr!("Updater", "NectarLink %1 had trouble starting", state.version),
-            tr!("Updater", "The older version can't read your current data, so this one stays."),
+            why_stuck(&state),
         );
+    }
+}
+
+/// Empty when it's another reason, such as a file in use: **Go back** in Settings may still work then.
+#[cfg(any(windows, test))]
+fn why_stuck(state: &nectarlink_update::watch::State) -> String {
+    if state.cant_use_data {
+        tr!("Updater", "The older version can't read your current data, so this one stays.")
+    } else {
+        String::new()
     }
 }
 
@@ -256,6 +266,17 @@ pub(super) fn tell_if_back(data_dir: &Path, shown: bool) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_data_is_only_blamed_when_the_older_version_cant_read_it() {
+        let stuck = |cant_use_data| nectarlink_update::watch::State {
+            no_way_back: true,
+            cant_use_data,
+            ..Default::default()
+        };
+        assert!(why_stuck(&stuck(false)).is_empty());
+        assert!(!why_stuck(&stuck(true)).is_empty());
+    }
 
     #[test]
     fn a_core_that_starts_after_all_counts() {

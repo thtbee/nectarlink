@@ -372,6 +372,15 @@ switch ($Part) {
         Update
         WaitFor 'it gives up' 120 { (ReadText (Join-Path $data 'update-watch.json') | ConvertFrom-Json).no_way_back }
         Check 'and the new version stays' ((Installed) -eq '0.1.10')
+        Check 'it knows why' (ReadText (Join-Path $data 'update-watch.json') | ConvertFrom-Json).cant_use_data
+
+        Write-Host '== the version before is gone'
+        Fresh
+        Offer (Setup '0.1.10' -run 'hang')
+        Update
+        Remove-Item -Recurse -Force (Join-Path $dir 'previous')
+        WaitFor 'it gives up' 120 { (ReadText (Join-Path $data 'update-watch.json') | ConvertFrom-Json).no_way_back }
+        Check "and doesn't blame the data" (-not (ReadText (Join-Path $data 'update-watch.json') | ConvertFrom-Json).cant_use_data)
     }
     'refused' {
         Fresh
