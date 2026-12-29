@@ -195,8 +195,9 @@ impl SavedWindows {
     }
 
     pub(super) fn load() -> Self {
-        std::fs::read_to_string(Self::path())
-            .ok()
+        // Unit tests run without a host, and so without the file.
+        core_host::try_data_dir()
+            .and_then(|_| std::fs::read_to_string(Self::path()).ok())
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or_default()
     }

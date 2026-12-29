@@ -376,15 +376,12 @@ async fn a_file_the_bin_cant_take_stays_on_the_pc() {
     two.stop().await;
 }
 
-/// Lets a pass make `copies` copies before the phone goes away.
-fn stops_after(copies: usize) -> impl Fn(Step) -> GoOn {
-    let left = std::cell::Cell::new(copies);
-    move |_| match left.get() {
-        0 => GoOn::WaitForWifi,
-        n => {
-            left.set(n - 1);
-            GoOn::Yes
-        }
+/// Lets a pass bring back `copies` of the `missing` files to `emptied` before the phone goes
+/// away. By the files that are there: how often a copy asks whether to go on is its own affair.
+fn stops_after(copies: usize, missing: usize, emptied: &Path) -> impl Fn(Step) -> GoOn {
+    move |_| {
+        let back = (0..missing).filter(|i| emptied.join(format!("{i:02}.txt")).exists()).count();
+        if back < copies { GoOn::Yes } else { GoOn::WaitForWifi }
     }
 }
 
@@ -411,7 +408,7 @@ async fn a_pass_cut_short_while_files_come_back_deletes_nothing_later() {
             std::fs::remove_file(emptied.join(format!("{i:02}.txt"))).unwrap();
         }
 
-        let report = s.run(read_dir, stops_after(back)).await;
+        let report = s.run(read_dir, stops_after(back, missing, &emptied)).await;
         assert_eq!((report.copied, report.removed, report.held_back), (back, 0, 1), "{what}");
         let saved = s.saved_first.take().expect("saved before the first copy");
         assert!((0..missing).all(|i| !saved.contains_key(&format!("{i:02}.txt"))), "{what}");
@@ -419,7 +416,7 @@ async fn a_pass_cut_short_while_files_come_back_deletes_nothing_later() {
             s.records = saved;
         }
         // The phone goes away again at once, then stays.
-        s.run(read_dir, stops_after(0)).await;
+        s.run(read_dir, stops_after(0, missing, &emptied)).await;
         let report = s.sync().await;
         assert_eq!((report.removed, report.failed, report.kept_both), (0, 0, 0), "{what}");
         for root in [&s.pc, &s.phone] {
