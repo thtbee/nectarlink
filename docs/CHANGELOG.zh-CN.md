@@ -505,6 +505,8 @@ missing.
   在 Mac 上，登录时启动的 NectarLink 会留在菜单栏中
 - On a Mac, Cmd+M minimizes the window and Ctrl+Cmd+F fills the screen with it or takes it back
   在 Mac 上，Cmd+M 可最小化窗口，Ctrl+Cmd+F 可进入或退出全屏
+- The PC says why a phone's or another PC's mouse stands still
+  手机或另一台电脑的鼠标不动时，电脑会说明原因
 - Elevated no longer restarts when Wireless debugging goes off while USB debugging is on
   USB 调试开启时，关闭无线调试不再导致 Elevated 重启
 - On macOS 27, NectarLink leads you to the right permission

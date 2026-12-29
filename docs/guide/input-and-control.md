@@ -194,6 +194,7 @@ The other PC can be on Windows, Linux or a Mac. On a Mac, allow NectarLink to us
 - The Mac's cursor stays at the edge while the mouse is away. Gestures with three or more fingers still work on the Mac.
 - While a password field is active on the Mac, macOS gives the keys to nobody else, **Control+Option+Esc** included. So the mouse stays on the Mac then, or comes back to it, and a notification says why when you push it against the edge. **Secure Keyboard Entry** in Terminal does the same for as long as it's on.
 - The menu bar and the Dock get their push first, as the taskbar does on Windows.
+- If the mouse stands still on a Windows PC, the window in front there may belong to a program that [runs as administrator](#administrator-windows).
 - macOS doesn't recognise NectarLink after an update yet, so you may have to allow it again each time.
 
 <a id="allow-it-on-a-mac"></a>**Where a Mac allows it.** Apple renamed this permission twice. It's in **System Settings › Privacy & Security**:
@@ -403,6 +404,7 @@ If you use Android's `adb`, a page in the PC app runs one command at a time on t
 
 ## Limits
 
+- <a id="administrator-windows"></a>**Windows of programs that run as administrator**: While one is in front, Windows takes only the PC's own mouse and keyboard, and drops what a phone or another PC sends through NectarLink. A notification on the PC says so. Click another window with the PC's own mouse to go on, or start that program without administrator rights. Screenshot tools that cover the whole screen, such as Snipaste, do this too when they're set to run as administrator. The mouse of a PC or Mac still goes back over the edge, and **Ctrl+Alt+Esc** (**Control+Option+Esc** on a Mac) brings it back.
 - **Gamepad on macOS**: a Mac only lets an app add a game controller with permission Apple grants, so the Gamepad isn't there on a Mac yet. The phone doesn't rumble when a game asks the controller to.
 
 - **The mouse over the screen edge** starts from Windows or a Mac for now, not from Linux, and needs Elevated on the phone. On Android 14 and older, the phone's pointer still speeds up with fast moves, so it can take a little more push at the edge to come back.
