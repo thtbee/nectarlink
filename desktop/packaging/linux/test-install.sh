@@ -329,6 +329,22 @@ check home-folder docker.io/library/ubuntu:24.04 '
     # With room again it installs, and leaves nothing of its own behind.
     su user -c "bash /tmp/unpacked/Nectarlink-*/install.sh"
     whole | diff /tmp/before -
+    # Ended at any of its renames, the next start of the app, or else the next install, gets it done.
+    mkdir /tmp/cut && printf "%s\n" "#!/bin/sh" "n=\$((\$(cat /tmp/cut/n) + 1)); echo \$n > /tmp/cut/n" \
+        "[ \$n != \"\$CUT\" ] || { kill -9 \$PPID; exit 1; }" "exec /bin/mv \"\$@\"" > /tmp/cut/mv
+    chmod 755 /tmp/cut/mv
+    for next in "$app/../../bin/nectarlink-desktop" "bash /tmp/unpacked/Nectarlink-*/install.sh"; do
+        cut=1
+        while echo 0 > /tmp/cut/n; chmod 666 /tmp/cut/n
+            su user -c "echo older > $app/VERSION; echo older > $app/qml/older"
+            ! su user -c "CUT=$cut PATH=/tmp/cut:\$PATH bash /tmp/unpacked/Nectarlink-*/install.sh"; do
+            # Cut before anything is ready, the version there stays, and is whole.
+            if [ -e "$app/.ready" ]; then su user -c "$next"; whole | diff /tmp/before -; else test -e "$app/qml/older"; fi
+            cut=$((cut + 1))
+        done
+        test "$cut" -gt 6
+        whole | diff /tmp/before -
+    done
     # Starting at login on a window manager, as the app sets it up: the user
     # unit and its link, and a block in the compositor config.
     units=/home/user/.config/systemd/user

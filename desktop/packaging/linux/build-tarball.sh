@@ -119,13 +119,14 @@ else
 fi
 
 mkdir -p "${PREFIX}" "$(dirname "${BIN_LINK}")" "${APPS_DIR}" "${META_DIR}" "${ICON_ROOT}"
+# An update that was cut off while its files took their place: those first.
+[[ ! -f "${PREFIX}/.ready/.finish" ]] || sh "${PREFIX}/.ready/.finish" || true
 # All of it is copied beside the version before first, and then takes its place by
 # renaming: a full disk stops it here, with that version still whole.
 NEW="${PREFIX}/.new"
-OLD="${PREFIX}/.old"
-rm -rf "${NEW}" "${OLD}"
-trap 'rm -rf "${NEW}" "${OLD}"' EXIT
-mkdir "${NEW}" "${OLD}"
+rm -rf "${NEW}"
+trap 'rm -rf "${NEW}"' EXIT
+mkdir "${NEW}"
 install -m 0755 "${SELF_DIR}/nectarlink-desktop" "${NEW}/nectarlink-desktop"
 [[ ! -f "${SELF_DIR}/nectarlink-agent" ]] || install -m 0755 "${SELF_DIR}/nectarlink-agent" "${NEW}/nectarlink-agent"
 for adapter in "${SELF_DIR}"/libnectarlink-video-ffmpeg*.so; do
@@ -142,20 +143,34 @@ done
 for qm in "${SELF_DIR}"/nectarlink_*.qm; do
     [[ ! -f "${qm}" ]] || install -m 0644 "${qm}" "${NEW}/$(basename "${qm}")"
 done
+# Puts it in its place. Once it's called .ready it's whole, so whatever ends this in the
+# middle (a power cut, signing out), doing it again gets it done: the next start does, or the next install.
+cat > "${NEW}/.finish" <<'FINISHEOF'
+finish() {
+    trap '' HUP INT TERM
+    cd "$(dirname "$0")/.." && mkdir -p .old || return
+    for item in .ready/*; do
+        [ -e "${item}" ] || continue
+        name="${item#.ready/}"
+        # A folder can't take another's place.
+        if [ -d "${item}" ] && [ -e "${name}" ]; then mv -T "${name}" ".old/${name}" || return; fi
+        mv -fT "${item}" "${name}" || return
+    done
+    rm -rf .old
+    rm -rf .ready
+}
+{ finish; exit; }
+FINISHEOF
 # On the disk before it's in use, or a power cut could leave empty files.
 sync -f "${NEW}" 2>/dev/null || true
-for item in "${NEW}"/*; do
-    name="$(basename "${item}")"
-    # A folder can't take another's place.
-    [[ ! -d "${item}" || ! -e "${PREFIX}/${name}" ]] || mv -T "${PREFIX}/${name}" "${OLD}/${name}"
-    mv -fT "${item}" "${PREFIX}/${name}"
-done
-if [[ -d "${PREFIX}/lib" ]]; then
-    # An earlier install may have left a symlink here; writing through it
-    # would overwrite the real binary with this wrapper.
-    rm -f "${BIN_LINK}"
-    cat > "${BIN_LINK}" <<WRAPEOF
+if [[ -d "${NEW}/lib" ]]; then
+    # Before the files, so it can finish what's cut off there. Renamed into place: an earlier
+    # install may have left a symlink here, and writing through it would overwrite the real
+    # binary with this wrapper.
+    rm -f "${BIN_LINK}.new"
+    cat > "${BIN_LINK}.new" <<WRAPEOF
 #!/usr/bin/env sh
+[ ! -f "${PREFIX}/.ready/.finish" ] || sh "${PREFIX}/.ready/.finish" 2>/dev/null
 export LD_LIBRARY_PATH="${PREFIX}/lib\${LD_LIBRARY_PATH:+:\${LD_LIBRARY_PATH}}"
 export QT_PLUGIN_PATH="${PREFIX}/plugins\${QT_PLUGIN_PATH:+:\${QT_PLUGIN_PATH}}"
 export QML2_IMPORT_PATH="${PREFIX}/qml\${QML2_IMPORT_PATH:+:\${QML2_IMPORT_PATH}}"
@@ -168,10 +183,14 @@ case ";\${im};" in
 esac
 exec "${PREFIX}/nectarlink-desktop" "\$@"
 WRAPEOF
-    chmod 0755 "${BIN_LINK}"
+    chmod 0755 "${BIN_LINK}.new"
+    mv -fT "${BIN_LINK}.new" "${BIN_LINK}"
 else
     ln -sf "${PREFIX}/nectarlink-desktop" "${BIN_LINK}"
 fi
+rm -rf "${PREFIX}/.ready" "${PREFIX}/.old"
+mv -T "${NEW}" "${PREFIX}/.ready"
+sh "${PREFIX}/.ready/.finish"
 if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
     install -m 0644 "${SELF_DIR}/share/applications/nectarlink.desktop" "${APPS_DIR}/nectarlink.desktop"
 else
