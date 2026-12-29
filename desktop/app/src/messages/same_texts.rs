@@ -640,9 +640,9 @@ mod tests {
     /// page as a chat, rather than not at all.
     #[test]
     fn a_chat_shows_when_its_texts_are_past_the_end_of_the_list() {
-        let list = |count: i64| last_listed((0..count).map(|n| NOON - n));
-        assert_eq!(list(i64::from(THREADS) - 1), None, "all of them: deleted on the phone, it stays away");
-        let last = list(i64::from(THREADS));
+        let list = |count: u32| last_listed((0..count).map(|n| NOON - i64::from(n)));
+        assert_eq!(list(THREADS - 1), None, "all of them: deleted on the phone, it stays away");
+        let last = list(THREADS);
         assert_eq!(last, Some(NOON - i64::from(THREADS) + 1));
         assert!(is_within(None, 0) && is_within(last, NOON));
         let old = NOON - 1000;

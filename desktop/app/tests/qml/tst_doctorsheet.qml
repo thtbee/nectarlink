@@ -16,7 +16,11 @@ Item {
         name: "DoctorSheet"
         when: windowShown
 
+        function init() {
+            doctor.open()
+        }
         function cleanup() {
+            doctor.close()
             Diagnostics.doctorChecks = "[]"
         }
         function summary(...checks) {
