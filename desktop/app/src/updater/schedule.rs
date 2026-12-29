@@ -133,6 +133,26 @@ impl Ahead {
     }
 }
 
+/// Whether [`TASK`] is there. Asking starts a program, so while it isn't, as in a folder others can
+/// change, that happens once an hour and not at every look. Never "no" for good: one time Windows
+/// didn't answer would end automatic updates until a restart.
+#[derive(Debug, Default)]
+pub(super) struct TaskThere {
+    missing: Option<u64>,
+}
+
+impl TaskThere {
+    pub(super) fn ask(&mut self, now: u64, registered: impl FnOnce() -> bool) -> bool {
+        const AGAIN_AFTER: u64 = 3600;
+        if self.missing.is_some_and(|at| now.abs_diff(at) < AGAIN_AFTER) {
+            return false;
+        }
+        let there = registered();
+        self.missing = (!there).then_some(now);
+        there
+    }
+}
+
 /// Checks soon after startup, then on the channel's schedule ([`check_every`])
 /// or sooner when asked ([`check_soon`]), while automatic checks are on. An
 /// update found is downloaded and then installed at a quiet moment.
@@ -149,12 +169,12 @@ pub fn start() {
             }
         }
         std::thread::sleep(FIRST_CHECK);
-        let (mut checks, mut ahead) = (Checks::default(), Ahead::default());
+        let (mut checks, mut ahead, mut task) = (Checks::default(), Ahead::default(), TaskThere::default());
         // Asked for by the window as it opened: the first check is that one.
         wait_for_soon(Duration::ZERO);
         loop {
             // Without this thread nothing would ever update again.
-            let turn = std::panic::AssertUnwindSafe(|| look(&mut checks, &mut ahead));
+            let turn = std::panic::AssertUnwindSafe(|| look(&mut checks, &mut ahead, &mut task));
             if std::panic::catch_unwind(turn).is_err() {
                 tracing::error!("looking for updates failed; it goes on with the next look");
             }
@@ -173,7 +193,7 @@ fn installs_itself() -> bool {
 }
 
 /// One look at whether there's something to do: a check, a download, an install.
-fn look(checks: &mut Checks, ahead: &mut Ahead) {
+fn look(checks: &mut Checks, ahead: &mut Ahead, task: &mut TaskThere) {
     if checks.due(unix_now(), check_every()) {
         let mut answered = true;
         if AUTO.load(Ordering::Relaxed) {
@@ -198,7 +218,8 @@ fn look(checks: &mut Checks, ahead: &mut Ahead) {
         download_ahead(ahead, &update);
     }
     if available().is_some_and(|update| ahead.ready(&update) && attempt::may_try_now(&update.version)) {
-        at_a_quiet_moment(quiet, download_by_itself, || match install_with_task(false) {
+        let download = || task_may_install() && task.ask(unix_now(), task_registered) && download_by_itself();
+        at_a_quiet_moment(quiet, download, || match install_with_task(false) {
             Ok(()) => {}
             Err(NotInstalled::NotNow) => tracing::info!("the automatic update waits for another time"),
             Err(NotInstalled::Failed(e)) => {
@@ -271,9 +292,6 @@ pub(super) fn at_a_quiet_moment(
 
 /// Downloads the update found, for the task to install. Whether it may.
 fn download_by_itself() -> bool {
-    if !task_may_install() || !task_registered() {
-        return false;
-    }
     tracing::info!("installing the update at a quiet moment");
     let Some((started, update)) = prepare_install() else { return false };
     // Mostly it's there. A newer one than that may have come meanwhile.

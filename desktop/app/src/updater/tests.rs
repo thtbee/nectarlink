@@ -1031,6 +1031,31 @@ fn a_download_ahead_that_failed_waits_and_a_newer_one_doesnt() {
 }
 
 #[test]
+fn a_pc_without_the_task_is_asked_about_it_once_an_hour() {
+    let mut task = TaskThere::default();
+    let asked = std::cell::Cell::new(0);
+    let answers = |there: bool| {
+        asked.set(asked.get() + 1);
+        there
+    };
+    // A night with a quiet moment every minute.
+    let night = 8 * 60;
+    for minute in 0..night {
+        let download = || task.ask(1_000_000 + minute * 60, || answers(false));
+        at_a_quiet_moment(|| true, download, || panic!("installed without the task"));
+    }
+    assert_eq!(asked.get(), 8);
+    // It's there after all, and from then on it's asked right when it's needed.
+    let later = 1_000_000 + night * 60;
+    assert!(task.ask(later, || answers(true)));
+    assert!(task.ask(later + 60, || answers(true)));
+    assert_eq!(asked.get(), 10);
+    // The clock was set back a day: no longer wait for that.
+    assert!(!task.ask(later + 120, || answers(false)));
+    assert!(task.ask(later - 24 * 3600, || answers(true)));
+}
+
+#[test]
 fn a_locked_pc_is_quiet_soon_and_an_update_that_waited_a_day_takes_a_short_pause() {
     let minutes = |n: u64| Duration::from_secs(n * 60);
     let (hour, day) = (minutes(60), minutes(24 * 60));
