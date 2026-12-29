@@ -817,8 +817,8 @@ FunctionEnd
   ${EndIf}
 !macroend
 
-; Setup stops here, with the old version as it was: says why, and opens it
-; again when it was asked to open the new one.
+; Setup stops here, with a whole version in place: says why, and opens that
+; when it was asked to open the new one.
 !macro StopSetup REASON LOG
   !insertmacro Progress "error ${REASON}"
   !insertmacro UpdateLog "setup stopped: ${LOG}"
@@ -1047,9 +1047,13 @@ FunctionEnd
     ${EndIf}
   !endif
   ${If} $0 != 0
+    !ifdef __UNINSTALL__
     !insertmacro Progress "error ${reason}"
     SetErrorLevel 2
     Quit
+    !else
+    !insertmacro StopSetup "${reason}" "the folder didn't pass its check"
+    !endif
   ${EndIf}
 !macroend
 
@@ -1241,9 +1245,7 @@ Section "Install"
     nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /setowner *S-1-5-32-544 /T'
     Pop $0
     ${If} $0 != 0
-      !insertmacro Progress "error ${INSTALL_FOLDER_ERROR}"
-      SetErrorLevel 2
-      Quit
+      !insertmacro StopSetup "${INSTALL_FOLDER_ERROR}" "couldn't lock the folder"
     ${EndIf}
   ${EndIf}
 
@@ -1362,9 +1364,7 @@ Section "Install"
     nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /inheritance:r'
     Pop $0
     ${If} $0 != 0
-      !insertmacro Progress "error ${INSTALL_FOLDER_ERROR}"
-      SetErrorLevel 2
-      Quit
+      !insertmacro StopSetup "${INSTALL_FOLDER_ERROR}" "couldn't lock the folder"
     ${EndIf}
   ${EndIf}
 
