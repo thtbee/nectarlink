@@ -36,6 +36,9 @@ class PhoneWallpaperTest {
         assertTrue(PhoneWallpaper.isSame(shown, listOf(0x1a1a1c, 0xd02838)))
         assertFalse(PhoneWallpaper.isSame(shown, listOf(0x5a8ca0, 0x101012)))
         assertFalse(PhoneWallpaper.isSame(shown, listOf(0x5a8ca0, 0x9a6a3a)))
+        // Another dark one, and the same two colours the other way round.
+        assertFalse(PhoneWallpaper.isSame(shown, listOf(0x1c1a18, 0x8a6a50)))
+        assertTrue(PhoneWallpaper.isSame(shown, listOf(0xd02838, 0x1a1a1c)))
         assertFalse(PhoneWallpaper.isSame(emptyList(), shown))
         assertFalse(PhoneWallpaper.isSame(shown, emptyList()))
     }

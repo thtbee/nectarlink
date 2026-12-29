@@ -32,6 +32,7 @@ import app.nectarlink.android.core.PhoneDisplay
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.core.PhoneWallpaper as CorePhoneWallpaper
 import java.io.ByteArrayOutputStream
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -364,10 +365,16 @@ class PhoneWallpaper(
             return found.any { apart(shown.first(), it) <= ALIKE } || shown.any { apart(found.first(), it) <= ALIKE }
         }
 
-        /** Whether they surely are: each one's main colour is in the other. */
-        internal fun isSame(shown: List<Int>, found: List<Int>): Boolean =
-            shown.isNotEmpty() && found.isNotEmpty() &&
-                found.any { apart(shown.first(), it) <= ALIKE } && shown.any { apart(found.first(), it) <= ALIKE }
+        /**
+         * Whether they surely are: each one's main colour is in the other, and its second one too
+         * where both have one. Two dark pictures share the first without being the same.
+         */
+        internal fun isSame(shown: List<Int>, found: List<Int>): Boolean {
+            val counted = min(2, min(shown.size, found.size))
+            fun isIn(colors: List<Int>, others: List<Int>) =
+                colors.take(counted).all { color -> others.any { apart(color, it) <= ALIKE } }
+            return counted > 0 && isIn(shown, found) && isIn(found, shown)
+        }
 
         /** How far two colours are apart for the eye, from 0 to about 765. */
         private fun apart(a: Int, b: Int): Double {
