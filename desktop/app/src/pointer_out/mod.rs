@@ -292,6 +292,10 @@ pub(crate) trait Os {
     fn alt_types(&self) -> bool {
         false
     }
+    /// Whether Ctrl+Tab is this keyboard's Command+Tab, which switches windows.
+    fn ctrl_tab_switches(&self) -> bool {
+        false
+    }
     /// Whether the Windows key is Home on a phone.
     fn win_is_home(&self) -> bool {
         true

@@ -137,6 +137,9 @@ impl Os for Fake {
     fn win_is_home(&self) -> bool {
         !self.is_a_mac
     }
+    fn ctrl_tab_switches(&self) -> bool {
+        self.is_a_mac
+    }
     fn hold(&self, screen: Bounds) -> Option<(i32, i32)> {
         if self.not_allowed {
             return None;
@@ -792,6 +795,99 @@ fn win_let_go_after_a_shortcut_opens_nothing_on_the_other_pc() {
     flow.handle(win(true));
     flow.handle(win(false));
     assert!(matches!(&sent_to(&mut sent)[..], [Out::Remote(_)]), "on its own it opens Start there");
+}
+
+/// Command+Tab on a Mac's keyboard is Alt+Tab on the PC, held as long as Command is.
+#[test]
+fn command_tab_switches_the_windows_of_the_pc_there() {
+    use nectarlink_core::{KeyMod, RemoteInput, TouchGesture as G};
+    const COMMAND: (u16, u16) = (vk::LCONTROL, 0x1D);
+    const SHIFT: (u16, u16) = (vk::LSHIFT, 0x2A);
+    const TAB: (u16, u16) = (vk::TAB, 0x0F);
+    const C: (u16, u16) = (0x43, 0x2E);
+    let on_a_mac = |is_a_mac: bool| {
+        let (mut flow, sent) = on_phone();
+        flow.os.is_a_mac = is_a_mac;
+        (flow.to_pc, flow.by_position, flow.has_switcher) = (true, true, true);
+        (flow, sent)
+    };
+    let press = |flow: &mut Flow<Fake>, (code, scan): (u16, u16), down| {
+        flow.handle(Event::Key { code, scan, extended: false, down });
+    };
+    let tap = |flow: &mut Flow<Fake>, key| {
+        press(flow, key, true);
+        press(flow, key, false);
+    };
+    let there = |sent: &mut tokio::sync::mpsc::UnboundedReceiver<Out>| -> Vec<RemoteInput> {
+        let remote = |out| if let Out::Remote(input) = out { Some(input) } else { None };
+        sent_to(sent).into_iter().filter_map(remote).collect()
+    };
+    let gesture = |gesture| RemoteInput::Gesture { gesture };
+    let key = |key: &str, mods: &[KeyMod]| RemoteInput::Key { key: key.into(), mods: mods.to_vec() };
+
+    let (mut flow, mut sent) = on_a_mac(true);
+    press(&mut flow, COMMAND, true);
+    tap(&mut flow, TAB);
+    tap(&mut flow, TAB);
+    assert_eq!(there(&mut sent), [gesture(G::SwitcherNext), gesture(G::SwitcherNext)], "it stays open");
+    press(&mut flow, SHIFT, true);
+    tap(&mut flow, TAB);
+    press(&mut flow, SHIFT, false);
+    tap(&mut flow, (vk::RIGHT, 0x4D));
+    tap(&mut flow, C);
+    assert_eq!(there(&mut sent), [gesture(G::SwitcherPrevious), key("right", &[])]);
+    // Letting go picks, and is no Ctrl on its own, nor Ctrl+Shift for the language.
+    press(&mut flow, COMMAND, false);
+    assert_eq!(there(&mut sent), [gesture(G::SwitcherDone)]);
+
+    // Every other shortcut is as it was.
+    press(&mut flow, COMMAND, true);
+    tap(&mut flow, C);
+    assert_eq!(there(&mut sent), [key("c", &[KeyMod::Ctrl])]);
+    // Esc closes it, and Command is Ctrl again.
+    tap(&mut flow, TAB);
+    tap(&mut flow, (vk::ESCAPE, 0x01));
+    tap(&mut flow, C);
+    let closed =
+        [gesture(G::SwitcherNext), key("escape", &[]), gesture(G::SwitcherDone), key("c", &[KeyMod::Ctrl])];
+    assert_eq!(there(&mut sent), closed);
+    press(&mut flow, COMMAND, false);
+    assert!(there(&mut sent).is_empty());
+
+    // Control, the Windows key there: Task View with Tab, Start on its own.
+    let control = |down| Event::Key { code: vk::LWIN, scan: 0x5B, extended: true, down };
+    flow.handle(control(true));
+    tap(&mut flow, TAB);
+    flow.handle(control(false));
+    flow.handle(control(true));
+    flow.handle(control(false));
+    assert_eq!(there(&mut sent), [key("tab", &[KeyMod::Win]), key("win", &[])]);
+
+    // A PC without it, and Ctrl+Tab from Windows.
+    for (is_a_mac, has_switcher) in [(true, false), (false, true)] {
+        let (mut flow, mut sent) = on_a_mac(is_a_mac);
+        flow.has_switcher = has_switcher;
+        press(&mut flow, COMMAND, true);
+        tap(&mut flow, TAB);
+        assert_eq!(there(&mut sent), [key("tab", &[KeyMod::Ctrl])], "{is_a_mac}");
+    }
+}
+
+/// The PC there would hold Alt on.
+#[test]
+fn the_switcher_there_closes_before_the_mouse_leaves() {
+    use nectarlink_core::{RemoteInput, TouchGesture};
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    let (mut flow, mut sent) = on_phone();
+    flow.os.is_a_mac = true;
+    (flow.to_pc, flow.has_switcher) = (true, true);
+    for (code, scan) in [(vk::LCONTROL, 0x1D), (vk::TAB, 0x0F)] {
+        flow.handle(Event::Key { code, scan, extended: false, down: true });
+    }
+    flow.handle(Event::LetGo("the screen is locked"));
+    let sent = sent_to(&mut sent);
+    let done = RemoteInput::Gesture { gesture: TouchGesture::SwitcherDone };
+    assert!(matches!(&sent[..], [_, Out::Remote(last), Out::Leave] if *last == done), "{sent:?}");
 }
 
 /// What reached a PC that takes keys by their position, or doesn't, of
