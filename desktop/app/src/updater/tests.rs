@@ -1031,6 +1031,20 @@ fn a_download_ahead_that_failed_waits_and_a_newer_one_doesnt() {
 }
 
 #[test]
+fn a_check_that_panics_doesnt_end_checking() {
+    let running = AtomicBool::new(false);
+    let checking = Checking::start(&running).unwrap();
+    assert!(Checking::start(&running).is_none(), "one at a time");
+    drop(checking);
+    let failed = std::panic::catch_unwind(|| {
+        let _checking = Checking::start(&running).unwrap();
+        panic!("a check failed");
+    });
+    assert!(failed.is_err());
+    assert!(Checking::start(&running).is_some());
+}
+
+#[test]
 fn a_pc_without_the_task_is_asked_about_it_once_an_hour() {
     let mut task = TaskThere::default();
     let asked = std::cell::Cell::new(0);

@@ -315,16 +315,31 @@ fn download_by_itself() -> bool {
     }
 }
 
+/// One check at a time. Let go also when it panics: `updates` goes on after that, and would never
+/// check again.
+pub(super) struct Checking<'a>(&'a AtomicBool);
+
+impl<'a> Checking<'a> {
+    /// `None` while another one runs.
+    pub(super) fn start(running: &'a AtomicBool) -> Option<Checking<'a>> {
+        (!running.swap(true, Ordering::AcqRel)).then(|| Checking(running))
+    }
+}
+
+impl Drop for Checking<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
+
 /// Checks now (blocking). `told`: the user asked, so say "up to date" too.
 /// Returns what to tell the user.
 pub fn check_now(told: bool) -> Option<String> {
-    if CHECKING.swap(true, Ordering::AcqRel) {
-        return None;
-    }
+    let checking = Checking::start(&CHECKING)?;
     let started = *revision();
     let result = latest();
     let current = revision();
-    CHECKING.store(false, Ordering::Release);
+    drop(checking);
     if *current != started || matches!(&result, Ok(Some(u)) if !eligible(started, *current, channel(), u)) {
         return None;
     }
