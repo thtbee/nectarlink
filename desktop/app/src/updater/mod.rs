@@ -44,6 +44,8 @@
 use crate::i18n::tr;
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
+#[cfg(any(windows, test))]
+use std::time::Instant;
 use std::{
     path::{Path, PathBuf},
     process::ExitCode,
@@ -51,7 +53,7 @@ use std::{
         Condvar, Mutex, MutexGuard, TryLockError,
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 use sha2::{Digest, Sha256};

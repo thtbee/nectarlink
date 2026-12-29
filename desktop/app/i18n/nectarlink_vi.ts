@@ -25487,7 +25487,6 @@ Nó cần gì
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="211"/>
-        <location filename="../qml/components/UpdateButton.qml" line="16"/>
         <source>Update</source>
         <translation>Cập nhật</translation>
     </message>
@@ -33114,6 +33113,7 @@ Nó cần gì
         <translation>Điện thoại của bạn sẽ tự động kết nối lại.</translation>
     </message>
     <message>
+        <location filename="../qml/components/UpdateButton.qml" line="16"/>
         <location filename="rust_strings.h" line="1411"/>
         <source>Update</source>
         <translation>Cập nhật</translation>

@@ -25471,7 +25471,6 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="211"/>
-        <location filename="../qml/components/UpdateButton.qml" line="16"/>
         <source>Update</source>
         <translation>更新</translation>
     </message>
@@ -33098,6 +33097,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>スマートフォンが自動的に再接続されます。</translation>
     </message>
     <message>
+        <location filename="../qml/components/UpdateButton.qml" line="16"/>
         <location filename="rust_strings.h" line="1411"/>
         <source>Update</source>
         <translation>更新</translation>

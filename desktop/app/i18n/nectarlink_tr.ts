@@ -25448,7 +25448,6 @@ Neler gerekir
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="211"/>
-        <location filename="../qml/components/UpdateButton.qml" line="16"/>
         <source>Update</source>
         <translation>Güncelle</translation>
     </message>
@@ -33169,6 +33168,7 @@ Neler gerekir
         <translation>Telefonunuz kendiliğinden yeniden bağlanır.</translation>
     </message>
     <message>
+        <location filename="../qml/components/UpdateButton.qml" line="16"/>
         <location filename="rust_strings.h" line="1411"/>
         <source>Update</source>
         <translation>Güncelle</translation>

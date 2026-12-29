@@ -20798,7 +20798,6 @@ What it needs
     </message>
     <message>
         <location filename="../../qml/components/UnlockExtra.qml" line="211"/>
-        <location filename="../../qml/components/UpdateButton.qml" line="16"/>
         <source>Update</source>
         <translation type="unfinished"></translation>
     </message>
@@ -27336,6 +27335,7 @@ What it needs
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <location filename="../../qml/components/UpdateButton.qml" line="16"/>
         <location filename="../rust_strings.h" line="1411"/>
         <source>Update</source>
         <translation type="unfinished"></translation>

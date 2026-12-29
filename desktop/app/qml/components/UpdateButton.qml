@@ -13,7 +13,7 @@ IconButton {
     compact: true
     filled: true
     busy: Updater.updateBusy
-    text: qsTranslate("SettingsPage", "Update")
+    text: qsTranslate("Updater", "Update")
     label: qsTranslate("SettingsPage", "Update to %1").arg(Updater.updateVersion)
     onClicked: Updater.installUpdate()
 

@@ -24998,7 +24998,6 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="211"/>
-        <location filename="../qml/components/UpdateButton.qml" line="16"/>
         <source>Update</source>
         <translation>Mettre à jour</translation>
     </message>
@@ -32556,6 +32555,7 @@ Ce qu&apos;il vous faut
         <translation>Votre téléphone se reconnecte tout seul.</translation>
     </message>
     <message>
+        <location filename="../qml/components/UpdateButton.qml" line="16"/>
         <location filename="rust_strings.h" line="1411"/>
         <source>Update</source>
         <translation>Mettre à jour</translation>

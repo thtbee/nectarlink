@@ -25529,9 +25529,8 @@ Voraussetzungen
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="211"/>
-        <location filename="../qml/components/UpdateButton.qml" line="16"/>
         <source>Update</source>
-        <translation>Update installieren</translation>
+        <translation>Aktualisieren</translation>
     </message>
     <message>
         <source>Starts at Balanced and lowers the picture while this PC can&apos;t keep up, then goes back up once it can.</source>
@@ -33270,9 +33269,10 @@ Voraussetzungen
         <translation>Dein Telefon verbindet sich automatisch wieder.</translation>
     </message>
     <message>
+        <location filename="../qml/components/UpdateButton.qml" line="16"/>
         <location filename="rust_strings.h" line="1411"/>
         <source>Update</source>
-        <translation>Aktualisieren</translation>
+        <translation>Update installieren</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1393"/>

@@ -217,7 +217,8 @@ Item {
                 .filter(piece => piece.visible)
             for (let i = 1; i < pieces.length; i++)
                 verify(pieces[i].x >= pieces[i - 1].x + pieces[i - 1].width + 11, pieces[i].objectName + " has its room")
-            verify(pieces[0].width >= 40, "the title still says something: " + pieces[0].width)
+            // A short word needs less.
+            verify(pieces[0].width >= Math.min(40, bar.titleWidth), "the title still says something: " + pieces[0].width)
             for (const button of actions.children) {
                 if (button.visible && button.hasText)
                     verify(button.width >= button.fullWidth - 0.5, button.text)
