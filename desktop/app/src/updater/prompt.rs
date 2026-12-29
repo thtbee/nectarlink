@@ -170,9 +170,57 @@ fn relaunch_after_install(exe: &Path) -> Result<(), String> {
     })
 }
 
+/// Puts the download in the place of the AppImage this runs from.
+#[cfg(target_os = "linux")]
+pub(super) fn replace_appimage(staged: &Path, appimage: &Path) -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let new_path = appimage.with_extension("AppImage.new");
+    let replaced = std::fs::copy(staged, &new_path)
+        .and_then(|_| std::fs::set_permissions(&new_path, std::fs::Permissions::from_mode(0o755)))
+        // On disk before it takes the old one's place, or a power cut could leave an empty program.
+        .and_then(|()| std::fs::File::open(&new_path)?.sync_all())
+        .and_then(|()| std::fs::rename(&new_path, appimage));
+    if replaced.is_err() {
+        let _ = std::fs::remove_file(&new_path);
+    }
+    replaced
+}
+
+/// Whether trying again can't help: this account may not write there.
+#[cfg(target_os = "linux")]
+pub(super) fn not_ours_to_change(e: &std::io::Error) -> bool {
+    matches!(e.kind(), std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::ReadOnlyFilesystem)
+}
+
+/// This copy can't install the update, however often it's asked: the release page opens, and
+/// this says so.
+#[cfg(target_os = "linux")]
+fn by_hand(update: &Update, why: &str) -> String {
+    tracing::warn!(error = why, "the update has to be installed by hand");
+    if let Err(e) = crate::platform::shell::open_url(&update.notes_url) {
+        tracing::warn!(error = e, "can't open the release page");
+    }
+    tr!("Updater", "NectarLink can't install the update by itself here. Download it from the release page.")
+}
+
+/// Runs `script` as root with the download and its SHA-256. Without `pkexec`, or a program that
+/// asks for the password (some window managers have none), it's the user's to install.
+#[cfg(target_os = "linux")]
+fn install_as_root(script: &str, staged: &str, update: &Update) -> Result<(), String> {
+    use crate::platform::elevated;
+    let why = match elevated::run_script(script, &[staged, &update.sha256]) {
+        Ok(0) => return Ok(()),
+        Ok(code) => format!("the install as root exited with status {code}"),
+        Err(elevated::Error::Declined) => "the administrator prompt was declined".into(),
+        Err(e) => return Err(by_hand(update, &e.to_string())),
+    };
+    tracing::warn!(error = why, "update failed");
+    Err(tr!("Updater", "The update couldn't be started. Try again."))
+}
+
 #[cfg(target_os = "linux")]
 pub(super) fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), String> {
-    use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+    use std::os::unix::fs::DirBuilderExt;
 
     let failed = |e: String| {
         tracing::warn!(error = e, "update failed");
@@ -191,16 +239,13 @@ pub(super) fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), 
     if let Some(appimage_path) = crate::platform::appimage::own()
         && staged_name.ends_with(".AppImage")
     {
-        let new_path = appimage_path.with_extension("AppImage.new");
-        let replaced = std::fs::copy(staged, &new_path)
-            .and_then(|_| std::fs::set_permissions(&new_path, std::fs::Permissions::from_mode(0o755)))
-            // On disk before it takes the old one's place, or a power cut could leave an empty program.
-            .and_then(|()| std::fs::File::open(&new_path)?.sync_all())
-            .and_then(|()| std::fs::rename(&new_path, &appimage_path));
-        if let Err(e) = replaced {
-            let _ = std::fs::remove_file(&new_path);
-            return Err(failed(e.to_string()));
-        }
+        replace_appimage(staged, &appimage_path).map_err(|e| {
+            if not_ours_to_change(&e) {
+                return by_hand(update, &e.to_string());
+            }
+            tracing::warn!(error = %e, "can't replace the AppImage");
+            StageError::Disk(e.to_string()).for_user()
+        })?;
         relaunch_after_install(&appimage_path)?;
         quit_for_update();
         return Ok(());
@@ -211,14 +256,7 @@ pub(super) fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), 
         // Before installing: once the package replaces the binary, Linux names
         // the running one "<path> (deleted)", which can't be started.
         let exe = installed_exe();
-        let code = crate::platform::elevated::run_elevated(
-            Path::new("sh"),
-            &["-e", "-c", PRIVILEGED_DEB_INSTALL_SCRIPT, "sh", &staged_str, &expected],
-        )
-        .map_err(failed)?;
-        if code != 0 {
-            return Err(failed(format!("privileged .deb install exited with status {code}")));
-        }
+        install_as_root(PRIVILEGED_DEB_INSTALL_SCRIPT, &staged_str, update)?;
         if let Some(exe) = exe {
             relaunch_after_install(&exe)?;
         }
@@ -231,14 +269,7 @@ pub(super) fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), 
         // Before installing: once the package replaces the binary, Linux names
         // the running one "<path> (deleted)", which can't be started.
         let exe = installed_exe();
-        let code = crate::platform::elevated::run_elevated(
-            Path::new("sh"),
-            &["-e", "-c", PRIVILEGED_RPM_INSTALL_SCRIPT, "sh", &staged_str, &expected],
-        )
-        .map_err(failed)?;
-        if code != 0 {
-            return Err(failed(format!("privileged .rpm install exited with status {code}")));
-        }
+        install_as_root(PRIVILEGED_RPM_INSTALL_SCRIPT, &staged_str, update)?;
         if let Some(exe) = exe {
             relaunch_after_install(&exe)?;
         }
@@ -254,14 +285,7 @@ pub(super) fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), 
 
         if needs_root {
             let staged_str = staged.to_string_lossy();
-            let code = crate::platform::elevated::run_elevated(
-                Path::new("sh"),
-                &["-e", "-c", PRIVILEGED_TAR_INSTALL_SCRIPT, "sh", &staged_str, &expected],
-            )
-            .map_err(failed)?;
-            if code != 0 {
-                return Err(failed(format!("privileged .tar.gz install exited with status {code}")));
-            }
+            install_as_root(PRIVILEGED_TAR_INSTALL_SCRIPT, &staged_str, update)?;
         } else {
             let extract_dir = prepare_unix_staging_dir()
                 .map_err(|e| failed(e.to_string()))?

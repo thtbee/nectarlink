@@ -160,11 +160,6 @@ pub fn run_script(script: &str, args: &[&str]) -> Result<i32, Error> {
     run(Path::new("/bin/sh"), &all)
 }
 
-/// Runs `program` with `args` under `pkexec` and waits for its exit code.
-pub fn run_elevated(program: &Path, args: &[&str]) -> Result<i32, String> {
-    run(program, args).map_err(|e| e.to_string())
-}
-
 impl Process {
     /// `None` while the process is still running; `Some(code)` once it has exited.
     pub fn exit_code(&self) -> Option<u32> {

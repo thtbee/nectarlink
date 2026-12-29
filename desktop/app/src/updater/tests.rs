@@ -774,6 +774,27 @@ fn the_relauncher_waits_for_the_old_copy_to_end() {
 
 #[cfg(target_os = "linux")]
 #[test]
+fn an_appimage_is_replaced_whole_or_not_at_all() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let (staged, appimage) = (dir.path().join("staged"), dir.path().join("Nectarlink.AppImage"));
+    std::fs::write(&appimage, "old").unwrap();
+    assert!(replace_appimage(&staged, &appimage).is_err(), "nothing to take");
+    assert_eq!(std::fs::read(&appimage).unwrap(), b"old");
+    std::fs::write(&staged, "new").unwrap();
+    replace_appimage(&staged, &appimage).unwrap();
+    assert_eq!(std::fs::read(&appimage).unwrap(), b"new");
+    assert_eq!(std::fs::metadata(&appimage).unwrap().permissions().mode() & 0o777, 0o755);
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 2, "nothing left beside it");
+
+    // Only what another try can't change is the user's to install.
+    let denied = |code| not_ours_to_change(&std::io::Error::from_raw_os_error(code));
+    assert!(denied(libc::EACCES) && denied(libc::EPERM) && denied(libc::EROFS));
+    assert!(!denied(libc::ENOSPC) && !denied(libc::EIO));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
 fn the_new_version_opens_from_any_folder() {
     use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
