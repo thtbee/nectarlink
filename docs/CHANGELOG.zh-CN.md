@@ -325,6 +325,8 @@ missing.
 
 ### Fixed
 
+- NectarLink on the PC says so when it can't start
+  电脑应用无法启动时会给出提示
 - An automatic update of the PC app no longer closes it when you've just come back
   你刚回到电脑前时，自动更新不再关闭电脑应用
 - In Russian, the text about Elevated names the right Android versions

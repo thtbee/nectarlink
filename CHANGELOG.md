@@ -585,6 +585,8 @@ change things that need a step from you, and its notes say so.
 
 ### Fixed
 
+- **NectarLink on the PC says so when it can't start** because the PC has run out of system resources, with a
+  button to try again. Before, it closed without a word.
 - **An automatic update of the PC app no longer closes it when you've just come back.** It looks again once the
   update is downloaded, and also waits while this PC's mouse is on a device beside it.
 - **In Russian, the text about Elevated names the right Android versions:** Android 13 and older asks before each

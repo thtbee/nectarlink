@@ -14,6 +14,10 @@
 //! that opens it again. The new copy says the same when its core can't start
 //! either; it says that it reopened only once the core is ready.
 //!
+//! A copy opened by the user or with the system, whose core can't start, stays open
+//! and says so too ([`not_started`]). Out of sight it first tries for a moment, as
+//! right after a sign-in that's often over by then.
+//!
 //! It opens again the same way, with the core fine, when the graphics driver gives
 //! it nothing to draw with (`cpp/drawing.cpp`, #1838): how Qt draws is settled for
 //! as long as the app runs. The new copy draws with the processor, so it can't come
@@ -77,13 +81,15 @@ const QUIT_WITH_CORE_WITHIN: Duration =
     UI_WITHIN.saturating_add(crate::mirror::SAVE_WAIT).saturating_add(DEADLINE).saturating_add(UI_WITHIN);
 /// How long the new copy waits for this one to end: longer than all of the above.
 pub const OLD_COPY_TAKES: Duration = Duration::from_secs(75);
-/// How often, and how far apart, the new copy tries to start its core: Windows
+/// How often more, and how far apart, a new copy tries to start its core: Windows
 /// may need a moment to have something to give again. Not for long, as nothing is
 /// on screen until then: after that it opens to say that NectarLink stopped.
-pub const START_TRIES: u32 = 5;
-pub const START_EVERY: Duration = Duration::from_secs(3);
+const START_TRIES: u32 = 5;
+const START_EVERY: Duration = Duration::from_secs(3);
 
 static STOPPED: AtomicBool = AtomicBool::new(false);
+/// Why the core never started, in a copy that wasn't opened by the one before.
+static NOT_STARTED: OnceLock<String> = OnceLock::new();
 /// A window couldn't be drawn with the graphics card.
 static CANT_DRAW: AtomicBool = AtomicBool::new(false);
 /// The system's error code, 0 when the panic had none.
@@ -231,6 +237,32 @@ pub fn watch(data_dir: PathBuf, started: Started, reopened: Option<Why>) {
     }
 }
 
+/// Starts the core with `start`. A copy that was `reopened`, or that starts out of sight
+/// (`minimized`), tries more than once. One the user opened says at once that it can't.
+pub fn start_core<T>(reopened: bool, minimized: bool, start: impl FnMut() -> io::Result<T>) -> io::Result<T> {
+    let tries = if reopened || minimized { START_TRIES } else { 0 };
+    start_trying(tries, START_EVERY, start)
+}
+
+fn start_trying<T>(tries: u32, every: Duration, mut start: impl FnMut() -> io::Result<T>) -> io::Result<T> {
+    let mut started = start();
+    for _ in 0..tries {
+        let Err(e) = &started else { break };
+        tracing::warn!(error = %e, "can't start the core runtime yet; trying again");
+        std::thread::sleep(every);
+        started = start();
+    }
+    started
+}
+
+/// The core never started, for the reason `error`, in a copy that wasn't opened by the one
+/// before. Call once the interface is up: it says so, and offers Reopen.
+pub fn not_started(error: String) {
+    let _ = NOT_STARTED.set(error);
+    STOPPED.store(true, Ordering::Release);
+    wake();
+}
+
 /// The interface of a reopened copy is up: from now on it can say how its core
 /// started, on the thread that's there already.
 pub fn interface_up() {
@@ -332,12 +364,22 @@ fn next(stopped: bool, quitting: bool, asked: bool) -> Next {
     }
 }
 
+/// A core that's gone because it never started ([`not_started`]) didn't stop: opening again
+/// by itself would only come to the same.
+fn as_it_began(end: End, not_started: Option<&String>) -> End {
+    match (end, not_started) {
+        (End::Stopped, Some(error)) => End::NotStarted(Why::Asked, error.clone()),
+        (end, _) => end,
+    }
+}
+
 /// Why this copy can't go on.
 #[derive(Debug, PartialEq, Eq)]
 enum End {
     /// The core stopped.
     Stopped,
-    /// It was opened by the copy before, for this reason, and its core won't start.
+    /// Its core won't start. The reason is the one the copy before opened it for, or
+    /// [`Why::Asked`] when none did.
     NotStarted(Why, String),
     /// Nothing can be drawn with the graphics card.
     CantDraw,
@@ -416,7 +458,7 @@ impl Watch {
             end = wait_for_end_with(None, &STOPPED, &AtomicBool::new(false), &INTERFACE_UP, || None, |_| {});
         }
         if !quitting_now() {
-            match end {
+            match as_it_began(end, NOT_STARTED.get()) {
                 End::NotStarted(why, error) => self.on_failed_start(why, &error),
                 End::Stopped | End::CantDraw => self.on_stop(),
             }
@@ -494,11 +536,11 @@ impl Watch {
         }
     }
 
-    /// This copy was opened again, and its core doesn't start. It stays open to say
+    /// This copy's core doesn't start. It stays open to say
     /// so, and only the user opens another: by itself that could go on all day.
     fn on_failed_start(&mut self, why: Why, error: &str) {
         self.resources = still_out_of_resources(why, error);
-        tracing::error!(error, resources = self.resources, "the core of the reopened copy didn't start");
+        tracing::error!(error, resources = self.resources, "the core of this copy didn't start");
         self.say_stopped();
     }
 
@@ -863,6 +905,37 @@ mod tests {
         assert_eq!(toast.actions[0].0, ACTION_REOPEN);
         // From there only the user's Reopen opens another.
         assert_eq!(next(true, false, false), Next::Wait);
+    }
+
+    #[test]
+    fn a_core_that_cant_start_yet_is_tried_again_out_of_sight() {
+        let after = |fails: u32, tries: u32| {
+            let mut asked = 0;
+            let started = start_trying(tries, Duration::ZERO, || {
+                asked += 1;
+                if asked > fails { Ok(()) } else { Err(io::Error::other("no system resources")) }
+            });
+            (started.is_ok(), asked)
+        };
+        assert_eq!(after(0, START_TRIES), (true, 1));
+        assert_eq!(after(START_TRIES, START_TRIES), (true, START_TRIES + 1), "it passed");
+        assert_eq!(after(u32::MAX, START_TRIES), (false, START_TRIES + 1), "it didn't");
+        // Opened by the user, it doesn't keep them waiting before it says so.
+        let mut asked = 0;
+        let started = start_core(false, false, || {
+            asked += 1;
+            Err::<(), _>(io::Error::other("no system resources"))
+        });
+        assert!(started.is_err());
+        assert_eq!(asked, 1);
+    }
+
+    #[test]
+    fn a_core_that_never_started_isnt_one_that_stopped() {
+        let error = "no buffer space (os error 10055)".to_owned();
+        assert_eq!(as_it_began(End::Stopped, Some(&error)), End::NotStarted(Why::Asked, error));
+        // One that ran opens again by itself, the first time.
+        assert_eq!(as_it_began(End::Stopped, None), End::Stopped);
     }
 
     #[test]

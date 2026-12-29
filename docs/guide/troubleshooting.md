@@ -263,6 +263,8 @@ again, in the tray or with its window, wherever it was. A notification says so, 
 
 If it happens again within 30 minutes, or Windows still has nothing to give when it opens again, NectarLink stays open and says **NectarLink stopped**. Click **Reopen** when you're ready.
 
+The same shows when NectarLink can't start at all for lack of it. Started with the PC, it tries for a quarter of a minute first, and then a notification says so.
+
 When it keeps happening, something on the PC uses that memory up, often a VPN, firewall, antivirus or network driver:
 
 1. Restart the PC. That clears it for now.

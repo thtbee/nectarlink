@@ -679,23 +679,23 @@ fn main() -> ExitCode {
             options.reopened,
         );
     }
-    let mut started = core_host::start(data_dir.clone(), Arc::new(DesktopPlatform));
-    // Opened again because Windows had nothing left to give: it may take a moment.
-    let tries = if options.reopened.is_some() { core_stop::START_TRIES } else { 0 };
-    for _ in 0..tries {
-        let Err(e) = &started else { break };
-        tracing::warn!(error = %e, "can't start the core runtime yet; trying again");
-        std::thread::sleep(core_stop::START_EVERY);
-        started = core_host::start(data_dir.clone(), Arc::new(DesktopPlatform));
-    }
+    let started = core_stop::start_core(options.reopened.is_some(), options.minimized, || {
+        core_host::start(data_dir.clone(), Arc::new(DesktopPlatform))
+    });
     #[cfg(target_os = "linux")]
     let has_core = started.is_ok();
+    // What a copy that wasn't opened by the one before says once it's open.
+    let mut not_started = None;
     if let Err(e) = started {
         tracing::error!(error = %e, "can't start the core runtime");
-        if options.reopened.is_none() {
+        // Nobody reads what the check would show.
+        if options.ui_check {
             return ExitCode::FAILURE;
         }
-        // NectarLink ran a moment ago: it stays, to say that it stopped.
+        if options.reopened.is_none() {
+            not_started = Some(e.to_string());
+        }
+        // It opens all the same, to say so.
         if let Err(e) = core_host::start_without_core(data_dir.clone(), e.to_string()) {
             tracing::error!(error = %e, "can't open without the core either");
             return ExitCode::FAILURE;
@@ -919,6 +919,9 @@ fn main() -> ExitCode {
     }
     if options.reopened.is_some() {
         core_stop::interface_up();
+    }
+    if let Some(error) = not_started {
+        core_stop::not_started(error);
     }
     // Requests left while no instance was running, then this launch's own.
     for waiting in launch::drain(&data_dir) {
