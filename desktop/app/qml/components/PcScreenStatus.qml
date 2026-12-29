@@ -17,6 +17,9 @@ Rectangle {
     // A monitor that lost its connection: it comes back by itself.
     readonly property bool returning: win.phase === "asking" && win.pc.returning === true
 
+    // That can take hours, and nobody may be there: nothing moves on the screen then.
+    readonly property bool resting: returning || away.length > 0
+
     // The monitor that was chosen isn't among that PC's screens now. No other is shown
     // for it by itself.
     readonly property bool missing: !ended && win.pc.missing === true && away.length === 0
@@ -29,12 +32,13 @@ Rectangle {
         spacing: 14
         Spinner {
             anchors.horizontalCenter: parent.horizontalCenter
-            visible: !status.ended
+            objectName: "pcScreenStatusSpinner"
+            visible: !status.ended && !status.resting
             width: 28; height: 28
         }
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
-            visible: status.ended
+            visible: status.ended || status.resting
             size: Theme.icon2xl
             name: Icons.desktop
             color: Theme.surfaceContentVariant

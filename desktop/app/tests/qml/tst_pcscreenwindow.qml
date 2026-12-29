@@ -169,6 +169,13 @@ Item {
             compare(part("pcScreenStatusText").text, "The connection was lost. The monitor comes back by itself.")
             verify(part("pcScreenCancel").visible)
             verify(win.fullscreen)
+            // For hours maybe: nothing is drawn again and again.
+            const spinner = part("pcScreenStatusSpinner")
+            verify(!spinner.visible)
+            say({ phase: "asking" }, { monitor: true, away: "locked" })
+            verify(!spinner.visible)
+            say({ phase: "asking" }, { monitor: true })
+            verify(spinner.visible, "its user is asked")
             show({ monitor: true })
             verify(!part("pcScreenStatus").visible)
             verify(win.fullscreen)
