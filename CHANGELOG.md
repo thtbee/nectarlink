@@ -681,6 +681,10 @@ change things that need a step from you, and its notes say so.
 - **Edge delay shows how long it is again,** beside its slider in **Settings › Control**. It was missing in Nightly
   10. Thanks to [@ManuZhu0728](https://github.com/ManuZhu0728) for reporting it ([Discussion
   #432](https://github.com/thtbee/nectarlink/discussions/432)).
+- **The PC says why a phone's or another PC's mouse stands still** in the window of a program that runs as
+  administrator, such as Task Manager. Windows only takes the PC's own mouse and keyboard there. Thanks to
+  [@herman925](https://github.com/herman925) for finding it
+  ([#1807](https://github.com/thtbee/nectarlink/issues/1807)).
 - **Elevated no longer restarts when Wireless debugging goes off while USB debugging is on.** Each time the Wi-Fi
   changed, real touch and sending copies stopped for a few seconds, and a screen turned off from the PC lit up
   ([#1791](https://github.com/thtbee/nectarlink/issues/1791)).

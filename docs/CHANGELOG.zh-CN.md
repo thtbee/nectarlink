@@ -411,6 +411,8 @@ missing.
   在 macOS 27 上，点击窗口内容会再次将其置于前台
 - Edge delay shows how long it is again
   “边缘延迟”再次显示所设的时长
+- The PC says why a phone's or another PC's mouse stands still
+  手机或另一台电脑的鼠标不动时，电脑会说明原因
 - Elevated no longer restarts when Wireless debugging goes off while USB debugging is on
   USB 调试开启时，关闭无线调试不再导致 Elevated 重启
 - On macOS 27, NectarLink leads you to the right permission

@@ -8,7 +8,8 @@
 //! with `SendInput`, without an error: the phone can't move the pointer until
 //! some window is opened. Nobody works in a window that isn't there, so the
 //! focus can go to the desktop. An administrator's window that does show
-//! keeps it: that block is Windows protecting it.
+//! keeps it: that block is Windows protecting it. The user is told why nothing
+//! moves then ([`tell`]).
 //!
 //! Windows decides whether this app may do that. It refuses `SetForegroundWindow`
 //! on the desktop at first (Microsoft lists when it doesn't: the foreground lock
@@ -47,6 +48,7 @@ use windows::{
 };
 
 use super::stuck_pointer::elevated;
+use crate::i18n::tr;
 
 /// How often the front window is looked at while input comes.
 const LOOK_EVERY: Duration = Duration::from_millis(100);
@@ -60,6 +62,11 @@ const FOR_NEW: Duration = Duration::from_secs(1);
 const NEW: Duration = Duration::from_secs(10);
 /// Input that stopped for longer starts over.
 const PAUSE: Duration = Duration::from_secs(5);
+/// How long an administrator's window that shows has to hold the pointer
+/// still before the user is told.
+const TELL_AFTER: Duration = Duration::from_secs(1);
+/// At most one notification about that this often.
+const TELL_EVERY: Duration = Duration::from_secs(10 * 60);
 /// Three tries a minute.
 const TRY_EVERY: Duration = Duration::from_secs(20);
 /// At most one line about refused tries this often.
@@ -87,6 +94,12 @@ fn wait_for(program_age: Option<Duration>) -> Duration {
 /// and the user sees nothing of its program.
 fn blocks_unseen(front: Front, we_are_elevated: bool) -> bool {
     !we_are_elevated && front.elevated == Some(true) && !front.shown && !front.program_shown
+}
+
+/// Whether `front` blocks this app's input and the user works in it: that's
+/// Windows protecting it, and stays so.
+fn blocks_shown(front: Front, we_are_elevated: bool) -> bool {
+    !we_are_elevated && front.elevated == Some(true) && front.shown
 }
 
 /// Decides when to try.
@@ -132,6 +145,9 @@ impl Gate {
 }
 
 static GATE: Mutex<Gate> = Mutex::new(Gate::new());
+/// The same for an administrator's window that shows.
+static SHOWN: Mutex<Gate> = Mutex::new(Gate::new());
+static TOLD_AT: Mutex<Option<Instant>> = Mutex::new(None);
 /// A try is under way.
 static TRYING: AtomicBool = AtomicBool::new(false);
 static REFUSED_AT: Mutex<Option<Instant>> = Mutex::new(None);
@@ -147,7 +163,12 @@ pub fn input_comes() {
     let mut at = POINT::default();
     // SAFETY: writes one POINT; the other is a plain query.
     let (at, front) = unsafe { (GetCursorPos(&mut at).ok().map(|()| (at.x, at.y)), GetForegroundWindow()) };
-    let blocker = blocks(front).then_some(front.0 as isize);
+    let (seen, ours) = (look_at(front), super::elevated::is_elevated());
+    let shown = blocks_shown(seen, ours).then_some(front.0 as isize);
+    if SHOWN.lock().unwrap_or_else(|e| e.into_inner()).look(shown, at, TELL_AFTER, now) && may_tell(now) {
+        let _ = nectarlink_core::threads::spawn("admin-window", tell);
+    }
+    let blocker = blocks_unseen(seen, ours).then_some(front.0 as isize);
     let wait = if blocker.is_some() { wait_for(program_age(front)) } else { FOR };
     let due = gate.look(blocker, at, wait, now);
     drop(gate);
@@ -163,6 +184,39 @@ pub fn input_comes() {
     if started.is_err() {
         TRYING.store(false, Ordering::Release);
     }
+}
+
+/// Whether the last notification is long enough ago; then this is the next.
+fn may_tell(now: Instant) -> bool {
+    let mut told = TOLD_AT.lock().unwrap_or_else(|e| e.into_inner());
+    if told.is_some_and(|at| now.saturating_duration_since(at) < TELL_EVERY) {
+        return false;
+    }
+    *told = Some(now);
+    true
+}
+
+/// Tells the user why another device's mouse and keyboard do nothing here.
+fn tell() {
+    tracing::info!("an administrator's window has the focus; Windows keeps other devices' input from it");
+    crate::platform::toast::show(crate::platform::toast::Toast {
+        device: crate::beside_shortcuts::TOAST_GROUP.into(),
+        key: "administrator".into(),
+        title: tr!("Remote", "Another device can't control this window"),
+        body: tr!(
+            "Remote",
+            "The program in front runs as administrator, so Windows only takes this PC's own mouse and keyboard there."
+        ),
+        attribution: "NectarLink".into(),
+        icon: None,
+        image: None,
+        actions: Vec::new(),
+        reply: None,
+        silent: false,
+        progress: None,
+        call: false,
+        persistent: false,
+    });
 }
 
 /// Whether `hwnd` is a hidden administrator's window that blocks this app's input.
@@ -189,8 +243,11 @@ fn program_age(hwnd: HWND) -> Option<Duration> {
 }
 
 fn look_at(hwnd: HWND) -> Front {
-    if hwnd.is_invalid() || shows(hwnd) {
+    if hwnd.is_invalid() {
         return Front { shown: true, elevated: None, program_shown: false };
+    }
+    if shows(hwnd) {
+        return Front { shown: true, elevated: elevated(hwnd), program_shown: true };
     }
     let elevated = elevated(hwnd);
     // Only asked when it matters: it goes through every window.
