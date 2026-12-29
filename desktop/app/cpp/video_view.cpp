@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 #include "video_view.h"
+#include "app_helpers.h"
 
 #include <QtCore/QHash>
 #include <QtCore/QJsonDocument>
@@ -903,6 +904,8 @@ void VideoView::frameArrived()
     if (m_frosted && !m_frozen && !isVisible())
         return;
     if (!m_frozen || !m_holding.load(std::memory_order_relaxed)) {
+        if (isVisible())
+            note_movement();
         update();
 #ifdef _WIN32
     } else if (m_watchChanges && !m_changedSinceFrozen && picture.isGpu()) {

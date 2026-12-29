@@ -123,6 +123,8 @@ private:
             return;
         }
         lastStepMs_ = now;
+        // It runs only while an animation does: QML's timers pause it.
+        note_movement();
         advance();
         if (isRunning())
             askForNext();
@@ -160,6 +162,11 @@ void dropPacer()
     }
 }
 } // namespace
+
+bool animations_paced()
+{
+    return !pacer().isNull();
+}
 
 void pace_animations(bool on)
 {

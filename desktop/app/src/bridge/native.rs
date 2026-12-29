@@ -58,8 +58,8 @@ pub mod ffi {
         /// Steps animations at the screen's own rate, or on Qt's 16 ms timer
         /// when off. After the app object is made; can change at any time.
         fn pace_animations(on: bool);
-        /// How long nothing in the app has moved, in ms: no frame in any
-        /// window, no window moved, no mouse button down.
+        /// How long nothing in the app has moved, in ms: no animation, video
+        /// or window, and no wheel, touch or mouse button.
         fn still_for_ms() -> i32;
         /// Whether QML's unused memory is freed in one go.
         fn qml_collects_at_once() -> bool;
