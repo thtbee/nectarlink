@@ -204,6 +204,14 @@ pub fn labels(displays: &[Display]) -> Vec<Label> {
     KNOWN.lock().unwrap_or_else(|e| e.into_inner()).label(screens, paths.as_deref())
 }
 
+/// Keeps what Windows says the screens are, for when it doesn't: a PC can be locked before
+/// anyone asked for them. Not for a thread that others wait for.
+pub fn remember_labels() {
+    // The places go by the thread's pixels: as where they're asked for.
+    super::browser::use_physical_pixels();
+    labels(&list());
+}
+
 /// The screens as Windows last said what they are, each by its GDI name and its place.
 struct KnownLabels(Vec<(String, RECT, Label)>);
 

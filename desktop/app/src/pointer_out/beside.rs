@@ -219,6 +219,7 @@ fn look_until_known() {
         for wait in [1, 2, 4, 8, 16, 32, 64] {
             std::thread::sleep(Duration::from_secs(wait));
             refresh();
+            show_monitors();
             if !hooks::os().monitors_unknown() {
                 break;
             }
@@ -237,18 +238,23 @@ pub(crate) fn look_again() {
 pub fn screens_changed() {
     let on = is_configured();
     nectarlink_core::threads::spawn("pointer-hooks-sync", move || {
-        let look = || {
+        #[cfg(windows)]
+        crate::platform::displays::remember_labels();
+        // Some monitors take a few seconds to be in place, without another word.
+        for wait in [Duration::ZERO, SETTLE, SETTLE * 3] {
+            std::thread::sleep(wait);
             if on {
                 refresh();
             }
-            // The page that shows them, if it's open.
-            #[cfg(windows)]
-            crate::bridge::prefs::read_beside_layout();
-        };
-        look();
-        std::thread::sleep(SETTLE);
-        look();
+            show_monitors();
+        }
     });
+}
+
+/// The page that shows the monitors has them as they are now, if it's open.
+fn show_monitors() {
+    #[cfg(windows)]
+    crate::bridge::prefs::read_beside_layout();
 }
 
 /// The computer was locked: the mouse comes back, or what's typed first after

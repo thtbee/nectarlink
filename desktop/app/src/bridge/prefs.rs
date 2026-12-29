@@ -1228,17 +1228,43 @@ pub fn toggle_beside(side: &'static str) {
     }
 }
 
+/// Numbers what's read of the monitors, as it's begun: one that took longer must not take
+/// the place of a later one.
+struct Reads {
+    begun: std::sync::atomic::AtomicU64,
+    shown: std::sync::atomic::AtomicU64,
+}
+
+static LAYOUTS: Reads = Reads::new();
+
+impl Reads {
+    const fn new() -> Self {
+        Reads { begun: std::sync::atomic::AtomicU64::new(0), shown: std::sync::atomic::AtomicU64::new(0) }
+    }
+
+    fn next(&self) -> u64 {
+        self.begun.fetch_add(1, std::sync::atomic::Ordering::AcqRel) + 1
+    }
+
+    /// Whether what the read with this `number` gave is to be shown: it is, then.
+    fn is_newest(&self, number: u64) -> bool {
+        self.shown.fetch_max(number, std::sync::atomic::Ordering::AcqRel) < number
+    }
+}
+
 /// Hands **Around your monitors** the monitors as they are now. Not for the window's thread:
 /// Windows can take seconds to say.
 #[cfg(windows)]
 pub(crate) fn read_beside_layout() {
+    let number = LAYOUTS.next();
     let of = || (crate::settings::beside_places(), crate::settings::beside_left_out());
     let before = of();
     let layout = crate::beside_layout::json(&before.0);
     if let Some(qt) = PREFERENCES.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
         let _ = qt.queue(move |p| {
-            // Something was changed on the page meanwhile, which asked again itself.
-            if of() == before {
+            // Something was changed on the page meanwhile, which asked again itself, or a
+            // later read was here first.
+            if of() == before && LAYOUTS.is_newest(number) {
                 p.beside_layout_read(QString::from(&layout));
             }
         });
@@ -1272,7 +1298,10 @@ impl qobject::Preferences {
     }
 
     pub fn beside_layout(&self) -> QString {
-        QString::from(&crate::beside_layout::json(&crate::settings::beside_places()))
+        let number = LAYOUTS.next();
+        let layout = crate::beside_layout::json(&crate::settings::beside_places());
+        LAYOUTS.is_newest(number);
+        QString::from(&layout)
     }
 
     pub fn put_beside(self: Pin<&mut Self>, device_id: &QString, monitor: &QString, side: &QString) {

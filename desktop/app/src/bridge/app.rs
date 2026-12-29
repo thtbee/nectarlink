@@ -683,6 +683,8 @@ impl cxx_qt::Initialize for qobject::AppController {
             Err(e) => tracing::warn!(error = %e, "no tray icon"),
         }
         crate::sharing_sign::start();
+        #[cfg(windows)]
+        nectarlink_core::threads::spawn("screen-labels", crate::platform::displays::remember_labels);
         #[cfg(any(windows, target_os = "linux"))]
         self.refresh_media_tray();
     }
