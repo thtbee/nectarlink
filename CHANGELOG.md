@@ -598,6 +598,8 @@ change things that need a step from you, and its notes say so.
   Turning Elevated off undoes that. Thanks to [@fiksofficial](https://github.com/fiksofficial), who found the setting
   ([#1784](https://github.com/thtbee/nectarlink/issues/1784),
   [#1851](https://github.com/thtbee/nectarlink/issues/1851)).
+- **The phone app no longer crashes when a menu closes during a back swipe**
+  ([#1852](https://github.com/thtbee/nectarlink/issues/1852)).
 - **In Russian, the text about Elevated names the right Android versions:** Android 13 and older asks before each
   screen share, unless Elevated uses root.
 - **The pairing page on the PC says what a phone shows during setup too.** It named a button that's only there

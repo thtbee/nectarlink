@@ -333,6 +333,8 @@ missing.
   手机没有响应时，其他应用因文件资源管理器中的手机文件夹而卡住的时间大幅缩短
 - More Tecno, Infinix and itel phones stay connected with the screen off
   更多 Tecno、Infinix 和 itel 手机熄屏后也能保持连接
+- The phone app no longer crashes when a menu closes during a back swipe
+  返回手势过程中菜单关闭时，手机应用不再崩溃
 - In Russian, the text about Elevated names the right Android versions
   俄语中关于 Elevated 的说明现已写明正确的 Android 版本
 - The pairing page on the PC says what a phone shows during setup too
