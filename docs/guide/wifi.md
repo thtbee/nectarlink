@@ -35,6 +35,7 @@ Give a paired phone or PC one Wi-Fi network, so you don't type its password agai
 - Work and school networks, where you sign in with your own account, can't be shared. Neither can networks with WEP.
 - **On Android 10 and older**, on a Mac, and on Linux without NetworkManager, NectarLink can't save the network for you. It copies the password and opens the Wi-Fi settings. The password leaves the clipboard after a minute, on a PC also when you quit NectarLink. On a phone without `Elevated` it leaves when you open NectarLink again, because Android hides the clipboard from apps in the background.
 - **A hidden network** makes a device look for it by name everywhere, also away from it. The question says so.
+- **A network you type** is taken for a visible one with WPA2, or with WPA2 and WPA3 mixed. To share a hidden one or one with only WPA3, scan its QR code on the phone, or pick it from the list on a Windows PC.
 - If a network needs WPA3 and the device can't use that, it says so.
 - After five networks in ten minutes, or three in a row that weren't accepted, a device has to wait before it can offer another one.
 - The phone needs notifications on for NectarLink to take a network from a PC.

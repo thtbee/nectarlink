@@ -9,7 +9,7 @@ use std::{sync::Mutex, time::Duration};
 
 use nectarlink_core::{
     DeviceId, Error, FeatureState, NodeEvent, WIFI_SHARE_TOGGLE, WifiNetwork, WifiOfferId, WifiOffered,
-    WifiOutcome, WifiSecurity, WifiShareEnd, Zeroizing, features::UpgradeAction, shown_ssid,
+    WifiOutcome, WifiRefusal, WifiSecurity, WifiShareEnd, Zeroizing, features::UpgradeAction, shown_ssid,
 };
 use nectarlink_desktop_logic::wifi_profile::Kind;
 use serde_json::json;
@@ -113,6 +113,8 @@ enum ShareStage {
     Type {
         name: String,
         problem: String,
+        /// The network they picked, when only its password couldn't be read.
+        picked: Option<Saved>,
     },
     /// On its way (`sent` once the other device has the question), and good to take back.
     Offered {
@@ -190,7 +192,9 @@ pub fn share_json() -> String {
         }),
         ShareStage::Confirm(network) => json!({ "stage": "confirm", "network": shown_ssid(&network.ssid) }),
         ShareStage::Reading(network) => json!({ "stage": "reading", "network": shown_ssid(&network.ssid) }),
-        ShareStage::Type { name, problem } => json!({ "stage": "type", "network": name, "problem": problem }),
+        ShareStage::Type { name, problem, .. } => {
+            json!({ "stage": "type", "network": name, "problem": problem })
+        }
         ShareStage::Offered { name, sent, .. } => {
             json!({ "stage": if *sent { "waiting" } else { "sending" }, "network": name })
         }
@@ -504,7 +508,7 @@ pub fn open(device: DeviceId) {
         with(|s| {
             let Some(share) = s.share.as_mut().filter(|share| share.turn == turn) else { return };
             share.stage = if networks.is_empty() {
-                ShareStage::Type { name: String::new(), problem: String::new() }
+                ShareStage::Type { name: String::new(), problem: String::new(), picked: None }
             } else {
                 ShareStage::List(Some(networks))
             };
@@ -532,7 +536,7 @@ pub fn type_one() {
         if let Some(share) = &mut s.share
             && matches!(share.stage, ShareStage::List(_))
         {
-            share.stage = ShareStage::Type { name: String::new(), problem: String::new() };
+            share.stage = ShareStage::Type { name: String::new(), problem: String::new(), picked: None };
         }
     });
 }
@@ -561,6 +565,7 @@ pub fn share_picked() {
                         ReadError::Failed => ShareStage::Type {
                             name,
                             problem: tr!("WifiShare", "Couldn't read the password. Type it instead."),
+                            picked: Some(network),
                         },
                     },
                 );
@@ -576,11 +581,12 @@ pub fn share_picked() {
 pub fn share_typed(name: &str, password: &str) {
     let open = with(|s| {
         let share = s.share.as_ref()?;
-        matches!(share.stage, ShareStage::Type { .. }).then_some((share.device, share.turn))
+        let ShareStage::Type { picked, .. } = &share.stage else { return None };
+        Some((share.device, share.turn, picked.clone()))
     });
-    let Some((device, turn)) = open else { return };
+    let Some((device, turn, picked)) = open else { return };
     let key = Zeroizing::new(password.to_owned());
-    match WifiNetwork::new(name.trim_end().into(), WifiSecurity::Psk, false, Some(key)) {
+    match typed(name, key, picked.as_ref()) {
         Ok(network) => offer_network(device, turn, network),
         Err(_) => set_stage(
             turn,
@@ -590,8 +596,21 @@ pub fn share_typed(name: &str, password: &str) {
                     "WifiShare",
                     "Enter the name, and a password of 8 to 63 letters, digits or signs."
                 ),
+                picked,
             },
         ),
+    }
+}
+
+/// The network the user typed: the one they `picked`, while its name is still there as it's
+/// shown. That can differ from the real one, so a mark in any other name isn't sent as a letter.
+fn typed(name: &str, key: Zeroizing<String>, picked: Option<&Saved>) -> Result<WifiNetwork, WifiRefusal> {
+    match picked {
+        Some(Saved { ssid, kind: Kind::Shared(security), hidden, .. }) if shown_ssid(ssid) == name => {
+            WifiNetwork::new(ssid.clone(), *security, *hidden, Some(key))
+        }
+        _ if name.contains(char::REPLACEMENT_CHARACTER) => Err(WifiRefusal::Name),
+        _ => WifiNetwork::new(name.trim_end().into(), WifiSecurity::Psk, false, Some(key)),
     }
 }
 
@@ -728,6 +747,25 @@ mod tests {
         }
         assert_eq!(note_for(&saved(Kind::Shared(WifiSecurity::Psk), true)), "Connected");
         assert!(!format!("{:?}", saved(Kind::Work, true)).contains("Home"));
+    }
+
+    #[test]
+    fn a_picked_network_whose_password_is_typed_stays_that_network() {
+        let key = || Zeroizing::new("correct horse".to_owned());
+        let ssid = "Home \u{2764}\u{FE0F}".as_bytes();
+        let kind = Kind::Shared(WifiSecurity::Sae);
+        let picked = Saved { ssid: ssid.to_vec(), hidden: true, ..saved(kind, false) };
+        let shown = shown_ssid(ssid);
+        let network = typed(&shown, key(), Some(&picked)).unwrap();
+        assert_eq!((network.ssid(), network.security(), network.hidden()), (ssid, WifiSecurity::Sae, true));
+        assert_eq!(network.key(), Some("correct horse"));
+        // Another name is another network, which has none of that.
+        let network = typed("Cafe ", key(), Some(&picked)).unwrap();
+        let cafe: &[u8] = b"Cafe";
+        assert_eq!((network.ssid(), network.security(), network.hidden()), (cafe, WifiSecurity::Psk, false));
+        for picked in [Some(&picked), None] {
+            assert_eq!(typed("My \u{FFFD}", key(), picked), Err(WifiRefusal::Name));
+        }
     }
 
     #[test]
