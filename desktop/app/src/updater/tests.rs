@@ -1031,6 +1031,18 @@ fn a_download_ahead_that_failed_waits_and_a_newer_one_doesnt() {
 }
 
 #[test]
+fn an_update_the_task_loads_waits_for_a_network_that_isnt_metered() {
+    let update = service_update("99.0.0");
+    let mut ahead = Ahead::default();
+    assert!(!ahead.ready(&update, || true), "not downloaded yet");
+    ahead.failed(&update.sha256, 1_000_000, &StageError::Folder("in use".into()), false);
+    assert!(ahead.ready(&update, || true));
+    assert!(!ahead.ready(&update, || false));
+    ahead.failed(&update.sha256, 1_000_000, &StageError::Network("no route".into()), false);
+    assert!(!ahead.ready(&update, || true), "the folder works again");
+}
+
+#[test]
 fn a_check_that_panics_doesnt_end_checking() {
     let running = AtomicBool::new(false);
     let checking = Checking::start(&running).unwrap();

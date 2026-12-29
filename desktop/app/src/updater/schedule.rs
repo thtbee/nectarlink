@@ -108,9 +108,10 @@ pub(super) struct Ahead {
 }
 
 impl Ahead {
-    /// Whether nothing is to be downloaded any more before `update` can be installed.
-    fn ready(&self, update: &Update) -> bool {
-        is_staged(update) || self.by_task && self.sha256 == update.sha256
+    /// Whether `update` can be installed at a quiet moment: it's downloaded, or the task loads it
+    /// and it `may` be. Else each quiet look would read the feeds again and then not go on.
+    pub(super) fn ready(&self, update: &Update, may: impl FnOnce() -> bool) -> bool {
+        is_staged(update) || self.by_task && self.sha256 == update.sha256 && may()
     }
 
     pub(super) fn due(&self, sha256: &str, now: u64) -> bool {
@@ -217,7 +218,9 @@ fn look(checks: &mut Checks, ahead: &mut Ahead, task: &mut TaskThere) {
     if let Some(update) = available() {
         download_ahead(ahead, &update);
     }
-    if available().is_some_and(|update| ahead.ready(&update) && attempt::may_try_now(&update.version)) {
+    if available().is_some_and(|update| {
+        ahead.ready(&update, may_download_ahead) && attempt::may_try_now(&update.version)
+    }) {
         let download = || task_may_install() && task.ask(unix_now(), task_registered) && download_by_itself();
         at_a_quiet_moment(quiet, download, || match install_with_task(false) {
             Ok(()) => {}
