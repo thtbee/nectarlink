@@ -23,6 +23,8 @@ ShaderEffect {
     property bool ownClock: true
     // Grows out from the origin when it first appears (when it animates).
     property bool growIn: true
+    // Nobody can see it yet: it grows once this is off.
+    property bool growLater: false
     property real cell: 24
     property real strength: 1
     property color lineColor
@@ -81,10 +83,19 @@ ShaderEffect {
         duration: 1800
         easing.type: Easing.OutCubic
     }
+    property bool _toGrow: false
+    function _startGrowing() {
+        if (_toGrow && !growLater) {
+            _toGrow = false
+            growAnimation.start()
+        }
+    }
+    onGrowLaterChanged: _startGrowing()
     Component.onCompleted: {
         if (growIn && animate) {
             grow = 0
-            growAnimation.start()
+            _toGrow = true
+            _startGrowing()
         }
     }
 }

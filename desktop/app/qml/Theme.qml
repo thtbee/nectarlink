@@ -88,6 +88,9 @@ QtObject {
     // twice as often. The main window runs it while it's in front.
     property real combTime: 0
     property bool combClockRunning: false
+    // The main window's comb has grown out of the logo in this run: opened
+    // again from the tray, the window has it whole.
+    property bool combGrown: false
     property double _combSince: 0
     property real _combBase: 0
     readonly property Timer _combClock: Timer {

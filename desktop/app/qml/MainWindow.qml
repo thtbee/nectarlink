@@ -609,6 +609,8 @@ NativeWindow {
         }
     }
     Component.onCompleted: {
+        // Later: the comb reads it as it's completed, before or after this.
+        Qt.callLater(() => { Theme.combGrown = true })
         HomeDiscovery.watchBadges(window.currentDeviceId)
         HomeDiscovery.setCallsOpen(window.callsInView)
         HomeDiscovery.setNotificationsOpen(window.notificationsInView)
@@ -656,8 +658,9 @@ NativeWindow {
         Behavior on color { enabled: !window.held; ColorAnimation { duration: Theme.fadeNormal } }
     }
 
-    // Hive: the living comb behind everything, growing from the logo. It
-    // holds its frame while the window isn't in front or is minimized.
+    // Hive: the living comb behind everything, growing from the logo the first
+    // time the window opens after NectarLink's start. It holds its frame while
+    // the window isn't in front or is minimized.
     HiveBackdrop {
         id: hiveComb
         anchors.fill: parent
@@ -668,6 +671,8 @@ NativeWindow {
             NumberAnimation { duration: Theme.fadeNormal; easing.type: Easing.OutCubic }
         }
         animate: Theme.combMotion
+        growIn: !Theme.combGrown
+        growLater: Theme.opening
         ownClock: false
         time: Theme.combTime
         cell: Theme.comb.cell
