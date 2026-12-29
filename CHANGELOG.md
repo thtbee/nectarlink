@@ -596,6 +596,9 @@ change things that need a step from you, and its notes say so.
 - **The PC app no longer goes a day or more without looking for updates.** One check without internet, as right after
   a start or a sleep, held up the next for 12 hours, and a sleeping PC's time didn't count. Two accounts signed in
   on one PC could also keep an update from ever installing by itself.
+- **NectarLink always comes back after an update on Windows.** It now closes only once the update really installs, and
+  the PC stays awake until that's done. On a slow PC, in another account, or in a folder with an apostrophe in its
+  name, it could stay closed.
 - **Automatic updates also install** when the internet needs a proxy set for your account, or when the PC is about to
   sleep.
 - **NectarLink on the PC says so when it can't start** because the PC has run out of system resources, with a
@@ -1206,7 +1209,7 @@ change things that need a step from you, and its notes say so.
 - **An update on Windows that can't finish leaves the version you had.** With a full drive or a file in
   use, NectarLink could end up half updated and not start any more. Setup now checks for space first and
   only swaps the files once all the new ones are there. One cut off by a shutdown finishes at the next
-  start.
+  start, or by itself a few minutes later.
 - **An update no longer cuts off NectarLink in another account on the same PC.** Automatic updates wait
   while someone else signed in has it running. When you update by hand, it quits there properly and opens
   again by itself.

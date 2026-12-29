@@ -35,9 +35,9 @@
 //! the feed names ([`latest_or_left`]).
 //!
 //! The installer replaces the running app, so once the download is ready the
-//! app starts a small hidden relauncher and quits; the relauncher opens the
-//! new version once the installer is done, or the old one again if the
-//! update didn't go through. Each try is written down first ([`attempt`]), so
+//! app starts a small hidden relauncher and the task, and quits as soon as the
+//! task says that it installs; the relauncher opens the new version once the
+//! installer is done, or the old one again if the update didn't go through. Each try is written down first ([`attempt`]), so
 //! an update the task can't install is tried less and less often, and
 //! "Update" then asks for an administrator.
 

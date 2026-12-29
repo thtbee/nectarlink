@@ -333,6 +333,8 @@ missing.
 
 - The PC app no longer goes a day or more without looking for updates
   电脑应用不再出现一天以上不检查更新的情况
+- NectarLink always comes back after an update on Windows
+  在 Windows 上更新后，NectarLink 总会重新打开
 - Automatic updates also install
   需要为账户设置代理才能上网，或电脑即将进入睡眠时，自动更新也能安装
 - NectarLink on the PC says so when it can't start
