@@ -195,7 +195,8 @@ Item {
             anchors.right: stopSharing.left
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
-            visible: width > 24
+            // Rather none than "Sh…".
+            visible: width >= Math.min(60, implicitWidth)
             text: sharingPill.fullText
             role: "label"
             color: Theme.errorContainerContent
