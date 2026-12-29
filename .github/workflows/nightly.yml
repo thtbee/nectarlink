@@ -235,6 +235,9 @@ jobs:
             "$compare" \
             "" \
             "Trying it out? Tell us how it goes in the Hive on Discord: https://nectarlink.org/discord" > notes.md
+          # Out already when this job was cut off after it and is run again: then only the rest is left.
+          there=$(bash ../source/.github/scripts/release-there.sh "v$VERSION" SHA256SUMS.txt)
+          [ "$there" = yes ] && { echo "::notice::v$VERSION is out already, with these files"; exit 0; }
           gh release create "v$VERSION" *.exe *.dmg *.deb *.rpm *.AppImage *.tar.gz *.tar.xz *.apk install.sh SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$COMMIT" --prerelease \
             --title "Nightly $NUMBER · $NAME ($VERSION)" --notes-file notes.md
