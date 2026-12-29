@@ -713,6 +713,9 @@ impl qobject::AppController {
 
     pub fn note_main_window(&self, shown: bool) {
         crate::core_stop::note_window(shown);
+        if shown {
+            crate::updater::window_opened();
+        }
     }
 
     pub fn mark_switch(&self, phase: &QString, pages: &QString) {

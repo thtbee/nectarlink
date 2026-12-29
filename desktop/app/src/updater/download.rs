@@ -41,10 +41,115 @@ pub(super) fn clear_used_installer() {
     }
 }
 
+/// One download into the staging folder at a time, the user's or [`stage_ahead`]'s.
+static TURN: Mutex<()> = Mutex::new(());
+/// The user clicked Update while [`stage_ahead`] is at it.
+static USER_WAITS: AtomicBool = AtomicBool::new(false);
+/// How far [`stage_ahead`] is: `(done, total)`.
+static AHEAD: Mutex<(u64, u64)> = Mutex::new((0, 0));
+
+fn ahead() -> MutexGuard<'static, (u64, u64)> {
+    AHEAD.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Waits for `turn`, showing meanwhile how far the download is that has it.
+pub(super) fn wait_for_turn<'a>(
+    turn: &'a Mutex<()>,
+    every: Duration,
+    mut progress: impl FnMut(u64, u64),
+) -> MutexGuard<'a, ()> {
+    let turn = loop {
+        match turn.try_lock() {
+            Ok(turn) => break turn,
+            Err(TryLockError::Poisoned(e)) => break e.into_inner(),
+            Err(TryLockError::WouldBlock) => {
+                USER_WAITS.store(true, Ordering::Release);
+                let (done, total) = *ahead();
+                progress(done, total);
+                std::thread::sleep(every);
+            }
+        }
+    };
+    USER_WAITS.store(false, Ordering::Release);
+    turn
+}
+
 /// Downloads the installer into the staging folder (continuing a download
 /// cut short before), checks it, and returns its path. Reuses one already
-/// downloaded and checked.
-pub fn stage(update: &Update, progress: impl FnMut(u64, u64)) -> Result<PathBuf, StageError> {
+/// downloaded and checked, and goes on with one that's being downloaded ahead.
+pub fn stage(update: &Update, mut progress: impl FnMut(u64, u64)) -> Result<PathBuf, StageError> {
+    let _turn = wait_for_turn(&TURN, Duration::from_millis(200), &mut progress);
+    stage_now(update, &|| true, progress)
+}
+
+/// [`stage`] before anyone asked for it. After an error it's only tried again while `go_on` says
+/// so, and never while the user waits: their own try comes next, with what's there. `None` when a
+/// download is under way already.
+pub(super) fn stage_ahead(update: &Update, go_on: &dyn Fn() -> bool) -> Option<Result<PathBuf, StageError>> {
+    let _turn = match TURN.try_lock() {
+        Ok(turn) => turn,
+        Err(TryLockError::Poisoned(e)) => e.into_inner(),
+        Err(TryLockError::WouldBlock) => return None,
+    };
+    *ahead() = (0, 0);
+    let go_on = || !USER_WAITS.load(Ordering::Acquire) && go_on();
+    Some(stage_now(update, &go_on, |done, total| *ahead() = (done, total)))
+}
+
+/// Whether the installer is downloaded, by its name and size: [`stage`] checks the rest.
+pub(super) fn is_staged(update: &Update) -> bool {
+    staged_file(update).is_some()
+}
+
+fn staged_file(update: &Update) -> Option<std::fs::Metadata> {
+    let file = std::fs::symlink_metadata(existing_staging_dir()?.join(&update.installer_name)).ok()?;
+    (file.is_file() && installer_size_fits(file.len(), update.size)).then_some(file)
+}
+
+/// Removes what's left of updates nobody needs any more: one that was withdrawn, or of the channel
+/// before. Another account on this PC may just have found a newer one, so not what's recent.
+pub(super) fn clear_leftovers() {
+    let Ok(_turn) = TURN.try_lock() else { return };
+    if let Some(dir) = existing_staging_dir()
+        && !is_link(&dir)
+        && !dir.parent().is_some_and(is_link)
+    {
+        clear_unused(&dir, Duration::from_secs(3600));
+    }
+}
+
+/// Removes our installers in `dir` that nothing was written to for `unused`.
+pub(super) fn clear_unused(dir: &Path, unused: Duration) {
+    let recent = |file: &std::fs::DirEntry| {
+        let changed = file.metadata().and_then(|file| file.modified()).ok();
+        changed.and_then(|at| at.elapsed().ok()).is_none_or(|ago| ago < unused)
+    };
+    let files = std::fs::read_dir(dir).into_iter().flatten().flatten();
+    let recent: Vec<PathBuf> = files.filter(recent).map(|file| file.path()).collect();
+    clear_installers(dir, &recent.iter().map(PathBuf::as_path).collect::<Vec<_>>());
+}
+
+/// Held while something is downloaded into `dir`, which every account on the PC shares: two copies
+/// writing one file would spoil it. It goes with this process.
+#[cfg(windows)]
+pub(super) fn hold_folder(dir: &Path) -> Result<std::fs::File, StageError> {
+    use std::os::windows::fs::OpenOptionsExt;
+    use windows::Win32::Storage::FileSystem::FILE_FLAG_DELETE_ON_CLOSE;
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .share_mode(0)
+        .custom_flags(FILE_FLAG_DELETE_ON_CLOSE.0)
+        .open(dir.join("download.busy"))
+        .map_err(|e| StageError::Folder(format!("another account may be downloading: {e}")))
+}
+
+fn stage_now(
+    update: &Update,
+    go_on: &dyn Fn() -> bool,
+    progress: impl FnMut(u64, u64),
+) -> Result<PathBuf, StageError> {
     #[cfg(not(windows))]
     let dir = prepare_unix_staging_dir()?;
     #[cfg(windows)]
@@ -61,14 +166,16 @@ pub fn stage(update: &Update, progress: impl FnMut(u64, u64)) -> Result<PathBuf,
     }
     let path = dir.join(&update.installer_name);
     let part = dir.join(format!("{}.part", update.installer_name));
-    // Older versions' installers.
-    clear_installers(&dir, &[&path, &part]);
     if sha256_file(&path).is_ok_and(|h| h == update.sha256) {
         return Ok(path);
     }
+    #[cfg(windows)]
+    let _held = hold_folder(&dir)?;
+    // Older versions' installers.
+    clear_installers(&dir, &[&path, &part]);
     let _ = std::fs::remove_file(&path);
     can_write(&path, &part)?;
-    second_place::download(&update.wanted(), &part, MAX_INSTALLER, progress)?;
+    second_place::download(&update.wanted(), &part, MAX_INSTALLER, go_on, progress)?;
     std::fs::rename(&part, &path).map_err(|e| StageError::Disk(e.to_string()))?;
     Ok(path)
 }
@@ -218,7 +325,9 @@ pub(super) fn download_verified(update: &Update, dir: &Path) -> Result<Verified,
             Err(e) => tracing::info!(error = %e, "the app's download wasn't copied; downloading again"),
         }
     }
-    if let Err(e) = second_place::download(&update.wanted(), &path, installer_limit(update.size), |_, _| {}) {
+    if let Err(e) =
+        second_place::download(&update.wanted(), &path, installer_limit(update.size), &|| true, |_, _| {})
+    {
         let _ = std::fs::remove_file(&path);
         return Err(e.to_string());
     }

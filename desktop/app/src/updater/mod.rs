@@ -24,7 +24,9 @@
 //! The app downloads the installer first, as the user, showing progress and
 //! resuming after a dropped connection ([`stage`]), into a shared folder:
 //! from GitHub, or from the second place when GitHub doesn't give it
-//! (`second_place.rs`).
+//! (`second_place.rs`). With automatic updates on it does that as soon as an
+//! update is found ([`stage_ahead`]), so a quiet moment, when the PC may be
+//! about to sleep and its network with it, only has to install.
 //! The task takes that file only when it matches the release's sums, which
 //! it fetches itself, and copies it somewhere only SYSTEM can write before
 //! checking and running it; otherwise it downloads the installer itself.
@@ -43,7 +45,7 @@ use std::{
     path::{Path, PathBuf},
     process::ExitCode,
     sync::{
-        Condvar, Mutex, MutexGuard,
+        Condvar, Mutex, MutexGuard, TryLockError,
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
     time::{Duration, Instant},
@@ -75,7 +77,7 @@ const FIRST_CHECK: Duration = Duration::from_secs(30);
 const NIGHTLY_EVERY: Duration = Duration::from_secs(3600);
 const STABLE_EVERY: Duration = Duration::from_secs(12 * 3600);
 /// A check asked for early (a phone heard of a new build, the channel
-/// changed) waits at least this long after the last one.
+/// changed, the window was opened) waits at least this long after the last one.
 const MIN_BETWEEN: Duration = Duration::from_secs(5 * 60);
 /// The most an installer may be, downloaded or copied. The biggest file a
 /// release ships is under 100 MB (Windows' installers are about 45 MB).
@@ -144,10 +146,14 @@ const APP_EXE: &str = "nectarlink-desktop.exe";
 /// Whether something waits to open the app again once this copy has quit.
 #[cfg(windows)]
 static RELAUNCHER: AtomicBool = AtomicBool::new(false);
+/// How often to see whether a check is due. By the clock, not by one long wait: that stands still
+/// while the PC sleeps.
+const LOOK_EVERY: Duration = Duration::from_secs(5 * 60);
 /// How long nobody may have used the PC before an update installs by itself.
 const QUIET_FOR: Duration = Duration::from_secs(10 * 60);
-/// While an update waits for a quiet moment, how often to look for one.
-const LOOK_FOR_QUIET: Duration = Duration::from_secs(5 * 60);
+/// While an update waits for a quiet moment, how often to look for one. A PC that's left alone may
+/// go to sleep soon.
+const LOOK_FOR_QUIET: Duration = Duration::from_secs(60);
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 #[cfg(windows)]
@@ -156,6 +162,8 @@ const DETACHED_PROCESS: u32 = 0x0000_0008;
 static AUTO: AtomicBool = AtomicBool::new(true);
 static AUTO_INSTALL: AtomicBool = AtomicBool::new(true);
 static CHECKING: AtomicBool = AtomicBool::new(false);
+/// The last check got no answer.
+static CHECK_FAILED: AtomicBool = AtomicBool::new(false);
 /// When the update feed last answered, in Unix seconds (0: not yet), kept
 /// in the data folder across restarts for Settings (#558).
 static LAST_CHECKED: AtomicU64 = AtomicU64::new(0);

@@ -612,9 +612,16 @@ pub fn get_retrying(url: &str, limit: usize) -> Result<Vec<u8>, String> {
 /// Downloads `url` into `file`, continuing from what `file` already holds
 /// (a download cut short earlier, even by a restart). Retries network
 /// errors, giving up after [`ATTEMPTS`] tries in a row that got nowhere.
-/// `progress(done, total)` reports as it goes (`total` is 0 when unknown).
-pub fn download(url: &str, file: &Path, limit: u64, progress: impl FnMut(u64, u64)) -> Result<(), String> {
-    download_by(false, url, file, limit, progress)
+/// `progress(done, total)` reports as it goes (`total` is 0 when unknown). After an
+/// error it only tries again while `go_on` says so.
+pub fn download(
+    url: &str,
+    file: &Path,
+    limit: u64,
+    go_on: &dyn Fn() -> bool,
+    progress: impl FnMut(u64, u64),
+) -> Result<(), String> {
+    download_by(false, url, file, limit, go_on, progress)
 }
 
 /// [`download`] from the second place: never through a redirect, and it gives
@@ -623,9 +630,10 @@ pub fn download_direct(
     url: &str,
     file: &Path,
     limit: u64,
+    go_on: &dyn Fn() -> bool,
     progress: impl FnMut(u64, u64),
 ) -> Result<(), String> {
-    download_by(true, url, file, limit, progress)
+    download_by(true, url, file, limit, go_on, progress)
 }
 
 fn download_by(
@@ -633,12 +641,14 @@ fn download_by(
     url: &str,
     file: &Path,
     limit: u64,
+    go_on: &dyn Fn() -> bool,
     mut progress: impl FnMut(u64, u64),
 ) -> Result<(), String> {
     validate_https(url)?;
     if let Some(parent) = file.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
+    let attempts = if direct { SECOND_ATTEMPTS } else { ATTEMPTS };
     let mut failures = 0;
     loop {
         let before = file.metadata().map(|m| m.len()).unwrap_or(0);
@@ -647,7 +657,7 @@ fn download_by(
             Err(e) if retryable(&e) => {
                 let after = file.metadata().map(|m| m.len()).unwrap_or(0);
                 failures = if after > before { 1 } else { failures + 1 };
-                if failures >= if direct { SECOND_ATTEMPTS } else { ATTEMPTS } {
+                if failures >= attempts || !go_on() {
                     return Err(e);
                 }
                 tracing::info!(error = e, done = after, "download interrupted; resuming");
@@ -885,7 +895,8 @@ mod tests {
         assert_eq!(get("http://example.com/releases", 1024).unwrap_err(), "only https");
         assert_eq!(get_retrying("http://example.com/releases", 1024).unwrap_err(), "only https");
         assert_eq!(
-            download("http://example.com/setup", Path::new("out.bin"), 1024, |_, _| {}).unwrap_err(),
+            download("http://example.com/setup", Path::new("out.bin"), 1024, &|| true, |_, _| {})
+                .unwrap_err(),
             "only https"
         );
     }
@@ -956,7 +967,10 @@ mod tests {
         assert_eq!(wget[wget.len() - 2..], ["--", url]);
         assert_eq!(get_direct("http://example.com/feed", 1024).unwrap_err(), "only https");
         let (to, none) = (Path::new("out.bin"), |_, _| {});
-        assert_eq!(download_direct("http://example.com/setup", to, 1024, none).unwrap_err(), "only https");
+        assert_eq!(
+            download_direct("http://example.com/setup", to, 1024, &|| true, none).unwrap_err(),
+            "only https"
+        );
     }
 
     #[test]

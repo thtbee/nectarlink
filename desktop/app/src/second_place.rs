@@ -68,19 +68,27 @@ type Progress<'a> = &'a mut dyn FnMut(u64, u64);
 
 /// The two places, as a download asks them: each goes on where `to` stops.
 trait Places {
+    /// Whether to try again, or at the other place, after an error.
+    fn go_on(&self) -> bool;
     fn github(&self, url: &str, to: &Path, limit: u64, progress: Progress<'_>) -> Result<(), String>;
     fn second(&self, url: &str, to: &Path, limit: u64, progress: Progress<'_>) -> Result<(), String>;
 }
 
-struct Web;
+struct Web<'a> {
+    go_on: &'a dyn Fn() -> bool,
+}
 
-impl Places for Web {
+impl Places for Web<'_> {
+    fn go_on(&self) -> bool {
+        (self.go_on)()
+    }
+
     fn github(&self, url: &str, to: &Path, limit: u64, progress: Progress<'_>) -> Result<(), String> {
-        http::download(url, to, limit, progress)
+        http::download(url, to, limit, self.go_on, progress)
     }
 
     fn second(&self, url: &str, to: &Path, limit: u64, progress: Progress<'_>) -> Result<(), String> {
-        http::download_direct(url, to, limit, progress)
+        http::download_direct(url, to, limit, self.go_on, progress)
     }
 }
 
@@ -88,13 +96,16 @@ impl Places for Web {
 /// checks it: after `Ok` the file at `to` has the feed's SHA-256. What's there
 /// from a download that stopped is gone on with, whichever place it came from,
 /// so nothing is loaded twice unless it was wrong. Takes `limit` bytes at most.
+/// After an error it only tries again, there or at the second place, while
+/// `go_on` says so.
 pub fn download(
     wanted: &Wanted<'_>,
     to: &Path,
     limit: u64,
+    go_on: &dyn Fn() -> bool,
     mut progress: impl FnMut(u64, u64),
 ) -> Result<(), Failed> {
-    download_from(&Web, wanted, to, limit, &mut progress)
+    download_from(&Web { go_on }, wanted, to, limit, &mut progress)
 }
 
 fn download_from(
@@ -118,7 +129,9 @@ fn download_from(
         Err(e) => e,
     };
     let failed = |e: String| if damaged { Failed::Damaged } else { Failed::Network(e) };
-    let Some(url) = file_url(wanted.version, wanted.name) else { return Err(failed(github)) };
+    let Some(url) = file_url(wanted.version, wanted.name).filter(|_| places.go_on()) else {
+        return Err(failed(github));
+    };
     tracing::info!(error = github, url, "GitHub didn't give the file; asking the second place");
     let limit = if wanted.size > 0 { limit.min(wanted.size) } else { limit };
     loop {
@@ -177,13 +190,14 @@ mod tests {
     struct Fake {
         github: Has,
         second: Has,
+        go_on: bool,
         /// Who was asked, from which byte on.
         asked: RefCell<Vec<(String, u64)>>,
     }
 
     impl Fake {
         fn new(github: Has, second: Has) -> Fake {
-            Fake { github, second, asked: RefCell::default() }
+            Fake { github, second, go_on: true, asked: RefCell::default() }
         }
 
         /// Goes on after what's there, like the real downloads.
@@ -214,6 +228,10 @@ mod tests {
     }
 
     impl Places for Fake {
+        fn go_on(&self) -> bool {
+            self.go_on
+        }
+
         fn github(&self, url: &str, to: &Path, limit: u64, _: Progress<'_>) -> Result<(), String> {
             assert_eq!(url, GITHUB);
             self.give(&self.github, url, to, limit)
@@ -303,6 +321,17 @@ mod tests {
         let failed = places.run(size(), &to).unwrap_err();
         assert_eq!(failed, Failed::Network("GitHub: HTTP 503; second place: HTTP 404".into()));
         assert_eq!(std::fs::read(&to).unwrap(), &FILE[..12], "for the next try");
+    }
+
+    #[test]
+    fn one_that_isnt_wanted_any_more_isnt_asked_for_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let to = dir.path().join("part");
+        let mut places = Fake::new(Has(FILE, Some((9, "HTTP 503"))), Has(FILE, None));
+        places.go_on = false;
+        assert_eq!(places.run(size(), &to), Err(Failed::Network("HTTP 503".into())));
+        assert_eq!(places.asked(), [("github", 0)]);
+        assert_eq!(std::fs::read(&to).unwrap(), &FILE[..9], "for the next try");
     }
 
     #[test]

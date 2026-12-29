@@ -812,3 +812,109 @@ fn an_update_installs_by_itself_only_while_nobody_is_there() {
     // Nothing to install, or it couldn't be downloaded.
     at_a_quiet_moment(|| true, || false, || panic!("installed without a download"));
 }
+
+#[test]
+fn a_check_is_due_by_the_clock_and_sooner_when_it_failed_or_was_asked_for() {
+    let (every, minute) = (STABLE_EVERY, 60);
+    let mut checks = Checks::default();
+    assert!(checks.due(1_000_000, every), "none yet");
+    checks.done(1_000_000, true);
+    assert!(!checks.due(1_000_000 + 12 * 60 * minute - 1, every));
+    // Asleep in between or not.
+    assert!(checks.due(1_000_000 + 12 * 60 * minute, every));
+    // The clock was wrong when it was checked.
+    assert!(checks.due(1_000_000 - 13 * 60 * minute, every));
+    // The window was opened, or a phone heard of one: soon, but not all the time.
+    checks.asked = true;
+    assert!(!checks.due(1_000_000 + 4 * minute, every) && checks.due(1_000_000 + 5 * minute, every));
+    // No network yet after a sign-in: not only half a day later.
+    let mut now = 2_000_000;
+    for wait in [5, 15, 30, 60, 60, 60] {
+        checks.done(now, false);
+        assert!(!checks.asked);
+        assert!(!checks.due(now + wait * minute - 1, every), "{wait}");
+        now += wait * minute;
+        assert!(checks.due(now, every), "{wait}");
+    }
+    checks.done(now, true);
+    assert!(!checks.due(now + 60 * minute, every), "it answered");
+}
+
+#[test]
+fn opening_the_window_often_doesnt_hold_up_the_daily_count() {
+    let mut checks = Checks::default();
+    let mut turns = 0;
+    for hour in 0..=24 {
+        let now = 1_000_000 + hour * 3600;
+        checks.asked = true;
+        checks.done(now, true);
+        turns += u32::from(checks.follow_up(now, STABLE_EVERY));
+    }
+    assert_eq!(turns, 3, "at the start, and every 12 hours");
+}
+
+#[test]
+fn a_download_ahead_that_failed_waits_and_a_newer_one_doesnt() {
+    let mut ahead = Ahead::default();
+    let network = || StageError::Network("timed out".into());
+    assert!(ahead.due("a", 1_000));
+    let mut now = 1_000;
+    for minutes in [5, 15, 30, 60, 60] {
+        ahead.failed("a", now, &network(), false);
+        assert!(!ahead.due("a", now + minutes * 60 - 1), "{minutes}");
+        now += minutes * 60;
+        assert!(ahead.due("a", now), "{minutes}");
+    }
+    assert!(ahead.due("b", now - 1), "another file");
+    ahead.failed("b", now, &network(), true);
+    assert!(!ahead.due("b", now + 10 * 60 - 1) && ahead.due("b", now + 10 * 60), "longer on battery");
+    // It would load all of it again.
+    ahead.failed("b", now, &StageError::Damaged, false);
+    assert!(!ahead.due("b", now + 6 * 3600 - 1) && ahead.due("b", now + 6 * 3600));
+}
+
+#[test]
+fn a_click_waits_for_the_download_thats_under_way() {
+    static TURN: Mutex<()> = Mutex::new(());
+    let ahead = TURN.lock().unwrap();
+    let (looked, looks) = std::sync::mpsc::channel();
+    let click = std::thread::spawn(move || {
+        let _turn = wait_for_turn(&TURN, Duration::from_millis(1), |_, _| _ = looked.send(()));
+    });
+    looks.recv_timeout(Duration::from_secs(10)).expect("it shows how far that is");
+    assert!(!click.is_finished());
+    drop(ahead);
+    click.join().unwrap();
+}
+
+#[test]
+fn leftovers_go_and_what_was_just_downloaded_stays() {
+    let dir = tempfile::tempdir().unwrap();
+    let hour = Duration::from_secs(3600);
+    for (name, age) in [
+        ("Nectarlink-0.1.8-x64-setup.exe", 2 * hour),
+        ("Nectarlink-0.1.8-x64-setup.exe.part", 2 * hour),
+        ("Nectarlink-0.1.9-x64-setup.exe.part", Duration::ZERO),
+        ("keep.1234", 2 * hour),
+        ("someone's.exe", 2 * hour),
+    ] {
+        let file = std::fs::File::create(dir.path().join(name)).unwrap();
+        file.set_modified(std::time::SystemTime::now() - age).unwrap();
+    }
+    clear_unused(dir.path(), hour);
+    let mut left: Vec<_> =
+        std::fs::read_dir(dir.path()).unwrap().map(|file| file.unwrap().file_name()).collect();
+    left.sort();
+    assert_eq!(left, ["Nectarlink-0.1.9-x64-setup.exe.part", "keep.1234", "someone's.exe"]);
+}
+
+#[cfg(windows)]
+#[test]
+fn two_accounts_dont_write_one_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let held = hold_folder(dir.path()).unwrap();
+    assert!(matches!(hold_folder(dir.path()), Err(StageError::Folder(_))));
+    drop(held);
+    assert!(std::fs::read_dir(dir.path()).unwrap().next().is_none(), "nothing stays of it");
+    hold_folder(dir.path()).unwrap();
+}

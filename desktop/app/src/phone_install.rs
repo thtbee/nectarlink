@@ -565,7 +565,7 @@ fn fetch_tools() -> Result<PathBuf, String> {
     let zip = cache.join(&archive.file);
     let total = archive.size;
     let mut last = Instant::now();
-    http::download(&format!("{DOWNLOADS}{}", archive.file), &zip, MAX_TOOLS, |done, _| {
+    http::download(&format!("{DOWNLOADS}{}", archive.file), &zip, MAX_TOOLS, &|| true, |done, _| {
         if last.elapsed() > Duration::from_millis(120) || done == total {
             last = Instant::now();
             update(|s| s.tools = Tools::Getting { done, total });
@@ -726,7 +726,7 @@ fn phone_app(serial: &str) -> Result<(String, PathBuf), Problem> {
         sha256: &file.sha256,
         size: file.size,
     };
-    second_place::download(&wanted, &path, MAX_APK, |done, of| {
+    second_place::download(&wanted, &path, MAX_APK, &|| true, |done, of| {
         if last.elapsed() > Duration::from_millis(120) {
             last = Instant::now();
             let total = if total > 0 { total } else { of };
@@ -1062,7 +1062,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("nectarlink-pt-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let zip = dir.join(&archive.file);
-        http::download(&format!("{DOWNLOADS}{}", archive.file), &zip, MAX_TOOLS, |_, _| {}).unwrap();
+        http::download(&format!("{DOWNLOADS}{}", archive.file), &zip, MAX_TOOLS, &|| true, |_, _| {})
+            .unwrap();
         let bytes = std::fs::read(&zip).unwrap();
         assert_eq!(sha1_smol::Sha1::from(&bytes).digest().to_string(), archive.sha1);
         let files = unzip(&bytes, wanted_entry).unwrap();

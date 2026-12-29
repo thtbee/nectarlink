@@ -361,9 +361,16 @@ fn retryable(error: &str) -> bool {
 /// Downloads `url` into `file`, continuing from what `file` already holds
 /// (a download cut short earlier, even by a restart). Retries network
 /// errors, giving up after [`ATTEMPTS`] tries in a row that got nowhere.
-/// `progress(done, total)` reports as it goes (`total` is 0 when unknown).
-pub fn download(url: &str, file: &Path, limit: u64, progress: impl FnMut(u64, u64)) -> Result<(), String> {
-    download_by(USUAL, url, file, limit, progress)
+/// `progress(done, total)` reports as it goes (`total` is 0 when unknown). After an
+/// error it only tries again while `go_on` says so.
+pub fn download(
+    url: &str,
+    file: &Path,
+    limit: u64,
+    go_on: &dyn Fn() -> bool,
+    progress: impl FnMut(u64, u64),
+) -> Result<(), String> {
+    download_by(USUAL, url, file, limit, go_on, progress)
 }
 
 /// [`download`] from the second place: never through a redirect, and it gives
@@ -372,9 +379,10 @@ pub fn download_direct(
     url: &str,
     file: &Path,
     limit: u64,
+    go_on: &dyn Fn() -> bool,
     progress: impl FnMut(u64, u64),
 ) -> Result<(), String> {
-    download_by(DIRECT, url, file, limit, progress)
+    download_by(DIRECT, url, file, limit, go_on, progress)
 }
 
 fn download_by(
@@ -382,6 +390,7 @@ fn download_by(
     url: &str,
     file: &Path,
     limit: u64,
+    go_on: &dyn Fn() -> bool,
     mut progress: impl FnMut(u64, u64),
 ) -> Result<(), String> {
     let mut failures = 0;
@@ -392,7 +401,7 @@ fn download_by(
             Err(e) if retryable(&e) => {
                 let after = file.metadata().map(|m| m.len()).unwrap_or(0);
                 failures = if after > before { 1 } else { failures + 1 };
-                if failures >= way.attempts {
+                if failures >= way.attempts || !go_on() {
                     return Err(e);
                 }
                 tracing::info!(error = e, done = after, "download interrupted; resuming");
@@ -502,11 +511,11 @@ mod tests {
         let url = "https://github.com/thtbee/nectarlink/releases/download/v0.1.0/SHA256SUMS.txt";
         let dir = tempfile::tempdir().unwrap();
         let whole = dir.path().join("whole");
-        download(url, &whole, 1 << 20, |_, _| {}).unwrap();
+        download(url, &whole, 1 << 20, &|| true, |_, _| {}).unwrap();
         let full = std::fs::read(&whole).unwrap();
         let part = dir.path().join("part");
         std::fs::write(&part, &full[..50]).unwrap();
-        download(url, &part, 1 << 20, |_, _| {}).unwrap();
+        download(url, &part, 1 << 20, &|| true, |_, _| {}).unwrap();
         assert_eq!(std::fs::read(&part).unwrap(), full);
     }
 }
@@ -523,7 +532,7 @@ mod release_download {
         let file = dir.path().join("setup.exe.part");
         let started = std::time::Instant::now();
         let mut reports = 0;
-        super::download(url, &file, 400 << 20, |_, _| reports += 1).unwrap();
+        super::download(url, &file, 400 << 20, &|| true, |_, _| reports += 1).unwrap();
         let len = std::fs::metadata(&file).unwrap().len();
         println!("{len} bytes in {:?}, {reports} progress reports", started.elapsed());
         assert_eq!(len, 38_473_164);

@@ -245,9 +245,15 @@ pub fn get_retrying(url: &str, limit: usize) -> Result<Vec<u8>, String> {
 
 /// Downloads `url` into `file`, going on where a download that stopped left
 /// off. `progress(done, 0)` reports as it goes: curl doesn't say how much is
-/// coming.
-pub fn download(url: &str, file: &Path, limit: u64, progress: impl FnMut(u64, u64)) -> Result<(), String> {
-    download_by(&[], url, file, limit, progress)
+/// coming. It tries once, and not when `go_on` says no.
+pub fn download(
+    url: &str,
+    file: &Path,
+    limit: u64,
+    go_on: &dyn Fn() -> bool,
+    progress: impl FnMut(u64, u64),
+) -> Result<(), String> {
+    download_by(&[], url, file, limit, go_on, progress)
 }
 
 /// [`download`] from the second place, never through a redirect.
@@ -255,9 +261,10 @@ pub fn download_direct(
     url: &str,
     file: &Path,
     limit: u64,
+    go_on: &dyn Fn() -> bool,
     progress: impl FnMut(u64, u64),
 ) -> Result<(), String> {
-    download_by(&DIRECT_DOWNLOAD, url, file, limit, progress)
+    download_by(&DIRECT_DOWNLOAD, url, file, limit, go_on, progress)
 }
 
 fn download_by(
@@ -265,9 +272,13 @@ fn download_by(
     url: &str,
     file: &Path,
     limit: u64,
+    go_on: &dyn Fn() -> bool,
     mut progress: impl FnMut(u64, u64),
 ) -> Result<(), String> {
     validate_https(url)?;
+    if !go_on() {
+        return Err("not wanted any more".into());
+    }
     let have = file.metadata().map(|m| m.len()).unwrap_or(0);
     if have > limit {
         return Err("too large".into());
