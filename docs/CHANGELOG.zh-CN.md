@@ -19,11 +19,11 @@ missing.
   显示器周围可以放置多台设备
 - Devices below a monitor
   设备也可以放在显示器下方
-- NectarLink asks once whether Enter should send:
+- NectarLink asks once whether Enter should send
   首次按 Enter 时会询问是否发送消息
 - Persian and Arabic have a font of their own
   波斯语和阿拉伯语使用专门的 Vazirmatn 字体
-- A speaker of its own for calls:
+- A speaker of its own for calls
   通话可使用单独的扬声器
 - Paste files and pictures into Chat
   可在聊天中粘贴文件和图片，确认后再发送
@@ -212,6 +212,8 @@ missing.
 
 ### Changed
 
+- Shorter, clearer texts
+  文字更简短、更清楚
 - A PC you pair from now on asks on the phone
   新配对的电脑查看手机屏幕前会先在手机上询问
 - The phone says who sees its screen, and since when

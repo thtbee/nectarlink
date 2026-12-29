@@ -450,6 +450,8 @@ change things that need a step from you, and its notes say so.
 
 ### Changed
 
+- **Shorter, clearer texts** in the phone and PC apps, in every language. The Features guide on the phone is much
+  shorter too.
 - **A PC you pair from now on asks on the phone** before it sees the screen or opens an app in a window. Tap
   **Always allow this PC** once and it doesn't ask again. PCs you've already paired stay as they are.
 - **The phone says who sees its screen, and since when.** The first time each day for each PC that comes with a
