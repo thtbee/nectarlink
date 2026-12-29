@@ -11818,30 +11818,30 @@ Voraussetzungen
 <context>
     <name>HomeCardFrame</name>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="359"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="361"/>
         <source>%1 options</source>
         <translation>Optionen für %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="404"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="406"/>
         <source>S</source>
         <comment>card size</comment>
         <translation>S</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="404"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="406"/>
         <source>L</source>
         <comment>card size</comment>
         <translation>L</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="404"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="406"/>
         <source>M</source>
         <comment>card size</comment>
         <translation>M</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="408"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="410"/>
         <source>Size</source>
         <translation>Größe</translation>
     </message>
@@ -11850,12 +11850,12 @@ Voraussetzungen
         <translation type="vanished">Breit</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="421"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="423"/>
         <source>Hide</source>
         <translation>Ausblenden</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="422"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="424"/>
         <source>Hide %1</source>
         <translation>%1 ausblenden</translation>
     </message>
@@ -13692,22 +13692,22 @@ Voraussetzungen
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="51"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="53"/>
         <source>Nothing on Home yet</source>
         <translation>Noch nichts auf der Startseite</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="59"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="61"/>
         <source>Add cards, or reset to the default layout.</source>
         <translation>Füge Karten hinzu oder stelle das Standardlayout wieder her.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="67"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="69"/>
         <source>Reset</source>
         <translation>Zurücksetzen</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="72"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="74"/>
         <source>Add cards</source>
         <translation>Karten hinzufügen</translation>
     </message>

@@ -11794,30 +11794,30 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>HomeCardFrame</name>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="359"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="361"/>
         <source>%1 options</source>
         <translation>%1 のオプション</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="404"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="406"/>
         <source>S</source>
         <comment>card size</comment>
         <translation>小</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="404"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="406"/>
         <source>L</source>
         <comment>card size</comment>
         <translation>大</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="404"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="406"/>
         <source>M</source>
         <comment>card size</comment>
         <translation>中</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="408"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="410"/>
         <source>Size</source>
         <translation>サイズ</translation>
     </message>
@@ -11826,12 +11826,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">ワイド</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="421"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="423"/>
         <source>Hide</source>
         <translation>非表示</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="422"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="424"/>
         <source>Hide %1</source>
         <translation>%1 を非表示</translation>
     </message>
@@ -13655,22 +13655,22 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="51"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="53"/>
         <source>Nothing on Home yet</source>
         <translation>ホームにはまだ何もありません</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="59"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="61"/>
         <source>Add cards, or reset to the default layout.</source>
         <translation>カードを追加するか、デフォルトのレイアウトにリセットしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="67"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="69"/>
         <source>Reset</source>
         <translation>リセット</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="72"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="74"/>
         <source>Add cards</source>
         <translation>カードを追加</translation>
     </message>

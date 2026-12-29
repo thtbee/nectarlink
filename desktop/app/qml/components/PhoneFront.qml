@@ -409,6 +409,8 @@ Item {
         Shape {
             id: phoneShape
             anchors.fill: parent
+            layer.enabled: Theme.shapeLayers
+            layer.smooth: true
             preferredRendererType: Shape.CurveRenderer
 
             // 1. Outer front chassis outline with measured per-corner radii.
@@ -608,6 +610,8 @@ Item {
         // 3. Measured front camera cutout (SVG path or bounding rects; empty when plain/unknown).
         Shape {
             anchors.fill: parent
+            layer.enabled: Theme.shapeLayers
+            layer.smooth: true
             visible: phoneArt.cutoutSvg.length > 0
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
@@ -748,6 +752,8 @@ Item {
 
                 Shape {
                     anchors.fill: parent
+                    layer.enabled: Theme.shapeLayers
+                    layer.smooth: true
                     preferredRendererType: Shape.CurveRenderer
 
                     // Background circular ring track

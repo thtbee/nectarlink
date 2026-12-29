@@ -11794,30 +11794,30 @@ Nó cần gì
 <context>
     <name>HomeCardFrame</name>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="359"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="361"/>
         <source>%1 options</source>
         <translation>Tùy chọn cho %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="404"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="406"/>
         <source>S</source>
         <comment>card size</comment>
         <translation>S</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="404"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="406"/>
         <source>L</source>
         <comment>card size</comment>
         <translation>L</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="404"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="406"/>
         <source>M</source>
         <comment>card size</comment>
         <translation>M</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="408"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="410"/>
         <source>Size</source>
         <translation>Kích thước</translation>
     </message>
@@ -11826,12 +11826,12 @@ Nó cần gì
         <translation type="vanished">Rộng</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="421"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="423"/>
         <source>Hide</source>
         <translation>Ẩn</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="422"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="424"/>
         <source>Hide %1</source>
         <translation>Ẩn %1</translation>
     </message>
@@ -13655,22 +13655,22 @@ Nó cần gì
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="51"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="53"/>
         <source>Nothing on Home yet</source>
         <translation>Trang chủ chưa có gì</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="59"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="61"/>
         <source>Add cards, or reset to the default layout.</source>
         <translation>Thêm thẻ, hoặc đặt lại về bố cục mặc định.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="67"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="69"/>
         <source>Reset</source>
         <translation>Đặt lại</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="72"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="74"/>
         <source>Add cards</source>
         <translation>Thêm thẻ</translation>
     </message>

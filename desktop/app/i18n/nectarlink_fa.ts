@@ -10794,40 +10794,40 @@ What it needs
 <context>
     <name>HomeCardFrame</name>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="359"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="361"/>
         <source>%1 options</source>
         <translation>گزینه‌های %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="404"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="406"/>
         <source>S</source>
         <comment>card size</comment>
         <translation>S</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="404"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="406"/>
         <source>L</source>
         <comment>card size</comment>
         <translation>L</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="404"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="406"/>
         <source>M</source>
         <comment>card size</comment>
         <translation>M</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="408"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="410"/>
         <source>Size</source>
         <translation>اندازه</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="421"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="423"/>
         <source>Hide</source>
         <translation>پنهان کردن</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="422"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="424"/>
         <source>Hide %1</source>
         <translation>پنهان کردن %1</translation>
     </message>
@@ -11803,22 +11803,22 @@ What it needs
         <translation>جفت شد</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="51"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="53"/>
         <source>Nothing on Home yet</source>
         <translation>هنوز چیزی در خانه نیست</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="59"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="61"/>
         <source>Add cards, or reset to the default layout.</source>
         <translation>کارت اضافه کنید یا به چیدمان پیش‌فرض برگردانید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="67"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="69"/>
         <source>Reset</source>
         <translation>بازنشانی</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="72"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="74"/>
         <source>Add cards</source>
         <translation>افزودن کارت</translation>
     </message>

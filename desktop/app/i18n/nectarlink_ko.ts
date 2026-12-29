@@ -11708,40 +11708,40 @@ What it needs
 <context>
     <name>HomeCardFrame</name>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="359"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="361"/>
         <source>%1 options</source>
         <translation>%1 옵션</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="404"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="406"/>
         <source>S</source>
         <comment>card size</comment>
         <translation>소</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="404"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="406"/>
         <source>L</source>
         <comment>card size</comment>
         <translation>대</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="404"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="406"/>
         <source>M</source>
         <comment>card size</comment>
         <translation>중</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="408"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="410"/>
         <source>Size</source>
         <translation>크기</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="421"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="423"/>
         <source>Hide</source>
         <translation>숨기기</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeCardFrame.qml" line="422"/>
+        <location filename="../qml/components/HomeCardFrame.qml" line="424"/>
         <source>Hide %1</source>
         <translation>%1 숨기기</translation>
     </message>
@@ -13431,22 +13431,22 @@ What it needs
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="51"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="53"/>
         <source>Nothing on Home yet</source>
         <translation>홈에 아직 아무것도 없음</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="59"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="61"/>
         <source>Add cards, or reset to the default layout.</source>
         <translation>카드를 추가하거나 기본 레이아웃으로 초기화하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="67"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="69"/>
         <source>Reset</source>
         <translation>재설정</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeEmptyState.qml" line="72"/>
+        <location filename="../qml/components/HomeEmptyState.qml" line="74"/>
         <source>Add cards</source>
         <translation>카드 추가</translation>
     </message>

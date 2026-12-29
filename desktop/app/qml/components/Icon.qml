@@ -49,6 +49,8 @@ Item {
 
     implicitWidth: pixelSize
     implicitHeight: pixelSize
+    layer.enabled: Theme.shapeLayers && stroked
+    layer.smooth: true
 
     Text {
         id: glyph

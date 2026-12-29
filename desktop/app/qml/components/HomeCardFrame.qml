@@ -211,6 +211,8 @@ FocusScope {
     Shape {
         anchors.fill: parent
         visible: frame.editing && !frame.picked
+        layer.enabled: Theme.shapeLayers && visible
+        layer.smooth: true
         ShapePath {
             strokeColor: Theme.outline
             strokeWidth: 1

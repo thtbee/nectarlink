@@ -20,6 +20,8 @@ Item {
 
     implicitWidth: pixelSize
     implicitHeight: pixelSize
+    layer.enabled: Theme.shapeLayers
+    layer.smooth: true
 
     Shape {
         x: Math.round((icon.width - width) / 2)

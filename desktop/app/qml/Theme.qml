@@ -70,6 +70,11 @@ QtObject {
     // driver doesn't work): shaders, and layers with an effect, draw nothing
     // there, and take what they're put on with them.
     readonly property bool shaders: !Appearance.withoutCard
+    // There, a Shape that's scrolled out of a list is drawn over what's
+    // around the list (Qt takes "nothing of it shows" for "no limits"). Drawn
+    // into a layer first, it's cut like any picture: on every Shape that can
+    // be scrolled, or on what holds one that's scaled.
+    readonly property bool shapeLayers: !shaders
     // Lighter on pure black, where the same lines read louder.
     readonly property color combLine: Qt.rgba(primary.r, primary.g, primary.b,
                                               hiveAmoled ? comb.lineAlphaAmoled

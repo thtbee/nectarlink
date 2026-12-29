@@ -26,8 +26,12 @@ pub fn choose_drawing(driver_failed: bool) {
     let drawing = drawing_for(driver_failed, std::env::var("QT_QUICK_BACKEND").ok().as_deref());
     let _ = DRAWING.set(drawing);
     crate::bridge::native::ffi::choose_drawing(driver_failed);
-    if let Some(drawing) = for_report(drawing) {
-        tracing::warn!(drawing, "drawing without the graphics card");
+    match drawing {
+        Drawing::Card => {}
+        Drawing::DriverFailed => {
+            tracing::warn!("the graphics driver didn't work: the processor draws the windows in this run");
+        }
+        Drawing::Asked => tracing::info!("the processor draws the windows, as QT_QUICK_BACKEND asks"),
     }
 }
 

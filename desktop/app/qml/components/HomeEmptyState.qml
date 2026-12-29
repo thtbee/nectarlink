@@ -17,6 +17,8 @@ Item {
     Shape {
         id: emptyOutline
         anchors.fill: parent
+        layer.enabled: Theme.shapeLayers
+        layer.smooth: true
         ShapePath {
             strokeColor: Theme.outlineVariant
             strokeWidth: 1.5
