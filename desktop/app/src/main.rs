@@ -126,6 +126,15 @@ pub(crate) use nectarlink_desktop_logic::pointer_desk;
 mod pointer_in;
 #[cfg(any(windows, test))]
 mod pointer_out;
+/// Only Windows takes the mouse to another device so far: elsewhere it's always here.
+#[cfg(not(any(windows, test)))]
+mod pointer_out {
+    pub(crate) fn asked_back() -> bool {
+        false
+    }
+
+    pub(crate) fn bring_back() {}
+}
 // The arithmetic builds and is tested everywhere; only Windows takes the mouse so far.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) use nectarlink_desktop_logic::pointer_flow;

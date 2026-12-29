@@ -1139,7 +1139,7 @@ mod tests {
                 let remembered =
                     Remembered { texts: Some(HashMap::new()), calls_seen: Some(10), ..Default::default() };
                 b.remembered.insert(device, remembered);
-                b.waiting.insert(device, Waiting { texts: Vec::new(), missed });
+                b.waiting.insert(device, Waiting { missed, ..Default::default() });
             }
         });
         publish_now();
