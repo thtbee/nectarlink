@@ -122,7 +122,7 @@ pub fn is_url_scheme_registered(scheme: &str) -> bool {
     .any(|prog_id| !prog_id.is_empty() && key_exists(HKEY_CLASSES_ROOT, &prog_id))
 }
 
-fn key_exists(root: HKEY, subkey: &str) -> bool {
+pub(super) fn key_exists(root: HKEY, subkey: &str) -> bool {
     let mut key = HKEY::default();
     // SAFETY: read-only RegOpenKeyExW; closed immediately on success.
     let status = unsafe { RegOpenKeyExW(root, &HSTRING::from(subkey), None, KEY_READ, &mut key) };
@@ -149,7 +149,7 @@ fn key_has_value(root: HKEY, subkey: &str, value_name: &str) -> bool {
     exists
 }
 
-fn read_reg_sz(root: HKEY, subkey: &str, value_name: &str) -> Option<String> {
+pub(super) fn read_reg_sz(root: HKEY, subkey: &str, value_name: &str) -> Option<String> {
     let mut key = HKEY::default();
     // SAFETY: read-only RegOpenKeyExW + RegQueryValueExW; key closed below.
     if unsafe { RegOpenKeyExW(root, &HSTRING::from(subkey), None, KEY_READ, &mut key) }.is_err() {

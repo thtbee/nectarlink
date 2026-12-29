@@ -455,6 +455,8 @@ change things that need a step from you, and its notes say so.
   what it leaves out. The kept version takes about as much space again, 180 MB. From the next update on.
 - **See how the last update went** in **Settings › Updates** on the PC: the version and the day, or why it
   didn't install. A problem report says it too.
+- **Set up your phone as a microphone for Windows apps.** In **Settings › Sound and media**, set up
+  VB-CABLE or use the one you already have. Pick the microphone shown there in your call or recording app.
 
 ### Changed
 

@@ -154,12 +154,16 @@ To hear what your phone plays (music, videos, app sounds) through your PC's spea
 
 Your phone's microphone can stand in for a PC microphone in calls, recordings and games.
 
+On Windows, set up a virtual audio cable once so other apps can hear the phone. In **Settings › Sound and media › Microphone for other apps**, choose **Set up**. NectarLink can download and install [VB-CABLE](https://vb-audio.com/Cable/), donationware from VB-Audio. Approve the Windows administrator prompt and restart your PC. If you already have the standard cable, choose **Manage** to use it.
+
 1. On the PC, click **Mic** in **Phone controls** on the Home screen, or open **Settings › Sound and media** and click **Start** next to **Phone as microphone**.
 2. On the phone, tap **Start** in the notification that asks. With **Start the camera and microphone without asking** on for that PC on its page in the phone's **Settings › Your devices** (`Elevated`), it starts right away. While it's on, the phone shows a notification with **Stop**.
 3. Pick the phone in the app that should hear it:
-   - **On Windows**, NectarLink doesn't add a microphone of its own yet. It plays the phone's sound into an output, and with no virtual audio cable that output is your speakers, so other apps don't see a new microphone. Install a virtual audio cable such as [VB-CABLE](https://vb-audio.com/Cable/) and restart the PC if its installer asks. NectarLink then plays into **CABLE Input** by itself, unless you picked another output under **Output**. In Zoom, Teams, Discord, OBS or Windows' **Settings › System › Sound › Input**, choose **CABLE Output** as the microphone. **Phone as microphone** says which output it plays into.
+   - **On Windows**, choose **NectarLink Microphone** in your call or recording app. Windows may add **(VB-Audio Virtual Cable)** or show **CABLE Output** or a name you chose. Check **Manage** for the current name. NectarLink sends the sound to **CABLE Input**. Keep your usual speakers as the Windows output because anything else sent to the cable goes to the microphone too.
    - **On Linux**, NectarLink adds a microphone named after your phone (`<phone> (NectarLink)`) through PipeWire or PulseAudio while it's on. Pick it in your app or in your desktop's sound settings.
 4. Use **Microphone volume** to make it louder or quieter, and **Stop** on the PC or the phone to end it.
+
+To remove VB-CABLE, stop the microphone and choose **Manage › Remove**. Confirm and approve the Windows administrator prompt, then restart. This removes the cable for every app on the PC. If you have a different version, use Windows **Settings › Apps › Installed apps**.
 
 ### 5. Voice Recorder: Record on Phone, Save on PC
 

@@ -213,6 +213,8 @@ missing.
   新版本在你的电脑上无法运行时，会自动恢复到旧版本
 - See how the last update went
   可以查看上次更新的结果
+- Set up your phone as a microphone for Windows apps
+  设置手机麦克风，供 Windows 应用使用
 
 ### Changed
 

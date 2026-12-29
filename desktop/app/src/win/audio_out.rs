@@ -12,8 +12,8 @@
 //!
 //! It follows the output: another default device, or the chosen one plugged
 //! back in, is played on from then on, and while there's no output at all it
-//! waits for one. A call on a device chosen for calls is the exception: it
-//! plays there or nowhere ([`Player::start_for_call`]).
+//! waits for one. A call on its own device and a phone microphone routed
+//! to a virtual input play there or nowhere.
 
 #![allow(unsafe_code)]
 
@@ -156,6 +156,11 @@ impl Player {
         Self::start_counted(wanted, rate, channels, Some(Counted::new()), None)
     }
 
+    /// Never let microphone audio spill onto the speakers if its cable goes away.
+    pub fn start_only(id: String, rate: u32, channels: u16) -> std::io::Result<Player> {
+        Self::start_counted(Wanted::Only(id), rate, channels, Some(Counted::new()), None)
+    }
+
     /// As [`Player::start`], for a call's sound: on the output chosen for
     /// calls. A chosen device is never swapped for another: when it isn't
     /// there, or goes away, nothing plays any more and `gone` is told.
@@ -193,7 +198,7 @@ impl Player {
                     Err(e) => {
                         failures = next_failure(failures, began.elapsed());
                         if wanted.is_lost(&e, failures) {
-                            tracing::info!(error = %e, "the output chosen for calls is gone");
+                            tracing::info!(error = %e, "the chosen output is gone");
                             if let Some(gone) = &gone {
                                 gone();
                             }

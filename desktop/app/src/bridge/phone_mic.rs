@@ -37,6 +37,12 @@ pub mod qobject {
         #[qproperty(QString, output_name, cxx_name = "outputName")]
         /// Whether `output` is a virtual audio cable (apps see it as a microphone).
         #[qproperty(bool, cable)]
+        #[qproperty(QString, mic_setup, cxx_name = "micSetup")]
+        #[qproperty(QString, mic_input, cxx_name = "micInput")]
+        #[qproperty(QString, mic_render, cxx_name = "micRender")]
+        #[qproperty(QString, setup_result, cxx_name = "setupResult")]
+        #[qproperty(bool, setup_busy, cxx_name = "setupBusy")]
+        #[qproperty(bool, needs_cable, cxx_name = "needsCable")]
         /// How loud it plays, in percent (`minGain` to `maxGain`).
         #[qproperty(i32, gain)]
         #[qproperty(i32, min_gain, cxx_name = "minGain")]
@@ -58,6 +64,12 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setLoudness"]
         fn set_loudness(self: &PhoneMic, percent: i32);
+        #[qinvokable]
+        #[cxx_name = "micAction"]
+        fn mic_action(self: Pin<&mut PhoneMic>, action: &QString);
+        #[qinvokable]
+        #[cxx_name = "takePeak"]
+        fn take_peak(self: &PhoneMic) -> i32;
         /// Lists the outputs again (one may have been plugged in).
         #[qinvokable]
         fn refresh(self: Pin<&mut PhoneMic>);
@@ -73,6 +85,12 @@ pub struct PhoneMicRust {
     output: QString,
     output_name: QString,
     cable: bool,
+    mic_setup: QString,
+    mic_input: QString,
+    mic_render: QString,
+    setup_result: QString,
+    setup_busy: bool,
+    needs_cable: bool,
     gain: i32,
     min_gain: i32,
     max_gain: i32,
@@ -111,8 +129,19 @@ impl qobject::PhoneMic {
     fn look_for_outputs(self: Pin<&mut Self>) {
         static OUTPUTS: crate::worker::Latest = crate::worker::Latest::new("mic-outputs");
         let qt = self.qt_thread();
-        OUTPUTS.ask(phone_mic::outputs, move |(devices, output)| {
-            let _ = qt.queue(move |object| object.show_outputs(devices, output));
+        OUTPUTS.ask(phone_mic::outputs, move |selection| {
+            let _ = qt.queue(move |object| {
+                #[cfg(windows)]
+                let mut object = object;
+                #[cfg(windows)]
+                {
+                    object.as_mut().set_mic_input(QString::from(&selection.cable.name));
+                    object.as_mut().set_mic_render(QString::from(&selection.cable.render));
+                    object.as_mut().set_mic_setup(QString::from(selection.cable.state()));
+                    object.as_mut().set_needs_cable(selection.needs_cable);
+                }
+                object.show_outputs(selection.devices, selection.output);
+            });
         });
     }
 
@@ -132,8 +161,52 @@ impl qobject::PhoneMic {
         self.set_cable(cable);
     }
 
+    pub fn take_peak(&self) -> i32 {
+        phone_mic::take_peak()
+    }
+
+    pub fn mic_action(mut self: Pin<&mut Self>, action: &QString) {
+        let action = String::from(action);
+        if *self.setup_busy() || phone_mic::phase() != Phase::Off {
+            return;
+        }
+        let removing = action == "remove";
+        self.as_mut().set_setup_result(QString::from(if removing { "removing" } else { "" }));
+        if action == "refresh" {
+            self.refresh();
+            return;
+        }
+        self.as_mut().set_setup_busy(true);
+        let qt = self.qt_thread();
+        let worker = nectarlink_core::threads::spawn("mic-setup", move || {
+            #[cfg(windows)]
+            let result = crate::platform::mic_setup::run(&action);
+            #[cfg(not(windows))]
+            let result = "";
+            let _ = qt.queue(move |mut object| {
+                object.as_mut().set_setup_busy(false);
+                object.as_mut().set_setup_result(QString::from(result));
+                object.refresh();
+            });
+        });
+        if worker.is_none() {
+            self.as_mut().set_setup_busy(false);
+            self.set_setup_result(QString::from(if removing { "remove_failed" } else { "failed" }));
+        }
+    }
+
     pub fn start(&self, device: &QString) {
+        if *self.setup_busy() {
+            return;
+        }
         if let Some(id) = super::parse_device(device) {
+            #[cfg(windows)]
+            if !self.mic_render().is_empty()
+                && self.output() == self.mic_render()
+                && !self.mic_input().is_empty()
+            {
+                phone_mic::set_output(crate::platform::mic_setup::ROUTE.to_owned());
+            }
             phone_mic::start(id);
         }
     }
@@ -143,6 +216,11 @@ impl qobject::PhoneMic {
     }
 
     pub fn choose_output(&self, id: &QString) {
+        #[cfg(windows)]
+        if !self.mic_input().is_empty() && id == self.mic_render() {
+            phone_mic::set_output(crate::platform::mic_setup::ROUTE.to_owned());
+            return;
+        }
         phone_mic::set_output(String::from(id));
     }
 

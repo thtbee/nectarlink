@@ -49,6 +49,16 @@ pub const MAX_GAIN: u32 = 400;
 static OUTPUT: Mutex<Option<String>> = Mutex::new(None);
 /// The sink the microphone plays through now, to move it when the output changes.
 static ACTIVE: Mutex<Weak<Sink>> = Mutex::new(Weak::new());
+/// Peak since the last meter tick. No allocation, callbacks or audio storage.
+static PEAK: AtomicU32 = AtomicU32::new(0);
+
+pub fn take_peak() -> i32 {
+    PEAK.swap(0, Ordering::Relaxed) as i32
+}
+
+fn peak(pcm: &[u8]) -> u32 {
+    pcm.as_chunks::<2>().0.iter().map(|p| u32::from(i16::from_le_bytes(*p).unsigned_abs())).max().unwrap_or(0)
+}
 /// Counts asks, so a timeout only ends the ask it was set for.
 static ASKS: AtomicU64 = AtomicU64::new(0);
 /// How long the phone's request stays up (its notification times out then too).
@@ -59,6 +69,7 @@ fn set_phase(phase: Phase) {
     if *current != phase {
         tracing::info!(?phase, "phone microphone");
         *current = phase;
+        PEAK.store(0, Ordering::Relaxed);
         drop(current);
         core_host::host().hub.changed(Changes::MIC);
     }
@@ -156,8 +167,41 @@ pub fn is_cable(name: &str) -> bool {
     CABLES.iter().any(|cable| name.contains(cable))
 }
 
-/// The output devices, and the one the microphone plays into.
-pub fn outputs() -> (Vec<AudioOutputDevice>, Option<String>) {
+/// Resolve the saved destination and the two ends of the cable together.
+/// The device list can change even while the settings page is open.
+pub struct Outputs {
+    pub devices: Vec<AudioOutputDevice>,
+    pub output: Option<String>,
+    #[cfg(windows)]
+    pub cable: crate::platform::mic_setup::Cable,
+    #[cfg(windows)]
+    pub needs_cable: bool,
+}
+
+#[cfg(windows)]
+fn windows_destination(
+    devices: &[AudioOutputDevice],
+    chosen: Option<&str>,
+    standard: Option<&str>,
+) -> Option<String> {
+    let standard = standard.filter(|id| devices.iter().any(|device| device.id == *id));
+    if chosen == Some(crate::platform::mic_setup::ROUTE) {
+        // No fallback to the speakers or another virtual cable.
+        return standard.map(str::to_owned);
+    }
+    if let Some(id) = chosen
+        && devices.iter().any(|d| d.id == id)
+    {
+        return Some(id.to_owned());
+    }
+    // The 16-channel playback endpoint may come first in Windows.
+    standard
+        .map(str::to_owned)
+        .or_else(|| preferred(devices, chosen))
+        .or_else(|| devices.iter().find(|d| d.is_default).map(|d| d.id.clone()))
+}
+
+pub fn outputs() -> Outputs {
     #[allow(unused_mut)]
     let mut devices = crate::platform::audio::output_devices();
     #[cfg(target_os = "linux")]
@@ -183,10 +227,22 @@ pub fn outputs() -> (Vec<AudioOutputDevice>, Option<String>) {
             );
         }
     }
-    let chosen = OUTPUT.lock().unwrap_or_else(|e| e.into_inner()).clone();
-    let output = preferred(&devices, chosen.as_deref())
-        .or_else(|| devices.iter().find(|d| d.is_default).map(|d| d.id.clone()));
-    (devices, output)
+    let chosen = chosen_output();
+    #[cfg(windows)]
+    {
+        use crate::platform::mic_setup;
+        let needs_cable = chosen.as_deref() == Some(mic_setup::ROUTE);
+        let cable = mic_setup::detect();
+        let output =
+            windows_destination(&devices, chosen.as_deref(), cable.ready().then_some(cable.render.as_str()));
+        Outputs { devices, output, cable, needs_cable }
+    }
+    #[cfg(not(windows))]
+    {
+        let output = preferred(&devices, chosen.as_deref())
+            .or_else(|| devices.iter().find(|d| d.is_default).map(|d| d.id.clone()));
+        Outputs { devices, output }
+    }
 }
 
 /// Plays the microphone into this output from now on (and the next time).
@@ -364,7 +420,8 @@ impl Sink {
     /// Plays into the output chosen now.
     fn restart(&self) {
         let Some(config) = self.config.lock().unwrap_or_else(|e| e.into_inner()).clone() else { return };
-        let (_, output) = outputs();
+        let selection = outputs();
+        let output = selection.output;
         #[cfg(target_os = "linux")]
         if matches!(output.as_deref(), Some(VIRTUAL_MIC_ID | VIRTUAL_MIC_MONO_ID)) {
             self.player.lock().unwrap_or_else(|e| e.into_inner()).take();
@@ -387,7 +444,19 @@ impl Sink {
         }
         #[cfg(target_os = "linux")]
         self.vmic.lock().unwrap_or_else(|e| e.into_inner()).take();
-        match Player::start_on(output, config.rate, u16::from(config.channels)) {
+        #[cfg(windows)]
+        let player = if selection.needs_cable || output.as_ref() == Some(&selection.cable.render) {
+            let Some(id) = output else {
+                self.player.lock().unwrap_or_else(|e| e.into_inner()).take();
+                return;
+            };
+            Player::start_only(id, config.rate, u16::from(config.channels))
+        } else {
+            Player::start_on(output, config.rate, u16::from(config.channels))
+        };
+        #[cfg(not(windows))]
+        let player = Player::start_on(output, config.rate, u16::from(config.channels));
+        match player {
             Ok(player) => *self.player.lock().unwrap_or_else(|e| e.into_inner()) = Some(player),
             Err(e) => tracing::warn!(error = %e, "can't play the phone's microphone"),
         }
@@ -409,6 +478,7 @@ impl MicSink for Sink {
         }
         if let Some(player) = self.player.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
             amplify(&mut data, gain());
+            PEAK.fetch_max(peak(&data), Ordering::Relaxed);
             player.push(data);
         }
     }
@@ -425,8 +495,37 @@ impl MicSink for Sink {
 mod tests {
     use super::*;
 
+    #[test]
+    fn input_meter_handles_silence_peaks_and_reset() {
+        assert_eq!(peak(&[]), 0);
+        assert_eq!(peak(&[0, 0, 0, 0]), 0);
+        assert_eq!(peak(&[1, 0, 0, 128, 1]), 32768);
+        PEAK.store(512, Ordering::Relaxed);
+        assert_eq!(take_peak(), 512);
+        assert_eq!(take_peak(), 0);
+    }
+
     fn device(id: &str, name: &str, is_default: bool) -> AudioOutputDevice {
         AudioOutputDevice { id: id.into(), name: name.into(), is_default }
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn dedicated_microphone_uses_the_standard_pair_and_never_falls_back() {
+        let route = Some(crate::platform::mic_setup::ROUTE);
+        let devices = [
+            device("speakers", "Speakers", true),
+            device("aux", "CABLE In 16 Ch (VB-Audio Virtual Cable)", false),
+            device("stereo", "CABLE Input (VB-Audio Virtual Cable)", false),
+        ];
+        assert_eq!(windows_destination(&devices, route, None), None);
+        assert_eq!(windows_destination(&devices[..2], route, Some("stereo")), None);
+        assert_eq!(windows_destination(&devices, route, Some("stereo")).as_deref(), Some("stereo"));
+        assert_eq!(windows_destination(&devices, None, Some("stereo")).as_deref(), Some("stereo"));
+        assert_eq!(
+            windows_destination(&devices, Some("speakers"), Some("stereo")).as_deref(),
+            Some("speakers")
+        );
     }
 
     #[test]

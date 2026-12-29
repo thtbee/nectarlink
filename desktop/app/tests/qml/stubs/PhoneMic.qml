@@ -6,6 +6,14 @@ import QtQuick
 // Stands in for the Rust PhoneMic in QML tests.
 QtObject {
     property bool cable: false
+    property string micSetup: "missing"
+    property string micInput: ""
+    property string micRender: ""
+    property string setupResult: ""
+    property bool setupBusy: false
+    property bool needsCable: false
+    function takePeak() { return 16384 }
+    function micAction(action) { asked = asked.concat([action]) }
     function chooseOutput(id) {}
     property string device: ""
     property string deviceName: ""

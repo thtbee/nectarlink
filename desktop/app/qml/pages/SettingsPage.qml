@@ -1477,6 +1477,7 @@ Item {
                 page: page
                 settingsLogic: settingsLogic
                 micOutputSheet: micOutputSheet
+                micSetupSheet: micSetupSheet
                 ringPreview: ringPreview
                 ringSoundPicker: ringSoundPicker
             }
@@ -3012,6 +3013,124 @@ Item {
         }
     }
 
+    OnDemand {
+        id: micSetupSheet
+        Sheet {
+            id: micPanel
+            cardWidth: 460
+            property bool removing: false
+            onOpenedChanged: if (opened) removing = false
+            readonly property bool missing: PhoneMic.micSetup === "missing"
+            readonly property bool ready: ["named", "stock", "custom"].indexOf(PhoneMic.micSetup) >= 0
+            readonly property bool selected: ready && PhoneMic.micRender !== "" && PhoneMic.micRender === PhoneMic.output
+            function run(action) {
+                close()
+                PhoneMic.micAction(action)
+            }
+            Column {
+                width: parent.width
+                spacing: 14
+                Txt {
+                    width: parent.width
+                    text: micPanel.removing ? qsTr("Remove VB-CABLE?") : qsTr("Microphone for other apps")
+                    role: "headline"
+                    wrapMode: Text.WordWrap
+                }
+                Txt {
+                    width: parent.width
+                    muted: true
+                    wrapMode: Text.WordWrap
+                    text: micPanel.removing
+                        ? qsTr("This removes the virtual microphone for all apps on this PC. Windows will ask for administrator approval. Restart your PC after removal.")
+                        : micPanel.missing
+                        ? qsTr("Download and install VB-CABLE to use your phone in other apps. Windows asks for administrator approval. Restart your PC after installation.")
+                        : !micPanel.ready ? qsTr("Check VB-CABLE in Windows sound settings.")
+                        : micPanel.selected ? qsTr("Select %1 as the microphone in your app.").arg(PhoneMic.micInput)
+                        : qsTr("Use %1").arg(PhoneMic.micInput)
+                }
+                Txt {
+                    width: parent.width
+                    muted: true
+                    visible: micPanel.missing && !micPanel.removing
+                    wrapMode: Text.WordWrap
+                    text: qsTr("Setup will try to name the input NectarLink Microphone. VB-CABLE is donationware by VB-Audio. Contributions are welcome.")
+                }
+                Column {
+                    width: parent.width
+                    spacing: 4
+                    visible: !micPanel.removing
+                    Button {
+                        text: "www.vb-cable.com"
+                        variant: "text"
+                        iconPath: Icons.openExternal
+                        onClicked: Qt.openUrlExternally("https://vb-audio.com/Cable/")
+                    }
+                    Button {
+                        visible: !micPanel.missing
+                        variant: "text"
+                        text: qsTr("Sound settings")
+                        iconPath: Icons.openExternal
+                        onClicked: Qt.openUrlExternally("ms-settings:sound")
+                    }
+                    Button {
+                        objectName: "micRename"
+                        width: Math.min(implicitWidth, parent.width)
+                        wraps: true
+                        visible: PhoneMic.micSetup === "stock" || PhoneMic.micSetup === "named"
+                        enabled: PhoneMic.phase === "off"
+                        variant: "outline"
+                        text: qsTr("Rename to %1").arg(PhoneMic.micSetup === "stock" ? "NectarLink Microphone" : "CABLE Output")
+                        onClicked: micPanel.run(PhoneMic.micSetup === "stock" ? "rename" : "restore")
+                    }
+                    Button {
+                        objectName: "micRemove"
+                        visible: !micPanel.missing && PhoneMic.micSetup !== ""
+                        enabled: !PhoneMic.setupBusy && PhoneMic.phase === "off"
+                        width: Math.min(implicitWidth, parent.width)
+                        wraps: true
+                        variant: "text"
+                        text: qsTr("Remove VB-CABLE")
+                        onClicked: micPanel.removing = true
+                    }
+                }
+                Flow {
+                    anchors.right: parent.right
+                    width: Math.min(parent.width, micCancel.implicitWidth + micConfirm.implicitWidth + spacing)
+                    spacing: 8
+                    Button {
+                        id: micCancel
+                        objectName: "micSetupCancel"
+                        variant: "text"
+                        text: micPanel.missing || micPanel.removing ? qsTr("Cancel") : qsTr("Close")
+                        onClicked: micPanel.close()
+                    }
+                    Button {
+                        id: micConfirm
+                        objectName: "micSetupConfirm"
+                        width: Math.min(implicitWidth, parent.width)
+                        wraps: true
+                        enabled: !PhoneMic.setupBusy && PhoneMic.phase === "off"
+                            && (micPanel.removing ? !micPanel.missing : !micPanel.selected || PhoneMic.device !== "")
+                        variant: micPanel.removing ? "danger" : "fill"
+                        text: micPanel.removing ? qsTr("Remove VB-CABLE")
+                            : micPanel.missing ? qsTr("Install VB-CABLE")
+                            : !micPanel.ready ? qsTr("Refresh")
+                            : micPanel.selected ? qsTr("Test") : qsTr("Use microphone")
+                        onClicked: {
+                            if (micPanel.removing) {
+                                micPanel.run("remove")
+                            } else if (micPanel.selected) {
+                                micPanel.close()
+                                PhoneMic.start(PhoneMic.device)
+                            } else {
+                                micPanel.run(micPanel.missing ? "install" : micPanel.ready ? "use" : "refresh")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
     OnDemand {
         id: micOutputSheet
         Sheet {
