@@ -1228,6 +1228,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Setup", "Uninstalling needs your permission. Nothing was changed."), // desktop/app/src/bridge/setup.rs
     QT_TRANSLATE_NOOP("Setup", "Updates here will ask for your permission each time."), // desktop/app/src/bridge/setup.rs
     QT_TRANSLATE_NOOP("Setup", "Waiting for permission"), // desktop/app/src/bridge/setup.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "%1 shows this PC's screen now, so the mouse can't go over to it."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Another PC's mouse is on this PC. Bring it back first."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Another mouse is there right now. Bring that one back first."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Lock phone"), // desktop/app/src/linux/tray/portal_shortcuts.rs
