@@ -232,7 +232,10 @@ in light and dark. In English, German, Turkish, Simplified Chinese, Traditional 
 
 The daily count sends the app version and channel, platform, OS version,
 phone make and model on Android, and yesterday's feature outcome counts.
-It includes a random 128-bit ID used only to count installs. It starts on for
+It includes a random 128-bit ID made only for this count. To count how many
+different phones connected to a paired device in a week, the report service also
+keeps, with a keyed hash of a phone's ID, whether it connected the day before:
+yes or no, deleted after 30 days. The daily count starts on for
 PC and GitHub builds and off for F-Droid. The Google Play build asks once when
 you first open it and stays off unless you say yes. Debug builds send nothing.
 Android waits a day after installing, or after you turn it on, before the first
