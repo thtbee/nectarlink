@@ -42,7 +42,7 @@ pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorSta
     if desktop && shared.is_desktop(&session.peer) {
         return match view_pc(shared, session, options).await? {
             PcViewAnswer::Starting | PcViewAnswer::Asking => Ok(()),
-            PcViewAnswer::ViewsThisPc | PcViewAnswer::Stopped => Err(Error::Denied),
+            PcViewAnswer::ViewsThisPc | PcViewAnswer::Stopped | PcViewAnswer::InUse => Err(Error::Denied),
         };
     }
     // A phone asking a PC for its screen: with its sound only if the PC sends it.
