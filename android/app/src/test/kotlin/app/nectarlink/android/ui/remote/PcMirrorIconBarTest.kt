@@ -9,20 +9,38 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
+import app.nectarlink.android.ui.remote.pages.ButtonHold
+import app.nectarlink.android.ui.remote.pages.CorePressLine
+import app.nectarlink.android.ui.remote.pages.Mod
+import app.nectarlink.android.ui.remote.pages.PageKinds
+import app.nectarlink.android.ui.remote.pages.PcAbilities
+import app.nectarlink.android.ui.remote.pages.Presses
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -78,6 +96,47 @@ class PcMirrorIconBarTest {
             .assertHeightIsEqualTo(ICON_BAR_BUTTON)
             .performClick()
         compose.onNodeWithText("Task View").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a finger stays on the button it holds when one comes before it`() {
+        val done = mutableListOf<String>()
+        fun held(name: String) = ViewerButton(name, id = name, onHold = ButtonHold(down = { done += "$name down" }, up = { done += "$name up" })) {}
+        var buttons by mutableStateOf(listOf(held("Shift")))
+        compose.setContent {
+            MaterialTheme(colorScheme = lightColorScheme()) { IconBar(buttons = buttons, menu = emptyList(), dark = false) }
+        }
+        val shift = compose.onNodeWithText("Shift").fetchSemanticsNode().boundsInRoot.center
+        compose.onRoot().performTouchInput { down(shift) }
+        compose.runOnIdle { buttons = listOf(held("Ctrl"), held("Shift")) }
+        compose.waitForIdle()
+        assertEquals(listOf("Shift down"), done)
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals(listOf("Shift down", "Shift up"), done)
+    }
+
+    @Test
+    fun `Ctrl waits for the key typed under the picture`() {
+        val scene = ControlPcScene(RuntimeEnvironment.getApplication())
+        val line = CorePressLine(scene.core, "pc", {}, { _, _ -> }, {}, {}, {})
+        val presses = Presses(line, CoroutineScope(Dispatchers.Unconfined), { PcAbilities("pc", "PC", holds = true) }) { PageKinds.standard() }
+        val typed = mutableStateOf(TextFieldValue(""))
+        compose.setContent {
+            MaterialTheme(colorScheme = lightColorScheme()) {
+                PcMirrorKeysRow(typed, "pc", "PC", scene.core, true, false, remember { FocusRequester() }, presses) {}
+            }
+        }
+        presses.use(setOf(Mod.CTRL))
+        compose.onNode(hasSetTextAction()).performTextInput("C")
+        compose.waitForIdle()
+        assertEquals(listOf("key ctrl+c"), scene.sent())
+        assertEquals("a shortcut isn't text", "", typed.value.text)
+        assertEquals("used up", emptySet<Mod>(), presses.waiting)
+        presses.use(setOf(Mod.SHIFT))
+        compose.onNodeWithContentDescription(RuntimeEnvironment.getApplication().getString(R.string.pc_mirror_enter)).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("key shift+enter"), scene.sent())
     }
 
     @Test

@@ -141,6 +141,19 @@ class ControlPcHoldingTest {
         scene.sent()
     }
 
+    /** The Touchpad with these buttons pressed as said. */
+    private fun pressed(vararg presses: Pair<String, Press>) {
+        val pages = PageKinds.standard()
+        store.save(
+            pages.copy(
+                pages = pages.pages.map { page ->
+                    if (page.id != "touchpad") return@map page
+                    page.copy(rows = page.rows.map { row -> row.copy(buttons = row.buttons.map { it.copy(press = presses.toMap()[it.id] ?: it.press) }) })
+                },
+            ),
+        )
+    }
+
     /** The Touchpad with a Shift and a right button that stay on. */
     private fun staying() {
         val pages = PageKinds.standard()
@@ -218,6 +231,71 @@ class ControlPcHoldingTest {
     }
 
     private fun List<String>.distinctRuns() = filterIndexed { i, it -> i == 0 || this[i - 1] != it }
+
+    /** A button gets another look as it goes down: the finger on it mustn't be lost with the old one. */
+    @Test
+    fun `a mouse button held with a finger stays down until the finger leaves`() {
+        pressed("left_click" to Press.HELD, "middle_click" to Press.HELD, "right_click" to Press.HELD)
+        show()
+        val names = mapOf(R.string.pc_mirror_left_click to "left", R.string.pages_do_middle_click to "middle", R.string.pc_mirror_right_click to "right")
+        for ((name, wire) in names) {
+            val bounds = button(held(name)).fetchSemanticsNode().boundsInRoot
+            assertEquals(listOf("hold |$wire"), fingers { down(0, bounds.center) })
+            assertEquals("still down", listOf("hold |$wire"), later(1_000))
+            assertEquals("no bigger or smaller", bounds, button(held(name)).fetchSemanticsNode().boundsInRoot)
+            assertEquals(listOf("hold |"), fingers { up(0) }.takeLast(1))
+        }
+        // A PC from before `input.hold` too.
+        compose.runOnUiThread { device = ControlPcScene.pc() }
+        compose.waitForIdle()
+        scene.sent()
+        val right = middleOf(held(R.string.pc_mirror_right_click))
+        assertEquals(listOf("right down"), fingers { down(0, right) })
+        assertEquals(emptyList<String>(), later(1_000))
+        assertEquals(listOf("right up"), fingers { up(0) })
+    }
+
+    @Test
+    fun `what stays on lets go when its button goes from the page`() {
+        pressed("home" to Press.STAYS, "shift" to Press.STAYS)
+        show()
+        tap(R.string.remote_keyboard)
+        tap(stays(R.string.remote_key_shift))
+        tap(stays(R.string.remote_key_home))
+        assertEquals("hold shift+home|", scene.sent().last())
+        // Its row shows only with the keyboard.
+        tap(R.string.remote_keyboard)
+        assertEquals("hold shift|", scene.sent().last())
+    }
+
+    @Test
+    fun `nothing goes down while the PC is away, nor once it's back`() {
+        staying()
+        show()
+        compose.runOnUiThread { device = device.copy(link = Link.Offline(null)) }
+        compose.waitForIdle()
+        scene.sent()
+        assertEquals(emptyList<String>(), sentBy { tap(stays(R.string.remote_key_shift)) } + later(1_000))
+        compose.runOnUiThread { device = ControlPcScene.holding() }
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), later(1_000))
+        assertEquals(listOf("hold shift|"), sentBy { tap(stays(R.string.remote_key_shift)) })
+    }
+
+    @Test
+    fun `a held key the PC refuses says so, and it goes on once it's allowed again`() {
+        staying()
+        show()
+        scene.refuses = true
+        tap(stays(R.string.remote_key_shift))
+        scene.sent()
+        compose.waitForIdle()
+        compose.onNode(hasText(text(R.string.remote_denied_title, "Studio PC"))).assertExists()
+        scene.refuses = false
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.waitForIdle()
+        compose.onNode(hasText(text(R.string.remote_denied_title, "Studio PC"))).assertDoesNotExist()
+    }
 
     @Test
     fun `everything is let go on another page, while editing, on leaving, on focus loss and when the link drops`() {

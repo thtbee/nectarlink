@@ -84,7 +84,7 @@ With **Share PC screen to phone** and **Remote mouse, keyboard and Deck** on for
 
 Tap the **pencil** at the top to change the page you're on. Until you do, every page stays as it came.
 
-- **Add a button**: pick one of the usual ones (**Refresh**, **Screenshot**, **Close window**), search by plain words or keys, put a **combination** together, or let it **type a text**, press a button of your `Deck`, or do **several steps**. The same button does the right thing on Windows, Linux and a Mac: **Close window** is `Alt+F4` on Windows and `Command+W` on a Mac.
+- **Add a button**: pick one of the usual ones (**Refresh**, **Screenshot**, **Close window**), search by plain words or keys, put a **combination** together, or let it **type a text** (a line break in it presses `Enter`, so many chat apps send each line), press a button of your `Deck`, or do **several steps**. The same button does the right thing on Windows, Linux and a Mac: **Close window** is `Alt+F4` on Windows and `Command+W` on a Mac. On Linux, **Search**, **Notifications** and the next or previous desktop go by what your desktop has for them, and **Screenshot** is `Print Screen`.
 - **Tap a button** for **Earlier**, **Later**, **Change** and **Remove**, or drag it. **Change** has its name, its width, and how it's pressed: **Once**, **While held** or **Stays on**. Everything saves as you go. **Undo** takes back the last change.
 - **Tap the pad** for its speed, the scroll strip, what one finger moves (the pointer, the page or the arrow keys), every gesture, the phone's volume buttons and vibration.
 - **⋮** has the **pages**: order, hide or add up to ten. Ready ones are **Video**, **TV**, **Drawing** and **Game with keys**, and **My page** starts nearly empty. **Reset** takes a page, or everything, back to how it came.
@@ -94,7 +94,7 @@ The arrows, **Backspace**, **Del**, **Page up**, **Page down**, scrolling, zoomi
 
 The pages are the same for every PC, and each PC opens on the page you last used there. A few things always stay: **Back**, the pencil, one page, the way out of full screen, and one **Left click** on a page that moves the pointer.
 
-A button the PC can't do is faint and says why. Keys that really stay down, for drawing and games, need NectarLink 0.1.8 or later on the PC. On an older one **While held** repeats the key and **Stays on** presses it once. Mouse buttons stay down on every PC.
+A button the PC can't do is faint and says why. Keys that really stay down, for drawing and games, need NectarLink 0.1.8 or later on the PC. On an older one **While held** repeats the key and **Stays on** presses it once. Mouse buttons stay down on every PC, except **Left click** and **Right click** on **Screen**, which click where the pointer is on the picture.
 
 **Restart** and **Shut down** always ask first. Texts are kept on this phone as you write them, so don't put a password there. **Export settings** takes your pages along to your next phone, without Deck buttons, which belong to one PC. Buttons that type or do several steps come turned off there: tap one, see what it does, and turn it on. Android's own backup and phone-to-phone transfer leave the pages out.
 

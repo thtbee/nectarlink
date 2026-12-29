@@ -69,6 +69,29 @@ class PressesTest {
         assertEquals(Order.Key("media_next"), order(named("next_track"), macNew))
     }
 
+    /** GNOME 46 to 49: Win+S is its quick settings, Win+N the newest notification, and Win+Shift+S and Ctrl+Win with an arrow nothing. */
+    @Test
+    fun `Linux does what its desktops have their own keys for in its own way`() {
+        val linux = windowsNew.copy(linux = true)
+        for (id in listOf("search", "notifications", "desktop_next", "desktop_previous", "task_view")) {
+            assertEquals(Order.Gesture(id), order(named(id), linux))
+            assertTrue("$id on Windows", order(named(id), windowsNew) is Order.Key)
+        }
+        assertEquals(Order.Key("print_screen"), order(named("screenshot"), linux))
+        assertEquals("one from before Print Screen came", Order.Key("s", listOf("win", "shift")), order(named("screenshot"), linux.copy(holds = false)))
+        assertEquals("a combination somebody made is theirs", Order.Key("s", listOf("win")), order(combo("win+s"), linux))
+    }
+
+    @Test
+    fun `on the picture only what its pointer doesn't do itself can be held`() {
+        for (id in listOf("left_click", "right_click", "task_view")) {
+            assertTrue(id, canBeHeldOn(Board.ROWS, named(id)))
+            assertFalse(id, canBeHeldOn(Board.BAR, named(id)) || canBeHeldOn(Board.SIDES, named(id)))
+        }
+        assertTrue(canBeHeldOn(Board.BAR, named("shift")) && canBeHeldOn(Board.SIDES, combo("ctrl+k")))
+        assertFalse(canBeHeldOn(Board.ROWS, named("keyboard")))
+    }
+
     @Test
     fun `a letter alone is typed on an older PC and is a key on a newer one`() {
         assertEquals(Order.Text("j"), order(combo("j"), windows017))

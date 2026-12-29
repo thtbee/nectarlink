@@ -255,6 +255,44 @@ class ControlPcEditingTest {
     }
 
     @Test
+    fun `a text with several lines is typed as the typing field would, also as a step`() {
+        val pages = PageKinds.standard()
+        val text = Act.Typed("Best regards,\r\n\nBee")
+        val buttons = listOf(PageButton("b1", text, name = "Sign"), PageButton("b2", Act.Steps(listOf(text, Act.Named("save"))), name = "Sign and save"))
+        store.save(pages.copy(pages = pages.pages.map { if (it.id == "touchpad") it.copy(rows = it.rows + ButtonRow(buttons)) else it }))
+        show()
+        val typed = listOf("text Best regards,", "key enter", "key enter", "text Bee")
+        assertEquals(typed, sent("Sign"))
+        assertEquals("the next step comes after the last line", typed, sent("Sign and save"))
+        compose.waitForIdle()
+        assertEquals(listOf("key ctrl+s"), scene.sent())
+    }
+
+    @Test
+    fun `a hidden page opens from its own button, and is left once it's edited no more`() {
+        val pages = PageKinds.standard()
+        val go = PageButton("b1", Act.GoTo("slides"), name = "My slides")
+        store.save(
+            pages.copy(
+                pages = pages.pages.map {
+                    when (it.id) {
+                        "touchpad" -> it.copy(rows = it.rows + ButtonRow(listOf(go)))
+                        "slides" -> it.copy(hidden = true)
+                        else -> it
+                    }
+                },
+            ),
+        )
+        show()
+        tap("My slides")
+        assertEquals("slides", store.lastPage("pc"))
+        button(text(R.string.remote_slide_start)).assertExists()
+        tap(R.string.pages_edit)
+        tap(R.string.action_done)
+        assertEquals("touchpad", store.lastPage("pc"))
+    }
+
+    @Test
     fun `whatever is down is let go on another page, while editing, when the app loses focus or is left, and when the link drops`() {
         val pages = PageKinds.standard()
         store.save(

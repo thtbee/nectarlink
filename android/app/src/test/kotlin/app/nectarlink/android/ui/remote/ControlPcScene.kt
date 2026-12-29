@@ -10,6 +10,7 @@ import app.nectarlink.core.DeviceKind
 import app.nectarlink.core.Feature
 import app.nectarlink.core.FeatureStatus
 import app.nectarlink.core.Link
+import app.nectarlink.core.NectarlinkException
 import app.nectarlink.core.NectarlinkNode
 import app.nectarlink.core.NoHandle
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -25,7 +26,8 @@ internal class ControlPcScene(context: Context) {
     /** A PC that allows control, and writes down what it gets. */
     private class Allowing : NectarlinkNode(NoHandle) {
         val got = mutableListOf<String>()
-        override suspend fun remoteCheck(id: String) = Unit
+        var refuses = false
+        override suspend fun remoteCheck(id: String) { if (refuses) throw NectarlinkException.Denied() }
         override suspend fun remoteButton(id: String, button: String, action: String) { got += "$button $action" }
         override suspend fun remoteKey(id: String, key: String, mods: List<String>) { got += "key ${(mods + key).joinToString("+")}" }
         override suspend fun remoteText(id: String, text: String) { got += "text $text" }
@@ -35,12 +37,16 @@ internal class ControlPcScene(context: Context) {
         override suspend fun remoteScroll(id: String, dx: Float, dy: Float, fast: Boolean) { got += "scroll" }
         override suspend fun remoteLaser(id: String, on: Boolean, x: Float, y: Float) { got += "laser $on" }
         override suspend fun remoteHold(id: String, keys: List<String>, buttons: List<String>) {
+            if (refuses) throw NectarlinkException.Denied()
             got += "hold ${keys.joinToString("+")}|${buttons.joinToString("+")}"
         }
         override suspend fun deckPress(id: String, tile: String) { got += "deck $tile" }
     }
 
     private val node = Allowing()
+
+    /** Control is turned off at the PC, or on again. */
+    var refuses by node::refuses
 
     val core = Core(context, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined + CoroutineExceptionHandler { _, _ -> }))
 
