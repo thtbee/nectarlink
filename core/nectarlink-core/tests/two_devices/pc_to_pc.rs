@@ -483,6 +483,47 @@ async fn a_monitor_whose_connection_was_replaced_has_lost_it_too() {
     old_gone.release();
 }
 
+/// A locked PC says yes and sends nothing yet. What ends that ask is known here all the same,
+/// though no stream ends with it.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_ask_without_a_picture_yet_ends_with_a_stop_or_its_connection() {
+    // As above: Studio's new dial has to take the old one's place.
+    let (mut studio, mut laptop) = loop {
+        let studio = device_with("Studio", DeviceKind::Desktop, MONITOR).await;
+        let laptop = device_with("Laptop", DeviceKind::Laptop, MONITOR).await;
+        if studio.node.device_id() < laptop.node.device_id() {
+            break (studio, laptop);
+        }
+        studio.node.shutdown().await;
+        laptop.node.shutdown().await;
+    };
+    pair_qr(&mut studio, &mut laptop).await;
+    let (laptop_id, studio_id) = (laptop.node.device_id(), studio.node.device_id());
+    studio.node.set_device_toggle(laptop_id, PC_SCREEN_TOGGLE, true).unwrap();
+    assert!(!laptop.node.views_pc(&studio_id));
+    assert_eq!(ask(&laptop, &studio, monitor_again()).await.unwrap(), PcViewAnswer::Starting);
+    assert!(laptop.node.views_pc(&studio_id));
+
+    // Something else is to see Studio's screen.
+    studio.node.mirror_stop(laptop_id, MIRROR_SCREEN).await;
+    eventually("Laptop hears that it's over", || !laptop.node.views_pc(&studio_id)).await;
+
+    // Studio sleeps, and dials again before Laptop noticed.
+    assert_eq!(ask(&laptop, &studio, monitor_again()).await.unwrap(), PcViewAnswer::Starting);
+    let first = laptop.node.session_epoch(&studio_id).expect("connected");
+    let old_gone = studio.node.hold_at("supervisor.session_ended");
+    let TestDevice { node: old, dir, .. } = studio;
+    let studio = start_in(dir, "Studio", DeviceKind::Desktop).await;
+    eventually("the new connection took the old one's place", || {
+        laptop.node.session_epoch(&studio_id).is_some_and(|now| now != first)
+    })
+    .await;
+    assert!(!laptop.node.views_pc(&studio_id));
+    old.shutdown().await;
+    old_gone.release();
+    studio.node.shutdown().await;
+}
+
 /// What Windows offers beside that while it shares its screen, or with a screen switch
 /// on for any device. `MONITOR` is all of it otherwise.
 const MONITOR_AND_LIST: &[&str] = &[MIRROR_CAPTURE_PC, MIRROR_VIEW, MIRROR_MONITOR, MIRROR_DISPLAYS];

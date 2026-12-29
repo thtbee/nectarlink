@@ -26,6 +26,12 @@ impl Node {
         crate::mirror::view_pc(&self.shared, &session, options).await
     }
 
+    /// Whether this PC still waits for the screen of the PC `peer`, or shows it: not once
+    /// either side stopped it, or the connection it was asked for over is gone.
+    pub fn views_pc(&self, peer: &DeviceId) -> bool {
+        self.shared.pc_view(peer).is_some()
+    }
+
     /// Stops showing a phone's screen or app window (`mirroring`), and
     /// tells the phone.
     pub async fn mirror_stop(&self, peer: DeviceId, mirroring: u32) {

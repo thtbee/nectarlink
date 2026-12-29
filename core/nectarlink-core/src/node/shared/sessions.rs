@@ -110,6 +110,10 @@ impl Shared {
         }
         // Also one that had just ended by itself, without its end being dealt with yet.
         let replaced = sessions.insert(peer, session.clone()).is_some();
+        if replaced {
+            // Asked for over the old one. Under the lock: nothing can be asked over the new one yet.
+            lock(&self.pc_views).remove(&peer);
+        }
         drop(sessions);
         // The session it replaced ends as not the current one, so its own end
         // tears nothing down (`on_session_end`). Its mirrorings end here

@@ -168,7 +168,30 @@ impl Answer {
     }
 }
 
-/// What to do with that.
+/// What became of an ask that the other PC said yes to, while no picture came of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Asked {
+    Stands,
+    /// The connection it went over is gone, also when another took its place at once
+    /// and nobody heard of an end.
+    Lost,
+    /// That PC stopped it: something else is to see its screen, or its user said so.
+    Stopped,
+}
+
+impl Asked {
+    /// `over` and `now`: the connection it went over, and the one there is. `stands`:
+    /// whether the core still waits for its picture ([`nectarlink_core::Node::views_pc`]).
+    fn of(over: Option<u64>, now: Option<u64>, stands: bool) -> Asked {
+        match (over, now) {
+            (Some(over), Some(now)) if over != now => Asked::Lost,
+            _ if stands => Asked::Stands,
+            _ => Asked::Stopped,
+        }
+    }
+}
+
+/// What to do with that list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Next {
     /// Ask for the screen.
@@ -578,6 +601,10 @@ fn ask_for_theirs(device: DeviceId) {
 /// It can't come back by itself: its user would have to be asked, or on Linux their
 /// system would ask them, which nothing they allow in NectarLink changes.
 fn end_for_a_question(device: DeviceId) {
+    // One from before monitors came back by themselves would ask whatever is allowed there.
+    if core_host::node().is_some_and(|n| !n.peer_offers(device, MIRROR_MONITOR)) {
+        return end(device, Why::Other, Some(update_there(device)));
+    }
     if is_linux(&device) {
         let text = tr!("Mirror", "If %1 asks, choose a new virtual screen there.", name(device));
         return end(device, Why::Other, Some(text));
@@ -692,6 +719,10 @@ fn is_online(device: &DeviceId) -> bool {
         .read(|s| s.device(device).is_some_and(|d| matches!(d.link, LinkState::Online { .. })))
 }
 
+fn update_there(device: DeviceId) -> String {
+    tr!("Mirror", "Update NectarLink on %1 to see its screen.", name(device))
+}
+
 fn lost_text(device: DeviceId) -> String {
     tr!("Mirror", "The connection to %1 was lost.", name(device))
 }
@@ -739,6 +770,7 @@ fn ask(device: DeviceId, within: Duration) {
     core_host::host().hub.changed(Changes::MIRROR);
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
+        let over = node.session_epoch(&device);
         match node.pc_view_start(device, options).await {
             // Of an ask that something newer took the place of.
             _ if !is_latest_attempt(window, attempt) => {}
@@ -748,10 +780,25 @@ fn ask(device: DeviceId, within: Duration) {
                 // picture may take, as its view can also have ended there meanwhile.
                 let last = (within == CHANGE_WITHIN).then(|| Instant::now() + PICTURE_WITHIN);
                 let mut until = Instant::now() + within;
+                let mut stopped_before = false;
                 while Instant::now() < until {
                     tokio::time::sleep(Duration::from_secs(1)).await;
                     if !is_latest_attempt(window, attempt) || !waits(&device) {
                         return;
+                    }
+                    // A locked PC sends nothing whose end would say it. For one that comes
+                    // back by itself, `stopped` leaves the end of an ask to this: it can't
+                    // tell that from the end of the picture before. Twice in a row, as an
+                    // event with the reason may be on its way.
+                    match Asked::of(over, node.session_epoch(&device), node.views_pc(&device)) {
+                        Asked::Lost => return lost(device),
+                        Asked::Stopped if is_returning(&device) => {
+                            if stopped_before {
+                                return ended_there(device);
+                            }
+                            stopped_before = true;
+                        }
+                        Asked::Stopped | Asked::Stands => stopped_before = false,
                     }
                     if is_away(&device) {
                         until = Instant::now() + within;
@@ -772,9 +819,7 @@ fn ask(device: DeviceId, within: Duration) {
             Err(Error::Offline | Error::Network(_) | Error::Timeout) if returning => lost(device),
             Err(e) => {
                 let reason = match e {
-                    Error::Unsupported => {
-                        tr!("Mirror", "Update NectarLink on %1 to see its screen.", name(device))
-                    }
+                    Error::Unsupported => update_there(device),
                     Error::Offline | Error::NotPaired => lost_text(device),
                     e => describe(&e),
                 };
@@ -1142,13 +1187,20 @@ fn began(device: DeviceId) {
 
 fn stopped(device: DeviceId) {
     let window = Window::screen(device);
-    // The stream of before the change: the new one follows, or `ask` gives up.
+    // The stream of before the change, or of before the monitor went: the new one
+    // follows, or `ask` notices that none will.
     if is_changing(&window) || is_returning(&device) {
         return;
     }
     if views(|v| v.get(&device).is_some_and(|view| view.lost)) {
         return lost(device);
     }
+    ended_there(device);
+}
+
+/// The other PC ended it: with its reason, if it said one.
+fn ended_there(device: DeviceId) {
+    let window = Window::screen(device);
     stop_recording(window);
     clear_window_buffers(&window);
     let reason = state(|s| s.end_reasons.remove(&window));
@@ -1402,6 +1454,18 @@ mod tests {
         for answer in [Answer::Refused, Answer::Nothing, Answer::List(Vec::new())] {
             assert_eq!(linux.next(answer), Next::Ask);
         }
+    }
+
+    /// While the other PC is locked nothing comes that could end: a phone may take its screen
+    /// meanwhile, or it goes to sleep and dials again before anyone missed it.
+    #[test]
+    fn an_ask_that_waits_for_a_locked_pc_hears_of_its_end() {
+        assert_eq!(Asked::of(Some(1), Some(1), true), Asked::Stands);
+        assert_eq!(Asked::of(Some(1), Some(1), false), Asked::Stopped);
+        assert_eq!(Asked::of(Some(1), Some(2), true), Asked::Lost);
+        assert_eq!(Asked::of(Some(1), Some(2), false), Asked::Lost, "the end came with the connection's");
+        // No connection at all: its own event says so.
+        assert_eq!(Asked::of(Some(1), None, true), Asked::Stands);
     }
 
     /// The first is what a PC says that offers no list, as Windows without a screen switch on.
