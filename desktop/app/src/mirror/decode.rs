@@ -629,7 +629,7 @@ pub(super) fn decode(
                                 let (dst_w, dst_h) = if w > 0 && h > 0 { (w, h) } else { (src_w, src_h) };
                                 gpu_publisher
                                     .set_mutex_wait(publish_wait_ms(waiting.load(Ordering::Acquire)));
-                                match gpu_publisher.publish(
+                                let published = gpu_publisher.publish(
                                     &texture,
                                     index,
                                     src_w,
@@ -638,7 +638,12 @@ pub(super) fn decode(
                                     dst_h,
                                     frame.colors.bt601,
                                     frame.colors.full_range,
-                                ) {
+                                );
+                                // Another decoder shows newer pictures by now.
+                                if watch.was_left() {
+                                    return;
+                                }
+                                match published {
                                     Ok(Some(published)) => {
                                         if ffi::video_gpu_frame(
                                             &stream,
@@ -725,6 +730,9 @@ pub(super) fn decode(
                         #[cfg(not(windows))]
                         let picture = frame;
                         let bgrx = to_bgrx(picture, w, h);
+                        if watch.was_left() {
+                            return;
+                        }
                         let tap_webcam = window.session == MIRROR_SCREEN
                             && crate::webcam::wants_mirror_frames(window.device);
                         let tap_fps = if tap_webcam { crate::settings::mirror_fps().min(60) } else { 30 };
