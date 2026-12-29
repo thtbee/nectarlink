@@ -23,7 +23,7 @@ internal fun typedOnPc(text: String): String {
 }
 
 /** Types [added] ([typedOnPc]) with [type] a line at a time, and presses [enter] for each line break. */
-internal fun typeLines(added: String, type: (String) -> Unit, enter: () -> Unit) {
+internal inline fun typeLines(added: String, type: (String) -> Unit, enter: () -> Unit) {
     added.split('\n').forEachIndexed { i, line ->
         if (i > 0) enter()
         if (line.isNotEmpty()) type(line)

@@ -54,6 +54,8 @@ import app.nectarlink.android.mic.MicService
 import app.nectarlink.android.mirror.MirrorService
 import app.nectarlink.android.mirror.PcSoundVolume
 import app.nectarlink.android.toggles.PhoneToggles
+import app.nectarlink.android.ui.remote.typeLines
+import app.nectarlink.android.ui.remote.typedOnPc
 import app.nectarlink.android.ui.settings.CLIPBOARD_RECEIVE_TOGGLE
 import app.nectarlink.android.ui.settings.DeviceAccess
 import app.nectarlink.android.webcam.WebcamRequests
@@ -3537,7 +3539,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         remoteCommand(id, onStatus, evenLate = action == "up") { it.remoteButton(id, button, action) }
 
     /**
-     * Types Unicode text on a PC, splitting long strings into 256-byte chunks. [evenLate]:
+     * Types Unicode text on a PC, splitting long strings into 256-byte chunks. A line break is a
+     * press of Enter, as in the typing field; a part the PC doesn't take ends it. [evenLate]:
      * also when the PC hung for a while, for a sentence somebody said and still wants.
      */
     fun remoteText(
@@ -3547,10 +3550,19 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         onStatus: ((RemoteAccess) -> Unit)? = null,
     ) =
         remoteCommand(id, onStatus, typing = true, evenLate = evenLate) { node ->
-            for (chunk in app.nectarlink.android.ui.remote.UtteranceJoiner.chunkUtf8(text)) {
-                node.remoteText(id, chunk)
-                inputBacklog.answered()
-            }
+            typeLines(
+                typedOnPc(text),
+                type = { line ->
+                    for (chunk in app.nectarlink.android.ui.remote.UtteranceJoiner.chunkUtf8(line)) {
+                        node.remoteText(id, chunk)
+                        inputBacklog.answered()
+                    }
+                },
+                enter = {
+                    node.remoteKey(id, "enter", emptyList())
+                    inputBacklog.answered()
+                },
+            )
         }
 
     /** Presses a named key or shortcut with optional modifiers on a PC. */
