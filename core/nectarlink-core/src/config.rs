@@ -482,7 +482,7 @@ pub trait Platform: Send + Sync + 'static {
 
     /// Whether another device than `peer` sees this PC's screen now, or did a moment ago
     /// and may be back at once. A monitor that comes back by itself waits for that.
-    fn screen_is_anothers(&self, _peer: &DeviceId) -> bool {
+    fn screen_is_anothers(&self, _peer: &nectarlink_protocol::DeviceId) -> bool {
         false
     }
 
