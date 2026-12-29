@@ -600,6 +600,15 @@ change things that need a step from you, and its notes say so.
   button to try again. Before, it closed without a word.
 - **An automatic update of the PC app no longer closes it when you've just come back.** It looks again once the
   update is downloaded, and also waits while this PC's mouse is on a device beside it.
+- **The phone goes on looking for updates when Android never finished one,** as when its question was swiped away.
+  Before, NectarLink said "Installing" until it was closed. A download that broke off goes on after an hour, not a day.
+- **After an update, the phone reconnects by itself also when its first start takes long.**
+- **An update from the Linux tarball no longer breaks NectarLink when the disk is full.** The version you have stays
+  whole until the new one is there.
+- **An AppImage in a folder with an apostrophe in its name opens again after an update.**
+- **On Linux, NectarLink says when you have to install an update yourself,** and opens its page: when it may not
+  change its own AppImage, or nothing there can ask for your password. A .deb also waits while the system installs
+  its own updates.
 - **Other apps freeze far less over the phone's folder in File Explorer.** While a connected phone didn't answer, an
   app that looks through the folders, such as FastStone Image Viewer, stood still for ten seconds at each try. Now
   only the first try waits that long, and the next ones a second, until the phone answers again. Thanks to [@jed84](https://github.com/jed84) for the report

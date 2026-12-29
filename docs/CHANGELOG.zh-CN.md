@@ -337,6 +337,16 @@ missing.
   电脑应用无法启动时会给出提示
 - An automatic update of the PC app no longer closes it when you've just come back
   你刚回到电脑前时，自动更新不再关闭电脑应用
+- The phone goes on looking for updates when Android never finished one
+  安卓未完成某次更新时，手机仍会继续检查更新
+- After an update, the phone reconnects by itself also when its first start takes long
+  更新后首次启动较慢时，手机也会自动重新连接
+- An update from the Linux tarball no longer breaks NectarLink when the disk is full
+  磁盘已满时，通过 Linux 压缩包更新不再损坏应用
+- An AppImage in a folder with an apostrophe in its name opens again after an update
+  文件夹名称含撇号时，AppImage 更新后能重新打开
+- On Linux, NectarLink says when you have to install an update yourself
+  在 Linux 上，需要手动安装更新时会给出提示
 - Other apps freeze far less over the phone's folder in File Explorer
   手机没有响应时，其他应用因文件资源管理器中的手机文件夹而卡住的时间大幅缩短
 - More Tecno, Infinix and itel phones stay connected with the screen off

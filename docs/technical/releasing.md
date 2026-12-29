@@ -98,9 +98,11 @@ Linux install takes its own kind of package.
    is the text under the version's heading in CHANGELOG.md, before its
    first `###`. Edit the notes if
    anything users must do is missing, check the files are there, then
-   **Publish**. Publishing runs `channels.yml`, which
-   points the stable feed at the release; installed copies on Stable see it
-   within half a day, sooner when a paired PC tells its phone.
+   **Publish**, as the latest release and not as a pre-release (`channels.yml`
+   does nothing for one). Publishing runs `channels.yml`, which waits for a
+   reviewer and then points the stable feed at the release; installed copies on
+   Stable see it within half a day, sooner when a paired PC tells its phone.
+   [The order on the day](#the-day-of-a-release) is below.
 7. **Crashes it fixes.** For each crash issue this version fixes, add
    `{ "sig": "<signature from the title>", "issue": <number>, "fixed_in": "<version>" }`
    to `.github/known-crashes.json` on `main`. An app that crashed that way then
@@ -325,7 +327,42 @@ waits until the app has found the newest published version in the real feed, dow
 installed it and opened again. It does so once from GitHub and once from the second place, with GitHub out of
 reach. Right after a release there's nothing newer than the build, and it says so.
 
-Updaters only look at the latest published release, so test with two
-versions on a test PC and phone: install version N from its draft's files,
-publish N+1, and check that both apps update by themselves (`update.log` on
-the PC; `adb logcat -s AppUpdater` on the phone).
+The last nightly is the rehearsal: it's built, signed, published and installed
+the way the release will be. So update the last release to it, before the tag:
+
+```
+gh workflow run "Update check" -f from=v1.2.2 -f to=1.2.3-nightly.9
+```
+
+and once by hand on a phone and a Linux PC that run the last release, with
+**Nightly** picked in Settings (`adb logcat -s AppUpdater` on the phone). What's
+merged after that nightly hasn't been rehearsed.
+
+## The day of a release
+
+An update that breaks can't be fixed by an update, so each step waits for the one before.
+
+1. The rehearsal above passed, and nothing but the version and the changelog changed since.
+2. Push the tag. `Release` drafts the release. When a run is started again and says that there's a draft
+   already, delete that draft first.
+3. In the draft: the notes, all files (`gh release view v<version> --json assets --jq '.assets | length'` is one more
+   than `SHA256SUMS.txt` has lines), **Set as the latest release** ticked, **Set as a pre-release** not.
+   Don't change a file: `channels.yml` refuses a release whose files aren't the ones that were built.
+4. **Publish.** Nobody is offered it yet, but the download page and `install.sh` have it.
+5. Approve the `Channels` run. From here on the apps update. Its last step, **Check that the apps get it**, reads the
+   feed where they do and asks for every file. A run that fails before **Publish the stable feed** has offered nothing
+   to anybody: start it again.
+6. Start the update check from the last release, and from the last nightly:
+
+   ```
+   gh workflow run "Update check" -f from=v1.2.2 -f to=1.2.3
+   gh workflow run "Update check" -f from=v1.2.3-nightly.9 -f to=1.2.3
+   ```
+
+**To take it back,** run `Channels` by hand with the release before it: `gh workflow run Channels -f tag=v1.2.2`,
+and approve it. Who hasn't updated yet stays where they are, after five minutes at most. Who has, keeps the new version
+until a newer one is out, so the fix needs a higher number. Any other run that would point a feed at an older version is
+refused (`publish-feed.sh`).
+
+**After a Nightly that was cut off** between its release and its feed, use **Re-run failed jobs** within a day: it goes on
+with the same files. Later, start a new one with **force**.
