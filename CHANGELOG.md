@@ -674,6 +674,10 @@ change things that need a step from you, and its notes say so.
   up the moves behind it. The same goes for a phone or another PC beside this one. Both need this version. Thanks to
   [@ManuZhu0728](https://github.com/ManuZhu0728), who measured it ([Discussion
   #432](https://github.com/thtbee/nectarlink/discussions/432)).
+- **A click on a Mac brings the window forward again on macOS 27,** from the PC beside it and from your phone. A click
+  into the page of a window behind another one left it behind, and only its title bar worked. Thanks to
+  [@ManuZhu0728](https://github.com/ManuZhu0728) for reporting it ([Discussion
+  #432](https://github.com/thtbee/nectarlink/discussions/432)).
 - **Elevated no longer restarts when Wireless debugging goes off while USB debugging is on.** Each time the Wi-Fi
   changed, real touch and sending copies stopped for a few seconds, and a screen turned off from the PC lit up
   ([#1791](https://github.com/thtbee/nectarlink/issues/1791)).

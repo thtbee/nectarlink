@@ -40,6 +40,8 @@ pub const MOUSE_BUTTON_RIGHT: u32 = 1;
 pub const MOUSE_BUTTON_CENTER: u32 = 2;
 
 // `CGEventField` values.
+/// `kCGMouseEventNumber`: which press an event belongs to.
+pub const FIELD_MOUSE_EVENT_NUMBER: u32 = 0;
 pub const FIELD_MOUSE_CLICK_STATE: u32 = 1;
 pub const FIELD_MOUSE_DELTA_X: u32 = 4;
 pub const FIELD_MOUSE_DELTA_Y: u32 = 5;
@@ -246,6 +248,14 @@ pub fn button_bit(button: MouseButton) -> u8 {
     }
 }
 
+fn button_index(button: MouseButton) -> usize {
+    match button {
+        MouseButton::Left => 0,
+        MouseButton::Right => 1,
+        MouseButton::Middle => 2,
+    }
+}
+
 /// CoreGraphics `(CGEventType, CGMouseButton)` for pressing (`down = true`) or
 /// releasing `button`.
 pub fn button_event_type(button: MouseButton, down: bool) -> (u32, u32) {
@@ -286,6 +296,18 @@ fn primary_held_button(held_buttons: u8) -> Option<MouseButton> {
     }
 }
 
+/// Whether macOS `version` ("27.3.1") wants each press numbered, as a real
+/// mouse's are. From macOS 27, a click without a number of its own reaches the
+/// page of a window behind another one, but doesn't bring that window forward
+/// (discussion #432). A version that can't be read is a new one.
+pub fn presses_need_numbers(version: &str) -> bool {
+    version
+        .split('.')
+        .next()
+        .and_then(|major| major.trim().parse::<u32>().ok())
+        .is_none_or(|major| major >= 27)
+}
+
 /// When the last move was posted, and where the cursor was before and after it.
 type PostedMove = (Instant, (f64, f64), (f64, f64));
 
@@ -303,6 +325,10 @@ pub struct InputState {
     last_click_at: Option<Instant>,
     last_click_pos: Option<(f64, f64)>,
     click_count: i64,
+    /// The highest number a press was given.
+    last_press: i64,
+    /// The number of each button's last press: left, right, middle.
+    press_numbers: [Option<i64>; 3],
     last_move: Option<PostedMove>,
 }
 
@@ -318,6 +344,8 @@ impl InputState {
             last_click_at: None,
             last_click_pos: None,
             click_count: 0,
+            last_press: 0,
+            press_numbers: [None; 3],
             last_move: None,
         }
     }
@@ -386,6 +414,26 @@ impl InputState {
     pub fn mouse_up(&mut self, button: MouseButton) -> i64 {
         self.held_buttons &= !button_bit(button);
         if self.last_click_button == Some(button) { self.click_count.max(1) } else { 1 }
+    }
+
+    /// Numbers a press of `button`, higher than any before it: than ours, and
+    /// than the `counted` ones macOS knows of, the Mac's own mouse's among
+    /// them. Without `counted` it gets none.
+    pub fn number_press(&mut self, button: MouseButton, counted: Option<i64>) -> Option<i64> {
+        let number = counted.map(|counted| self.last_press.max(counted) + 1);
+        self.last_press = number.unwrap_or(self.last_press);
+        self.press_numbers[button_index(button)] = number;
+        number
+    }
+
+    /// The number of the last press of `button`, for its release.
+    pub fn press_number(&self, button: MouseButton) -> Option<i64> {
+        self.press_numbers[button_index(button)]
+    }
+
+    /// The number of the press a drag event belongs to.
+    pub fn drag_press_number(&self) -> Option<i64> {
+        self.press_number(primary_held_button(self.held_buttons)?)
     }
 
     /// Click state to attach to a drag event while a button is held (supports
@@ -1317,6 +1365,45 @@ mod tests {
             rebuilt.push_str(&String::from_utf16(&units).expect("valid UTF-16 chunk"));
         }
         assert_eq!(rebuilt, long);
+    }
+
+    #[test]
+    fn each_press_has_a_number_of_its_own_and_keeps_it_until_its_release() {
+        let now = Instant::now();
+        let mut s = InputState::new();
+        let press = |s: &mut InputState, button, counted| {
+            s.mouse_down(button, (0.0, 0.0), now);
+            s.number_press(button, counted)
+        };
+        // The first one too comes after every press macOS has counted.
+        assert_eq!(press(&mut s, MouseButton::Left, Some(40)), Some(41));
+        assert_eq!(s.drag_press_number(), Some(41));
+        // Another button meanwhile is another press.
+        assert_eq!(press(&mut s, MouseButton::Right, Some(40)), Some(42));
+        assert_eq!(s.drag_press_number(), Some(41), "the drag is the left button's");
+        s.mouse_up(MouseButton::Left);
+        assert_eq!(s.press_number(MouseButton::Left), Some(41));
+        assert_eq!(s.drag_press_number(), Some(42));
+        s.mouse_up(MouseButton::Right);
+        assert_eq!(s.drag_press_number(), None, "nothing is dragged");
+        // The Mac's own trackpad was clicked in between.
+        assert_eq!(press(&mut s, MouseButton::Left, Some(50)), Some(51));
+        s.mouse_up(MouseButton::Left);
+        // Another device takes over: no number comes twice.
+        s.reset_transient();
+        assert_eq!(press(&mut s, MouseButton::Left, Some(50)), Some(52));
+        // Up to macOS 26 there are none.
+        assert_eq!(press(&mut s, MouseButton::Left, None), None);
+        assert_eq!(s.press_number(MouseButton::Left), None);
+    }
+
+    #[test]
+    fn presses_are_numbered_from_macos_27() {
+        for (version, numbered) in
+            [("14.4.1", false), ("26.6", false), ("27.0", true), ("27.3.1", true), ("28.0", true), ("", true)]
+        {
+            assert_eq!(presses_need_numbers(version), numbered, "{version}");
+        }
     }
 
     #[test]
