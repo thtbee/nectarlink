@@ -235,6 +235,7 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
     suspend fun updateIfDue() {
         if (!enabled) return
         followUpIfDue()
+        endUnansweredInstall()
         scope.launch {
             if (!_autoCheck.value || isBusy()) return@launch
             checkIfDue()
@@ -265,6 +266,18 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
         if (!downloaded && system.network() != UpdateNetwork.Unmetered) return notifyAvailable(available)
         if (downloaded && system.inUse()) return installWhenUnused()
         install(available, automatic = true)
+    }
+
+    /** When the last APK went to Android's installer. */
+    private var handedOverAt = 0L
+
+    /**
+     * Android doesn't answer when its prompt is left open or swiped away. After a while that
+     * counts as not installed, or no update would be looked for until the app is closed.
+     */
+    private fun endUnansweredInstall() {
+        if (_state.value !is State.Installing || installRuns) return
+        if (system.now() - handedOverAt !in 0 until ANSWER_WITHIN_MS) installFailed()
     }
 
     private var waitingForQuiet: Job? = null
@@ -643,6 +656,7 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
                 Log.w(TAG, "couldn't start the install", it)
                 installFailed()
             }
+            handedOverAt = system.now()
         } finally {
             // However it ended, the next one can run.
             _state.update { if (it is State.Downloading) State.Available(it.update) else it }
@@ -1066,6 +1080,9 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
 
         /** A check that failed is tried again after this long. */
         private const val RETRY_CHECK_MS = 1L * 3600 * 1000
+
+        /** How long Android may take to install, or to say that it didn't. */
+        private const val ANSWER_WITHIN_MS = 5L * 60 * 1000
         private const val PROGRESS_EVERY_MS = 150L
         private val BACKOFF_MS = longArrayOf(1_000, 2_000, 4_000, 8_000, 15_000, 30_000)
 

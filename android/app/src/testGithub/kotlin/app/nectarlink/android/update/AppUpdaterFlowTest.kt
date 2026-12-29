@@ -394,6 +394,25 @@ class AppUpdaterFlowTest {
     }
 
     @Test
+    fun `an install Android never answers doesn't hold up later updates`() = run {
+        tapUpdate(found())
+        handedOver()
+        while (updater.installRuns) delay(1)
+        // Android may still be at it.
+        system.clock += 60_000
+        updater.updateIfDue()
+        assertTrue(updater.state.value is AppUpdater.State.Installing)
+
+        system.clock += 5 * 60_000
+        updater.updateIfDue()
+        assertEquals(AppUpdater.Reason.Install, (updater.state.value as AppUpdater.State.Failed).reason)
+        feed = "signed:" + feedText(version = "99.0.1")
+        system.clock += 25L * 3600 * 1000
+        updater.updateIfDue()
+        assertEquals(2, system.installed.size)
+    }
+
+    @Test
     fun `a check that failed is due again in an hour, one that worked in a day`() = run {
         updater.setAutoInstall(false)
         feed = null
