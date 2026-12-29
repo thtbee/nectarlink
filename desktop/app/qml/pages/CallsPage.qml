@@ -9,6 +9,8 @@ import app.nectarlink
 Item {
     id: page
     property bool active: false
+    // The switch to this page is over (PageHost).
+    property bool settled: active
     // The phone shown (the one on Home).
     property string deviceId
     property string deviceName
@@ -111,11 +113,24 @@ Item {
         }
     }
 
+    // With this phone's calls listed already, they're read again once the
+    // switch to the page is over: a list that changes in its fade holds it up.
+    property string readFor: ""
+    property bool readAgain: false
     function load() {
-        if (active && deviceId.length > 0)
-            PhoneCall.open(deviceId)
+        readAgain = active && !settled && readFor === deviceId && callLog.length > 0
+        if (!readAgain)
+            read()
         consumePendingDial()
     }
+    function read() {
+        readAgain = false
+        if (!active || deviceId.length === 0)
+            return
+        readFor = deviceId
+        PhoneCall.open(deviceId)
+    }
+    onSettledChanged: if (settled && readAgain) read()
 
     Connections {
         target: AppController

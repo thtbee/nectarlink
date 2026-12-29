@@ -13,8 +13,8 @@ import app.nectarlink
 // sharp text only sits on whole pixels, so it ticked while the cards around it
 // glided. One frame is drawn first with the new page there but too faint to
 // see: the renderer's work for it is done in that frame, while nothing moves
-// yet. The window is destroyed when it closes to the tray, and its pages with it, so the tray's
-// memory is unchanged. The large ones (`unload`) are also dropped a few
+// yet. The window is destroyed when it closes to the tray, and its pages with
+// it, so the tray's memory is unchanged. The large ones (`unload`) are also dropped a few
 // minutes after they're left; a page that says `keepBuilt`, or has a sheet
 // open, stays. What it returns from `savedState()` is handed to the next one's
 // `restoreState()`, so it opens where it was.
@@ -22,6 +22,12 @@ import app.nectarlink
 // A page that isn't built yet is built one frame after it's asked for: the
 // click shows (the rail moves) before the page's work starts, and the old
 // page stays on screen until the new one is ready.
+//
+// While a switch goes on nothing heavy starts: `switching` is true until a
+// moment after the fade, and the next preload waits for its end. A page that
+// has `settled` is told when that is (it's the current one, and still), to
+// start what would show as a hitch; one that has `gone` when it's off the
+// screen, which is later than `active` says.
 Item {
     id: host
 
@@ -64,6 +70,8 @@ Item {
         const slot = _slotFor(key)
         return slot && slot.status === Loader.Ready ? slot.item : null
     }
+    // From the click until the new page has been still for a moment.
+    readonly property bool switching: _switching
     // Keys of the pages kept, in the order they were first asked for.
     function keptKeys() { return _slots.map(slot => slot.key) }
 
@@ -77,6 +85,7 @@ Item {
     property real _fadeTook: 0
     property var _slots: []
     property bool _preloadDone: false
+    property bool _switching: false
     readonly property bool _waitingForFrame: _buildQueued !== null || _enterQueued.length > 0
     readonly property bool _windowShown: Window.window !== null && Window.window.visible
         && Window.window.visibility !== Window.Minimized && Window.window.visibility !== Window.Hidden
@@ -90,6 +99,8 @@ Item {
             _enterQueued = []
             _preloadDone = false
             fadeClock.stop()
+            settleTimer.stop()
+            _switching = false
             preloadTimer.stop()
             quietCollect.stop()
             _shownSlot = null
@@ -131,14 +142,20 @@ Item {
         quietCollect.request()
         // A switch under way holds still until this page is ready to come in.
         fadeClock.stop()
+        settleTimer.stop()
+        _switching = true
         const previous = _shownSlot
         _shownSlot = slot
+        slot.gone = false
         _currentItem = slot.status === Loader.Ready ? slot.item : null
         if (_buildQueued !== null && _buildQueued !== slot)
             _buildQueued = null
         _enterQueued = _enterQueued.filter(s => s !== previous)
-        if (previous)
+        if (previous) {
             previous.hold()
+            previous.settled = false
+            previous.gone = !previous.leaving
+        }
         if (slot.status === Loader.Ready || slot.status === Loader.Error) {
             _transition(previous, slot)
         } else if (slot.status === Loader.Loading) {
@@ -190,6 +207,10 @@ Item {
             host.pageLoaded(slot.key, slot.item)
             // The host decides what's seen: the page's own `visible: active`
             // would hide it before it has faded out.
+            if ("gone" in slot.item)
+                slot.item.gone = Qt.binding(() => slot.gone)
+            if ("settled" in slot.item)
+                slot.item.settled = Qt.binding(() => slot.settled)
             slot.item.visible = Qt.binding(() => slot.isCurrent || slot.leaving)
             if ("active" in slot.item)
                 slot.item.active = Qt.binding(() => slot.isCurrent)
@@ -214,6 +235,7 @@ Item {
         if (!previous) {
             // The window's first page appears as it is.
             slot.appear()
+            settleTimer.restart()
             return
         }
         slot.prepareEnter()
@@ -262,6 +284,7 @@ Item {
                 if (s.leaving || s === _shownSlot)
                     s.appear()
             }
+            settleTimer.restart()
             return
         }
         for (const s of _slots) {
@@ -275,6 +298,16 @@ Item {
         id: fadeClock
         objectName: "pageFadeClock"
         onTriggered: host._advance(frameTime * 1000)
+    }
+    Timer {
+        id: settleTimer
+        interval: 100
+        onTriggered: {
+            host._switching = false
+            if (host._shownSlot)
+                host._shownSlot.settled = true
+            host._schedulePreload()
+        }
     }
 
     // The frame the new page is first drawn in, `faint`: the heavy one.
@@ -317,10 +350,9 @@ Item {
     function _preloadNext() {
         if (!live || !_windowShown)
             return
-        if (_waitingForFrame) {
-            preloadTimer.restart()
+        // Its end asks for the next one.
+        if (_switching)
             return
-        }
         for (const key of preload) {
             const slot = _ensureSlot(key)
             if (slot && slot.status === Loader.Null) {
@@ -346,6 +378,9 @@ Item {
             // Still on screen: the page being left, until it has faded out.
             property bool leaving: false
             property bool preloading: false
+            // Not on screen at all, and on it with the switch over.
+            property bool gone: true
+            property bool settled: false
             // Where the switch under way found it.
             property real fromOpacity: 1
 
@@ -386,6 +421,7 @@ Item {
             function appear() {
                 leaving = false
                 opacity = 1
+                gone = !isCurrent
             }
             function prepareEnter() {
                 // Caught while fading out: it comes back from where it is.

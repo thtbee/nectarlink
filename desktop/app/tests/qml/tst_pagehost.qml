@@ -162,6 +162,38 @@ Item {
             compare(back.opacity, 1)
         }
 
+        // What a page starts on `settled` or `gone`, and the next preload, stay
+        // out of the fade's frames.
+        function test_nothing_heavy_starts_before_the_fade_is_over() {
+            const home = host.currentItem
+            tryCompare(host, "switching", false, 2000)
+            verify(home.settled, "the first page too")
+            verify(!home.gone)
+            const settings = go("settings")
+            settle(settings)
+            tryCompare(host, "switching", false, 2000)
+            compare(home.told, ["settled", "gone"])
+            const timer = findChild(host, "pagePreloadTimer")
+            host.preload = ["messages"]
+            host.current = "home"
+            verify(host.switching && !settings.settled)
+            verify(!settings.active && !settings.gone, "still on screen")
+            host._preloadNext()
+            compare(host.itemFor("messages"), null)
+            compare(host.keptKeys(), ["home", "settings"], "no page is started ahead now")
+            host._onFrame()
+            findChild(host, "pageFadeClock").stop()
+            while (slotOf(settings).leaving) {
+                verify(!settings.gone && !home.settled)
+                host._advance(10)
+            }
+            verify(settings.gone, "it can't be seen any more")
+            verify(host.switching && !home.settled, "not at once: a moment later")
+            tryCompare(host, "switching", false, 2000)
+            verify(home.settled)
+            verify(timer.running, "and the next page can be built ahead")
+        }
+
         function test_a_late_frame_doesnt_make_it_jump() {
             const settings = go("settings")
             settle(settings)

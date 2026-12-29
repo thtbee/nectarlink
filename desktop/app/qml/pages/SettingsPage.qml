@@ -16,6 +16,8 @@ import app.nectarlink
 Item {
     id: page
     property bool active: false
+    // The switch to this page is over (PageHost).
+    property bool settled: active
     // "Reset Home on all devices" ran, and its Undo is still offered (#476).
     property bool homeResetUndo: false
     // The section the sidebar shows, and the one a link or search opened last.
@@ -308,19 +310,20 @@ Item {
     }
 
     // Opening Settings builds only the section on screen; the others build
-    // in the background once it has drawn (SettingsSection.prefetch). Built
+    // in the background once it has drawn and the switch to it is over
+    // (SettingsSection.prefetch): in its fade they'd take the frames. Built
     // ahead in idle time (PageHost.preload), it waits until it's first shown:
     // every section built at startup cost tens of MB for a page that may
     // never open.
     property bool buildRest: false
     Connections {
         target: page.Window.window
-        enabled: !page.buildRest && page.active
+        enabled: !page.buildRest && page.active && page.settled
         function onFrameSwapped() { page.buildRest = true }
     }
     // A window that never draws (hidden) still gets there.
     Timer {
-        running: !page.buildRest && page.active
+        running: !page.buildRest && page.active && page.settled
         interval: 500
         onTriggered: page.buildRest = true
     }

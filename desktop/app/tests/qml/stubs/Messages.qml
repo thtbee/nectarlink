@@ -48,7 +48,7 @@ QtObject {
         return undefined
     }
 
-    function open(device) {}
+    function open(device) { ask("open", device) }
     function openThread(id) { ask("openThread", id); thread = id }
     function closeThread() { ask("closeThread"); thread = "" }
     function setOnScreen(on) {}

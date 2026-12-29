@@ -15,6 +15,8 @@ import app.nectarlink
 Item {
     id: page
     property bool active: false
+    // The switch to this page is over (PageHost).
+    property bool settled: active
     property string deviceId
     property string deviceName
 
@@ -553,10 +555,15 @@ Item {
     }
 
     // The gallery loads while it's shown: the Files view lists nothing from it.
+    // With this phone's photos there already, it's asked again once the switch
+    // to the page is over: a grid that changes in its fade holds it up.
+    property bool readAgain: false
     function load() {
-        if (active && deviceId.length > 0 && !showingFiles)
+        readAgain = active && !settled && Photos.device === deviceId && Photos.count > 0
+        if (!readAgain && active && deviceId.length > 0 && !showingFiles)
             Photos.open(deviceId)
     }
+    onSettledChanged: if (settled && readAgain) load()
     onShowingFilesChanged: load()
 
     onActiveChanged: {

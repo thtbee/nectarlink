@@ -7,6 +7,13 @@ import QtQuick
 Item {
     id: page
     property bool active: true
+    // What PageHost says of the switch, and when it came: "settled" and
+    // "gone" in the order they turned true.
+    property bool settled: false
+    property bool gone: false
+    property var told: []
+    onSettledChanged: if (settled) told = told.concat(["settled"])
+    onGoneChanged: if (gone) told = told.concat(["gone"])
     // Whether it was active when it finished building.
     property bool builtActive: false
     property int activations: 0
