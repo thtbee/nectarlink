@@ -26,8 +26,8 @@ for /f "delims=" %%F in ('dir /b /a "new"') do call :swap "%%F" "%~1"
 rd "new" 2>nul
 rem Something is held: the task stays, and tries again soon.
 if exist "new\" exit /b 1
-"%REG%" add "HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\Nectarlink" /v DisplayVersion /t REG_SZ /d "%~2" /f >nul 2>&1
 :finished
+"%REG%" add "HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\Nectarlink" /v DisplayVersion /t REG_SZ /d "%~2" /f >nul 2>&1
 del /f /q "*.%~1.old" >nul 2>&1
 for /d %%D in ("*.%~1.old") do rd /s /q "%%D" 2>nul
 "%REG%" delete "HKLM\Software\Nectarlink" /v Updating /f >nul 2>&1

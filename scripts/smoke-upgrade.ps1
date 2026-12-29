@@ -348,6 +348,27 @@ $update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
 Check 'setup runs again after that' ($update.ExitCode -eq 0)
 CheckWhole 'setup finishes it too'
 
+# Cut off once every file is in its place: that version is the one recorded.
+Set-ItemProperty $uninstallKey -Name DisplayVersion -Value '0.0.1'
+Set-ItemProperty 'HKLM:\Software\Nectarlink' -Name Updating -Value 1 -Type DWord
+Copy-Item (Join-Path $PSScriptRoot '..\desktop\installer\finish-update.cmd') $finish
+Start-Process cmd.exe -ArgumentList "/d /s /c `"`"$finish`" 7 $newVersion`"" -Wait -WindowStyle Hidden
+Check "the task records $newVersion" ((DisplayVersion) -eq $newVersion)
+CheckWhole 'with nothing left to put in its place'
+Set-ItemProperty $uninstallKey -Name DisplayVersion -Value '0.0.1'
+$cutLog = Join-Path $work 'cut.progress'
+Set-Content $cutLog 'nectarlink progress'
+$update = Start-Process $Setup -ArgumentList "/S /PROGRESS=$cutLog" -PassThru
+$null = $update.Handle
+while (-not $update.HasExited -and -not (Select-String -Path $cutLog -Pattern '^step firewall' -Quiet)) { Start-Sleep -Milliseconds 50 }
+Check 'setup is ended before its last steps' (-not $update.HasExited)
+$update.Kill()
+$update.WaitForExit()
+Check "$newVersion is the version recorded all the same" ((DisplayVersion) -eq $newVersion)
+$update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
+Check 'setup runs again after that too' ($update.ExitCode -eq 0)
+CheckWhole 'and leaves a whole version'
+
 # A virus scanner takes the new app away once it's unpacked: the old one mustn't stay with the
 # new version's other files.
 $newApp = Join-Path $dir 'new\nectarlink-desktop.exe'

@@ -1219,6 +1219,8 @@ Section "Install"
     IntOp $R8 $R8 - 1
   ${Loop}
   Call FlushDrive
+  ; What's installed from here on, also when the steps below don't get to run.
+  WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayVersion" "${DISPLAY_VERSION}"
   RMDir "$INSTDIR\new"
   Call DropWayBack
   ; Everything in the folder gets its owner below, and nobody else can open
@@ -1404,7 +1406,6 @@ Section "Install"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 
   WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayName" "${DISPLAY}"
-  WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayVersion" "${DISPLAY_VERSION}"
   WriteRegStr HKLM "${UNINSTALL_KEY}" "Publisher" "The NectarLink Authors"
   WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\${EXE}"
   WriteRegStr HKLM "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
