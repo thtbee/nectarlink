@@ -6,7 +6,7 @@ import app.nectarlink
 
 // The main window's pages are kept alive while it's open: going back to a
 // page finds the same page, only the shown one is active, the switch
-// crossfades (opacity and a small rise, no scale), a page not built yet is
+// crossfades (opacity only: nothing moves or scales), a page not built yet is
 // built a frame after the click while the old one stays on screen, and
 // Settings and Home can be built ahead in idle time.
 Item {
@@ -50,7 +50,6 @@ Item {
         function slotOf(item) { return item.parent }
         function settle(item) {
             tryCompare(slotOf(item), "opacity", 1, 2000)
-            tryCompare(slotOf(item), "shift", 0, 2000)
         }
         function go(key) {
             host.current = key
@@ -64,7 +63,6 @@ Item {
             verify(home.active)
             verify(home.visible)
             compare(slotOf(home).opacity, 1, "no fade on the window's first page")
-            compare(slotOf(home).shift, 0)
             compare(host.loadedKeys, ["home"])
         }
 
@@ -107,7 +105,7 @@ Item {
             verify(host.currentItem === host.itemFor("messages"))
         }
 
-        function test_the_new_page_fades_in_and_rises_without_scaling() {
+        function test_the_new_page_fades_in_without_moving_or_scaling() {
             const home = host.currentItem
             // Slowed down, so a busy test machine still sees it mid-way.
             host.enterDuration = 1500
@@ -116,11 +114,11 @@ Item {
             tryVerify(() => host.itemFor("photos") !== null, 2000)
             const slot = slotOf(host.itemFor("photos"))
             verify(slot.opacity < 1, "starts faded")
-            verify(slot.shift > 0 && slot.shift <= 8, "and a few pixels low")
+            const at = slot.mapToItem(host, 0, 0)
+            compare([at.x, at.y], [0, 0], "in its place from the start: text stays on whole pixels")
             compare(slot.scale, 1, "never scaled: text stays sharp")
             verify(home.visible, "the old page crossfades out under it")
             tryCompare(slot, "opacity", 1, 5000)
-            tryCompare(slot, "shift", 0, 5000)
             tryVerify(() => !home.visible, 5000)
         }
 
@@ -162,7 +160,6 @@ Item {
             verify(steps > 10, "a fade, not a jump: " + steps)
             verify(!settings.visible)
             compare(back.opacity, 1)
-            compare(back.shift, 0)
         }
 
         function test_a_late_frame_doesnt_make_it_jump() {
@@ -174,8 +171,29 @@ Item {
             host._advance(200)
             compare(host._fadeMs, 25)
             verify(slotOf(settings).leaving, "the fade goes on")
-            findChild(host, "pageFadeClock").start()
+            host._advance(200)
+            verify(!slotOf(settings).leaving, "but not for long where every frame is late")
             settle(host.currentItem)
+        }
+
+        // What's behind the pages is the moving comb: fading both at once must
+        // not let it shine through the cards.
+        function test_the_two_pages_cover_whats_behind_them_all_along() {
+            const settings = go("settings")
+            settle(settings)
+            const old = slotOf(settings)
+            host.enterDuration = 140
+            host.exitDuration = 70
+            host.current = "home"
+            const back = slotOf(host.currentItem)
+            host._onFrame()
+            findChild(host, "pageFadeClock").stop()
+            let least = 1
+            while (old.leaving) {
+                host._advance(1)
+                least = Math.min(least, 1 - (1 - old.opacity) * (1 - back.opacity))
+            }
+            verify(least > 0.93, "covered: " + least)
         }
 
         function test_reduced_motion_fades_without_moving() {
@@ -183,7 +201,7 @@ Item {
             host.current = "calls"
             tryVerify(() => host.itemFor("calls") !== null, 2000)
             const slot = slotOf(host.itemFor("calls"))
-            compare(slot.shift, 0, "no movement")
+            compare(slot.mapToItem(host, 0, 0).y, 0, "no movement")
             tryCompare(slot, "opacity", 1, 2000)
         }
 

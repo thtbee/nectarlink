@@ -9,11 +9,11 @@ import app.nectarlink
 // A page is built the first time it's shown and then kept, so going back to
 // it is instant and it keeps its scroll and what was typed. Only the current
 // page is `active` (pages pause their timers, previews and watchers on it);
-// the others are hidden. Switching crossfades the two pages, the new one
-// rising a few pixels. One frame is drawn first with the new page there but too
-// faint to see: the renderer's work for it is done in that frame, while nothing
-// moves yet. The window is
-// destroyed when it closes to the tray, and its pages with it, so the tray's
+// the others are hidden. Switching crossfades the two pages. Nothing slides:
+// sharp text only sits on whole pixels, so it ticked while the cards around it
+// glided. One frame is drawn first with the new page there but too faint to
+// see: the renderer's work for it is done in that frame, while nothing moves
+// yet. The window is destroyed when it closes to the tray, and its pages with it, so the tray's
 // memory is unchanged. The large ones (`unload`) are also dropped a few
 // minutes after they're left; a page that says `keepBuilt`, or has a sheet
 // open, stays. What it returns from `savedState()` is handed to the next one's
@@ -41,10 +41,11 @@ Item {
     property int unloadDelay: 5 * 60 * 1000
     property var _states: ({})
     property bool reduceMotion: Theme.reduceMotion
-    // How far the new page rises as it fades in.
-    property real enterShift: 8
-    property int enterDuration: 200
-    property int exitDuration: 100
+    // The new page comes in fast and settles slowly, and the old one stays
+    // nearly whole until the new one covers it: together they never cover less
+    // than 93 % of what's behind them, so the comb doesn't shine through.
+    property int enterDuration: 140
+    property int exitDuration: 70
     // The most one frame moves a switch on: a late frame makes it a little
     // longer instead of making it jump.
     readonly property int maxStep: 25
@@ -72,6 +73,8 @@ Item {
     property var _enterQueued: []
     // How far the switch is, in ms. Every page in it moves by this one clock.
     property real _fadeMs: 0
+    // And how long it really took so far, late frames and all.
+    property real _fadeTook: 0
     property var _slots: []
     property bool _preloadDone: false
     readonly property bool _waitingForFrame: _buildQueued !== null || _enterQueued.length > 0
@@ -213,7 +216,7 @@ Item {
             slot.appear()
             return
         }
-        slot.prepareEnter(host.reduceMotion ? 0 : host.enterShift)
+        slot.prepareEnter()
         for (const s of _slots) {
             if (s.leaving)
                 s.opacity = Math.min(s.opacity, 1 - faint)
@@ -234,23 +237,24 @@ Item {
         _enterQueued = []
         if (entering.indexOf(_shownSlot) < 0)
             return
-        for (const s of _slots) {
+        for (const s of _slots)
             s.fromOpacity = s.opacity
-            s.fromShift = s.shift
-        }
         _fadeMs = 0
+        _fadeTook = 0
         fadeClock.restart()
     }
 
-    function _outCubic(x) { return 1 - Math.pow(1 - x, 3) }
     // One frame of the switch, `ms` after the one before.
     function _advance(ms) {
         _fadeMs += Math.min(ms, maxStep)
+        _fadeTook += ms
         const part = duration => duration > 0 ? Math.min(1, _fadeMs / duration) : 1
         const enterFor = reduceMotion ? Theme.fadeFast : enterDuration
         const exitFor = reduceMotion ? Theme.fadeFast : exitDuration
-        const riseFor = reduceMotion ? 0 : enterDuration + 40
-        if (_fadeMs >= Math.max(enterFor, exitFor, riseFor)) {
+        const all = Math.max(enterFor, exitFor)
+        // Where every frame is late, as without a graphics card, it doesn't
+        // take more than twice its time.
+        if (_fadeMs >= all || _fadeTook >= 2 * all) {
             // The picture is the final one already, so putting the old page
             // away and the new one's last sort cost a frame nobody sees.
             fadeClock.stop()
@@ -261,12 +265,10 @@ Item {
             return
         }
         for (const s of _slots) {
-            if (s === _shownSlot) {
-                s.opacity = Math.min(1 - faint, s.fromOpacity + (1 - s.fromOpacity) * _outCubic(part(enterFor)))
-                s.shift = s.fromShift * (1 - _outCubic(part(riseFor)))
-            } else if (s.leaving) {
-                s.opacity = Math.max(faint, s.fromOpacity * Math.pow(1 - part(exitFor), 2))
-            }
+            if (s === _shownSlot)
+                s.opacity = Math.min(1 - faint, 1 - (1 - s.fromOpacity) * Math.pow(1 - part(enterFor), 4))
+            else if (s.leaving)
+                s.opacity = Math.max(faint, s.fromOpacity * (1 - Math.pow(part(exitFor), 3)))
         }
     }
     FrameAnimation {
@@ -344,10 +346,8 @@ Item {
             // Still on screen: the page being left, until it has faded out.
             property bool leaving: false
             property bool preloading: false
-            property real shift: 0
             // Where the switch under way found it.
             property real fromOpacity: 1
-            property real fromShift: 0
 
             width: host.width
             height: host.height
@@ -356,7 +356,6 @@ Item {
             // A preload builds over several frames; a visit (or a preload
             // the user catches up with) finishes at once.
             asynchronous: !isCurrent
-            transform: Translate { y: slot.shift }
 
             // Repeats: a page that was busy goes the next time.
             Timer {
@@ -387,14 +386,11 @@ Item {
             function appear() {
                 leaving = false
                 opacity = 1
-                shift = 0
             }
-            function prepareEnter(fromShift) {
+            function prepareEnter() {
                 // Caught while fading out: it comes back from where it is.
-                if (!leaving) {
+                if (!leaving)
                     opacity = host.faint
-                    shift = fromShift
-                }
                 leaving = false
             }
 
