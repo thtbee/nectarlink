@@ -120,6 +120,8 @@ EOF
               libx11
               libxkbcommon
               libxtst
+              libxrandr
+              libxscrnsaver
               ffmpeg_8
               openh264
               lame

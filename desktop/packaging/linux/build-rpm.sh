@@ -101,6 +101,8 @@ Recommends:     xdg-utils
 Recommends:     wl-clipboard
 Recommends:     xclip
 Recommends:     libXtst
+Recommends:     libXrandr.so.2${LIB_SUFFIX}
+Recommends:     libXss.so.1${LIB_SUFFIX}
 Recommends:     pulseaudio-utils
 Recommends:     pipewire-utils
 Recommends:     pipewire-gstreamer
