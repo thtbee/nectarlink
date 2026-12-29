@@ -285,6 +285,9 @@ fn copies_go_by_themselves_after_a_month() {
         format!("nectarlink.db.damaged-{old}"),
         format!("nectarlink.db.damaged-{old}-wal"),
         format!("nectarlink.db.damaged-{new}"),
+        // From 0.1.8-nightly.10.
+        format!("nectarlink.db.newer-{old}"),
+        format!("nectarlink.db.newer-{new}"),
     ] {
         std::fs::write(dir.path().join(name), b"x").unwrap();
     }
@@ -292,5 +295,47 @@ fn copies_go_by_themselves_after_a_month() {
     copy.set_modified(now - 31 * day).unwrap();
     drop(copy);
     Store::open(dir.path()).unwrap();
-    assert_eq!(beside_the_database(dir.path()), [format!("damaged-{new}"), "v13".to_owned()]);
+    assert_eq!(
+        beside_the_database(dir.path()),
+        [format!("damaged-{new}"), format!("newer-{new}"), "v13".to_owned()]
+    );
+}
+
+/// 0.1.8-nightly.10 has this schema, and kept more in it and beside it.
+#[test]
+fn the_data_of_0_1_8_nightly_10_is_used_as_it_is() {
+    let dir = tempfile::tempdir().unwrap();
+    current(dir.path());
+    let conn = Connection::open(dir.path().join(FILE_NAME)).unwrap();
+    conn.execute_batch(
+        "INSERT INTO meta (key, value) VALUES ('readable_from', '14'), ('restored', 'before_update');",
+    )
+    .unwrap();
+    drop(conn);
+    let newer = dir.path().join("nectarlink.db.newer-9999999999");
+    std::fs::write(&newer, b"x").unwrap();
+
+    let store = Store::open(dir.path()).unwrap();
+    assert!(store.is_paired(&PHONE).unwrap());
+    assert_eq!(timeline_len(&store), 1);
+    assert_eq!(store.take_restored(), None, "nothing was damaged");
+    assert_eq!(NotSent::from("Paused after going back to an older version"), NotSent::Failed);
+
+    drop_all(dir.path()).unwrap();
+    assert!(!newer.exists(), "Clear everything means that one too");
+}
+
+/// A later schema mustn't look like one that 0.1.8-nightly.10 can read.
+#[test]
+fn an_upgrade_forgets_which_versions_could_read_the_schema_before() {
+    let dir = tempfile::tempdir().unwrap();
+    from_0_1_7(dir.path());
+    let conn = Connection::open(dir.path().join(FILE_NAME)).unwrap();
+    conn.execute("INSERT INTO meta (key, value) VALUES ('readable_from', '12')", []).unwrap();
+    drop(conn);
+    let store = Store::open(dir.path()).unwrap();
+    let left: i64 = store
+        .with(|c| c.query_row("SELECT COUNT(*) FROM meta WHERE key = 'readable_from'", [], |r| r.get(0)))
+        .unwrap();
+    assert_eq!(left, 0);
 }

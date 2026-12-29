@@ -860,6 +860,36 @@ Function KeepUpdatesFolder
   ClearErrors
 FunctionEnd
 
+; 0.1.8-nightly.10 did updates with a program of its own, and this version
+; doesn't. Run by it, by hand or by winget, setup takes away what's left of
+; it. Above all what watched a new version, and would put an older one back.
+; The program itself goes at the next restart when it's what runs this setup.
+Function DropOldUpdater
+  nsExec::Exec '"$SYSDIR\schtasks.exe" /Delete /TN "Nectarlink Watch Update" /F'
+  Pop $0
+  RMDir /r /REBOOTOK "$INSTDIR\updater"
+  RMDir /r /REBOOTOK "$INSTDIR\previous"
+  RMDir /r /REBOOTOK "$INSTDIR\undone"
+  Delete "$INSTDIR\previous.added"
+  Delete "$INSTDIR\files.txt"
+  Delete "$INSTDIR\new.version"
+  Delete "$INSTDIR\update-result.json"
+  Delete "$APPDATA\${APP}\update-trial"
+  Delete "$APPDATA\${APP}\update-ask"
+  DeleteRegValue HKLM "Software\${APP}" "Updating"
+  DeleteRegValue HKLM "Software\${APP}" "UpdatingTo"
+  DeleteRegValue HKLM "Software\${APP}" "UpdatingAdminOnly"
+  DeleteRegValue HKLM "Software\${APP}" "Updater"
+  DeleteRegValue HKLM "Software\${APP}" "UpdaterLevel"
+  DeleteRegValue HKLM "Software\${APP}" "Previous"
+  DeleteRegValue HKLM "Software\${APP}" "PreviousUntil"
+  DeleteRegValue HKLM "Software\${APP}" "RanWell"
+  DeleteRegValue HKLM "Software\${APP}" "PutInPlace"
+  DeleteRegValue HKLM "Software\${APP}" "BadVersion"
+  DeleteRegValue HKLM "Software\${APP}" "OldestOk"
+  ClearErrors
+FunctionEnd
+
 Function OpenApp
   ; Through Explorer, so the app runs as the user and not elevated.
   Exec '"$WINDIR\explorer.exe" "$INSTDIR\${EXE}"'
@@ -957,6 +987,15 @@ FunctionEnd
       !else
       ${If} $0 == 0
         !insertmacro MoveAsideCameraFiles
+        ; The updater of 0.1.8-nightly.10 waits for this setup: it can't be
+        ; deleted, but moved out of its folder.
+        FindFirst $R3 $R4 "$INSTDIR\updater\*.exe"
+        ${DoWhile} $R4 != ""
+          Rename "$INSTDIR\updater\$R4" "$INSTDIR\$R4"
+          !insertmacro MoveAsideInUse "$R4"
+          FindNext $R3 $R4
+        ${Loop}
+        FindClose $R3
         FindFirst $R3 $R4 "$INSTDIR\*.*"
         ${DoWhile} $R4 != ""
           ${If} $R4 != "."
@@ -1266,6 +1305,7 @@ Section "Install"
   ; updates ask for an administrator.
   nsExec::Exec '"$INSTDIR\${EXE}" --set-up-update-choices'
   updates_done:
+  Call DropOldUpdater
 
   !insertmacro Progress "step shortcuts"
   CreateShortCut "$SMPROGRAMS\${DISPLAY}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0 "" "" "Your phone, on your PC"
@@ -1459,6 +1499,8 @@ Section "Uninstall"
     RMDir /r "$INSTDIR\Assets"
     Delete "$INSTDIR\sparse-package.log"
     Delete "$INSTDIR\update.log"
+    ; The updater of 0.1.8-nightly.10 writes it once more after this setup.
+    Delete "$INSTDIR\update-result.json"
     Delete "$INSTDIR\uninstall.exe"
   ${EndIf}
 

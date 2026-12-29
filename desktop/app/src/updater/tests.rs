@@ -771,3 +771,21 @@ fn the_relauncher_waits_for_the_old_copy_to_end() {
     assert_eq!(output.stdout, b"opened\n");
     assert!(started.elapsed() >= Duration::from_secs(2));
 }
+
+#[test]
+fn the_files_of_nightly_10s_updater_go_and_the_data_stays() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("trial")).unwrap();
+    for name in ["ran-well", "update-watch.json", "trial/nectarlink.db", "nectarlink.db", "identity.key"] {
+        std::fs::write(dir.path().join(name), "x").unwrap();
+    }
+    // As that version wrote it, with a field this one doesn't have.
+    let attempt = r#"{"version":"0.1.8","count":1,"at":5,"told":false,"counted":1}"#;
+    std::fs::write(dir.path().join("update-attempt.json"), attempt).unwrap();
+    assert_eq!(attempt::read(dir.path()).map(|attempt| attempt.count), Some(1));
+    drop_old_updaters_files(dir.path());
+    let mut left: Vec<_> =
+        std::fs::read_dir(dir.path()).unwrap().map(|file| file.unwrap().file_name()).collect();
+    left.sort();
+    assert_eq!(left, ["identity.key", "nectarlink.db", "update-attempt.json"]);
+}

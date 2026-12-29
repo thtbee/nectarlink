@@ -156,7 +156,19 @@ pub fn note_running_version(data_dir: &Path) -> Option<String> {
         tracing::warn!(error = %e, "can't note the running version");
     }
     attempt::settle(data_dir, current);
+    #[cfg(any(windows, test))]
+    drop_old_updaters_files(data_dir);
     previous.filter(|p| is_newer(current, p))
+}
+
+/// 0.1.8-nightly.10 watched whether a new version ran, and tried one on a copy of the data. What
+/// it kept for that in the data folder goes: the copy has the pairings and the history in it.
+#[cfg(any(windows, test))]
+pub(super) fn drop_old_updaters_files(data_dir: &Path) {
+    for name in ["ran-well", "update-watch.json"] {
+        let _ = std::fs::remove_file(data_dir.join(name));
+    }
+    let _ = std::fs::remove_dir_all(data_dir.join("trial"));
 }
 
 /// A version's release line, its major and minor numbers: `0.1.6-nightly.14`

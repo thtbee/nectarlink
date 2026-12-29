@@ -295,6 +295,11 @@ Check 'the log says it finished' ((Get-Content (Join-Path $dir 'update.log') -Ta
 # The camera service may keep a DLL set aside until the next restart.
 $left = @(UpdateLeftovers | Where-Object { $_ -notlike '*.dll.*.old' })
 Check "nothing of the update is left$(if ($left) { " ($($left -join ', '))" })" ($left.Count -eq 0)
+# 0.1.8-nightly.10 had an updater of its own, with a task that could put an older version back.
+$left = @(Get-ChildItem -LiteralPath $dir -Force | Where-Object Name -in 'updater', 'previous', 'previous.added', 'files.txt', 'update-result.json' | ForEach-Object Name) +
+    @(Get-ScheduledTask -TaskName 'Nectarlink Watch Update' -ErrorAction SilentlyContinue | ForEach-Object TaskName) +
+    @((Get-ItemProperty 'HKLM:\Software\Nectarlink').PSObject.Properties.Name | Where-Object { $_ -in 'Updater', 'UpdaterLevel', 'Previous', 'PutInPlace', 'OldestOk', 'UpdatingTo' })
+Check "nor of an updater the old version had$(if ($left) { " ($($left -join ', '))" })" ($left.Count -eq 0)
 
 # Cut off by a shutdown while the files were swapped: some are in place, one
 # has gone and its new one isn't there yet, one hasn't been touched.

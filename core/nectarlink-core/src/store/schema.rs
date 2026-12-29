@@ -256,6 +256,9 @@ pub(super) fn migrate(conn: &Connection) -> Result<(), OpenError> {
         for sql in &MIGRATIONS[current..] {
             tx.execute_batch(sql)?;
         }
+        // From 0.1.8-nightly.10: which versions can still use this schema. It would let that one
+        // open a newer schema it doesn't know.
+        tx.execute("DELETE FROM meta WHERE key = 'readable_from'", [])?;
         tx.pragma_update(None, "user_version", MIGRATIONS.len() as i64)?;
         tx.commit()?;
         tracing::info!(from = current, to = MIGRATIONS.len(), "upgraded the database");

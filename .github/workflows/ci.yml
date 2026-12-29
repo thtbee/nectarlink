@@ -404,6 +404,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/smoke-upgrade.ps1 -From v0.1.7
+      # The only version with an updater program of its own.
+      - name: Check the upgrade from v0.1.8-nightly.10
+        timeout-minutes: 12
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/smoke-upgrade.ps1 -From v0.1.8-nightly.10
       - name: Check upgrades from v0.1.6 and custom installation folders
         timeout-minutes: 12
         shell: pwsh

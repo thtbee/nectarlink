@@ -22,6 +22,9 @@ const COPY: &str = "nectarlink.db.v";
 const COPYING: &str = "nectarlink.db.copying";
 /// What a damaged database is kept as, before the time it was found.
 const DAMAGED: &str = "nectarlink.db.damaged-";
+/// What 0.1.8-nightly.10 kept a newer version's database as when it went back to its copy,
+/// before the time. No other version makes one, but these have to go like the others.
+const NEWER: &str = "nectarlink.db.newer-";
 /// The new database for a damaged one, while it's made.
 const RESTORING: &str = "nectarlink.db.restoring";
 /// The same once it's whole, until it's in place.
@@ -220,7 +223,7 @@ pub(super) fn drop_old(dir: &Path) {
         let name = file.file_name();
         let Some(name) = name.to_str() else { continue };
         // A damaged one was last written whenever: its name says when it was found.
-        let since = match name.strip_prefix(DAMAGED) {
+        let since = match name.strip_prefix(DAMAGED).or_else(|| name.strip_prefix(NEWER)) {
             Some(rest) => {
                 let secs = rest.split('-').next().and_then(|secs| secs.parse().ok());
                 secs.and_then(|secs| std::time::UNIX_EPOCH.checked_add(std::time::Duration::from_secs(secs)))
@@ -241,7 +244,7 @@ pub(super) fn drop_all(dir: &Path) -> io::Result<()> {
     for file in fs::read_dir(dir)?.flatten() {
         let name = file.file_name();
         if name.to_str().is_some_and(|name| {
-            [COPY, COPYING, DAMAGED, RESTORING].iter().any(|start| name.starts_with(start))
+            [COPY, COPYING, DAMAGED, NEWER, RESTORING].iter().any(|start| name.starts_with(start))
         }) && let Err(e) = remove(&file.path())
         {
             result = Err(e);
