@@ -47,13 +47,11 @@ Sheet {
     Connections {
         target: Preferences
         function onBesidePlacesChanged() { sheet.refresh() }
-    }
-    // A monitor can be plugged in or moved meanwhile.
-    Timer {
-        interval: 1000
-        repeat: true
-        running: sheet.opened
-        onTriggered: sheet.refresh()
+        // A monitor was plugged in, removed or moved meanwhile.
+        function onBesideLayoutRead(layout) {
+            if (sheet.opened)
+                sheet.layoutJson = layout
+        }
     }
 
     function deviceOf(id) {

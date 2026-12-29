@@ -233,6 +233,23 @@ Item {
             compare(placeOf("phone"), "m3 right", "it keeps its place")
         }
 
+        // Asking takes a moment in which nothing here is drawn: not every second.
+        function test_a_monitor_that_comes_or_goes_shows_without_asking_all_the_time() {
+            const calls = Preferences.besideLayoutCalls
+            wait(1300)
+            compare(Preferences.besideLayoutCalls, calls)
+            Preferences.besideMonitors = allMonitors.filter((m) => m.id !== "m3")
+            const now = Preferences.besideLayout()
+            Preferences.besideLayoutRead(now)
+            compare(sheet.layout.monitors.length, 2)
+            sheet.close()
+            Preferences.besideMonitors = allMonitors
+            Preferences.besideLayoutRead(Preferences.besideLayout())
+            compare(sheet.layout.monitors.length, 2, "read anew when it opens")
+            sheet.show("phone")
+            compare(sheet.layout.monitors.length, 3)
+        }
+
         function test_one_a_shortcut_turned_off_is_turned_on_here() {
             Preferences.besidePlaces = JSON.stringify([{ device: "phone", monitor: "m2", side: "right", off: true }])
             const on = part("besideTurnOn")

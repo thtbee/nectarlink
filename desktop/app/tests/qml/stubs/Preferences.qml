@@ -606,7 +606,10 @@ QtObject {
         { monitor: "m3", side: "left" }, { monitor: "m3", side: "right" }, { monitor: "m3", side: "top" },
         { monitor: "m2", side: "bottom" }, { monitor: "m1", side: "bottom" }
     ]
+    signal besideLayoutRead(string layout)
+    property int besideLayoutCalls: 0
     function besideLayout() {
+        besideLayoutCalls++
         const places = JSON.parse(besidePlaces).map((p) => ({
             device: p.device, side: p.side, off: Boolean(p.off),
             at: besideMonitors.some((m) => m.id === p.monitor && !m.leftOut) ? [{ monitor: p.monitor, from: 0, to: 1 }] : []

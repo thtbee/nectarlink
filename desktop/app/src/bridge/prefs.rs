@@ -841,6 +841,10 @@ pub mod qobject {
         #[qsignal]
         #[cxx_name = "besideZonePreviewRequested"]
         fn beside_zone_preview_requested(self: Pin<&mut Preferences>, device: &QString);
+        /// A monitor came, went or moved: what `besideLayout` says now.
+        #[qsignal]
+        #[cxx_name = "besideLayoutRead"]
+        fn beside_layout_read(self: Pin<&mut Preferences>, layout: QString);
 
         #[qobject]
         #[qml_element]
@@ -1221,6 +1225,23 @@ pub fn toggle_beside(side: &'static str) {
     let qt = PREFERENCES.lock().unwrap_or_else(|e| e.into_inner()).clone();
     if let Some(qt) = qt {
         let _ = qt.queue(move |p| p.toggle_beside_on(side));
+    }
+}
+
+/// Hands **Around your monitors** the monitors as they are now. Not for the window's thread:
+/// Windows can take seconds to say.
+#[cfg(windows)]
+pub(crate) fn read_beside_layout() {
+    let of = || (crate::settings::beside_places(), crate::settings::beside_left_out());
+    let before = of();
+    let layout = crate::beside_layout::json(&before.0);
+    if let Some(qt) = PREFERENCES.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+        let _ = qt.queue(move |p| {
+            // Something was changed on the page meanwhile, which asked again itself.
+            if of() == before {
+                p.beside_layout_read(QString::from(&layout));
+            }
+        });
     }
 }
 

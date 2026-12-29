@@ -235,13 +235,20 @@ pub(crate) fn look_again() {
 /// The system says a monitor was plugged in, removed, moved or scaled, or the
 /// computer was unlocked: only then does Windows say again which is which.
 pub fn screens_changed() {
-    if is_configured() {
-        nectarlink_core::threads::spawn("pointer-hooks-sync", || {
-            refresh();
-            std::thread::sleep(SETTLE);
-            refresh();
-        });
-    }
+    let on = is_configured();
+    nectarlink_core::threads::spawn("pointer-hooks-sync", move || {
+        let look = || {
+            if on {
+                refresh();
+            }
+            // The page that shows them, if it's open.
+            #[cfg(windows)]
+            crate::bridge::prefs::read_beside_layout();
+        };
+        look();
+        std::thread::sleep(SETTLE);
+        look();
+    });
 }
 
 /// The computer was locked: the mouse comes back, or what's typed first after
