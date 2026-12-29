@@ -333,6 +333,8 @@ missing.
 
 - The PC app no longer goes a day or more without looking for updates
   电脑应用不再出现一天以上不检查更新的情况
+- Automatic updates also install
+  需要为账户设置代理才能上网，或电脑即将进入睡眠时，自动更新也能安装
 - NectarLink on the PC says so when it can't start
   电脑应用无法启动时会给出提示
 - An automatic update of the PC app no longer closes it when you've just come back

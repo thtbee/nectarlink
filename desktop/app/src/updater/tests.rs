@@ -165,7 +165,8 @@ fn the_app_quits_for_the_task_only_once_that_installs() {
     let said = |more: &str| task_said(before, &format!("{before}{more}"));
     assert_eq!(said(""), None);
     assert_eq!(said("\n"), None);
-    assert_eq!(said("[2] installing 0.3.0\n"), Some(Ok(())));
+    assert_eq!(said("[2] looking for the update\n"), None);
+    assert_eq!(said("[2] looking for the update\n[3] installing 0.3.0\n"), Some(Ok(())));
     // Setup of another account's update, or by hand.
     assert_eq!(said("setup stopped: some files were in use\r\n"), Some(Ok(())));
     for no in ["[2] up to date\n", "[2] couldn't check: timed out\n", "[2] 0.3.0 not installed: disk full\n"]

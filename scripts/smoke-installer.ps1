@@ -172,6 +172,8 @@ Start-Process $exe -ArgumentList '--quit', '--data-dir', $data -Wait
 Check "the app quits when asked" ($app.WaitForExit(15000))
 Check "it shut down cleanly" ($app.ExitCode -eq 0)
 
+# As the app leaves it beside a download (updater/download.rs).
+Set-Content (Join-Path $shared 'updates\update.sig.json') '{}'
 Write-Host "Uninstalling"
 Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
 # The uninstaller runs from a copy in %TEMP%, so it returns before it's done.

@@ -11,8 +11,6 @@ pub(super) fn latest() -> Result<Option<Update>, String> {
 /// [`latest`] for the update task and the elevated update. When neither place can be reached, as
 /// on a PC going to sleep or behind a proxy only the user's account knows, it's the update whose
 /// signed feed the app left beside its download ([`left_update`]).
-// For `service.rs`, which doesn't call it yet.
-#[allow(dead_code)]
 pub(super) fn latest_or_left() -> Result<Option<Update>, String> {
     let current = env!("CARGO_PKG_VERSION");
     let mut again = feed::Again::default();

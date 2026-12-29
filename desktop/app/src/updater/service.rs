@@ -38,10 +38,15 @@ pub(super) fn install_with_task(shown: bool) -> Result<(), String> {
     Ok(())
 }
 
-/// How long the task may take until it says what it does: to read the feed, and
-/// to copy and check the installer.
+/// The task's first line, before it needs the network.
+const LOOKING: &str = "looking for the update";
+/// How long the task may take to start and say [`LOOKING`].
 #[cfg(windows)]
-const TASK_SAYS_WITHIN: Duration = Duration::from_secs(5 * 60);
+const TASK_STARTS_WITHIN: Duration = Duration::from_secs(60);
+/// And then until it installs: it waits for a network that doesn't answer, and
+/// copies the installer, or downloads it.
+#[cfg(windows)]
+const TASK_INSTALLS_WITHIN: Duration = Duration::from_secs(15 * 60);
 
 /// Waits until [`TASK`] installs. Windows says it started also when its program
 /// is missing, and SYSTEM may not reach the feed where this account can: this
@@ -49,21 +54,26 @@ const TASK_SAYS_WITHIN: Duration = Duration::from_secs(5 * 60);
 #[cfg(windows)]
 fn wait_for_task(before: &str) -> Result<(), String> {
     let since = Instant::now();
-    while since.elapsed() < TASK_SAYS_WITHIN {
-        if let Some(said) = task_said(before, &update_log()) {
+    let mut limit = TASK_STARTS_WITHIN;
+    while since.elapsed() < limit {
+        let log = update_log();
+        if let Some(said) = task_said(before, &log) {
             return said;
+        }
+        if log.len() > before.len() {
+            limit = TASK_INSTALLS_WITHIN;
         }
         std::thread::sleep(Duration::from_millis(500));
     }
-    Err("the task didn't say anything".into())
+    Err(format!("the task didn't install within {} s", limit.as_secs()))
 }
 
 /// Whether the task installs, by what it added to `update.log` ([`run_service`]),
-/// or why not. `None` while it hasn't said anything.
+/// or why not. `None` while it hasn't said that.
 #[cfg(any(windows, test))]
 pub(super) fn task_said(before: &str, log: &str) -> Option<Result<(), String>> {
     let new = log.strip_prefix(before).unwrap_or(log);
-    let line = new.lines().map(str::trim).find(|line| !line.is_empty())?;
+    let line = new.lines().map(str::trim).find(|line| !line.is_empty() && !line.ends_with(LOOKING))?;
     let installs = line.contains("] installing ") || line.starts_with("setup ");
     Some(if installs { Ok(()) } else { Err(format!("the task says {line}")) })
 }
@@ -319,6 +329,7 @@ pub fn run_service() -> ExitCode {
     if let Some(channel) = read_service_channel() {
         *CHANNEL.lock().unwrap_or_else(|e| e.into_inner()) = Some(channel);
     }
+    log(LOOKING);
     install_latest(&log, false)
 }
 
@@ -388,7 +399,7 @@ impl ServiceExit {
 /// [`service_dir`] checked there; with `open_after`, the installer opens the
 /// new version (`/RUN`).
 fn install_latest(log: &dyn Fn(&str), open_after: bool) -> ExitCode {
-    let update = match latest() {
+    let update = match latest_or_left() {
         Ok(Some(update)) => update,
         Ok(None) => {
             log("up to date");

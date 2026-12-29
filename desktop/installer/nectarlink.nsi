@@ -1491,6 +1491,7 @@ Section "Uninstall"
   ${EndIf}
   Delete "$APPDATA\${APP}\updates\*.exe"
   Delete "$APPDATA\${APP}\updates\*.part"
+  Delete "$APPDATA\${APP}\updates\update.sig.json"
   Delete "$APPDATA\${APP}\update-channel"
   Delete "$APPDATA\${APP}\update-auto"
   Delete "$APPDATA\${APP}\update-feed.json"

@@ -596,6 +596,8 @@ change things that need a step from you, and its notes say so.
 - **The PC app no longer goes a day or more without looking for updates.** One check without internet, as right after
   a start or a sleep, held up the next for 12 hours, and a sleeping PC's time didn't count. Two accounts signed in
   on one PC could also keep an update from ever installing by itself.
+- **Automatic updates also install** when the internet needs a proxy set for your account, or when the PC is about to
+  sleep.
 - **NectarLink on the PC says so when it can't start** because the PC has run out of system resources, with a
   button to try again. Before, it closed without a word.
 - **An automatic update of the PC app no longer closes it when you've just come back.** It looks again once the

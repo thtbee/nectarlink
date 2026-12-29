@@ -146,17 +146,19 @@ function TryNewVersion {
     Check 'the new version passes its trial' ($ended -and $run.ExitCode -eq 0 -and (Get-Content $said)[-1] -eq 'ready') | Out-Host
     Set-Content (Join-Path $shared 'update-trial') "ok $To" -NoNewline
 }
-# Starts the task as the app does and gives the first line it adds to the log.
+# Starts the task as the app does and gives the first line it adds to the log, after the one that
+# it's looking.
 function RunTask {
     $before = @(LogLines).Count
+    $new = { @(LogLines) | Select-Object -Skip $before | Where-Object { $_ -notmatch '\] looking for the update$' } | Select-Object -First 1 }
     schtasks.exe /Run /TN $taskName | Out-Host
     Check 'the update task starts' ($LASTEXITCODE -eq 0) | Out-Host
     $deadline = (Get-Date).AddMinutes(5)
-    while (@(LogLines).Count -le $before) {
+    while (-not ($said = & $new)) {
         if ((Get-Date) -gt $deadline) { throw 'the update task logged nothing within 5 minutes' }
         Start-Sleep 2
     }
-    @(LogLines)[$before]
+    $said
 }
 
 Write-Host "Installing $old, as published"
