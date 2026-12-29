@@ -1065,7 +1065,7 @@ mod tests {
     /// A remote desktop's mouse is the user's; what this app does for a phone isn't.
     #[test]
     fn only_input_made_here_is_told_from_the_users() {
-        const OWN: usize = crate::win::input::OWN_INPUT;
+        const OWN: usize = crate::platform::input::OWN_INPUT;
         let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
         let (tx, rx) = mpsc::channel();
         crate::pointer_out::listen(Some(tx));

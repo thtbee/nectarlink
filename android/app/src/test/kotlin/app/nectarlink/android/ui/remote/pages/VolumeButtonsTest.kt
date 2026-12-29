@@ -25,7 +25,7 @@ class VolumeButtonsTest {
     }
 
     private fun buttons(acts: VolumeActs): VolumeButtons {
-        val presses = Presses(line, CoroutineScope(Dispatchers.Unconfined), { PcAbilities("pc", "PC") }, { PageKinds.standard() })
+        val presses = Presses(line, CoroutineScope(Dispatchers.Unconfined), { PcAbilities("pc", "PC") }) { PageKinds.standard() }
         return VolumeButtons(acts, presses)
     }
 
