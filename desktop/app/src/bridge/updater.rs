@@ -152,7 +152,7 @@ pub fn install_update_in_background() {
         })
         .unwrap_or_else(|_| Err(tr!("App", "The update couldn't be installed. Try again.")));
         match result {
-            Ok(()) => show_install(-1.0, tr!("App", "Installing. NectarLink reopens by itself.")),
+            Ok(()) => handed_over(),
             Err(message) => {
                 install_failed();
                 emit_toast(message);
@@ -174,6 +174,11 @@ fn show_install(progress: f64, status: String) {
         object.as_mut().set_update_progress(progress);
         object.as_mut().set_update_status(QString::from(&status));
     });
+}
+
+/// The update is with whoever installs it, and this copy waits to quit.
+pub(crate) fn handed_over() {
+    show_install(-1.0, tr!("App", "Installing. NectarLink reopens by itself."));
 }
 
 /// The installer that was started stopped, and this copy goes on. `why`: for the user.

@@ -159,6 +159,10 @@ static FOR_UPDATE: AtomicBool = AtomicBool::new(false);
 /// This copy quits because the user wants that, and stays closed.
 #[cfg(windows)]
 static FOR_GOOD: AtomicBool = AtomicBool::new(false);
+/// Held while an update is with [`TASK`], until this copy quits or it failed.
+static HANDING_OVER: Mutex<()> = Mutex::new(());
+/// The user clicked Update while an automatic one has [`HANDING_OVER`].
+static USER_JOINED: AtomicBool = AtomicBool::new(false);
 /// How often to see whether a check is due. By the clock, not by one long wait: that stands still
 /// while the PC sleeps.
 const LOOK_EVERY: Duration = Duration::from_secs(5 * 60);

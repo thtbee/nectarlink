@@ -3,24 +3,49 @@
 
 use super::*;
 
+/// Why an update handed to the task doesn't install, while this copy goes on.
+#[derive(Debug, PartialEq, Eq)]
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(super) enum NotInstalled {
+    /// The task doesn't work here, or can't install it. In English, for the log.
+    Failed(String),
+    /// Nothing is wrong with it: somebody is at the PC, or at this very update.
+    NotNow,
+}
+
+impl From<String> for NotInstalled {
+    fn from(why: String) -> NotInstalled {
+        NotInstalled::Failed(why)
+    }
+}
+
 /// Starts [`TASK`], and once that installs, quits so the installer can replace
 /// this copy; a hidden relauncher opens the new version afterwards. `shown`: open
 /// its window again (the user asked for the update) rather than start in the tray.
 /// Blocks until the task has said what it does. After an error this copy goes on.
 #[cfg(windows)]
-pub(super) fn install_with_task(shown: bool) -> Result<(), String> {
-    let windows = crate::platform::admin_folder::windows_dir().ok_or("Windows didn't say where it is")?;
-    let update = available().ok_or("no update")?;
+pub(super) fn install_with_task(mut shown: bool) -> Result<(), NotInstalled> {
+    let _turn = hand_over_turn(shown).ok_or(NotInstalled::NotNow)?;
+    if crate::bridge::app::is_quit_requested() {
+        return Ok(());
+    }
+    let windows = crate::platform::admin_folder::windows_dir()
+        .ok_or_else(|| "Windows didn't say where it is".to_owned())?;
+    let update = available().ok_or_else(|| "no update".to_owned())?;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     // Without a note of it, a task that can't install would be asked again
     // after every restart: only a click goes on then.
     if let Err(e) = attempt::note_asked(&core_host::host().data_dir, &update.version)
         && !shown
     {
-        return Err(format!("couldn't note the attempt: {e}"));
+        return Err(format!("couldn't note the attempt: {e}").into());
     }
     let log_before = update_log();
-    spawn_relauncher(&exe, env!("CARGO_PKG_VERSION"), shown, RELAUNCHER_READY)?;
+    let open_again = |shown| spawn_relauncher(&exe, env!("CARGO_PKG_VERSION"), shown, RELAUNCHER_READY);
+    open_again(shown)?;
+    if shown {
+        crate::bridge::updater::handed_over();
+    }
     let mut cmd = std::process::Command::new(windows.join(r"System32\schtasks.exe"));
     cmd.args(["/Run", "/TN", TASK]).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
     cmd.creation_flags(CREATE_NO_WINDOW);
@@ -28,15 +53,52 @@ pub(super) fn install_with_task(shown: bool) -> Result<(), String> {
         .status()
         .map_err(|e| e.to_string())
         .and_then(|status| if status.success() { Ok(()) } else { Err(format!("schtasks /Run: {status}")) })
-        .and_then(|()| wait_for_task(&log_before));
+        .and_then(|()| {
+            wait_for_task(&log_before, || {
+                // It was in the tray, or the window was closed, and now the user waits for it.
+                if !shown && USER_JOINED.load(Ordering::Acquire) {
+                    shown = true;
+                    if let Err(e) = open_again(true) {
+                        tracing::warn!(error = e, "the new version opens in the tray");
+                    }
+                }
+            })
+        });
     if let Err(e) = started {
         cancel_relauncher();
-        return Err(e);
+        return Err(e.into());
     }
     toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
     tracing::info!(version = update.version, "updating; quitting for the installer");
     quit_for_update();
     Ok(())
+}
+
+/// Whose turn it is to hand an update to the task. A click on Update joins an
+/// automatic one that's under way, and waits for how that ends; an automatic one
+/// leaves it to a click: `None`.
+pub(super) fn hand_over_turn(shown: bool) -> Option<MutexGuard<'static, ()>> {
+    turn_of(&HANDING_OVER, &USER_JOINED, shown, crate::bridge::updater::handed_over)
+}
+
+pub(super) fn turn_of<'a>(
+    turn: &'a Mutex<()>,
+    joined: &AtomicBool,
+    shown: bool,
+    under_way: impl FnOnce(),
+) -> Option<MutexGuard<'a, ()>> {
+    match turn.try_lock() {
+        Ok(turn) => Some(turn),
+        Err(TryLockError::Poisoned(e)) => Some(e.into_inner()),
+        Err(TryLockError::WouldBlock) if shown => {
+            under_way();
+            joined.store(true, Ordering::Release);
+            let turn = turn.lock().unwrap_or_else(|e| e.into_inner());
+            joined.store(false, Ordering::Release);
+            Some(turn)
+        }
+        Err(TryLockError::WouldBlock) => None,
+    }
 }
 
 /// The task's first line, before it needs the network.
@@ -52,8 +114,9 @@ const TASK_INSTALLS_WITHIN: Duration = Duration::from_secs(15 * 60);
 /// Waits until [`TASK`] installs. Windows says it started also when its program
 /// is missing, and SYSTEM may not reach the feed where this account can: this
 /// copy would have closed for nothing. `before`: the log before it was started.
+/// `meanwhile` is called twice a second.
 #[cfg(windows)]
-fn wait_for_task(before: &str) -> Result<(), String> {
+fn wait_for_task(before: &str, mut meanwhile: impl FnMut()) -> Result<(), String> {
     let since = Instant::now();
     let mut limit = TASK_STARTS_WITHIN;
     while since.elapsed() < limit {
@@ -64,6 +127,7 @@ fn wait_for_task(before: &str) -> Result<(), String> {
         if log.len() > before.len() {
             limit = TASK_INSTALLS_WITHIN;
         }
+        meanwhile();
         std::thread::sleep(Duration::from_millis(500));
     }
     Err(format!("the task didn't install within {} s", limit.as_secs()))
@@ -104,8 +168,8 @@ pub(super) fn relaunch_version_allowed(version: &str) -> bool {
 }
 
 #[cfg(not(windows))]
-pub(super) fn install_with_task(_shown: bool) -> Result<(), String> {
-    Err(format!("{TASK} requires Windows"))
+pub(super) fn install_with_task(_shown: bool) -> Result<(), NotInstalled> {
+    Err(NotInstalled::Failed(format!("{TASK} requires Windows")))
 }
 
 /// [`relauncher`], started. An error unless its script says within `limit` that

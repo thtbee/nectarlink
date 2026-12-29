@@ -198,8 +198,10 @@ fn look(checks: &mut Checks, ahead: &mut Ahead) {
         download_ahead(ahead, &update);
     }
     if available().is_some_and(|update| ahead.ready(&update) && attempt::may_try_now(&update.version)) {
-        at_a_quiet_moment(quiet, download_by_itself, || {
-            if let Err(e) = install_with_task(false) {
+        at_a_quiet_moment(quiet, download_by_itself, || match install_with_task(false) {
+            Ok(()) => {}
+            Err(NotInstalled::NotNow) => tracing::info!("the automatic update waits for another time"),
+            Err(NotInstalled::Failed(e)) => {
                 tracing::warn!(error = e, "the automatic update didn't start");
                 // This copy never closed, so no start says it.
                 if attempt::failed_again(&core_host::host().data_dir) {

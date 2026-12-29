@@ -190,6 +190,28 @@ fn quitting_while_an_update_waits_keeps_the_app_closed() {
 }
 
 #[test]
+fn a_click_joins_the_automatic_update_thats_under_way() {
+    static TURN: Mutex<()> = Mutex::new(());
+    static JOINED: AtomicBool = AtomicBool::new(false);
+    let automatic = turn_of(&TURN, &JOINED, false, || panic!("nothing is under way")).unwrap();
+    let (says, said) = std::sync::mpsc::channel();
+    let click = std::thread::spawn(move || {
+        drop(turn_of(&TURN, &JOINED, true, || says.send(()).unwrap()));
+    });
+    said.recv_timeout(Duration::from_secs(10)).expect("it shows that one is under way");
+    let started = Instant::now();
+    while !JOINED.load(Ordering::Acquire) && started.elapsed() < Duration::from_secs(10) {
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert!(JOINED.load(Ordering::Acquire) && !click.is_finished());
+    // Another automatic one leaves it to them.
+    assert!(turn_of(&TURN, &JOINED, false, || panic!("nobody waits for this")).is_none());
+    drop(automatic);
+    click.join().unwrap();
+    assert!(!JOINED.load(Ordering::Acquire));
+}
+
+#[test]
 fn the_app_quits_for_the_task_only_once_that_installs() {
     let before = "[1] installing 0.2.0\nsetup finished\r\n";
     let said = |more: &str| task_said(before, &format!("{before}{more}"));

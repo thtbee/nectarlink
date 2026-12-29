@@ -54,6 +54,12 @@ pub(super) fn prepare_install() -> Option<(u64, Update)> {
 /// words for the user. On success the app is about to quit for the installer.
 pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
     let no_update = || tr!("Updater", "There's no update to install.");
+    // An automatic one may be with the task right now. Its attempt is noted already, and only
+    // counts as failed once it's over.
+    drop(hand_over_turn(true));
+    if crate::bridge::app::is_quit_requested() {
+        return Ok(());
+    }
     let (started, update) = prepare_install().ok_or_else(no_update)?;
     toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
     let staged = match stage(&update, progress) {
@@ -82,7 +88,7 @@ pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
         match install_with_task(true) {
             Ok(()) => return Ok(()),
             Err(e) => {
-                tracing::warn!(error = e, "the update task didn't start; asking for permission instead")
+                tracing::warn!(error = ?e, "the update task didn't start; asking for permission instead")
             }
         }
     }
