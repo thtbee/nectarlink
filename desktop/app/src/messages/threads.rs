@@ -163,8 +163,8 @@ pub fn load_threads() {
         let mut result = node.sms_threads(device, THREADS).await;
         if let Ok(threads) = &mut result {
             drop_cleared_unread(&node, device, threads).await;
-            compare_chats(&node, device, threads).await;
         }
+        let listed = result.as_ref().ok().cloned();
         let photos = match &result {
             Ok(threads) => save_photos(device, threads),
             Err(_) => HashMap::new(),
@@ -220,6 +220,12 @@ pub fn load_threads() {
             }
         });
         changed();
+        // With the texts on the page: it can take many requests, one after the other.
+        if let Some(threads) = listed
+            && state(|s| s.generation == generation)
+        {
+            compare_chats(&node, device, &threads).await;
+        }
         // Without the texts, a chat that waited for them is all there is.
         if state(|s| s.generation == generation && s.threads_error.is_some()) {
             READS.run(|| {

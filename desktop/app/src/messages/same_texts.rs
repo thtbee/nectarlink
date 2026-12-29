@@ -246,7 +246,12 @@ struct Comparing(DeviceId);
 impl Comparing {
     fn begin(device: DeviceId) -> Option<Self> {
         let mut now = COMPARING.lock().unwrap_or_else(|e| e.into_inner());
-        now.get_or_insert_default().insert(device).then_some(Self(device))
+        // Not `then_some`: a value made and dropped here would wait in `drop` for the lock
+        // held here, for good.
+        if !now.get_or_insert_default().insert(device) {
+            return None;
+        }
+        Some(Self(device))
     }
 }
 
@@ -611,6 +616,24 @@ mod tests {
         k.note(NOON, all("1"), now);
         assert!(!k.worth_comparing(NOON, &messages, later));
         assert!(k.worth_comparing(NOON + 1, &messages, later));
+    }
+
+    #[test]
+    fn a_second_comparison_of_a_phone_is_refused_and_never_waits() {
+        // On a thread of its own, so one that waits for good fails here instead of hanging the run.
+        let refused = || {
+            let (answer, answered) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                let _ = answer.send(Comparing::begin(DeviceId([78; 32])).is_none());
+            });
+            answered.recv_timeout(Duration::from_secs(10))
+        };
+        let first = Comparing::begin(DeviceId([78; 32]));
+        assert!(first.is_some());
+        assert_eq!(refused(), Ok(true));
+        assert_eq!(refused(), Ok(true), "a refused one doesn't end the first");
+        drop(first);
+        assert_eq!(refused(), Ok(false));
     }
 
     #[test]
