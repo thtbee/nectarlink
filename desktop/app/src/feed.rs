@@ -267,18 +267,26 @@ fn last_taken(kept: &Kept, channel: Channel) -> Result<Option<Feed>, String> {
 /// a feed that isn't one, or isn't signed, at both. `again` is one check's: its
 /// next feed doesn't wait for a second place that was just out of reach.
 pub fn fetch(channel: Channel, again: &mut Again) -> Result<Option<Feed>, String> {
-    fetch_from(&Web, channel, signature::PINNED, &KEPT, again)
+    fetch_from(&Web { soon: again.soon }, channel, signature::PINNED, &KEPT, again)
 }
 
-/// What a check that reads more than one feed knows about the second place.
-/// A new one for each check: nothing about the places is kept.
+/// What a check that reads more than one feed knows about the places.
+/// A new one for each check: nothing about them is kept.
 #[derive(Debug, Default)]
 pub struct Again {
+    /// Give up on a place that doesn't answer within seconds, and don't ask it for the next feed.
+    soon: bool,
+    github_out_of_reach: bool,
     second_out_of_reach: bool,
     answered: bool,
 }
 
 impl Again {
+    /// For a check somebody waits for, which has another way when neither place answers.
+    pub fn soon() -> Again {
+        Again { soon: true, ..Again::default() }
+    }
+
     /// Whether either place answered for any of the feeds, with whatever.
     pub fn answered(&self) -> bool {
         self.answered
@@ -297,10 +305,17 @@ trait Places {
     fn second(&self, url: &str) -> Result<Vec<u8>, String>;
 }
 
-struct Web;
+struct Web {
+    soon: bool,
+}
 
 impl Places for Web {
     fn github(&self, url: &str, etag: Option<&str>) -> Result<Fresh, String> {
+        if self.soon {
+            // Without redirects: the feed's address has none, and the usual way follows them.
+            let body = http::get_direct(url, signature::MAX_ENVELOPE)?;
+            return Ok(Fresh::Changed { body, etag: None });
+        }
         http::get_fresh(url, signature::MAX_ENVELOPE, etag)
     }
 
@@ -349,11 +364,16 @@ fn from_github(
     kept: &Kept,
     again: &mut Again,
 ) -> Result<Taken, String> {
+    if again.soon && again.github_out_of_reach {
+        return Err("out of reach for the feed before".into());
+    }
     let url = format!("{FEEDS}{}.sig.json", channel.as_str());
     let cached =
         kept.cache.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|c| c.get(&channel).cloned());
     let answer = places.github(&url, cached.as_ref().map(|(etag, ..)| etag.as_str()));
-    again.answered |= answer.as_ref().map_or_else(|e| reached(e), |_| true);
+    let answered = answer.as_ref().map_or_else(|e| reached(e), |_| true);
+    again.github_out_of_reach = !answered;
+    again.answered |= answered;
     match answer? {
         // Judged again: a feed that sat unchanged may have grown stale.
         Fresh::NotModified => {
@@ -744,6 +764,29 @@ mod tests {
             assert!(fetch_from(&broken, channel, &[], &kept, &mut again).is_err());
         }
         assert_eq!(broken.second_asked(), 2);
+    }
+
+    #[test]
+    fn a_check_that_cant_wait_asks_a_place_out_of_reach_once() {
+        let (key, ed25519, ml_dsa_65) = key();
+        let keys = [PublicKeys { id: "test", ed25519: &ed25519, ml_dsa_65: &ml_dsa_65 }];
+        let check = |places: &Fake<'_>, mut again: Again| {
+            let kept = Kept::new(|| None);
+            let found = [Channel::Nightly, Channel::Stable]
+                .map(|channel| fetch_from(places, channel, &keys, &kept, &mut again).is_ok());
+            let second = places.second_asked();
+            (found, places.asked.borrow().len() - second, second, again.answered())
+        };
+        let offline = || Fake::new(|_| Err("connect: no route".into()), || Err("connect: no route".into()));
+        assert_eq!(check(&offline(), Again::soon()), ([false; 2], 1, 1, false));
+        assert_eq!(check(&offline(), Again::default()), ([false; 2], 2, 1, false));
+        // Only GitHub is out of reach: the second place still gives each feed.
+        let new = key.seal(&feed_text("0.1.8", unix_now())).unwrap();
+        let places = Fake::new(|_| Err("connect: no route".into()), || Ok(new.clone().into_bytes()));
+        assert_eq!(check(&places, Again::soon()), ([false, true], 1, 2, true));
+        // An error is an answer, and says nothing about the next feed.
+        let places = Fake::new(|_| Err("HTTP 503".into()), || Err("HTTP 503".into()));
+        assert_eq!(check(&places, Again::soon()), ([false; 2], 2, 2, true));
     }
 
     #[test]

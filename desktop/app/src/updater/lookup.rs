@@ -10,32 +10,41 @@ pub(super) fn latest() -> Result<Option<Update>, String> {
 
 /// [`latest`] for the update task and the elevated update. When neither place can be reached, as
 /// on a PC going to sleep or behind a proxy only the user's account knows, it's the update whose
-/// signed feed the app left beside its download ([`left_update`]).
+/// signed feed the app left beside its download ([`left_update`]). The app waits for this with its
+/// window open, so it gives the places seconds at first, and the usual time only when there's
+/// nothing left to go by.
 pub(super) fn latest_or_left() -> Result<Option<Update>, String> {
     let current = env!("CARGO_PKG_VERSION");
-    let mut again = feed::Again::default();
-    let latest = latest_for(channel(), current, &mut again);
-    or_left(latest, again.answered(), || {
+    let mut again = feed::Again::soon();
+    let soon = latest_for(channel(), current, &mut again);
+    let left = || -> Result<Update, String> {
         let dir = existing_staging_dir().ok_or("no download folder")?;
         left_update(&dir, channel(), current, install_suffixes(), nectarlink_feed_signature::PINNED)
-    })
+    };
+    or_left(soon, again.answered(), left, latest)
 }
 
-/// What a check found, or else what `left` gives, if neither place `answered`.
+/// What a check that gave up `soon` found, or else what `left` gives, if neither place `answered`,
+/// or else what one with more `patience` finds.
 pub(super) fn or_left(
-    latest: Result<Option<Update>, String>,
+    soon: Result<Option<Update>, String>,
     answered: bool,
     left: impl FnOnce() -> Result<Update, String>,
+    patience: impl FnOnce() -> Result<Option<Update>, String>,
 ) -> Result<Option<Update>, String> {
-    match latest {
-        Err(e) if !answered => match left() {
-            Ok(update) => {
-                tracing::info!(error = e, "neither place answered; the app's download is signed for");
-                Ok(Some(update))
-            }
-            Err(left) => Err(format!("{e}; the app's download: {left}")),
-        },
-        latest => latest,
+    let error = match soon {
+        Ok(found) => return Ok(found),
+        Err(e) => e,
+    };
+    if answered {
+        return patience();
+    }
+    match left() {
+        Ok(update) => {
+            tracing::info!(error, "neither place answered; the app's download is signed for");
+            Ok(Some(update))
+        }
+        Err(left) => patience().map_err(|e| format!("{e}; the app's download: {left}")),
     }
 }
 

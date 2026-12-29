@@ -1179,13 +1179,24 @@ fn whats_left_beside_the_download_counts_only_when_neither_place_answers() {
     fn unasked() -> Result<Update, String> {
         panic!("looked at what's left")
     }
+    fn no_need() -> Result<Option<Update>, String> {
+        panic!("asked again")
+    }
+    let found = |version: &str| Ok(Some(service_update(version)));
     // An answer stands, whatever it was.
-    assert_eq!(or_left(Ok(None), true, unasked), Ok(None));
-    assert_eq!(or_left(Ok(Some(service_update("0.1.9"))), true, unasked), Ok(Some(service_update("0.1.9"))));
-    assert_eq!(or_left(Err("HTTP 503".into()), true, unasked), Err("HTTP 503".into()));
-    // None at all.
-    assert_eq!(or_left(Err("no route".into()), false, newer), Ok(Some(service_update("0.1.8"))));
-    let failed = or_left(Err("no route".into()), false, || Err("no feed".into())).unwrap_err();
+    assert_eq!(or_left(Ok(None), true, unasked, no_need), Ok(None));
+    assert_eq!(or_left(found("0.1.9"), true, unasked, no_need), found("0.1.9"));
+    // An error is one too, and a second look has the usual time.
+    let error = || Err("HTTP 503".to_owned());
+    assert_eq!(or_left(error(), true, unasked, error), Err("HTTP 503".into()));
+    assert_eq!(or_left(error(), true, unasked, || Ok(None)), Ok(None));
+    // None at all: nobody waits for more.
+    let no_route = || Err("no route".to_owned());
+    assert_eq!(or_left(no_route(), false, newer, no_need), found("0.1.8"));
+    // Nothing was left: a slow line still gets there.
+    let nothing = || Err("no feed".to_owned());
+    assert_eq!(or_left(no_route(), false, nothing, || Ok(Some(service_update("0.1.9")))), found("0.1.9"));
+    let failed = or_left(no_route(), false, nothing, no_route).unwrap_err();
     assert!(failed.starts_with("no route") && failed.contains("no feed"), "{failed}");
 }
 
