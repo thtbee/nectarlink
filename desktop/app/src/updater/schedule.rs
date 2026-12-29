@@ -73,9 +73,7 @@ pub fn start() {
                                     && AUTO.load(Ordering::Relaxed)
                                     && AUTO_INSTALL.load(Ordering::Relaxed) =>
                             {
-                                if let Err(e) = install_with_task(false) {
-                                    tracing::warn!(error = ?e, "the automatic update didn't start");
-                                }
+                                install_by_itself();
                             }
                             Ok(_) | Err(StageError::Folder(_)) => {}
                             Err(e) => {
@@ -96,6 +94,26 @@ pub fn start() {
     });
     if let Err(e) = spawned {
         tracing::warn!(error = %e, "won't check for updates");
+    }
+}
+
+/// Installs the update that's downloaded, with nobody asking for it. A click on **Update** meanwhile
+/// goes on with this one, and isn't lost when this one stops.
+fn install_by_itself() {
+    use crate::bridge::{app::emit_toast, updater};
+    if !updater::begin_by_itself() {
+        return;
+    }
+    // A panic would leave the update busy until a restart: it's a failure.
+    let done = std::panic::catch_unwind(|| install_with_task(false))
+        .unwrap_or_else(|_| Err(NotInstalled::Task("it panicked".into())));
+    let Err(e) = done else { return };
+    tracing::warn!(error = ?e, "the automatic update didn't start");
+    if updater::end_by_itself() {
+        match e {
+            NotInstalled::Update(outcome) => emit_toast(stopped_text(result::stopped(outcome))),
+            NotInstalled::Task(_) | NotInstalled::NotNow => updater::install_update_in_background(),
+        }
     }
 }
 

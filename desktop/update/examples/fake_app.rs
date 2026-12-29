@@ -159,7 +159,8 @@ mod fake {
                 .spawn()
                 .unwrap();
         }
-        std::fs::write(shared::trial_file(), shared::trial_answer(&to, runs)).unwrap();
+        let answer = if runs { shared::Answer::Runs } else { shared::Answer::DoesntRun };
+        std::fs::write(shared::trial_file(), shared::trial_answer(&to, answer)).unwrap();
         println!("the app comes back with {UPDATED_ARG}");
         ExitCode::SUCCESS
     }

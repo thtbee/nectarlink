@@ -23,7 +23,8 @@ pub(super) fn last_so_far() -> Option<Last> {
 /// What the daily count and the report's health lines say.
 fn code(outcome: Outcome) -> Code {
     match outcome {
-        Outcome::Unpacking | Outcome::Unpacked | Outcome::Installing => Code::Interrupted,
+        // Put off, it isn't counted.
+        Outcome::Unpacking | Outcome::Unpacked | Outcome::Installing | Outcome::PutOff => Code::Interrupted,
         Outcome::Worked => Code::Ok,
         Outcome::Check => Code::Unreachable,
         Outcome::Refused => Code::Rejected,
@@ -51,12 +52,13 @@ pub(super) fn reason(outcome: Outcome) -> String {
         Outcome::Trial => tr!("Updater", "It didn't run on this PC."),
         Outcome::WentBack => tr!("Updater", "It didn't start, so the older version is back."),
         Outcome::TakenBack => tr!("Updater", "You went back to the older version."),
-        // Without a version to name, Settings doesn't show it.
+        // Without a version to name, or put off, Settings doesn't show it.
         Outcome::Check
         | Outcome::Installing
         | Outcome::Unpacking
         | Outcome::Unpacked
         | Outcome::NoAnswer
+        | Outcome::PutOff
         | Outcome::Refused
         | Outcome::NoFolder
         | Outcome::NotStarted
@@ -81,10 +83,14 @@ pub(super) fn count(outcome: Outcome) {
 }
 
 /// The last update for Settings: the version, when, why it didn't install (empty when it
-/// did), and whether setup by hand may still do it, as JSON. Empty when there was none, or there's
-/// no version to name.
+/// did), and whether setup by hand may still do it, as JSON. Empty when there was none, there's
+/// no version to name, or it was only put off.
 pub fn last_update_json() -> String {
-    last().filter(|last| !last.to.is_empty()).map_or_else(String::new, |last| for_settings(&last))
+    last().filter(is_shown).map_or_else(String::new, |last| for_settings(&last))
+}
+
+fn is_shown(last: &Last) -> bool {
+    !last.to.is_empty() && last.outcome != Outcome::PutOff
 }
 
 fn for_settings(last: &Last) -> String {
@@ -112,6 +118,12 @@ mod tests {
         }
         assert!(reason(Outcome::Worked).is_empty());
         assert_eq!(code(Outcome::Worked), Code::Ok);
+    }
+
+    #[test]
+    fn settings_says_nothing_of_an_update_that_was_put_off() {
+        let last = |outcome| Last { from: "0.1.9".into(), to: "0.2.0".into(), outcome, at: 7 };
+        assert!(is_shown(&last(Outcome::NoAnswer)) && !is_shown(&last(Outcome::PutOff)));
     }
 
     #[test]

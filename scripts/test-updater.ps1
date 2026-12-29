@@ -9,7 +9,8 @@
 
 .DESCRIPTION
   -Part picks what to run, so parts can go on machines of their own:
-  trial     builds that crash, hang, miss a DLL or can't use the data when they're tried
+  trial     builds that crash, hang, miss a DLL or can't use the data when they're tried, and one
+            that's put off or that nobody tries
   return    builds that only fail once installed: the version before comes back, nightlies too
   refused   asking to go back when that isn't allowed, also from another account
   cut-off   the updater ended at each step of the swap, and of the way back; from a PC with no
@@ -294,6 +295,18 @@ switch ($Part) {
             Check 'the result says so' ((Result).outcome -eq 'trial' -and (Result).to -eq '0.1.10')
             CheckOldStays $case.Name
         }
+        Write-Host '== somebody uses the PC again'
+        Fresh
+        Offer (Setup '0.1.10')
+        (Task 'Nectarlink Update').Run($null) | Out-Null
+        WaitFor 'it is unpacked' 60 { (Result).outcome -eq 'unpacked' }
+        Set-Content (Join-Path $shared 'update-trial') 'later 0.1.10' -NoNewline
+        WaitFor 'the task does not wait any longer' 30 { (Result).outcome -eq 'put_off' }
+        WaitForTask
+        CheckOldStays 'put off'
+        Update
+        Check 'and it installs when asked for' ((Installed) -eq '0.1.10' -and (Result).outcome -eq 'worked')
+
         Write-Host '== nobody there to try it'
         Fresh
         Offer (Setup '0.1.10')

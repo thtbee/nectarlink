@@ -44,6 +44,8 @@ pub enum Outcome {
     Trial,
     /// Nobody tried it: no copy of the app was there to.
     NoAnswer,
+    /// It runs, but somebody used the PC again. It's installed another time.
+    PutOff,
     /// The new version never ran properly, so the one before (`from`) is back.
     WentBack,
     /// The user went back to the one before (`from`).

@@ -21,7 +21,7 @@ use crate::{
     offer::{self, Update},
     previous::{self, Why},
     result::{self, Outcome},
-    shared::{self, Ask},
+    shared::{self, Answer, Ask},
     swap::Swapped,
     tasks,
     version::{self, Channel},
@@ -256,7 +256,11 @@ impl Install {
             if let Err(e) = setup(installer, Some("/DISCARD")) {
                 self.log(&format!("couldn't remove what was unpacked: {e}"));
             }
-            let why = if outcome == Outcome::Trial { "it doesn't run here" } else { "nobody tried it" };
+            let why = match outcome {
+                Outcome::Trial => "it doesn't run here",
+                Outcome::PutOff => "somebody uses the PC again",
+                _ => "nobody tried it",
+            };
             self.stopped(to, outcome, why)
         })
     }
@@ -273,8 +277,9 @@ impl Install {
         while asked.elapsed() < ANSWER_WITHIN {
             std::thread::sleep(Duration::from_millis(500));
             match shared::read_small_file(&file).and_then(|answer| shared::read_trial_answer(&answer, to)) {
-                Some(true) => return Ok(()),
-                Some(false) => return Err(Outcome::Trial),
+                Some(Answer::Runs) => return Ok(()),
+                Some(Answer::DoesntRun) => return Err(Outcome::Trial),
+                Some(Answer::Later) => return Err(Outcome::PutOff),
                 None => {}
             }
         }

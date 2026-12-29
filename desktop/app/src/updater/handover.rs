@@ -49,10 +49,15 @@ pub(super) fn install_with_task(shown: bool) -> Result<(), NotInstalled> {
         attempt::note_counted(data_dir);
     });
     let ready = tried.map_err(NotInstalled::Update)?;
-    // Unpacking and the trial took a while. Without an answer the updater drops it, and it's tried
-    // again at the next quiet moment.
-    if !shown && ready.is_some() && !quiet() {
+    // Unpacking and the trial took a while. The user may have asked for it meanwhile, or just be back:
+    // then it's tried again at the next quiet moment.
+    let shown = shown || crate::bridge::updater::asked_for();
+    if let Some(version) = &ready
+        && !shown
+        && !quiet()
+    {
         attempt::put_back(data_dir, earlier);
+        trial::put_off(version);
         return Err(NotInstalled::NotNow);
     }
     let _opener = hand_over(ready.as_deref(), shown).inspect_err(|e| {
@@ -73,7 +78,7 @@ pub(super) fn install_with_task(shown: bool) -> Result<(), NotInstalled> {
 pub(super) fn hand_over(ready: Option<&str>, shown: bool) -> Result<Opener, NotInstalled> {
     let opener = open_again(shown);
     if let Some(version) = ready {
-        trial::answer(version, opener.is_ok());
+        trial::answer(version, if opener.is_ok() { trial::Answer::Runs } else { trial::Answer::DoesntRun });
     }
     let opener = opener.map_err(NotInstalled::Task)?;
     match ready.map_or(Ok(()), trial::is_taken) {

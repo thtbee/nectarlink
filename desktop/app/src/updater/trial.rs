@@ -5,8 +5,8 @@
 //! The updater (`nectarlink_update::service`) has setup unpack it into `new` beside the running version, says so
 //! ([`Outcome::Unpacked`]) and waits. This app, which keeps running, starts it as the user on a
 //! copy of the user's data (`crate::trial`), and answers with one line in the shared folder:
-//! `ok <version>` or `no <version>`. Without an `ok` in time it removes it again, and
-//! nothing has changed.
+//! `ok <version>`, `no <version>` or, when somebody uses the PC again, `later <version>`. Without
+//! an `ok` in time it removes it again, and nothing has changed.
 //!
 //! Any user may write the answer. A false `ok` only skips a check that didn't exist before
 //! 0.1.8, a false `no` keeps the old version for now, and neither says what's installed.
@@ -16,6 +16,8 @@ use std::process::{Child, Command, Stdio};
 // Where in the data folder the copy goes that a trial may change. The core removes it with its
 // own copies when a device is unpaired or everything is cleared.
 use nectarlink_core::TRIAL_FOLDER as FOLDER;
+#[cfg(windows)]
+pub(super) use nectarlink_update::shared::Answer;
 
 use super::*;
 
@@ -28,11 +30,30 @@ const UNPACKED_WITHIN: Duration = Duration::from_secs(20 * 60);
 
 /// Answers for `version`.
 #[cfg(windows)]
-pub(super) fn answer(version: &str, runs: bool) {
+pub(super) fn answer(version: &str, answer: Answer) {
     use nectarlink_update::shared::{trial_answer, trial_file};
-    if let Err(e) = std::fs::write(trial_file(), trial_answer(version, runs)) {
+    if let Err(e) = std::fs::write(trial_file(), trial_answer(version, answer)) {
         // The task gives up in a while, and the update is tried again later.
         tracing::warn!(error = %e, "can't tell the update task how the trial went");
+    }
+}
+
+/// Has the updater leave `version` for another time, and waits until it's done with that: while
+/// the task runs it isn't started again.
+#[cfg(windows)]
+pub(super) fn put_off(version: &str) {
+    /// It reads the answer and has setup remove what was unpacked.
+    const WITHIN: Duration = Duration::from_secs(60);
+    /// It writes the result, deletes its download and ends.
+    const ENDS_WITHIN: Duration = Duration::from_secs(2);
+    answer(version, Answer::Later);
+    let since = Instant::now();
+    while since.elapsed() < WITHIN {
+        std::thread::sleep(Duration::from_millis(500));
+        if result::last().is_some_and(|last| last.outcome.is_final()) {
+            std::thread::sleep(ENDS_WITHIN);
+            return;
+        }
     }
 }
 
@@ -117,7 +138,7 @@ pub(super) fn wait_and_try(
                 let new = std::env::current_exe().map(|exe| exe.with_file_name("new").join(APP_EXE));
                 let runs = new.is_ok_and(|new| runs_here(&new, &core_host::host().data_dir));
                 if !runs {
-                    answer(&version, false);
+                    answer(&version, Answer::DoesntRun);
                     return Err(Outcome::Trial);
                 }
                 return Ok(Some(version));

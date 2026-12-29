@@ -180,12 +180,16 @@ pub fn what_going_back_keeps() -> Fit {
     Fit::Nothing
 }
 
+pub fn couldnt_go_back() -> String {
+    tr!("Updater", "NectarLink couldn't go back. Try again.")
+}
+
 /// Goes back to the version before. Blocking: it returns when that failed, in words for the user.
 /// Otherwise the updater has this copy quit, and opens the older one.
 pub fn go_back() -> Result<(), String> {
     let failed = |why: &str| {
         tracing::warn!(error = why, "can't go back to the version before");
-        tr!("Updater", "NectarLink couldn't go back. Try again.")
+        couldnt_go_back()
     };
     #[cfg(windows)]
     {

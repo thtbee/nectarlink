@@ -120,16 +120,35 @@ pub fn trial_file() -> PathBuf {
     staging_dir().with_file_name("update-trial")
 }
 
-/// The app's answer about `version`.
-pub fn trial_answer(version: &str, runs: bool) -> String {
-    format!("{} {version}", if runs { "ok" } else { "no" })
+/// What the app says about a version it was to try.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Answer {
+    Runs,
+    DoesntRun,
+    /// Not now: somebody uses the PC again.
+    Later,
 }
 
-/// Whether `answer` lets `version` be installed; `None` when it's about something else.
-pub fn read_trial_answer(answer: &str, version: &str) -> Option<bool> {
-    match answer.trim().split_once(' ')? {
-        ("ok", about) if about == version => Some(true),
-        ("no", about) if about == version => Some(false),
+/// The app's answer about `version`.
+pub fn trial_answer(version: &str, answer: Answer) -> String {
+    let answer = match answer {
+        Answer::Runs => "ok",
+        Answer::DoesntRun => "no",
+        Answer::Later => "later",
+    };
+    format!("{answer} {version}")
+}
+
+/// What `answer` says about `version`; `None` when it's about something else.
+pub fn read_trial_answer(answer: &str, version: &str) -> Option<Answer> {
+    let (answer, about) = answer.trim().split_once(' ')?;
+    if about != version {
+        return None;
+    }
+    match answer {
+        "ok" => Some(Answer::Runs),
+        "no" => Some(Answer::DoesntRun),
+        "later" => Some(Answer::Later),
         _ => None,
     }
 }

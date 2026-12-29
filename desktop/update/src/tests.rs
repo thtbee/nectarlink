@@ -308,9 +308,10 @@ fn a_download_of_the_wrong_size_is_not_copied() {
 
 #[test]
 fn an_answer_about_a_trial_counts_only_for_its_version() {
-    assert_eq!(read_trial_answer(&trial_answer("0.2.0", true), "0.2.0"), Some(true));
-    assert_eq!(read_trial_answer(&trial_answer("0.2.0", false), "0.2.0"), Some(false));
-    for other in ["ok 0.1.9", "ok 0.2.0 x", "ok", "", "OK 0.2.0", "yes 0.2.0"] {
+    for answer in [Answer::Runs, Answer::DoesntRun, Answer::Later] {
+        assert_eq!(read_trial_answer(&trial_answer("0.2.0", answer), "0.2.0"), Some(answer));
+    }
+    for other in ["ok 0.1.9", "later 0.1.9", "ok 0.2.0 x", "ok", "", "OK 0.2.0", "yes 0.2.0"] {
         assert_eq!(read_trial_answer(other, "0.2.0"), None, "{other}");
     }
 }
