@@ -427,7 +427,7 @@ t = "pointer.leave"          b = {}
   the app's page settles in between.
 - One mouse at a time. While one PC's mouse is on the device, `pointer.enter`
   from another one is `POINTER_BUSY`, until the first sends `pointer.leave` or its
-  session ends; the same PC may enter again. A PC whose own mouse is on another
+  session ends, also when a new session from that PC replaces it; the same PC may enter again. A PC whose own mouse is on another
   device, or on its way there, answers the same, so two PCs that reach for each
   other never swap theirs, and a PC doesn't send its own mouse anywhere while
   another one's is on it. Moves that software makes never count as a push. An

@@ -71,6 +71,8 @@ pub(crate) enum Event {
     Lost(u32),
     /// This device went offline.
     Gone(DeviceId),
+    /// This device is connected through the session with this number.
+    Session(DeviceId, u64),
     /// The edges that send the mouse over changed: a device came, went or was
     /// moved, or a monitor was.
     Edges(Arc<Edges>),
@@ -181,6 +183,10 @@ pub(crate) trait Os {
         }
     }
 
+    /// The number of the session `device` is connected through.
+    fn session(&self, device: DeviceId) -> Option<u64> {
+        crate::core_host::node().and_then(|node| node.session_epoch(&device))
+    }
     /// Asks a device to show its pointer: [`Event::Entered`] has the answer.
     fn ask(&self, ask: send::Enter, events: mpsc::Sender<Event>) {
         send::enter(ask, events);

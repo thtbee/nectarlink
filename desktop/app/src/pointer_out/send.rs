@@ -262,7 +262,11 @@ pub(super) fn sender(device: DeviceId, handoff: u32) -> tokio::sync::mpsc::Unbou
             }
             if let Err(e) = result {
                 tracing::info!(error = %e, "the phone stopped taking the PC's mouse");
-                return queue(Event::Lost(handoff));
+                queue(Event::Lost(handoff));
+                // The connection may be fine, and the device would keep the mouse. After
+                // the mouse is back here, which mustn't wait for this.
+                let _ = node.pointer_leave(device).await;
+                return;
             }
         }
     });

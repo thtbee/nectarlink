@@ -246,6 +246,58 @@ async fn pointer_leave_completes_before_following_pointer_enter() {
     );
 }
 
+/// A PC whose app restarts dials again before the other one sees its old session go. Its
+/// mouse, which was over there, has left: it doesn't keep others out, and one that comes in
+/// over the new session comes after it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_replaced_session_takes_its_mouse_along() {
+    use nectarlink_core::PointerEdge;
+    // Only a dial from the lower ID replaces a session whichever side dialed it.
+    let (mut sender, mut mac) = loop {
+        let sender = device_with("Windows", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+        let mac = device_with(
+            "Mac",
+            DeviceKind::Laptop,
+            &[nectarlink_core::MIRROR_VIEW, nectarlink_core::MIRROR_POINTER],
+        )
+        .await;
+        if sender.node.device_id() < mac.node.device_id() {
+            break (sender, mac);
+        }
+        sender.node.shutdown().await;
+        mac.node.shutdown().await;
+    };
+    pair_qr(&mut sender, &mut mac).await;
+    let (sender_id, mac_id) = (sender.node.device_id(), mac.node.device_id());
+    mac.node.set_device_toggle(sender_id, "remote_input", true).unwrap();
+    sender.node.pointer_enter(mac_id, PointerEdge::Left, 0.5).await.unwrap();
+    let first = mac.node.session_epoch(&sender_id).expect("connected");
+    mac.platform.pointer_leave_delay_ms.store(300, std::sync::atomic::Ordering::Relaxed);
+
+    // The old app is gone without a word, and never dials again.
+    let old_gone = sender.node.hold_at("supervisor.session_ended");
+    let TestDevice { node: old_sender, dir, .. } = sender;
+    let sender = start_in(dir, "Windows", DeviceKind::Desktop).await;
+    eventually("the new session replaced the old one", || {
+        mac.node.session_epoch(&sender_id).is_some_and(|now| now != first)
+    })
+    .await;
+    let deadline = tokio::time::Instant::now() + WAIT;
+    while let Err(e) = sender.node.pointer_enter(mac_id, PointerEdge::Left, 0.25).await {
+        assert!(tokio::time::Instant::now() < deadline, "the mouse didn't go over: {e}");
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    assert_eq!(
+        *mac.platform.mirror_asks.lock().unwrap(),
+        vec!["pointer in Left 0.5", "pointer out", "pointer in Left 0.25"]
+    );
+
+    old_sender.shutdown().await;
+    old_gone.release();
+    sender.node.shutdown().await;
+    mac.node.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn slow_pointer_where_does_not_block_pointer_moves() {
     use nectarlink_core::{PointerEdge, PointerMove};

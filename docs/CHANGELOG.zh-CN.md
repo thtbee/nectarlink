@@ -369,6 +369,10 @@ missing.
   仅手机应用重启时，“手机连接时”规则不再重复运行
 - NectarLink opens on Linux when the graphics driver doesn't work
   Linux 显卡驱动无法工作时，NectarLink 也能打开
+- Control PC works while the PC's mouse is on another device
+  电脑的鼠标在另一台设备上时，手机的“控制电脑”仍可正常使用
+- A PC's mouse no longer stays behind on another device
+  电脑重启 NectarLink 或短暂断网后，它的鼠标不再留在另一台设备上
 - A second PC's mouse no longer takes over from the first without a word
   第二台电脑的鼠标不再悄悄取代第一台的
 - Unlock with phone no longer says that an account isn't set up

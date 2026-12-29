@@ -271,6 +271,9 @@ pub fn on_event(event: &nectarlink_core::NodeEvent) {
     }
     if !online {
         queue(Event::Gone(*device));
+    } else if let Some(now) = crate::core_host::node().and_then(|node| node.session_epoch(device)) {
+        // Said for a new round trip too: the flow tells whether it's another session.
+        queue(Event::Session(*device, now));
     }
     // Not on the thread every event waits for. It finds out itself whether
     // there's anything to do.

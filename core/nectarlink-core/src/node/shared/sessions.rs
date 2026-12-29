@@ -2,6 +2,9 @@
 
 use super::*;
 
+/// How long a new session waits for the mouse of the one it replaced to leave.
+const POINTER_LEAVES_WITHIN: Duration = Duration::from_secs(2);
+
 impl Shared {
     /// Registers an established session, resolving duplicates: if both
     /// devices dialed at once, the connection opened by the device with the
@@ -109,8 +112,8 @@ impl Shared {
             session.set_quieted(true);
         }
         // Also one that had just ended by itself, without its end being dealt with yet.
-        let replaced = sessions.insert(peer, session.clone()).is_some();
-        if replaced {
+        let replaced = sessions.insert(peer, session.clone());
+        if replaced.is_some() {
             // Asked for over the old one. Under the lock: nothing can be asked over the new one yet.
             lock(&self.pc_views).remove(&peer);
         }
@@ -121,7 +124,7 @@ impl Shared {
         // and dialed again has forgotten them. Left running, each restart left
         // another app window's display, encoder and wake lock on the phone
         // (#1613). Before `start`: nothing from the new session is recorded yet.
-        if replaced {
+        if replaced.is_some() {
             self.stop_outgoing_mirrors(peer);
             // To another PC's user it's a lost connection like any other, and so is
             // what they were allowed once. A phone goes on with it: it's back at
@@ -167,7 +170,25 @@ impl Shared {
         self.prime_proximity(&session);
         self.publish_new_session(&session);
         // Only now: nothing the peer sends is handled before it's online here.
-        session.start();
+        match replaced.filter(|_| self.we_offer(crate::MIRROR_POINTER)) {
+            // Its mouse was on this device through the old one, and can't be sent back
+            // over that any more. Left here, it would keep others out, and a button down.
+            // Awaited, or it could take away one that comes in over the new session.
+            Some(old) => {
+                let (platform, session) = (self.platform.clone(), session.clone());
+                tokio::spawn(async move {
+                    let left = async {
+                        crate::pointer::end(&old).await;
+                        let _ = tokio::task::spawn_blocking(move || platform.pointer_leave(&peer)).await;
+                    };
+                    if tokio::time::timeout(POINTER_LEAVES_WITHIN, left).await.is_err() {
+                        tracing::warn!(peer = %peer.short(), "a lost connection's mouse takes long to leave");
+                    }
+                    session.start();
+                });
+            }
+            None => session.start(),
+        }
         self.queue_notify.notify_waiters();
         // Notes written while it was away.
         crate::chat::send_waiting(self, peer);

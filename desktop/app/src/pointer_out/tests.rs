@@ -445,6 +445,21 @@ fn two_computers_that_both_send_their_mouse_never_send_them_past_each_other() {
     assert!(answer(&mut right, TWO, &left.os) && on_the_other(&right));
 }
 
+/// NectarLink started again over there: no "offline" comes in between, and the mouse left with
+/// the old connection.
+#[test]
+fn a_new_connection_to_the_device_brings_the_mouse_back() {
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    let (mut flow, mut sent) = on_phone();
+    flow.session = Some(7);
+    flow.handle(Event::Session(ONE, 7));
+    flow.handle(Event::Session(TWO, 9));
+    assert!(matches!(flow.state, State::OnPhone { .. }), "the same one again, or another device's");
+    flow.handle(Event::Session(ONE, 8));
+    assert!(matches!(flow.state, State::Watching));
+    assert!(matches!(sent.try_recv(), Ok(Out::Leave)));
+}
+
 /// Moving one device, or another one going, leaves the mouse where it is.
 #[test]
 fn a_change_elsewhere_doesnt_bring_the_mouse_back() {

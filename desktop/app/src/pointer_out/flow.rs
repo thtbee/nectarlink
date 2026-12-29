@@ -188,6 +188,8 @@ pub(super) struct Flow<O: Os> {
     /// Counts the times the mouse went over, so an answer or a failed send
     /// from an earlier time doesn't act on this one.
     pub(super) handoff: u32,
+    /// The session it went over through. Another one's device has let the mouse go.
+    pub(super) session: Option<u64>,
     /// The phones that said they can't report where their pointer is: skip
     /// `pointer.where` on later handoffs until they disconnect (#1455).
     pub(super) cant_say_where: HashSet<DeviceId>,
@@ -288,6 +290,7 @@ impl<O: Os> Flow<O> {
             by_position: false,
             lone: Lone::default(),
             handoff: 0,
+            session: None,
             cant_say_where: HashSet::new(),
             came_from: None,
             left_at: (0, 0),
@@ -583,6 +586,13 @@ impl<O: Os> Flow<O> {
                 if device == self.edge.device && matches!(state, State::OnPhone { .. }) {
                     self.come_back(None, "phone lost");
                 }
+            }
+            // It connected anew without going offline in between, as when NectarLink starts
+            // again there. The mouse left there with the old connection.
+            (State::OnPhone { .. }, Event::Session(device, now))
+                if device == self.edge.device && self.session.is_some_and(|was| was < now) =>
+            {
+                self.come_back(None, "phone connected anew");
             }
             (State::OnPhone { .. }, Event::Lost(handoff)) if handoff == self.handoff => {
                 self.come_back(None, "phone lost")
@@ -934,6 +944,7 @@ impl<O: Os> Flow<O> {
             return self.watch_again(false);
         }
         self.edge = edge;
+        self.session = self.os.session(edge.device);
         self.came_from = came_from;
         self.to_pc = is_pc(edge.device);
         self.to_mac = self.to_pc && is_mac(edge.device);

@@ -628,6 +628,10 @@ change things that need a step from you, and its notes say so.
 - **NectarLink opens on Linux when the graphics driver doesn't work,** as after a driver update without a restart. It
   closed before. It now runs without the graphics card until you open it again, a little slower, and **Connection
   Doctor** says so ([#1838](https://github.com/thtbee/nectarlink/issues/1838)).
+- **Control PC works while the PC's mouse is on another device.** What you tapped or typed on the phone went to the
+  phone, tablet or PC beside it. The mouse comes back to the PC first now.
+- **A PC's mouse no longer stays behind on another device** when NectarLink restarts on that PC or its Wi-Fi drops for
+  a moment. A button it held there could stay down.
 - **A second PC's mouse no longer takes over from the first without a word** on a phone or PC that has one already.
   It stays where it is, and NectarLink says why. Two PCs beside each other never swap their mice either
   ([#1807](https://github.com/thtbee/nectarlink/issues/1807)).
