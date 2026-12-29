@@ -874,6 +874,17 @@ fn a_download_ahead_that_failed_waits_and_a_newer_one_doesnt() {
 }
 
 #[test]
+fn a_locked_pc_is_quiet_soon_and_an_update_that_waited_a_day_takes_a_short_pause() {
+    let minutes = |n: u64| Duration::from_secs(n * 60);
+    let (hour, day) = (minutes(60), minutes(24 * 60));
+    assert_eq!(quiet_for(false, None, false), minutes(5));
+    assert_eq!(quiet_for(false, Some(hour), false), minutes(5));
+    assert_eq!(quiet_for(false, Some(day), false), minutes(2));
+    assert_eq!(quiet_for(false, Some(day), true), minutes(5), "somebody may be reading in the window");
+    assert_eq!(quiet_for(true, None, true), minutes(1));
+}
+
+#[test]
 fn a_click_waits_for_the_download_thats_under_way() {
     static TURN: Mutex<()> = Mutex::new(());
     let ahead = TURN.lock().unwrap();

@@ -149,8 +149,6 @@ static RELAUNCHER: AtomicBool = AtomicBool::new(false);
 /// How often to see whether a check is due. By the clock, not by one long wait: that stands still
 /// while the PC sleeps.
 const LOOK_EVERY: Duration = Duration::from_secs(5 * 60);
-/// How long nobody may have used the PC before an update installs by itself.
-const QUIET_FOR: Duration = Duration::from_secs(10 * 60);
 /// While an update waits for a quiet moment, how often to look for one. A PC that's left alone may
 /// go to sleep soon.
 const LOOK_FOR_QUIET: Duration = Duration::from_secs(60);

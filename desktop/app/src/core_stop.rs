@@ -312,6 +312,11 @@ pub fn note_window(shown: bool) {
     WINDOW_SHOWN.store(shown, Ordering::Relaxed);
 }
 
+/// Whether the main window is on screen.
+pub fn window_shown() -> bool {
+    WINDOW_SHOWN.load(Ordering::Relaxed)
+}
+
 /// The user pressed Reopen (any thread).
 pub fn reopen() {
     if stopped() {

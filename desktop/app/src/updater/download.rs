@@ -101,6 +101,11 @@ pub(super) fn is_staged(update: &Update) -> bool {
     staged_file(update).is_some()
 }
 
+/// How long the installer has been waiting there.
+pub(super) fn staged_for(update: &Update) -> Option<Duration> {
+    staged_file(update)?.modified().ok()?.elapsed().ok()
+}
+
 fn staged_file(update: &Update) -> Option<std::fs::Metadata> {
     let file = std::fs::symlink_metadata(existing_staging_dir()?.join(&update.installer_name)).ok()?;
     (file.is_file() && installer_size_fits(file.len(), update.size)).then_some(file)

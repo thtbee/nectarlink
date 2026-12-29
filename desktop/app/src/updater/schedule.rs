@@ -394,22 +394,42 @@ fn tell(update: &Update, pops_up: bool) {
     });
 }
 
+/// How long nobody may have used the PC before an update installs by itself. `waits`: how long the
+/// update has been downloaded; `window`: whether NectarLink's window is open.
+///
+/// Many PCs go to sleep after a few minutes, and some are never left alone for longer. So a locked
+/// PC counts soon, and after a day a short pause does, with the window closed: NectarLink is only
+/// gone from the tray for a moment then.
+pub(super) fn quiet_for(locked: bool, waits: Option<Duration>, window: bool) -> Duration {
+    const A_DAY: Duration = Duration::from_secs(24 * 3600);
+    if locked {
+        Duration::from_secs(60)
+    } else if !window && waits.is_some_and(|waits| waits >= A_DAY) {
+        Duration::from_secs(2 * 60)
+    } else {
+        Duration::from_secs(5 * 60)
+    }
+}
+
 /// Nobody has used the PC for a while, and nothing is going on that an update
 /// would cut off: what quitting would ask about ([`crate::quit::gather`]), a
 /// screen or webcam still starting, or a call.
 pub(super) fn quiet() -> bool {
     // Where the desktop can't say, a locked PC is one nobody uses.
-    let active = || {
-        crate::platform::input::user_active_within_ms(QUIET_FOR.as_millis() as u32)
-            .unwrap_or_else(|| !crate::platform::session_locked())
-    };
+    let locked = crate::platform::session_locked();
+    let waits = available().and_then(|update| staged_for(&update));
+    let quiet_for = quiet_for(locked, waits, crate::core_stop::window_shown());
+    let active =
+        || crate::platform::input::user_active_within_ms(quiet_for.as_millis() as u32).unwrap_or(!locked);
     if in_use(active) {
         return false;
     }
     // The update closes every copy on the PC, and the above speaks for this
-    // account only: another one may be in the middle of something.
+    // account only: another one may be in the middle of something. One that's
+    // signed in but not in use doesn't count, or the two would wait for each
+    // other for good. Its copy is asked to make way too, and comes back.
     #[cfg(windows)]
-    if crate::platform::programs::runs_in_another_session(APP_EXE) {
+    if crate::platform::programs::used_in_another_session(APP_EXE) {
         return false;
     }
     let mirroring = crate::mirror::windows().iter().any(|(_, shown)| {
