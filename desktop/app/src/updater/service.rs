@@ -3,9 +3,10 @@
 
 use super::*;
 
-/// Starts [`TASK`], and quits so the installer can replace this copy; a
-/// hidden relauncher opens the new version afterwards. `shown`: open its
-/// window again (the user asked for the update) rather than start in the tray.
+/// Starts [`TASK`], and once that installs, quits so the installer can replace
+/// this copy; a hidden relauncher opens the new version afterwards. `shown`: open
+/// its window again (the user asked for the update) rather than start in the tray.
+/// Blocks until the task has said what it does. After an error this copy goes on.
 #[cfg(windows)]
 pub(super) fn install_with_task(shown: bool) -> Result<(), String> {
     let windows = crate::platform::admin_folder::windows_dir().ok_or("Windows didn't say where it is")?;
@@ -18,6 +19,7 @@ pub(super) fn install_with_task(shown: bool) -> Result<(), String> {
     {
         return Err(format!("couldn't note the attempt: {e}"));
     }
+    let log_before = update_log();
     let relauncher = spawn_relauncher(&exe, env!("CARGO_PKG_VERSION"), shown, RELAUNCHER_READY)?;
     let mut cmd = std::process::Command::new(windows.join(r"System32\schtasks.exe"));
     cmd.args(["/Run", "/TN", TASK]).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
@@ -25,7 +27,8 @@ pub(super) fn install_with_task(shown: bool) -> Result<(), String> {
     let started = cmd
         .status()
         .map_err(|e| e.to_string())
-        .and_then(|status| if status.success() { Ok(()) } else { Err(format!("schtasks /Run: {status}")) });
+        .and_then(|status| if status.success() { Ok(()) } else { Err(format!("schtasks /Run: {status}")) })
+        .and_then(|()| wait_for_task(&log_before));
     if let Err(e) = started {
         relauncher.cancel();
         return Err(e);
@@ -35,18 +38,48 @@ pub(super) fn install_with_task(shown: bool) -> Result<(), String> {
     Ok(())
 }
 
+/// How long the task may take until it says what it does: to read the feed, and
+/// to copy and check the installer.
+#[cfg(windows)]
+const TASK_SAYS_WITHIN: Duration = Duration::from_secs(5 * 60);
+
+/// Waits until [`TASK`] installs. Windows says it started also when its program
+/// is missing, and SYSTEM may not reach the feed where this account can: this
+/// copy would have closed for nothing. `before`: the log before it was started.
+#[cfg(windows)]
+fn wait_for_task(before: &str) -> Result<(), String> {
+    let since = Instant::now();
+    while since.elapsed() < TASK_SAYS_WITHIN {
+        if let Some(said) = task_said(before, &update_log()) {
+            return said;
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    Err("the task didn't say anything".into())
+}
+
+/// Whether the task installs, by what it added to `update.log` ([`run_service`]),
+/// or why not. `None` while it hasn't said anything.
+#[cfg(any(windows, test))]
+pub(super) fn task_said(before: &str, log: &str) -> Option<Result<(), String>> {
+    let new = log.strip_prefix(before).unwrap_or(log);
+    let line = new.lines().map(str::trim).find(|line| !line.is_empty())?;
+    let installs = line.contains("] installing ") || line.starts_with("setup ");
+    Some(if installs { Ok(()) } else { Err(format!("the task says {line}")) })
+}
+
 /// Setup asks this copy, like every other on the PC, to make way for an update
 /// (`win::setup_asks`): it saves and quits, and with `reopen` comes back in the
 /// tray once setup is done, unless something already waits to open it.
 #[cfg(windows)]
 pub fn make_way(reopen: bool) {
     if reopen && !RELAUNCHER.load(Ordering::Acquire) {
-        let exe = std::env::current_exe().map_err(|e| e.to_string());
-        // Setup doesn't wait for long.
-        let limit = Duration::from_secs(5);
-        if let Err(e) =
-            exe.and_then(|exe| spawn_relauncher(&exe, env!("CARGO_PKG_VERSION"), false, limit).map(drop))
-        {
+        // This copy quits either way, and PowerShell may take its time to start.
+        let started = std::env::current_exe()
+            .map_err(|e| e.to_string())
+            .and_then(|exe| relauncher(&exe, env!("CARGO_PKG_VERSION"), false))
+            .and_then(|mut relauncher| relauncher.spawn().map(drop).map_err(|e| e.to_string()));
+        if let Err(e) = started {
             tracing::warn!(error = e, "nothing opens this copy again after the update");
         }
     }
@@ -63,17 +96,9 @@ pub(super) fn install_with_task(_shown: bool) -> Result<(), String> {
     Err(format!("{TASK} requires Windows"))
 }
 
-/// A hidden PowerShell that waits (up to 15 minutes, a prompt may be open for
-/// some of them) until setup says in `update.log` that it's done, or something
-/// other than `version`, the one running now, is installed and no installer
-/// runs any more, then opens the app again. Not a particular new version: the task
-/// installs the latest, which can be newer than the one this copy knew about.
-/// Or until a minute has gone by after "installing" without an installer: one that
-/// stopped at once can't always write why.
-///
-/// An error unless the script says within `limit` that it runs: where a policy
-/// or security software keeps PowerShell from it, quitting would leave the app
-/// closed.
+/// [`relauncher`], started. An error unless its script says within `limit` that
+/// it runs: where a policy or security software keeps PowerShell from it, quitting
+/// would leave the app closed.
 #[cfg(windows)]
 pub(super) fn spawn_relauncher(
     exe: &Path,
@@ -81,19 +106,30 @@ pub(super) fn spawn_relauncher(
     shown: bool,
     limit: Duration,
 ) -> Result<Relauncher, String> {
+    let relauncher = says_ready(&mut relauncher(exe, version, shown)?, limit)?;
+    RELAUNCHER.store(true, Ordering::Release);
+    Ok(relauncher)
+}
+
+/// A hidden PowerShell that waits until this copy has quit, and then (up to 15
+/// minutes) until setup says in `update.log` that it's done, or something
+/// other than `version`, the one running now, is installed and no installer
+/// runs any more, then opens the app again. Not a particular new version: the task
+/// installs the latest, which can be newer than the one this copy knew about.
+/// Or until a minute has gone by after "installing" without an installer: one that
+/// stopped at once can't always write why.
+#[cfg(windows)]
+fn relauncher(exe: &Path, version: &str, shown: bool) -> Result<std::process::Command, String> {
     // Both come from this program (its own path, and a version the release
-    // check already parsed); checked again so they can't break out of the
-    // script's quotes.
-    let exe =
-        exe.to_str().filter(|e| !e.contains('\'') && !e.contains('\n')).ok_or("unusual install path")?;
+    // check already parsed); checked again so they can't break out of the script.
+    let exe = exe.to_str().filter(|e| !e.contains('\n')).ok_or("unusual install path")?;
     if !relaunch_version_allowed(version) {
         return Err("unusual version".into());
     }
     let arguments = if shown { UPDATED_ARG.to_owned() } else { format!("--minimized {UPDATED_ARG}") };
-    let script = relauncher_script(exe, version, &arguments);
-    let relauncher = says_ready(&mut hidden_powershell(&script), limit)?;
-    RELAUNCHER.store(true, Ordering::Release);
-    Ok(relauncher)
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let script = relauncher_script(exe, version, &arguments, std::process::id(), now);
+    Ok(hidden_powershell(&script))
 }
 
 /// How long PowerShell may take to start the relauncher's script: seconds, on
@@ -104,7 +140,7 @@ pub(super) const RELAUNCHER_READY: Duration = Duration::from_secs(20);
 /// The script that waits to open the app again. It goes on without this.
 #[cfg(windows)]
 #[derive(Debug)]
-pub(super) struct Relauncher(std::process::Child);
+pub(super) struct Relauncher(pub(super) std::process::Child);
 
 #[cfg(windows)]
 impl Relauncher {
@@ -204,27 +240,45 @@ pub(super) fn spawn_relauncher(exe: &Path, shown: bool) -> Result<(), String> {
         .map_err(|e| format!("relauncher: {e}"))
 }
 
+/// `text` in single quotes for PowerShell, which takes the typographic ones for
+/// quotes too: a folder may be called `Bob's apps`.
 #[cfg_attr(not(windows), allow(dead_code))]
-pub(super) fn relauncher_script(exe: &str, version: &str, arguments: &str) -> String {
+fn quoted(text: &str) -> String {
+    let mut quoted = String::from("'");
+    for c in text.chars() {
+        quoted.push(c);
+        if matches!(c, '\'' | '\u{2018}' | '\u{2019}' | '\u{201a}' | '\u{201b}') {
+            quoted.push(c);
+        }
+    }
+    quoted.push('\'');
+    quoted
+}
+
+/// `app` is the process ID of the copy that quits, and `since` when that was
+/// decided, in Unix seconds: the script itself may start late. It counts its turns
+/// rather than look at the clock, which goes on while the PC sleeps.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(super) fn relauncher_script(exe: &str, version: &str, arguments: &str, app: u32, since: u64) -> String {
+    let exe = quoted(exe);
     let start = if arguments.is_empty() {
-        format!("Start-Process -FilePath '{exe}'")
+        format!("Start-Process -FilePath {exe}")
     } else {
-        format!("Start-Process -FilePath '{exe}' -ArgumentList '{arguments}'")
+        format!("Start-Process -FilePath {exe} -ArgumentList '{arguments}'")
     };
     format!(
         "$key = 'HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Nectarlink'\n\
-         $log = Join-Path (Split-Path -Parent '{exe}') 'update.log'\n\
-         $since = Get-Date\n\
+         $log = Join-Path (Split-Path -Parent {exe}) 'update.log'\n\
+         $since = ([datetime]'1970-01-01').AddSeconds({since})\n\
          'ready'\n\
-         $deadline = $since.AddMinutes(15)\n\
+         while (Get-Process -Id {app} -ErrorAction SilentlyContinue) {{ Start-Sleep -Milliseconds 500 }}\n\
          $seen = $false; $gone = 0; $none = 0\n\
-         Start-Sleep -Seconds 3\n\
-         while ((Get-Date) -lt $deadline) {{\n\
+         for ($turn = 0; $turn -lt 450; $turn++) {{\n\
            $installed = (Get-ItemProperty -Path $key -Name DisplayVersion -ErrorAction SilentlyContinue).DisplayVersion\n\
            $running = Get-Process -ErrorAction SilentlyContinue | Where-Object {{ $_.Name -like 'Nectarlink-*-setup' }}\n\
            $logged = Get-Item -LiteralPath $log -ErrorAction SilentlyContinue\n\
            $last = ''\n\
-           if ($logged -and $logged.LastWriteTime -gt $since) {{\n\
+           if ($logged -and $logged.LastWriteTimeUtc -gt $since) {{\n\
              $last = Get-Content -LiteralPath $log -Tail 1 -ErrorAction SilentlyContinue\n\
            }}\n\
            if ($last -match '^setup (finished|stopped)') {{ break }}\n\

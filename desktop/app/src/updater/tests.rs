@@ -102,7 +102,7 @@ fn the_relauncher_counts_only_once_its_script_runs() {
     );
     assert!(started.elapsed() < Duration::from_secs(30), "it isn't waited for");
     // The script itself says it first of all.
-    let script = relauncher_script("app.exe", "0.2.0", "");
+    let script = relauncher_script("app.exe", "0.2.0", "", 4, 5);
     let (ready, waits) = (script.find("'ready'").unwrap(), script.find("while (").unwrap());
     assert!(ready < waits);
 }
@@ -113,6 +113,8 @@ fn the_relauncher_waits_for_another_version_then_opens_the_app() {
         r"C:\Program Files\Nectarlink\nectarlink-desktop.exe",
         "0.2.0",
         "--minimized --updated",
+        4,
+        5,
     );
     // Any other version counts: the task installs the latest, not the one asked for.
     assert!(script.contains("$installed -and $installed -ne '0.2.0'"));
@@ -122,8 +124,55 @@ fn the_relauncher_waits_for_another_version_then_opens_the_app() {
     assert!(script.contains(
         r"Start-Process -FilePath 'C:\Program Files\Nectarlink\nectarlink-desktop.exe' -ArgumentList '--minimized --updated'"
     ));
-    let shown = relauncher_script(r"C:\Program Files\Nectarlink\nectarlink-desktop.exe", "0.2.0", "");
+    let shown = relauncher_script(r"C:\Program Files\Nectarlink\nectarlink-desktop.exe", "0.2.0", "", 4, 5);
     assert!(!shown.contains("-ArgumentList"));
+}
+
+/// Any sooner, the new one would find the old one still there and leave it to that.
+#[cfg(windows)]
+#[test]
+fn the_relauncher_opens_the_app_once_the_old_copy_has_quit_from_any_folder() {
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("Bob\u{2019}s 'new' apps & co");
+    std::fs::create_dir(&folder).unwrap();
+    let app = folder.join("app.cmd");
+    std::fs::write(&app, "@echo off\r\necho %*> \"%~dp0opened.txt\"\r\n").unwrap();
+    let mut old = std::process::Command::new("ping")
+        .args(["-n", "120", "127.0.0.1"])
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    let script = relauncher_script(app.to_str().unwrap(), "0.2.0", "--minimized --updated", old.id(), 5);
+    std::fs::write(folder.join("update.log"), "[1] installing 0.3.0\nsetup finished\r\n").unwrap();
+    let mut relauncher = says_ready(&mut hidden_powershell(&script), Duration::from_secs(60)).unwrap();
+    std::thread::sleep(Duration::from_secs(3));
+    let opened = folder.join("opened.txt");
+    assert!(!opened.exists(), "the old copy still runs");
+    old.kill().unwrap();
+    old.wait().unwrap();
+    relauncher.0.wait().unwrap();
+    let started = Instant::now();
+    let said = || std::fs::read_to_string(&opened).unwrap_or_default();
+    while said().trim().is_empty() && started.elapsed() < Duration::from_secs(30) {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    assert_eq!(said().trim(), "--minimized --updated");
+}
+
+#[test]
+fn the_app_quits_for_the_task_only_once_that_installs() {
+    let before = "[1] installing 0.2.0\nsetup finished\r\n";
+    let said = |more: &str| task_said(before, &format!("{before}{more}"));
+    assert_eq!(said(""), None);
+    assert_eq!(said("\n"), None);
+    assert_eq!(said("[2] installing 0.3.0\n"), Some(Ok(())));
+    // Setup of another account's update, or by hand.
+    assert_eq!(said("setup stopped: some files were in use\r\n"), Some(Ok(())));
+    for no in ["[2] up to date\n", "[2] couldn't check: timed out\n", "[2] 0.3.0 not installed: disk full\n"]
+    {
+        assert!(matches!(said(no), Some(Err(_))), "{no}");
+    }
+    assert_eq!(task_said("", "[2] installing 0.3.0\n"), Some(Ok(())), "the first update there");
 }
 
 #[test]
@@ -155,11 +204,11 @@ fn notices_a_newer_version_once() {
 
 #[cfg(windows)]
 #[test]
-fn the_relauncher_refuses_paths_and_versions_that_could_break_its_quotes() {
+fn the_relauncher_refuses_paths_and_versions_that_could_break_its_script() {
     let spawn_relauncher = |exe: &Path, version: &str, shown| {
         super::spawn_relauncher(exe, version, shown, Duration::from_secs(1)).map(drop)
     };
-    let odd = Path::new(r"C:\Program Files\it's\nectarlink-desktop.exe");
+    let odd = Path::new("C:\\Program Files\\two\nlines\\nectarlink-desktop.exe");
     assert!(spawn_relauncher(odd, "0.2.0", false).is_err());
     let fine = Path::new(r"C:\Program Files\Nectarlink\nectarlink-desktop.exe");
     assert!(spawn_relauncher(fine, "0.2.0'; Remove-Item x; '", false).is_err());
