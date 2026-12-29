@@ -230,7 +230,6 @@ pub(crate) fn queue_reason(why: &nectarlink_core::NotSent) -> String {
             tr!("Transfers", "There's no space on this PC to keep a copy for later. Send it again.")
         }
         NotSent::GaveUp => tr!("Transfers", "The transfer didn't go through."),
-        NotSent::PausedOlder => tr!("Transfers", "Paused when NectarLink went back to an older version"),
         // A queued link that went out but got no answer: it may not have opened.
         NotSent::NoAnswer => tr!("Errors", "The device didn't answer in time."),
         NotSent::ExpiredRequest => tr!("Transfers", "Expired (after 2 minutes)"),

@@ -36,7 +36,9 @@ use windows::{
             Authentication::Identity::{
                 EXTENDED_NAME_FORMAT, GetUserNameExW, NameDisplay, NameSamCompatible,
             },
-            Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1},
+            Authorization::{
+                ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
+            },
             GetTokenInformation, IsWellKnownSid, LOGON32_LOGON_INTERACTIVE, LOGON32_LOGON_NETWORK,
             LOGON32_PROVIDER_DEFAULT, LogonUserW, PSECURITY_DESCRIPTOR, RevertToSelf, SECURITY_ATTRIBUTES,
             TOKEN_QUERY, TOKEN_USER, TokenUser, WinLocalSystemSid,
@@ -65,7 +67,9 @@ use windows::{
                 ProcessIdToSessionId, WTS_CURRENT_SERVER_HANDLE, WTS_INFO_CLASS, WTSDomainName,
                 WTSFreeMemory, WTSINFOEXW, WTSQuerySessionInformationW, WTSSessionInfoEx, WTSUserName,
             },
-            Threading::{GetCurrentProcessId, GetCurrentThread, OpenThreadToken},
+            Threading::{
+                GetCurrentProcess, GetCurrentProcessId, GetCurrentThread, OpenProcessToken, OpenThreadToken,
+            },
         },
     },
     core::{HSTRING, PCWSTR, PWSTR},
@@ -103,7 +107,6 @@ mod setup;
 pub use account::*;
 use first_unlock::*;
 use machine_key::*;
-pub use nectarlink_update::win::current_user_sid;
 pub use pipe::*;
 pub use session::*;
 pub use setup::*;

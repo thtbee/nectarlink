@@ -833,22 +833,6 @@ Item {
                 verify(page.sectionItem(sectionIds[i]).loaded, sectionIds[i])
         }
 
-        function test_a_failed_trial_offers_the_download_page() {
-            Updater.canUpdate = true
-            const page = make()
-            tryVerify(() => page.sectionItem("updates").loaded)
-            const last = (byHand) => JSON.stringify({ version: "0.2.0", at: 1800000000, why: "It didn't run on this PC.", byHand: byHand })
-            page.showSection("updates")
-            const button = findChild(page, "downloadPageButton")
-            verify(button)
-            for (const byHand of [false, true]) {
-                Updater.lastUpdate = last(byHand)
-                compare(button.visible, byHand)
-            }
-            Updater.lastUpdate = ""
-            Updater.canUpdate = false
-        }
-
         function test_a_link_builds_its_section_at_once() {
             const page = make()
             verify(!page.sectionItem("clipboard").loaded)
@@ -872,7 +856,7 @@ Item {
             // 16 sheets, 5 folder pickers, the ring sound picker, the webcam video picker,
             // the texts and calls backup's save dialog (#755), and the settings file's
             // two dialogs and its import sheet (#1607).
-            compare(parts.length, 29)
+            compare(parts.length, 28)
             for (let i = 0; i < parts.length; i++)
                 compare(parts[i].item, null, "nothing built when Settings opens")
             for (let i = 0; i < parts.length; i++) {

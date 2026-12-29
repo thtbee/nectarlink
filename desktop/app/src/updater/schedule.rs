@@ -53,7 +53,6 @@ pub fn start() {
                 check_now(false);
             }
             crate::bridge::report::follow_up();
-            tidy();
             // While an update waits to install itself, look for a quiet moment.
             let next_check = checked + check_every();
             while let Some(left) = next_check.checked_duration_since(Instant::now()) {
@@ -73,7 +72,9 @@ pub fn start() {
                                     && AUTO.load(Ordering::Relaxed)
                                     && AUTO_INSTALL.load(Ordering::Relaxed) =>
                             {
-                                install_by_itself();
+                                if let Err(e) = install_with_task(false) {
+                                    tracing::warn!(error = e, "the automatic update didn't start");
+                                }
                             }
                             Ok(_) | Err(StageError::Folder(_)) => {}
                             Err(e) => {
@@ -94,26 +95,6 @@ pub fn start() {
     });
     if let Err(e) = spawned {
         tracing::warn!(error = %e, "won't check for updates");
-    }
-}
-
-/// Installs the update that's downloaded, with nobody asking for it. A click on **Update** meanwhile
-/// goes on with this one, and isn't lost when this one stops.
-fn install_by_itself() {
-    use crate::bridge::{app::emit_toast, updater};
-    if !updater::begin_by_itself() {
-        return;
-    }
-    // A panic would leave the update busy until a restart: it's a failure.
-    let done = std::panic::catch_unwind(|| install_with_task(false))
-        .unwrap_or_else(|_| Err(NotInstalled::Task("it panicked".into())));
-    let Err(e) = done else { return };
-    tracing::warn!(error = ?e, "the automatic update didn't start");
-    if updater::end_by_itself() {
-        match e {
-            NotInstalled::Update(outcome) => emit_toast(stopped_text(result::stopped(outcome))),
-            NotInstalled::Task(_) | NotInstalled::NotNow => updater::install_update_in_background(),
-        }
     }
 }
 
@@ -139,7 +120,7 @@ pub fn check_now(told: bool) -> Option<String> {
             if new {
                 announce(&update);
             }
-            Some(tr!("Updater", "NectarLink %1 is available.", title(&update)))
+            Some(tr!("Updater", "NectarLink %1 is available.", update.title()))
         }
         Ok(None) => {
             nothing_newer();
@@ -189,7 +170,7 @@ fn announce(update: &Update) {
     toast::show(toast::Toast {
         device: TOAST_GROUP.into(),
         key: AVAILABLE_TOAST_KEY.into(),
-        title: tr!("Updater", "NectarLink %1 is available", title(update)),
+        title: tr!("Updater", "NectarLink %1 is available", update.title()),
         body: tr!("Updater", "Update now, or later from Settings."),
         attribution: "NectarLink".into(),
         icon: None,
@@ -213,12 +194,6 @@ pub(super) fn quiet() -> bool {
     if in_use {
         return false;
     }
-    // The mouse may be at work on a device beside this PC, and Windows needn't count that as input.
-    // Not `input_share`: a phone that used Control PC once stays the one there until it disconnects.
-    #[cfg(windows)]
-    if crate::platform::pointer_hooks::has_the_mouse() {
-        return false;
-    }
     // The update closes every copy on the PC, and the above speaks for this
     // account only: another one may be in the middle of something.
     #[cfg(windows)]
@@ -234,12 +209,17 @@ pub(super) fn quiet() -> bool {
         && crate::quit::gather(false).is_empty()
 }
 
-/// Whether setup registered [`TASK`] on this PC, with an updater that starts. Windows says it
-/// started the task even when it can't start the program.
+/// Whether the installer registered [`TASK`] on this PC.
 #[cfg(windows)]
 pub(super) fn task_registered() -> bool {
-    use nectarlink_update::installed::{registered_updater, works};
-    nectarlink_update::tasks::exists(TASK) && registered_updater().is_some_and(|updater| works(&updater))
+    let Some(windows) = crate::platform::admin_folder::windows_dir() else { return false };
+    std::process::Command::new(windows.join(r"System32\schtasks.exe"))
+        .args(["/Query", "/TN", TASK])
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
 }
 
 #[cfg(not(windows))]

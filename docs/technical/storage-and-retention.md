@@ -12,14 +12,10 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 
 ```text
 <data_dir>/
-├── ran-well                      The version whose window or tray icon was there, for the updater (Windows)
-├── update-watch.json             How often a new version failed to start, until it ran properly once (Windows)
-├── trial/                        A copy of the database and settings while a new version is tried, removed right after (Windows)
 ├── identity.key                  Ed25519 secret key (NLK1 header + DPAPI/Keystore ciphertext)
 ├── nectarlink.db                 SQLite database (WAL mode, schema v18)
 ├── nectarlink.db.v<n>            The database before its last upgrade, from schema n, without chats from apps (30 days)
 ├── nectarlink.db.damaged-<time>  A database that couldn't be read, set aside for a new one (30 days)
-├── nectarlink.db.newer-<time>    A newer version's database, set aside when an older version went back to its copy (30 days)
 ├── clipboard_history.enc         KeyProtector-encrypted clipboard index (NLCB\x01 header)
 ├── clipboard_history.choices.json What's chosen for the clipboard history (on or off, Incognito, limits), not sealed
 ├── clipboard_images/
@@ -65,7 +61,7 @@ Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAG
 
 ### Schema Migrations (`migrate`)
 
-`Store::open` checks `PRAGMA user_version`. A database of a newer schema (`user_version > MIGRATIONS.len()`) is used as it is when its `readable_from` says so, and otherwise the copy is put back (see below). An older one gets every pending migration in `MIGRATIONS` (`v1` → `v18`) in one transaction, which also sets `PRAGMA user_version`, so an upgrade that's cut off leaves the database as it was:
+`Store::open` checks `PRAGMA user_version` and refuses to open a database created by a newer schema (`user_version > MIGRATIONS.len()`). Otherwise it applies every pending migration in `MIGRATIONS` (`v1` → `v18`) in one transaction and sets `PRAGMA user_version`, so an upgrade that's cut off leaves the database as it was:
 
 - **v1**: `peers` (`STRICT`).
 - **v2**: `peers.caps`, `peers.power`, and `peer_toggles` (`STRICT`).
@@ -90,9 +86,7 @@ Configured in `Store::open` (`core/nectarlink-core/src/store/mod.rs`) with `PRAG
 
 - **Before an upgrade** the database is copied to `nectarlink.db.v<n>` (`VACUUM INTO` another name, flushed, then renamed). Chats from other apps are left out, since they're sealed only from v18 on. One copy is kept, for 30 days, and it goes with **Clear everything** and when a device is unpaired. When there's no room for it, the upgrade goes on without.
 - **A damaged database** (`SQLITE_CORRUPT` or `SQLITE_NOTADB` while opening it; `peers`, `peer_toggles` and `meta` are read through then) is replaced by a new one, made from the first of these that works: those three tables of the damaged one, all or none, and its Timeline if it reads; the copy; nothing. Unlocking with a phone is never brought back. The new one is made whole as `nectarlink.db.restoring`, renamed to `nectarlink.db.restored`, the damaged one and its log are moved to `nectarlink.db.damaged-<time>`, and it takes its place. A start that finds `nectarlink.db.restored` goes on from there. `Node::take_restored_storage` tells the app once.
-- **Going back to an older version.** `meta` has `readable_from`: the oldest schema whose app can use the database (from 0.1.8). A migration that only adds tables, or columns with a default, is listed in `ONLY_ADDS` (`store/schema.rs`) and doesn't raise it, so the older app uses the database as it is and nothing is lost. After any other migration the older app makes a new database from `nectarlink.db.v<n>`, sets the newer one aside whole as `nectarlink.db.newer-<time>`, and tells the user once. It takes over from the newer one what must not be undone: devices unpaired since are removed, a switch that's off in either stays off, an unlock enrollment has to be the same in both, and `finished_transfers`, `cancelled_transfers` and the IDs of received notes come along. Sends and chat notes that waited are kept only if the newer one still has them, and come back as failed, for the user to send again. If the newer database can't be read, every device's permissions are off until the user turns them on again, and unlocking is set up again by hand. Without a copy it's refused, as before. `data_fit` tells an updater which of these it would be, changing nothing. AI agents' permissions aren't in the database, so they stay as they are.
-- **Other files:** one whose format changes so that the version before can't read it gets a new name. The old file stays for 30 days, for that version.
-- Any other error (locked, disk full) leaves the file alone and ends the start, as before.
+- Any other error (locked, disk full, a newer schema) leaves the file alone and ends the start, as before.
 
 ### Starting Empty (`NodeConfig::start_empty`)
 

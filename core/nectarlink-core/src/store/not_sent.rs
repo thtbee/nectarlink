@@ -43,8 +43,6 @@ pub enum NotSent {
     NoAnswer,
     /// Tried several times.
     GaveUp,
-    /// It waited when NectarLink went back to an older version, and only goes when asked to.
-    PausedOlder,
     /// A camera request waited longer than 2 minutes.
     ExpiredRequest,
     /// Waited longer than 24 hours.
@@ -76,7 +74,6 @@ impl fmt::Display for NotSent {
             NotSent::NoRoomToKeep => "Not enough storage space here to send it later",
             NotSent::NoAnswer => "Sent, but the device didn't answer",
             NotSent::GaveUp => "Transfer failed after 5 attempts",
-            NotSent::PausedOlder => "Paused after going back to an older version",
             NotSent::ExpiredRequest => "Expired (camera requests expire after 2 minutes)",
             NotSent::ExpiredDay => "Expired (waited more than 24 hours)",
             NotSent::ExpiredWeek => "Expired (waited more than 7 days)",
@@ -121,7 +118,6 @@ impl From<&str> for NotSent {
             "Not enough storage space here to send it later" => NotSent::NoRoomToKeep,
             "Sent, but the device didn't answer" => NotSent::NoAnswer,
             "Transfer failed after 5 attempts" => NotSent::GaveUp,
-            "Paused after going back to an older version" => NotSent::PausedOlder,
             "Expired (camera requests expire after 2 minutes)" => NotSent::ExpiredRequest,
             "Expired (waited more than 24 hours)" => NotSent::ExpiredDay,
             "Expired (waited more than 7 days)" => NotSent::ExpiredWeek,
@@ -165,7 +161,6 @@ mod tests {
             (NotSent::NoRoomToKeep, "Not enough storage space here to send it later"),
             (NotSent::NoAnswer, "Sent, but the device didn't answer"),
             (NotSent::GaveUp, "Transfer failed after 5 attempts"),
-            (NotSent::PausedOlder, "Paused after going back to an older version"),
             (NotSent::ExpiredRequest, "Expired (camera requests expire after 2 minutes)"),
             (NotSent::ExpiredDay, "Expired (waited more than 24 hours)"),
             (NotSent::ExpiredWeek, "Expired (waited more than 7 days)"),

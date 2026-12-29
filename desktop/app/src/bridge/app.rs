@@ -655,9 +655,6 @@ impl cxx_qt::Initialize for qobject::AppController {
             super::home_discovery::sync_localsend();
         });
 
-        if crate::trial::running() {
-            return;
-        }
         let labels = tray::MenuLabels {
             open: tr!("App", "Open NectarLink"),
             now_playing: tr!("App", "Now playing"),

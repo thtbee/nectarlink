@@ -56,6 +56,7 @@ mod disconnect_alerts;
 mod discord_presence;
 mod doctor;
 mod drag_files;
+mod feed;
 mod folder_sync;
 pub(crate) use nectarlink_desktop_logic::fonts;
 mod gamepad;
@@ -172,14 +173,13 @@ mod stored_data;
 pub(crate) use nectarlink_desktop_logic::switch_worker;
 mod texts_backup;
 mod transfers;
-mod trial;
 // The macOS menu bar item doesn't use it (yet).
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 mod tray_clicks;
 mod update_relay;
 mod updater;
 mod video_player;
-pub(crate) use nectarlink_update::version;
+pub(crate) use nectarlink_desktop_logic::version;
 #[cfg(any(windows, test))]
 mod volume_keys;
 mod web_share;
@@ -292,7 +292,6 @@ pub extern "C" fn nectarlink_note_first_frame() {
         // Printed as `[PERF] cold_start_first_frame_ms=<ms>`.
         tracing::info!(cold_start_first_frame_ms = started.elapsed().as_millis(), "[PERF]");
     }
-    updater::is_on_screen();
 }
 
 /// Whether a second copy should just exit: one started minimized with
@@ -314,7 +313,6 @@ static STARTED_MINIMIZED: AtomicBool = AtomicBool::new(false);
 /// a run, and only on such a start. Logged at info in debug and release
 /// builds, with nothing but the number.
 pub(crate) fn note_tray_ready() {
-    updater::is_on_screen();
     static NOTED: AtomicBool = AtomicBool::new(false);
     if STARTED_MINIMIZED.load(Ordering::Relaxed)
         && !NOTED.swap(true, Ordering::Relaxed)
@@ -370,8 +368,6 @@ fn main() -> ExitCode {
     // apartment (#1099).
     #[cfg(windows)]
     platform::keep_mta();
-    #[cfg(windows)]
-    platform::http::name_as(env!("CARGO_PKG_VERSION"));
     // Before any thread: programs started from here mustn't get this app's Qt.
     #[cfg(target_os = "linux")]
     // SAFETY: nothing above starts a thread on Linux.
@@ -449,6 +445,19 @@ fn main() -> ExitCode {
     if options.update_service {
         return updater::run_service();
     }
+    if let Some(channel) = &options.update_elevated {
+        return updater::run_elevated(Some(channel.as_str()), options.open_after);
+    }
+    #[cfg(windows)]
+    if options.set_up_update_choices {
+        return match platform::update_off::set_up() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("nectarlink: update choices: {e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     if options.register_vcam {
         return match platform::vcam::register_hklm() {
             Ok(()) => ExitCode::SUCCESS,
@@ -486,9 +495,9 @@ fn main() -> ExitCode {
             }
         };
     }
-    // The check starts the whole app, so never on the user's own data. Nor the trial, which upgrades it.
-    if (options.ui_check || options.trial) && options.data_dir.is_none() {
-        eprintln!("nectarlink: --ui-check and --trial need --data-dir");
+    // The check starts the whole app, so never on the user's own data.
+    if options.ui_check && options.data_dir.is_none() {
+        eprintln!("nectarlink: --ui-check needs --data-dir");
         return ExitCode::FAILURE;
     }
     let data_dir = options.data_dir.clone().unwrap_or_else(default_data_dir);
@@ -508,9 +517,6 @@ fn main() -> ExitCode {
             return ExitCode::SUCCESS;
         }
     }
-    if options.can_use_data {
-        return can_use(&data_dir);
-    }
     if let Err(e) = std::fs::create_dir_all(&data_dir) {
         eprintln!("nectarlink: can't create {}: {e}", data_dir.display());
         return ExitCode::FAILURE;
@@ -525,9 +531,6 @@ fn main() -> ExitCode {
     // A thread Windows refused notes what the app held then (#1222).
     #[cfg(windows)]
     nectarlink_core::diag::crash::set_resource_probe(platform::resources::describe);
-    if options.trial {
-        return trial::run(&data_dir);
-    }
     // Home and the other phone pages only load with a paired phone, and a
     // page that fails to load must fail the check.
     if options.ui_check
@@ -612,9 +615,6 @@ fn main() -> ExitCode {
         }
     };
 
-    if options.data_dir.is_none() {
-        updater::starting(&data_dir);
-    }
     // Only the copy that runs marks the run: a second one would overwrite it.
     note_previous_run(&data_dir.join("diag"));
     // Before any window: toasts and the taskbar both go by this ID.
@@ -691,12 +691,14 @@ fn main() -> ExitCode {
     let has_core = started.is_ok();
     if let Err(e) = started {
         tracing::error!(error = %e, "can't start the core runtime");
-        // It opens all the same, to say so, and its updater goes on.
+        if options.reopened.is_none() {
+            return ExitCode::FAILURE;
+        }
+        // NectarLink ran a moment ago: it stays, to say that it stopped.
         if let Err(e) = core_host::start_without_core(data_dir.clone(), e.to_string()) {
             tracing::error!(error = %e, "can't open without the core either");
             return ExitCode::FAILURE;
         }
-        updater::core_cant_start();
     }
     #[cfg(debug_assertions)]
     if let Some(seconds) = options.stop_core_after {
@@ -717,7 +719,6 @@ fn main() -> ExitCode {
     // paired phone needs the beacon, and what it carries.
     core_host::spawn(async {
         if let Some(node) = core_host::wait_for_node().await {
-            updater::core_is_up();
             platform::ble_beacon::start(node.clone());
             platform::bluetooth_link::start(node);
         }
@@ -1164,20 +1165,6 @@ mod tests {
     }
 
     #[test]
-    fn parse_options_recognizes_the_question_about_the_data() {
-        assert!(parse_options_from([CAN_USE_DATA_ARG].into_iter().map(OsString::from)).can_use_data);
-        assert!(!parse_options_from(["--trial"].into_iter().map(OsString::from)).can_use_data);
-    }
-
-    #[test]
-    fn parse_options_recognizes_a_trial() {
-        let opts = parse_options_from(["--trial", "--data-dir", "t"].into_iter().map(OsString::from));
-        assert!(opts.trial && opts.share.is_none());
-        assert_eq!(opts.data_dir, Some(PathBuf::from("t")));
-        assert!(!parse_options_from(["--updated"].into_iter().map(OsString::from)).trial);
-    }
-
-    #[test]
     fn parse_options_says_why_it_was_opened_again() {
         let parse = |args: &[&str]| parse_options_from(args.iter().map(OsString::from));
         let opts = parse(&["--reopened", "resources", "--minimized"]);
@@ -1212,6 +1199,28 @@ mod tests {
             assert!(opts.share.is_none() && !opts.minimized, "{args:?}");
         }
         assert_eq!(parse_options_from(["--minimized"].into_iter().map(OsString::from)).qml_from, None);
+    }
+
+    #[test]
+    fn parse_options_recognizes_the_elevated_update_flag() {
+        let opts = parse_options_from([updater::ELEVATED_ARG, "nightly"].into_iter().map(OsString::from));
+        assert_eq!(opts.update_elevated.as_deref(), Some("nightly"));
+        assert!(!opts.update_service && !opts.open_after);
+        let args = [updater::ELEVATED_ARG, "stable", updater::OPEN_AFTER_ARG];
+        let opts = parse_options_from(args.into_iter().map(OsString::from));
+        assert_eq!((opts.update_elevated.as_deref(), opts.open_after), (Some("stable"), true));
+        assert!(
+            parse_options_from(["--minimized"].into_iter().map(OsString::from)).update_elevated.is_none()
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn parse_options_recognizes_the_update_choices_step() {
+        let opts = parse_options_from([platform::update_off::SET_UP_ARG].into_iter().map(OsString::from));
+        assert!(opts.set_up_update_choices);
+        assert!(!opts.update_service);
+        assert!(!parse_options_from(["--minimized"].into_iter().map(OsString::from)).set_up_update_choices);
     }
 
     #[test]

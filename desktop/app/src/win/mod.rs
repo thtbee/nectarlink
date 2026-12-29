@@ -4,8 +4,7 @@
 //! network notifications, ringing. Window chrome lives in C++
 //! (`cpp/native_window.cpp`) because it hooks Qt's native event handling.
 
-pub use nectarlink_update::win::{admin_folder, elevated, http, secure_random, update_off};
-
+pub mod admin_folder;
 pub mod audio;
 pub mod audio_in;
 pub mod audio_out;
@@ -22,6 +21,7 @@ pub mod crash_note;
 pub mod displays;
 pub mod doctor;
 pub mod edge_drop;
+pub mod elevated;
 pub mod encoder_memory;
 pub mod encoder_pump;
 #[cfg(test)]
@@ -30,6 +30,7 @@ pub mod gpu_video;
 pub mod h264;
 mod hdr;
 pub mod hidden_admin;
+pub mod http;
 pub mod icon;
 pub mod image;
 pub mod input;
@@ -68,6 +69,7 @@ pub mod toast;
 pub mod tray;
 mod tray_hook;
 pub mod unlock;
+pub mod update_off;
 pub mod usb_driver;
 pub mod vcam;
 mod video_shader;
@@ -451,6 +453,14 @@ pub fn free_space(path: &std::path::Path) -> Option<u64> {
     unsafe { GetDiskFreeSpaceExW(&HSTRING::from(path.as_os_str()), Some(&mut free), None, None) }
         .ok()
         .map(|()| free)
+}
+
+/// Fills `buf` from the system-preferred cryptographic RNG (CNG). False on failure.
+#[allow(unsafe_code)]
+pub fn secure_random(buf: &mut [u8]) -> bool {
+    use windows::Win32::Security::Cryptography::{BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom};
+    // SAFETY: BCryptGenRandom writes exactly `buf.len()` bytes into `buf`.
+    unsafe { BCryptGenRandom(None, buf, BCRYPT_USE_SYSTEM_PREFERRED_RNG) }.is_ok()
 }
 
 /// Keeps Windows' multithreaded COM apartment for as long as the app runs.

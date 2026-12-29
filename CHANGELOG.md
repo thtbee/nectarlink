@@ -449,12 +449,6 @@ change things that need a step from you, and its notes say so.
   only from the PC: not from a phone, an AI agent or the Deck. Thanks to
   [@s-shahriar](https://github.com/s-shahriar) for the idea
   ([#1733](https://github.com/thtbee/nectarlink/issues/1733)).
-- **A new version that doesn't run on your PC goes back by itself.** On Windows, NectarLink keeps the version
-  before for 14 days. If the new one fails to start three times, the one before comes back and says so, and
-  only a newer version is offered. **Settings › Updates › Go back** does it whenever you want, and says first
-  what it leaves out. The kept version takes about as much space again, 180 MB. From the next update on.
-- **See how the last update went** in **Settings › Updates** on the PC: the version and the day, or why it
-  didn't install. A problem report says it too.
 
 ### Changed
 
@@ -586,16 +580,6 @@ change things that need a step from you, and its notes say so.
   asking for a report ([#1736](https://github.com/thtbee/nectarlink/issues/1736)).
 - **Add folder starts with no phone folder picked.** **DCIM/Camera** was picked for you, so it could sync without
   you noticing ([#1717](https://github.com/thtbee/nectarlink/issues/1717)).
-- **An update is tried on your PC before it's installed.** The new version starts once out of sight, on a copy
-  of your data, while NectarLink keeps running. Only if it runs does it replace the version you have. From the
-  next update on.
-- **Updates on Windows are done by a small program of their own,** `nectarlink-updater.exe`, instead of the app
-  and a hidden PowerShell window. It can wait for setup and say how it went.
-- **Going back to an older version is safe from this one on.** The older version uses the data as it is when it
-  can. When it can't, it goes back by itself to its copy from before the update, keeps the newer data for 30
-  days, and pauses what was waiting to be sent, so nothing goes out twice.
-- The daily count also says whether an update of the PC app worked, or which of a few fixed reasons stopped
-  it, and nothing else about it.
 
 ### Fixed
 

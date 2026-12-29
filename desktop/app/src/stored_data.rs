@@ -38,17 +38,6 @@ pub fn tell_about_database(node: Node) {
     nectarlink_core::threads::spawn("database-trouble", move || {
         std::thread::sleep(AFTER_START);
         let Some(from) = node.take_restored_storage() else { return };
-        if from == RestoredStorage::BeforeUpdate {
-            show(
-                "database",
-                tr!("StoredData", "NectarLink uses its copy from before the update"),
-                tr!(
-                    "StoredData",
-                    "Changes since then are missing, and so are chats from your phone's apps. Unsent items are paused."
-                ),
-            );
-            return;
-        }
         let body = match from {
             RestoredStorage::Pairings => {
                 tr!("StoredData", "Your devices are still paired, but some history may be gone.")
@@ -59,9 +48,7 @@ pub fn tell_about_database(node: Node) {
                     "NectarLink went back to its copy from the last update. Check your devices in Settings."
                 )
             }
-            RestoredStorage::Nothing | RestoredStorage::BeforeUpdate => {
-                tr!("StoredData", "Please pair your devices again.")
-            }
+            RestoredStorage::Nothing => tr!("StoredData", "Please pair your devices again."),
         };
         show("database", tr!("StoredData", "NectarLink's database was damaged"), body);
     });
@@ -77,21 +64,6 @@ pub fn tell_about_start_empty() {
             tr!("StoredData", "You can clear it in Settings, under Storage and privacy."),
         );
     });
-}
-
-/// Says that a newer version changed the database and this one can't use it, also when no window is
-/// open. The text is for the window.
-pub fn tell_its_newer() -> String {
-    let body = tr!(
-        "StoredData",
-        "A newer version changed your data, so this one can't read it. The next update brings it back."
-    );
-    let said = body.clone();
-    nectarlink_core::threads::spawn("database-newer", move || {
-        std::thread::sleep(AFTER_START);
-        show("database", tr!("StoredData", "NectarLink can't open your data"), said);
-    });
-    body
 }
 
 fn show(key: &str, title: String, body: String) {
