@@ -139,7 +139,8 @@ fn relauncher(exe: &Path, version: &str, shown: bool) -> Result<std::process::Co
     }
     let arguments = if shown { UPDATED_ARG.to_owned() } else { format!("--minimized {UPDATED_ARG}") };
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
-    let script = relauncher_script(exe, version, &arguments, std::process::id(), now);
+    let name = Path::new(exe).file_stem().and_then(|name| name.to_str()).unwrap_or_default();
+    let script = relauncher_script(exe, version, &arguments, (std::process::id(), name), now);
     Ok(hidden_powershell(&script))
 }
 
@@ -266,12 +267,19 @@ fn quoted(text: &str) -> String {
     quoted
 }
 
-/// `app` is the process ID of the copy that quits, and `since` when that was
-/// decided, in Unix seconds: the script itself may start late. It counts its turns
+/// `app` is the process ID and name of the copy that quits (Windows may give the ID to
+/// another program right after), and `since` when that was decided, in Unix
+/// seconds: the script itself may start late. It counts its turns
 /// rather than look at the clock, which goes on while the PC sleeps.
 #[cfg_attr(not(windows), allow(dead_code))]
-pub(super) fn relauncher_script(exe: &str, version: &str, arguments: &str, app: u32, since: u64) -> String {
-    let exe = quoted(exe);
+pub(super) fn relauncher_script(
+    exe: &str,
+    version: &str,
+    arguments: &str,
+    (app, name): (u32, &str),
+    since: u64,
+) -> String {
+    let (exe, name) = (quoted(exe), quoted(name));
     let start = if arguments.is_empty() {
         format!("Start-Process -FilePath {exe}")
     } else {
@@ -282,7 +290,9 @@ pub(super) fn relauncher_script(exe: &str, version: &str, arguments: &str, app: 
          $log = Join-Path (Split-Path -Parent {exe}) 'update.log'\n\
          $since = ([datetime]'1970-01-01').AddSeconds({since})\n\
          'ready'\n\
-         while (Get-Process -Id {app} -ErrorAction SilentlyContinue) {{ Start-Sleep -Milliseconds 500 }}\n\
+         while (Get-Process -Id {app} -ErrorAction SilentlyContinue | Where-Object {{ $_.Name -eq {name} }}) {{\n\
+           Start-Sleep -Milliseconds 500\n\
+         }}\n\
          $seen = $false; $gone = 0; $none = 0\n\
          for ($turn = 0; $turn -lt 450; $turn++) {{\n\
            $installed = (Get-ItemProperty -Path $key -Name DisplayVersion -ErrorAction SilentlyContinue).DisplayVersion\n\

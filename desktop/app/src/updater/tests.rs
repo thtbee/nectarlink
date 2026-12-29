@@ -102,7 +102,7 @@ fn the_relauncher_counts_only_once_its_script_runs() {
     );
     assert!(started.elapsed() < Duration::from_secs(30), "it isn't waited for");
     // The script itself says it first of all.
-    let script = relauncher_script("app.exe", "0.2.0", "", 4, 5);
+    let script = relauncher_script("app.exe", "0.2.0", "", (4, "app"), 5);
     let (ready, waits) = (script.find("'ready'").unwrap(), script.find("while (").unwrap());
     assert!(ready < waits);
 }
@@ -113,7 +113,7 @@ fn the_relauncher_waits_for_another_version_then_opens_the_app() {
         r"C:\Program Files\Nectarlink\nectarlink-desktop.exe",
         "0.2.0",
         "--minimized --updated",
-        4,
+        (4, "nectarlink-desktop"),
         5,
     );
     // Any other version counts: the task installs the latest, not the one asked for.
@@ -124,7 +124,8 @@ fn the_relauncher_waits_for_another_version_then_opens_the_app() {
     assert!(script.contains(
         r"Start-Process -FilePath 'C:\Program Files\Nectarlink\nectarlink-desktop.exe' -ArgumentList '--minimized --updated'"
     ));
-    let shown = relauncher_script(r"C:\Program Files\Nectarlink\nectarlink-desktop.exe", "0.2.0", "", 4, 5);
+    let app = (4, "nectarlink-desktop");
+    let shown = relauncher_script(r"C:\Program Files\Nectarlink\nectarlink-desktop.exe", "0.2.0", "", app, 5);
     assert!(!shown.contains("-ArgumentList"));
 }
 
@@ -142,21 +143,31 @@ fn the_relauncher_opens_the_app_once_the_old_copy_has_quit_from_any_folder() {
         .stdout(std::process::Stdio::null())
         .spawn()
         .unwrap();
-    let script = relauncher_script(app.to_str().unwrap(), "0.2.0", "--minimized --updated", old.id(), 5);
     std::fs::write(folder.join("update.log"), "[1] installing 0.3.0\nsetup finished\r\n").unwrap();
-    let mut relauncher = says_ready(&mut hidden_powershell(&script), Duration::from_secs(60)).unwrap();
-    std::thread::sleep(Duration::from_secs(3));
     let opened = folder.join("opened.txt");
+    let start = |name: &str| {
+        let arguments = "--minimized --updated";
+        let script = relauncher_script(app.to_str().unwrap(), "0.2.0", arguments, (old.id(), name), 5);
+        says_ready(&mut hidden_powershell(&script), Duration::from_secs(60)).unwrap()
+    };
+    let opens = |mut relauncher: Relauncher| {
+        relauncher.0.wait().unwrap();
+        let started = Instant::now();
+        let said = || std::fs::read_to_string(&opened).unwrap_or_default();
+        while said().trim().is_empty() && started.elapsed() < Duration::from_secs(30) {
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        assert_eq!(said().trim(), "--minimized --updated");
+    };
+    // The old copy is gone, and Windows gave its number to another program.
+    opens(start("nectarlink-desktop"));
+    std::fs::remove_file(&opened).unwrap();
+    let relauncher = start("PING");
+    std::thread::sleep(Duration::from_secs(3));
     assert!(!opened.exists(), "the old copy still runs");
     old.kill().unwrap();
     old.wait().unwrap();
-    relauncher.0.wait().unwrap();
-    let started = Instant::now();
-    let said = || std::fs::read_to_string(&opened).unwrap_or_default();
-    while said().trim().is_empty() && started.elapsed() < Duration::from_secs(30) {
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    assert_eq!(said().trim(), "--minimized --updated");
+    opens(relauncher);
 }
 
 #[test]
