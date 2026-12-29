@@ -359,6 +359,8 @@ missing.
   手机需要先询问时，“在手机上输入”会说明该怎么做
 - A chat message and a camera request from the same PC stay apart
   同一台电脑的聊天消息和相机请求不再混淆
+- Two Quick actions widgets for two PCs each send to their own
+  两台电脑各自的快捷操作小组件会发送到各自的电脑
 - Pairing again after "Stop reconnecting" makes one connection
   “停止重新连接”后再次配对时，只建立一个连接
 - A phone or PC whose app restarted is asked again for its texts, calls and wallpaper

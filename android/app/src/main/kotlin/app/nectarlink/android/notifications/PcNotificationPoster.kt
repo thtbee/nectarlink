@@ -105,6 +105,7 @@ class PcNotificationPoster(context: Context) {
                 context,
                 notificationId(deviceId, n.key),
                 Intent(context, DismissReceiver::class.java)
+                    .setData(questionUri("cleared", deviceId, n.key))
                     .putExtra(DismissReceiver.EXTRA_DEVICE, deviceId)
                     .putExtra(DismissReceiver.EXTRA_KEY, n.key),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,

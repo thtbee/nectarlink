@@ -37,11 +37,11 @@ class ActionsWidgetProvider : BloomWidget() {
         }
         views.setOnClickPendingIntent(
             R.id.act_clip,
-            Widgets.activity(context, REQ_SEND_CLIP, SendActivity.sendClipboardIntent(context, pc.id)),
+            Widgets.send(context, REQ_SEND_CLIP, SendActivity.sendClipboardIntent(context, pc.id), pc.id),
         )
         views.setOnClickPendingIntent(
             R.id.act_files,
-            Widgets.activity(context, REQ_SEND_FILES, SendActivity.sendFilesIntent(context, pc.id)),
+            Widgets.send(context, REQ_SEND_FILES, SendActivity.sendFilesIntent(context, pc.id), pc.id),
         )
         // Ring needs the PC connected and dims while it isn't. The power
         // menu opens either way: it offers Wake for a PC that's off.

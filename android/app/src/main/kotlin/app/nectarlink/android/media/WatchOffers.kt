@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import app.nectarlink.android.R
 import app.nectarlink.android.links.LinkNotifications
 import app.nectarlink.android.mirror.MirrorRequests
+import app.nectarlink.android.notifications.questionUri
 import app.nectarlink.android.ui.watch.WatchActivity
 import app.nectarlink.core.WatchFileOffer
 
@@ -47,8 +48,8 @@ object WatchOffers {
         }
         val open = PendingIntent.getActivity(
             context,
-            "$pcId/$player".hashCode(),
-            watch,
+            0,
+            Intent(watch).setData(questionUri("watch", pcId, player)),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val text = title?.takeIf { it.isNotBlank() } ?: file?.name ?: context.getString(R.string.watch_offer_untitled)

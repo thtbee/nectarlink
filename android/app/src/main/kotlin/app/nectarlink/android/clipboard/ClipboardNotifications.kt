@@ -18,6 +18,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.R
 import app.nectarlink.android.links.LinkNotifications
+import app.nectarlink.android.notifications.questionUri
 import java.util.concurrent.Executors
 
 /**
@@ -53,6 +54,7 @@ object ClipboardNotifications {
         val from = pcName.ifEmpty { context.getString(R.string.your_pc) }
         val saveIntent = Intent(context, SaveReceiver::class.java)
             .setAction(ACTION_SAVE_IMAGE)
+            .setData(questionUri("clip-image", cachedFileName))
             .putExtra(EXTRA_FILE_NAME, cachedFileName)
             .putExtra(EXTRA_MIME, mime)
             .putExtra(EXTRA_PC_NAME, pcName)

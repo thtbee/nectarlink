@@ -31,6 +31,7 @@ import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.mirror.MirrorRequests
+import app.nectarlink.android.notifications.questionUri
 import app.nectarlink.android.service.ForegroundServiceStart
 import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.core.RecordingMarker
@@ -432,6 +433,7 @@ class RecorderService : Service() {
             this,
             1,
             Intent(this, MainActivity::class.java).apply {
+                data = questionUri("record", pcId)
                 putExtra("record_pc", pcId)
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
             },
@@ -460,6 +462,7 @@ class RecorderService : Service() {
         val pcName = core.state.value.nameOf(pcId).orEmpty().ifEmpty { getString(R.string.your_pc) }
 
         val openIntent = Intent(this, MainActivity::class.java).apply {
+            data = questionUri("record", pcId)
             putExtra("record_pc", pcId)
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
