@@ -34,7 +34,7 @@ import {
   tally,
   title,
 } from "./report";
-import { daySalt, isStatsKey, networkHash, receivePing, senderNetwork, statsPage, sweepUsage, widerNetwork } from "./usage";
+import { daySalt, isOn, isStatsKey, networkHash, receivePing, senderNetwork, statsPage, sweepUsage, widerNetwork } from "./usage";
 
 export interface Env {
   DB: D1Database;
@@ -54,6 +54,8 @@ export interface Env {
   STATS_KEY?: string;
   /** Secret: keys the hashes of installs' count IDs. Without it no install is told apart. */
   COUNT_KEY?: string;
+  /** Set to `1` to keep whether each phone connected, for the number of phones that did in a week. */
+  COUNT_CONNECTED?: string;
 }
 
 const DAY = 86_400;
@@ -191,7 +193,7 @@ async function receive(request: Request, env: Env, github: GitHub, now: number):
 }
 
 function isPaused(env: Env): boolean {
-  return !["", "0", "false", "off", "no"].includes((env.PAUSED ?? "").trim().toLowerCase());
+  return isOn(env.PAUSED);
 }
 
 /** The answer for a report that was filed or queued before, or `undefined` when it wasn't. */
