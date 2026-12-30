@@ -648,8 +648,10 @@ pub(super) fn note_unreadable(s: &mut State, e: &Error, older: bool) {
     }
     s.read_failed = s.messages.iter().all(|m| m.id.starts_with("local:"));
     // One conversation that can't be read says nothing of the others listed.
+    // Nor does one the phone was too late for: a phone that's gone is told by its link.
     let status = Status::of(e);
-    if !has_visible_chats(s) && (status != Status::Failed || s.threads.is_empty()) {
+    let only_this_one = status == Status::Failed || matches!(e, Error::Timeout);
+    if !has_visible_chats(s) && (!only_this_one || s.threads.is_empty()) {
         s.status = status;
     }
 }

@@ -43,6 +43,9 @@ fn an_open_conversation_that_could_not_be_read_is_told_from_an_empty_one() {
     note_unreadable(&mut s, &failed, false);
     assert!(s.read_failed);
     assert_eq!(s.status, Status::Ready, "the others are still there");
+    note_unreadable(&mut s, &Error::Timeout, false);
+    assert!(s.read_failed);
+    assert_eq!(s.status, Status::Ready, "too late for one, the others still open and send");
     s.leave_thread();
     assert!(!s.read_failed, "nothing of the next one");
 
