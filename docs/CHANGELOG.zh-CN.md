@@ -357,6 +357,8 @@ missing.
   需要为账户设置代理才能上网，或电脑即将进入睡眠时，自动更新也能安装
 - A notification no longer throws you out of a full-screen game
   玩全屏游戏时，新通知不再把你带回桌面
+- Refresh connects again at once
+  点“刷新”后立即重新连接
 - NectarLink on the PC says so when it can't start
   电脑应用无法启动时会给出提示
 - An automatic update of the PC app no longer closes it when you've just come back
