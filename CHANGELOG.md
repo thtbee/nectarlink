@@ -6,6 +6,10 @@ change things that need a step from you, and its notes say so.
 
 ## 0.1.8 (unreleased)
 
+**On a Mac,** macOS asks for your password after this update before NectarLink may use its key in your Keychain.
+Choose **Always Allow** to keep your pairings; if you chose **Deny**, click **Try again** in NectarLink. If a
+permission stops working, turn it off and on again in **System Settings › Privacy & Security**.
+
 ### New
 
 - **See another PC's screen on this one.** A paired PC's page on Home has **See its screen**: the other PC asks
