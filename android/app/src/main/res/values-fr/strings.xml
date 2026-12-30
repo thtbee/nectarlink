@@ -490,7 +490,7 @@
     <string name="settings_hide_phone_keyboard">Masquer le clavier du téléphone pendant la saisie depuis le PC</string>
     <string name="settings_hide_phone_keyboard_hint">Il revient dès que vous arrêtez.</string>
     <string name="settings_wheel_finger">Faire défiler les applis comme au doigt</string>
-    <string name="settings_wheel_finger_hint">La molette et le pavé tactile de votre PC font défiler les applis de ce téléphone comme le fait un doigt. Désactivez cette option si une appli a besoin d\'une vraie molette.</string>
+    <string name="settings_wheel_finger_hint">Activez cette option si la liste derrière des commentaires ouverts défile aussi quand vous utilisez la molette ou le pavé tactile de votre PC. Désactivée, le défilement est plus fluide.</string>
     <string name="settings_touchpad_sensitivity">Vitesse du pavé tactile</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Stylet</string>

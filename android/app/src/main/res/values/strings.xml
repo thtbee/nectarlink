@@ -543,7 +543,7 @@
     <string name="settings_hide_phone_keyboard">Hide the phone\'s keyboard while typing from your PC</string>
     <string name="settings_hide_phone_keyboard_hint">It comes back once you stop.</string>
     <string name="settings_wheel_finger">Scroll apps like a finger</string>
-    <string name="settings_wheel_finger_hint">Your PC\'s mouse wheel and touchpad scroll this phone\'s apps the way a finger does. Turn it off if an app needs a real mouse wheel.</string>
+    <string name="settings_wheel_finger_hint">Turn it on if the list behind an open comment section scrolls along when you use your PC\'s mouse wheel or touchpad. When off, scrolling is smoother.</string>
     <string name="settings_touchpad_sensitivity">Touchpad speed</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Stylus</string>

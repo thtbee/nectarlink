@@ -522,7 +522,7 @@
     <string name="settings_hide_phone_keyboard">Ocultar o teclado do celular ao digitar pelo PC</string>
     <string name="settings_hide_phone_keyboard_hint">Ele volta assim que você parar.</string>
     <string name="settings_wheel_finger">Rolar os apps como com o dedo</string>
-    <string name="settings_wheel_finger_hint">A roda do mouse e o touchpad do seu PC rolam os apps deste celular como um dedo faz. Desative se algum app precisar de uma roda de mouse de verdade.</string>
+    <string name="settings_wheel_finger_hint">Ative se a lista atrás dos comentários abertos também rolar quando você usar a roda do mouse ou o touchpad do PC. Desativado, a rolagem é mais suave.</string>
     <string name="settings_touchpad_sensitivity">Velocidade do touchpad</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Caneta</string>

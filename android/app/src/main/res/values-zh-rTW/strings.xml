@@ -507,7 +507,7 @@
     <string name="settings_hide_phone_keyboard">從電腦輸入時隱藏手機鍵盤</string>
     <string name="settings_hide_phone_keyboard_hint">停止輸入後鍵盤會恢復。</string>
     <string name="settings_wheel_finger">像手指一樣捲動應用程式</string>
-    <string name="settings_wheel_finger_hint">電腦的滑鼠滾輪和觸控板會像手指一樣捲動這支手機上的應用程式。如果某個應用程式需要真正的滑鼠滾輪，請關閉此項。</string>
+    <string name="settings_wheel_finger_hint">如果使用電腦的滑鼠滾輪或觸控板時，開啟的留言區後面的清單也跟著捲動，請開啟此項。關閉時捲動更流暢。</string>
     <string name="settings_touchpad_sensitivity">觸控板速度</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">觸控筆</string>

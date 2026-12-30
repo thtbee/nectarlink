@@ -507,7 +507,7 @@
     <string name="settings_hide_phone_keyboard">从电脑输入时隐藏手机键盘</string>
     <string name="settings_hide_phone_keyboard_hint">停止输入后键盘会恢复。</string>
     <string name="settings_wheel_finger">像手指一样滚动应用</string>
-    <string name="settings_wheel_finger_hint">电脑的鼠标滚轮和触控板会像手指一样滚动这部手机上的应用。如果某个应用需要真正的鼠标滚轮，请关闭此项。</string>
+    <string name="settings_wheel_finger_hint">如果使用电脑的鼠标滚轮或触控板时，打开的评论区后面的列表也跟着滚动，请开启此项。关闭时滚动更流畅。</string>
     <string name="settings_touchpad_sensitivity">触控板速度</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">手写笔</string>

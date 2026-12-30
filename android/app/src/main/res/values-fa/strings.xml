@@ -518,7 +518,7 @@
     <string name="settings_hide_phone_keyboard">پنهان کردن کیبورد گوشی هنگام تایپ از کامپیوتر</string>
     <string name="settings_hide_phone_keyboard_hint">وقتی تمام کنید برمی‌گردد.</string>
     <string name="settings_wheel_finger">پیمایش برنامه‌ها مانند انگشت</string>
-    <string name="settings_wheel_finger_hint">چرخ ماوس و تاچ‌پد کامپیوتر، برنامه‌های این گوشی را همان‌طور پیمایش می‌کنند که انگشت می‌کند. اگر برنامه‌ای به چرخ ماوس واقعی نیاز دارد، این را خاموش کنید.</string>
+    <string name="settings_wheel_finger_hint">اگر هنگام استفاده از چرخ ماوس یا تاچ‌پد کامپیوتر، فهرست پشت بخش نظرات باز هم حرکت می‌کند، این را روشن کنید. وقتی خاموش است، پیمایش روان‌تر است.</string>
     <string name="settings_touchpad_sensitivity">سرعت تاچ‌پد</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">قلم</string>

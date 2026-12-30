@@ -526,7 +526,7 @@
     <string name="settings_hide_phone_keyboard">إخفاء لوحة مفاتيح الهاتف أثناء الكتابة من الكمبيوتر</string>
     <string name="settings_hide_phone_keyboard_hint">تعود بمجرد توقفك.</string>
     <string name="settings_wheel_finger">تمرير التطبيقات كالإصبع</string>
-    <string name="settings_wheel_finger_hint">عجلة الماوس ولوحة اللمس في الكمبيوتر تمرّران تطبيقات هذا الهاتف كما يفعل الإصبع. أوقِف هذا الخيار إذا كان أحد التطبيقات يحتاج إلى عجلة ماوس حقيقية.</string>
+    <string name="settings_wheel_finger_hint">شغّل هذا الخيار إذا كانت القائمة خلف قسم التعليقات المفتوح تتحرك أيضًا عند استخدام عجلة الماوس أو لوحة اللمس في الكمبيوتر. عند إيقافه يكون التمرير أكثر سلاسة.</string>
     <string name="settings_touchpad_sensitivity">سرعة لوحة اللمس</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">القلم</string>

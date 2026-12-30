@@ -521,7 +521,7 @@
     <string name="settings_hide_phone_keyboard">Bildschirmtastatur beim Tippen vom PC ausblenden</string>
     <string name="settings_hide_phone_keyboard_hint">Sie kommt zurück, sobald du aufhörst.</string>
     <string name="settings_wheel_finger">Apps scrollen wie mit dem Finger</string>
-    <string name="settings_wheel_finger_hint">Mausrad und Touchpad deines PCs scrollen die Apps dieses Telefons so, wie es ein Finger tut. Schalte es aus, wenn eine App ein echtes Mausrad braucht.</string>
+    <string name="settings_wheel_finger_hint">Schalte es ein, wenn mit Mausrad oder Touchpad deines PCs auch die Liste hinter einem geöffneten Kommentarbereich mitscrollt. Ausgeschaltet scrollt es flüssiger.</string>
     <string name="settings_touchpad_sensitivity">Touchpad-Geschwindigkeit</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Eingabestift</string>

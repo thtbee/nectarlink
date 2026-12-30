@@ -306,7 +306,7 @@
     <string name="settings_hide_phone_keyboard">Sembunyikan keyboard ponsel saat mengetik dari PC</string>
     <string name="settings_hide_phone_keyboard_hint">Keyboard muncul lagi begitu Anda berhenti.</string>
     <string name="settings_wheel_finger">Gulir aplikasi seperti dengan jari</string>
-    <string name="settings_wheel_finger_hint">Roda mouse dan touchpad PC Anda menggulir aplikasi di ponsel ini seperti jari. Matikan jika suatu aplikasi memerlukan roda mouse sungguhan.</string>
+    <string name="settings_wheel_finger_hint">Aktifkan jika daftar di belakang bagian komentar yang terbuka ikut bergulir saat Anda memakai roda mouse atau touchpad PC. Jika nonaktif, guliran lebih mulus.</string>
     <string name="settings_touchpad_sensitivity">Kecepatan touchpad</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Stylus</string>

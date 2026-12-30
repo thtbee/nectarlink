@@ -500,7 +500,7 @@
     <string name="settings_buffer_medium">Trung bình</string>
     <string name="settings_buffer_high">Cao</string>
     <string name="settings_wheel_finger">Cuộn ứng dụng như bằng ngón tay</string>
-    <string name="settings_wheel_finger_hint">Con lăn chuột và bàn di chuột của PC cuộn ứng dụng trên điện thoại này giống như ngón tay. Hãy tắt nếu một ứng dụng cần con lăn chuột thật.</string>
+    <string name="settings_wheel_finger_hint">Hãy bật nếu danh sách phía sau phần bình luận đang mở cũng cuộn theo khi bạn dùng con lăn chuột hoặc bàn di chuột của PC. Khi tắt, cuộn mượt hơn.</string>
 <string name="settings_quiet_while_using_pc">Im lặng khi bạn dùng PC</string>
 <string name="settings_quiet_while_using_pc_hint">Ở đây không có âm thanh hay rung cho các thông báo mà PC đó hiển thị.</string>
 <string name="settings_ring_sound">Âm thanh đổ chuông</string>

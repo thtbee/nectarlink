@@ -521,7 +521,7 @@
     <string name="settings_hide_phone_keyboard">Bilgisayardan yazarken telefon klavyesini gizle</string>
     <string name="settings_hide_phone_keyboard_hint">Yazmayı bıraktığınızda geri gelir.</string>
     <string name="settings_wheel_finger">Uygulamaları parmak gibi kaydır</string>
-    <string name="settings_wheel_finger_hint">Bilgisayarınızın fare tekerleği ve dokunmatik yüzeyi, bu telefondaki uygulamaları bir parmak gibi kaydırır. Bir uygulama gerçek fare tekerleği istiyorsa bunu kapatın.</string>
+    <string name="settings_wheel_finger_hint">Bilgisayarınızın fare tekerleğini veya dokunmatik yüzeyini kullanırken açık yorumların arkasındaki liste de kayıyorsa bunu açın. Kapalıyken kaydırma daha akıcıdır.</string>
     <string name="settings_touchpad_sensitivity">Dokunmatik yüzey hızı</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Ekran kalemi</string>

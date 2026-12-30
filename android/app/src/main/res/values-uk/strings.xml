@@ -531,7 +531,7 @@
     <string name="settings_hide_phone_keyboard">Ховати клавіатуру телефону під час друку з ПК</string>
     <string name="settings_hide_phone_keyboard_hint">Вона повернеться, щойно ви зупинитеся.</string>
     <string name="settings_wheel_finger">Прокручувати застосунки як пальцем</string>
-    <string name="settings_wheel_finger_hint">Коліщатко миші й тачпад вашого ПК прокручують застосунки на цьому телефоні так само, як палець. Вимкніть, якщо якомусь застосунку потрібне справжнє коліщатко миші.</string>
+    <string name="settings_wheel_finger_hint">Увімкніть, якщо під час прокручування коліщатком миші чи тачпадом ПК рухається і стрічка за відкритими коментарями. Коли вимкнено, прокручування плавніше.</string>
     <string name="settings_touchpad_sensitivity">Швидкість тачпада</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Стилус</string>

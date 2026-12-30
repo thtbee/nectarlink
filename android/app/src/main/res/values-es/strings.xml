@@ -528,7 +528,7 @@
     <string name="settings_hide_phone_keyboard">Ocultar el teclado del teléfono al escribir desde el PC</string>
     <string name="settings_hide_phone_keyboard_hint">Vuelve en cuanto dejas de escribir.</string>
     <string name="settings_wheel_finger">Desplazar las apps como con el dedo</string>
-    <string name="settings_wheel_finger_hint">La rueda del ratón y el panel táctil de tu PC desplazan las apps de este teléfono como lo hace un dedo. Desactívalo si una app necesita una rueda de ratón de verdad.</string>
+    <string name="settings_wheel_finger_hint">Actívalo si, al usar la rueda del ratón o el panel táctil de tu PC, también se desplaza la lista que hay detrás de los comentarios abiertos. Desactivado, el desplazamiento es más fluido.</string>
     <string name="settings_touchpad_sensitivity">Velocidad del panel táctil</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Lápiz</string>

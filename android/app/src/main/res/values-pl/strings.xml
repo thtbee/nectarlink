@@ -531,7 +531,7 @@
     <string name="settings_hide_phone_keyboard">Ukrywaj klawiaturę telefonu podczas pisania z komputera</string>
     <string name="settings_hide_phone_keyboard_hint">Wraca, gdy przestaniesz pisać.</string>
     <string name="settings_wheel_finger">Przewijaj aplikacje jak palcem</string>
-    <string name="settings_wheel_finger_hint">Kółko myszy i touchpad komputera przewijają aplikacje na tym telefonie tak, jak robi to palec. Wyłącz, jeśli jakaś aplikacja potrzebuje prawdziwego kółka myszy.</string>
+    <string name="settings_wheel_finger_hint">Włącz, jeśli przy użyciu kółka myszy lub touchpada komputera przewija się też lista za otwartymi komentarzami. Gdy wyłączone, przewijanie jest płynniejsze.</string>
     <string name="settings_touchpad_sensitivity">Szybkość touchpada</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Rysik</string>

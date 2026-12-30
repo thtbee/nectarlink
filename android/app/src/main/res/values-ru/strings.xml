@@ -518,7 +518,7 @@
     <string name="settings_hide_phone_keyboard">Скрывать клавиатуру телефона при вводе с ПК</string>
     <string name="settings_hide_phone_keyboard_hint">Она вернётся, как только вы перестанете печатать.</string>
     <string name="settings_wheel_finger">Прокручивать приложения как пальцем</string>
-    <string name="settings_wheel_finger_hint">Колесо мыши и тачпад вашего ПК прокручивают приложения на этом телефоне так же, как палец. Выключите, если какому-то приложению нужно настоящее колесо мыши.</string>
+    <string name="settings_wheel_finger_hint">Включите, если при прокрутке колесом мыши или тачпадом ПК двигается и лента за открытыми комментариями. Когда выключено, прокрутка плавнее.</string>
     <string name="settings_touchpad_sensitivity">Скорость тачпада</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Стилус</string>

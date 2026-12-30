@@ -516,7 +516,7 @@
     <string name="settings_hide_phone_keyboard">PCから入力中はスマートフォンのキーボードを隠す</string>
     <string name="settings_hide_phone_keyboard_hint">入力をやめると元に戻ります。</string>
     <string name="settings_wheel_finger">指のようにアプリをスクロール</string>
-    <string name="settings_wheel_finger_hint">PCのマウスホイールとタッチパッドで、このスマートフォンのアプリを指と同じようにスクロールします。本物のマウスホイールが必要なアプリがある場合はオフにしてください。</string>
+    <string name="settings_wheel_finger_hint">PCのマウスホイールやタッチパッドを使うと、開いているコメント欄の後ろのリストまでスクロールする場合はオンにしてください。オフのほうがスクロールは滑らかです。</string>
     <string name="settings_touchpad_sensitivity">タッチパッドの速度</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">スタイラス</string>
