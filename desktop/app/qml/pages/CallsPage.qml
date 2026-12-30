@@ -288,6 +288,8 @@ Item {
                     : qsTr("Couldn't load recent calls")
                 body: PhoneCall.logStatus === "off" ? qsTr("Turn on Calls in Settings.")
                     : ""
+                needs: PhoneCall.logStatus === "unsupported" && AppController.capsRevision >= 0
+                    ? AppController.featureState(page.deviceId, "calls.log") : ({})
                 offline: PhoneCall.logStatus === "offline"
                 actionText: PhoneCall.logStatus === "failed" ? qsTr("Try again") : ""
                 onAction: PhoneCall.refresh()
@@ -350,6 +352,8 @@ Item {
                     : qsTr("Couldn't load contacts")
                 body: PhoneCall.contactsStatus === "off" ? qsTr("Turn on Contacts in Settings.")
                     : ""
+                needs: PhoneCall.contactsStatus === "unsupported" && AppController.capsRevision >= 0
+                    ? AppController.featureState(page.deviceId, "contacts.read") : ({})
                 offline: PhoneCall.contactsStatus === "offline"
                 actionText: PhoneCall.contactsStatus === "failed" ? qsTr("Try again") : ""
                 onAction: PhoneCall.refresh()

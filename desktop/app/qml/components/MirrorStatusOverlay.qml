@@ -6,8 +6,16 @@ import app.nectarlink
 
 // Before the mirrored picture: waiting for the phone, or why it ended.
 Rectangle {
+    id: overlay
     required property Window win
     required property Item video
+
+    // With Elevated the phone shares its whole screen after a yes: Android doesn't ask what to share.
+    readonly property bool elevated: {
+        if (win.phase !== "asking" || AppController.capsRevision < 0)
+            return false
+        try { return JSON.parse(AppController.peerPermissions(win.info.device || "") || "{}").power === "elevated" } catch (e) { return false }
+    }
 
     anchors.fill: parent
     visible: win.phase !== "showing" || video.frameSize.width <= 0
@@ -52,7 +60,8 @@ Rectangle {
             role: "body"
             muted: true
             text: win.phase === "asking" && !win.info.app
-                  ? qsTranslate("MirrorWindow", "Tap the notification on %1, then choose to share the entire screen.").arg(win.deviceName)
+                  ? (overlay.elevated ? qsTranslate("MediaHandoffToggles", "Tap the notification on %1")
+                                      : qsTranslate("MirrorWindow", "Tap the notification on %1, then choose to share the entire screen.")).arg(win.deviceName)
                   : win.phase === "ended" ? ((win.info.reason || "").length > 0 ? win.info.reason
                                             : win.info.app ? qsTranslate("MirrorWindow", "The app closed on %1.").arg(win.deviceName)
                                             : qsTranslate("MirrorWindow", "The phone stopped sharing its screen."))

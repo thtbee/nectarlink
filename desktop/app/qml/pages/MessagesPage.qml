@@ -812,6 +812,8 @@ Item {
             : Messages.status === "offline" ? ""
             : Messages.status === "off" ? qsTr("Turn on Messages in Settings.")
             : ""
+        needs: page.deviceId.length > 0 && Messages.status === "unsupported" && AppController.capsRevision >= 0
+            ? AppController.featureState(page.deviceId, "messages.sms") : ({})
         offline: page.deviceId.length > 0 && Messages.status === "offline"
         actionText: page.deviceId.length > 0 && Messages.status === "failed" ? qsTr("Try again") : ""
         onAction: page.load()

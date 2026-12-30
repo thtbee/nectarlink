@@ -66,6 +66,21 @@ Item {
             wait(50)
         }
 
+        // Without the permission on the phone, the page says where to allow it.
+        function test_a_phone_that_doesnt_allow_texting_says_where_to_allow_it() {
+            Messages.threads = "[]"
+            Messages.status = "unsupported"
+            AppController.featureStates = { "messages.sms": { state: "locked", action: "grantPermission", target: "sms" } }
+            AppController.capsRevision++
+            const body = root.find(page, "emptyBody")
+            verify(body)
+            compare(body.text, "Open NectarLink on your phone and allow this in Settings.")
+            Messages.status = "off"
+            compare(body.text, "Turn on Messages in Settings.")
+            Messages.status = "ready"
+            AppController.featureStates = ({})
+        }
+
         // Reading a conversation takes it off the unread list; the list stays where it was.
         function test_choosing_a_conversation_low_in_the_list_does_not_scroll_the_list() {
             const list = root.find(page, "threadList")

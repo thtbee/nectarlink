@@ -1157,3 +1157,5 @@ missing.
   配对连接过程中切换到 Wi-Fi 设置，配对也会继续
 - "Wants to pair" stays on the PC when the QR code renews itself
   二维码自动更新时，电脑上的配对请求不再消失
+- Messages and Calls on the PC say where to allow them when the phone doesn't yet
+  手机尚未授权时，电脑上的“消息”和“通话”页面会说明在哪里允许

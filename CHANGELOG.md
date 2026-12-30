@@ -1715,6 +1715,9 @@ permission stops working, turn it off and on again in **System Settings › Priv
   the pairing, and it then said the pairing had failed or was declined.
 - **"Wants to pair" stays on the PC when the QR code renews itself.** The question went away at that moment, and the
   phone waited with a code the PC no longer showed.
+- **Messages and Calls on the PC say where to allow them when the phone doesn't yet.** The line under "Allow texting on
+  your phone" was missing. While a phone on Elevated asks whether to show its screen, the PC no longer says to choose
+  the entire screen: such a phone doesn't ask that.
 
 ## 0.1.7 (2026-12-14)
 
