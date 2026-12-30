@@ -36,6 +36,17 @@ pub(super) fn flags_held() -> u64 {
 /// The modifiers let go of last, and when.
 static LET_GO: Mutex<Option<(u64, Instant)>> = Mutex::new(None);
 
+/// Remembers that the modifiers `flags` are being let go of.
+pub(super) fn note_let_go(flags: u64) {
+    if flags == 0 {
+        return;
+    }
+    let mut last = LET_GO.lock().unwrap_or_else(|e| e.into_inner());
+    // Several at once are let go of one after the other.
+    let others = last.filter(|(_, at)| at.elapsed() < LET_GO_SHOWS_AFTER).map_or(0, |(flags, _)| flags);
+    *last = Some((others | flags, Instant::now()));
+}
+
 /// The flags for a mouse event macOS made with `made`.
 pub(super) fn flags_for_mouse(made: u64) -> u64 {
     let let_go = *LET_GO.lock().unwrap_or_else(|e| e.into_inner());
@@ -124,10 +135,7 @@ pub fn repeat_held_key(held: &HeldKey) {
 pub fn let_go_of_key(held: &HeldKey) -> bool {
     down().retain(|key| *key != held.0);
     if let MacKey::Modifier { flag, .. } = held.0 {
-        let mut last = LET_GO.lock().unwrap_or_else(|e| e.into_inner());
-        // Several at once are let go of one after the other.
-        let others = last.filter(|(_, at)| at.elapsed() < LET_GO_SHOWS_AFTER).map_or(0, |(flags, _)| flags);
-        *last = Some((others | flag, Instant::now()));
+        note_let_go(flag);
     }
     post(held.0, false, false);
     true

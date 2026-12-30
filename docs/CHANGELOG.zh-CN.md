@@ -471,6 +471,8 @@ missing.
   鼠标在电脑旁边的 Mac 上移动更流畅
 - A click on a Mac brings the window forward again on macOS 27
   在 macOS 27 上，点击窗口内容会再次将其置于前台
+- A shortcut you send to a Mac lets go of its Command, Control, Option and Shift
+  发送到 Mac 的快捷键会松开其 Command、Control、Option 和 Shift 键
 - Edge delay shows how long it is again
   “边缘延迟”再次显示所设的时长
 - Elevated no longer restarts when Wireless debugging goes off while USB debugging is on

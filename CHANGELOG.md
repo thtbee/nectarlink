@@ -767,6 +767,10 @@ permission stops working, turn it off and on again in **System Settings › Priv
   into the page of a window behind another one left it behind, and only its title bar worked. Thanks to
   [@ManuZhu0728](https://github.com/ManuZhu0728) for reporting it ([Discussion
   #432](https://github.com/thtbee/nectarlink/discussions/432)).
+- **A shortcut you send to a Mac lets go of its Command, Control, Option and Shift.** After Command+Shift+4, a click in
+  the Dock could still count as one with Command and show the app in Finder. Thanks to
+  [@ManuZhu0728](https://github.com/ManuZhu0728) for reporting it ([Discussion
+  #432](https://github.com/thtbee/nectarlink/discussions/432)).
 - **Edge delay shows how long it is again,** beside its slider in **Settings › Control**. It was missing in Nightly
   10. Thanks to [@ManuZhu0728](https://github.com/ManuZhu0728) for reporting it ([Discussion
   #432](https://github.com/thtbee/nectarlink/discussions/432)).

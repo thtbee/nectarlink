@@ -25,7 +25,7 @@ use crate::mac_input::{
     FIELD_MOUSE_DELTA_Y, FIELD_MOUSE_EVENT_NUMBER, FLAG_COMMAND, HID_EVENT_TAP, InputState, KeyAction,
     KeyLayout, Rect, SCROLL_UNIT_LINE, TextSegment, VK_RETURN, active_within_ms, button_event_type,
     clamp_to_displays, display_size_points, motion_event_type, normalized_on_rect, presses_need_numbers,
-    resolve_key, slide_key, split_text_chunks,
+    resolve_key, slide_key, split_text_chunks, tap_strokes,
 };
 use crate::pointer_desk::Screen;
 
@@ -322,36 +322,34 @@ fn post_mouse_event(
     });
 }
 
+/// Presses the key and lets go of it, with the modifiers in `flags` around it.
 #[allow(unsafe_code)]
 fn post_key(virtual_key: u16, flags: u64) -> bool {
     // A phone has it down: it stays so.
     if is_code_held(virtual_key) {
         return true;
     }
-    let flags = flags | flags_held();
     with_event_source(|source| {
-        // SAFETY: CoreGraphics keyboard event creation, flag assignment, posting,
-        // and release with null-checked pointers.
-        unsafe {
-            let down = CGEventCreateKeyboardEvent(source, virtual_key, true);
-            let up = CGEventCreateKeyboardEvent(source, virtual_key, false);
-            if down.is_null() || up.is_null() {
-                if !down.is_null() {
-                    CFRelease(down.cast_const());
+        // Read in here, where no other event comes between.
+        let held = flags_held();
+        note_let_go(flags & !held);
+        let mut posted = true;
+        for (code, down, flags) in tap_strokes(virtual_key, flags, held) {
+            // SAFETY: `source` is null or a live CGEventSourceRef; the event is null-checked
+            // and released.
+            unsafe {
+                let event = CGEventCreateKeyboardEvent(source, code, down);
+                if event.is_null() {
+                    // The rest goes all the same: what's down comes up.
+                    posted = false;
+                    continue;
                 }
-                if !up.is_null() {
-                    CFRelease(up.cast_const());
-                }
-                return false;
+                CGEventSetFlags(event, flags);
+                CGEventPost(HID_EVENT_TAP, event);
+                CFRelease(event.cast_const());
             }
-            CGEventSetFlags(down, flags);
-            CGEventSetFlags(up, flags);
-            CGEventPost(HID_EVENT_TAP, down);
-            CGEventPost(HID_EVENT_TAP, up);
-            CFRelease(down.cast_const());
-            CFRelease(up.cast_const());
-            true
         }
+        posted
     })
 }
 
