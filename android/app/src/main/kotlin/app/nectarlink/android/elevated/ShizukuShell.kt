@@ -407,6 +407,7 @@ object ShizukuShellRules {
     private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
     private val OP = Regex("[A-Z][A-Z0-9_]*")
     private val PERMISSION = Regex("android\\.permission\\.[A-Z][A-Z0-9_]*")
+    private val USER = Regex("[0-9]{1,5}")
     private val COMPONENT = Regex("${PACKAGE.pattern}/${PACKAGE.pattern}")
 
     /** A token [Elevated] makes: 24 random bytes in hex. */
@@ -422,6 +423,8 @@ object ShizukuShellRules {
         val own = app.nectarlink.android.BuildConfig.APPLICATION_ID
         return when {
             w.size == 4 && w[0] == "pm" && w[1] == "grant" -> w[2] == own && PERMISSION.matches(w[3])
+            w.size == 6 && w[0] == "pm" && w[1] == "grant" && w[2] == "--user" ->
+                USER.matches(w[3]) && w[4] == own && PERMISSION.matches(w[5])
             w.size == 5 && w[0] == "appops" && w[1] == "set" && w[4] == "allow" -> w[2] == own && OP.matches(w[3])
             w.size == 4 && w[0] == "cmd" && w[1] == "notification" && w[2] == "allow_dnd" -> w[3] == own
             w.size == 4 && w[0] == "cmd" && w[1] == "notification" && w[2] == "allow_listener" ->

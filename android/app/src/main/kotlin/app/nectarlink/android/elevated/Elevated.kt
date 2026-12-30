@@ -1731,7 +1731,10 @@ object Elevated {
     private suspend fun startOverUsbLocked(): Boolean {
         if (!consented()) return false
         val app = context.applicationContext as? app.nectarlink.android.NectarlinkApplication ?: return false
-        val (port, token) = app.core.elevatedUsbStart(context.applicationInfo.sourceDir, ::newToken, grants()) ?: return false
+        // The PC refuses the whole request over a grant it doesn't know, and a grant for a
+        // second user is one: that one waits for a start on the phone itself.
+        val asked = grants().filterNot { "--user" in it }
+        val (port, token) = app.core.elevatedUsbStart(context.applicationInfo.sourceDir, ::newToken, asked) ?: return false
         return runCatching {
             dropKeptHelperLocked()
             connectSocketLocked(port, token, overUsb = true)
