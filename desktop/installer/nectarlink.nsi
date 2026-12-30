@@ -947,8 +947,12 @@ FunctionEnd
 
 ; The same for any other reason that stays, such as a virus scanner that takes
 ; one of the new files each time. It may also pass, so not before the third
-; time. FailedUpdates goes once an update is in its place.
+; time. FailedUpdates goes once an update is in its place. A setup for another
+; folder than the installed one is no update.
 Function CountFailedUpdate
+  ${If} $INSTDIR != $PreviousDir
+    Return
+  ${EndIf}
   Call UpdatesOldVersion
   ${If} $1 != 1
     Return
