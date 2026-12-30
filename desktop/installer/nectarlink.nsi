@@ -819,6 +819,7 @@ FunctionEnd
 
 ; Setup stops here, with a whole version in place: says why, and opens that
 ; when it was asked to open the new one.
+!define FAILED_CHECK "the folder didn't pass its check"
 !macro StopSetup REASON LOG
   !insertmacro Progress "error ${REASON}"
   !insertmacro UpdateLog "setup stopped: ${LOG}"
@@ -832,6 +833,29 @@ FunctionEnd
   SetErrorLevel 2
   Quit
 !macroend
+
+; StopSetup for an update that failed, and may fail the same way each time.
+!macro StopFailedSetup REASON LOG
+  Call CountFailedUpdate
+  !insertmacro StopSetup "${REASON}" "${LOG}"
+!macroend
+
+; The installed folder didn't pass its check, so update.log may be a link to
+; another file: that one goes and a new one is made, never written through. The
+; app waits closed until it's there, up to 10 minutes. Not in a folder that
+; isn't the installed one: nothing in it changes.
+Function LogFailedCheck
+  ${If} $INSTDIR != $PreviousDir
+    Return
+  ${EndIf}
+  Delete "$INSTDIR\update.log"
+  ; GENERIC_WRITE, CREATE_NEW, FILE_FLAG_OPEN_REPARSE_POINT.
+  System::Call 'kernel32::CreateFileW(w "$INSTDIR\update.log", i 0x40000000, i 0, p 0, i 1, i 0x00200000, p 0) p .r9'
+  ${If} $9 != -1
+    FileWrite $9 "setup stopped: ${FAILED_CHECK}$\r$\n"
+    FileClose $9
+  ${EndIf}
+FunctionEnd
 
 ; Keeps a file in the shared downloads folder that only administrators can
 ; change or delete. Windows turns only an empty folder into a junction, and
@@ -863,6 +887,23 @@ Function KeepUpdatesFolder
   ClearErrors
 FunctionEnd
 
+; $1: 1 when the version installed now is one from before 0.1.8, else 0.
+Function UpdatesOldVersion
+  StrCpy $1 0
+  ReadRegStr $0 HKLM "${UNINSTALL_KEY}" "DisplayVersion"
+  ${If} $0 == ""
+    Return
+  ${EndIf}
+  ; Without "-nightly.3".
+  ${WordFind} "$0" "-" "+1" $0
+  ${VersionCompare} "$0" "0.1.8" $1
+  ${If} $1 == 2 ; The second one is newer.
+    StrCpy $1 1
+  ${Else}
+    StrCpy $1 0
+  ${EndIf}
+FunctionEnd
+
 ; 0.1.7 and older keep no note of an update that failed: with too little free
 ; space they'd close for it and open again about every minute while nobody is
 ; at the PC. So they install none by themselves for now: they, and the task,
@@ -872,14 +913,8 @@ FunctionEnd
 !define AUTO_FILE "$APPDATA\${APP}\update-auto"
 !define HELD_OFF "off$\r$\n"
 Function HoldAutoUpdates
-  ReadRegStr $0 HKLM "${UNINSTALL_KEY}" "DisplayVersion"
-  ${If} $0 == ""
-    Return
-  ${EndIf}
-  ; Without "-nightly.3".
-  ${WordFind} "$0" "-" "+1" $0
-  ${VersionCompare} "$0" "0.1.8" $1
-  ${If} $1 != 2 ; The second one is newer.
+  Call UpdatesOldVersion
+  ${If} $1 != 1
     Return
   ${EndIf}
   !insertmacro RemoveIfLink "$APPDATA\${APP}"
@@ -903,6 +938,22 @@ Function HoldAutoUpdates
   ${If} $3 != -1
     FileWrite $3 "${HELD_OFF}"
     FileClose $3
+  ${EndIf}
+FunctionEnd
+
+; The same for any other reason that stays, such as a virus scanner that takes
+; one of the new files each time. It may also pass, so not before the third
+; time. FailedUpdates goes once an update is in its place.
+Function CountFailedUpdate
+  Call UpdatesOldVersion
+  ${If} $1 != 1
+    Return
+  ${EndIf}
+  ReadRegDWORD $0 HKLM "Software\${APP}" "FailedUpdates"
+  IntOp $0 $0 + 1
+  WriteRegDWORD HKLM "Software\${APP}" "FailedUpdates" $0
+  ${If} $0 >= 3
+    Call HoldAutoUpdates
   ${EndIf}
 FunctionEnd
 
@@ -1112,7 +1163,8 @@ FunctionEnd
     SetErrorLevel 2
     Quit
     !else
-    !insertmacro StopSetup "${reason}" "the folder didn't pass its check"
+    Call LogFailedCheck
+    !insertmacro StopFailedSetup "${reason}" "${FAILED_CHECK}"
     !endif
   ${EndIf}
 !macroend
@@ -1214,7 +1266,7 @@ Section "Install"
         Call SwapIn
         ${If} $R6 != 0
           Call SwapBack
-          !insertmacro StopSetup "${FILES_ERROR}" "some files were in use"
+          !insertmacro StopFailedSetup "${FILES_ERROR}" "some files were in use"
         ${EndIf}
         ${DoWhile} $R8 > 0
           Pop $0
@@ -1255,7 +1307,7 @@ Section "Install"
   ${If} $R6 == 1
   ${OrIfNot} ${FileExists} "$INSTDIR\new\${EXE}"
     RMDir /r "$INSTDIR\new"
-    !insertmacro StopSetup "${UNPACK_ERROR}" "couldn't unpack the files"
+    !insertmacro StopFailedSetup "${UNPACK_ERROR}" "couldn't unpack the files"
   ${EndIf}
   ; Before the swap: cut off in there, no setup may come for a while.
   Call ReleaseAutoUpdates
@@ -1282,7 +1334,7 @@ Section "Install"
       RMDir /r "$INSTDIR\new"
     ${EndIf}
     ; Where even that failed, finish-update.cmd goes on with it.
-    !insertmacro StopSetup "${FILES_ERROR}" "some files were in use"
+    !insertmacro StopFailedSetup "${FILES_ERROR}" "some files were in use"
   ${EndIf}
   ${DoWhile} $R8 > 0
     Pop $0
@@ -1291,6 +1343,7 @@ Section "Install"
   Call FlushDrive
   ; What's installed from here on, also when the steps below don't get to run.
   WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayVersion" "${DISPLAY_VERSION}"
+  DeleteRegValue HKLM "Software\${APP}" "FailedUpdates"
   RMDir "$INSTDIR\new"
   Call DropWayBack
   ; Everything in the folder gets its owner below, and nobody else can open

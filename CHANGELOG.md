@@ -1214,7 +1214,8 @@ change things that need a step from you, and its notes say so.
 - **Text backups ask again for pictures they missed.**
 - **Find phone in the tray no longer rings another PC.**
 - **If the system can't open this PC's key,** NectarLink now starts, says so and offers a new one.
-- **An update that can't be installed no longer reopens the app again and again.**
+- **An update that can't be installed no longer reopens the app again and again.** If updating 0.1.7 fails three
+  times, it stops trying by itself. **Update** still works.
 - **Instant Hotspot works on Windows 11 with location turned off.**
 - **Start with Windows shows as off** when Task Manager has it off.
 - **A phone app's desktop shortcut no longer replaces the PC's own.**

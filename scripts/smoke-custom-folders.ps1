@@ -334,8 +334,14 @@ New-Item -ItemType Directory -Path $outside | Out-Null
 Set-Content "$outside\keep.txt" 'keep'
 $link = Join-Path $folder 'qml\linked'
 New-Item -ItemType Junction -Path $link -Target $outside | Out-Null
+# What waits to open the app again reads this log, also when it was a link.
+$log = Join-Path $folder 'update.log'
+Remove-Item -LiteralPath $log
+New-Item -ItemType SymbolicLink -Path $log -Target "$outside\keep.txt" | Out-Null
 try {
     Invoke-Setup $Setup -refusal 'Setup '
+    if ((Get-Item -LiteralPath $log -Force).LinkType -or
+        (Get-Content -LiteralPath $log -Tail 1) -ne "setup stopped: the folder didn't pass its check") { throw 'The log does not say that setup stopped' }
     Invoke-Setup "$folder\uninstall.exe" -refusal "Couldn't uninstall NectarLink"
     Check-Install $folder 0
     if ((Get-Content "$outside\keep.txt") -ne 'keep' -or !(Test-Path $link)) { throw 'Junction contents changed' }
