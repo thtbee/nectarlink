@@ -27636,7 +27636,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="737"/>
         <source>Delete 1 chat note?</source>
-        <translation>刪除 1 則聊天訊息？</translation>
+        <translation>刪除 1 則聊天筆記？</translation>
     </message>
     <message>
         <source>Delete %1 chat notes?</source>
@@ -27645,19 +27645,19 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="739"/>
         <source>Delete older chat notes?</source>
-        <translation>刪除較舊的聊天訊息？</translation>
+        <translation>刪除較舊的聊天筆記？</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="741"/>
         <location filename="../qml/pages/SettingsPage.qml" line="965"/>
         <source>Chat notes on this PC older than a day are deleted now. Files stay, and your other devices keep their copies.</source>
-        <translation>此電腦上超過一天的聊天訊息將立即刪除。檔案會保留，你的其他裝置也會保留各自的副本。</translation>
+        <translation>此電腦上超過一天的聊天筆記將立即刪除。檔案會保留，你的其他裝置也會保留各自的副本。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="743"/>
         <location filename="../qml/pages/SettingsPage.qml" line="967"/>
         <source>Chat notes on this PC older than a week are deleted now. Files stay, and your other devices keep their copies.</source>
-        <translation>此電腦上超過一週的聊天訊息將立即刪除。檔案會保留，你的其他裝置也會保留各自的副本。</translation>
+        <translation>此電腦上超過一週的聊天筆記將立即刪除。檔案會保留，你的其他裝置也會保留各自的副本。</translation>
     </message>
     <message>
         <source>Chat notes on this PC older than %1 days are deleted now. Files stay, and your other devices keep their copies.</source>
@@ -29212,7 +29212,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="305"/>
         <source>Delete chat notes after</source>
-        <translation>聊天訊息刪除時間</translation>
+        <translation>聊天筆記刪除時間</translation>
     </message>
     <message>
         <source>Notes in chats on this PC. The Timeline&apos;s limit still applies, and your other devices keep their copies.</source>
