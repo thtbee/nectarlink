@@ -1477,6 +1477,15 @@ fn ignore_matcher_handles_dotfiles_default_explicit_opt_in_and_switch() {
     assert!(!all_dots.should_descend_dir(".git"));
     assert!(all_dots.is_ignored(".git/HEAD", false));
     assert!(all_dots.is_ignored(".scratch.tmp", false));
+
+    // The phone's trash never syncs, even when a pattern asks for it. Only files are in it.
+    for matcher in [&all_dots, &IgnoreMatcher::new(&pats(&["!.trashed-*"]), false)] {
+        assert!(matcher.is_ignored(".trashed-1700000000-a.jpg", false));
+        assert!(matcher.is_ignored("sub/.Trashed-1700000000-a.jpg", false));
+        assert!(!matcher.is_ignored(".trashed-notes.txt", false));
+    }
+    assert!(!all_dots.is_ignored(".trashed-1700000000-folder", true));
+    assert!(!all_dots.is_ignored(".trashed-1700000000-folder/a.jpg", false));
 }
 
 #[test]

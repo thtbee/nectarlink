@@ -351,6 +351,38 @@ async fn deletions_go_across_only_while_the_rule_says_so() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn the_phones_trash_stays_on_the_phone_with_dotfiles_on() {
+    let two = Two::start().await;
+    let mut s = Folders::new(&two, "Camera", MODE_TWO_WAY, true);
+    s.rule.include_dotfiles = true;
+    for name in ["a.jpg", "b.jpg", ".note"] {
+        s.both(name, "old");
+    }
+    s.sync().await;
+    std::fs::remove_file(s.pc.join("a.jpg")).unwrap();
+    assert_eq!(s.sync().await.removed, 1);
+    let trashed = ".trashed-1800000000-a.jpg";
+    assert_eq!(files(&s.phone), [".note", trashed, "b.jpg"], "the phone put it in its trash");
+    assert_eq!(s.sync().await, SyncReport::default());
+    assert_eq!(files(&s.pc), [".note", "b.jpg"], "and it doesn't come back from there");
+
+    // Copied and recorded by an earlier version. Gone from one side, it stays on the other.
+    let (gone_here, gone_there) = (".trashed-1700000000-c.jpg", ".trashed-1700000000-d.jpg");
+    write(&s.phone, gone_here, "old");
+    write(&s.pc, gone_there, "old");
+    let date = 1_700_000_000_000;
+    for (root, name) in [(&s.phone, gone_here), (&s.pc, gone_there)] {
+        keep_phone_date(&root.join(name), date);
+        s.records.insert(sync_key(name), Synced::new(3, date, date));
+    }
+    assert_eq!(s.sync().await, SyncReport::default());
+    assert_eq!(files(&s.phone), [".note", gone_here, trashed, "b.jpg"]);
+    assert_eq!(files(&s.pc), [".note", gone_there, "b.jpg"]);
+    assert!(!s.records.contains_key(gone_here) && !s.records.contains_key(gone_there));
+    two.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_file_the_bin_cant_take_stays_on_the_pc() {
     let two = Two::start().await;
     for mode in [MODE_TWO_WAY, MODE_PHONE_TO_PC] {
