@@ -183,13 +183,98 @@ Item {
             && Math.abs(b.date - a.date) <= 5 * 60 * 1000
             && new Date(a.date).toDateString() === new Date(b.date).toDateString()
     }
-    onShownThreadsChanged: threadModel.sync(shownThreads)
-    onShownArchivedThreadsChanged: archivedModel.sync(shownArchivedThreads)
+    onShownThreadsChanged: followThreads(threadModel, shownThreads, threadGlides)
+    onShownArchivedThreadsChanged: followThreads(archivedModel, shownArchivedThreads, archivedGlides)
+    // Rows that go, come and move are seen doing it, unless they are other ones
+    // altogether: the first read, another phone, a search, another app.
+    function followThreads(model, rows, glides) {
+        if (!rows.some(t => model.indexOfId(t.id) >= 0))
+            glides.refill()
+        const was = []
+        for (let i = 0; i < model.count; i++) {
+            const id = model.idAt(i)
+            if (rows.some(t => t.id === id))
+                was.push(id)
+        }
+        const now = rows.map(t => t.id).filter(id => was.indexOf(id) >= 0)
+        const up = now.filter((id, i) => was.indexOf(id) - i > 1)
+        model.sync(rows)
+        // A new text brings its conversation to the top: past several others it
+        // would fly through their names, so it comes in up there.
+        if (up.length === 0 || glides.fresh || !glides.view.visible)
+            return
+        glides.view.forceLayout()
+        for (const id of up) {
+            const item = glides.view.itemAtIndex(model.indexOfId(id))
+            if (item)
+                item.glide.come(0, Theme.rowTravel)
+        }
+    }
+    function refillThreads() {
+        threadGlides.refill()
+        archivedGlides.refill()
+    }
+    onQueryChanged: refillThreads()
     // What can no longer be seen (gone, filtered out, folded away) is no longer selected.
     onThreadOrderChanged: threadSel.prune(threadOrder)
     onMessageRowsChanged: {
-        messageModel.sync(messageRows)
+        followMessages()
         msgSel.prune(messageOrder)
+    }
+    // A text sent from here is a row at once, and gets the phone's own ID when
+    // that has it: the same row still, or it would go and come again. By
+    // message ID, for the open conversation.
+    property var rowIds: ({})
+    // The rows that came in since it was opened: they're seen coming.
+    property var arrived: ({})
+    function followMessages() {
+        const before = []
+        for (let i = 0; i < messageModel.count; i++)
+            before.push(JSON.parse(messageModel.get(i).json))
+        const now = {}
+        for (const m of messageRows)
+            now[m.id] = true
+        const known = {}
+        for (const m of before)
+            known[m.id] = true
+        // Only within one conversation: another has the same words too.
+        const gone = before.some(m => now[m.id])
+            ? before.filter(m => /^(local:|-)/.test(m.id) && !now[m.id]) : []
+        const ids = {}
+        const rows = messageRows.map(m => {
+            let row = rowIds[m.id]
+            if (row === undefined && m.outgoing && !known[m.id]) {
+                const at = gone.findIndex(g => g.body.trim() === m.body.trim() && Math.abs(g.date - m.date) <= 10 * 60 * 1000)
+                if (at >= 0)
+                    row = messageModel.keyOf(gone.splice(at, 1)[0])
+            }
+            if (row === undefined)
+                return m
+            ids[m.id] = row
+            return Object.assign({ rowId: row }, m)
+        })
+        // Newest first: what's above the first one that was here came in now.
+        const first = rows.findIndex(m => messageModel.indexOfId(messageModel.keyOf(m)) >= 0)
+        const other = first < 0
+        const older = !other && messageModel.indexOfId(messageModel.keyOf(rows[rows.length - 1])) < 0
+        if (other || older)
+            messageGlides.refill()
+        if (other)
+            arrived = {}
+        else
+            for (let i = 0; i < first; i++)
+                arrived[messageModel.keyOf(rows[i])] = true
+        rowIds = ids
+        messageModel.sync(rows)
+        if (other && rows.length > 0)
+            bringChatIn()
+    }
+    // The open conversation comes from the way you went in the list, as a
+    // section of Settings does; the one before is gone at once.
+    property int chatWay: 1
+    property string lastThread: ""
+    function bringChatIn() {
+        chatTurn.come(0, chatWay * Theme.pageTravel)
     }
     // Conversations matching the search box. Names (the title and the last
     // sender) also match their pinyin (search.rs); the rest only as typed.
@@ -599,7 +684,14 @@ Item {
         composer.input.cursorPosition = composer.input.length
         Qt.callLater(() => composer.focusText())
     }
-    onKeptTextsChanged: settleKept()
+    onKeptTextsChanged: {
+        followKept()
+        settleKept()
+    }
+    // The newest: more than a few would push the conversations off.
+    function followKept() {
+        keptModel.sync(keptTexts.slice(0, 3).map(k => Object.assign({ rowId: String(k.id) }, k)))
+    }
 
     // Text a clicked link starts the message with (#1057), into the box of
     // the conversation it's for once that shows. What's typed there stays.
@@ -629,6 +721,8 @@ Item {
 
     Connections {
         target: Messages
+        function onDeviceChanged() { page.refillThreads() }
+        function onAppFilterChanged() { page.refillThreads() }
         function onComposeToChanged() { page.applyComposeTarget() }
         function onComposeBodyChanged() { page.takeComposeBody() }
         function onArrivedChanged() { page.settleArrived() }
@@ -638,10 +732,17 @@ Item {
             page.switchDraft()
             page.dropPending(false)
             msgSel.clear()
+            const from = page.threadOrder.indexOf(page.lastThread), to = page.threadOrder.indexOf(Messages.thread)
+            page.chatWay = from >= 0 && to >= 0 && to < from ? -1 : 1
+            page.lastThread = Messages.thread
             // The bridge sends the new messages first. Keep those delegates.
             messageList.forceLayout()
             messageList.positionViewAtBeginning()
             if (Messages.thread.length > 0) {
+                // Else once they're read.
+                if (messageModel.count > 0)
+                    page.bringChatIn()
+                chatHeader.comeIn(page.chatWay)
                 page.composing = false
                 page.composeRecipients = []
                 Qt.callLater(() => composer.focusText())
@@ -696,9 +797,10 @@ Item {
         && Window.window.visibility !== Window.Minimized
     onOnScreenChanged: Messages.setOnScreen(onScreen)
     Component.onCompleted: {
+        followKept()
         threadModel.sync(shownThreads)
         archivedModel.sync(shownArchivedThreads)
-        messageModel.sync(messageRows)
+        followMessages()
         switchDraft()
         load()
         takeComposeBody()
@@ -836,65 +938,69 @@ Item {
             id: listHeader
             width: parent.width
             height: 56
-            Txt {
-                anchors.left: parent.left
-                anchors.leftMargin: 20
-                anchors.right: selectThreadsButton.left
-                anchors.rightMargin: 6
-                anchors.verticalCenter: parent.verticalCenter
+            Item {
+                id: plainHeader
+                anchors.fill: parent
                 visible: !threadSel.active
-                elide: Text.ElideRight
-                text: qsTr("Conversations")
-                role: "title"
-            }
-            IconButton {
-                id: newButton
-                anchors.right: parent.right
-                anchors.rightMargin: 10
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !threadSel.active
-                iconPath: Icons.plus
-                label: Format.withKeys(qsTr("New message (Ctrl+N)"))
-                tonal: page.composing
-                enabled: page.ready
-                onClicked: page.startNew()
-            }
-            IconButton {
-                id: refreshButton
-                anchors.right: newButton.left
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !threadSel.active
-                iconPath: Icons.refresh
-                label: qsTr("Refresh")
-                enabled: Messages.status !== "loading"
-                onClicked: Messages.refresh()
-            }
-            IconButton {
-                id: markAllReadButton
-                objectName: "markAllReadButton"
-                anchors.right: refreshButton.left
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !threadSel.active
-                iconPath: Icons.check
-                label: Messages.appFilter.length === 0 ? qsTr("Mark all as read")
-                    : page.activeAppLabel.length > 0 ? qsTr("Mark all %1 conversations as read").arg(page.activeAppLabel)
-                    : qsTr("Mark all as read")
-                enabled: page.hasUnreadThreads
-                onClicked: Messages.markAllRead(page.deviceId, Messages.appFilter)
-            }
-            IconButton {
-                id: selectThreadsButton
-                anchors.right: markAllReadButton.left
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !threadSel.active
-                objectName: "selectThreads"
-                iconPath: Icons.checkSquare
-                label: Format.withKeys(qsTr("Select conversations (or Ctrl+click)"))
-                enabled: page.threadOrder.length > 0
-                onClicked: threadSel.start()
+                Glide { comes: true }
+                Txt {
+                    anchors.left: parent.left
+                    anchors.leftMargin: 20
+                    anchors.right: selectThreadsButton.left
+                    anchors.rightMargin: 6
+                    anchors.verticalCenter: parent.verticalCenter
+                    elide: Text.ElideRight
+                    text: qsTr("Conversations")
+                    role: "title"
+                }
+                IconButton {
+                    id: newButton
+                    anchors.right: parent.right
+                    anchors.rightMargin: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconPath: Icons.plus
+                    label: Format.withKeys(qsTr("New message (Ctrl+N)"))
+                    tonal: page.composing
+                    enabled: page.ready
+                    onClicked: page.startNew()
+                }
+                IconButton {
+                    id: refreshButton
+                    anchors.right: newButton.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconPath: Icons.refresh
+                    label: qsTr("Refresh")
+                    enabled: Messages.status !== "loading"
+                    onClicked: Messages.refresh()
+                }
+                IconButton {
+                    id: markAllReadButton
+                    objectName: "markAllReadButton"
+                    anchors.right: refreshButton.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconPath: Icons.check
+                    label: Messages.appFilter.length === 0 ? qsTr("Mark all as read")
+                        : page.activeAppLabel.length > 0 ? qsTr("Mark all %1 conversations as read").arg(page.activeAppLabel)
+                        : qsTr("Mark all as read")
+                    enabled: page.hasUnreadThreads
+                    onClicked: Messages.markAllRead(page.deviceId, Messages.appFilter)
+                }
+                IconButton {
+                    id: selectThreadsButton
+                    anchors.right: markAllReadButton.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    objectName: "selectThreads"
+                    iconPath: Icons.checkSquare
+                    label: Format.withKeys(qsTr("Select conversations (or Ctrl+click)"))
+                    enabled: page.threadOrder.length > 0
+                    onClicked: threadSel.start()
+                }
             }
             // Selecting: how many, and what to do with them.
             Row {
+                id: selectionHeader
+                Glide { item: selectionHeader; comes: true }
+                Glides {}
                 anchors.left: parent.left
                 anchors.leftMargin: 10
                 anchors.right: parent.right
@@ -1012,15 +1118,19 @@ Item {
             anchors.right: parent.right
             visible: page.keptTexts.length > 0
             height: visible ? implicitHeight : 0
+            Glides { id: keptGlides }
             Repeater {
-                // The newest: more than a few would push the conversations off.
-                model: page.keptTexts.slice(0, 3)
+                model: SyncModel { id: keptModel }
                 delegate: MessagesKeptRow {
-                    required property var modelData
+                    id: keptRow
+                    required property string json
                     width: keptList.width
-                    kept: modelData
+                    kept: JSON.parse(json)
                     onResume: page.resumeKept(kept.id)
-                    onDrop: Messages.dropKept(kept.id)
+                    onDrop: {
+                        const id = kept.id
+                        keptGlides.leave(keptRow, () => Messages.dropKept(id))
+                    }
                 }
             }
         }
@@ -1028,6 +1138,7 @@ Item {
         // Calm app filter chips when MessagingStyle chat conversations are present.
         Flickable {
             id: appFilterBar
+            Glide { item: appFilterBar; comes: true }
             anchors.top: keptList.bottom
             anchors.topMargin: visible ? 8 : 0
             anchors.left: parent.left
@@ -1062,6 +1173,19 @@ Item {
                 }
             }
 
+            Item { id: chipPlates; x: filterRow.x; y: filterRow.y }
+            Marker {
+                readonly property Item chip: {
+                    const at = page.availableApps.findIndex(a => a.key === Messages.appFilter)
+                    return at >= 0 && at < appChips.count ? appChips.itemAt(at) : null
+                }
+                at: chip ? { key: chip.modelData.key, x: filterRow.x + chip.x, y: filterRow.y + chip.y,
+                             width: chip.width, height: chip.height } : null
+                radius: chip ? chip.radius : 0
+                color: chip ? chip.selectedFill : "transparent"
+                border.width: Theme.glass ? 0 : 1
+                border.color: chip ? chip.selectedEdge : "transparent"
+            }
             Row {
                 id: filterRow
                 anchors.left: parent.left
@@ -1069,9 +1193,11 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
                 Repeater {
+                    id: appChips
                     model: page.availableApps
                     delegate: Chip {
                         required property var modelData
+                        plates: chipPlates
                         text: modelData.label
                         raised: true
                         verbatim: true
@@ -1087,18 +1213,14 @@ Item {
         // they can't be reached (by Tab, a screen reader, Select all or Shift + click).
         Item {
             id: archivedSection
+            Glide { comes: true }
             readonly property bool shown: page.shownArchivedThreads.length > 0
             anchors.top: appFilterBar.bottom
             anchors.topMargin: shown ? 4 : 0
             anchors.left: parent.left
             anchors.right: parent.right
-            height: shown ? archivedHeader.height + (page.archivedExpanded ? archivedList.height + archivedDivider.height + 4 : 0) : 0
+            height: shown ? archivedHeader.height + archivedFold.height : 0
             visible: shown
-            clip: true
-            Behavior on height {
-                enabled: !Theme.reduceMotion
-                NumberAnimation { id: archivedFold; duration: 180; easing.type: Easing.OutCubic }
-            }
 
             Item {
                 id: archivedHeader
@@ -1171,44 +1293,49 @@ Item {
                 TapHandler { onTapped: archivedHeader.toggle() }
             }
 
-            ListView {
-                id: archivedList
-                objectName: "archivedList"
+            Grow {
+                id: archivedFold
                 anchors.top: archivedHeader.bottom
-                anchors.left: parent.left
-                anchors.right: parent.right
-                height: Math.min(contentHeight, 72 * 4)
-                // Folded away once the fold has played.
-                visible: page.archivedExpanded || archivedFold.running
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                model: archivedModel
-                delegate: ThreadRow {
-                    page: delegateRefs.pageItem
-                    threadSel: delegateRefs.threadSelection
-                    required property string json
-                    width: archivedList.width
-                    thread: JSON.parse(json)
+                width: parent.width
+                open: page.archivedExpanded
+                Item {
+                    width: archivedFold.width
+                    height: archivedList.height + 5
+                    ListGlides { id: archivedGlides; view: archivedList }
+                    ListView {
+                        id: archivedList
+                        objectName: "archivedList"
+                        width: parent.width
+                        height: Math.min(contentHeight, 72 * 4)
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: archivedModel
+                        remove: RowLeaves { on: !archivedGlides.fresh }
+                        delegate: ThreadRow {
+                            page: delegateRefs.pageItem
+                            threadSel: delegateRefs.threadSelection
+                            required property string json
+                            width: archivedList.width
+                            thread: JSON.parse(json)
+                            quiet: archivedGlides.fresh
+                        }
+                    }
+                    ScrollRail { flick: archivedList }
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        anchors.leftMargin: 20
+                        anchors.right: parent.right
+                        anchors.rightMargin: 20
+                        height: 1
+                        color: Theme.outlineVariant
+                    }
                 }
-            }
-            ScrollRail { flick: archivedList }
-
-            Rectangle {
-                id: archivedDivider
-                anchors.top: archivedList.bottom
-                anchors.topMargin: 4
-                anchors.left: parent.left
-                anchors.leftMargin: 20
-                anchors.right: parent.right
-                anchors.rightMargin: 20
-                height: 1
-                color: Theme.outlineVariant
-                opacity: page.archivedExpanded ? 1 : 0
-                Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
             }
         }
 
         ScrollRail { flick: threadList }
+        ListGlides { id: threadGlides; objectName: "threadGlides"; view: threadList }
         ListView {
             id: threadList
             objectName: "threadList"
@@ -1216,16 +1343,19 @@ Item {
             anchors.topMargin: archivedSection.shown ? 4 : 8
             anchors.bottom: parent.bottom
             width: parent.width
-            clip: true
+            // Not while its rows still are under what opens above them.
+            clip: !(threadGlides.offset < 0 && atYBeginning)
             cacheBuffer: 480
             boundsBehavior: Flickable.StopAtBounds
             model: threadModel
+            remove: RowLeaves { on: !threadGlides.fresh }
             delegate: ThreadRow {
                 page: delegateRefs.pageItem
                 threadSel: delegateRefs.threadSelection
                 required property string json
                 width: threadList.width
                 thread: JSON.parse(json)
+                quiet: threadGlides.fresh
             }
             Txt {
                 objectName: "emptyThreads"
@@ -1266,7 +1396,9 @@ Item {
             anchors.fill: parent
             anchors.margins: 16
             z: 10
-            visible: mmsDropArea.containsDrag
+            visible: opacity > 0
+            opacity: mmsDropArea.containsDrag ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
             radius: Theme.radiusLg
             color: Qt.rgba(Theme.primaryContainer.r, Theme.primaryContainer.g, Theme.primaryContainer.b, 0.90)
             border.width: 2
@@ -1324,6 +1456,9 @@ Item {
             flick: messageList
             onMoved: page.focusId = ""
         }
+        // Its rows hang from the box: they go along when that grows, or a
+        // picture to send comes between.
+        ListGlides { id: messageGlides; objectName: "messageGlides"; view: messageList }
         ListView {
             id: messageList
             objectName: "messageList"
@@ -1342,8 +1477,10 @@ Item {
             verticalLayoutDirection: ListView.BottomToTop
             boundsBehavior: Flickable.StopAtBounds
             model: messageModel
+            Glide { id: chatTurn; item: messageList }
+            remove: RowLeaves { on: !messageGlides.fresh }
             function showFocused() {
-                const index = messageModel.indexOfId(page.focusId)
+                const index = page.messageRows.findIndex(m => m.id === page.focusId)
                 if (index >= 0)
                     positionViewAtIndex(index, ListView.Contain)
             }
@@ -1378,9 +1515,13 @@ Item {
                 page: delegateRefs.pageItem
                 msgSel: delegateRefs.messageSelection
                 msgImagePreviewSheet: delegateRefs.imagePreviewSheet
+                id: row
                 required property string json
+                required property string rid
                 width: messageList.width
                 message: JSON.parse(json)
+                quiet: messageGlides.fresh
+                ListView.onAdd: if (!quiet && row.page.arrived[rid] === true) glide.come(0, Theme.rowTravel)
             }
             Txt {
                 anchors.centerIn: parent
@@ -1409,6 +1550,7 @@ Item {
             color: Theme.pageFill(Theme.surfaceContainerHigh)
             border.width: 1
             border.color: Messages.attachmentError.length > 0 ? Theme.error : Theme.outlineVariant
+            Glide { comes: true }
 
             RoundedImage {
                 id: attThumb

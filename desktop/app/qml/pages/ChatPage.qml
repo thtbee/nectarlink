@@ -124,6 +124,16 @@ Item {
         function onModelReset() { pictureViewer.replacePictures(page.readPictures()) }
     }
 
+    // Another chat, or older notes above: they're just there. A note that's
+    // written or comes in is seen coming.
+    Connections {
+        target: ChatModel
+        function onRowsInserted(parent, first) {
+            if (ChatModel.loading || (first === 0 && ChatModel.count > 0))
+                noteGlides.refill()
+        }
+    }
+
     function dayKey(unixSecs) {
         return unixSecs > 0 ? new Date(unixSecs * 1000).toDateString() : ""
     }
@@ -258,6 +268,7 @@ Item {
             onMoved: noteList.followLatest = false
             onSettled: noteList.noteEnd()
         }
+        ListGlides { id: noteGlides; objectName: "noteGlides"; view: noteList }
         ListView {
             id: noteList
             objectName: "chatNoteList"
@@ -276,14 +287,23 @@ Item {
             bottomMargin: 8
             boundsBehavior: Flickable.StopAtBounds
             model: ChatModel
+            remove: RowLeaves { on: !noteGlides.fresh }
             // Stays at the latest note until the reader scrolls away from it.
             property bool followLatest: true
+            // Where it was scrolled to when it was last at the end: scrolled on
+            // to stay there, its notes go along from where they were.
+            property real endY: NaN
+            onFollowLatestChanged: endY = NaN
             function noteEnd() {
                 followLatest = originY + contentHeight + bottomMargin - contentY - height <= 8
+                endY = followLatest ? contentY : NaN
             }
             function keepAtEnd() {
-                if (followLatest)
-                    positionViewAtEnd()
+                if (!followLatest)
+                    return
+                positionViewAtEnd()
+                noteGlides.shift(contentY - endY)
+                endY = contentY
             }
             onCountChanged: Qt.callLater(keepAtEnd)
             onContentHeightChanged: {
@@ -309,6 +329,8 @@ Item {
             // A note, or a file, photo or recording sent between the two.
             delegate: Item {
                 id: entry
+                readonly property Glide glide: Glide { item: entry; moves: !noteGlides.fresh }
+                ListView.onAdd: if (!noteGlides.fresh) glide.come(0, Theme.rowTravel)
                 required property int index
                 required property string entryId
                 required property string kind
@@ -406,6 +428,7 @@ Item {
             id: transfersCard
             objectName: "transfersCard"
             visible: transfersColumn.height > 0
+            Glide { comes: true }
             anchors.left: composer.left
             anchors.right: composer.right
             anchors.bottom: waitLine.top
@@ -420,6 +443,7 @@ Item {
                 anchors.left: parent.left
                 anchors.leftMargin: 12
                 width: parent.width - 24
+                Glides {}
                 Repeater {
                     model: TransferList
                     delegate: TransferItem {
@@ -439,14 +463,8 @@ Item {
             anchors.right: composer.right
             anchors.bottom: editBar.visible ? editBar.top : composer.top
             height: page.notesWait ? waitText.implicitHeight + 8 : 0
-            visible: height > 0
-            opacity: page.notesWait ? 1 : 0
-            clip: true
-            Behavior on height {
-                enabled: !Theme.reduceMotion && page.visible
-                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-            }
-            Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
+            visible: page.notesWait
+            Glide { comes: true }
             Txt {
                 id: waitText
                 objectName: "waitText"
@@ -466,6 +484,7 @@ Item {
         Item {
             id: editBar
             visible: page.editingId.length > 0
+            Glide { comes: true }
             anchors.left: composer.left
             anchors.right: composer.right
             anchors.bottom: composer.top

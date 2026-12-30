@@ -31,6 +31,8 @@ Item {
         y: Math.round(Math.max(0, empty.height - height) * 0.42)
         width: Math.max(0, Math.min(360, empty.width - 40))
         spacing: 12
+        // It comes in when the last of what was here is gone.
+        Glide { item: content; comes: true }
 
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter

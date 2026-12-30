@@ -111,6 +111,7 @@ const QML: &[&str] = &[
     "qml/components/KeymapOverlay.qml",
     "qml/components/LanguageSheet.qml",
     "qml/components/LayerGate.qml",
+    "qml/components/ListGlides.qml",
     "qml/components/ListRow.qml",
     "qml/components/LoopClock.qml",
     "qml/components/MediaTrayRows.qml",

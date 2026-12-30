@@ -15,6 +15,8 @@ import app.nectarlink
 // - `leave(then)`: it goes, the others close the gap at once, and `then` is
 //   called: what takes the row out of the model. Not taken out after all
 //   (the phone said no), it's back a moment later.
+// - `shift(x, y)`: what it stands in was moved by that much the other way, a
+//   list by a bar above it; it goes along from where it was (ListGlides).
 //
 // In a ListView's delegate, with RowLeaves as the view's `remove`:
 //     Glide { id: glide }
@@ -32,6 +34,8 @@ Item {
     property bool comes: false
     readonly property bool moving: _run !== null
     property bool leaving: false
+    // Its row is on its way out of a view, which moves it (RowLeaves).
+    property bool goes: false
 
     property real _x: 0
     property real _y: 0
@@ -65,13 +69,18 @@ Item {
         const dx = _x - item.x, dy = _y - item.y
         _x = item.x
         _y = item.y
-        if ((dx === 0 && dy === 0) || !moves || Theme.reduceMotion)
+        if ((dx === 0 && dy === 0) || !moves || goes || Theme.reduceMotion)
             return
-        // Placed for the first time, or on a page that has just come back.
-        if (_held() || Date.now() - _since < 100) {
+        if (_held()) {
             _end()
             return
         }
+        // Placed for the first time, or on a page that has just come back. If
+        // it's coming in, it goes on doing that, in its place.
+        if (Date.now() - _since >= 100)
+            _push(dx, dy)
+    }
+    function _push(dx, dy) {
         // From one end of a long list to the other, nobody could follow it;
         // nor is it worth it where none of the way is in the window.
         const win = item.Window.window
@@ -85,6 +94,11 @@ Item {
         if (!_run)
             _run = runs.createObject(glide, { item: item })
         return _run
+    }
+
+    function shift(x, y) {
+        if (!goes && !Theme.reduceMotion && !_held() && Date.now() - _since >= 100)
+            _push(x, y)
     }
 
     function come(x, y, waitFor) {

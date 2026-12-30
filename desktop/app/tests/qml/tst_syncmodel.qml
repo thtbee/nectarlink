@@ -54,6 +54,19 @@ Item {
             root.built = 0
         }
 
+        // A text sent from here gets the phone's ID a moment later.
+        function test_a_row_that_gets_another_id_stays_the_same_row() {
+            model.sync([{ id: "local", text: "hi" }, { id: "r1", text: "row 1" }])
+            view.forceLayout()
+            const item = view.itemAtIndex(0)
+            verify(item)
+            model.sync([{ id: "42", rowId: "local", text: "hi" }, { id: "r1", text: "row 1" }])
+            view.forceLayout()
+            compare(view.itemAtIndex(0), item)
+            compare(JSON.parse(item.json).id, "42")
+            compare(model.count, 2)
+        }
+
         function test_rows_are_added_removed_and_moved_in_order() {
             model.sync(rows(0, 5))
             compare(root.ids().join(), "r0,r1,r2,r3,r4")

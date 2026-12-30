@@ -5,7 +5,8 @@ import QtQuick.Dialogs
 import QtQuick.Window
 import app.nectarlink
 
-// Where to attach from in Messages, above the composer's attach button.
+// Where to attach from in Messages, above the composer's attach button. It
+// grows out of the button and fades where it is, as a ContextMenu does.
 Item {
     id: attachMenu
     required property Item page
@@ -15,9 +16,39 @@ Item {
 
     anchors.fill: parent
     z: 60
-    visible: page.attachMenuOpen
-    readonly property point origin: page.attachMenuOpen ? composer.attachButton.mapToItem(page, 0, 0) : Qt.point(0, 0)
-    onVisibleChanged: if (visible) attachCard.forceActiveFocus(Qt.PopupFocusReason)
+    readonly property bool opened: page.attachMenuOpen
+    visible: opened || fade.running
+    enabled: opened
+    property point origin: Qt.point(0, 0)
+    property real _seen: 0
+    MotionSpring {
+        id: grown
+        feel: Theme.springMove
+        prompt: true
+        enabled: !Theme.reduceMotion
+        restDistance: 0.002
+        restSpeed: 0.05
+    }
+    NumberAnimation {
+        id: fade
+        target: attachMenu
+        property: "_seen"
+        duration: Theme.fadeFast
+    }
+    onOpenedChanged: {
+        if (opened) {
+            origin = composer.attachButton.mapToItem(page, 0, 0)
+            if (_seen === 0)
+                grown.jump(0)
+            grown.target = 1
+            attachCard.forceActiveFocus(Qt.PopupFocusReason)
+        }
+        grown.kick()
+        fade.stop()
+        fade.to = opened ? 1 : 0
+        fade.easing.type = opened ? Easing.OutCubic : Easing.InQuad
+        fade.start()
+    }
 
     Shortcut {
         sequence: "Esc"
@@ -29,12 +60,26 @@ Item {
         onClicked: page.attachMenuOpen = false
     }
 
-    Rectangle {
-        id: attachCard
+    Picture {
+        id: picture
         // From the button's left edge, or its right one in a right-to-left language.
         x: Math.max(8, Math.min(LayoutMirroring.enabled ? attachMenu.origin.x + composer.attachButton.width - width : attachMenu.origin.x,
             page.width - width - 8))
         y: attachMenu.origin.y - height - 6
+        width: attachCard.width
+        height: attachCard.height
+        on: (grown.running || fade.running) && !Theme.reduceMotion
+        opacity: attachMenu._seen
+        transform: Scale {
+            origin.x: attachMenu.origin.x + composer.attachButton.width / 2 - picture.x
+            origin.y: picture.height
+            xScale: Theme.menuScale + (1 - Theme.menuScale) * grown.value
+            yScale: xScale
+        }
+    }
+    Rectangle {
+        id: attachCard
+        parent: picture.place
         width: 220
         height: attachCol.height + 10
         radius: Theme.radiusMd

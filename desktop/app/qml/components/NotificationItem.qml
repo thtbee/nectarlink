@@ -224,8 +224,20 @@ Item {
         }
         NotificationList.reply(item.deviceId, item.key, item.replyAction, input.text)
         input.text = ""
+        item.endReply()
+    }
+    // The reply's box takes the place of the buttons, and gives it back.
+    function startReply() {
+        item.replyTitle = item.title
+        item.replyChanged = false
+        item.replying = true
+        input.forceActiveFocus()
+        boxTurn.come(0, Theme.rowTravel)
+    }
+    function endReply() {
         item.replying = false
         item.replyChanged = false
+        buttonsTurn.come(0, 0)
     }
 
     // Hover tracking; clicking the card body opens the app window when available.
@@ -622,6 +634,8 @@ Item {
         }
 
         Flow {
+            id: buttonsRow
+            Glide { id: buttonsTurn; item: buttonsRow }
             // Alone, a text button's padding doesn't show: its words start in
             // line with the text above.
             readonly property bool wordsFirst: item.otpCode.length === 0 && item.replyAction.length === 0
@@ -644,12 +658,7 @@ Item {
                 variant: "tonal"
                 size: "sm"
                 text: item.replyLabel.length > 0 ? item.replyLabel : qsTr("Reply")
-                onClicked: {
-                    item.replyTitle = item.title
-                    item.replyChanged = false
-                    item.replying = true
-                    input.forceActiveFocus()
-                }
+                onClicked: item.startReply()
             }
             Repeater {
                 model: item.buttons
@@ -665,6 +674,8 @@ Item {
 
         // Inline reply.
         Rectangle {
+            id: replyBox
+            Glide { id: boxTurn; item: replyBox }
             width: parent.width
             height: 40
             visible: item.replying
@@ -683,7 +694,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 Keys.onReturnPressed: item.send()
                 Keys.onEnterPressed: item.send()
-                Keys.onEscapePressed: { text = ""; item.replying = false; item.replyChanged = false }
+                Keys.onEscapePressed: { text = ""; item.endReply() }
                 Accessible.name: qsTr("Reply to %1").arg(item.title)
 
                 hint: qsTr("Reply to %1").arg(item.title.length > 0 ? item.title : item.appName)
@@ -714,6 +725,7 @@ Item {
         // Collapsible group bar for apps with 2+ notifications.
         Row {
             id: groupBar
+            Glide { item: groupBar }
             visible: item.isGroupLead
             width: parent.width
             spacing: 8

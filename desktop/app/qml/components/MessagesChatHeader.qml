@@ -11,6 +11,11 @@ Item {
     required property Item composer
 
     property alias toField: toField
+    // Who it's with, along with the messages of the one just opened.
+    function comeIn(way) {
+        if (who.visible)
+            whoTurn.come(0, way * Theme.rowTravel)
+    }
     visible: !!page.openThread || page.composing
     width: parent.width
     height: page.composing ? Math.max(64, composeHeaderRow.implicitHeight + 24) : 64
@@ -30,6 +35,8 @@ Item {
         onClicked: page.closeChat()
     }
     Column {
+        id: who
+        Glide { id: whoTurn; item: who; comes: true }
         anchors.left: backButton.right
         anchors.leftMargin: 8
         anchors.right: headerActions.visible ? headerActions.left : parent.right
@@ -77,6 +84,7 @@ Item {
     }
     Row {
         id: headerActions
+        Glide { item: headerActions; comes: true }
         anchors.right: parent.right
         anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
@@ -106,6 +114,8 @@ Item {
     }
     // Selecting messages: how many, and what to do with them.
     Row {
+        id: selectionActions
+        Glide { item: selectionActions; comes: true }
         anchors.left: parent.left
         anchors.leftMargin: 12
         anchors.right: parent.right
@@ -159,6 +169,7 @@ Item {
     // New message: who to (one or more recipients).
     Item {
         id: composeHeaderRow
+        Glide { item: composeHeaderRow; comes: true }
         anchors.left: backButton.right
         anchors.leftMargin: 8
         anchors.right: parent.right

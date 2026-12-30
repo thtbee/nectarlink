@@ -9,17 +9,21 @@ import QtQuick
 // (their images, their focus), which a plain array as a model, replaced
 // whole at every change, does not: a list view puts itself back at the top
 // and builds every delegate again.
+// A row whose `id` changes and that stays the same to who looks at it has the
+// one it had first as its `rowId`.
 // A delegate reads its row from the `json` role: `JSON.parse(json)`.
 ListModel {
     id: model
+
+    function keyOf(row) { return row.rowId || row.id }
 
     function sync(rows) {
         const wanted = {}
         const list = []
         for (let i = 0; i < rows.length; i++) {
-            if (wanted[rows[i].id] === true)
+            if (wanted[keyOf(rows[i])] === true)
                 continue
-            wanted[rows[i].id] = true
+            wanted[keyOf(rows[i])] = true
             list.push(rows[i])
         }
         for (let i = count - 1; i >= 0; i--) {
@@ -28,14 +32,15 @@ ListModel {
         }
         for (let i = 0; i < list.length; i++) {
             const json = JSON.stringify(list[i])
-            if (i < count && get(i).rid === list[i].id) {
+            const key = keyOf(list[i])
+            if (i < count && get(i).rid === key) {
                 if (get(i).json !== json)
                     setProperty(i, "json", json)
                 continue
             }
             let from = -1
             for (let j = i + 1; j < count; j++) {
-                if (get(j).rid === list[i].id) {
+                if (get(j).rid === key) {
                     from = j
                     break
                 }
@@ -45,12 +50,12 @@ ListModel {
                 if (get(i).json !== json)
                     setProperty(i, "json", json)
             } else {
-                insert(i, { rid: list[i].id, json: json })
+                insert(i, { rid: key, json: json })
             }
         }
     }
 
-    // The ID of the row at `index`, or "".
+    // The ID (`rowId`, where it has one) of the row at `index`, or "".
     function idAt(index) {
         return index >= 0 && index < count ? get(index).rid : ""
     }

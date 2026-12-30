@@ -55,6 +55,8 @@ Rectangle {
         page.composeRecipients = []
         chatHeader.toField.text = ""
     }
+    // It only fades in: growing with the text, it's in its place at once.
+    Glide { item: composer; comes: true; moves: false }
     anchors.bottom: parent.bottom
     anchors.margins: 16
     height: Math.min(Math.max(input.contentHeight + 22, 48), 160)
@@ -188,8 +190,9 @@ Rectangle {
     Txt {
         anchors.right: parent.right
         anchors.rightMargin: 16
-        anchors.bottom: attachmentBar.visible ? attachmentBar.top : parent.top
-        anchors.bottomMargin: 4
+        anchors.bottom: parent.top
+        // Above the picture to send, which stands on the box.
+        anchors.bottomMargin: 4 + (attachmentBar.visible ? attachmentBar.height + 8 : 0)
         visible: !composer.isChat && input.text.length > 120
         role: "bodySmall"
         muted: true

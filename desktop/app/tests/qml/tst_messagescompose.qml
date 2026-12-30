@@ -340,7 +340,7 @@ Item {
             page.active = true
             compare(Messages.lastAsk("open"), "phone", "nothing to show yet: at once")
             page.active = false
-            Messages.threads = JSON.stringify([{ id: "t1", name: "Alice", number: "+15550100", snippet: "Hi", date: 1, unread: 0 }])
+            Messages.threads = JSON.stringify([{ id: "t1", title: "Alice", addresses: "+15550100", snippet: "Hi", date: 1, unread: 0, photo: "" }])
             Messages.asked = []
             page.active = true
             compare(Messages.lastAsk("open"), undefined, "not in the fade")

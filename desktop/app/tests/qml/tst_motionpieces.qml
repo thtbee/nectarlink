@@ -76,6 +76,7 @@ Item {
             Item { id: below; width: 160; height: 20 }
         }
 
+        ListGlides { id: viewGlides; view: view }
         ListView {
             id: view
             x: 180
@@ -84,14 +85,14 @@ Item {
             height: 120
             clip: true
             model: ListModel { id: viewNames }
-            remove: RowLeaves {}
+            remove: RowLeaves { on: !viewGlides.fresh }
             delegate: Item {
                 id: viewRow
                 required property string name
-                readonly property Glide glide: Glide { item: viewRow }
+                readonly property Glide glide: Glide { item: viewRow; moves: !viewGlides.fresh }
                 width: 120
                 height: 30
-                ListView.onAdd: glide.come(0, Theme.rowTravel)
+                ListView.onAdd: if (!viewGlides.fresh) glide.come(0, Theme.rowTravel)
                 Text { text: viewRow.name }
             }
         }
@@ -187,6 +188,17 @@ Item {
             tryVerify(() => made.opacity === 1 && drawn(made).y === 40 && still(), 2000)
         }
 
+        // Its place in the layout is only known after it has begun to come.
+        function test_a_new_row_is_still_coming_once_its_laid_out() {
+            names.insert(1, { name: "new" })
+            const made = row(1)
+            tryCompare(made, "y", 40, 1000)
+            verify(glide(1).moving && made.opacity < 1, "it isn't cut short: " + made.opacity)
+            verify(drawn(made).y > 40, "from below: " + drawn(made).y)
+            tryVerify(still, 2000)
+            compare(made.opacity, 1)
+        }
+
         function test_a_row_thats_dismissed_goes_out_and_then_from_the_model() {
             const c = row(2)
             let asked = 0
@@ -266,6 +278,61 @@ Item {
                     verify(!item || !item.glide.moving, "row " + i + " at " + y)
                 }
             }
+        }
+
+        function test_in_a_list_view_the_row_that_goes_really_goes_sideways() {
+            fillView(3)
+            const gone = view.itemAtIndex(0)
+            const x = drawn(gone).x
+            viewNames.remove(0)
+            view.forceLayout()
+            let furthest = 0
+            tryVerify(() => {
+                if (gone && gone.visible)
+                    furthest = Math.max(furthest, drawn(gone).x - x)
+                return furthest > Theme.pageTravel / 2
+            }, 1000, "its own Glide doesn't hold it back")
+        }
+        function test_rows_go_along_when_their_list_is_moved() {
+            fillView(3)
+            const first = view.itemAtIndex(0)
+            const y = drawn(first).y
+            view.y += 40
+            compare(view.y, 370, "the list is there at once")
+            verify(Math.abs(drawn(first).y - y) < 5, "its rows are still where they were: " + drawn(first).y)
+            compare(viewGlides.offset, drawn(first).y - y - 40)
+            // Back again in the middle of it: no jump.
+            tryVerify(() => drawn(first).y > y + 10, 1000)
+            const at = drawn(first).y
+            view.y -= 40
+            verify(Math.abs(drawn(first).y - at) < 5, "from " + at + " to " + drawn(first).y)
+            tryVerify(() => !first.glide.moving && viewGlides.offset === 0, 2000)
+            compare(drawn(first).y, y)
+            verify(!first.layer.enabled)
+        }
+        function test_a_list_thats_filled_anew_is_just_there() {
+            fillView(3)
+            const last = view.itemAtIndex(2)
+            viewNames.remove(0)
+            viewNames.insert(0, { name: "x" })
+            viewNames.insert(0, { name: "y" })
+            viewGlides.refill()
+            view.y += 40
+            view.forceLayout()
+            verify(!last.glide.moving && !view.itemAtIndex(0).glide.moving)
+            compare(view.itemAtIndex(0).opacity, 1)
+            tryVerify(() => !viewGlides.fresh, 1000)
+            view.y -= 40
+            tryVerify(() => !last.glide.moving, 2000)
+        }
+        function test_with_reduced_motion_a_moved_list_has_its_rows_at_once() {
+            fillView(3)
+            Appearance.reduceMotion = true
+            const first = view.itemAtIndex(0), y = drawn(first).y
+            view.y += 40
+            compare(drawn(first).y, y + 40)
+            compare(viewGlides.offset, 0)
+            view.y -= 40
         }
 
         function test_the_marker_stretches_and_gathers() {

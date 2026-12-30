@@ -15,6 +15,7 @@ All in `desktop/app/qml/components`, each with its use in its first comment.
 | A row that's dismissed there | `glides.leave(row, () => takeItOutOfTheModel())` |
 | Rows in a `ListView` or `GridView` | `Glide { id: glide }` in the delegate, `ListView.onAdd: glide.come(0, Theme.rowTravel)`, and `remove: RowLeaves {}` on the view |
 | A card that gets taller or shorter | Nothing: `Card` does it. `Glides` in its column moves the ones below along |
+| A `ListView` that's moved by something above it, filled anew, or scrolled by the page to its end | `ListGlides { view: … }` beside it: its rows go along, or are just there |
 | Something that opens under its header | `Grow { open: … }` |
 | Another content in the same place (a section, a tab's page) | `Glide { id: turn; item: content }` and `turn.come(0, Theme.pageTravel)` from the way you went |
 | A chat out of its row, a photo out of its thumbnail | `Opener`, with `carries` for what flies along |

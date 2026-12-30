@@ -12,7 +12,17 @@ Transition {
     // Off while the list is filled anew, as for another search.
     property bool on: true
     enabled: on
+    // The row's own Glide leaves it to this: it would draw it back to where it was.
+    readonly property QtObject nobody: QtObject { property bool goes }
+    function glideOf(row) {
+        const kids = row ? row.children : []
+        for (let i = 0; i < kids.length; i++) {
+            if (kids[i] instanceof Glide) return kids[i]
+        }
+        return row && row.glide instanceof Glide ? row.glide : nobody
+    }
     SequentialAnimation {
+        PropertyAction { target: leaves.glideOf(leaves.ViewTransition.item); property: "goes"; value: true }
         PropertyAction { property: "layer.enabled"; value: true }
         ParallelAnimation {
             NumberAnimation { property: "opacity"; to: 0; duration: Theme.leaveTime; easing.type: Easing.InQuad }
