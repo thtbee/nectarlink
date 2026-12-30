@@ -1215,6 +1215,230 @@ Item {
             compare(root.calls("startShelfDrag").length, 0)
         }
 
+        // ---- How the rows move (docs/technical/motion.md) ----
+
+        // The row of a clip in its list, and where it's drawn in the window.
+        function slotOf(id) {
+            for (let item = preview(id); item; item = item.parent) {
+                if (item.rid === id && item.glide)
+                    return item
+            }
+            return null
+        }
+        function drawnAt(id) { return slotOf(id).mapToItem(null, 0, 0).y }
+        function slots() { return root.findAll(shelf.contentItem, it => it.rid !== undefined && it.glide !== undefined) }
+        function still() {
+            return !shelf.placing && slots().every(slot => !slot.glide.moving && !slot.glide.leaving && !slot.layer.enabled)
+                && root.findAll(shelf.contentItem, it => it.moving === true).length === 0
+        }
+        function fillStill(clips) {
+            Appearance.reduceMotion = true
+            ClipboardHistory.setClips(clips)
+            verify(waitForPolish(shelf, 1000) || true)
+            tryVerify(() => slots().length > 0)
+            // Past what has only just been made.
+            wait(160)
+            Appearance.reduceMotion = false
+            tryVerify(still, 2000, "nothing moves to begin with")
+        }
+        function notes(...ids) { return ids.map(id => root.clip(id, "note " + id)) }
+
+        function test_a_new_clip_comes_in_and_the_others_make_room() {
+            fillStill(notes("a", "b", "c"))
+            const a = slotOf("a")
+            const top = drawnAt("a")
+            ClipboardHistory.setClips(notes("new", "a", "b", "c"))
+            compare(slotOf("a"), a, "it's the same row")
+            verify(drawnAt("a") < top + 20, "on its way from where it was: " + drawnAt("a") + " from " + top)
+            verify(slotOf("new").opacity < 0.5)
+            verify(a.layer.enabled, "as one picture")
+            tryVerify(() => still() && drawnAt("a") === top + 60 && drawnAt("new") === top, 2000)
+            compare(slotOf("new").opacity, 1)
+            // The next one, in the middle of it.
+            ClipboardHistory.setClips(notes("n2", "new", "a", "b", "c"))
+            tryVerify(() => drawnAt("a") > top + 75, 1000)
+            const at = drawnAt("a")
+            ClipboardHistory.setClips(notes("n3", "n2", "new", "a", "b", "c"))
+            verify(Math.abs(drawnAt("a") - at) < 2, "no jump: " + at + " to " + drawnAt("a"))
+            tryVerify(() => still() && drawnAt("a") === top + 180, 2000)
+        }
+
+        function test_a_deleted_clip_goes_and_the_others_close_the_gap() {
+            fillStill(notes("a", "b", "c", "d"))
+            const c = slotOf("c")
+            const from = drawnAt("c")
+            const list = root.named(shelf, "shelfContent")
+            ClipboardHistory.setClips(notes("a", "c", "d"))
+            compare(shelf.visibleRecentClips.length, 3, "out of the list at once")
+            verify(!slotOf("b").visible && slotOf("b").glide.leaving, "and still seen going")
+            compare(slotOf("c"), c)
+            verify(drawnAt("c") > from - 20, "on its way: " + drawnAt("c"))
+            tryVerify(() => preview("b") === null && still(), 2000)
+            compare(drawnAt("c"), from - 60)
+            compare(shelf.clipsByKey["b"], undefined, "nothing of it is kept")
+            tryCompare(list, "contentHeight", 23 + 6 + 3 * 60 - 6)
+        }
+
+        // Deleted at the very end of a long list, which goes back by a row.
+        function test_at_the_end_of_the_list_nothing_jumps() {
+            const clips = manyClips(30)
+            fillStill(clips)
+            const flick = root.named(shelf, "shelfContent")
+            flick.contentY = flick.contentHeight - flick.height
+            tryVerify(() => preview("c29") !== null && preview("c24") !== null)
+            wait(160)
+            tryVerify(still, 2000)
+            const last = drawnAt("c29"), above = drawnAt("c25")
+            const was = flick.contentY
+            clips.splice(27, 1)
+            ClipboardHistory.setClips(clips)
+            tryCompare(flick, "contentY", was - 60, 1000)
+            verify(Math.abs(drawnAt("c29") - last) < 3, "the last one stays: " + drawnAt("c29") + " was " + last)
+            verify(drawnAt("c25") < above + 30, "and the ones above come down: " + drawnAt("c25") + " was " + above)
+            tryVerify(still, 2000)
+            compare(drawnAt("c29"), last)
+            compare(drawnAt("c25"), above + 60)
+        }
+
+        function test_it_comes_back_while_it_goes() {
+            fillStill(notes("a", "b", "c"))
+            const b = slotOf("b")
+            ClipboardHistory.setClips(notes("a", "c"))
+            verify(b.glide.leaving)
+            ClipboardHistory.setClips(notes("a", "b", "c"))
+            const rows = slots().map(slot => slot.rid)
+            compare(rows.filter(rid => rid === "b").length, 1, "once")
+            verify(slotOf("b") !== b && slotOf("b").visible)
+            tryVerify(still, 2000)
+            wait(200)
+            verify(preview("b") !== null, "the first going doesn't take it along")
+            compare(drawnAt("c") - drawnAt("a"), 120)
+        }
+
+        function test_a_pin_that_moves_travels_to_its_place() {
+            const pins = ids => ids.map(id => root.clip(id, "pin " + id, { pinned: true }))
+            fillStill(pins(["p1", "p2", "p3"]))
+            const p3 = slotOf("p3")
+            const from = drawnAt("p3")
+            ClipboardHistory.setClips(pins(["p3", "p1", "p2"]))
+            compare(slotOf("p3"), p3)
+            verify(waitForPolish(shelf, 1000))
+            verify(drawnAt("p3") > from - 60, "on its way up: " + drawnAt("p3"))
+            tryVerify(() => still() && drawnAt("p3") === from - 120, 2000)
+        }
+
+        function test_a_filter_and_a_search_put_the_rows_there_at_once() {
+            fillStill(manyClips(12))
+            shelf.filter = "links"
+            const flick = root.named(shelf, "shelfContent")
+            verify(flick.layer.enabled, "the list comes as one picture")
+            verify(flick.mapToItem(null, 0, 0).x > 20, "from the side it went to")
+            verify(slots().every(slot => !slot.glide.moving && !slot.glide.leaving))
+            tryVerify(still, 2000)
+            shelf.filter = "all"
+            verify(flick.mapToItem(null, 0, 0).x < 0, "and back")
+            tryVerify(still, 2000)
+            verify(!flick.layer.enabled)
+            root.named(shelf, "shelfSearch").text = "note"
+            compare(shelf.visibleRecentClips.length, 6)
+            verify(!flick.layer.enabled)
+            verify(slots().every(slot => !slot.glide.moving && !slot.glide.leaving))
+            tryVerify(still, 2000)
+        }
+
+        function test_scrolling_moves_no_row_by_itself() {
+            fillStill(manyClips(60))
+            const flick = root.named(shelf, "shelfContent")
+            for (let y = 0; y < 1500; y += 90) {
+                flick.contentY = y
+                wait(20)
+                verify(slots().every(slot => !slot.glide.moving), "at " + y)
+                verify(!flick.layer.enabled)
+            }
+        }
+
+        function test_pinned_folds_and_the_list_goes_along() {
+            fillStill([root.clip("p1", "pin", { pinned: true })].concat(notes("a")))
+            const body = root.named(shelf, "shelfPinnedBody")
+            const from = drawnAt("a")
+            shelf.setPinnedCollapsed(true)
+            compare(body.implicitHeight, 0)
+            verify(body.moving && preview("p1").visible, "its clips are still seen")
+            verify(waitForPolish(shelf, 1000))
+            verify(drawnAt("a") > from - 20, "on its way: " + drawnAt("a"))
+            // Turned round in the middle.
+            tryVerify(() => drawnAt("a") < from - 25, 1000)
+            const at = drawnAt("a")
+            shelf.setPinnedCollapsed(false)
+            verify(waitForPolish(shelf, 1000))
+            verify(Math.abs(drawnAt("a") - at) < 25, "no jump, it only goes on for a moment: " + at + " to " + drawnAt("a"))
+            tryVerify(() => still() && drawnAt("a") === from, 2000)
+        }
+
+        // A clip that opens moves the list itself: nothing glides behind it.
+        function test_an_opening_clip_moves_the_rows_with_it() {
+            fillStill([root.clip("m1", lines(5)), root.clip("s1", "one")])
+            const from = drawnAt("s1")
+            mouseClick(preview("m1"))
+            const anim = findChild(shelf, "shelfOpenClip")
+            while (anim.running) {
+                verify(!slotOf("s1").glide.moving)
+                compare(drawnAt("s1"), from + shelf.openExtra)
+                wait(10)
+            }
+            compare(drawnAt("s1"), from + shelf.openHeight)
+            tryVerify(still, 2000)
+        }
+
+        // What it's for: a press, the focus and a double click outlive a new clip.
+        function test_a_new_clip_leaves_the_focus_and_the_row_alone() {
+            fillStill([root.clip("m1", lines(3)), root.clip("s1", "one")])
+            const row = preview("m1")
+            row.forceActiveFocus(Qt.TabFocusReason)
+            ClipboardHistory.setClips([root.clip("new", "just in"), root.clip("m1", lines(3)), root.clip("s1", "one")])
+            verify(row.activeFocus)
+            compare(preview("m1"), row)
+            keyClick(Qt.Key_Return)
+            compare(shelf.openClip, "m1")
+            tryVerify(still, 2000)
+            // On its way, a row is clicked where it's seen.
+            ClipboardHistory.setClips(notes("a", "b", "c"))
+            tryVerify(still, 2000)
+            ClipboardHistory.setClips(notes("b", "c"))
+            const at = preview("c").mapToItem(shelf.contentItem, 40, 20)
+            doubleTapAt(at)
+            compare(root.calls("pasteClip").map(call => call.args), [["c"]])
+        }
+        function doubleTapAt(at) {
+            for (let i = 0; i < 2; i++) {
+                touchEvent(shelf.contentItem).press(0, shelf.contentItem, at.x, at.y).commit()
+                touchEvent(shelf.contentItem).release(0, shelf.contentItem, at.x, at.y).commit()
+            }
+        }
+
+        function test_closed_while_a_clip_goes() {
+            failOnWarning(/TypeError|ReferenceError|Binding loop/)
+            fillStill(notes("a", "b", "c"))
+            ClipboardHistory.setClips(notes("a", "c"))
+            verify(slotOf("b").glide.leaving)
+            loader.active = false
+            wait(300)
+        }
+
+        function test_a_new_photo_leaves_the_cards() {
+            const items = root.shelfItems("d1")
+            items.latestPhoto = { id: "1", name: "one.jpg", localPath: "C:/one.jpg", thumbUrl: "" }
+            ShelfItems.setShelf(items)
+            shelf.filter = "files"
+            const cards = () => root.findAll(shelf.contentItem, it => it.itemData !== undefined && it.thumbSource !== undefined)
+            const photo = cards()[0]
+            verify(photo.hasItem && photo.visible)
+            items.latestPhoto = { id: "2", name: "two.jpg", localPath: "C:/two.jpg", thumbUrl: "" }
+            ShelfItems.setShelf(items)
+            compare(cards()[0], photo)
+            compare(photo.targetRef, "C:/two.jpg")
+        }
+
         // Double-clicking a clip pastes into the active window by default (#1414),
         // and falls back to copy-only when pasteOnDoubleClick is off (#1285).
         function test_double_click_pastes_or_copies_clipboard_history_item() {
@@ -1309,7 +1533,10 @@ Item {
         function test_active_filter_pill_shows_selected_state_across_themes() {
             const allChip = root.named(shelf, "shelfFilterChip_all")
             const textChip = root.named(shelf, "shelfFilterChip_text")
-            verify(allChip && textChip)
+            const marker = root.named(shelf, "shelfFilterMarker")
+            verify(allChip && textChip && marker)
+            const marks = chip => marker.visible && marker.x === chip.x && marker.y === chip.y
+                && marker.width === chip.width && marker.height === chip.height
 
             const cases = [
                 { theme: "bloom", mode: "light", seed: "honey" },
@@ -1330,10 +1557,12 @@ Item {
                 Preferences.seed = c.seed
                 shelf.filter = "all"
                 verify(allChip.selected && !textChip.selected)
-                verify(!Qt.colorEqual(allChip.color, textChip.color),
+                // The marker is the selected one's fill, over the chips' own.
+                verify(marks(allChip), "the marker is behind it")
+                verify(!Qt.colorEqual(marker.color, textChip.restFill),
                     c.theme + " " + c.mode + " " + c.seed + ": selected chip fill differs from unselected")
                 if (c.theme !== "glass") {
-                    verify(allChip.border.width > 0,
+                    verify(marker.border.width > 0,
                         c.theme + " " + c.mode + ": selected chip has a visible border")
                 }
 
@@ -1341,7 +1570,7 @@ Item {
                 textChip.clicked()
                 compare(shelf.filter, "text")
                 verify(textChip.selected && !allChip.selected)
-                verify(!Qt.colorEqual(textChip.color, allChip.color))
+                verify(marks(textChip))
             }
         }
 
@@ -1475,7 +1704,7 @@ Item {
             mouseClick(title)
             verify(shelf.pinnedCollapsed)
             verify(JSON.parse(Preferences.shelfControls).pinnedCollapsed === true)
-            verify(!body.visible && body.height === 0)
+            verify(body.height === 0 && !root.named(shelf, "shelfClipPreview_p1").visible)
             compare(chevron.rotation, -90)
             compare(rowIds(), ["#Pinned", "#Recent", "r1", "r2", "r3"])
 
@@ -1483,7 +1712,7 @@ Item {
             mouseMove(header, header.width / 2, header.height / 2)
             wait(80)
             verify(shelf.pinnedCollapsed)
-            verify(!body.visible && body.height === 0)
+            verify(body.height === 0 && !root.named(shelf, "shelfClipPreview_p1").visible)
 
             // Reopening the Shelf restores the collapsed state.
             loader.active = false
@@ -1496,7 +1725,7 @@ Item {
             verify(reopenedHeader && reopenedChevron && reopenedBody)
             waitForRendering(reopenedHeader, 500)
             verify(shelf.pinnedCollapsed)
-            verify(!reopenedBody.visible && reopenedBody.height === 0)
+            verify(reopenedBody.height === 0 && !root.named(shelf, "shelfClipPreview_p1").visible)
             compare(reopenedChevron.rotation, -90)
 
             // Clicking the chevron expands Pinned again and saves the expanded state.

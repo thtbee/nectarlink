@@ -252,7 +252,7 @@ Window {
     // which would otherwise snap while the clock is frozen.
     Timer {
         id: transitionSettle
-        interval: 320
+        interval: Theme.moveLarge + 80
         repeat: false
     }
     onExpandedChanged: {
@@ -1806,8 +1806,8 @@ Window {
     property bool inputOpen: expanded
     Timer {
         id: inputShrink
-        // The size Behaviors (240 ms) and a little more.
-        interval: 260
+        // The size Behaviors and a little more.
+        interval: Theme.moveLarge + 20
         onTriggered: islandWin.inputOpen = islandWin.expanded
     }
     readonly property rect inputRect: toWindow(pillInputRect(position, baseSize.width, baseSize.height, inputOpen, atBottom,

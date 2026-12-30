@@ -71,10 +71,11 @@ Item {
             Grow {
                 id: grow
                 width: 160
-                Item { width: 160; height: 80 }
+                Rectangle { id: growing; width: 160; height: 80; color: "#ff0000" }
             }
             Item { id: below; width: 160; height: 20 }
         }
+        SignalSpy { id: blinks; target: growing; signalName: "visibleChanged" }
 
         ListGlides { id: viewGlides; view: view }
         ListView {
@@ -185,6 +186,9 @@ Item {
             compare(made.opacity, 0)
             tryCompare(b, "y", 80, 1000)
             verify(drawn(b).y < 80)
+            // Also once the layout has put it in its place.
+            tryCompare(made, "y", 40, 1000)
+            verify(glide(1).moving && drawn(made).y > 40, "it comes from below: " + drawn(made).y)
             tryVerify(() => made.opacity === 1 && drawn(made).y === 40 && still(), 2000)
         }
 
@@ -212,6 +216,19 @@ Item {
             compare(drawn(c).y, 40)
         }
 
+        // The view went back by as much as the list got shorter.
+        function test_a_row_whose_view_moved_is_drawn_from_where_it_was() {
+            const b = row(1)
+            glides.glideOf(b).shift(0, -40)
+            compare(b.y, 40)
+            verify(drawn(b).y < 10, "from above: " + drawn(b).y)
+            tryVerify(() => drawn(b).y === 40 && still(), 2000)
+            Appearance.reduceMotion = true
+            glides.glideOf(b).shift(0, -40)
+            compare(drawn(b).y, 40)
+            verify(still())
+        }
+
         // Closed in the middle of it: the phone is still told.
         function test_whats_asked_for_happens_when_the_list_goes() {
             let asked = 0
@@ -236,6 +253,10 @@ Item {
             tryCompare(c, "y", 40, 1000)
             compare(drawn(c).y, 40)
             verify(!c.layer.enabled)
+            names.append({ name: "new" })
+            const made = row(3)
+            verify(made.opacity < 1 && !made.layer.enabled, "a new one fades, without a picture")
+            tryVerify(() => made.opacity === 1 && still(), 1000)
         }
 
         function fillView(n) {
@@ -373,10 +394,32 @@ Item {
             compare(grow.height, 80)
             verify(grow.moving)
             tryVerify(() => !grow.moving && drawn(below).y === from + 80, 2000)
+            blinks.clear()
             grow.open = false
-            compare(grow.height, 0)
-            verify(grow.moving, "what's in it stays until the edge is there")
+            compare(grow.implicitHeight, 0)
+            tryVerify(() => Math.abs(below.y - from) < 0.01, 100, "no room for it, at once")
+            verify(grow.moving && growing.visible, "what's in it stays until the edge is there")
+            compare(blinks.count, 0, "and isn't gone for a moment first")
+            verify(Qt.colorEqual(grabImage(win.contentItem).pixel(cards.x + 20, from + 4), "#ff0000"), "it's drawn")
             tryVerify(() => !grow.moving && drawn(below).y === from, 2000)
+            verify(!growing.visible)
+            compare(grow.height, 0)
+            Appearance.reduceMotion = true
+            grow.open = true
+            verify(growing.visible)
+            grow.open = false
+            verify(!growing.visible, "at once with reduced motion")
+        }
+
+        // A change too small to be seen is nothing to move, and nothing to wait for.
+        function test_a_hair_more_height_leaves_nothing_moving() {
+            grow.open = true
+            tryVerify(() => !grow.moving, 2000)
+            growing.height = 80.1
+            compare(grow.height, 80.1)
+            verify(!grow.moving)
+            growing.height = 80
+            grow.open = false
         }
 
         function test_it_opens_out_of_its_place_and_goes_back() {

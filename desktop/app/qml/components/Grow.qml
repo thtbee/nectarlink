@@ -23,21 +23,39 @@ Item {
     default property alias content: inner.data
     readonly property bool moving: edge.running
 
-    implicitHeight: open ? inner.height : 0
-    height: implicitHeight
+    implicitHeight: room.height
+    // Closed, it takes no room at once. But a Column doesn't draw what has no
+    // height, and it's still seen closing: until then it has one that comes to
+    // nothing with the Column's spacing.
+    height: _there && !open && parent instanceof Column ? -Math.max(0.000001, parent.spacing) : implicitHeight
 
-    onHeightChanged: edge.follow()
+    // Whether any of it is seen. Said once the edge knows whether it moves:
+    // what's in it isn't gone for a moment as it starts to close.
+    property bool _there: false
+    function _look() { _there = open || edge.running }
+
     onVisibleChanged: edge.shown()
+    Component.onCompleted: _look()
+    // The room it takes, open or closed.
+    Item {
+        id: room
+        height: grow.open ? inner.height : 0
+        onHeightChanged: {
+            edge.follow()
+            grow._look()
+        }
+    }
     HeightEdge {
         id: edge
-        item: grow
+        item: room
         moves: grow.moves
+        onRunningChanged: if (!running) grow._look()
     }
     Item {
         width: grow.width
         height: edge.value
         clip: edge.running
-        visible: grow.open || edge.running
+        visible: grow._there
         Item {
             id: inner
             objectName: "growContent"
@@ -45,7 +63,12 @@ Item {
             height: childrenRect.height
         }
     }
-    onOpenChanged: if (open && moves && Theme.reduceMotion) fade.restart()
+    onOpenChanged: {
+        if (open || room.height === 0)
+            _look()
+        if (open && moves && Theme.reduceMotion)
+            fade.restart()
+    }
     NumberAnimation {
         id: fade
         target: inner

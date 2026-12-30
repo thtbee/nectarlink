@@ -41,6 +41,8 @@ All in `desktop/app/qml/components`, each with its use in its first comment.
   places at once.
 - **Models keep their rows.** A list that's replaced whole has nothing that moved: `SyncModel` turns a
   plain list into inserts, removes and moves.
+- **A list that gets shorter at its end takes its view back with it**, all at once. Tell the rows'
+  `Glide` with `shift(0, by)`, as the Shelf does, and they're drawn from where they were.
 - An item's layer adds a hidden item beside it, so its parent's `children` change while it moves.
   Don't rebuild something for each change of `children`.
 

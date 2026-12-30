@@ -287,6 +287,7 @@ const QML: &[&str] = &[
     "qml/components/ProgressBar.qml",
     "qml/components/PhotosViewerStage.qml",
     "qml/components/ShelfClearSheet.qml",
+    "qml/components/ShelfClipRows.qml",
     "qml/components/ShelfClipText.qml",
     "qml/components/ShelfDropBanner.qml",
     "qml/components/ShelfHost.qml",

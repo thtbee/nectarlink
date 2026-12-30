@@ -64,7 +64,10 @@ QtObject {
             end()
     }
     function _picture() {
-        if (_over || item.layer.enabled)
+        // Only a movement needs one: what fades in its place can do without, and
+        // without a graphics card a picture's corners are black. Nor can there
+        // be one of what has no height, as it closes (Grow).
+        if (_over || Theme.reduceMotion || item.layer.enabled || item.width <= 0 || item.height <= 0)
             return
         const win = item.Window.window
         for (let p = win ? win.activeFocusItem : null; p; p = p.parent)

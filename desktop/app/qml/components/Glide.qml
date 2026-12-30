@@ -16,7 +16,9 @@ import app.nectarlink
 //   called: what takes the row out of the model. Not taken out after all
 //   (the phone said no), it's back a moment later.
 // - `shift(x, y)`: what it stands in was moved by that much the other way, a
-//   list by a bar above it; it goes along from where it was (ListGlides).
+//   list by a bar above it, or a view that went back because its content got
+//   shorter at the end. It's drawn from where it was, and one that's leaving
+//   goes on where it was seen (ListGlides, the Shelf).
 //
 // In a ListView's delegate, with RowLeaves as the view's `remove`:
 //     Glide { id: glide }
@@ -96,11 +98,6 @@ Item {
         return _run
     }
 
-    function shift(x, y) {
-        if (!goes && !Theme.reduceMotion && !_held() && Date.now() - _since >= 100)
-            _push(x, y)
-    }
-
     function come(x, y, waitFor) {
         const win = item ? item.Window.window : null
         // One that's being made isn't known to be in a window yet.
@@ -108,6 +105,16 @@ Item {
             return
         const still = !moves || Theme.reduceMotion
         _begin().come(still ? 0 : x, still ? 0 : y, waitFor || 0)
+    }
+
+    function shift(x, y) {
+        // What's going stays where it was seen.
+        if (_ghost) {
+            _ghost.x += x
+            _ghost.y += y
+        }
+        if (moves && !goes && !Theme.reduceMotion && !_held() && Date.now() - _since >= 100)
+            _push(x, y)
     }
 
     function leave(then) {

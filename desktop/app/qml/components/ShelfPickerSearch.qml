@@ -16,6 +16,8 @@ Row {
     height: 36
     spacing: 12
 
+    Glide {}
+
     ShelfDevicePicker {
         id: devicePicker
         width: Math.min(implicitWidth, pickerAndSearch.width * 0.37)

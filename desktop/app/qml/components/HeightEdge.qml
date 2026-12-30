@@ -33,6 +33,9 @@ QtObject {
         if (!_run)
             _run = runs.createObject(edge, { value: from, target: from })
         _run.target = _height
+        // Too little to move: it's there already, and never says it settled.
+        if (!_run.running)
+            _stop()
     }
     function shown() {
         _since = Date.now()

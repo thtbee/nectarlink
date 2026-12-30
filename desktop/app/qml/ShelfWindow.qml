@@ -76,8 +76,11 @@ Window {
     property real openScroll: 0
     readonly property real openExtra: openClip.length > 0 ? openHeight * openStep : 0
     readonly property real closingExtra: closingClip.length > 0 ? closingHeight * (1 - openStep) : 0
-    readonly property int openPage: recentPageOf(openClip)
-    readonly property int closingPage: recentPageOf(closingClip)
+    readonly property int openPlace: recentPlaceOf(openClip)
+    readonly property int closingPlace: recentPlaceOf(closingClip)
+    // Clips are opening and closing: that moves the list itself, step by step,
+    // so its rows are where it has them.
+    property bool clipMoving: false
     // How far the list scrolls while it opens or closes, and from which step.
     property real openShift: 0
     property real openShifted: 0
@@ -98,9 +101,8 @@ Window {
         return (String(text || "").trim().match(/\r\n|[\n\r\u2028\u2029]/g) || []).length + 1
     }
 
-    function recentPageOf(key) {
-        const at = key.length > 0 ? visibleRecentClips.findIndex(clip => clipKey(clip) === key) : -1
-        return at < 0 ? -1 : Math.floor(at / recentPageRows)
+    function recentPlaceOf(key) {
+        return key.length > 0 && recentPlaces[key] !== undefined ? recentPlaces[key] : -1
     }
 
     function extraOf(key) {
@@ -121,6 +123,7 @@ Window {
         if (key === openClip)
             return
         cancelAutoClose()
+        clipMoving = true
         openAnim.stop()
         contentFlick.cancelFlick()
         const was = openClip
@@ -133,7 +136,10 @@ Window {
         const less = (clips) => clips.reduce((sum, other) => sum + other.extra, 0)
         const place = row ? clipPlace(row.key) : -1
         const gone = less(going.filter(other => row && other.key !== row.key && other.place < place))
-        const top = row ? row.mapToItem(cardsColumn, 0, 0).y : 0
+        // Where the list has it: it may be on its way there.
+        let top = 0
+        for (let item = row; item && item !== contentFlick.contentItem; item = item.parent)
+            top += item.y
 
         openScroll = 0
         openHeight = 0
@@ -179,6 +185,7 @@ Window {
     }
 
     function clipSettled() {
+        clipMoving = false
         openShift = 0
         closingClip = ""
         closingHeight = 0
@@ -242,7 +249,6 @@ Window {
         const nextValue = Boolean(collapsed)
         if (nextValue === pinnedCollapsed)
             return
-        pinnedBody.animateToggle = !Theme.reduceMotion
         const next = Object.assign({}, controls)
         next.pinnedCollapsed = nextValue
         Preferences.saveShelfControls(JSON.stringify(next))
@@ -343,8 +349,16 @@ Window {
 
     onXChanged: scheduleGeometrySave()
     onYChanged: scheduleGeometrySave()
-    onWidthChanged: scheduleGeometrySave()
-    onHeightChanged: scheduleGeometrySave()
+    onWidthChanged: {
+        if (visible)
+            placingTimer.restart()
+        scheduleGeometrySave()
+    }
+    onHeightChanged: {
+        if (visible)
+            placingTimer.restart()
+        scheduleGeometrySave()
+    }
 
     readonly property size desktopWorkSize: Qt.size(Screen.desktopAvailableWidth, Screen.desktopAvailableHeight)
     onDesktopWorkSizeChanged: Qt.callLater(fitCurrentWorkArea)
@@ -403,26 +417,201 @@ Window {
     property string filter: "all"
     property var selectedClip: null
     readonly property var visiblePinnedClips: filter === "files" ? [] : pinnedClips.filter(clipMatches)
+    readonly property var visibleRecentClips: filter === "files" ? [] : recentClips.filter(clipMatches)
+    readonly property int clipRowHeight: 54
+    readonly property int clipRowGap: 6
+    readonly property var visibleLiveClips: filter === "files" || !liveClip ? [] : [liveClip].filter(clipMatches)
+
+    // ---- The rows of the lists above ----
+    // Each clip keeps its row while it's in a list, so what stays moves and
+    // only what's new comes in (ShelfClipRows). A row reads its clip here.
+    property var clipsByKey: ({})
+    // The recent clips' places in their list, top to bottom.
+    property var recentPlaces: ({})
+    // The clips that have only just come, with their number among them.
+    property var newClips: ({})
+    // The filter and the search the lists were last filled for.
+    property string filledFor: ""
+    property string filledFilter: ""
+
+    // Everything is being laid out anew: rows take their places at once
+    // (Glide, HeightEdge). So it is before the first frame, as its size
+    // changes, and for another filter or a letter in search.
+    readonly property bool placing: !drawn || closing || placingTimer.running
+    Timer {
+        id: placingTimer
+        interval: 140
+    }
+
     onVisiblePinnedClipsChanged: {
         if (historyList) {
             historyList.draggingId = ""
             historyList.dropBeforeId = ""
         }
+        fillRows()
     }
-    readonly property var visibleRecentClips: filter === "files" ? [] : recentClips.filter(clipMatches)
+    onVisibleRecentClipsChanged: fillRows()
+    onVisibleLiveClipsChanged: fillRows()
+
+    function fillRows() {
+        // Before the lists are there, as it's made.
+        if (!recentRows.view)
+            return
+        noteFill()
+        const known = clipsByKey
+        const clips = {}
+        for (const clip of history)
+            clips[clipKey(clip)] = clip
+        if (liveClip)
+            clips[clipKey(liveClip)] = liveClip
+        // A row that's going still says what it did.
+        if (!placing) {
+            for (const model of [pinnedRows, recentRows, liveRows]) {
+                for (let i = 0; i < model.count; i++) {
+                    const key = model.idAt(i)
+                    if (clips[key] === undefined && known[key] !== undefined)
+                        clips[key] = known[key]
+                }
+            }
+        }
+        const fresh = {}
+        if (!placing) {
+            let news = 0
+            for (const clip of visiblePinnedClips) {
+                if (pinnedRows.indexOfId(clipKey(clip)) < 0)
+                    fresh[clipKey(clip)] = news++
+            }
+            for (const clip of visibleRecentClips) {
+                if (recentPlaces[clipKey(clip)] === undefined)
+                    fresh[clipKey(clip)] = news++
+            }
+            for (const clip of visibleLiveClips)
+                fresh[clipKey(clip)] = news++
+        }
+        newClips = fresh
+        clipsByKey = clips
+        pinnedRows.follow(visiblePinnedClips.map(clipKey), placing ? null : key => true)
+        liveRows.follow(visibleLiveClips.map(clipKey), placing ? null : key => true)
+
+        // Those in sight are seen going. From where they were, so before the
+        // others have their new places.
+        const was = recentPlaces
+        const places = {}
+        visibleRecentClips.forEach((clip, i) => { places[clipKey(clip)] = i })
+        const going = key => {
+            const y = recentRoom.startsAt + recentRowY(was[key]) - contentFlick.contentY
+            return places[key] === undefined && y < contentFlick.height && y + clipRowHeight > 0
+        }
+        recentRows.follow(recentRows.keys().filter(key => places[key] !== undefined), placing ? null : going)
+        recentPlaces = places
+        recentWanted = {}
+        wantRecentRows()
+        newClips = {}
+    }
+
+    // Another filter or search is another list in the same place.
+    function noteFill() {
+        const wanted = filter + "\n" + pickerAndSearch.search.query
+        if (wanted === filledFor)
+            return
+        if (filter !== filledFilter && !placing) {
+            const further = filterKeys.indexOf(filter) > filterKeys.indexOf(filledFilter)
+            const mirrored = Qt.application.layoutDirection === Qt.RightToLeft
+            contentGlide.come((further !== mirrored ? 1 : -1) * Theme.pageTravel, 0)
+        }
+        filledFor = wanted
+        filledFilter = filter
+        placingTimer.restart()
+        contentFlick.contentY = 0
+    }
+    readonly property var filterKeys: ["all", "text", "links", "images", "files"]
+
     // The recent clips a page at a time (#1391): only the pages at or near
-    // what's on screen build their rows, so opening the Shelf, a filter or a
-    // letter in search costs the same however long the history is.
+    // what's on screen have rows, so opening the Shelf, a filter or a letter
+    // in search costs the same however long the history is. Once made, a
+    // page's rows stay until the clips change.
     readonly property int recentPageRows: 8
-    readonly property int clipRowHeight: 54
-    readonly property int clipRowGap: 6
-    readonly property var recentPages: {
-        const pages = []
-        for (let i = 0; i < visibleRecentClips.length; i += recentPageRows)
-            pages.push(visibleRecentClips.slice(i, i + recentPageRows))
-        return pages
+    property var recentWanted: ({})
+
+    function recentRowY(place) {
+        return place * (clipRowHeight + clipRowGap)
+            + (openPlace >= 0 && openPlace < place ? openExtra : 0)
+            + (closingPlace >= 0 && closingPlace < place ? closingExtra : 0)
     }
-    readonly property var visibleLiveClips: filter === "files" || !liveClip ? [] : [liveClip].filter(clipMatches)
+    function recentPageAt(y) {
+        return Math.floor(y / (recentPageRows * (clipRowHeight + clipRowGap)))
+    }
+    function wantRecentRows() {
+        const last = Math.min(recentRoom.lastNear, recentPageAt(recentRowY(visibleRecentClips.length - 1)))
+        for (let page = Math.max(0, recentRoom.firstNear); page <= last; page++)
+            recentWanted[page] = true
+        const keys = []
+        for (const page of Object.keys(recentWanted).map(Number).sort((a, b) => a - b)) {
+            for (const clip of visibleRecentClips.slice(page * recentPageRows, (page + 1) * recentPageRows))
+                keys.push(clipKey(clip))
+        }
+        recentRows.follow(keys, key => false)
+    }
+    // Its row has gone, and what it said with it.
+    function forgetClip(key) {
+        if (history.findIndex(clip => clipKey(clip) === key) < 0 && !(liveClip && clipKey(liveClip) === key))
+            delete clipsByKey[key]
+    }
+
+    ShelfClipRows {
+        id: pinnedRows
+        onGone: (key) => shelfWin.forgetClip(key)
+    }
+    ShelfClipRows {
+        id: recentRows
+        onGone: (key) => shelfWin.forgetClip(key)
+    }
+    ShelfClipRows {
+        id: liveRows
+        onGone: (key) => shelfWin.forgetClip(key)
+    }
+
+    // The room a clip's row has in its list. The row in it is made at once,
+    // or between frames.
+    component ClipSlot: Item {
+        id: slot
+        required property string rid
+        property Component row: null
+        property bool later: false
+        property bool moves: true
+        // Its number among the clips that have just come, or undefined.
+        property var fresh: undefined
+        readonly property Glide glide: Glide {
+            item: slot
+            moves: slot.moves
+        }
+        function leave(then) { glide.leave(then) }
+        Component.onCompleted: {
+            if (fresh !== undefined)
+                glide.come(0, Theme.rowTravel, Theme.stagger(fresh))
+        }
+        Loader {
+            property string key: slot.rid
+            asynchronous: slot.later
+            sourceComponent: slot.row
+        }
+    }
+    // What stands between the clips moves with them.
+    component ListGlide: Glide {
+        comes: true
+    }
+    // The list got shorter and went back by `y`, with what's in it in new places.
+    function listMoved(y) {
+        for (const view of [recentView, liveView]) {
+            for (let i = 0; i < view.count; i++) {
+                const slot = view.itemAt(i)
+                if (slot)
+                    slot.glide.shift(0, y)
+            }
+        }
+        for (const glide of [pinnedGlide, recentGlide, liveGlide, emptyGlide])
+            glide.shift(0, y)
+    }
     readonly property bool canReorder: visiblePinnedClips.length > 1
     // The clips as plain objects, read again whenever the model's rows change.
     readonly property var history: holdsClips && ClipboardHistory.revision >= 0 ? ClipboardHistory.items() : []
@@ -915,7 +1104,6 @@ Window {
         openShifted = 0
         openFrom = 0
         undoStartedAt = 0
-        pinnedBody.animateToggle = false
         pickerAndSearch.search.text = ""
         filter = "all"
         contentFlick.cancelFlick()
@@ -1010,7 +1198,12 @@ Window {
         function onShelfPressedAway() { shelfWin.pressedAway() }
     }
 
-    Component.onDestruction: saveGeometry()
+    Component.onDestruction: {
+        // Rows that were still going: there's nothing left to take them out of.
+        for (const model of [pinnedRows, recentRows, liveRows])
+            model.leaving = {}
+        saveGeometry()
+    }
 
     onClosing: (event) => {
         // Quitting asks every window: one that held its close would keep the app running.
@@ -1133,9 +1326,9 @@ Window {
             objectName: "shelfSlideIn"
             target: slideTransform
             property: "x"
-            from: shelfWin.edgeOnLeft ? -24 : 24
+            from: shelfWin.edgeOnLeft ? -Theme.pageTravel : Theme.pageTravel
             to: 0
-            duration: Theme.reduceMotion ? 0 : 180
+            duration: Theme.reduceMotion ? 0 : Theme.fadeNormal
             easing.type: Easing.OutCubic
         }
 
@@ -1305,8 +1498,8 @@ Window {
                             ? qsTr("Incognito ends in %n min. New clips aren't saved.", "", shelfWin.incognitoMinutesLeft)
                             : qsTr("Incognito is on. New clips aren't saved.")
                     }
+                    Glide { comes: true }
                 }
-
 
                 ShelfPickerSearch {
                     id: pickerAndSearch
@@ -1315,28 +1508,58 @@ Window {
                     deviceMenu: deviceMenu
                 }
 
-                Flow {
+                Item {
                     id: filters
                     width: parent.width
-                    spacing: 6
+                    height: filterFlow.height
+                    Glide {}
 
-                    Repeater {
-                        model: [
-                            { key: "all", label: qsTranslate("TimelinePage", "All") },
-                            { key: "text", label: qsTranslate("WebShareSheet", "Text") },
-                            { key: "links", label: qsTranslate("TimelinePage", "Links") },
-                            { key: "images", label: qsTr("Images") },
-                            { key: "files", label: qsTranslate("TimelinePage", "Files") }
-                        ]
-                        delegate: Chip {
-                            required property var modelData
-                            objectName: "shelfFilterChip_" + modelData.key
-                            text: modelData.label
-                            selected: shelfWin.filter === modelData.key
-                            interactive: true
-                            Accessible.checkable: true
-                            Accessible.checked: selected
-                            onClicked: shelfWin.filter = modelData.key
+                    // The chips' own fills, under the marker.
+                    Item { id: filterPlates }
+                    Marker {
+                        objectName: "shelfFilterMarker"
+                        readonly property Chip chosen: {
+                            for (let i = 0; i < filterChips.count; i++) {
+                                const chip = filterChips.itemAt(i)
+                                if (chip && chip.modelData.key === shelfWin.filter)
+                                    return chip
+                            }
+                            return null
+                        }
+                        // As it opens again it's there from the start.
+                        moves: shelfWin.drawn && !shelfWin.closing
+                        at: chosen ? { key: shelfWin.filter, x: chosen.x, y: chosen.y,
+                                       width: chosen.width, height: chosen.height } : null
+                        radius: chosen ? chosen.radius : 0
+                        color: chosen ? chosen.selectedFill : "transparent"
+                        border.width: Theme.glass ? 0 : 1
+                        border.color: chosen ? chosen.selectedEdge : "transparent"
+                    }
+                    Flow {
+                        id: filterFlow
+                        width: parent.width
+                        spacing: 6
+
+                        Repeater {
+                            id: filterChips
+                            model: [
+                                { key: "all", label: qsTranslate("TimelinePage", "All") },
+                                { key: "text", label: qsTranslate("WebShareSheet", "Text") },
+                                { key: "links", label: qsTranslate("TimelinePage", "Links") },
+                                { key: "images", label: qsTr("Images") },
+                                { key: "files", label: qsTranslate("TimelinePage", "Files") }
+                            ]
+                            delegate: Chip {
+                                required property var modelData
+                                objectName: "shelfFilterChip_" + modelData.key
+                                text: modelData.label
+                                selected: shelfWin.filter === modelData.key
+                                plates: filterPlates
+                                interactive: true
+                                Accessible.checkable: true
+                                Accessible.checked: selected
+                                onClicked: shelfWin.filter = modelData.key
+                            }
                         }
                     }
                 }
@@ -1353,15 +1576,32 @@ Window {
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
 
+                    Glide {
+                        id: contentGlide
+                        item: contentFlick
+                    }
+
+                    // Its end came up past the bottom, and it went back: what's
+                    // in it goes from where it was seen.
+                    property real wasAt: 0
+                    property real wasLong: 0
+                    onContentYChanged: {
+                        const by = contentY - wasAt
+                        wasAt = contentY
+                        if (by < 0 && contentHeight < wasLong)
+                            shelfWin.listMoved(by)
+                    }
+                    onContentHeightChanged: wasLong = contentHeight
+
                     // Keyboard focus brings its card into view, which also
                     // builds the clips after it for the next Tab.
                     function reveal(item) {
                         let inside = item
-                        while (inside && inside !== cardsColumn)
+                        while (inside && inside !== contentFlick.contentItem)
                             inside = inside.parent
                         if (!inside || !Theme.focusVisible(item))
                             return
-                        const top = item.mapToItem(cardsColumn, 0, 0).y - 12
+                        const top = item.mapToItem(contentFlick.contentItem, 0, 0).y - 12
                         const bottom = top + item.height + 24
                         if (top < contentY)
                             contentY = Math.max(0, top)
@@ -1380,6 +1620,7 @@ Window {
 
                         // ---- Camera Roll Row: Latest Photo & Latest Screenshot ----
                         Row {
+                            id: mediaRow
                             width: parent.width
                             spacing: 8
                             visible: shelfWin.filter === "files" && (
@@ -1387,28 +1628,33 @@ Window {
                                 || (ShelfItems.latestScreenshot && shelfWin.matches(ShelfItems.latestScreenshot.name))
                                 || pickerAndSearch.search.query.length === 0)
 
+                            // What each card shows. The cards stay as a new photo arrives.
+                            readonly property var slots: shelfWin.filter !== "files" ? [] : [
+                                {
+                                    slotKind: "photo",
+                                    title: qsTr("Latest photo"),
+                                    emptyText: qsTr("No recent photo"),
+                                    icon: Icons.photo,
+                                    item: ShelfItems.latestPhoto
+                                },
+                                {
+                                    slotKind: "screenshot",
+                                    title: qsTr("Latest screenshot"),
+                                    emptyText: qsTr("No recent screenshot"),
+                                    icon: Icons.camera,
+                                    item: ShelfItems.latestScreenshot
+                                }
+                            ]
                             Repeater {
                                 // Made with the Files tab, not for every opening.
-                                model: shelfWin.filter !== "files" ? [] : [
-                                    {
-                                        slotKind: "photo",
-                                        title: qsTr("Latest photo"),
-                                        emptyText: qsTr("No recent photo"),
-                                        icon: Icons.photo,
-                                        item: ShelfItems.latestPhoto
-                                    },
-                                    {
-                                        slotKind: "screenshot",
-                                        title: qsTr("Latest screenshot"),
-                                        emptyText: qsTr("No recent screenshot"),
-                                        icon: Icons.camera,
-                                        item: ShelfItems.latestScreenshot
-                                    }
-                                ]
+                                model: mediaRow.slots.length
 
                                 delegate: Rectangle {
                                     id: mediaCard
-                                    readonly property var itemData: modelData.item
+                                    required property int index
+                                    readonly property var slot: mediaRow.slots[index]
+                                        || { slotKind: "", title: "", emptyText: "", icon: "", item: null }
+                                    readonly property var itemData: slot.item
                                     readonly property bool hasItem: itemData !== null && itemData !== undefined
                                     readonly property string thumbSource: hasItem ? (itemData.thumbUrl || itemData.thumbnailDataUrl || "") : ""
                                     readonly property string targetRef: hasItem ? (itemData.localPath || itemData.id || "") : ""
@@ -1437,7 +1683,7 @@ Window {
                                             Icon {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 size: 16
-                                                name: modelData.icon
+                                                name: mediaCard.slot.icon
                                                 color: Theme.surfaceContentVariant
                                             }
 
@@ -1447,7 +1693,7 @@ Window {
                                                 role: "caption"
                                                 weight: 600
                                                 muted: true
-                                                text: modelData.title
+                                                text: mediaCard.slot.title
                                             }
                                         }
 
@@ -1469,7 +1715,7 @@ Window {
                                                     role: "caption"
                                                     muted: true
                                                     visible: !mediaCard.hasItem
-                                                    text: modelData.emptyText
+                                                    text: mediaCard.slot.emptyText
                                                 }
                                             }
 
@@ -1493,11 +1739,11 @@ Window {
 
                                                 Accessible.role: Accessible.Button
                                                 Accessible.name: mediaCard.hasItem
-                                                    ? (modelData.title + ": " + mediaCard.itemData.name)
-                                                    : modelData.emptyText
+                                                    ? (mediaCard.slot.title + ": " + mediaCard.itemData.name)
+                                                    : mediaCard.slot.emptyText
                                                 Accessible.onPressAction: {
                                                     if (mediaCard.hasItem)
-                                                        ClipboardOverlays.activateShelfItem(modelData.slotKind, "open", mediaCard.targetRef)
+                                                        ClipboardOverlays.activateShelfItem(mediaCard.slot.slotKind, "open", mediaCard.targetRef)
                                                 }
 
                                                 onPressed: (mouse) => {
@@ -1508,13 +1754,13 @@ Window {
                                                     if (!pressed || dragged || !mediaCard.hasItem || !shelfWin.dragsOut(mouse, pressedAt))
                                                         return
                                                     dragged = true
-                                                    shelfWin.nativeDrag(modelData.slotKind, mediaCard.targetRef, mediaCard.itemData.name)
+                                                    shelfWin.nativeDrag(mediaCard.slot.slotKind, mediaCard.targetRef, mediaCard.itemData.name)
                                                 }
 
                                                 onClicked: {
                                                     if (!dragged && mediaCard.hasItem) {
                                                         ClipboardOverlays.activateShelfItem(
-                                                            modelData.slotKind,
+                                                            mediaCard.slot.slotKind,
                                                             "open",
                                                             mediaCard.targetRef
                                                         )
@@ -1564,7 +1810,7 @@ Window {
                                                     iconPath: Icons.copy
                                                     label: qsTr("Copy")
                                                     onClicked: ClipboardOverlays.activateShelfItem(
-                                                        modelData.slotKind,
+                                                        mediaCard.slot.slotKind,
                                                         "copy",
                                                         mediaCard.targetRef
                                                     )
@@ -1576,7 +1822,7 @@ Window {
                                                     iconPath: Icons.openExternal
                                                     label: qsTr("Open")
                                                     onClicked: ClipboardOverlays.activateShelfItem(
-                                                        modelData.slotKind,
+                                                        mediaCard.slot.slotKind,
                                                         "open",
                                                         mediaCard.targetRef
                                                     )
@@ -1594,16 +1840,15 @@ Window {
                             property string draggingId: ""
                             property string dropBeforeId: ""
                             width: parent.width
-                            spacing: 6
+                            spacing: shelfWin.clipRowGap
                             visible: shelfWin.filter !== "files"
 
                             // Dragging works in any filter with 2+ visible pinned clips (#1393).
                             function beforeIdAt(y, movedId) {
                                 for (let i = 0; i < pinnedRepeater.count; i++) {
                                     const row = pinnedRepeater.itemAt(i)
-                                    const clip = row ? row.clip : null
-                                    if (clip && clip.id !== movedId && y < row.y + row.height / 2)
-                                        return clip.id
+                                    if (row && row.visible && row.rid !== movedId && y < row.y + row.height / 2)
+                                        return row.rid
                                 }
                                 return ""
                             }
@@ -1612,9 +1857,9 @@ Window {
                                 id: clipRowComponent
                                 Item {
                                     id: historyRow
-                                    required property var modelData
-                                    readonly property var clip: modelData
-                                    readonly property string key: shelfWin.clipKey(clip)
+                                    // The Loader it's in says whose it is (ClipSlot).
+                                    readonly property string key: parent ? parent.key : ""
+                                    readonly property var clip: shelfWin.clipsByKey[key] || null
                                     readonly property bool expanded: key.length > 0 && shelfWin.openClip === key
                                     // Its row doesn't show all of it, several lines or one that's cut
                                     // short: a click does, and closes it again (#1695). An open one
@@ -1645,6 +1890,7 @@ Window {
                                     }
                                     onExpandedChanged: reportHeight()
                                     onWholeHeightChanged: reportHeight()
+                                    readonly property bool dragging: pinDrag.active && historyList.draggingId === key
                                     readonly property bool dragTarget: Boolean(clip && clip.pinned && historyList.draggingId.length > 0
                                         && (clip.id === historyList.dropBeforeId
                                             || (!historyList.dropBeforeId && shelfWin.visiblePinnedClips.length > 0
@@ -1657,8 +1903,8 @@ Window {
                                         anchors.fill: parent
                                         radius: Theme.radiusMd
                                         color: Theme.surfaceContainer
-                                        border.width: pinDrag.active ? 2 : (Theme.graphite ? 1 : 0)
-                                        border.color: pinDrag.active ? Theme.primary : Theme.outlineVariant
+                                        border.width: historyRow.dragging ? 2 : (Theme.graphite ? 1 : 0)
+                                        border.color: historyRow.dragging ? Theme.primary : Theme.outlineVariant
 
                                         HoverHandler {
                                             id: clipCardHover
@@ -1760,7 +2006,8 @@ Window {
                                             height: 42
 
                                             // A clip that opens is a button; any other is only its text.
-                                            activeFocusOnTab: historyRow.opens
+                                            // With the focus on it, it keeps its place in the order.
+                                            activeFocusOnTab: historyRow.opens || activeFocus
                                             Accessible.role: Accessible.Button
                                             Accessible.ignored: !historyRow.opens
                                             Accessible.name: historyRow.accessibleClipName
@@ -1844,10 +2091,7 @@ Window {
                                                         name: Icons.chevronDown
                                                         color: Theme.surfaceContentVariant
                                                         rotation: historyRow.expanded ? 0 : (LayoutMirroring.enabled ? 90 : -90)
-                                                        Behavior on rotation {
-                                                            enabled: !Theme.reduceMotion
-                                                            NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic }
-                                                        }
+                                                        Lively on rotation {}
                                                     }
                                                 }
                                                 Txt {
@@ -2031,6 +2275,10 @@ Window {
                                 width: parent.width
                                 spacing: 0
                                 visible: shelfWin.visiblePinnedClips.length > 0
+                                ListGlide {
+                                    id: pinnedGlide
+                                    moves: !shelfWin.clipMoving
+                                }
 
                                 Item {
                                     id: pinnedHeader
@@ -2102,10 +2350,7 @@ Window {
                                             rotation: shelfWin.pinnedCollapsed
                                                 ? (LayoutMirroring.enabled ? 90 : -90)
                                                 : 0
-                                            Behavior on rotation {
-                                                enabled: !Theme.reduceMotion
-                                                NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic }
-                                            }
+                                            Lively on rotation {}
                                         }
                                     }
 
@@ -2119,39 +2364,34 @@ Window {
                                     }
                                 }
 
-                                Item {
+                                Grow {
                                     id: pinnedBody
                                     objectName: "shelfPinnedBody"
-                                    property bool animateToggle: false
                                     width: parent.width
-                                    height: shelfWin.pinnedCollapsed ? 0 : pinnedColumn.implicitHeight
-                                    opacity: shelfWin.pinnedCollapsed ? 0 : 1
-                                    visible: height > 0
-                                    clip: shelfWin.pinnedCollapsed || height < pinnedColumn.implicitHeight
+                                    open: !shelfWin.pinnedCollapsed
+                                    moves: !shelfWin.clipMoving
 
-                                    Behavior on height {
-                                        enabled: !Theme.reduceMotion && pinnedBody.animateToggle
-                                        NumberAnimation {
-                                            duration: Theme.fadeNormal
-                                            easing.type: Easing.OutCubic
-                                            onRunningChanged: if (!running) pinnedBody.animateToggle = false
-                                        }
-                                    }
-                                    Behavior on opacity {
-                                        enabled: !Theme.reduceMotion && pinnedBody.animateToggle
-                                        NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic }
-                                    }
-
-                                    Column {
-                                        id: pinnedColumn
+                                    Item {
                                         width: parent.width
-                                        topPadding: 6
-                                        spacing: 6
+                                        height: pinnedColumn.implicitHeight
+                                        Column {
+                                            id: pinnedColumn
+                                            width: parent.width
+                                            topPadding: shelfWin.clipRowGap
+                                            spacing: shelfWin.clipRowGap
 
-                                        Repeater {
-                                            id: pinnedRepeater
-                                            model: shelfWin.visiblePinnedClips
-                                            delegate: clipRowComponent
+                                            Repeater {
+                                                id: pinnedRepeater
+                                                model: pinnedRows
+                                                delegate: ClipSlot {
+                                                    width: historyList.width
+                                                    height: shelfWin.clipRowHeight + shelfWin.extraOf(rid)
+                                                    row: clipRowComponent
+                                                    moves: !shelfWin.clipMoving
+                                                    fresh: shelfWin.newClips[rid]
+                                                }
+                                                Component.onCompleted: pinnedRows.view = pinnedRepeater
+                                            }
                                         }
                                     }
                                 }
@@ -2167,52 +2407,32 @@ Window {
                                 weight: 650
                                 muted: true
                                 text: qsTr("Recent")
+                                ListGlide {
+                                    id: recentGlide
+                                    moves: !shelfWin.clipMoving
+                                }
                             }
 
-                            Repeater {
-                                model: shelfWin.recentPages
-                                delegate: Loader {
-                                    id: recentPage
-                                    required property var modelData
-                                    required property int index
-                                    readonly property int pitch: shelfWin.clipRowHeight + shelfWin.clipRowGap
-                                    // Worked out rather than read from y, which is 0 until the
-                                    // column is laid out: every page would look on screen.
-                                    readonly property real startsAt: historyList.y + recentHeading.y + recentHeading.height
-                                        + shelfWin.clipRowGap + index * shelfWin.recentPageRows * pitch
-                                        + (shelfWin.openPage >= 0 && shelfWin.openPage < index ? shelfWin.openExtra : 0)
-                                        + (shelfWin.closingPage >= 0 && shelfWin.closingPage < index ? shelfWin.closingExtra : 0)
-                                    function within(margin) {
-                                        return startsAt < contentFlick.contentY + contentFlick.height + margin
-                                            && startsAt + height > contentFlick.contentY - margin
-                                    }
-                                    readonly property bool onScreen: within(0)
-                                    readonly property bool near: within(contentFlick.height)
-                                    // Once made, a page stays until the clips change.
-                                    property bool wanted: false
-                                    onNearChanged: if (near) wanted = true
-                                    Component.onCompleted: if (near) wanted = true
-
-                                    objectName: "shelfRecentPage_" + index
-                                    width: historyList.width
-                                    // Its place is kept before its rows are there.
-                                    height: modelData.length * pitch - shelfWin.clipRowGap
-                                        + (shelfWin.openPage === index ? shelfWin.openExtra : 0)
-                                        + (shelfWin.closingPage === index ? shelfWin.closingExtra : 0)
-                                    active: wanted
-                                    // The next screenful is made between frames; one that's
-                                    // scrolled to is finished at once.
-                                    asynchronous: !onScreen
-                                    sourceComponent: Component {
-                                        Column {
-                                            spacing: shelfWin.clipRowGap
-                                            Repeater {
-                                                model: recentPage.modelData
-                                                delegate: clipRowComponent
-                                            }
-                                        }
-                                    }
-                                }
+                            // The room of all the recent clips. Their rows stand over it
+                            // by themselves (recentView): each moves by the whole of its way.
+                            Item {
+                                id: recentRoom
+                                width: parent.width
+                                visible: shelfWin.visibleRecentClips.length > 0
+                                height: Math.max(0, shelfWin.recentRowY(shelfWin.visibleRecentClips.length) - shelfWin.clipRowGap)
+                                // Worked out rather than read from y, which is 0 until the
+                                // column is laid out: every page would look on screen.
+                                readonly property real startsAt: historyList.y + recentHeading.y + recentHeading.height
+                                    + shelfWin.clipRowGap
+                                readonly property real open: shelfWin.openExtra + shelfWin.closingExtra
+                                readonly property real from: contentFlick.contentY - startsAt
+                                // The pages with rows on screen, and those within a screen of it.
+                                readonly property int firstSeen: shelfWin.recentPageAt(from - open)
+                                readonly property int lastSeen: shelfWin.recentPageAt(from + contentFlick.height - 1)
+                                readonly property int firstNear: shelfWin.recentPageAt(from - contentFlick.height - open)
+                                readonly property int lastNear: shelfWin.recentPageAt(from + 2 * contentFlick.height - 1)
+                                onFirstNearChanged: shelfWin.wantRecentRows()
+                                onLastNearChanged: shelfWin.wantRecentRows()
                             }
 
                             Txt {
@@ -2224,11 +2444,23 @@ Window {
                                 weight: 650
                                 muted: true
                                 text: qsTr("Current clipboard")
+                                ListGlide {
+                                    id: liveGlide
+                                    moves: !shelfWin.clipMoving
+                                }
                             }
 
                             Repeater {
-                                model: shelfWin.visibleLiveClips
-                                delegate: clipRowComponent
+                                id: liveView
+                                model: liveRows
+                                delegate: ClipSlot {
+                                    width: historyList.width
+                                    height: shelfWin.clipRowHeight + shelfWin.extraOf(rid)
+                                    row: clipRowComponent
+                                    moves: !shelfWin.clipMoving
+                                    fresh: shelfWin.newClips[rid]
+                                }
+                                Component.onCompleted: liveRows.view = liveView
                             }
 
                             Txt {
@@ -2240,6 +2472,10 @@ Window {
                                 wrapMode: Text.WordWrap
                                 text: shelfWin.history.length === 0 && !shelfWin.liveClip ? qsTranslate("HomePage", "No shared clips yet.")
                                     : qsTr("No matching clips")
+                                ListGlide {
+                                    id: emptyGlide
+                                    moves: !shelfWin.clipMoving
+                                }
                             }
                         }
 
@@ -2266,6 +2502,11 @@ Window {
                                 anchors.top: parent.top
                                 anchors.margins: 8
                                 spacing: 6
+                                // Files that come and go. A search is another list at once.
+                                Glides {
+                                    moves: shelfWin.filledFilter === "files" && !shelfWin.placing
+                                        && pickerAndSearch.search.query.length === 0
+                                }
 
                                 Row {
                                     width: parent.width
@@ -2436,6 +2677,33 @@ Window {
                             text: qsTr("Drag a card out to use it, or drop files here to send them.")
                         }
                     }
+
+                    // The recent clips, over the room the list keeps for them.
+                    Item {
+                        width: parent.width
+                        visible: historyList.visible
+                        Repeater {
+                            id: recentView
+                            model: recentRows
+                            delegate: ClipSlot {
+                                readonly property int place: shelfWin.recentPlaceOf(rid)
+                                readonly property int page: Math.floor(place / shelfWin.recentPageRows)
+                                y: historyList.y + recentRoom.y + shelfWin.recentRowY(Math.max(0, place))
+                                width: historyList.width
+                                height: shelfWin.clipRowHeight + shelfWin.extraOf(rid)
+                                row: clipRowComponent
+                                // The next screenful is made between frames; one that's
+                                // scrolled to is finished at once.
+                                later: page < recentRoom.firstSeen || page > recentRoom.lastSeen
+                                moves: !shelfWin.clipMoving
+                                fresh: shelfWin.newClips[rid]
+                            }
+                            Component.onCompleted: {
+                                recentRows.view = recentView
+                                shelfWin.fillRows()
+                            }
+                        }
+                    }
                 }
 
                 Button {
@@ -2454,6 +2722,7 @@ Window {
                         { separator: true },
                         { key: "all", label: qsTr("Clear all history"), icon: Icons.trash, danger: true }
                     ], Theme.focusVisible(clearRecent))
+                    Glide {}
                 }
 
                 // ---- Per-Device Drop Zones while dragging (#1297) ----

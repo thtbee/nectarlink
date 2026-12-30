@@ -63,22 +63,29 @@ Item {
                     there.push(child)
             }
         }
-        const kept = []
+        // By its item: a long list is filled a row at a time.
+        const known = new Map()
         for (const g of _held) {
-            if (g && there.indexOf(g.item) >= 0)
-                kept.push(g)
+            if (g && g.item)
+                known.set(g.item, g)
             else if (g)
                 g.destroy()
         }
+        const kept = []
         let news = 0
         for (const child of there) {
-            if (kept.some(g => g.item === child))
+            const had = known.get(child)
+            if (had) {
+                known.delete(child)
+                kept.push(had)
                 continue
+            }
             const g = one.createObject(glides, { item: child })
             kept.push(g)
             if (fresh && ((_filled && !_placing) || opens))
                 g.come(0, Theme.rowTravel, Theme.stagger(news++))
         }
+        known.forEach(g => g.destroy())
         _held = kept
     }
     Component {
