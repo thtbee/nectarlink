@@ -906,6 +906,8 @@ fn main() {
             "cpp/native_window.cpp",
             "cpp/video_view.h",
             "cpp/video_view.cpp",
+            "cpp/window_tiling.h",
+            "cpp/window_tiling.cpp",
         ])
         .qrc(fonts_qrc())
         .qrc(shaders_qrc())
@@ -1053,6 +1055,8 @@ fn main() {
     println!("cargo:rerun-if-changed=cpp/native_window.cpp");
     println!("cargo:rerun-if-changed=cpp/video_view.h");
     println!("cargo:rerun-if-changed=cpp/video_view.cpp");
+    println!("cargo:rerun-if-changed=cpp/window_tiling.h");
+    println!("cargo:rerun-if-changed=cpp/window_tiling.cpp");
 }
 
 fn build_linux_video_codec() {

@@ -111,6 +111,8 @@ public:
     // macOS leaves at 0.
     Q_INVOKABLE int nativeKey() const { return m_nativeKey; }
     Q_INVOKABLE void setWindowFullscreen(bool enabled);
+    // Whether a Wayland compositor tiled the window (windowIsTiled).
+    Q_INVOKABLE bool windowTiled() const;
 
     // Any thread, while the view registry's lock protects this view's lifetime.
     void queueFrame();

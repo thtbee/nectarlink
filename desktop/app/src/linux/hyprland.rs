@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
-//! Placing Nectar Island on Hyprland when layer-shell isn't there.
+//! Placing Nectar Island on Hyprland when layer-shell isn't there, and sizing the
+//! windows that show a phone or another PC.
+//!
+//! Hyprland gives a window its size, also a floating one: one that resizes itself is
+//! drawn in the place it had, cut off or with a gap (#1867). So the app asks Hyprland
+//! for the size that fits the picture, and only for a window that floats.
 //!
 //! Without layer-shell a Wayland client can't say where its window goes, and
 //! Hyprland tiles a new one: the Island would take half the screen. So the app
@@ -33,7 +38,7 @@ pub(crate) fn session() -> bool {
     std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some_and(|v| !v.is_empty())
 }
 
-/// The window Hyprland shows for the Island.
+/// A window of this app, as Hyprland shows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Client {
     pub address: String,
@@ -208,6 +213,23 @@ pub(crate) fn commands(api: Api, client: &Client, x: i32, y: i32, width: i32, he
             steps.push(format!("dispatch movewindowpixel exact {x} {y},address:{a}"));
             vec!["--batch".to_owned(), steps.join(" ; ")]
         }
+    }
+}
+
+/// The `hyprctl` arguments that make a window `width` by `height`.
+pub(crate) fn size_commands(api: Api, client: &Client, width: i32, height: i32) -> Vec<String> {
+    let a = &client.address;
+    match api {
+        Api::Lua => vec![
+            "eval".to_owned(),
+            format!(
+                "hl.dispatch(hl.dsp.window.resize({{ x = {width}, y = {height}, relative = false, window = 'address:{a}' }}))"
+            ),
+        ],
+        Api::Dispatch | Api::Classic => vec![
+            "--batch".to_owned(),
+            format!("dispatch resizewindowpixel exact {width} {height},address:{a}"),
+        ],
     }
 }
 
@@ -405,6 +427,67 @@ fn place_with_retries(r: &Request) {
             }
         }
     }
+}
+
+/// The sizes windows asked for that aren't dealt with yet, the newest of each window
+/// (by its title), and whether the worker is running.
+#[derive(Default)]
+pub(crate) struct Sizes {
+    waiting: Vec<(String, i32, i32)>,
+    running: bool,
+}
+
+impl Sizes {
+    /// Keeps the size, in place of an older one of the same window. True when a worker
+    /// has to be started for it.
+    pub(crate) fn push(&mut self, title: String, width: i32, height: i32) -> bool {
+        self.waiting.retain(|(of, ..)| *of != title);
+        self.waiting.push((title, width, height));
+        !std::mem::replace(&mut self.running, true)
+    }
+
+    /// The next size for the worker, or `None` once there's none left, when it stops.
+    pub(crate) fn pop(&mut self) -> Option<(String, i32, i32)> {
+        let next = (!self.waiting.is_empty()).then(|| self.waiting.remove(0));
+        self.running = next.is_some();
+        next
+    }
+}
+
+static SIZES: Mutex<Sizes> = Mutex::new(Sizes { waiting: Vec::new(), running: false });
+
+/// Makes this app's window titled `title`, laid out `width` by `height` pixels, that
+/// size if it floats. A tiled one stays as it is. Off the GUI thread.
+pub(crate) fn size_window(title: String, width: i32, height: i32) {
+    if !SIZES.lock().unwrap_or_else(|e| e.into_inner()).push(title, width, height) {
+        return;
+    }
+    std::thread::spawn(|| {
+        while let Some((title, width, height)) = next_size() {
+            if let Err(e) = size_now(&title, width, height) {
+                tracing::debug!(error = ?e, "couldn't size a window on Hyprland");
+            }
+        }
+    });
+}
+
+/// A function of its own, so the lock is let go before the work.
+fn next_size() -> Option<(String, i32, i32)> {
+    SIZES.lock().unwrap_or_else(|e| e.into_inner()).pop()
+}
+
+fn size_now(title: &str, width: i32, height: i32) -> Result<(), Error> {
+    let clients = hyprctl(&["-j", "clients"]).ok_or(Error::NoHyprctl)?;
+    let client = find_client(&clients, title, std::process::id()).ok_or(Error::NoWindow)?;
+    if !client.floating {
+        return Ok(());
+    }
+    let factor = scale_factor();
+    let api = api().ok_or(Error::NoHyprctl)?;
+    let args = size_commands(api, &client, window_size(width, factor), window_size(height, factor));
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let output = hyprctl(&args).ok_or(Error::NoHyprctl)?;
+    if accepted(&output) { Ok(()) } else { Err(Error::Refused) }
 }
 
 #[cfg(test)]
@@ -634,6 +717,36 @@ mod tests {
         let placed = commands(Api::Classic, &c, 10, 20, 300, 40);
         assert!(!placed[1].contains("setfloating") && !placed[1].contains("dispatch pin"));
         assert!(placed[1].contains("movewindowpixel exact 10 20"));
+    }
+
+    #[test]
+    fn a_window_is_sized_by_its_address() {
+        let c = Client { address: "0xab".to_owned(), monitor: 0, floating: true, pinned: false };
+        assert_eq!(
+            size_commands(Api::Lua, &c, 413, 918),
+            [
+                "eval",
+                "hl.dispatch(hl.dsp.window.resize({ x = 413, y = 918, relative = false, window = 'address:0xab' }))"
+            ]
+        );
+        for api in [Api::Dispatch, Api::Classic] {
+            assert_eq!(
+                size_commands(api, &c, 413, 918),
+                ["--batch", "dispatch resizewindowpixel exact 413 918,address:0xab"]
+            );
+        }
+    }
+
+    #[test]
+    fn only_the_newest_size_of_a_window_waits() {
+        let mut sizes = Sizes::default();
+        assert!(sizes.push("Pixel".to_owned(), 413, 918), "the first one starts the worker");
+        assert!(!sizes.push("Camera".to_owned(), 480, 270));
+        assert!(!sizes.push("Pixel".to_owned(), 918, 413));
+        assert_eq!(sizes.pop(), Some(("Camera".to_owned(), 480, 270)));
+        assert_eq!(sizes.pop(), Some(("Pixel".to_owned(), 918, 413)));
+        assert_eq!(sizes.pop(), None);
+        assert!(sizes.push("Pixel".to_owned(), 413, 918), "the worker stopped, so another starts");
     }
 
     #[test]

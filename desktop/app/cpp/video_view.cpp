@@ -2,6 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 #include "video_view.h"
 #include "app_helpers.h"
+#include "window_tiling.h"
 
 #include <QtCore/QHash>
 #include <QtCore/QJsonDocument>
@@ -604,6 +605,11 @@ void VideoView::setWindowFullscreen(bool enabled)
         states.setFlag(Qt::WindowFullScreen, enabled);
         win->setWindowStates(states);
     }
+}
+
+bool VideoView::windowTiled() const
+{
+    return windowIsTiled(window());
 }
 
 bool VideoView::nativeEventFilter(const QByteArray &eventType, void *message, qintptr *result)

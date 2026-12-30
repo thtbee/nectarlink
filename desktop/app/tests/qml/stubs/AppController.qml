@@ -93,6 +93,9 @@ QtObject {
     property bool onNiri: false
     property bool onHyprland: false
     property int placeIslandOnHyprlandCalls: 0
+    // The sizes asked of Hyprland.
+    property var hyprlandSizes: []
+    function sizeOnHyprland(title, width, height) { hyprlandSizes = hyprlandSizes.concat([Qt.size(width, height)]) }
     function placeIslandOnHyprland(title, width, height, edge, position) { placeIslandOnHyprlandCalls++ }
     function featureState(device, feature) {
         if (feature === undefined)

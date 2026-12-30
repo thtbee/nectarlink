@@ -941,6 +941,8 @@ missing.
   “登录时启动”现已支持 Hyprland、sway 等 Linux 窗口管理器
 - NectarLink uses less memory on Linux
   降低了在 Linux 上的内存占用
+- The phone's screen, its camera and another PC's screen fill their tile on Hyprland, Sway and niri
+  在 Hyprland、Sway 和 niri 上，手机屏幕、相机和其他电脑的画面窗口会填满平铺区域
 - Nectar Island works on Hyprland without layer-shell
   Nectar Island 在缺少 layer-shell 的 Hyprland 上也能正常显示
 - Messages shows which SIM a text goes out on by name

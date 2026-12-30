@@ -126,7 +126,9 @@ Window {
                      : deviceName.length > 0 ? qsTr("%1 · NectarLink").arg(deviceName) : qsTr("Phone screen · NectarLink"),
             info.recording === true ? qsTr("Recording") : "",
             info.screenOff === true ? qsTr("Phone screen off") : ""].filter(t => t.length > 0).join(" · ")
-    color: "black"
+    // Beside a picture in a window whose size isn't ours, the theme shows; a full screen is black.
+    color: Qt.platform.os === "linux" && windowPlacement.given && !fullscreen && phase === "showing"
+        ? Theme.surface : "black"
     minimumWidth: 240
     minimumHeight: 240
     // The title bar and its buttons are named, not left to the default:
@@ -273,10 +275,10 @@ Window {
         Mirror.resize(mirrorKey, Math.max(0, Math.round(picWidth)), Math.max(0, Math.round(picHeight)), dpr)
     }
 
-    // The place and size the next window opens at. Not a maximized one: that
-    // isn't a size anybody chose.
+    // The place and size the next window opens at. Not a maximized or tiled one:
+    // that isn't a size anybody chose.
     function rememberGeometry() {
-        if (visibility !== Window.Maximized && visibility !== Window.Minimized)
+        if (!windowPlacement.isGiven() && visibility !== Window.Minimized)
             Mirror.saveGeometry(mirrorKey, x, y, width, height)
     }
 
@@ -407,7 +409,7 @@ Window {
 
     // The phone's screen keeps the phone's shape (#358): a moment after a
     // resize, the side moved less follows the one moved more, so no black bars
-    // show beside the picture. Maximized or full screen, it's left alone.
+    // show beside the picture. Maximized, tiled or full screen, it's left alone.
     property real lastWidth: 0
     property real lastHeight: 0
     Timer {
@@ -417,14 +419,20 @@ Window {
         onTriggered: {
             if (win.info.app || !win.sized || win.frame.width <= 0)
                 return
-            if (win.visibility === Window.Maximized || win.fullscreenGeometry)
+            if (windowPlacement.keepsSize() || win.fullscreenGeometry) {
+                win.lastWidth = win.width
+                win.lastHeight = win.height
                 return
+            }
             const aspect = win.frame.width / win.frame.height
             const picW = win.picWidth
             const picH = win.picHeight
             const byWidth = Math.abs(win.width - win.lastWidth) / Math.max(1, win.lastWidth)
                           >= Math.abs(win.height - win.lastHeight) / Math.max(1, win.lastHeight)
-            win.fitScreen(byWidth ? Math.max(picW, picW / aspect)
+            const released = windowPlacement.released
+            windowPlacement.released = false
+            win.fitScreen(released ? Math.max(picW, picH)
+                                  : byWidth ? Math.max(picW, picW / aspect)
                                   : Math.max(picH, picH * aspect))
             win.rememberGeometry()
         }
@@ -438,8 +446,8 @@ Window {
         const scale = Math.min(longSide / Math.max(frame.width, frame.height),
                                (availW * 0.95 - sideStrip) / frame.width, (availH * 0.95 - strip) / frame.height)
         readyForResize = false
-        width = Math.max(minimumWidth, Math.round(frame.width * scale) + sideStrip)
-        height = Math.max(minimumHeight, Math.round(frame.height * scale) + strip)
+        windowPlacement.resize(Math.max(minimumWidth, Math.round(frame.width * scale) + sideStrip),
+                               Math.max(minimumHeight, Math.round(frame.height * scale) + strip))
         lastWidth = width
         lastHeight = height
         Qt.callLater(() => { win.readyForResize = true })
@@ -480,6 +488,10 @@ Window {
     }
     WindowPlacement {
         id: windowPlacement
+        window: win
+        view: video
+        // Out of its tile, the phone's screen takes its shape again.
+        onReleasedChanged: if (released && win.sized && !win.info.app) screenResizeTimer.restart()
     }
     function placeOnScreen(px, py, w, h) {
         const spot = windowPlacement.spot(px, py, w, h, Qt.application.screens, Screen)
@@ -519,12 +531,23 @@ Window {
         }
         const availW = Screen.desktopAvailableWidth > 0 ? Screen.desktopAvailableWidth : 1920
         const availH = Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight : 1080
+        // Tiled or maximized since it opened: it stays as it is, and an app's
+        // display takes that size.
+        if (!sized && windowPlacement.keepsSize()) {
+            lastWidth = width
+            lastHeight = height
+            sized = true
+            Qt.callLater(() => {
+                win.readyForResize = true
+                win.sendResize()
+            })
+            return
+        }
         if (!sized && info.app && (info.savedWidth || 0) >= 240 && (info.savedHeight || 0) >= 240) {
             readyForResize = false
             const w = Math.max(240, Math.min(Math.round(availW * 0.95), info.savedWidth))
             const h = Math.max(240, Math.min(Math.round(availH * 0.95), info.savedHeight))
-            width = w
-            height = h
+            windowPlacement.resize(w, h)
             if (info.savedX !== null && info.savedX !== undefined && info.savedY !== null && info.savedY !== undefined) {
                 placeOnScreen(info.savedX, info.savedY, w, h)
             }
@@ -545,7 +568,7 @@ Window {
             return
         }
         // Keep the outer window fixed when the picture rotates in these states.
-        if (sized && (visibility === Window.Maximized || fullscreenGeometry))
+        if (sized && (windowPlacement.keepsSize() || fullscreenGeometry))
             return
         // An app that only runs one way up turned the phone's display (#126):
         // the window takes the app's shape, and its usual resize tells the
@@ -555,8 +578,7 @@ Window {
                 return
             const turnedW = Math.max(240, Math.min(Math.round(availW * 0.95), picHeight + sideStrip))
             const turnedH = Math.max(240, Math.min(Math.round(availH * 0.95), picWidth + strip))
-            width = turnedW
-            height = turnedH
+            windowPlacement.resize(turnedW, turnedH)
             placeOnScreen(x, y, turnedW, turnedH)
             return
         }
@@ -584,8 +606,8 @@ Window {
             const shape = frame.width / frame.height
             const h = Math.min(picHeight, (availW * 0.95 - sideStrip) / shape)
             readyForResize = false
-            width = Math.max(240, Math.round(h * shape) + sideStrip)
-            height = Math.max(240, Math.round(h) + strip)
+            windowPlacement.resize(Math.max(240, Math.round(h * shape) + sideStrip),
+                                   Math.max(240, Math.round(h) + strip))
             rememberGeometry()
             Qt.callLater(() => { win.readyForResize = true })
             return
@@ -595,8 +617,7 @@ Window {
         const scale = Math.min((maxH - strip) / frame.height, (maxW - sideStrip) / frame.width, 1)
         if (!sized) {
             readyForResize = false
-            width = Math.round(frame.width * scale) + sideStrip
-            height = Math.round(frame.height * scale) + strip
+            windowPlacement.resize(Math.round(frame.width * scale) + sideStrip, Math.round(frame.height * scale) + strip)
             sized = true
             if (info.app)
                 rememberGeometry()
@@ -633,6 +654,7 @@ Window {
     property real lastStrip: 0
     property real lastSideStrip: 0
     Component.onCompleted: {
+        windowPlacement.opensAt(width, height)
         lastStrip = strip
         lastSideStrip = sideStrip
         Keymap.open(mirrorKey, keymapApp)
@@ -640,14 +662,14 @@ Window {
     onStripChanged: {
         const grew = strip - lastStrip
         lastStrip = strip
-        if (sized && visibility !== Window.Maximized && !fullscreenGeometry)
-            height = Math.max(minimumHeight, height + grew)
+        if (sized && !windowPlacement.keepsSize() && !fullscreenGeometry)
+            windowPlacement.resize(width, Math.max(minimumHeight, height + grew))
     }
     onSideStripChanged: {
         const grew = sideStrip - lastSideStrip
         lastSideStrip = sideStrip
-        if (sized && visibility !== Window.Maximized && !fullscreenGeometry)
-            width = Math.max(minimumWidth, width + grew)
+        if (sized && !windowPlacement.keepsSize() && !fullscreenGeometry)
+            windowPlacement.resize(Math.max(minimumWidth, width + grew), height)
     }
 
     readonly property bool staysOnTop: win.flags & Qt.WindowStaysOnTopHint

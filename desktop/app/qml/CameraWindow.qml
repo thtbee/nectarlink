@@ -65,7 +65,8 @@ Window {
     }
 
     title: deviceName.length > 0 ? qsTr("Camera · %1").arg(deviceName) : qsTr("Phone camera · NectarLink")
-    color: "black"
+    // Beside a picture in a window whose size isn't ours, the theme shows.
+    color: Qt.platform.os === "linux" && placement.given && streaming ? Theme.surface : "black"
     flags: Qt.Window | Qt.FramelessWindowHint | (onTop ? Qt.WindowStaysOnTopHint : 0)
     // Room for the controls either way up.
     minimumWidth: 180
@@ -85,6 +86,10 @@ Window {
 
     WindowPlacement {
         id: placement
+        window: win
+        view: video
+        // Out of its tile, it takes the picture's shape again.
+        onReleasedChanged: if (released && win.placed) shapeTimer.restart()
     }
 
     function placeOnScreen(px, py, w, h) {
@@ -95,8 +100,7 @@ Window {
 
     function setSize(w, h) {
         adjusting = true
-        width = Math.max(minimumWidth, Math.round(w))
-        height = Math.max(minimumHeight, Math.round(h))
+        placement.resize(Math.max(minimumWidth, Math.round(w)), Math.max(minimumHeight, Math.round(h)))
         adjusting = false
         lastWidth = width
         lastHeight = height
@@ -106,7 +110,7 @@ Window {
     // middle, within the screen: after the first picture, a turn, or the
     // phone or camera changing which way up it streams.
     function fitShape() {
-        if (!placed || visibility !== Window.Windowed || video.sizing)
+        if (!placed || !placement.windowed() || video.sizing || placement.keepsSize())
             return
         if (Math.abs(width / height / shape - 1) < 0.02)
             return
@@ -129,8 +133,18 @@ Window {
     // keep the shape while they're dragged (VideoView.keepShape); this
     // catches snapping and the other systems.
     function followShape() {
-        if (visibility !== Window.Windowed || video.sizing)
+        if (!placement.windowed() || video.sizing)
             return
+        if (placement.keepsSize()) {
+            lastWidth = width
+            lastHeight = height
+            return
+        }
+        if (placement.released) {
+            placement.released = false
+            fitShape()
+            return
+        }
         if (Math.abs(width / height / shape - 1) >= 0.02) {
             const byWidth = Math.abs(width - lastWidth) / Math.max(1, lastWidth)
                           >= Math.abs(height - lastHeight) / Math.max(1, lastHeight)
@@ -170,7 +184,7 @@ Window {
     onOnTopChanged: savePlace()
 
     function savePlace() {
-        if (!placed || visibility !== Window.Windowed)
+        if (!placed || !placement.windowed() || placement.isGiven())
             return
         Webcam.saveWindowPlace(x, y, width, height, onTop, turn)
     }

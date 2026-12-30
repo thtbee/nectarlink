@@ -1334,6 +1334,10 @@ permission stops working, remove NectarLink from its list there with **−**, ev
 - **NectarLink uses less memory on Linux.** Closing the window to the tray now gives memory back to
   the system, about 200 MB on a typical desktop, and Settings no longer builds every section at
   startup, about 85 MB less with the window open until you first open it.
+- **The phone's screen, its camera and another PC's screen fill their tile on Hyprland, Sway and niri.** The window
+  took the picture's shape inside its tile, and the desktop showed through the rest. It now keeps the size it's
+  given, also tiled on KDE Plasma and GNOME, with the picture in the middle
+  ([#1867](https://github.com/thtbee/nectarlink/issues/1867)).
 - **Nectar Island works on Hyprland without layer-shell.** In the downloadable Linux packages the
   Island opened as a normal tiled window, taking half the screen with Hyprland's blur, shadow and
   border around it. NectarLink now asks Hyprland to float it, pin it to every workspace, drop that
