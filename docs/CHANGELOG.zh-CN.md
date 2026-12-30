@@ -213,6 +213,8 @@ missing.
   可在电脑上对所选手机运行 adb 命令，默认关闭
 - An Update button at the top of the PC app
   有新版本时，电脑应用顶部会显示“更新”按钮
+- Open a received file from its notification
+  在手机通知中直接打开收到的文件
 
 ### Changed
 
