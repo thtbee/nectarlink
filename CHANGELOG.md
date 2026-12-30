@@ -1703,6 +1703,11 @@ permission stops working, turn it off and on again in **System Settings › Priv
   frame first. Windows.
 - **A call started from Messages or Ctrl+K goes out on the SIM you picked under Call with.** It took the phone's own
   choice until you had opened **Calls** once since NectarLink started.
+- **Ctrl+K no longer changes what the Calls page shows.** With two paired devices, one's calls and contacts could end up
+  under the other's name. It also finds contacts again when several devices are paired: those of the phone you last
+  opened in **Calls** or **Messages**.
+- **Calls and texts you clear on the phone also go on the PC.** After clearing the whole call history or every text of an
+  open conversation, the PC went on showing them.
 
 ## 0.1.7 (2026-12-14)
 

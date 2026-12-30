@@ -373,8 +373,7 @@ pub(super) fn load_call_log(before: Option<i64>) {
             match result {
                 Ok(page) => {
                     if before.is_none() {
-                        let oldest = page.last().map(|e| e.date).unwrap_or(i64::MAX);
-                        let older: Vec<CallLogEntry> = s.log.drain(..).filter(|e| e.date < oldest).collect();
+                        let older = older_than_page(&mut s.log, &page);
                         let had_older = !older.is_empty();
                         s.log = page;
                         s.log.extend(older);
@@ -399,6 +398,13 @@ pub(super) fn load_call_log(before: Option<i64>) {
         });
         page_changed();
     });
+}
+
+/// The calls of `log` from before the newest `page`, which it doesn't replace. None when that
+/// page is empty: the phone has no calls any more.
+pub(super) fn older_than_page(log: &mut Vec<CallLogEntry>, page: &[CallLogEntry]) -> Vec<CallLogEntry> {
+    let oldest = page.last().map(|e| e.date);
+    log.drain(..).filter(|e| oldest.is_some_and(|oldest| e.date < oldest)).collect()
 }
 
 /// Whether the `had` contacts shown stay, when only `read` came before reading `failed`: a list
@@ -567,36 +573,44 @@ pub fn dial(device: DeviceId, number: String) {
 
 /// Returns cached `(name, number)` pairs for `device` synchronously (0 ms) for
 /// the Command Palette, and kicks off background loading of contacts/call log
-/// if not yet cached.
+/// if not yet cached. Another device's stay as they are: the Calls page may
+/// be showing them.
 pub fn palette_contacts(device: DeviceId) -> Vec<(String, String)> {
-    let (out, need_contacts, need_log) = page_state(|s| {
-        if s.device != Some(device) {
-            *s = PageState { device: Some(device), generation: s.generation + 1, ..PageState::default() };
-            return (Vec::new(), true, true);
+    let offered = log_available(device) || contacts_available(device);
+    let (out, need_contacts, need_log) = page_state(|s| palette_page(s, device, offered));
+    if need_contacts {
+        load_contacts();
+    }
+    if need_log {
+        load_call_log(None);
+    }
+    out
+}
+
+/// What `s` has of `device` for the Command Palette, and whether its contacts
+/// and its call log have to be read. With no device in `s` it becomes `device`,
+/// if that one has calls or contacts to show (`offered`).
+pub(super) fn palette_page(
+    s: &mut PageState,
+    device: DeviceId,
+    offered: bool,
+) -> (Vec<(String, String)>, bool, bool) {
+    if s.device.is_none() && offered {
+        *s = PageState { device: Some(device), generation: s.generation + 1, ..PageState::default() };
+        return (Vec::new(), true, true);
+    }
+    if s.device != Some(device) {
+        return (Vec::new(), false, false);
+    }
+    let mut seen = std::collections::HashSet::new();
+    let mut list = Vec::new();
+    for c in &s.contacts {
+        let name = c.name.trim();
+        if name.is_empty() {
+            continue;
         }
-        let mut seen = std::collections::HashSet::new();
-        let mut list = Vec::new();
-        for c in &s.contacts {
-            let name = c.name.trim();
-            if name.is_empty() {
-                continue;
-            }
-            for num in &c.numbers {
-                let raw = num.number.trim();
-                if raw.is_empty() {
-                    continue;
-                }
-                let key = {
-                    let d = digits(raw);
-                    if d.is_empty() { raw.to_ascii_lowercase() } else { d }
-                };
-                if seen.insert(key) {
-                    list.push((name.to_owned(), raw.to_owned()));
-                }
-            }
-        }
-        for e in &s.log {
-            let raw = e.number.trim();
+        for num in &c.numbers {
+            let raw = num.number.trim();
             if raw.is_empty() {
                 continue;
             }
@@ -605,21 +619,27 @@ pub fn palette_contacts(device: DeviceId) -> Vec<(String, String)> {
                 if d.is_empty() { raw.to_ascii_lowercase() } else { d }
             };
             if seen.insert(key) {
-                let name = e.name.as_deref().map(str::trim).filter(|n| !n.is_empty()).unwrap_or(raw);
                 list.push((name.to_owned(), raw.to_owned()));
             }
         }
-        let need_contacts = s.contacts.is_empty() && s.contacts_status != Status::Loading;
-        let need_log = s.log.is_empty() && s.log_status != Status::Loading;
-        (list, need_contacts, need_log)
-    });
-    if need_contacts {
-        load_contacts();
     }
-    if need_log {
-        load_call_log(None);
+    for e in &s.log {
+        let raw = e.number.trim();
+        if raw.is_empty() {
+            continue;
+        }
+        let key = {
+            let d = digits(raw);
+            if d.is_empty() { raw.to_ascii_lowercase() } else { d }
+        };
+        if seen.insert(key) {
+            let name = e.name.as_deref().map(str::trim).filter(|n| !n.is_empty()).unwrap_or(raw);
+            list.push((name.to_owned(), raw.to_owned()));
+        }
     }
-    out
+    let need_contacts = s.contacts.is_empty() && s.contacts_status != Status::Loading;
+    let need_log = s.log.is_empty() && s.log_status != Status::Loading;
+    (list, need_contacts, need_log)
 }
 
 /// Places a call from the Command Palette on `device`.

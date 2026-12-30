@@ -850,6 +850,15 @@ fn what_was_done_to_a_conversation_shows_in_its_row() {
     assert_eq!(fresh["snippet"].as_str(), Some("new text"));
 }
 
+#[test]
+fn texts_deleted_on_the_phone_go_here_too() {
+    let shown = || ["30", "20", "10"].map(|id| sms_text(id, "hello", id.parse().unwrap(), false)).to_vec();
+    let ids = |texts: Vec<SmsMessage>| texts.into_iter().map(|m| m.id).collect::<Vec<_>>();
+    let page = [sms_text("30", "hello", 30, false), sms_text("20", "hello", 20, false)];
+    assert_eq!(ids(older_than_page(&mut shown(), &page)), ["10"], "read before, and not in the page");
+    assert!(older_than_page(&mut shown(), &[]).is_empty(), "the phone has none left");
+}
+
 /// Tests that set the page's state take turns: it's one for the whole app.
 static PAGE_STATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 

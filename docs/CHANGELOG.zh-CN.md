@@ -1147,3 +1147,7 @@ missing.
   电脑上的窗口绘制完成后再一次性显示
 - A call started from Messages or Ctrl+K goes out on the SIM you picked under Call with
   从“消息”或 Ctrl+K 拨打电话时，会使用“拨号使用”中选定的 SIM 卡
+- Ctrl+K no longer changes what the Calls page shows
+  按 Ctrl+K 不再改变“通话”页面显示的内容
+- Calls and texts you clear on the phone also go on the PC
+  在手机上清空的通话记录和短信，电脑上也会一并消失
