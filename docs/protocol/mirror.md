@@ -821,7 +821,8 @@ t = "mirror.mouse"   b = { x: float32, y: float32, ? buttons: uint8, ? dx: float
   screen (0 to 1), `buttons` every button held (1 left, 2 right, 4 middle, 8
   back, 16 forward), and `dx`, `dy` the notches the wheel turned since the last
   message (positive: right, down; at most 100). The receiver moves its pointer
-  first, then presses or lets go of what changed, then scrolls. Back and
+  first, then presses or lets go of what changed, then scrolls. If it can't
+  move the pointer there, it only lets go. Back and
   forward are Alt+Left and Alt+Right. Anything out of range is dropped.
 - Keys go as `remote.input` `key`, `text` and `press`
   ([remote.md](remote.md) §3.4), as from a PC beside this one.

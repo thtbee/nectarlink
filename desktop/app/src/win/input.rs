@@ -258,12 +258,14 @@ pub fn move_relative(dx: f32, dy: f32) {
 
 /// Moves the mouse cursor to normalized coordinates `(x, y)` on the shown
 /// screen (`0.0..=1.0`): the main one unless [`set_absolute_area`] says.
-pub fn move_absolute(x: f32, y: f32) {
+/// False for a point that is none.
+pub fn move_absolute(x: f32, y: f32) -> bool {
     if !x.is_finite() || !y.is_finite() {
-        return;
+        return false;
     }
     let (ax, ay, desk) = absolute(x, y);
     send_inputs(&[mouse_input(ax, ay, 0, MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | desk)]);
+    true
 }
 
 /// The screens another PC's mouse moves over (D432, #1450), the main one
@@ -378,10 +380,11 @@ fn mirror_touch_inputs(
 }
 
 /// Injects a normalized touch event (`0.0..=1.0`) from reverse PC mirroring as
-/// absolute mouse movement + left button press/release.
-pub fn mirror_touch(action: TouchAction, x: f32, y: f32) {
+/// absolute mouse movement + left button press/release. False for a point that
+/// is none.
+pub fn mirror_touch(action: TouchAction, x: f32, y: f32) -> bool {
     if !x.is_finite() || !y.is_finite() {
-        return;
+        return false;
     }
     let (ax, ay, desk) = absolute(x, y);
     match action {
@@ -411,6 +414,7 @@ pub fn mirror_touch(action: TouchAction, x: f32, y: f32) {
     };
     let inputs = mirror_touch_inputs(action, ax, ay, desk, button);
     send_inputs(&inputs);
+    true
 }
 
 /// Presses, releases or clicks a mouse button.

@@ -1160,6 +1160,9 @@ permission stops working, turn it off and on again in **System Settings › Priv
   reading the old one.
 - **The phone's gamepad and pen work on Linux without the installer script too.** The .deb and .rpm set up the access
   to `/dev/uinput` they need, also for the touchpad and keyboard. Before, only the one-command install did.
+- **A tap on a Linux PC's screen never clicks somewhere else.** With Wayland, when the system didn't let NectarLink
+  control the shared screen, a tap or drag from the phone, or a click from another PC, went to where the PC's own
+  pointer was. Now nothing is pressed then.
 - **Connection Doctor says when a Mac isn't on a network.** It said that it was connected, also without Wi-Fi or a
   cable, and the pairing screen said nothing.
 - **Connection Doctor on Linux no longer says something works because a program for it is installed.** Control from

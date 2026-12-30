@@ -169,6 +169,93 @@ async fn screencast_portal_scopes_pointer_but_not_keyboard_to_a_stream() {
     .unwrap();
 }
 
+/// `ydotool` for [`a_wayland_desktop_without_control`]: it notes what it's asked, and moves the
+/// pointer only while there's a file `moves` beside it.
+const FAKE_YDOTOOL: &str = r#"#!/bin/sh
+echo "$*" >> "${0%/*}/log"
+[ "$1" != mousemove ] || [ -e "${0%/*}/moves" ]
+"#;
+
+/// The environment decides which way input goes, so that part runs in a process of its own.
+#[test]
+fn on_wayland_a_press_lands_only_where_the_pointer_was_put() {
+    use std::os::unix::fs::PermissionsExt;
+
+    if uinput_writable() {
+        eprintln!("skipped: the virtual mouse would take the presses");
+        return;
+    }
+    let Some(bus) = super::super::test_bus::TestBus::start() else { return };
+    let dir = tempfile::tempdir().unwrap();
+    let ydotool = dir.path().join("ydotool");
+    std::fs::write(&ydotool, FAKE_YDOTOOL).unwrap();
+    std::fs::set_permissions(&ydotool, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+    let (_, module) = module_path!().split_once("::").unwrap();
+    let ran = Command::new(std::env::current_exe().unwrap())
+        .args(["--ignored", "--exact", "--nocapture"])
+        .arg(format!("{module}::a_wayland_desktop_without_control"))
+        .env("NECTARLINK_TEST_WAYLAND", dir.path())
+        .env("WAYLAND_DISPLAY", "wayland-test")
+        .env("XDG_CURRENT_DESKTOP", "sway")
+        .env("PATH", dir.path())
+        .env("YDOTOOL_SOCKET", dir.path().join("socket"))
+        .env("DBUS_SESSION_BUS_ADDRESS", &bus.address)
+        .env_remove("DISPLAY")
+        .output()
+        .unwrap();
+    let said = String::from_utf8_lossy(&ran.stdout);
+    assert!(ran.status.success(), "{said}{}", String::from_utf8_lossy(&ran.stderr));
+    assert!(said.contains("1 passed"), "{said}");
+}
+
+#[test]
+#[ignore = "on_wayland_a_press_lands_only_where_the_pointer_was_put runs it"]
+fn a_wayland_desktop_without_control() {
+    let Some(dir) = std::env::var_os("NECTARLINK_TEST_WAYLAND").map(std::path::PathBuf::from) else {
+        return;
+    };
+    // What `ydotool` was told since the last look, but for the moves.
+    let done = || -> Vec<String> {
+        let log = std::fs::read_to_string(dir.join("log")).unwrap_or_default();
+        let _ = std::fs::remove_file(dir.join("log"));
+        log.lines().filter(|line| !line.starts_with("mousemove --absolute")).map(str::to_owned).collect()
+    };
+    let (press, release) = ("click 0x40", "click 0x80");
+    let moves = dir.join("moves");
+
+    // The screen is shared without control, and nothing else moves the pointer.
+    with_screencast_input(None, || {
+        assert!(!mirror_touch(TouchAction::Down, 0.5, 0.5));
+        assert!(!mirror_touch(TouchAction::Move, 0.6, 0.5));
+        assert_eq!(done(), [""; 0], "a tap that has nowhere to go");
+        assert!(mirror_touch(TouchAction::Up, 0.6, 0.5));
+        assert_eq!(done(), [release]);
+
+        let peer = nectarlink_core::DeviceId([7; 32]);
+        let mouse = |held| crate::remote::handle_mirror_mouse(peer, held, || move_absolute(0.5, 0.5));
+        assert!(!mouse(1));
+        assert_eq!(done(), [""; 0], "another PC's mouse");
+        // Held on until the pointer can be moved: that's not where it was pressed.
+        std::fs::write(&moves, "").unwrap();
+        assert!(mouse(1));
+        assert_eq!(done(), [""; 0]);
+        assert!(mouse(0));
+        assert!(mouse(1));
+        assert_eq!(done(), [release, press]);
+        std::fs::remove_file(&moves).unwrap();
+        assert!(!mouse(0));
+        assert_eq!(done(), [release], "what went down is let go");
+
+        std::fs::write(&moves, "").unwrap();
+        assert!(mirror_touch(TouchAction::Down, 0.5, 0.5));
+        assert_eq!(done(), [press]);
+        std::fs::remove_file(&moves).unwrap();
+        assert!(mirror_touch(TouchAction::Up, 0.5, 0.5));
+        assert_eq!(done(), [release]);
+    });
+}
+
 #[test]
 fn resolves_named_keys_and_shortcuts() {
     for key in ["win", "meta"] {
