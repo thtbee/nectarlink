@@ -607,6 +607,8 @@ change things that need a step from you, and its notes say so.
   name, it could stay closed.
 - **Update in the notification opens the PC app's window,** which shows how far the update is and says why when it
   fails. With the window closed, a failed one said nothing.
+- **An update during a recording of the phone's screen waits until the recording is saved.** On Linux, NectarLink
+  could stay closed after it, and on Windows a long recording could be cut off.
 - **All contacts, calls and texts are listed.** The PC stopped at the first page the phone had to shorten, and at 5,000
   contacts.
 - **Files over a USB cable go faster.** NectarLink lost packets when a fast cable brought more than it could hold for a

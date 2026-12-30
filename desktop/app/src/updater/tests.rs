@@ -880,7 +880,7 @@ fn the_relauncher_waits_for_the_old_copy_to_end() {
     let mut old = std::process::Command::new("sleep").arg("2").spawn().unwrap();
     let started = Instant::now();
     let relauncher = std::process::Command::new("sh")
-        .args(["-c", UNIX_RELAUNCHER, "sh", &old.id().to_string(), "echo", "opened"])
+        .args(["-c", UNIX_RELAUNCHER, "sh", &old.id().to_string(), "30", "echo", "opened"])
         .stdout(std::process::Stdio::piped())
         .spawn()
         .unwrap();
@@ -889,6 +889,27 @@ fn the_relauncher_waits_for_the_old_copy_to_end() {
     let output = relauncher.wait_with_output().unwrap();
     assert_eq!(output.stdout, b"opened\n");
     assert!(started.elapsed() >= Duration::from_secs(2));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn the_relauncher_doesnt_wait_for_a_copy_that_hangs() {
+    let mut old = std::process::Command::new("sleep").arg("30").spawn().unwrap();
+    let started = Instant::now();
+    let output = std::process::Command::new("sh")
+        .args(["-c", UNIX_RELAUNCHER, "sh", &old.id().to_string(), "1", "echo", "opened"])
+        .output()
+        .unwrap();
+    assert_eq!(output.stdout, b"opened\n");
+    assert!(started.elapsed() < Duration::from_secs(20));
+    let _ = old.kill();
+    let _ = old.wait();
+
+    // Quitting may first take as long as a recording needs to be saved.
+    let relauncher = unix_relauncher(Path::new("/opt/nectarlink"), 1, true);
+    let most: u64 = relauncher.get_args().nth(4).unwrap().to_str().unwrap().parse().unwrap();
+    let quitting = crate::mirror::SAVE_WAIT + crate::quit_watchdog::DEADLINE;
+    assert!(Duration::from_secs(most) > quitting, "{most} s");
 }
 
 #[cfg(target_os = "linux")]

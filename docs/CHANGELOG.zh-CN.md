@@ -341,6 +341,8 @@ missing.
   在 Windows 上更新后，NectarLink 总会重新打开
 - Update in the notification opens the PC app's window
   点通知中的“更新”会打开电脑应用窗口，显示进度和失败原因
+- An update during a recording of the phone's screen waits until the recording is saved
+  录制手机屏幕时更新，会先等录像保存完毕
 - All contacts, calls and texts are listed
   联系人、通话和短信现在会全部列出
 - Files over a USB cable go faster

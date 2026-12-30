@@ -317,14 +317,22 @@ pub(super) fn hidden_powershell(script: &str) -> std::process::Command {
     cmd
 }
 
-/// Waits for the process `$1` to end, 15 seconds at most (quitting takes up to
-/// 10), then runs the rest: started any sooner, the new version would find the
-/// old one still there and leave it to that.
+/// How long quitting can take: a recording is saved first, and the rest has its own
+/// limit. The seconds on top are for what comes before both.
+#[cfg(not(windows))]
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub(super) const OLD_COPY_QUITS: Duration = crate::mirror::SAVE_WAIT
+    .saturating_add(crate::quit_watchdog::DEADLINE)
+    .saturating_add(Duration::from_secs(5));
+
+/// Waits for the process `$1` to end, `$2` seconds at most, then runs the rest:
+/// started any sooner, the new version would find the old one still there and
+/// leave it to that.
 #[cfg(not(windows))]
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 pub(super) const UNIX_RELAUNCHER: &str = "\
-old=$1; shift; waited=0
-while [ \"$waited\" -lt 15 ] && kill -0 \"$old\" 2>/dev/null; do sleep 1; waited=$((waited + 1)); done
+old=$1; most=$2; shift 2; waited=0
+while [ \"$waited\" -lt \"$most\" ] && kill -0 \"$old\" 2>/dev/null; do sleep 1; waited=$((waited + 1)); done
 exec \"$@\"";
 
 /// [`UNIX_RELAUNCHER`] for the program `exe`, once the process `old` has ended. The path
@@ -333,7 +341,8 @@ exec \"$@\"";
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 pub(super) fn unix_relauncher(exe: &Path, old: u32, shown: bool) -> std::process::Command {
     let mut cmd = std::process::Command::new("sh");
-    cmd.arg("-c").arg(UNIX_RELAUNCHER).arg("sh").arg(old.to_string()).arg(exe);
+    cmd.arg("-c").arg(UNIX_RELAUNCHER).arg("sh").arg(old.to_string());
+    cmd.arg(OLD_COPY_QUITS.as_secs().to_string()).arg(exe);
     if !shown {
         cmd.arg("--minimized");
     }

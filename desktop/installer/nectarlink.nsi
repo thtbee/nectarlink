@@ -378,12 +378,13 @@ FunctionEnd
 !macroend
 
 ; Waits for every copy of the app to close, by image name, and ends any
-; still open after 5 seconds, or 15 when one was asked: quitting takes up to 10.
+; still open after 5 seconds, or 45 when one was asked: it may first save a
+; recording, for up to 30, and quitting takes up to 10.
 !macro WaitForApp
   StrCpy $R0 0
   StrCpy $R2 25
   ${If} $HeardAsk == 1
-    StrCpy $R2 75
+    StrCpy $R2 225
   ${EndIf}
   ${Do}
     nsExec::Exec '"$SYSDIR\cmd.exe" /d /s /c ""$SYSDIR\tasklist.exe" /FI "IMAGENAME eq ${EXE}" /NH | "$SYSDIR\find.exe" /I "${EXE}""'
