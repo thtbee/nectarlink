@@ -63,6 +63,8 @@ constexpr double kAheadSeconds = 20;
 constexpr NSUInteger kPiece = 256 * 1024;
 // Ticks without a change after which the timer rests.
 constexpr int kRestAfter = 120;
+// How long the picture of a jump is looked for, in seconds. There may be none, at the very end.
+constexpr double kPictureWithin = 10;
 
 double seconds(CMTime time)
 {
@@ -106,6 +108,8 @@ int quarterTurns(CGAffineTransform t)
     std::atomic<int64_t> _jump;
     std::atomic_int _jumps;
     std::atomic<double> _loadedAhead;
+    // Until when the picture of a jump is looked for; 0 once one came.
+    std::atomic<double> _pictureBy;
     float _volume;
     int _turns, _width, _height;
     bool _hasSound;
@@ -245,6 +249,7 @@ int quarterTurns(CGAffineTransform t)
     _ended = false;
     _jump = to;
     const int number = ++_jumps;
+    _pictureBy = CACurrentMediaTime() + kPictureWithin;
     // Not open yet: it goes there first.
     if (!_ready)
         return;
@@ -258,6 +263,8 @@ int quarterTurns(CGAffineTransform t)
             if (!me || me->_jumps != number)
                 return;
             me->_jump = -1;
+            if (me->_pictureBy > 0)
+                me->_pictureBy = CACurrentMediaTime() + kPictureWithin;
             [me wake];
         }];
     [self wake];
@@ -412,6 +419,7 @@ int quarterTurns(CGAffineTransform t)
     if (!picture)
         return;
     _still = 0;
+    _pictureBy = 0;
     if (CVPixelBufferLockBaseAddress(picture, kCVPixelBufferLock_ReadOnly) == kCVReturnSuccess) {
         const auto *rows = static_cast<const uint8_t *>(CVPixelBufferGetBaseAddress(picture));
         if (rows && CVPixelBufferGetPixelFormatType(picture) == kCVPixelFormatType_32BGRA)
@@ -496,8 +504,9 @@ int quarterTurns(CGAffineTransform t)
             _calls.news(_calls.context, news);
         }
     }
-    // Nothing plays: rest until something changes.
-    if (++_still > kRestAfter && news.phase != NLVideoPlaying) {
+    // Nothing plays: rest until something changes. The picture of a jump comes when it's
+    // decoded, and nothing says so.
+    if (++_still > kRestAfter && news.phase != NLVideoPlaying && now > _pictureBy) {
         _resting = true;
         dispatch_source_set_timer(_timer, DISPATCH_TIME_FOREVER, DISPATCH_TIME_FOREVER, 0);
     }
