@@ -3,7 +3,7 @@
 # Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Packs the Plasma widget into a .plasmoid, which is a zip of package/.
 
-    python3 desktop/plasma/pack.py                  # dist/nectarlink-<version>.plasmoid
+    python3 desktop/plasma/pack.py                  # dist/Nectarlink-<version>-plasma.plasmoid
     python3 desktop/plasma/pack.py --out FOLDER
     python3 desktop/plasma/pack.py --check          # only says whether it's well-formed
 
@@ -35,6 +35,11 @@ LICENSE = "SPDX-License-Identifier: GPL-3.0-or-later"
 SHOWS_TEXT = re.compile(r"^(\s*)[\w.]*\b(?:Label|Heading|Text) \{$(.*?)^\1\}", re.MULTILINE | re.DOTALL)
 
 
+def app_version():
+    manifest = (HERE.parents[1] / "Cargo.toml").read_text(encoding="utf-8")
+    return re.search(r'^version = "([^"]+)"', manifest, re.MULTILINE)[1]
+
+
 def metadata():
     return json.loads((PACKAGE / "metadata.json").read_text(encoding="utf-8"))
 
@@ -55,6 +60,9 @@ def problems():
     for key in ("Id", "Name", "Version", "License", "Icon"):
         if not about.get("KPlugin", {}).get(key):
             found.append(f"metadata.json: KPlugin has no {key}")
+    version = about.get("KPlugin", {}).get("Version")
+    if version != app_version():
+        found.append(f"metadata.json: version {version}, Cargo.toml {app_version()}: run .github/scripts/set-version.sh")
 
     settings = set()
     try:
@@ -94,7 +102,7 @@ def pack(out):
     files = {p.relative_to(PACKAGE).as_posix(): p.read_bytes() for p in PACKAGE.rglob("*") if p.is_file()}
     files.update(translations())
     out.mkdir(parents=True, exist_ok=True)
-    target = out / f"nectarlink-{metadata()['KPlugin']['Version']}.plasmoid"
+    target = out / f"Nectarlink-{metadata()['KPlugin']['Version']}-plasma.plasmoid"
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
         for name in sorted(files):
             entry = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))

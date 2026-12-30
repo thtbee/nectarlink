@@ -112,6 +112,7 @@ install -m 0644 "${SCRIPT_DIR}/nectarlink.desktop" "${PKG_ROOT}/usr/share/applic
 install -m 0644 "${SCRIPT_DIR}/org.nectarlink.desktop.metainfo.xml" "${PKG_ROOT}/usr/share/metainfo/org.nectarlink.desktop.metainfo.xml"
 
 bash "${SCRIPT_DIR}/install-icons.sh" "${PKG_ROOT}/usr/share/icons/hicolor"
+bash "${SCRIPT_DIR}/install-plasma-widget.sh" "${PKG_ROOT}/usr/share"
 
 QT_DEPENDS=""
 # The Qt install a private copy came from and where it went, for the notices.

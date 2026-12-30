@@ -44,6 +44,11 @@ properties="$(dirname "$0")/../../android/app/version.properties"
     echo "versionName=${new}"
     echo "versionCode=${code}"
 } >"${properties}"
+# The widget for KDE Plasma's, which Plasma shows (desktop/plasma/pack.py checks it matches).
+widget="$(dirname "$0")/../../desktop/plasma/package/metadata.json"
+sed -i.orig -e "s/^\( *\"Version\": \"\)[^\"]*\"/\1${new}\"/" "${widget}"
+rm -f "${widget}.orig"
+grep -c "\"Version\": \"${new}\"" "${widget}" >/dev/null
 # Our own crates' entries in Cargo.lock follow, so `--locked` builds still
 # pass; no dependency changes version.
 (cd "$(dirname "${manifest}")" && { cargo update --workspace --offline 2>/dev/null || cargo update --workspace; })

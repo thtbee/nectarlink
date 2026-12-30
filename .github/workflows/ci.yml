@@ -891,6 +891,9 @@ jobs:
             dpkg-deb -c dist/*.deb | grep -F "./usr/lib/nectarlink/$file"
             tar -tzf dist/*.tar.gz | grep -E "^Nectarlink-[^/]+/$file\$"
           done
+          # The widget for KDE Plasma.
+          dpkg-deb -c dist/*.deb | grep -F ./usr/share/plasma/plasmoids/org.nectarlink.phone/metadata.json
+          tar -tzf dist/*.tar.gz | grep -E '^Nectarlink-[^/]+/share/plasma/plasmoids/org.nectarlink.phone/metadata.json$'
           # The CLI and the units of the headless node (#731).
           dpkg-deb -c dist/*.deb | grep -F ./usr/bin/nectarlink
           dpkg-deb -c dist/*.deb | grep -F ./usr/lib/systemd/user/nectarlink-node.service

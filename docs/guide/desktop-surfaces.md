@@ -230,15 +230,22 @@ What the JSON holds and the buttons it takes are in [`docs/api.md`](../api.md#wi
 
 ##### On KDE Plasma
 
-NectarLink has its own widget for Plasma 6, for a panel or the desktop.
+NectarLink has its own widget for Plasma 6, for a panel or the desktop. The `.deb`, `.rpm` and `.tar.gz` bring it along.
+
+<p align="center">
+  <img src="images/plasma-widget.png" alt="The NectarLink widget opened from a KDE Plasma panel, with four devices, their batteries and buttons" width="412">
+</p>
 
 1. Turn on **Local automation API** in PC **Settings › Connection**. The widget gets everything through it.
-2. In a copy of NectarLink's source, pack the widget and install it:
-   ```sh
-   python3 desktop/plasma/pack.py
-   kpackagetool6 --type Plasma/Applet --install dist/nectarlink-*.plasmoid
-   ```
-3. Right-click a panel or the desktop, pick **Add or Manage Widgets…** and drag **NectarLink** where you want it.
+2. Right-click the panel or the desktop, pick **Add or Manage Widgets…** and drag **NectarLink** where you want it.
+
+**With the AppImage,** download `Nectarlink-<version>-plasma.plasmoid` from the same [release](https://github.com/thtbee/nectarlink/releases) and install it first:
+
+```sh
+kpackagetool6 --type Plasma/Applet --install Nectarlink-*-plasma.plasmoid
+```
+
+For a newer one, use `--upgrade` in place of `--install`.
 
 The panel shows a phone that fills up with its battery, and the percentage. The phone is faint while it isn't connected. Click it for every paired device, with its connection and battery, or when it was last seen, and **Ring**, **Send clipboard** and **Send files…**.
 
@@ -246,7 +253,13 @@ Drop files or folders on the icon to send them to the device it shows. Keep them
 
 Right-click it and pick **Configure NectarLink…** to choose what the panel shows (icon, percentage or both), which device it's about, and which buttons it has. **What's playing** is off, because Plasma's own media widget shows it already. For two phones, add the widget twice and pick one in each.
 
-It finds NectarLink from the `.deb`, `.rpm` and `.tar.gz`, the AUR and Nix. With the AppImage it works while NectarLink runs, and says it's closed otherwise. It shows no notifications, messages or calls.
+A widget that came with a package is updated with it, and Plasma shows the new one after you sign in again. One you installed yourself with `kpackagetool6` hides the package's and stays as old as it is. To remove it, and get the package's back:
+
+```sh
+kpackagetool6 --type Plasma/Applet --remove org.nectarlink.phone
+```
+
+With the AppImage the widget works while NectarLink runs, and says it's closed otherwise. It shows no notifications, messages or calls.
 
 ### 9. Now Playing from the Tray Icon
 

@@ -17,6 +17,7 @@ by the `Release` workflow's draft job:
 | `nectarlink_<version>_arm64.deb`, `nectarlink-<version>-1.aarch64.rpm`, `Nectarlink-<version>-aarch64.AppImage`, its `.AppImage.zsync`, `Nectarlink-<version>-linux-aarch64.tar.gz` | The `linux` job's aarch64 build, the same steps and checks on a native Ubuntu 24.04 ARM runner with Qt's `linux_gcc_arm64` (#356) |
 | `Nectarlink-<version>-linux-aarch64-cli.tar.xz` | The `linux-arm64-cli` job runs `desktop/packaging/linux/build-cli-tarball.sh` on Ubuntu 24.04 ARM, checks the extracted binary and the example `node.toml`, and includes its GPL-3.0-or-later license and the headless node's systemd units |
 | `Nectarlink-<version>-linux-x86_64-cli.tar.xz` | The same archive for x86_64, made by the `linux` job's x86_64 build after the packages (the .deb and .rpm also carry `/usr/bin/nectarlink` and the units) |
+| `Nectarlink-<version>-plasma.plasmoid` | The widget for KDE Plasma, made by the `linux` job's x86_64 build (`desktop/plasma/pack.py`), for the AppImage. The other Linux packages have it inside |
 | `install.sh` | The one-line Linux install, from `desktop/packaging/linux/install.sh` |
 | `Nectarlink-<version>-android.apk` | The `android` job: a release build for 64-bit and 32-bit ARM. `android-signed` signs it with the release key and checks that each APK has the certificate installed apps have |
 | `Nectarlink-<version>-android-arm64-v8a.apk`, `Nectarlink-<version>-android-armeabi-v7a.apk` | The same app with one processor's libraries only, about half the size. The app updates itself to the phone's own; apps up to 0.1.7 and the PC take the one above, so its name stays |
@@ -58,7 +59,8 @@ Linux install takes its own kind of package.
    `desktop/packaging/linux/org.nectarlink.desktop.metainfo.xml`.
    `.github/scripts/set-version.sh <version>` does the Cargo.toml part and also
    writes `android/app/version.properties`, the copy F-Droid's update checker
-   reads; the Android build stops if a release's two don't match.
+   reads; the Android build stops if a release's two don't match. It also sets the
+   KDE Plasma widget's (`desktop/plasma/package/metadata.json`), which CI checks.
 2. **Changelog.** Give the version's heading in CHANGELOG.md its date, a
    summary paragraph before the first `###`, and a `### Downloads` table
    like the last release's. The `Release` workflow stops at once if one is

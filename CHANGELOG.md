@@ -464,8 +464,9 @@ with **+**.
   ([#1871](https://github.com/thtbee/nectarlink/pull/1871)).
 - **A widget for KDE Plasma 6,** in a panel or on the desktop. It shows the phone's battery at a glance; click it
   for each paired device, to ring it or send it the clipboard. Drop files on it to send them. Choose which device
-  the panel shows, and what's in it. It needs **Local automation API** on in **Settings › Connection**, and for now
-  you [install it from the source](docs/guide/desktop-surfaces.md#on-kde-plasma). Thanks to
+  the panel shows, and what's in it. Turn on **Local automation API** in **Settings › Connection**, then right-click the
+  panel, pick **Add or Manage Widgets…** and drag **NectarLink** onto it. With the AppImage,
+  [install its file first](docs/guide/desktop-surfaces.md#on-kde-plasma). Thanks to
   [@Jan-Jaap-blip](https://github.com/Jan-Jaap-blip) for the idea
   ([#1540](https://github.com/thtbee/nectarlink/issues/1540)).
 

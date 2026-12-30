@@ -139,6 +139,10 @@ cp -a "${TREE}/usr" "%{buildroot}/"
 /usr/share/metainfo/org.nectarlink.desktop.metainfo.xml
 /usr/share/icons/hicolor/*/apps/nectarlink.*
 /usr/share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg
+# Without Plasma the folders above the widget are only ours, and go with it.
+%dir /usr/share/plasma
+%dir /usr/share/plasma/plasmoids
+/usr/share/plasma/plasmoids/org.nectarlink.phone
 /usr/lib/udev/rules.d/70-nectarlink-uinput.rules
 /usr/lib/modules-load.d/nectarlink-uinput.conf
 ${CLI_FILES}

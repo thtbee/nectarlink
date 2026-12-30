@@ -857,11 +857,18 @@ uninstall() {
         admin rm -rf /opt/nectarlink /usr/local/bin/nectarlink-desktop /usr/share/applications/nectarlink.desktop \
             /usr/share/metainfo/org.nectarlink.desktop.metainfo.xml /usr/share/icons/hicolor/scalable/apps/nectarlink.svg \
             /usr/share/icons/hicolor/*/apps/nectarlink.png \
-            /usr/share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg && removed=1
+            /usr/share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg \
+            /usr/share/plasma/plasmoids/org.nectarlink.phone && removed=1
+        # The folders the widget was in, when Plasma isn't here.
+        [ ! -d /usr/share/plasma/plasmoids ] \
+            || admin rmdir --ignore-fail-on-non-empty /usr/share/plasma/plasmoids /usr/share/plasma || true
     fi
     if [ -d "$user_share/nectarlink-app" ]; then
         run rm -rf "$user_share/nectarlink-app" "$TARGET_HOME/.local/bin/nectarlink-desktop" \
-            "$user_share/metainfo/org.nectarlink.desktop.metainfo.xml" && removed=1
+            "$user_share/metainfo/org.nectarlink.desktop.metainfo.xml" \
+            "$user_share/plasma/plasmoids/org.nectarlink.phone" && removed=1
+        [ ! -d "$user_share/plasma/plasmoids" ] \
+            || run rmdir --ignore-fail-on-non-empty "$user_share/plasma/plasmoids" "$user_share/plasma" || true
     fi
     # The menu entry and icon the app keeps for itself, and starting with the computer.
     run rm -f "$user_share/applications/nectarlink.desktop" "$user_share/applications/"nectarlink-app-*.desktop \

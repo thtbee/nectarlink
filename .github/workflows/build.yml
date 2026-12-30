@@ -347,8 +347,13 @@ jobs:
           ./desktop/packaging/linux/build-rpm.sh
           ./desktop/packaging/linux/build-appimage.sh
           ./desktop/packaging/linux/build-tarball.sh
-          # The aarch64 CLI archive comes from the linux-arm64-cli job.
-          if [ "$(uname -m)" = x86_64 ]; then bash ./desktop/packaging/linux/build-cli-tarball.sh "$VERSION"; fi
+          # The aarch64 CLI archive comes from the linux-arm64-cli job. The widget for
+          # KDE Plasma is the same on both, so this one makes its file.
+          if [ "$(uname -m)" = x86_64 ]; then
+            bash ./desktop/packaging/linux/build-cli-tarball.sh "$VERSION"
+            python3 desktop/plasma/pack.py
+            test -s "dist/Nectarlink-$VERSION-plasma.plasmoid"
+          fi
           cp desktop/packaging/linux/install.sh dist/install.sh
       - name: The release build has no dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop
@@ -382,6 +387,12 @@ jobs:
             (cd /tmp && "$GITHUB_WORKSPACE"/dist/*.AppImage --appimage-extract "usr/$file" >/dev/null)
             test -e "/tmp/squashfs-root/usr/$file" || test -L "/tmp/squashfs-root/usr/$file"
           done
+      - name: Check the widget for KDE Plasma in each package
+        run: |
+          widget=share/plasma/plasmoids/org.nectarlink.phone/metadata.json
+          grep -F "./usr/$widget" /tmp/nectarlink-deb-files
+          grep -Fx "/usr/$widget" /tmp/nectarlink-rpm-files
+          grep -E "^Nectarlink-[^/]+/$widget\$" /tmp/nectarlink-tar-files
       - name: Check the license and notices in each package
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
@@ -498,6 +509,7 @@ jobs:
             dist/*.AppImage.zsync
             dist/*.tar.gz
             dist/*-linux-x86_64-cli.tar.xz
+            dist/*.plasmoid
             dist/install.sh
 
   linux-arm64-cli:

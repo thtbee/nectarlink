@@ -119,6 +119,8 @@ class PullRequests(unittest.TestCase):
         result = pr("desktop/packaging/linux/build-rpm.sh")
         self.assertEqual(ran(result), {"code", "linux_pkg", "fast_profile"})
         self.assertIn("linux_pkg", ran(pr("desktop/app/i18n/nectarlink_de.ts")))
+        widget = pr("desktop/plasma/package/contents/ui/main.qml")
+        self.assertEqual(ran(widget), {"code", "linux_pkg", "fast_profile"})
 
     def test_the_bundled_qt_runs_the_linux_release_build(self):
         # It packages the real app and checks every library finds what it links.

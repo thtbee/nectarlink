@@ -14,9 +14,9 @@ in the [guide](../../docs/guide/desktop-surfaces.md#on-kde-plasma).
 | `tests/` | Its tests |
 
 ```sh
-python3 desktop/plasma/pack.py                                  # dist/nectarlink-<version>.plasmoid
-kpackagetool6 --type Plasma/Applet --install dist/nectarlink-*.plasmoid
-kpackagetool6 --type Plasma/Applet --upgrade dist/nectarlink-*.plasmoid   # a newer one
+python3 desktop/plasma/pack.py                                  # dist/Nectarlink-<version>-plasma.plasmoid
+kpackagetool6 --type Plasma/Applet --install dist/Nectarlink-*.plasmoid
+kpackagetool6 --type Plasma/Applet --upgrade dist/Nectarlink-*.plasmoid   # a newer one
 systemctl --user restart plasma-plasmashell                     # Plasma keeps the old one loaded
 
 python3 -m unittest discover -s desktop/plasma/tests
@@ -29,6 +29,8 @@ What to know before changing it:
   looks), and every word of a command goes through `quote()` in `widget.js`.
 - **It doesn't poll.** `--since` waits for a change, up to 20 seconds, and is run again. Plasma gives a widget a
   command's output only once the command has ended, so `--follow` can't work here.
+- **The packages carry it** (`desktop/packaging/linux/install-plasma-widget.sh`), and the `.plasmoid` is a release
+  file for the AppImage. Its version is the app's; `.github/scripts/set-version.sh` sets both.
 - **`executable` is on its way out.** Plasma keeps it in Plasma5Support, for widgets that come from Plasma 5,
   but has no other way to run a command from QML (looked at in 6.8). A D-Bus interface in NectarLink would
   replace it, since Plasma's `org.kde.plasma.workspace.dbus` can talk to one.
