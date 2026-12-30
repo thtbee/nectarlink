@@ -76,6 +76,8 @@ trait Places {
 
 struct Web<'a> {
     go_on: &'a dyn Fn() -> bool,
+    /// Tries at GitHub as long as it gives nothing at all.
+    github_silent: u32,
 }
 
 impl Places for Web<'_> {
@@ -84,7 +86,7 @@ impl Places for Web<'_> {
     }
 
     fn github(&self, url: &str, to: &Path, limit: u64, progress: Progress<'_>) -> Result<(), String> {
-        http::download(url, to, limit, self.go_on, progress)
+        http::download_first(url, to, limit, self.github_silent, self.go_on, progress)
     }
 
     fn second(&self, url: &str, to: &Path, limit: u64, progress: Progress<'_>) -> Result<(), String> {
@@ -97,7 +99,8 @@ impl Places for Web<'_> {
 /// from a download that stopped is gone on with, whichever place it came from,
 /// so nothing is loaded twice unless it was wrong. Takes `limit` bytes at most.
 /// After an error it only tries again, there or at the second place, while
-/// `go_on` says so.
+/// `go_on` says so. Where GitHub gives nothing at all it's tried twice, and once
+/// if it gave no feed either.
 pub fn download(
     wanted: &Wanted<'_>,
     to: &Path,
@@ -105,7 +108,8 @@ pub fn download(
     go_on: &dyn Fn() -> bool,
     mut progress: impl FnMut(u64, u64),
 ) -> Result<(), Failed> {
-    download_from(&Web { go_on }, wanted, to, limit, &mut progress)
+    let github_silent = if feed::second_gave_last() { 1 } else { 2 };
+    download_from(&Web { go_on, github_silent }, wanted, to, limit, &mut progress)
 }
 
 fn download_from(

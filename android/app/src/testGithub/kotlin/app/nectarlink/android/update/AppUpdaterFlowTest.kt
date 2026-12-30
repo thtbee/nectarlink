@@ -29,6 +29,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
+import org.robolectric.shadows.ShadowSystemClock
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
@@ -36,6 +37,7 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
 
 /** Checking, downloading and installing, with a made-up GitHub and installer. */
@@ -537,6 +539,87 @@ class AppUpdaterFlowTest {
         handedOver()
         assertEquals(listOf(Triple("${SECOND}v99.0.0/Nectarlink-99.0.0-android.apk", 400L, null)), system.second)
         assertTrue(system.installed.single().contentEquals(apk))
+    }
+
+    private fun githubApkAsked() = system.asked.count { it.first.endsWith(".apk") && !it.first.startsWith(SECOND) }
+
+    @Test
+    fun `the second place is asked soon when nothing comes from GitHub`() = run {
+        val update = found()
+        apkAnswer = { throw java.net.SocketTimeoutException() }
+        secondApk = { from -> rest(apk, from) }
+        // Where GitHub is blocked, the address Android checks the internet with often is too.
+        system.net = UpdateNetwork.Unchecked
+        var pauses = 0
+        system.onPause = { pauses++ }
+        tapUpdate(update)
+        handedOver()
+        assertEquals(2, githubApkAsked())
+        assertEquals("only between the tries", 1, pauses)
+        assertTrue(system.installed.single().contentEquals(apk))
+    }
+
+    @Test
+    fun `one long try at GitHub is enough when nothing comes`() = run {
+        val update = found()
+        apkAnswer = {
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(60))
+            throw java.net.SocketTimeoutException()
+        }
+        secondApk = { from -> rest(apk, from) }
+        tapUpdate(update)
+        handedOver()
+        assertEquals(1, githubApkAsked())
+    }
+
+    @Test
+    fun `GitHub is tried once when its feed didn't come either`() = run {
+        feed = null
+        secondFeed = { Answer(200, ("signed:" + feedText()).toByteArray()) }
+        val update = found()
+        apkAnswer = { throw java.net.SocketTimeoutException() }
+        secondApk = { from -> rest(apk, from) }
+        tapUpdate(update)
+        handedOver()
+        assertEquals(1, githubApkAsked())
+    }
+
+    @Test
+    fun `a download that got somewhere, or an answer, keeps all the tries at GitHub`() = run {
+        val update = found()
+        secondApk = { from -> rest(apk, from) }
+        apkAnswer = { from ->
+            if (from == 0L) Answer(206, apk.copyOf(400), mapOf("Content-Range" to "bytes 0-999/1000")) else throw IOException("reset")
+        }
+        tapUpdate(update)
+        handedOver()
+        assertEquals(7, githubApkAsked())
+
+        File(app.cacheDir, "updates").deleteRecursively()
+        updater.installCancelled()
+        system.asked.clear()
+        apkAnswer = { Answer(503) }
+        tapUpdate(update)
+        while (system.installed.size < 2) delay(1)
+        assertEquals(7, githubApkAsked())
+    }
+
+    @Test
+    fun `tries without a network don't count against GitHub`() = run {
+        val update = found()
+        var tries = 0
+        apkAnswer = { from ->
+            if (++tries <= 3) {
+                system.net = UpdateNetwork.None
+                throw IOException("offline")
+            }
+            rest(apk, from)
+        }
+        system.onPause = { system.net = UpdateNetwork.Unmetered }
+        tapUpdate(update)
+        handedOver()
+        assertEquals(4, githubApkAsked())
+        assertTrue(system.second.isEmpty())
     }
 
     @Test
