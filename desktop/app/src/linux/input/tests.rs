@@ -169,6 +169,20 @@ async fn screencast_portal_scopes_pointer_but_not_keyboard_to_a_stream() {
     .unwrap();
 }
 
+/// A portal that notes in a file that it was asked for a session, and says no.
+struct RefusingPortal(std::path::PathBuf);
+
+#[zbus::interface(name = "org.freedesktop.portal.RemoteDesktop")]
+impl RefusingPortal {
+    fn create_session(
+        &self,
+        _options: HashMap<String, zbus::OwnedVariant>,
+    ) -> zbus::fdo::Result<zbus::OwnedObjectPath> {
+        std::fs::write(&self.0, "").unwrap();
+        Err(zbus::fdo::Error::Failed("no session in this test".into()))
+    }
+}
+
 /// `ydotool` for [`a_wayland_desktop_without_control`]: it notes what it's asked, and moves the
 /// pointer only while there's a file `moves` beside it.
 const FAKE_YDOTOOL: &str = r#"#!/bin/sh
@@ -187,6 +201,10 @@ fn on_wayland_a_press_lands_only_where_the_pointer_was_put() {
     }
     let Some(bus) = super::super::test_bus::TestBus::start() else { return };
     let dir = tempfile::tempdir().unwrap();
+    let _portal = bus.open(|b| {
+        b.name("org.freedesktop.portal.Desktop")
+            .serve_at("/org/freedesktop/portal/desktop", RefusingPortal(dir.path().join("asked")))
+    });
     let ydotool = dir.path().join("ydotool");
     std::fs::write(&ydotool, FAKE_YDOTOOL).unwrap();
     std::fs::set_permissions(&ydotool, std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -254,6 +272,18 @@ fn a_wayland_desktop_without_control() {
         assert!(mirror_touch(TouchAction::Up, 0.5, 0.5));
         assert_eq!(done(), [release]);
     });
+
+    // Another PC's mouse isn't let in, and no session is asked for to place it.
+    assert!(pointer_screens().is_empty());
+    put_pointer_at(300, 200);
+    let asked = dir.join("asked");
+    assert!(!asked.exists(), "a session without a screen can't place the pointer");
+    // A touchpad's moves need no place: the same portal is asked for those.
+    move_relative(5.0, 5.0);
+    assert!(asked.exists());
+    // With ydotool's daemon there, it's placed.
+    std::fs::write(dir.join("socket"), "").unwrap();
+    assert_eq!(pointer_screens().len(), 1);
 }
 
 #[test]

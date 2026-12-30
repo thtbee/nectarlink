@@ -56,7 +56,7 @@ pub(super) fn enter(ask: Enter, events: mpsc::Sender<Event>) {
                 let too_old = edge.is_level()
                     && node.peer_offers(device, nectarlink_core::MIRROR_POINTER)
                     && !node.peer_offers(device, nectarlink_core::MIRROR_POINTER_EDGES);
-                crate::beside_shortcuts::say_cant_go_over(e, too_old)
+                crate::beside_shortcuts::say_cant_go_over(e, too_old, is_pc(device))
             }
             _ => {}
         }

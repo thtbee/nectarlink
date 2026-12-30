@@ -423,7 +423,7 @@ permission stops working, turn it off and on again in **System Settings › Priv
   what it left for you to change. Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#1607](https://github.com/thtbee/nectarlink/issues/1607)).
 - **Another PC's mouse reaches all of a PC's monitors,** not only the main one. The PC with the
-  monitors needs this version. Linux with Wayland keeps to the main one. Thanks to
+  monitors needs this version, and X11 if it's on Linux. Thanks to
   [@ildrosos](https://github.com/ildrosos) for the idea
   ([#1450](https://github.com/thtbee/nectarlink/issues/1450)).
 - **Phone as microphone on Home:** start and stop it from **Phone controls**, beside **Speaker** and
@@ -1163,6 +1163,9 @@ permission stops working, turn it off and on again in **System Settings › Priv
 - **A tap on a Linux PC's screen never clicks somewhere else.** With Wayland, when the system didn't let NectarLink
   control the shared screen, a tap or drag from the phone, or a click from another PC, went to where the PC's own
   pointer was. Now nothing is pressed then.
+- **Another PC's mouse no longer goes over to a Linux PC with Wayland,** where it couldn't move the pointer, clicked
+  where that already was, and made the system ask for permission again and again. It stays on its own PC. With X11 and in
+  Steam's Game Mode it goes over as before.
 - **Connection Doctor says when a Mac isn't on a network.** It said that it was connected, also without Wi-Fi or a
   cable, and the pairing screen said nothing.
 - **Connection Doctor on Linux no longer says something works because a program for it is installed.** Control from

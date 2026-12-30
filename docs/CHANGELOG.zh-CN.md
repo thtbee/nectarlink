@@ -803,6 +803,8 @@ missing.
   在 Linux 上，直接安装 .deb 或 .rpm 也能使用手机的手柄和触控笔
 - A tap on a Linux PC's screen never clicks somewhere else
   在手机上点按 Linux 电脑的画面时，不再误点其他位置
+- Another PC's mouse no longer goes over to a Linux PC with Wayland
+  使用 Wayland 的 Linux 电脑不再接收其他电脑的鼠标
 - Connection Doctor says when a Mac isn't on a network
   Mac 未连接网络时，连接诊断会明确提示
 - Connection Doctor on Linux no longer says something works because a program for it is installed

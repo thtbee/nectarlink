@@ -40,15 +40,20 @@ pub fn move_relative(dx: f32, dy: f32) {
 }
 
 /// Whether the cursor can be put anywhere on X11's one desktop. On Wayland
-/// the Remote Desktop portal places it only on screens that are being shared,
-/// and Gamescope shows one screen.
+/// the Remote Desktop portal places it only on screens that are being shared
+/// ([`place_on_shared_screen`]), and Gamescope shows one screen.
 fn x11_desktop() -> bool {
     !has_wayland_display() && !gamescope_session()
 }
 
 /// The screens another PC's mouse moves over (D432, #1450), the main one
 /// first: all of them on X11 in pixels of its desktop, else the main one.
+/// None where nothing can put the cursor at a point: its clicks would land
+/// wherever this PC's own pointer is, so the mouse isn't let in.
 pub fn pointer_screens() -> Vec<Screen> {
+    if !x11_moves_the_pointer() && !ydotool_runs() {
+        return Vec::new();
+    }
     if x11_desktop() {
         let screens = x11_screens();
         if !screens.is_empty() {
@@ -95,11 +100,11 @@ pub fn move_absolute(x: f32, y: f32) -> bool {
     if gamescope_session() && mouse_to(x, y, button_held()) {
         return true;
     }
-    let (w, h) = pointer_screen();
-    let (px, py) = normalized_to_pixels(x, y, w, h);
-    if with_wayland_portal(|p| p.move_absolute(x, y, w, h)) {
+    if place_on_shared_screen(x, y) {
         return true;
     }
+    let (w, h) = pointer_screen();
+    let (px, py) = normalized_to_pixels(x, y, w, h);
     let sx = px.to_string();
     let sy = py.to_string();
     if has_wayland_display() && run_quiet("ydotool", &["mousemove", "--absolute", "-x", &sx, "-y", &sy]) {
