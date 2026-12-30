@@ -21288,6 +21288,11 @@ Kebutuhannya
         <translation type="vanished">%1 disimpan ke %2.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>Ponsel menyimpannya: salinannya akan kehilangan lokasi pengambilannya. Perbarui NectarLink di ponsel dan buka. Jika pengaturannya menampilkan Izinkan pada foto, ketuk itu.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="1072"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>Ponsel menyimpannya. Menghapus dari PC memerlukan akses Semua berkas di ponsel (Android 11 atau lebih baru).</translation>

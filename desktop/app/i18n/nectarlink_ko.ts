@@ -21067,6 +21067,11 @@ What it needs
         <translation type="vanished">받은 파일이 사진이나 동영상이 아니어서 열지 않았습니다. 저장된 폴더에 표시했습니다.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>휴대폰에 원본이 유지되었습니다. 사본에서 촬영 장소가 사라지기 때문입니다. 휴대폰에서 NectarLink를 업데이트하고 여세요. 설정의 사진 항목에 허용이 보이면 탭하세요.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="1072"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>휴대폰에 원본이 유지되었습니다. PC에서 삭제하려면 휴대폰에 모든 파일 접근 권한이 필요합니다(Android 11 이상).</translation>

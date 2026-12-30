@@ -21462,6 +21462,11 @@ Voraussetzungen
         <translation type="vanished">%1 unter %2 gespeichert.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>Das Telefon hat sie behalten: Die Kopien hätten den Aufnahmeort verloren. Aktualisiere NectarLink auf dem Telefon und öffne es. Wenn in den Einstellungen dort bei Fotos „Erlauben“ steht, tippe darauf.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="1072"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>Das Telefon hat sie behalten. Zum Löschen vom PC aus braucht das Telefon den Zugriff auf alle Dateien (Android 11 oder neuer).</translation>

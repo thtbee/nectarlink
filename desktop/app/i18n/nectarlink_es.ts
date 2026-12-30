@@ -21427,6 +21427,11 @@ Qué necesitas
         <translation type="vanished">Guardado %1 en %2.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>El teléfono los ha conservado: las copias perderían el lugar donde se tomaron. Actualiza NectarLink en el teléfono y ábrelo. Si en sus ajustes aparece Permitir junto a las fotos, tócalo.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="1072"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>El teléfono los ha conservado. Para eliminarlos desde el PC, el teléfono necesita acceso a todos los archivos (Android 11 o posterior).</translation>

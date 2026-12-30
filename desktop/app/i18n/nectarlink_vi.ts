@@ -21368,6 +21368,11 @@ Nó cần gì
         <translation type="vanished">Đã lưu %1 vào %2.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>Điện thoại vẫn giữ chúng: bản sao sẽ bị mất nơi chụp. Hãy cập nhật NectarLink trên điện thoại rồi mở ứng dụng. Nếu phần cài đặt của nó hiện Cho phép ở mục ảnh, hãy chạm vào đó.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="1072"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>Điện thoại vẫn giữ chúng. Xóa khỏi PC cần quyền truy cập Tất cả tệp trên điện thoại (Android 11 trở lên).</translation>

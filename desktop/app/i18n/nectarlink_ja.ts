@@ -21360,6 +21360,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">%1を%2に保存しました。</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>スマートフォン側で保持されていました。コピーから撮影場所が失われるためです。スマートフォンのNectarLinkを更新して開いてください。その設定の写真の項目に「許可」と表示されていたら、タップしてください。</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="1072"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>スマートフォン側で保持されていました。PCから削除するには、スマートフォン側のすべてのファイルへのアクセス権限が必要です（Android 11以降）。</translation>

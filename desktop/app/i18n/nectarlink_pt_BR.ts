@@ -21439,6 +21439,11 @@ O que precisa
         <translation type="vanished">%1 salvo em %2.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>O celular manteve os arquivos: as cópias perderiam o local em que foram tiradas. Atualize o NectarLink no celular e abra-o. Se as configurações dele mostrarem Permitir nas fotos, toque nisso.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="1072"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>O celular manteve os arquivos. Para apagá-los do PC, é preciso permitir o acesso a todos os arquivos no celular (Android 11 ou posterior).</translation>

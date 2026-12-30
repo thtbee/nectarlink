@@ -21399,6 +21399,11 @@ Neler gerekir
         <translation type="vanished">%1, %2 konumuna kaydedildi.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>Telefon bunları sakladı: kopyalar çekildikleri yeri kaybederdi. Telefonda NectarLink&apos;i güncelleyip açın. Ayarlarında fotoğrafların yanında İzin ver görünüyorsa ona dokunun.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="1072"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>Telefon bunları sakladı. Bilgisayardan silmek için telefonda Tüm dosyalara erişim gerekir (Android 11 veya üstü).</translation>

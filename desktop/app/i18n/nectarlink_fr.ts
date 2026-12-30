@@ -21077,6 +21077,11 @@ Ce qu&apos;il vous faut
         <translation type="vanished">Ce qui est arrivé n&apos;est ni une photo ni une vidéo et n&apos;a donc pas été ouvert. Le fichier est affiché dans son dossier.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>Le téléphone les a conservés : les copies perdraient le lieu de prise de vue. Mettez à jour NectarLink sur le téléphone et ouvrez-le. Si ses paramètres affichent Autoriser pour les photos, touchez-le.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="1072"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>Le téléphone les a conservés. La suppression depuis le PC nécessite l&apos;Accès à tous les fichiers sur le téléphone (Android 11 ou ultérieur).</translation>

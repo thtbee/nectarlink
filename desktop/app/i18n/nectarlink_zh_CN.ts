@@ -21403,6 +21403,11 @@ What it needs
         <translation type="vanished">已将 %1 保存到 %2。</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>手机保留了这些项目：副本会丢失拍摄地点。请在手机上更新并打开 NectarLink。如果其设置中的照片一项显示“允许”，请点按它。</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="1072"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>手机保留了这些项目。从电脑删除需要手机开启“所有文件访问权限”（Android 11 或更高版本）。</translation>

@@ -1070,6 +1070,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Photos", "The phone doesn't share photos or files with this PC."), // desktop/app/src/photos/actions.rs
     QT_TRANSLATE_NOOP("Photos", "The phone isn't connected right now."), // desktop/app/src/photos/viewer.rs
     QT_TRANSLATE_NOOP("Photos", "The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later)."), // desktop/app/src/photos/actions.rs
+    QT_TRANSLATE_NOOP("Photos", "The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that."), // desktop/app/src/photos/actions.rs
     QT_TRANSLATE_NOOP("Photos", "The photo couldn't be copied to the clipboard."), // desktop/app/src/photos/deliver.rs
     QT_TRANSLATE_NOOP("Photos", "The photo couldn't be copied. It's in %1."), // desktop/app/src/photos/deliver.rs
     QT_TRANSLATE_NOOP("Photos", "Update NectarLink on the phone to move originals. You can still save a copy."), // desktop/app/src/photos/actions.rs

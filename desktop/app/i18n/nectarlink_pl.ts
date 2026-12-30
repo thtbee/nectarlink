@@ -21521,6 +21521,11 @@ Wymagania
         <translation type="vanished">Zapisano %1 w %2.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>Elementy pozostały na telefonie, bo kopie straciłyby miejsce zrobienia zdjęcia. Zaktualizuj NectarLink na telefonie i otwórz go. Jeśli w jego ustawieniach przy zdjęciach widać Zezwól, dotknij tego.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="1072"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>Elementy pozostały na telefonie. Usuwanie z komputera wymaga przyznania na telefonie uprawnienia Dostęp do wszystkich plików (Android 11 lub nowszy).</translation>

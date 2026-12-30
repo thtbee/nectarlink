@@ -21406,6 +21406,11 @@ What it needs
         <translation type="vanished">%1 збережено в %2.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>Телефон їх залишив: копії втратили б місце зйомки. Оновіть NectarLink на телефоні й відкрийте його. Якщо в його налаштуваннях біля фото є «Дозволити», торкніться.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="1072"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>Телефон їх залишив. Для видалення з ПК потрібен доступ до всіх файлів на телефоні (Android 11 або новіший).</translation>
