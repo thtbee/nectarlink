@@ -222,6 +222,7 @@ thread_local! {
     static LABELS: RefCell<Option<MenuLabels>> = const { RefCell::new(None) };
     static CAN_FIND_PHONE: Cell<bool> = const { Cell::new(false) };
     static ISLAND_HIDDEN: Cell<bool> = const { Cell::new(false) };
+    static BATTERY_ROWS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     static TOOLTIP: RefCell<String> = const { RefCell::new(String::new()) };
     static ICON: Cell<HICON> = Cell::new(HICON::default());
     /// Whether the icon is currently registered in the notification area.
@@ -359,6 +360,10 @@ impl Tray {
             add_icon(hwnd);
         }
         Ok(Tray { hwnd })
+    }
+
+    pub fn set_batteries(&self, rows: &[String]) {
+        BATTERY_ROWS.with(|r| rows.clone_into(&mut r.borrow_mut()));
     }
 
     pub fn set_tooltip(&self, text: &str) {

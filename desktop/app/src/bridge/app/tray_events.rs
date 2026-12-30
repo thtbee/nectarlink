@@ -123,11 +123,7 @@ pub(super) fn on_media_tray_event(qt: &CxxQtThread<qobject::AppController>, even
 /// Formats the tray tooltip summary for a single connected phone: battery level,
 /// charging status, and optional Wi-Fi / cellular signal bars.
 pub(crate) fn format_tray_device_summary(name: &str, b: &nectarlink_core::Battery) -> String {
-    let mut parts = vec![if b.charging {
-        tr!("App", "%1 · %2%, charging", name, b.level)
-    } else {
-        format!("{name} · {}%", b.level)
-    }];
+    let mut parts = vec![battery_label(name, b.level, b.charging)];
     if let Some(w) = b.wifi_bars {
         parts.push(tr!("App", "Wi-Fi %1/4", w));
     }
@@ -140,6 +136,27 @@ pub(crate) fn format_tray_device_summary(name: &str, b: &nectarlink_core::Batter
     parts.join(" · ")
 }
 
+fn battery_label(name: &str, level: u8, charging: bool) -> String {
+    if charging { tr!("App", "%1 · %2%, charging", name, level) } else { format!("{name} · {level}%") }
+}
+
+/// The menu has room for one row per battery, even when the tooltip is
+/// shortened or showing screen sharing. Both Qt and Win32 read '&' as a
+/// mnemonic and a tab as the start of a shortcut.
+pub(super) fn tray_battery_rows(batteries: Option<&TrayBatteries>) -> Vec<String> {
+    let row = |name: &str, level, charging| {
+        battery_label(name, level, charging).replace(char::is_control, " ").replace('&', "&&")
+    };
+    match batteries {
+        Some(TrayBatteries::One(name, b)) => vec![row(name, b.level, b.charging)],
+        Some(TrayBatteries::Many(devices)) => devices
+            .iter()
+            .filter_map(|(name, battery)| battery.map(|(level, charging)| row(name, level, charging)))
+            .collect(),
+        None => Vec::new(),
+    }
+}
+
 /// How much a tray tooltip holds here, in UTF-16 units: `szTip` without its
 /// terminator on Windows. Elsewhere there's no limit.
 pub(super) const TOOLTIP_ROOM: usize = if cfg!(windows) { 127 } else { usize::MAX };
@@ -148,11 +165,11 @@ pub(super) const TOOLTIP_ROOM: usize = if cfg!(windows) { 127 } else { usize::MA
 /// fits then are counted instead.
 const SHORTEST_NAME: usize = 8;
 
-/// What the tray's tooltip says of the connected devices' batteries.
+/// Connected batteries for the tray menu and tooltip.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum TrayBatteries {
     /// The only one connected, with its signal strength.
-    One(String),
+    One(String, nectarlink_core::Battery),
     /// Several (#1019), a line each: the name, and the level and whether it's
     /// charging where the device has a battery.
     Many(Vec<(String, Option<(u8, bool)>)>),
@@ -177,7 +194,9 @@ pub(super) fn tray_tooltip(
     with_waiting(match (devices, online, batteries) {
         (0, _, _) => tr!("App", "NectarLink · no devices paired"),
         (_, 0, _) => tr!("App", "NectarLink · not connected"),
-        (_, 1, Some(TrayBatteries::One(battery))) => tr!("App", "NectarLink · %1", battery),
+        (_, 1, Some(TrayBatteries::One(name, b))) => {
+            tr!("App", "NectarLink · %1", format_tray_device_summary(&name, &b))
+        }
         (_, 1, _) => tr!("App", "NectarLink · 1 device connected"),
         // What waits goes on the first line: at the end it would read as the
         // last device's.
@@ -199,8 +218,7 @@ fn battery_lines(header: &str, devices: &[(String, Option<(u8, bool)>)], room: u
             name.clone()
         };
         match battery {
-            Some((level, true)) => tr!("App", "%1 · %2%, charging", name, level),
-            Some((level, false)) => format!("{name} · {level}%"),
+            Some((level, charging)) => battery_label(&name, *level, *charging),
             None => name,
         }
     };
@@ -454,7 +472,7 @@ pub(super) fn tray_battery(
 ) -> Option<TrayBatteries> {
     let name = |d: &crate::state::DeviceView| s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone());
     match connected {
-        [one] => one.battery.as_ref().map(|b| TrayBatteries::One(format_tray_device_summary(&name(one), b))),
+        [one] => one.battery.clone().map(|b| TrayBatteries::One(name(one), b)),
         several if several.iter().any(|d| d.battery.is_some()) => Some(TrayBatteries::Many(
             several
                 .iter()

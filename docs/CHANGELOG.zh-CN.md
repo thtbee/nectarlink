@@ -43,6 +43,8 @@ missing.
   波斯语和阿拉伯语使用专门的 Vazirmatn 字体
 - A speaker of its own for calls
   通话可使用单独的扬声器
+- Battery levels in the tray menu
+  在托盘菜单中查看设备电量和充电状态
 - Skip back and forward from the tray icon
   通过托盘图标快退和快进
 - Hold keys down on your PC from the phone

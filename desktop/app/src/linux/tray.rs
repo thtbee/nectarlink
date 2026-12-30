@@ -729,6 +729,12 @@ impl Tray {
         })
     }
 
+    pub fn set_batteries(&self, rows: &[String]) {
+        if !cfg!(test) {
+            crate::bridge::native::ffi::linux_tray_set_batteries(rows);
+        }
+    }
+
     pub fn set_tooltip(&self, text: &str) {
         if let Ok(mut guard) = self.tooltip.lock() {
             *guard = text.to_string();

@@ -141,6 +141,8 @@ struct LinuxTrayState {
     QPointer<QAction> pauseAction;
     QPointer<QAction> showIslandAction;
     QPointer<QAction> stopSharingAction;
+    QList<QPointer<QAction>> batteryRows;
+    QPointer<QAction> batterySeparator;
     // Stop sharing, while a phone views this PC; empty otherwise.
     QString stopSharingLabel;
     bool phoneActionsEnabled = false;

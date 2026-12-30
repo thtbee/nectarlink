@@ -236,6 +236,7 @@ void linux_tray_setup(
     bool hidden);
 void linux_tray_set_hidden(bool hidden);
 void linux_tray_set_tooltip(rust::Str tooltip);
+void linux_tray_set_batteries(rust::Slice<const rust::String> rows);
 void linux_tray_set_one_colour(bool one_colour, rust::Str icon_name, rust::Str icon_path);
 void linux_tray_set_badge(bool waiting);
 void linux_tray_set_sharing(rust::Str stop_label);

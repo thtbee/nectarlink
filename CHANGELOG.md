@@ -69,6 +69,9 @@ permission stops working, turn it off and on again in **System Settings › Priv
   › Speaker for calls**, such as a headset, while everything else stays where it is. If it isn't there, the call
   stays on your phone instead of coming out of the loudspeakers. Windows and Mac
   ([#1811](https://github.com/thtbee/nectarlink/issues/1811)).
+- **Battery levels in the tray menu.** Right-click the tray icon to see each connected device's battery
+  level and whether it's charging. Thanks to [@devpratyushh](https://github.com/devpratyushh), and to
+  [@dnet890](https://github.com/dnet890) for the idea ([#1846](https://github.com/thtbee/nectarlink/issues/1846)).
 - **Skip back and forward from the tray icon.** Set a click on the tray icon or the media icon to **Skip back** or
   **Skip forward**, by 5, 10, 15 or 30 seconds, in what plays on your phone or PC. Windows and Linux. Thanks to
   [@jed84](https://github.com/jed84) for the idea ([#1830](https://github.com/thtbee/nectarlink/issues/1830)).

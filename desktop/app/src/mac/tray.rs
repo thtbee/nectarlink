@@ -238,6 +238,10 @@ impl Tray {
         Ok(Tray { labels, stop, worker: Some(worker), icon_file })
     }
 
+    pub fn set_batteries(&self, rows: &[String]) {
+        ffi::linux_tray_set_batteries(rows);
+    }
+
     pub fn set_tooltip(&self, text: &str) {
         ffi::linux_tray_set_tooltip(text);
     }

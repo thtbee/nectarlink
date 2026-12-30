@@ -188,6 +188,16 @@ fn show_menu(hwnd: HWND, x: i32, y: i32) {
             let _ = AppendMenuW(menu, MF_STRING, CMD_STOP_SHARING as usize, PCWSTR(stop.as_ptr()));
             let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
         }
+        BATTERY_ROWS.with(|rows| {
+            let rows = rows.borrow();
+            for row in rows.iter() {
+                let text = to_wide(row);
+                let _ = AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, PCWSTR(text.as_ptr()));
+            }
+            if !rows.is_empty() {
+                let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
+            }
+        });
         let _ = AppendMenuW(menu, MF_STRING, CMD_OPEN as usize, PCWSTR(open.as_ptr()));
         // In bold: what the menu is for most often.
         let _ = SetMenuDefaultItem(menu, CMD_OPEN, 0);

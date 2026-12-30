@@ -555,6 +555,7 @@ pub struct AppControllerRust {
     /// The selected phone and the row it had when last seen there.
     selected: Option<(DeviceId, i32)>,
     last_tray_tooltip: String,
+    last_tray_batteries: Vec<String>,
     tray: Option<tray::Tray>,
     /// The media tray icon (#911), while it's turned on.
     #[cfg(any(windows, target_os = "linux"))]
@@ -656,8 +657,7 @@ impl cxx_qt::Initialize for qobject::AppController {
                 | Changes::QUEUE,
             Self::refresh,
         );
-        // Round trips, battery and proximity change often and only show in the
-        // tray's tooltip here, so they don't run the whole refresh.
+        // Metrics change often. Update just the tray tooltip and battery rows.
         super::subscribe(qt.clone(), Changes::DEVICE_METRICS, Self::refresh_tray_tooltip);
         super::subscribe(qt.clone(), Changes::PALETTE, Self::refresh_palette);
         // The hub's copy of LocalSend names LocalSend devices, with or without
@@ -755,8 +755,7 @@ impl qobject::AppController {
         QString::from(action)
     }
 
-    /// The tray's tooltip alone, for changes to round trips, battery and
-    /// proximity that nothing else here shows.
+    /// Refresh the tray without rebuilding device rows in the main window.
     fn refresh_tray_tooltip(self: Pin<&mut Self>) {
         let (devices, online, battery, waiting_count) = core_host::host().hub.read(|s| {
             let connected: Vec<_> =
@@ -773,6 +772,13 @@ impl qobject::AppController {
         battery: Option<TrayBatteries>,
         waiting_count: usize,
     ) {
+        let rows = tray_battery_rows(battery.as_ref());
+        if rows != self.rust().last_tray_batteries
+            && let Some(tray) = self.rust().tray.as_ref()
+        {
+            tray.set_batteries(&rows);
+            self.as_mut().rust_mut().last_tray_batteries = rows;
+        }
         let tooltip = tray_tooltip(
             devices,
             online,
