@@ -26,10 +26,11 @@ Item {
     readonly property bool notesWait: canWrite && !ChatModel.online && deviceId.length > 0
     // The note of this PC's being changed in the box ("" for none).
     property string editingId: ""
-    // It hasn't gone out, so it can be changed while the device is away too. One the
-    // device has can't: only this PC's copy would change.
-    property bool editingUnsent: false
-    readonly property bool canSave: canWrite && (editingId.length === 0 || ChatModel.online || editingUnsent)
+    // Its unsent state ("waiting" or "failed") while being edited ("" once sent or
+    // gone out). Unsent notes can still be saved while the device is away; one the
+    // device has can't, because only this PC's copy would change.
+    property string editingState: ""
+    readonly property bool canSave: canWrite && (editingId.length === 0 || ChatModel.online || editingState.length > 0)
     // The new note that was in the box when the change began: back after it.
     property string keptNote: ""
     // The device the box's text is for. What's typed to one stays when you
@@ -87,10 +88,10 @@ Item {
 
     Connections {
         target: ChatModel
-        // What waited goes out now.
+        // What waited goes out now; a failed note stays failed until retried or saved.
         function onOnlineChanged() {
-            if (ChatModel.online)
-                page.editingUnsent = false
+            if (ChatModel.online && page.editingState === "waiting")
+                page.editingState = ""
         }
         // Not sent: back in the box of the device it was for.
         function onSendFailed(device, text) {
@@ -142,7 +143,7 @@ Item {
         if (editingId.length === 0)
             keptNote = input.text
         editingId = noteId
-        editingUnsent = !!noteState && !ChatModel.online
+        editingState = noteState === "failed" ? "failed" : (noteState && !ChatModel.online ? noteState : "")
         input.text = text
         input.cursorPosition = input.length
         input.forceActiveFocus()
@@ -151,8 +152,14 @@ Item {
         if (editingId.length === 0)
             return
         editingId = ""
+        editingState = ""
         input.text = keptNote
         keptNote = ""
+    }
+    function retryNote(noteId) {
+        if (editingId === noteId && editingState === "failed")
+            editingState = ChatModel.online ? "" : "waiting"
+        ChatModel.retryNote(noteId)
     }
 
     // Context menu for a note or attachment (#1302).
@@ -207,7 +214,7 @@ Item {
             else if (key === "edit")
                 page.startEditing(t.noteId, t.text, t.noteState)
             else if (key === "retry")
-                ChatModel.retryNote(t.noteId)
+                page.retryNote(t.noteId)
             else if (key === "delete")
                 deleteSheet.openFor(t.noteId, t.noteState)
         } else if (t.kind === "queued") {
@@ -380,7 +387,7 @@ Item {
                         dayLabel: entry.dayLabel
                         onCopyRequested: Messages.copy(entry.text)
                         onEditRequested: page.startEditing(entry.noteId, entry.text, entry.noteState)
-                        onRetryRequested: ChatModel.retryNote(entry.noteId)
+                        onRetryRequested: page.retryNote(entry.noteId)
                         onDeleteRequested: deleteSheet.openFor(entry.noteId, entry.noteState)
                         onMenuRequested: (source, x, y) => page.openNoteMenu(source, x, y, entry.noteId, entry.text,
                                                                              chatNote.canEdit, entry.noteState)
