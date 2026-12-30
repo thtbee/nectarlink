@@ -60,6 +60,9 @@ pub const FLAG_SHIFT: u64 = 1 << 17; // kCGEventFlagMaskShift
 pub const FLAG_CONTROL: u64 = 1 << 18; // kCGEventFlagMaskControl
 pub const FLAG_ALTERNATE: u64 = 1 << 19; // kCGEventFlagMaskAlternate (Option)
 pub const FLAG_COMMAND: u64 = 1 << 20; // kCGEventFlagMaskCommand
+// What macOS marks some keys with, whether or not anything is held.
+pub const FLAG_NUMERIC_PAD: u64 = 1 << 21; // kCGEventFlagMaskNumericPad
+pub const FLAG_FN: u64 = 1 << 23; // kCGEventFlagMaskSecondaryFn
 
 // ---- Carbon virtual keycodes (<Carbon/HIToolbox/Events.h>) ----
 
@@ -583,6 +586,18 @@ fn flag_of(code: u16) -> Option<u64> {
     })
 }
 
+/// The flags a keyboard's own event for the key `code` always has. Without them macOS takes
+/// Control with an arrow for no shortcut of its own (Mission Control, the next space).
+pub fn own_flags(code: u16) -> u64 {
+    match code {
+        VK_LEFT_ARROW | VK_RIGHT_ARROW | VK_DOWN_ARROW | VK_UP_ARROW => FLAG_FN | FLAG_NUMERIC_PAD,
+        VK_HOME | VK_END | VK_PAGE_UP | VK_PAGE_DOWN | VK_FORWARD_DELETE => FLAG_FN,
+        VK_F1 | VK_F2 | VK_F3 | VK_F4 | VK_F5 | VK_F6 | VK_F7 | VK_F8 | VK_F9 | VK_F10 | VK_F11 | VK_F12
+        | VK_F13 => FLAG_FN,
+        _ => 0,
+    }
+}
+
 /// One event of a keyboard: a key code, whether it goes down, and the flags it has.
 pub type Stroke = (u16, bool, u64);
 
@@ -602,7 +617,8 @@ pub fn tap_strokes(code: u16, flags: u64, held: u64) -> Vec<Stroke> {
         now |= flag;
         strokes.push((modifier, true, now));
     }
-    strokes.extend([(code, true, flags | held), (code, false, flags | held)]);
+    let with_key = flags | held | own_flags(code);
+    strokes.extend([(code, true, with_key), (code, false, with_key)]);
     for &(modifier, flag) in pressed.iter().rev() {
         now &= !flag;
         strokes.push((modifier, false, now));
@@ -1327,6 +1343,24 @@ mod tests {
             let key = resolve_held(name, &KeyLayout::us()).unwrap();
             assert_eq!(MacKey::of_code(key.code()), Some(key), "{name}");
         }
+    }
+
+    #[test]
+    fn an_arrow_has_the_flags_of_a_keyboards() {
+        let arrow = FLAG_FN | FLAG_NUMERIC_PAD;
+        assert_eq!(
+            tap_strokes(VK_UP_ARROW, FLAG_CONTROL, 0),
+            [
+                (VK_CONTROL, true, FLAG_CONTROL),
+                (VK_UP_ARROW, true, FLAG_CONTROL | arrow),
+                (VK_UP_ARROW, false, FLAG_CONTROL | arrow),
+                (VK_CONTROL, false, 0),
+            ]
+        );
+        assert_eq!(own_flags(VK_HOME), FLAG_FN);
+        assert_eq!(own_flags(VK_F3), FLAG_FN);
+        assert_eq!(own_flags(VK_ANSI_A), 0);
+        assert_eq!(own_flags(VK_COMMAND), 0);
     }
 
     #[test]

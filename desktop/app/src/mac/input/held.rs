@@ -10,7 +10,8 @@ use nectarlink_desktop_logic::held_input::mac_repeats;
 
 use super::*;
 use crate::mac_input::{
-    FIELD_KEYBOARD_AUTOREPEAT, LET_GO_SHOWS_AFTER, MacKey, held_flags, media_key, mouse_flags, resolve_held,
+    FIELD_KEYBOARD_AUTOREPEAT, LET_GO_SHOWS_AFTER, MacKey, held_flags, media_key, mouse_flags, own_flags,
+    resolve_held,
 };
 
 #[allow(unsafe_code)]
@@ -86,7 +87,7 @@ fn post(key: MacKey, goes_down: bool, repeat: bool) -> bool {
             nl_mac_media_key(key, goes_down, repeat);
             return true;
         },
-        MacKey::Key { code, flags } => (code, flags),
+        MacKey::Key { code, flags } => (code, flags | own_flags(code)),
         // Its own flag is among those held while it's down.
         MacKey::Modifier { code, .. } => (code, 0),
     };
