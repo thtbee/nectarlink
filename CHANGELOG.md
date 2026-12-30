@@ -626,8 +626,8 @@ with **+**.
   [#1088](https://github.com/thtbee/nectarlink/issues/1088)).
 - **A USB cable is used as soon as it's plugged in.** NectarLink said USB, but files went on over Wi-Fi until you
   disconnected and connected again. The connection now moves onto the cable as it is, and back to Wi-Fi when you
-  pull it, so a file goes on. A mirrored screen goes on too, unless Elevated was started through the cable: it
-  then ends with the cable, and so do the mirrored screen and app windows. Both devices need 0.1.8 for that
+  pull it, so a file goes on. A mirrored screen goes on too, unless Elevated was started through the cable: then the
+  screen and app windows close when you pull it. Both devices need 0.1.8 for that
   ([#1868](https://github.com/thtbee/nectarlink/issues/1868),
   [#1877](https://github.com/thtbee/nectarlink/issues/1877)).
 - **A phone on a cable no longer disconnects every minute** while Wi-Fi is on too. The phone could send over
