@@ -220,6 +220,21 @@ async fn what_is_deleted_covers_what_is_in_it_until_it_ended() {
     assert!(!deletes.covers("DCIM/Trip"));
 }
 
+#[tokio::test(start_paused = true)]
+async fn a_folder_isnt_filled_while_things_in_it_are_deleted() {
+    let deletes = Arc::new(Deletes::default());
+    assert!(!deletes.disturbs("") && !deletes.disturbs("DCIM"));
+    let one = deletes.begin("DCIM/Trip/a.jpg");
+    assert!(deletes.disturbs("dcim/trip"));
+    assert!(!deletes.disturbs("DCIM") && !deletes.disturbs(""), "what's beside the folder can come");
+    drop(one);
+    assert!(!deletes.disturbs("DCIM/Trip"));
+    // The folder itself, and all in it.
+    deletes.announce("DCIM/Trip");
+    assert!(deletes.disturbs("DCIM") && deletes.disturbs("DCIM/Trip") && deletes.disturbs("DCIM/Trip/Day 1"));
+    assert!(!deletes.disturbs("DCIM/Trip 2") && !deletes.disturbs("Music"));
+}
+
 /// Android keeps what's in its trash in the folder it was in, and goes by the name.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_folder_of_photos_goes_and_they_stay_in_the_phones_trash() {

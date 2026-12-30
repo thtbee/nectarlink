@@ -253,6 +253,8 @@ struct Pc {
     phone: PathBuf,
     /// Where things are moved to, on the same drive.
     out: PathBuf,
+    /// This program by Explorer's name, which is how the app tells it.
+    explorer: PathBuf,
     case: String,
     failed: Vec<String>,
 }
@@ -297,7 +299,10 @@ impl Pc {
     fn does(&self, does: Does, path: &Path, to: &Path) -> Result<(), String> {
         let test = format!("{}::a_program", module_path!().split_once("::").unwrap().1);
         let start = Instant::now();
-        let (status, said) = run(Command::new(std::env::current_exe().unwrap())
+        // What the shell does, Explorer does.
+        let shell = format!("{does:?}").starts_with("Shell");
+        let program = if shell { self.explorer.clone() } else { std::env::current_exe().unwrap() };
+        let (status, said) = run(Command::new(program)
             .args(["--ignored", "--exact", "--nocapture", &test])
             .env(DOES, format!("{does:?}"))
             .env(WITH, path)
@@ -450,6 +455,11 @@ fn what_people_do_with_the_phones_folder() {
         println!("::warning title=The phone's folder wasn't tested::This Windows has no Cloud Files API.");
         return;
     }
+    {
+        use tracing_subscriber::{EnvFilter, fmt, prelude::*};
+        let ours = EnvFilter::new("off,nectarlink_desktop=debug");
+        tracing_subscriber::registry().with(fmt::layer().with_ansi(false)).with(ours).init();
+    }
     let temp = tempfile::Builder::new().prefix("nectarlink-folder-test-").tempdir().unwrap();
     // The long form of each name, as Windows reports it, without the `\\?\`.
     let base = PathBuf::from(normalize_win_path(&temp.path().canonicalize().unwrap()));
@@ -474,7 +484,9 @@ fn what_people_do_with_the_phones_folder() {
     let folder = base.join("Test phone");
     let registered = Registered::new(device, &folder);
     assert!(is_registered(device, &folder));
-    let mut pc = Pc { registered, two, phone, out, case: String::new(), failed: Vec::new() };
+    let explorer = base.join("explorer.exe");
+    std::fs::copy(std::env::current_exe().unwrap(), &explorer).unwrap();
+    let mut pc = Pc { registered, two, phone, out, explorer, case: String::new(), failed: Vec::new() };
 
     deletes(&mut pc);
     recycles(&mut pc);
@@ -545,7 +557,6 @@ fn deletes(pc: &mut Pc) {
         pc.on_phone("a.txt", "edited");
         pc.done(does, "");
         pc.phone_has("Call.=unseen Sub/ Sub/new.txt=new a.txt=edited");
-        pc.is_here("?");
         pc.opens(&["Sub"], &[]);
         pc.is_here("Sub/ Sub/new.txt~3 a.txt~6");
     }
@@ -609,7 +620,8 @@ fn recycles(pc: &mut Pc) {
     pc.on_phone("a.txt", "edited");
     pc.done(does, "");
     pc.phone_has("Call.=unseen Sub/ Sub/new.txt=new a.txt=edited");
-    pc.is_here("?");
+    pc.opens(&["Sub"], &[]);
+    pc.is_here("Sub/ Sub/new.txt~3 a.txt~6");
 }
 
 fn moves(pc: &mut Pc) {

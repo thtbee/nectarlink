@@ -15,7 +15,7 @@ use std::{
         Arc, Mutex, MutexGuard,
         atomic::{AtomicBool, Ordering},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use nectarlink_core::{DeviceId, Error, Node, StorageEntry};
@@ -26,6 +26,9 @@ use super::{Known, PhoneVersion, find_named, in_trash, numbered, parent_of, phon
 /// What the phone is asked at once to delete here: it turns away what's more than eight
 /// requests about its folders, and up to four of those are folders being read.
 const AT_ONCE: usize = 3;
+
+/// How long after the last file a program may go on deleting in a folder.
+const STILL_DELETING: Duration = Duration::from_secs(1);
 
 /// Windows may report the last file in a folder after the folder itself.
 const LATE_REPORT: Duration = Duration::from_secs(1);
@@ -41,11 +44,18 @@ pub(super) struct Deletes {
     under_way: Mutex<BTreeMap<String, usize>>,
     one_ended: Notify,
     slots: Semaphore,
+    /// What Windows said lately is about to be deleted here, and when.
+    announced: Mutex<HashMap<String, Instant>>,
 }
 
 impl Default for Deletes {
     fn default() -> Self {
-        Self { under_way: Mutex::default(), one_ended: Notify::new(), slots: Semaphore::new(AT_ONCE) }
+        Self {
+            under_way: Mutex::default(),
+            one_ended: Notify::new(),
+            slots: Semaphore::new(AT_ONCE),
+            announced: Mutex::default(),
+        }
     }
 }
 
@@ -55,6 +65,25 @@ impl Deletes {
         let key = Known::key(rel);
         *lock(&self.under_way).entry(key.clone()).or_default() += 1;
         Deleting { all: Arc::clone(self), key }
+    }
+
+    /// Notes that `rel` is about to be deleted here.
+    pub(super) fn announce(&self, rel: &str) {
+        let mut announced = lock(&self.announced);
+        announced.retain(|_, at| at.elapsed() < STILL_DELETING);
+        announced.insert(Known::key(rel), Instant::now());
+    }
+
+    /// Whether something directly in `folder`, or a folder it's in, is being deleted. What's
+    /// shown anew there meanwhile would be deleted along, unseen.
+    pub(super) fn disturbs(&self, folder: &str) -> bool {
+        let folder = Known::key(folder);
+        let there = |key: &str| {
+            parent_of(key) == folder
+                || folder.strip_prefix(key).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+        };
+        lock(&self.under_way).keys().any(|key| there(key))
+            || lock(&self.announced).iter().any(|(key, at)| at.elapsed() < STILL_DELETING && there(key))
     }
 
     /// Waits for a turn to ask the phone something. Never held while waiting for others.

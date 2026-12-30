@@ -446,3 +446,12 @@ fn a_file_put_in_the_place_of_one_that_left_isnt_taken_for_it() {
     assert_eq!(local_state(&path), LocalState::NeedsUpload);
     assert_eq!(std::fs::read(&path).unwrap(), b"new");
 }
+
+#[cfg(windows)]
+#[test]
+fn tells_file_explorer_from_other_programs() {
+    assert!(is_explorer(r"\Device\HarddiskVolume3\Windows\explorer.exe"));
+    assert!(is_explorer(r"C:\WINDOWS\Explorer.EXE"));
+    assert!(!is_explorer(r"C:\Program Files\explorer.exe\cleaner.exe"));
+    assert!(!is_explorer(r"C:\Tools\myexplorer.exe") && !is_explorer(""));
+}

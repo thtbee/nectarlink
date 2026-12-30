@@ -42,8 +42,8 @@ use windows::{
         },
         Storage::{
             CloudFilters::{
-                CF_CALLBACK_DELETE_FLAG_IS_UNDELETE, CF_CALLBACK_INFO, CF_CALLBACK_PARAMETERS,
-                CF_CALLBACK_REGISTRATION, CF_CALLBACK_RENAME_FLAG_IS_DIRECTORY,
+                CF_CALLBACK_DELETE_FLAG_IS_DIRECTORY, CF_CALLBACK_DELETE_FLAG_IS_UNDELETE, CF_CALLBACK_INFO,
+                CF_CALLBACK_PARAMETERS, CF_CALLBACK_REGISTRATION, CF_CALLBACK_RENAME_FLAG_IS_DIRECTORY,
                 CF_CALLBACK_RENAME_FLAG_SOURCE_IN_SCOPE, CF_CALLBACK_TYPE_FETCH_DATA,
                 CF_CALLBACK_TYPE_FETCH_PLACEHOLDERS, CF_CALLBACK_TYPE_NONE, CF_CALLBACK_TYPE_NOTIFY_DELETE,
                 CF_CALLBACK_TYPE_NOTIFY_DELETE_COMPLETION, CF_CALLBACK_TYPE_NOTIFY_RENAME,
@@ -167,6 +167,8 @@ pub(super) struct ActiveRoot {
     removing: Mutex<HashMap<String, bool>>,
     /// What was deleted or moved away here and the phone may still have.
     deletes: Arc<Deletes>,
+    /// Folders nobody opened that File Explorer is deleting.
+    unopened: Mutex<HashSet<String>>,
     /// The phone was connected at the last sync: its folder is re-read
     /// only when it comes back, not on every sync.
     online: AtomicBool,
@@ -796,6 +798,7 @@ fn register_and_connect(device: DeviceId, name: &str, root_path: &Path, online: 
         examined: Mutex::default(),
         removing: Mutex::new(HashMap::new()),
         deletes: Arc::default(),
+        unopened: Mutex::default(),
         online: AtomicBool::new(online),
         silent: Arc::default(),
     });
@@ -924,6 +927,29 @@ unsafe fn by_this_app(info: *const CF_CALLBACK_INFO) -> bool {
     // SAFETY: as above; ProcessInfo is set with CF_CONNECT_FLAG_REQUIRE_PROCESS_INFO, or null.
     unsafe { info.as_ref().and_then(|cb| cb.ProcessInfo.as_ref()) }
         .is_some_and(|process| process.ProcessId == std::process::id())
+}
+
+/// Whether File Explorer caused what the callback is about.
+#[cfg(windows)]
+unsafe fn by_explorer(info: *const CF_CALLBACK_INFO) -> bool {
+    // SAFETY: as in `by_this_app`; the path is null or a null-terminated string.
+    unsafe {
+        info.as_ref()
+            .and_then(|cb| cb.ProcessInfo.as_ref())
+            .is_some_and(|process| is_explorer(&pcwstr_to_string(process.ImagePath)))
+    }
+}
+
+#[cfg(windows)]
+fn is_explorer(image: &str) -> bool {
+    image.rsplit('\\').next().is_some_and(|name| name.eq_ignore_ascii_case("explorer.exe"))
+}
+
+/// Shows a test what Windows reported. File names never go to the log.
+#[cfg(windows)]
+fn told(_what: &str, _rel: &str) {
+    #[cfg(test)]
+    println!("      [{_what}] {_rel}");
 }
 
 #[cfg(windows)]
@@ -2193,6 +2219,25 @@ unsafe extern "system" fn on_notify_delete(
                 Some(_) => STATUS_SUCCESS,
             }
         };
+        told(if undelete { "delete taken back" } else { "deleting" }, &rel_path);
+        let going = status == STATUS_SUCCESS && !undelete && !is_removing(&root, &rel_path);
+        if going {
+            root.deletes.announce(&rel_path);
+        }
+        // SAFETY: as above.
+        let is_dir = unsafe { callback_parameters.as_ref() }.is_some_and(|p| {
+            (unsafe { p.Anonymous.Delete }.Flags.0 & CF_CALLBACK_DELETE_FLAG_IS_DIRECTORY.0) != 0
+        });
+        // SAFETY: as above.
+        let unopened = going
+            && is_dir
+            && unsafe { by_explorer(callback_info) }
+            && !listed_here(&local_path(&root.root_path, &rel_path));
+        if unopened {
+            lock(&root.unopened).insert(rel_path.clone());
+        } else {
+            lock(&root.unopened).remove(&rel_path);
+        }
         ack_delete(connection_key, transfer_key, request_key, status);
     });
 }
@@ -2216,6 +2261,7 @@ unsafe extern "system" fn on_notify_delete_completion(
             return;
         };
         if rel_path.is_empty() || is_removing(&root, &rel_path) {
+            told("deleted, while it leaves", &rel_path);
             return;
         }
         // The app's own clean-up, reported after it was done: the phone may
@@ -2225,8 +2271,11 @@ unsafe extern "system" fn on_notify_delete_completion(
             return;
         }
         if std::fs::symlink_metadata(local_path(&root.root_path, &rel_path)).is_ok() {
+            told("deleted, but still here", &rel_path);
             return;
         }
+        told("deleted", &rel_path);
+        let unopened = lock(&root.unopened).remove(&rel_path);
         // SAFETY: callback_info is provided by Windows cfapi.
         let version = unsafe { callback_info.as_ref().and_then(|cb| callback_version(cb)) };
         let shown = version.or_else(|| lock(&root.known).get(&rel_path));
@@ -2234,7 +2283,19 @@ unsafe extern "system" fn on_notify_delete_completion(
         let deleting = root.deletes.begin(&rel_path);
         core_host::spawn(async move {
             let Some(node) = core_host::node() else { return };
+            if unopened {
+                // Explorer doesn't look into it either: what opening it would have shown goes.
+                let folder = Item { rel: rel_path.clone(), kind: Kind::Folder { listed: false } };
+                delete_left(&node, root.device, &root.deletes, vec![folder]).await;
+                drop(deleting);
+                reread_changed(root, parent_of(&rel_path).to_owned()).await;
+                return;
+            }
             let deleted = delete_deleted(&node, root.device, &root.deletes, &rel_path, shown).await;
+            told(
+                if matches!(deleted, Ok(true)) { "gone on the phone" } else { "the phone keeps" },
+                &rel_path,
+            );
             let kept = match deleted {
                 Ok(gone) => !gone,
                 Err(e) => delete_status(Err(e)) != STATUS_SUCCESS,
@@ -2372,7 +2433,16 @@ async fn refresh_folder(root: Arc<ActiveRoot>, rel_folder: &str) {
         return;
     }
     let Some(node) = core_host::node() else { return };
-    let Ok(entries) = list_folder(&node, root.device, rel_folder).await else { return };
+    let entries = loop {
+        while root.deletes.disturbs(rel_folder) && !root.stop_watcher.load(Ordering::Relaxed) {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        let Ok(entries) = list_folder(&node, root.device, rel_folder).await else { return };
+        if !root.deletes.disturbs(rel_folder) || root.stop_watcher.load(Ordering::Relaxed) {
+            break entries;
+        }
+    };
+    told("read again", rel_folder);
     if is_removing(&root, rel_folder) {
         return;
     }
@@ -2810,7 +2880,7 @@ fn show_version_in(
         )
     }
     .map_err(|e| {
-        tracing::debug!(error = %e, "couldn't show a file's new version");
+        tracing::debug!(error = %e, has_data, "couldn't show a file's new version");
         NotShown::Kept
     })
 }
