@@ -255,6 +255,7 @@ fn plain_files_and_folders_are_all_here() {
     std::fs::create_dir_all(folder.join("Day 1")).unwrap();
     std::fs::write(folder.join("Day 1").join("a.jpg"), b"jpg").unwrap();
     assert!(all_here(&folder, true));
+    assert!(!never_opened(&folder) && !never_opened(&folder.join("missing")));
     assert!(all_here(&folder.join("Day 1").join("a.jpg"), false));
     assert!(!all_here(&folder.join("missing.jpg"), false));
     // Nothing to drop, and turning plain files "back" leaves them be.

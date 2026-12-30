@@ -1953,6 +1953,15 @@ fn listed_here(path: &Path) -> bool {
     })
 }
 
+/// Whether nobody opened the folder at `path` yet. One Windows can't say anything
+/// about may have been.
+#[cfg(windows)]
+fn never_opened(path: &Path) -> bool {
+    placeholder_state(path).is_some_and(|state| {
+        state != CF_PLACEHOLDER_STATE_INVALID && (state.0 & CF_PLACEHOLDER_STATE_PARTIAL.0) != 0
+    })
+}
+
 /// Turns the downloaded placeholders at or in `path` (`rel` on the phone)
 /// into plain files, while the phone still has them. Returns those that were
 /// as the phone has them. If one can't be turned, or Windows can't say
@@ -2240,7 +2249,7 @@ unsafe extern "system" fn on_notify_delete(
         let unopened = going
             && is_dir
             && unsafe { by_explorer(callback_info) }
-            && !listed_here(&local_path(&root.root_path, &rel_path));
+            && never_opened(&local_path(&root.root_path, &rel_path));
         if unopened {
             lock(&root.unopened).insert(rel_path.clone());
         } else {
@@ -3000,7 +3009,8 @@ fn remove_gone(root: &ActiveRoot, rel_folder: &str, local_dir: &Path, on_phone: 
     let Ok(children) = std::fs::read_dir(local_dir) else { return };
     for child in children.flatten() {
         let name = child.file_name().to_string_lossy().into_owned();
-        if on_phone.contains(name.as_str()) || stays_here(&name) {
+        // What's in the phone's trash was shown up to 0.1.7.
+        if on_phone.contains(name.as_str()) || (stays_here(&name) && !is_trash_name(&name)) {
             continue;
         }
         let path = child.path();

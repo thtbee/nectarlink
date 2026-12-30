@@ -202,12 +202,12 @@ fn words(path: &Path, placeholders: bool) -> String {
     found.join(" ")
 }
 
-/// What `look` finds, once it's what's `wanted` or five seconds are over.
+/// What `look` finds, once it's what's `wanted` or 15 seconds are over.
 fn once(wanted: &str, look: impl Fn() -> String) -> String {
     let start = Instant::now();
     loop {
         let found = look();
-        if found == wanted || start.elapsed() > Duration::from_secs(5) {
+        if found == wanted || start.elapsed() > Duration::from_secs(15) {
             return found;
         }
         std::thread::sleep(Duration::from_millis(100));
@@ -349,8 +349,8 @@ impl Pc {
     }
 
     /// Waits until the app has had nothing left to do in the folder for `quiet_for`.
-    fn settle(&self, quiet_for: Duration) {
-        let root = self.root();
+    fn settle(&mut self, quiet_for: Duration) {
+        let root = self.root().clone();
         let (start, mut quiet) = (Instant::now(), Instant::now());
         while quiet.elapsed() < quiet_for {
             let busy = !root.deletes.is_empty()
@@ -359,12 +359,37 @@ impl Pc {
             if busy {
                 quiet = Instant::now();
             }
-            if start.elapsed() > Duration::from_secs(30) {
-                println!("    FAIL still busy after 30 s");
+            if start.elapsed() > Duration::from_secs(60) {
+                println!("    FAIL still busy after a minute");
+                self.failed.push(format!("{}: still busy after a minute", self.case));
                 return;
             }
             std::thread::sleep(Duration::from_millis(50));
         }
+    }
+
+    /// Shows a file of the phone's here as 0.1.7 did, which left out only names Windows
+    /// can't have, and notes it as the app does when it starts.
+    fn shows_as_before(&self, rel: &str) {
+        let path = format!("{}/{rel}", self.case);
+        let there = phone_version(&self.two.pc, self.two.phone_id, &path);
+        let there = core_host::host().runtime.block_on(there).unwrap().unwrap();
+        let entry =
+            StorageEntry { name: rel.to_owned(), size: there.size, modified: there.modified, is_dir: false };
+        let (name, folder) = (to_wide_null(rel), wide_path(&self.at("")));
+        // It carried the path then.
+        let mut infos = [build_placeholder_create_info(&entry, &name, path.as_bytes())];
+        // SAFETY: folder is null-terminated; name, path and infos stay alive for the call.
+        unsafe {
+            CfCreatePlaceholders(
+                PCWSTR(folder.as_ptr()),
+                &mut infos,
+                windows::Win32::Storage::CloudFilters::CF_CREATE_FLAG_NONE,
+                None,
+            )
+        }
+        .unwrap();
+        note_shown(self.root(), &self.case);
     }
 
     fn is_here(&mut self, wanted: &str) {
@@ -744,6 +769,32 @@ fn photos(pc: &mut Pc) {
         pc.trash_has("a a2 cloud old");
     }
     pc.two.older.store(false, Ordering::Relaxed);
+
+    // What 0.1.7 showed of the phone's trash goes from here, and stays there.
+    const OLD: &str = ".trashed-1700000000-old.jpg";
+    const LEFT: &[(&str, &str)] = &[(OLD, "old"), ("n.txt", "n")];
+    pc.case("trash shown by 0.1.7", LEFT);
+    pc.opens(&[], &[]);
+    pc.is_here("n.txt~1");
+    pc.shows_as_before(OLD);
+    pc.is_here(&format!("{OLD}~3 n.txt~1"));
+    core_host::spawn(reread_changed(pc.root().clone(), pc.case.clone()));
+    pc.is_here("n.txt~1");
+    pc.settle(QUIET);
+    pc.phone_has(&format!("{OLD}=old n.txt=n"));
+    for does in [Does::DeletesTree, Does::ShellDeletes, Does::ShellRecycles] {
+        for read in [&[][..], &[OLD][..]] {
+            let state = if read.is_empty() { "in the cloud" } else { "downloaded" };
+            pc.case(&format!("folder with trash shown by 0.1.7, {state}, {does:?}"), LEFT);
+            pc.opens(&[], &[]);
+            pc.shows_as_before(OLD);
+            pc.opens(&[], read);
+            pc.done(does, "");
+            pc.phone_has("gone");
+            pc.is_here("gone");
+            pc.trash_has("old");
+        }
+    }
 
     // One photo stays in its folder's trash, and doesn't show here.
     pc.case("one photo", &[("a.jpg", "a"), ("b.jpg", "b")]);

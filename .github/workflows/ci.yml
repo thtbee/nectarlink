@@ -269,7 +269,8 @@ jobs:
       # serves. A process of its own: the app's core is one per process.
       - name: The phone's folder in File Explorer
         if: ${{ !cancelled() }}
-        timeout-minutes: 5
+        # It takes two.
+        timeout-minutes: 10
         env:
           NECTARLINK_TEST_SYNC_ROOT: "1"
         run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov --bin nectarlink-desktop -- --ignored --exact --nocapture storage::imp::win::explorer_tests::what_people_do_with_the_phones_folder

@@ -284,6 +284,24 @@ async fn a_folder_of_photos_goes_and_they_stay_in_the_phones_trash() {
     phone.0.stop().await;
 }
 
+/// Up to 0.1.7 File Explorer showed what's in the phone's trash, and may still.
+#[tokio::test(flavor = "multi_thread")]
+async fn what_is_in_the_phones_trash_is_never_deleted_from_here() {
+    const OLD: &str = ".trashed-1700000000-old.jpg";
+    let phone = Phone::new().await;
+    let deletes = Deletes::default();
+    let at = format!("Trip/{OLD}");
+    phone.has(&at, "old");
+    let shown = phone.file(&at).await;
+    assert!(phone.deleted(&deletes, &at, version_of(&shown)).await, "it needn't show again");
+    assert_eq!(phone.text(&at).as_deref(), Some("old"));
+    assert!(phone.only(&[folder("Trip", true), shown.clone()]).await);
+    phone.left(vec![folder("Trip", true), shown]).await;
+    assert!(!phone.at("Trip").exists());
+    assert_eq!(phone.text(OLD).as_deref(), Some("old"), "beside its folder, still in the trash");
+    phone.0.stop().await;
+}
+
 /// The phone turns away more than eight requests at once.
 #[tokio::test(flavor = "multi_thread")]
 async fn many_files_that_left_at_once_all_go() {

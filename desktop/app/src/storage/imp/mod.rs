@@ -483,10 +483,14 @@ fn windows_can_store(name: &str) -> bool {
 /// `.trashed-<when it goes>-<its name>`. The phone's own trash shows it, and a program that
 /// deleted it here would delete it for good.
 pub(crate) fn in_trash(entry: &nectarlink_core::StorageEntry) -> bool {
+    !entry.is_dir && is_trash_name(&entry.name)
+}
+
+/// Whether a file of this name is in the phone's trash ([`in_trash`]).
+fn is_trash_name(name: &str) -> bool {
     const PREFIX: &str = ".trashed-";
-    !entry.is_dir
-        && entry.name.get(..PREFIX.len()).is_some_and(|start| start.eq_ignore_ascii_case(PREFIX))
-        && entry.name[PREFIX.len()..].split_once('-').is_some_and(|(when, name)| {
+    name.get(..PREFIX.len()).is_some_and(|start| start.eq_ignore_ascii_case(PREFIX))
+        && name[PREFIX.len()..].split_once('-').is_some_and(|(when, name)| {
             !name.is_empty() && !when.is_empty() && when.bytes().all(|b| b.is_ascii_digit())
         })
 }

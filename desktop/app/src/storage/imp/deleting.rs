@@ -21,7 +21,9 @@ use std::{
 use nectarlink_core::{DeviceId, Error, Node, StorageEntry};
 use tokio::sync::{Notify, Semaphore, SemaphorePermit};
 
-use super::{Known, PhoneVersion, find_named, in_trash, numbered, parent_of, phone_version, shows_here};
+use super::{
+    Known, PhoneVersion, find_named, in_trash, is_trash_name, numbered, parent_of, phone_version, shows_here,
+};
 
 /// What the phone is asked at once to delete here: it turns away what's more than eight
 /// requests about its folders, and up to four of those are folders being read.
@@ -196,7 +198,9 @@ fn is_away(error: &Error) -> bool {
     matches!(error, Error::Offline | Error::Timeout)
 }
 
-/// Deletes the file `rel` on the phone if it's the version `shown` here. Whether it's gone.
+/// Deletes the file `rel` on the phone if it's the version `shown` here. Whether it's gone,
+/// or in the phone's trash, where it stays: up to 0.1.7 File Explorer showed what's in there,
+/// and the phone would delete it for good.
 async fn delete_file(
     node: &Node,
     device: DeviceId,
@@ -204,6 +208,9 @@ async fn delete_file(
     rel: &str,
     shown: Option<PhoneVersion>,
 ) -> Result<bool, Error> {
+    if is_trash_name(rel.rsplit('/').next().unwrap_or(rel)) {
+        return Ok(true);
+    }
     let _slot = deletes.slot().await;
     match phone_version(node, device, rel).await? {
         None => Ok(true),
