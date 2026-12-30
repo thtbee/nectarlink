@@ -21,6 +21,8 @@ Item {
     property string deviceName
 
     readonly property var albums: { try { return JSON.parse(Photos.albums) } catch (e) { return [] } }
+    SyncModel { id: albumModel }
+    onAlbumsChanged: albumModel.sync(albums)
     readonly property var photosFeature: AppController.capsRevision >= 0 && page.deviceId.length > 0
         ? AppController.featureState(page.deviceId, "files.recent_photos") : ({})
     // The phone's files, a view of this page when the phone offers them; one
@@ -41,6 +43,7 @@ Item {
             confirmDelete = false
             confirmViewerDelete = false
             viewerIndex = -1
+            viewer.closeNow()
         }
         PhoneFiles.section = value
     }
@@ -106,6 +109,11 @@ Item {
         Photos.startDrag(dragId)
     }
 
+    // The shown album's place in the list (-1 for all photos), and which way
+    // it was from the last one until its photos are there.
+    property int albumPlace: -1
+    property int albumWay: 0
+
     // In-app viewer index (-1 when closed).
     property int viewerIndex: -1
     // The photo the viewer shows: its row moves when the grid's columns change
@@ -126,8 +134,19 @@ Item {
             }
             if (page.lastClickedId.length > 0)
                 page.lastClickedIndex = Photos.rowOf(page.lastClickedId)
+            // Another album comes from the way it is in the list, once its
+            // photos are there.
+            if (page.albumWay !== 0 && Photos.count > 0) {
+                gridTurn.come(0, page.albumWay * Theme.pageTravel)
+                page.albumWay = 0
+            }
         }
         function onMoreChanged() { grid.maybeLoadOlder() }
+        function onAlbumChanged() {
+            const place = page.albums.findIndex(a => a.id === Photos.album)
+            page.albumWay = Math.sign(place - page.albumPlace)
+            page.albumPlace = place
+        }
         function onDragReadyChanged() { if (page.dragHeld) Qt.callLater(page.dragIfHeld) }
     }
     onViewerIndexChanged: if (viewerIndex < 0) viewerId = ""
@@ -186,6 +205,19 @@ Item {
         id: viewerDeleteTimer
         interval: page.confirmDeleteTimeoutMs
         onTriggered: page.confirmViewerDelete = false
+    }
+    // What the viewer draws: the last photo stays while it goes back.
+    readonly property var shownItem: viewedItem || lastViewed
+    property var lastViewed: null
+    onViewedItemChanged: if (viewedItem) lastViewed = viewedItem
+    // The tile that shows this photo, or null when it's gone or scrolled away.
+    function tileOf(id) {
+        const row = id.length > 0 ? Photos.rowOf(id) : -1
+        const tile = row >= 0 ? grid.itemAtIndex(row) : null
+        if (!tile || !tile.isPhoto || tile.itemId !== id || !gridPane.visible)
+            return null
+        const y = tile.mapToItem(gridContainer, 0, 0).y
+        return y >= -tile.height / 4 && y < gridContainer.height ? tile.card : null
     }
     readonly property var viewedItem: {
         if (Photos.revision < 0 || viewerIndex < 0 || viewerIndex >= Photos.count)
@@ -487,8 +519,11 @@ Item {
 
     function openViewer(index) {
         if (index < 0 || index >= Photos.count) return
+        const way = viewerIndex < 0 ? 0 : Math.sign(index - viewerIndex)
         viewerIndex = index
         viewerId = Photos.idAt(index)
+        if (way !== 0)
+            stage.turnTo(way)
         try {
             const item = JSON.parse(Photos.itemAt(index))
             if (item && !item.isVideo) {
@@ -574,10 +609,14 @@ Item {
             confirmViewerDelete = false
         }
     }
-    Component.onCompleted: load()
+    Component.onCompleted: {
+        albumModel.sync(albums)
+        load()
+    }
     onDeviceIdChanged: {
         clearSelection()
         viewerIndex = -1
+        viewer.closeNow()
         load()
     }
 
@@ -830,12 +869,25 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             clip: true
 
+            Marker {
+                objectName: "albumMarker"
+                readonly property Item picked: Photos.album === "" ? allPhotos
+                    : albumRepeater.count > 0 ? albumRepeater.itemAt(albumModel.indexOfId(Photos.album)) : null
+                at: picked ? { key: Photos.album, x: 10, y: picked.y + 2,
+                               width: albumCol.width - 20, height: picked.height - 4 } : null
+                radius: Theme.graphite ? Theme.radiusSm : Theme.radiusMd
+                color: Theme.pageFill(Theme.secondaryContainer)
+                border.width: Theme.graphite ? 1 : 0
+                border.color: Theme.surfaceContent
+            }
             Column {
                 id: albumCol
                 width: parent.width
                 spacing: 2
+                Glides {}
 
                 AlbumRow {
+                    id: allPhotos
                     width: albumCol.width
                     albumId: ""
                     title: qsTr("All photos")
@@ -850,19 +902,21 @@ Item {
                 }
 
                 Repeater {
-                    model: page.albums
+                    id: albumRepeater
+                    model: albumModel
                     delegate: AlbumRow {
-                        required property var modelData
+                        required property string json
+                        readonly property var entry: JSON.parse(json)
                         width: albumCol.width
-                        albumId: modelData.id
-                        title: modelData.name
-                        count: modelData.count || 0
-                        thumbUrl: modelData.thumb || ""
-                        selected: Photos.album === modelData.id
+                        albumId: entry.id
+                        title: entry.name
+                        count: entry.count || 0
+                        thumbUrl: entry.thumb || ""
+                        selected: Photos.album === entry.id
                         onClicked: {
                             page.clearSelection()
                             page.viewerIndex = -1
-                            Photos.selectAlbum(modelData.id)
+                            Photos.selectAlbum(entry.id)
                         }
                     }
                 }
@@ -901,6 +955,7 @@ Item {
                 spacing: 10
                 visible: page.selectedCount === 0 && !page.selectMode
                 clip: true
+                Glide { moves: false; comes: true }
 
                 Txt {
                     id: albumTitle
@@ -946,6 +1001,7 @@ Item {
                 clip: true
                 spacing: 8
                 visible: page.selectedCount > 0 || page.selectMode
+                Glide { moves: false; comes: true }
 
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
@@ -953,7 +1009,7 @@ Item {
                     label: qsTr("Cancel selection")
                     onClicked: page.clearSelection()
                 }
-                Txt {
+                ChangingText {
                     anchors.verticalCenter: parent.verticalCenter
                     role: "title"
                     size: 15
@@ -981,6 +1037,7 @@ Item {
                 width: Math.min(naturalWidth, toolbar.width - 28)
                 y: toolbar.stackSelection ? toolbar.height - height - 8 : (toolbar.height - height) / 2
                 visible: page.selectedCount > 0 || page.selectMode
+                Glide { moves: false; comes: true }
 
                 Button {
                     visible: page.canCopySelection
@@ -1123,6 +1180,7 @@ Item {
                 notch: Math.max(132, grid.cellHeight * 0.85)
                 maxAdvance: Math.max(grid.cellHeight * 2, grid.height * 0.75)
             }
+            Glide { id: gridTurn; item: grid }
             GridView {
                 id: grid
                 objectName: "photosGrid"
@@ -1155,7 +1213,48 @@ Item {
                 }
 
                 onAtYEndChanged: maybeLoadOlder()
-                onContentYChanged: maybeLoadOlder()
+                property double scrolledAt: 0
+                onContentYChanged: {
+                    scrolledAt = Date.now()
+                    maybeLoadOlder()
+                }
+
+                // Photos that come and go move the others: pictures, not text,
+                // so the view does it itself, and only then. A tile that's
+                // used again while scrolling is just where it belongs.
+                property bool livens: false
+                Connections {
+                    target: Photos
+                    function onRowsAboutToBeInserted() { grid.readyToMove() }
+                    function onRowsAboutToBeRemoved() { grid.readyToMove() }
+                }
+                function readyToMove() {
+                    livens = !Theme.reduceMotion && page.settled && page.Window.window !== null
+                        && page.Window.window.placing !== true && Date.now() - scrolledAt > 100
+                }
+                remove: RowLeaves { on: grid.livens }
+                displaced: Transition {
+                    id: shifts
+                    enabled: grid.livens
+                    // Each row moves along by itself: a photo that goes to the
+                    // next one, or the one before, comes in at its edge rather
+                    // than across all the others.
+                    readonly property bool turns: ViewTransition.item !== null
+                        && ViewTransition.destination.y !== ViewTransition.item.y
+                    readonly property real edge: (ViewTransition.item !== null
+                        && ViewTransition.destination.y < ViewTransition.item.y) !== grid.LayoutMirroring.enabled
+                        ? grid.cellWidth : -grid.cellWidth
+                    PropertyAction { property: "y"; value: shifts.ViewTransition.destination.y }
+                    NumberAnimation {
+                        property: "x"
+                        from: shifts.turns ? shifts.ViewTransition.destination.x + shifts.edge
+                            : shifts.ViewTransition.item ? shifts.ViewTransition.item.x : 0
+                        to: shifts.ViewTransition.destination.x
+                        duration: Theme.smallTime
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.smallCurve
+                    }
+                }
                 onContentHeightChanged: maybeLoadOlder()
                 onHeightChanged: maybeLoadOlder()
 
@@ -1298,36 +1397,44 @@ Item {
     }
 
     // ---- In-app Photo & Video Viewer Overlay ----
-    Rectangle {
+    Opener {
         id: viewer
-        readonly property bool opened: page.viewerIndex >= 0 && page.viewedItem !== null
-        anchors.fill: parent
-        visible: opacity > 0
-        opacity: opened ? 1.0 : 0.0
-        scale: opened || Theme.reduceMotion ? 1.0 : 0.96
-        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
-        Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
-        color: Theme.surface
-        z: 10
-
-        // What had the keyboard before it opened gets it back.
-        property Item returnFocusTo: null
-        // Set by hand: the panes behind go off only once that's known.
-        property bool covers: false
-        onOpenedChanged: {
-            if (opened) {
+        objectName: "photosViewer"
+        // Out of the photo's tile, and back into the tile of the one shown last.
+        readonly property bool wanted: page.viewerIndex >= 0 && page.viewedItem !== null
+        onWantedChanged: {
+            const photo = wanted ? page.viewedItem : page.lastViewed
+            const tile = photo ? page.tileOf(photo.id) : null
+            if (wanted) {
+                stage.stageImage.reset()
+                stage.large = tile === null || Theme.reduceMotion
+                open(tile)
                 const window = page.Window.window
                 returnFocusTo = window ? window.activeFocusItem : null
                 covers = true
                 closeViewerBtn.forceActiveFocus()
             } else {
+                // It lies in its tile the right way up.
+                stage.stageImage.reset()
+                from = tile
+                close()
                 covers = false
                 if (returnFocusTo && returnFocusTo.visible)
                     returnFocusTo.forceActiveFocus()
                 returnFocusTo = null
             }
         }
+        onPartChanged: if (opened && part > 0.95) stage.large = true
+        onClosed: page.lastViewed = null
+        anchors.fill: parent
+        fromRadius: Theme.radiusSm
+        carries: [{ item: stage.stageImage.paper, from: from, fills: true }]
+        z: 10
 
+        // What had the keyboard before it opened gets it back.
+        property Item returnFocusTo: null
+        // Set by hand: the panes behind go off only once that's known.
+        property bool covers: false
         // Absorb background clicks, hover, and wheel events so they do not
         // pass through to the album sidebar or photo grid underneath.
         MouseArea {
@@ -1367,7 +1474,7 @@ Item {
                     role: "title"
                     size: 15
                     elide: Text.ElideMiddle
-                    text: page.viewedItem ? page.viewedItem.name : ""
+                    text: page.shownItem ? page.shownItem.name : ""
                 }
                 Txt {
                     width: parent.width
@@ -1375,17 +1482,19 @@ Item {
                     muted: true
                     elide: Text.ElideRight
                     text: {
-                        if (!page.viewedItem) return ""
+                        if (!page.shownItem) return ""
                         const parts = []
-                        parts.push(Photos.ordinal(page.viewerIndex) + " / " + Photos.photoCount)
-                        if (page.viewedItem.date > 0) {
-                            const d = new Date(page.viewedItem.date)
-                            parts.push(Format.day(page.viewedItem.date) + " " + d.toLocaleTimeString(Qt.locale(), Locale.ShortFormat))
+                        const row = Photos.rowOf(page.shownItem.id)
+                        if (row >= 0)
+                            parts.push(Photos.ordinal(row) + " / " + Photos.photoCount)
+                        if (page.shownItem.date > 0) {
+                            const d = new Date(page.shownItem.date)
+                            parts.push(Format.day(page.shownItem.date) + " " + d.toLocaleTimeString(Qt.locale(), Locale.ShortFormat))
                         }
-                        if (page.viewedItem.width > 0 && page.viewedItem.height > 0)
-                            parts.push(page.viewedItem.width + " × " + page.viewedItem.height)
-                        if (page.viewedItem.size > 0)
-                            parts.push(Format.bytes(page.viewedItem.size))
+                        if (page.shownItem.width > 0 && page.shownItem.height > 0)
+                            parts.push(page.shownItem.width + " × " + page.shownItem.height)
+                        if (page.shownItem.size > 0)
+                            parts.push(Format.bytes(page.shownItem.size))
                         return parts.join(" · ")
                     }
                 }

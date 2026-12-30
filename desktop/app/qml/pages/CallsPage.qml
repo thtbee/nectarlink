@@ -30,8 +30,17 @@ Item {
         : callLog.filter(c => AppController.textMatches(query, (c.name || "") + " " + c.number, c.name || ""))
     SyncModel { id: recentModel }
     onShownCallsChanged: {
+        recentList.livens = livensFor(recentModel, shownCalls, recentList)
         recentModel.sync(shownCalls)
         searchFurther()
+    }
+    // Whether a change of a list moves its rows: a call that comes in does,
+    // another search doesn't, nor older ones at the end or the first ones.
+    function livensFor(model, rows, list) {
+        const same = list.shownQuery === query
+        list.shownQuery = query
+        return same && settled && model.count > 0
+            && !(rows.length > model.count && String(rows[model.count - 1].id) === model.idAt(model.count - 1))
     }
     // The log comes 50 calls at a time: a search with little to show goes on
     // through the older ones.
@@ -56,6 +65,20 @@ Item {
             const nums = (c.numbers || []).map(n => n.number + " " + (n.label || "")).join(" ")
             return AppController.textMatches(query, c.name + " " + nums, c.name)
         })
+    SyncModel { id: contactModel }
+    function syncContacts() {
+        const rows = shownContacts.map(c => ({ id: String(c.id), contact: c }))
+        contactList.livens = livensFor(contactModel, rows, contactList)
+        contactModel.sync(rows)
+    }
+    onShownContactsChanged: syncContacts()
+
+    // Recent and Contacts are side by side, as in the choice above them.
+    onTabChanged: {
+        const way = (tab === "contacts" ? 1 : -1) * (Qt.application.layoutDirection === Qt.RightToLeft ? -1 : 1)
+        const turn = tab === "contacts" ? contactsTurn : recentTurn
+        turn.come(way * Theme.pageTravel, 0)
+    }
 
     // Digits for matching a typed number to a contact.
     function digits(s) {
@@ -140,6 +163,7 @@ Item {
     onActiveChanged: if (active) load()
     Component.onCompleted: {
         recentModel.sync(shownCalls)
+        syncContacts()
         load()
     }
     onDeviceIdChanged: {
@@ -272,6 +296,7 @@ Item {
             anchors.bottom: parent.bottom
             width: parent.width
             visible: page.tab === "recent"
+            Glide { id: recentTurn; objectName: "recentTurn" }
 
             Spinner {
                 anchors.centerIn: parent
@@ -298,6 +323,7 @@ Item {
             ScrollRail { flick: recentList }
             ListView {
                 id: recentList
+                objectName: "recentList"
                 anchors.fill: parent
                 visible: page.callLog.length > 0 || PhoneCall.logStatus === "ready"
                 clip: true
@@ -305,13 +331,21 @@ Item {
                 reuseItems: true
                 cacheBuffer: 480
                 model: recentModel
+                property bool livens: false
+                property string shownQuery: ""
+                remove: RowLeaves { on: recentList.livens }
                 onAtYEndChanged: if (atYEnd && PhoneCall.moreLog && count > 0) PhoneCall.loadOlder()
                 delegate: CallRow {
+                    Glide { id: callGlide; moves: recentList.livens }
+                    ListView.onAdd: if (recentList.livens) callGlide.come(0, Theme.rowTravel)
+                    ListView.onPooled: callGlide.aside(index < 0)
+                    ListView.onReused: callGlide.anew()
                     width: recentList.width
                     required property string json
                     required property int index
                     entry: JSON.parse(json)
-                    previous: index > 0 ? page.shownCalls[index - 1] : null
+                    // One that's leaving (-1) heads no day.
+                    previous: index < 0 ? entry : index > 0 ? page.shownCalls[index - 1] : null
                 }
                 footer: Item {
                     width: recentList.width
@@ -336,6 +370,7 @@ Item {
             anchors.bottom: parent.bottom
             width: parent.width
             visible: page.tab === "contacts"
+            Glide { id: contactsTurn; objectName: "contactsTurn" }
 
             Spinner {
                 anchors.centerIn: parent
@@ -361,17 +396,27 @@ Item {
 
             ListView {
                 id: contactList
+                objectName: "contactList"
+                property bool livens: false
+                property string shownQuery: ""
+                remove: RowLeaves { on: contactList.livens }
                 anchors.fill: parent
                 visible: page.contacts.length > 0 || PhoneCall.contactsStatus === "ready"
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 reuseItems: true
                 cacheBuffer: 480
-                model: page.shownContacts
+                model: contactModel
                 delegate: ContactRow {
+                    required property string json
+                    required property int index
+                    Glide { id: contactGlide; moves: contactList.livens }
+                    ListView.onAdd: if (contactList.livens) contactGlide.come(0, Theme.rowTravel)
+                    ListView.onPooled: contactGlide.aside(index < 0)
+                    ListView.onReused: contactGlide.anew()
                     width: contactList.width
-                    contact: modelData
-                    previous: index > 0 ? page.shownContacts[index - 1] : null
+                    contact: JSON.parse(json).contact
+                    previous: index < 0 ? contact : index > 0 ? page.shownContacts[index - 1] : null
                 }
                 Txt {
                     anchors.centerIn: parent
@@ -399,12 +444,16 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         clip: true
 
+        // It stays in the middle as cards come and go, with them on their way.
+        Glide { item: rightColumn }
         Column {
             id: rightColumn
+            objectName: "callsColumn"
             width: Math.min(380, rightPane.width - Theme.contentPadding * 2)
             x: Math.max(Theme.contentPadding, (rightPane.width - width) / 2)
             y: Math.max(Theme.pageTop, (rightPane.height - height) / 2)
             spacing: 16
+            Glides {}
 
             // Active call on the phone (reuses CallCard).
             CallCard {
@@ -551,6 +600,7 @@ Item {
                 Column {
                     width: parent.width
                     spacing: 14
+                    Glides {}
 
                     // Number entry box + backspace.
                     Rectangle {
@@ -649,7 +699,7 @@ Item {
                                 border.width: Theme.focusVisible(padKey) ? 2 : (Theme.graphite || Theme.glass ? 1 : 0)
                                 border.color: Theme.focusVisible(padKey) ? Theme.primary : (Theme.glass ? Theme.cardBorder : Theme.outlineVariant)
                                 scale: padTap.pressed ? Theme.pressScale : 1
-                                Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
+                                Lively on scale {}
 
                                 // In a call a digit is a tone for the call (a PIN, say),
                                 // not something to leave in the number box after it.

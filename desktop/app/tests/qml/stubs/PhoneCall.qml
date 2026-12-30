@@ -28,6 +28,19 @@ QtObject {
     function stopCallAudioTest() { testStops++ }
     function pollCallAudioTest() { testPolls++ }
     property string contacts: "[]"
+    // What the Calls page reads (tst_mediamotion).
+    property string callLog: "[]"
+    property string logStatus: "ready"
+    property string contactsStatus: "ready"
+    property bool moreLog: false
+    property bool loadingOlder: false
+    property string sims: "[]"
+    property string sim: ""
+    function open(device) {}
+    function refresh() {}
+    function loadOlder() {}
+    function copy(text) {}
+    function chooseSim(id) { sim = id }
     property bool canDial: false
     property bool dialing: false
     function ensureContacts(device) {}

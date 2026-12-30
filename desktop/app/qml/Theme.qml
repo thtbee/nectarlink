@@ -51,7 +51,10 @@ QtObject {
     // system's choice, battery saver, no graphics card to draw with, or a
     // remote desktop, where every frame goes over the network.
     readonly property bool reduceMotion: Appearance.reduceMotion || Appearance.powerSaver
-        || softwareRendering || Appearance.remoteSession
+        || !pictures || Appearance.remoteSession
+    // Whether something can be drawn as one picture (a layer): without a
+    // graphics card that's black wherever nothing is in it.
+    readonly property bool pictures: shaders && !softwareRendering
     // Whether the window asks Windows 11 for its backdrop. Glass is
     // translucent by design and always has its Acrylic, AMOLED included;
     // Fluent shows the one picked for it; Bloom and Graphite follow the Mica

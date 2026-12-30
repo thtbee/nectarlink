@@ -104,8 +104,8 @@ Item {
         return key.length > 0 ? pinned.findIndex(a => page.appKey(a) === key) : -1
     }
     // Moves the pinned app at `from` to place `to` of the ones on show, once
-    // the key or pointer handler that asked has returned: the move builds the
-    // row again. Keyboard focus follows it with `keepFocus`.
+    // the key or pointer handler that asked has returned. Keyboard focus
+    // follows it with `keepFocus`.
     function movePinned(from, to, keepFocus) {
         if (from < 0 || to < 0 || from >= pinned.length || to >= pinned.length)
             return
@@ -183,7 +183,16 @@ Item {
     function modelRows(list) { return list.map(a => Object.assign({ id: appKey(a) }, a)) }
     SyncModel { id: gridApps }
     SyncModel { id: systemApps }
+    SyncModel { id: recentRows }
+    onRecentShownChanged: recentRows.sync(modelRows(recentShown))
+    // What the lists show now. The same search, view and phone: what changed
+    // moves; for another one the apps are just there, at each letter.
+    property string shownFor: ""
+    property bool livens: false
     function syncApps() {
+        const now = JSON.stringify([deviceId, query, listingAll, leadKey])
+        livens = shownFor === now && active && gridApps.count + systemApps.count > 0
+        shownFor = now
         gridApps.sync(listingAll || sections.length === 0 ? [] : modelRows(sections[0].apps))
         systemApps.sync(listingAll ? modelRows(shown) : [])
     }
@@ -354,6 +363,7 @@ Item {
     Component.onCompleted: {
         if (looksForAdb)
             PhoneInstall.lookForAdb()
+        recentRows.sync(modelRows(recentShown))
         syncApps()
         loadIfNeeded()
     }
@@ -631,6 +641,7 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             reuseItems: true
             cacheBuffer: 400
+            remove: RowLeaves { on: page.livens }
 
             // Opens at the top, with the pinned and recent rows on show (#1627).
             // The rows above All apps fill in, change and go after the grid is
@@ -683,11 +694,12 @@ Item {
                     width: parent.width
                     clip: true
                     spacing: 0
+                    Glides {}
                     Repeater {
-                        model: page.recentShown
+                        model: recentRows
                         delegate: AppCell {
-                            required property var modelData
-                            app: modelData
+                            required property string json
+                            app: JSON.parse(json)
                             width: grid.cellWidth
                         }
                     }
@@ -705,6 +717,10 @@ Item {
             }
 
             delegate: AppCell {
+                Glide { id: cellGlide; moves: page.livens }
+                GridView.onAdd: if (page.livens) cellGlide.come(0, Theme.rowTravel)
+                GridView.onPooled: cellGlide.aside(index < 0)
+                GridView.onReused: cellGlide.anew()
                 required property string json
                 required property int index
                 app: JSON.parse(json)
@@ -765,7 +781,13 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             reuseItems: true
             cacheBuffer: 600
+            remove: RowLeaves { on: page.livens }
             delegate: AppRow {
+                Glide { id: rowGlide; moves: page.livens }
+                ListView.onAdd: if (page.livens) rowGlide.come(0, Theme.rowTravel)
+                required property int index
+                ListView.onPooled: rowGlide.aside(index < 0)
+                ListView.onReused: rowGlide.anew()
                 required property string json
                 app: JSON.parse(json)
                 width: allList.width
@@ -823,6 +845,15 @@ Item {
         readonly property int columns: Math.max(1, Math.floor(width / Math.max(1, grid.cellWidth)))
         // The app being dragged (its place in the row), and where it is.
         property int dragFrom: -1
+        // The drag has its own movement: the apps glide only outside it, also
+        // the one that's let go, from where it was to its place.
+        property bool dragging: false
+        function endDrag() {
+            dragging = false
+            dragFrom = -1
+        }
+        SyncModel { id: pinRows }
+        Component.onCompleted: pinRows.sync(page.modelRows(page.pinned))
         onDragFromChanged: page.draggingPin = dragFrom >= 0
         property point dragAt: Qt.point(0, 0)
         property point dragGrab: Qt.point(0, 0)
@@ -861,12 +892,15 @@ Item {
         Shortcut {
             sequence: "Esc"
             enabled: pins.dragFrom >= 0
-            onActivated: pins.dragFrom = -1
+            onActivated: pins.endDrag()
         }
         Connections {
             target: page
             // The apps changed under a drag: its places mean something else now.
-            function onPinnedChanged() { pins.dragFrom = -1 }
+            function onPinnedChanged() {
+                pins.endDrag()
+                pinRows.sync(page.modelRows(page.pinned))
+            }
             function onPinnedFocusRequested(key) {
                 for (let i = 0; i < pinRepeater.count; ++i) {
                     const it = pinRepeater.itemAt(i)
@@ -877,14 +911,15 @@ Item {
         }
         Repeater {
             id: pinRepeater
-            model: page.pinned
+            model: pinRows
             delegate: AppCell {
                 id: pin
-                required property var modelData
+                required property string json
                 required property int index
                 readonly property int slot: pins.slotDuringDrag(index, pins.dragFrom, pins.dragTo)
                 objectName: "pinnedApp_" + index
-                app: modelData
+                app: JSON.parse(json)
+                Glide { objectName: "pinGlide"; moves: !pins.dragging }
                 width: grid.cellWidth
                 movable: pins.count > 1
                 lifted: pins.dragFrom === index
@@ -892,11 +927,11 @@ Item {
                 y: lifted ? pins.dragAt.y : pins.slotY(slot)
                 z: lifted ? 2 : 1
                 Behavior on x {
-                    enabled: !Theme.reduceMotion && !pin.lifted && pins.dragFrom >= 0
+                    enabled: !Theme.reduceMotion && !pin.lifted && pins.dragging
                     NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
                 }
                 Behavior on y {
-                    enabled: !Theme.reduceMotion && !pin.lifted && pins.dragFrom >= 0
+                    enabled: !Theme.reduceMotion && !pin.lifted && pins.dragging
                     NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
                 }
                 onMoveRequested: (by) => page.movePinned(index, index + by, true)
@@ -904,6 +939,7 @@ Item {
                     const at = pins.mapFromItem(null, scenePress.x, scenePress.y)
                     pins.dragGrab = Qt.point(at.x - pins.slotX(index), at.y - pins.slotY(index))
                     pins.dragTowards(scenePos)
+                    pins.dragging = true
                     pins.dragFrom = index
                 }
                 onDragMoved: (scenePos) => {
@@ -914,7 +950,7 @@ Item {
                     if (pins.dragFrom !== index)
                         return
                     const to = pins.dragTo
-                    pins.dragFrom = -1
+                    pins.endDrag()
                     // Let go away from the pinned apps: nothing moves.
                     const at = pins.mapFromItem(null, scenePos.x, scenePos.y)
                     if (!cancelled && at.x >= -24 && at.x <= pins.width + 24

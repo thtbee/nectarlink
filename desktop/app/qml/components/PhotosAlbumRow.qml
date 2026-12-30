@@ -32,13 +32,12 @@ Item {
         anchors.topMargin: 2
         anchors.bottomMargin: 2
         radius: Theme.graphite ? Theme.radiusSm : Theme.radiusMd
-        color: albumRow.selected
-            ? Theme.pageFill(Theme.secondaryContainer)
-            : albumHover.hovered
+        // The picked one's fill is the list's Marker.
+        color: albumHover.hovered && !albumRow.selected
               ? Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.06)
               : "transparent"
-        border.width: Theme.focusVisible(albumRow) ? 2 : (Theme.graphite && albumRow.selected ? 1 : 0)
-        border.color: Theme.focusVisible(albumRow) ? Theme.primary : Theme.surfaceContent
+        border.width: Theme.focusVisible(albumRow) ? 2 : 0
+        border.color: Theme.primary
 
         Item {
             id: coverBox

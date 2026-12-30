@@ -27,6 +27,8 @@ Item {
 
     property string requestedThumbId: ""
     readonly property bool isPhoto: kind === "photo"
+    // What the viewer opens out of.
+    readonly property alias card: cellCard
     readonly property bool selected: isPhoto && page.selectedCount >= 0 && page.isSelected(itemId)
     readonly property bool firstOfDay: index === 0 || !page.sameDay(date, prevDate)
 
@@ -63,12 +65,20 @@ Item {
     onItemIdChanged: checkThumb()
     onThumbChanged: if (thumb.length > 0) requestedThumbId = ""
     GridView.onPooled: {
+        // As Glide.aside: Qt may leave one that went on the screen.
+        if (index < 0)
+            visible = false
         if (requestedThumbId.length > 0 && thumb.length === 0) {
             Photos.dropThumb(requestedThumbId)
             requestedThumbId = ""
         }
     }
-    GridView.onReused: checkThumb()
+    GridView.onReused: {
+        // It may have gone out of the grid as another photo's (RowLeaves).
+        opacity = 1
+        visible = true
+        checkThumb()
+    }
     Component.onDestruction: {
         if (requestedThumbId.length > 0 && thumb.length === 0)
             Photos.dropThumb(requestedThumbId)

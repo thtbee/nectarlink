@@ -163,6 +163,7 @@ Item {
         }
 
         WheelScroll { flick: folderList }
+        Glide { id: turn; item: folderList }
         ListView {
             id: folderList
             objectName: "phoneFolderList"
@@ -171,8 +172,18 @@ Item {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: browser.folders
-            // A new folder starts at its top.
-            onModelChanged: positionViewAtBeginning()
+            // A new folder starts at its top, and comes from ahead; the one
+            // it's in from behind.
+            property string turnedFrom: ""
+            onModelChanged: {
+                positionViewAtBeginning()
+                if (browser.status !== "ready" || turnedFrom === browser.current)
+                    return
+                const out = browser.current.length === 0 || turnedFrom.indexOf(browser.current + "/") === 0
+                const way = out === (Qt.application.layoutDirection === Qt.RightToLeft) ? 1 : -1
+                turnedFrom = browser.current
+                turn.come(way * Theme.pageTravel, 0)
+            }
 
             delegate: Item {
                 id: row

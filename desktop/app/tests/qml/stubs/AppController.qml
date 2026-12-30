@@ -60,6 +60,7 @@ QtObject {
     function setMenuBarPanelShown(shown) { menuBarPanelShown = shown }
     // The app also matches Chinese names by pinyin (search.rs); here, only as typed.
     property var lastTextMatch: null
+    property string pendingDial: ""
     function textMatches(query, plain, names) {
         lastTextMatch = { query: query, plain: plain, names: names }
         const q = query.trim().toLocaleLowerCase()

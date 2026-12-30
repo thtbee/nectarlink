@@ -4,7 +4,10 @@ import QtQuick
 import app.nectarlink
 
 // A ListView's or GridView's `remove`: the row goes to the side and fades, as
-// one picture, while the others close the gap (a Glide in the delegate).
+// one picture, while the others close the gap (a Glide in the delegate). With
+// `reuseItems` the delegate calls Glide's aside() and anew(): when another row
+// changes its height meanwhile, Qt breaks this off and puts the row aside to
+// use it again, but leaves it on the screen.
 //
 //     ListView { remove: RowLeaves {} }
 Transition {
@@ -21,6 +24,8 @@ Transition {
         }
         return row && row.glide instanceof Glide ? row.glide : nobody
     }
+    readonly property real way: Theme.reduceMotion ? 0
+        : (Qt.application.layoutDirection === Qt.RightToLeft ? -Theme.pageTravel : Theme.pageTravel)
     SequentialAnimation {
         PropertyAction { target: leaves.glideOf(leaves.ViewTransition.item); property: "goes"; value: true }
         PropertyAction { property: "layer.enabled"; value: !Theme.reduceMotion }
@@ -28,8 +33,8 @@ Transition {
             NumberAnimation { property: "opacity"; to: 0; duration: Theme.leaveTime; easing.type: Easing.InQuad }
             NumberAnimation {
                 property: "x"
-                to: Theme.reduceMotion ? 0
-                    : (Qt.application.layoutDirection === Qt.RightToLeft ? -Theme.pageTravel : Theme.pageTravel)
+                // In a grid it isn't at 0.
+                to: leaves.ViewTransition.item ? leaves.ViewTransition.item.x + leaves.way : leaves.way
                 duration: Theme.leaveTime
                 easing.type: Easing.InQuad
             }

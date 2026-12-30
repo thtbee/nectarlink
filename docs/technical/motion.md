@@ -13,7 +13,7 @@ All in `desktop/app/qml/components`, each with its use in its first comment.
 | A page | Nothing: `PageHost` does it, by the pages' order in the side bar |
 | Rows and cards in a `Column`, `Row`, `Flow` or `Grid` that close a gap or make room | `Glides {}` as its first child |
 | A row that's dismissed there | `glides.leave(row, () => takeItOutOfTheModel())` |
-| Rows in a `ListView` or `GridView` | `Glide { id: glide }` in the delegate, `ListView.onAdd: glide.come(0, Theme.rowTravel)`, and `remove: RowLeaves {}` on the view |
+| Rows in a `ListView` or `GridView` | `Glide { id: glide }` in the delegate, `ListView.onAdd: glide.come(0, Theme.rowTravel)`, and `remove: RowLeaves {}` on the view. With `reuseItems`, also `ListView.onPooled: glide.aside(index < 0)` and `ListView.onReused: glide.anew()`, or rows glide as you scroll and one that went can stay on the screen |
 | A card that gets taller or shorter | Nothing: `Card` does it. `Glides` in its column moves the ones below along |
 | A `ListView` that's moved by something above it, filled anew, or scrolled by the page to its end | `ListGlides { view: … }` beside it: its rows go along, or are just there |
 | Something that opens under its header | `Grow { open: … }` |
@@ -36,6 +36,9 @@ All in `desktop/app/qml/components`, each with its use in its first comment.
 - **Text only sits on whole pixels** and ticks when it's moved bit by bit. What carries text moves as
   one picture (a layer), made in the frame before the movement and gone after it. `Picture` lines it up
   with the screen's pixels: with a solid `background` it's identical to the live page.
+- **Without a graphics card a layer is black** behind what's in it once it's fully there. The pieces make
+  none then (`Theme.shaders`). The QML tests draw that way too, off screen: a picture of one, taken while
+  something moves, shows that black and the app doesn't.
 - **Nothing exists at rest**: no running animation, no timer, no layer. The springs are made when
   something moves. `scripts/perf/page-switch.ps1` and `tst_motionpieces.qml` check it.
 - **While a page comes in or the window changes size** (`MainWindow.placing`), rows and cards take their

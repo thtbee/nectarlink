@@ -12,8 +12,14 @@ import QtQuick
 // A row whose `id` changes and that stays the same to who looks at it has the
 // one it had first as its `rowId`.
 // A delegate reads its row from the `json` role: `JSON.parse(json)`.
+//
+// `sync(rows)`, or bind `rows`. A list of IDs alone does too, where a delegate
+// looks its row up by its `rid`:
+//     Repeater { model: SyncModel { rows: page.phoneIds.split(",") } }
 ListModel {
     id: model
+    property var rows: null
+    onRowsChanged: sync((rows || []).map(r => typeof r === "object" ? r : { id: String(r) }).filter(r => r.id.length > 0))
 
     function keyOf(row) { return row.rowId || row.id }
 
@@ -26,9 +32,18 @@ ListModel {
             wanted[keyOf(rows[i])] = true
             list.push(rows[i])
         }
+        // What goes, and what's new, a run at a time: thousands of rows that
+        // come back when a search is cleared are one change, not thousands.
+        const there = {}
         for (let i = count - 1; i >= 0; i--) {
-            if (wanted[get(i).rid] !== true)
-                remove(i)
+            let from = i
+            while (from >= 0 && wanted[get(from).rid] !== true)
+                from--
+            if (from < i)
+                remove(from + 1, i - from)
+            if (from >= 0)
+                there[get(from).rid] = true
+            i = from
         }
         for (let i = 0; i < list.length; i++) {
             const json = JSON.stringify(list[i])
@@ -38,6 +53,14 @@ ListModel {
                     setProperty(i, "json", json)
                 continue
             }
+            if (there[key] !== true) {
+                const run = []
+                for (let j = i; j < list.length && there[keyOf(list[j])] !== true; j++)
+                    run.push({ rid: keyOf(list[j]), json: JSON.stringify(list[j]) })
+                insert(i, run)
+                i += run.length - 1
+                continue
+            }
             let from = -1
             for (let j = i + 1; j < count; j++) {
                 if (get(j).rid === key) {
@@ -45,13 +68,9 @@ ListModel {
                     break
                 }
             }
-            if (from >= 0) {
-                move(from, i, 1)
-                if (get(i).json !== json)
-                    setProperty(i, "json", json)
-            } else {
-                insert(i, { rid: key, json: json })
-            }
+            move(from, i, 1)
+            if (get(i).json !== json)
+                setProperty(i, "json", json)
         }
     }
 

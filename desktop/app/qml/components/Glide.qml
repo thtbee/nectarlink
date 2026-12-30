@@ -23,6 +23,8 @@ import app.nectarlink
 // In a ListView's delegate, with RowLeaves as the view's `remove`:
 //     Glide { id: glide }
 //     ListView.onAdd: glide.come(0, Theme.rowTravel)
+//     ListView.onPooled: glide.aside(index < 0)     (these two with reuseItems)
+//     ListView.onReused: glide.anew()
 //
 // Text only sits on whole pixels and would tick on its way: while it moves,
 // the item is one picture. Not with the focus in it, whose ring is around it.
@@ -38,7 +40,9 @@ Item {
     property bool leaving: false
     // Its row is on its way out of a view, which moves it (RowLeaves).
     property bool goes: false
+    onGoesChanged: if (goes) _from = item.x
 
+    property real _from: 0
     property real _x: 0
     property real _y: 0
     property double _since: 0
@@ -98,6 +102,30 @@ Item {
         return _run
     }
 
+    // A view puts the row aside, `gone` when it was taken out of the model,
+    // to use it again (reuseItems). It stops; one that's gone is hidden too,
+    // which Qt forgets when its leaving was broken off (RowLeaves).
+    function aside(gone) {
+        _end()
+        if (goes)
+            item.layer.enabled = false
+        if (gone)
+            item.visible = false
+    }
+    // Used again for another one, that's just there: also after one that left,
+    // to the side and out of sight.
+    function anew() {
+        _end()
+        if (!item.visible)
+            item.visible = true
+        if (goes) {
+            goes = false
+            item.opacity = 1
+            item.x = _from
+        }
+        _reset()
+    }
+
     function come(x, y, waitFor) {
         const win = item ? item.Window.window : null
         // One that's being made isn't known to be in a window yet.
@@ -120,7 +148,8 @@ Item {
     function leave(then) {
         if (leaving)
             return
-        if (!moves || _held() || Theme.softwareRendering) {
+        // What's seen going is a picture of it.
+        if (!moves || !Theme.pictures || _held()) {
             then()
             return
         }

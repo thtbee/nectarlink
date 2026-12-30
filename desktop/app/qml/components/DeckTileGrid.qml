@@ -9,6 +9,32 @@ Grid {
     id: tileGrid
     required property Item page
 
+    // Another page comes from its side; on the same one, tiles make room.
+    SyncModel { id: tileModel }
+    property string shownPage: ""
+    property int shownIndex: 0
+    function follow() {
+        const open = page.currentPage
+        const other = shownPage !== open.id
+        const at = page.pagesList.findIndex(p => p.id === open.id)
+        const way = !other || shownPage.length === 0 ? 0 : at >= shownIndex ? 1 : -1
+        if (other)
+            glides.moves = false
+        tileModel.sync(page.currentTiles)
+        glides.moves = true
+        shownPage = open.id
+        shownIndex = at
+        if (way !== 0)
+            turn.come((Qt.application.layoutDirection === Qt.RightToLeft ? -way : way) * Theme.pageTravel, 0)
+    }
+    Connections {
+        target: tileGrid.page
+        function onCurrentTilesChanged() { tileGrid.follow() }
+    }
+    Component.onCompleted: follow()
+    Glide { id: turn; objectName: "deckTurn" }
+    Glides { id: glides; objectName: "deckGlides" }
+
     width: parent.width
     columns: width >= 760 ? 4 : 3
     spacing: 12
@@ -19,10 +45,11 @@ Grid {
     readonly property real cellHeight: Math.max(112, Math.ceil(70 + 38 * Theme.textScale))
 
     Repeater {
-        model: page.currentTiles
+        model: tileModel
         delegate: Item {
             id: tileSlot
-            required property var modelData
+            required property string json
+            readonly property var modelData: JSON.parse(json)
             required property int index
 
             width: tileGrid.cellWidth
@@ -67,7 +94,7 @@ Grid {
                     ? Theme.primary
                     : (tileSlot.highlighted ? Theme.surfaceContent : Theme.outlineVariant)
                 scale: isBeingDragged || tilePress.pressed ? Theme.pressScale : 1.0
-                Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
+                Lively on scale {}
                 Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
 
                 // Under the pointer, and pressed.
@@ -212,8 +239,7 @@ Grid {
                         const from = tileSlot.index
                         const to = page.dropTargetIndex
                         const pageId = page.currentPage.id
-                        // Cleared first: moving the tile rebuilds the tiles, and
-                        // this one (and its view of the page) goes with them.
+                        // Cleared first: the move changes this tile's place.
                         dragging = false
                         page.draggedTileIndex = -1
                         page.dropTargetIndex = -1

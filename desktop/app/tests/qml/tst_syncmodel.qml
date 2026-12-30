@@ -12,6 +12,8 @@ Item {
     height: 200
 
     SyncModel { id: model }
+    property string phones: "a,b,c"
+    SyncModel { id: byId; rows: root.phones.split(",") }
 
     function ids() {
         const out = []
@@ -65,6 +67,31 @@ Item {
             compare(view.itemAtIndex(0), item)
             compare(JSON.parse(item.json).id, "42")
             compare(model.count, 2)
+        }
+        // Any list from any other, and the same as if it had been made anew.
+        function test_it_always_ends_with_the_rows_asked_for() {
+            let seed = 7
+            const next = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n }
+            for (let round = 0; round < 60; round++) {
+                const want = []
+                const n = next(12)
+                for (let i = 0; i < n; i++)
+                    want.push({ id: "k" + next(15), text: "t" + next(3) })
+                const once = want.filter((w, i) => want.findIndex(x => x.id === w.id) === i)
+                model.sync(want)
+                compare(root.ids().join(), once.map(w => w.id).join())
+                for (let i = 0; i < once.length; i++)
+                    compare(JSON.parse(model.get(i).json).text, once[i].text)
+            }
+        }
+
+        function test_thousands_of_rows_come_back_at_once() {
+            const all = rows(0, 4000)
+            model.sync(all.slice(100, 110))
+            const start = Date.now()
+            model.sync(all)
+            compare(model.count, 4000)
+            verify(Date.now() - start < 1500, "took " + (Date.now() - start) + " ms")
         }
 
         function test_rows_are_added_removed_and_moved_in_order() {
@@ -130,6 +157,17 @@ Item {
             compare(view.contentY, at)
             // One added and one moved in above it.
             compare(model.indexOfId("r10"), 12)
+        }
+
+        function test_it_follows_the_rows_its_bound_to() {
+            compare([0, 1, 2].map(i => byId.idAt(i)), ["a", "b", "c"], "a list of IDs is one too")
+            let gone = 0
+            byId.rowsRemoved.connect(() => gone++)
+            root.phones = "a,c"
+            compare([byId.count, byId.idAt(1), gone], [2, "c", 1])
+            root.phones = ""
+            compare(byId.count, 0, "no ID is no row")
+            root.phones = "a,b,c"
         }
 
         function test_a_view_does_not_build_its_delegates_again() {

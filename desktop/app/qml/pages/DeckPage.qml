@@ -33,8 +33,7 @@ Item {
     readonly property var currentPage: pagesList[Math.min(currentPageIndex, Math.max(0, pagesList.length - 1))] || { id: "main", name: qsTr("Main"), tiles: [] }
     readonly property var currentTiles: currentPage.tiles || []
     property int draggedTileIndex: -1
-    // Where the dragged tile lands on release. The move happens only then:
-    // changing the tiles mid-drag rebuilds the Repeater and ends the drag.
+    // Where the dragged tile lands on release. The move happens only then.
     property int dropTargetIndex: -1
 
     onPagesListChanged: {

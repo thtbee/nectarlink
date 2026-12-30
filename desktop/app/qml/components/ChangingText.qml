@@ -63,7 +63,7 @@ Item {
         width: Math.min(implicitWidth, changing.width)
         text: changing._shown
         opacity: changing._part
-        layer.enabled: changing.moving
+        layer.enabled: changing.moving && Theme.pictures
         layer.smooth: true
         transform: Translate { y: (1 - changing._part) * changing._way * changing._far }
     }
@@ -79,7 +79,7 @@ Item {
             // Only the new one is read out.
             Accessible.ignored: true
             opacity: 1 - changing._part
-            layer.enabled: true
+            layer.enabled: Theme.pictures
             layer.smooth: true
             transform: Translate { y: -changing._part * changing._way * changing._far }
         }

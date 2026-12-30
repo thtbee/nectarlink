@@ -299,6 +299,8 @@ Sheet {
                     id: fieldsColumn
                     width: fieldsFlick.width - 10
                     spacing: 14
+                    // Another action has other fields: the ones below move along.
+                    Glides {}
 
                     // Parameter inputs for parameterized actions
                     Column {

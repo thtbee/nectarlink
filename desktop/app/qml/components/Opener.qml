@@ -82,6 +82,8 @@ Item {
             _fly()
             run.feel = opened ? Theme.springMove : Theme.springLead
             run.target = opened ? 1 : 0
+            // Closed without its row, the target is still where it was.
+            run.kick()
         }
         fade.to = opened ? 1 : 0
         fade.duration = opened ? Theme.fadeNormal : (place ? Theme.leaveTime : Theme.fadeFast)
@@ -136,7 +138,8 @@ Item {
         y: run.running ? opener._between(start.y, 0) : 0
         width: run.running ? Math.max(0, opener._between(start.width, opener.width)) : opener.width
         height: run.running ? Math.max(0, opener._between(start.height, opener.height)) : opener.height
-        radius: run.running ? opener._between(opener.fromRadius, opener.radius) : opener.radius
+        // Not less than none where the spring goes past its end.
+        radius: run.running ? Math.max(0, opener._between(opener.fromRadius, opener.radius)) : opener.radius
         color: opener.color
         // The row is itself again as it's reached.
         opacity: run.running ? Math.min(1, opener.part * 8) : opener._seen

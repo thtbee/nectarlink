@@ -110,6 +110,12 @@ Item {
             carries: [{ item: big, from: thumb, fills: true }]
             Rectangle { id: big; x: 50; y: 40; width: 400; height: 300 }
         }
+        Picture {
+            id: picture
+            x: 20.3; y: 400.4; width: 60.2; height: 30
+            Item { id: pictured; anchors.fill: parent }
+        }
+        SignalSpy { id: moved; target: picture.sheet; signalName: "xChanged" }
         SignalSpy { id: closed; target: opener; signalName: "closed" }
         Item {
             anchors.fill: parent
@@ -160,12 +166,12 @@ Item {
         function cleanup() { Appearance.reduceMotion = true }
 
         function row(i) { return rows.itemAt(i) }
-        function glide(i) { return glides.glideOf(row(i)) }
+        function gliding(i) { return glides._now.has(row(i)) }
         // Where it's drawn, not where the layout has it.
         function drawn(item) { return item.mapToItem(win.contentItem, 0, 0) }
         function still() {
             for (let i = 0; i < rows.count; i++)
-                if (glide(i).moving || row(i).layer.enabled) return false
+                if (gliding(i) || row(i).layer.enabled) return false
             return !marker.moving && !grow.moving && !opener.moving && !number.moving
         }
 
@@ -177,8 +183,9 @@ Item {
             verify(drawn(c).y > 60, "but it's drawn on its way there: " + drawn(c).y)
             verify(c.layer.enabled, "as one picture")
             // What Qt draws that with stands in the list too, and isn't a row.
-            compare(glides._held.length, 3)
+            compare(glides._now.size, 2, "one for each that moves, and only those")
             tryVerify(() => drawn(c).y === 40 && still(), 2000)
+            compare(glides._now.size, 0, "at rest there is none")
         }
 
         function test_a_second_change_goes_on_from_where_it_is() {
@@ -197,8 +204,8 @@ Item {
             const b = row(1)
             names.insert(1, { name: "new" })
             const made = row(1)
-            compare(made.opacity, 0)
             tryCompare(b, "y", 80, 1000)
+            verify(made.opacity < 1)
             verify(drawn(b).y < 80)
             // Also once the layout has put it in its place.
             tryCompare(made, "y", 40, 1000)
@@ -249,6 +256,30 @@ Item {
             glides.leave(row(0), () => asked++)
             names.clear()
             tryVerify(() => asked === 1, 1000)
+        }
+
+        function test_a_row_thats_hidden_and_shown_again_goes_and_comes() {
+            const b = row(1), c = row(2)
+            b.visible = false
+            tryCompare(c, "y", 40, 1000)
+            verify(drawn(c).y > 60)
+            tryVerify(still, 2000)
+            b.visible = true
+            tryCompare(c, "y", 80, 1000)
+            verify(drawn(c).y < 60 && b.opacity < 1)
+            tryVerify(() => still() && b.opacity === 1 && drawn(b).y === 40, 2000)
+        }
+
+        // The page it's on was away: what changed meanwhile isn't news.
+        function test_a_list_thats_shown_again_is_just_there() {
+            list.visible = false
+            names.remove(1)
+            wait(60)
+            list.visible = true
+            const c = row(1)
+            tryCompare(c, "y", 40, 1000)
+            compare([drawn(c).y, c.opacity], [40, 1])
+            verify(still())
         }
 
         function test_nothing_glides_while_a_page_or_the_window_moves() {
@@ -381,6 +412,67 @@ Item {
             compare(viewGlides.offset, 0)
             view.y -= 40
         }
+        Component {
+            id: cells
+            GridView {
+                id: view
+                width: 400
+                height: 300
+                clip: true
+                reuseItems: true
+                cacheBuffer: 0
+                cellWidth: 100
+                cellHeight: 60
+                model: ListModel {}
+                remove: RowLeaves {}
+                property int reused: 0
+                delegate: Item {
+                    property alias glide: cellGlide
+                    width: 100
+                    height: 60
+                    Glide { id: cellGlide }
+                    required property int index
+                    GridView.onPooled: cellGlide.aside(index < 0)
+                    GridView.onReused: {
+                        view.reused++
+                        cellGlide.anew()
+                    }
+                }
+            }
+        }
+        function test_a_cell_used_again_is_just_there_and_one_that_goes_leaves_from_its_column() {
+            const view = createTemporaryObject(cells, win.contentItem)
+            for (let i = 0; i < 200; i++)
+                view.model.append({ n: i })
+            waitForPolish(view)
+            wait(130)
+            for (let step = 0; step < 15; step++) {
+                view.contentY += 90
+                waitForPolish(view)
+                for (const cell of view.contentItem.children)
+                    verify(!cell.glide || !cell.glide.moving, "scrolling moves nothing by itself")
+                wait(5)
+            }
+            verify(view.reused > 20)
+            view.positionViewAtBeginning()
+            waitForPolish(view)
+            wait(130)
+            const going = view.itemAtIndex(2)
+            view.model.remove(2)
+            tryVerify(() => going.opacity < 0.9, 1000)
+            verify(going.x >= 200 && going.x <= 200 + Theme.pageTravel, "to the side from where it was")
+            wait(Theme.leaveTime * 2)
+            // Used again after that, a cell is all there and in its column.
+            for (let step = 0; step < 15; step++) {
+                view.contentY += 90
+                waitForPolish(view)
+                for (let i = 0; i < view.count; i++) {
+                    const cell = view.itemAtIndex(i)
+                    if (cell)
+                        verify(cell.opacity === 1 && cell.x === i % 4 * 100, "cell " + i)
+                }
+            }
+        }
 
         function test_the_marker_stretches_and_gathers() {
             compare([marker.x, marker.width], [10, 50])
@@ -471,6 +563,18 @@ Item {
             tryVerify(() => !opener.shown, 2000)
         }
 
+        function test_without_a_graphics_card_nothing_is_a_layer() {
+            Appearance.withoutCard = true
+            const item = row(1)
+            glide(1).come(0, 20)
+            verify(glide(1).moving && !item.layer.enabled)
+            tryVerify(still, 2000)
+            let gone = false
+            glides.leave(item, () => { gone = true })
+            verify(gone, "it goes at once")
+            Appearance.withoutCard = false
+        }
+
         function test_without_its_row_it_only_fades() {
             opener.open(null)
             compare(opener.part, 1)
@@ -510,6 +614,18 @@ Item {
             tryCompare(pop, "opacity", 1, 1000)
             pop.asked = false
         }
+        function test_after_closing_without_its_row_it_opens_out_of_one_again() {
+            opener.open(thumb)
+            tryCompare(opener, "moving", false, 2000)
+            opener.from = null
+            opener.close()
+            tryCompare(opener, "shown", false, 2000)
+            opener.open(thumb)
+            tryVerify(() => opener.part > 0.9, 1000, "it doesn't stay in the row's place")
+            tryCompare(opener, "moving", false, 2000)
+            compare(opener.part, 1)
+        }
+
         function test_a_number_changes_and_comes_to_rest() {
             number.text = "5"
             verify(number.moving)
@@ -518,6 +634,21 @@ Item {
             compare(number._way, -1, "smaller: the other way")
             tryVerify(() => !number.moving, 2000)
             compare(number._old, "")
+        }
+
+        // Each change of its place is told to everything in it.
+        function test_a_picture_stays_lined_up_when_its_let_go() {
+            picture.on = true
+            const across = (picture.x + picture.sheet.x) * Screen.devicePixelRatio
+            fuzzyCompare(across, Math.round(across), 0.001, "on a whole pixel")
+            moved.clear()
+            for (const on of [false, true, false]) {
+                picture.on = on
+                compare(picture.sheet.layer.enabled, on)
+                fuzzyCompare(pictured.mapToItem(win.contentItem, 0, 0).x, 20.3, 0.0001, "what's in it is where it was")
+                compare(pictured.width, 60.2)
+            }
+            compare(moved.count, 0)
         }
 
         function test_a_press_is_there_soon_and_comes_to_rest() {
