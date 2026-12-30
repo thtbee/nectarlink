@@ -52,7 +52,8 @@ _KNOWN = re.compile(
     r"(?:get\.scoop\.sh|sh\.rustup\.rs|nixos\.org/nix/install|get\.docker\.com"
     r"|raw\.githubusercontent\.com/homebrew/install/head/install\.sh"
     r"|raw\.githubusercontent\.com/thtbee/nectarlink/main/desktop/packaging/linux/install\.sh"
-    r"|github\.com/thtbee/nectarlink/releases/latest/download/install\.sh)(?=[\s\"'`)|;]|$)",
+    r"|github\.com/thtbee/nectarlink/releases/latest/download/install\.sh"
+    r"|downloads\.nectarlink\.org/(?:v[0-9.]+(?:-nightly\.[0-9]+)?/)?install\.sh)(?=[\s\"'`)|;]|$)",
     re.I,
 )
 _RUN = re.compile(r"(?<![\w-])(iex|invoke-expression)(?![\w-])|\[scriptblock\]\s*::\s*create", re.I)
