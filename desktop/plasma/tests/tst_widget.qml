@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+import QtQuick
+import QtTest
+import "../package/contents/code/widget.js" as Widget
+
+// qmltestrunner -input desktop/plasma/tests
+TestCase {
+    name: "PlasmaWidget"
+
+    function phone(id, more) {
+        return Object.assign({ id: id, name: id, platform: "android", online: true, battery: { level: 50, charging: false } }, more)
+    }
+
+    function test_a_word_stays_one_word() {
+        compare(Widget.quote("a b"), "'a b'")
+        compare(Widget.quote("it's"), "'it'\\''s'")
+        compare(Widget.quote("$(x) `y` \"z\"\n"), "'$(x) `y` \"z\"\n'")
+        compare(Widget.quote("a\0b"), "'ab'")
+        compare(Widget.command(["sh", ""]), "'sh' ''")
+    }
+
+    function test_paths_come_out_as_they_are_on_disk() {
+        compare(Widget.pathOf("file:///home/a/100%25%20%23x%3F%0A%22b%22.txt"), "/home/a/100% #x?\n\"b\".txt")
+        compare(Widget.pathOf("file://localhost/a"), "/a")
+        for (const other of ["https://nectarlink.org/a", "file://server/share/a", "smb://server/a", "", "file:///%FF"])
+            compare(Widget.pathOf(other), "", other)
+    }
+
+    function test_what_an_agent_answered() {
+        compare(Widget.answer("{\"ok\":true}\n", 0).ok, true)
+        compare(Widget.answer("{\"ok\":false,\"error\":\"api_off\"}", 3).error, "api_off")
+        compare(Widget.answer("", 2).error, "too_old")
+        compare(Widget.answer("", 1).error, "failed")
+        compare(Widget.answer("null", 0).error, "failed")
+    }
+
+    function test_the_panel_is_about_the_chosen_device_or_a_connected_phone() {
+        const away = phone("away", { online: false })
+        const pc = phone("pc", { platform: "linux" })
+        const here = phone("here")
+        compare(Widget.shownDevice([], ""), null)
+        compare(Widget.shownDevice([away, pc, here], "").id, "here")
+        compare(Widget.shownDevice([away, pc], "").id, "pc")
+        compare(Widget.shownDevice([away], "").id, "away")
+        compare(Widget.shownDevice([away, pc, here], "away").id, "away")
+        compare(Widget.shownDevice([away, here], "unpaired").id, "here")
+    }
+
+    function test_the_charge_is_only_known_while_connected() {
+        compare(Widget.level(phone("a")), 50)
+        compare(Widget.level(phone("a", { online: false })), -1)
+        compare(Widget.level(phone("a", { battery: null })), -1)
+        compare(Widget.level(null), -1)
+        verify(Widget.low(phone("a", { battery: { level: 20, charging: false } })))
+        verify(!Widget.low(phone("a", { battery: { level: 20, charging: true } })))
+        verify(!Widget.low(phone("a", { battery: { level: 21, charging: false } })))
+    }
+
+    function test_a_name_is_one_line() {
+        compare(Widget.oneLine(" a\n b\t"), "a b")
+    }
+}

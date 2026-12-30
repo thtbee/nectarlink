@@ -215,6 +215,8 @@ missing.
   有新版本时，电脑应用顶部会显示“更新”按钮
 - Open a received file from its notification
   在手机通知中直接打开收到的文件
+- A widget for KDE Plasma 6
+  KDE Plasma 6 小部件：查看手机电量、响铃、发送剪贴板和文件
 
 ### Changed
 

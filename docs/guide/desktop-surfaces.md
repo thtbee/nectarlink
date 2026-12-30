@@ -228,6 +228,26 @@ For example, the first phone's battery in [Waybar](https://github.com/Alexays/Wa
 
 What the JSON holds and the buttons it takes are in [`docs/api.md`](../api.md#widgets-level-3).
 
+##### On KDE Plasma
+
+NectarLink has its own widget for Plasma 6, for a panel or the desktop.
+
+1. Turn on **Local automation API** in PC **Settings › Connection**. The widget gets everything through it.
+2. In a copy of NectarLink's source, pack the widget and install it:
+   ```sh
+   python3 desktop/plasma/pack.py
+   kpackagetool6 --type Plasma/Applet --install dist/nectarlink-*.plasmoid
+   ```
+3. Right-click a panel or the desktop, pick **Add or Manage Widgets…** and drag **NectarLink** where you want it.
+
+The panel shows a phone that fills up with its battery, and the percentage. The phone is faint while it isn't connected. Click it for every paired device, with its connection and battery, or when it was last seen, and **Ring**, **Send clipboard** and **Send files…**.
+
+Drop files or folders on the icon to send them to the device it shows. Keep them over it for a moment and it opens: drop them on another device there. Files for a device that isn't connected go when it's back. Sending files needs NectarLink 0.1.8.
+
+Right-click it and pick **Configure NectarLink…** to choose what the panel shows (icon, percentage or both), which device it's about, and which buttons it has. **What's playing** is off, because Plasma's own media widget shows it already. For two phones, add the widget twice and pick one in each.
+
+It finds NectarLink from the `.deb`, `.rpm` and `.tar.gz`, the AUR and Nix. With the AppImage it works while NectarLink runs, and says it's closed otherwise. It shows no notifications, messages or calls.
+
 ### 9. Now Playing from the Tray Icon
 
 Control what plays on your phone or this PC without opening the main window.
@@ -281,6 +301,6 @@ The main tray icon keeps its own ways to open **Now playing**: its menu, a click
 ## Limits
 
 - **Global Hotkey Conflicts**: If another Windows application has already registered `Ctrl+Alt+Space`, `Ctrl+Alt+S`, `Ctrl+Alt+C`, or `Ctrl+Alt+D` as a system-wide hotkey, you can assign any non-conflicting `Ctrl`/`Alt`/`Shift`/`Win` key combination in **Settings › Shortcuts and rules**.
-- **No widget for the Windows Widgets board or the Mac's desktop yet**: Windows shows only widgets from a signed package (or with Developer Mode on), and a Mac needs the app signed with a paid Apple account. To make your own, see [Your phone in a panel or widget](#your-phone-in-a-panel-or-widget). The taskbar **Jump List** works on all installs, and on Android the **PC at a glance**, **Now playing**, **Quick actions** and **From your PC** home-screen widgets work on all devices.
+- **No widget for the Windows Widgets board or the Mac's desktop yet**: Windows shows only widgets from a signed package (or with Developer Mode on), and a Mac needs the app signed with a paid Apple account. KDE Plasma has [one](#on-kde-plasma). To make your own, see [Your phone in a panel or widget](#your-phone-in-a-panel-or-widget). The taskbar **Jump List** works on all installs, and on Android the **PC at a glance**, **Now playing**, **Quick actions** and **From your PC** home-screen widgets work on all devices.
 - **Tray hover and mouse wheel are Windows only**: On Linux the tray icon reports clicks but not hover or scrolling, so those two settings aren't shown. The tray settings aren't on macOS yet.
 - **The media tray icon has no wheel action yet**: Scrolling over it does nothing. Hovering opens **Now playing**, and **Media icon hover** shows, only on Windows, since Linux tray icons don't report hover. **Open the player's app** can bring up the app only on Windows. It isn't on macOS, where the menu bar icon is changing.

@@ -1,0 +1,21 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Bee"
+            }
+        ],
+        "BugReportUrl": "https://github.com/thtbee/nectarlink/issues",
+        "Category": "System Information",
+        "Description": "Your phone's battery and connection, ring it, send the clipboard and files",
+        "Icon": "nectarlink",
+        "Id": "org.nectarlink.phone",
+        "License": "GPL-3.0-or-later",
+        "Name": "NectarLink",
+        "Version": "1.0",
+        "Website": "https://nectarlink.org"
+    },
+    "Keywords": "phone;battery;android;ring;clipboard;files;",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -152,6 +152,11 @@ jobs:
           python3 scripts/check-qml-files.py
           python3 scripts/check-qml-mirroring.py --self-test
           python3 scripts/check-qml-mirroring.py
+      - name: The Plasma widget is well-formed
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          python3 desktop/plasma/pack.py --check
+          python3 -m unittest discover -s desktop/plasma/tests
       - name: Clippy
         if: needs.changes.outputs.core == 'true'
         shell: bash

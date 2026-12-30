@@ -549,7 +549,7 @@ Without `device`, `ring`, `stop_ring` and `send_clipboard` go to the first onlin
 
 ### As a command
 
-A widget that can run a command but not read files, such as one for KDE Plasma, uses `nectarlink-agent`, which is installed next to the app. It finds the port and the token itself, and prints the same JSON on one line:
+A widget that can run a command but not read files, such as [ours for KDE Plasma](../desktop/plasma/README.md), uses `nectarlink-agent`, which is installed next to the app. It finds the port and the token itself, and prints the same JSON on one line:
 
 ```sh
 nectarlink-agent widget                            # now

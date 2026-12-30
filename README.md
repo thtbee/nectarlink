@@ -329,6 +329,7 @@ desktop/
   shellmenu/             Windows Explorer context-menu send handler        (GPL)
   thumbprov/             Windows Explorer thumbnail provider for phone files (GPL)
   installer/             NSIS installer script and Sparse Package manifest (GPL)
+  plasma/                Widget for KDE Plasma 6                           (GPL)
   packaging/             Linux packages, macOS DMG script, install script  (GPL)
 android/                 Android app: Kotlin and Jetpack Compose (API 26+) (GPL)
 assets/fonts/            Fonts both apps ship with                         (OFL-1.1)
