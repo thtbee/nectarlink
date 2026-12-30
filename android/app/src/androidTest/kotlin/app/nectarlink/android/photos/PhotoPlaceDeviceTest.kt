@@ -16,10 +16,10 @@ import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.core.FileToSend
 import java.io.ByteArrayInputStream
 import java.io.File
+import kotlin.math.abs
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -47,10 +47,15 @@ class PhotoPlaceDeviceTest {
         }
     }
 
+    /** Where [photo] says it was taken; what's left of a blanked place can read as numbers that are none. */
     private fun placeIn(photo: ByteArray): FloatArray? {
         val place = FloatArray(2)
         return place.takeIf { ExifInterface(ByteArrayInputStream(photo)).getLatLong(it) }
     }
+
+    /** Whether [photo] was taken where the test's picture was: 48.858 north, 2.294 east. */
+    private fun hasThePlace(photo: ByteArray): Boolean =
+        placeIn(photo)?.let { abs(it[0] - 48.858f) < 0.01f && abs(it[1] - 2.294f) < 0.01f } == true
 
     /** What a PC gets for [id]. */
     private fun sent(id: String): ByteArray {
@@ -72,7 +77,7 @@ class PhotoPlaceDeviceTest {
             saveAttributes()
         }
         val original = made.readBytes()
-        assertNotNull("the picture made for the test has a place", placeIn(original))
+        assertTrue("the picture made for the test has its place", hasThePlace(original))
         val pictures = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
         val there = File(pictures, name)
         try {
@@ -90,7 +95,9 @@ class PhotoPlaceDeviceTest {
             }
             assertTrue(RecentPhotos.hasFullAccess(context))
             assertFalse("the place isn't allowed yet", RecentPhotos.readsPlaces(context))
-            assertNull("Android blanks it until then", placeIn(sent(id)))
+            val blanked = sent(id)
+            assertFalse("Android blanks it until then, but it read ${placeIn(blanked)?.toList()}", hasThePlace(blanked))
+            assertEquals("and says nothing", original.size, blanked.size)
 
             // Opening the app asks for it, and Android gives it without a question.
             context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

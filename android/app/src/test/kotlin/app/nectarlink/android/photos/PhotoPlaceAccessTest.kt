@@ -5,6 +5,7 @@ package app.nectarlink.android.photos
 import android.Manifest
 import android.app.AppOpsManager
 import android.app.Application
+import android.os.Build
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -28,6 +29,8 @@ class PhotoPlaceAccessTest {
 
     @Before
     fun noAllFilesAccess() {
+        // There's no such access before Android 11.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
         ShadowEnvironment.addExternalDir("emulated-0")
         shadowOf(app.getSystemService(AppOpsManager::class.java)).setMode(
             "android:manage_external_storage", app.applicationInfo.uid, app.packageName, AppOpsManager.MODE_IGNORED,

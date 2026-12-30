@@ -985,7 +985,9 @@ mod tests {
         const SERVER: &str = "org.freedesktop.Notifications";
         let exe = std::env::current_exe().unwrap();
         let (_, module) = module_path!().split_once("::").unwrap();
-        let exec = format!("{} --ignored --exact {module}::stands_in_for_mako", exe.display());
+        // Its output goes nowhere: the bus closes that, and the test program ends over it.
+        let run = format!("{} --ignored --exact {module}::stands_in_for_mako", exe.display());
+        let exec = format!("/bin/sh -c 'exec {run} >/dev/null 2>&1'");
         let Some(bus) = TestBus::with_service(SERVER, &exec) else { return };
         let conn = bus.open(|b| b.method_timeout(Duration::from_secs(20)));
         assert!(!crate::platform::dbus_name_has_owner(&conn, SERVER));
