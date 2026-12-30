@@ -115,6 +115,7 @@ Item {
             addDevice("b", "Galaxy")
             AppController.currentDevice = 0
             fake.page = "home"
+            AppController.featureStates = ({})
         }
         function cleanup() {
             if (page)
@@ -264,6 +265,37 @@ Item {
             tryVerify(() => drawn(pages).x === at && pages.opacity === 1 && !pages.layer.enabled, 2000)
             compare(page.leavingRow, -1, "and its page is let go of")
             verify(!leaving.visible && leaving.sourceItem === null)
+        }
+        // Files are dropped onto the page itself, for the device on screen.
+        function test_files_can_be_dropped_after_going_to_another_device_and_back_data() {
+            return [{ tag: "phones", kind: "phone", feature: "files.send" },
+                    { tag: "computers", kind: "desktop", feature: "pc.files" }]
+        }
+        function test_files_can_be_dropped_after_going_to_another_device_and_back(data) {
+            const states = {}
+            states[data.feature] = { state: "available" }
+            AppController.featureStates = states
+            DeviceList.setProperty(0, "kind", data.kind)
+            DeviceList.setProperty(1, "kind", data.kind)
+            makeHome()
+            const drop = findChild(page, "homeDrop")
+            verify(drop.enabled)
+            for (const row of [1, 0, 1, 0]) {
+                AppController.currentDevice = row
+                compare(page.currentDeviceId, row === 0 ? "a" : "b")
+                verify(drop.enabled, "on " + page.currentDeviceId)
+                tryCompare(page, "leavingRow", -1, 2000)
+                verify(drop.enabled, "and once the page before is gone")
+            }
+            states["b:" + data.feature] = { state: "unsupported" }
+            AppController.featureStates = Object.assign({}, states)
+            AppController.currentDevice = 1
+            verify(!drop.enabled, "one that takes no files")
+            AppController.currentDevice = 0
+            verify(drop.enabled)
+            DeviceList.clear()
+            DeviceList.revision += 1
+            verify(!drop.enabled, "nobody to send to")
         }
         function test_a_playing_webcam_is_never_drawn_into_a_picture() {
             Webcam.phase = "streaming"
