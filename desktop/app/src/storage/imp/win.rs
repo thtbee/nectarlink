@@ -167,6 +167,8 @@ pub(super) struct ActiveRoot {
     removing: Mutex<HashMap<String, bool>>,
     /// What was deleted or moved away here and the phone may still have.
     deletes: Arc<Deletes>,
+    /// Deletes that were taken back, until Windows reports them done all the same.
+    taken_back: Mutex<HashSet<String>>,
     /// Folders nobody opened that File Explorer is deleting.
     unopened: Mutex<HashSet<String>>,
     /// The phone was connected at the last sync: its folder is re-read
@@ -798,6 +800,7 @@ fn register_and_connect(device: DeviceId, name: &str, root_path: &Path, online: 
         examined: Mutex::default(),
         removing: Mutex::new(HashMap::new()),
         deletes: Arc::default(),
+        taken_back: Mutex::default(),
         unopened: Mutex::default(),
         online: AtomicBool::new(online),
         silent: Arc::default(),
@@ -2220,6 +2223,11 @@ unsafe extern "system" fn on_notify_delete(
             }
         };
         told(if undelete { "delete taken back" } else { "deleting" }, &rel_path);
+        if undelete {
+            lock(&root.taken_back).insert(rel_path.clone());
+        } else {
+            lock(&root.taken_back).remove(&rel_path);
+        }
         let going = status == STATUS_SUCCESS && !undelete && !is_removing(&root, &rel_path);
         if going {
             root.deletes.announce(&rel_path);
@@ -2270,11 +2278,13 @@ unsafe extern "system" fn on_notify_delete_completion(
         if unsafe { by_this_app(callback_info) } && was_own_delete(&root, &rel_path) {
             return;
         }
-        if std::fs::symlink_metadata(local_path(&root.root_path, &rel_path)).is_ok() {
-            told("deleted, but still here", &rel_path);
+        let path = local_path(&root.root_path, &rel_path);
+        let taken_back = lock(&root.taken_back).remove(&rel_path);
+        let still_here = std::fs::symlink_metadata(&path).is_ok();
+        told(if still_here { "deleted, but still here" } else { "deleted" }, &rel_path);
+        if taken_back && still_here {
             return;
         }
-        told("deleted", &rel_path);
         let unopened = lock(&root.unopened).remove(&rel_path);
         // SAFETY: callback_info is provided by Windows cfapi.
         let version = unsafe { callback_info.as_ref().and_then(|cb| callback_version(cb)) };
@@ -2282,6 +2292,11 @@ unsafe extern "system" fn on_notify_delete_completion(
         // Before this returns, so that the folder it's in, deleted next, waits for it.
         let deleting = root.deletes.begin(&rel_path);
         core_host::spawn(async move {
+            // Its name can be there a moment longer. If it stays, it's a new one.
+            if still_here && !goes_soon(&path).await {
+                told("another took its place", &rel_path);
+                return;
+            }
             let Some(node) = core_host::node() else { return };
             if unopened {
                 // Explorer doesn't look into it either: what opening it would have shown goes.
@@ -2316,6 +2331,18 @@ unsafe extern "system" fn on_notify_delete_completion(
             drop(deleting);
         });
     });
+}
+
+/// Whether what was deleted at `path` is gone within a second.
+#[cfg(windows)]
+async fn goes_soon(path: &Path) -> bool {
+    for _ in 0..50 {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        if std::fs::symlink_metadata(path).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) {
+            return true;
+        }
+    }
+    false
 }
 
 /// What a delete on the phone means for Windows.
@@ -2864,9 +2891,8 @@ fn show_version_in(
     } else {
         CF_UPDATE_FLAG_MARK_IN_SYNC
     };
-    let mut usn = stamp.usn;
     // SAFETY: handle is open with write access and by nobody else, as dropping
-    // the data asks for; metadata, identity and usn are valid for the call.
+    // the data asks for; metadata and identity are valid for the call.
     unsafe {
         CfUpdatePlaceholder(
             handle,
@@ -2875,12 +2901,13 @@ fn show_version_in(
             identity.len() as u32,
             None,
             flags,
-            Some(&mut usn),
+            // Where it is in the journal needn't match: nobody else has it open.
+            None,
             None,
         )
     }
     .map_err(|e| {
-        tracing::debug!(error = %e, has_data, "couldn't show a file's new version");
+        tracing::debug!(error = %e, has_data, usn = stamp.usn, "couldn't show a file's new version");
         NotShown::Kept
     })
 }

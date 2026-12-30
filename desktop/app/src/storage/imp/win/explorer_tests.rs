@@ -334,6 +334,9 @@ impl Pc {
 
     /// Opens the case's folder and each in `folders`, and downloads `files`.
     fn opens(&mut self, folders: &[&str], files: &[&str]) {
+        // One the phone kept is back a second after the last delete in it.
+        let folder = self.at("");
+        once("here", || if folder.exists() { "here" } else { "gone" }.to_owned());
         for (does, rels) in [(Does::Opens, [&[""][..], folders].concat()), (Does::Reads, files.to_vec())] {
             for rel in rels {
                 let path = self.at(rel);
@@ -511,6 +514,15 @@ const MIXED: &[(&str, &str)] =
 const CANT_SHOW: &str = "Call.";
 
 fn deletes(pc: &mut Pc) {
+    pc.case("edited on the phone, which says so", &[("a.txt", "a"), ("cloud.txt", "cloud")]);
+    pc.opens(&[], &["a.txt"]);
+    pc.on_phone("a.txt", "edited");
+    pc.on_phone("cloud.txt", "edited2");
+    core_host::spawn(reread_changed(pc.root().clone(), pc.case.clone()));
+    pc.is_here("a.txt~6 cloud.txt~7");
+    pc.opens(&[], &["a.txt", "cloud.txt"]);
+    pc.is_here("a.txt=edited cloud.txt=edited2");
+
     for does in [Does::DeletesFile, Does::ShellDeletes] {
         pc.case(&format!("files, {does:?}"), &[("a.txt", "a"), ("cloud.txt", "cloud"), ("stays.txt", "s")]);
         pc.opens(&[], &["a.txt"]);
