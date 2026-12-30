@@ -49,6 +49,30 @@ fn calls_cleared_on_the_phone_go_here_too() {
     assert!(older_than_page(&mut shown(), &[]).is_empty(), "the phone has none left");
 }
 
+#[tokio::test(start_paused = true)]
+async fn a_phone_is_asked_again_before_a_list_is_emptied() {
+    use std::cell::RefCell;
+    // What the phone answers, one after the other, with what the page shows meanwhile.
+    let ask = |answers: Vec<Result<Vec<u8>, &'static str>>, shown: bool| async move {
+        let left = RefCell::new(answers.into_iter());
+        let start = tokio::time::Instant::now();
+        let got = asked_twice(|| std::future::ready(left.borrow_mut().next().unwrap()), || shown).await;
+        assert_eq!(left.borrow_mut().by_ref().count(), 0, "asked as often as expected");
+        (got, start.elapsed().as_secs())
+    };
+    assert_eq!(ask(vec![Ok(vec![]), Ok(vec![1])], true).await, (Ok(vec![1]), 1), "it was only busy");
+    assert_eq!(ask(vec![Ok(vec![]), Ok(vec![])], true).await, (Ok(vec![]), 1), "there really are none");
+    assert_eq!(ask(vec![Ok(vec![]), Err("gone")], true).await, (Err("gone"), 1));
+    assert_eq!(ask(vec![Ok(vec![])], false).await, (Ok(vec![]), 0), "nothing would go");
+    assert_eq!(ask(vec![Ok(vec![2])], true).await, (Ok(vec![2]), 0));
+    assert_eq!(ask(vec![Err("offline")], true).await, (Err("offline"), 0));
+
+    let mut s = PageState { generation: 4, log: vec![logged("1", "1", 10)], ..PageState::default() };
+    assert!(shows_calls(&s, 4) && !shows_calls(&s, 3), "another phone's since");
+    s.log.clear();
+    assert!(!shows_calls(&s, 4));
+}
+
 #[test]
 fn the_command_palette_leaves_the_calls_page_on_its_phone() {
     let (shown, other) = (DeviceId([1; 32]), DeviceId([2; 32]));

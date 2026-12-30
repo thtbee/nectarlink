@@ -15,6 +15,22 @@ fn text(id: &str, body: &str, date: i64, outgoing: bool, status: Option<&str>) -
     }
 }
 
+/// Then an empty answer is asked for again (`calls::asked_twice`).
+#[test]
+fn only_texts_of_the_phone_in_the_open_conversation_could_be_emptied() {
+    let mut s = super::State {
+        generation: 4,
+        thread: Some("1".into()),
+        messages: vec![text("sms:1", "Hi", 10, false, None)],
+        ..super::State::default()
+    };
+    assert!(super::shows_texts(&s, 4, "1"));
+    assert!(!super::shows_texts(&s, 3, "1"), "another phone's since");
+    assert!(!super::shows_texts(&s, 4, "2"), "another conversation since");
+    s.messages = vec![text("local:1", "Hi", 10, true, Some("failed"))];
+    assert!(!super::shows_texts(&s, 4, "1"), "one sent from here stays anyway");
+}
+
 #[test]
 fn a_part_that_is_not_a_picture_counts_as_an_attachment() {
     let part = |id: &str| super::SmsPart { id: id.into(), mime: "image/jpeg".into(), size: 10 };

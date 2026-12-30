@@ -607,6 +607,13 @@ pub(super) fn older_than_page(messages: &mut Vec<SmsMessage>, page: &[SmsMessage
         .collect()
 }
 
+/// Whether conversation `thread` is still open, as at `generation`, with texts from the phone.
+pub(super) fn shows_texts(s: &State, generation: u64, thread: &str) -> bool {
+    s.generation == generation
+        && s.thread.as_deref() == Some(thread)
+        && s.messages.iter().any(|m| !m.id.starts_with("local:"))
+}
+
 pub(super) fn load_messages(before: Option<i64>) {
     let Some((device, thread, generation)) = state(|s| Some((s.device?, s.thread.clone()?, s.generation)))
     else {
@@ -618,19 +625,11 @@ pub(super) fn load_messages(before: Option<i64>) {
     }
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
-        let mut result = node.sms_messages(device, thread.clone(), before, PAGE).await;
-        // A phone on 0.1.7 also says "none" when it couldn't read them just then.
-        if before.is_none()
-            && result.as_ref().is_ok_and(|page| page.is_empty())
-            && state(|s| {
-                s.generation == generation
-                    && s.thread.as_deref() == Some(&thread)
-                    && s.messages.iter().any(|m| !m.id.starts_with("local:"))
-            })
-        {
-            tokio::time::sleep(crate::calls::NONE_ASKED_AGAIN).await;
-            result = node.sms_messages(device, thread.clone(), before, PAGE).await;
-        }
+        let result = crate::calls::asked_twice(
+            || node.sms_messages(device, thread.clone(), before, PAGE),
+            || before.is_none() && state(|s| shows_texts(s, generation, &thread)),
+        )
+        .await;
         let wanted = state(|s| {
             // Only the older page's own load ends it: a refresh can finish first.
             if before.is_some() {

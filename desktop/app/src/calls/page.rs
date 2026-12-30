@@ -357,15 +357,11 @@ pub(super) fn load_call_log(before: Option<i64>) {
     page_changed();
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
-        let mut result = node.call_log(device, before, LOG_PAGE).await;
-        // A phone on 0.1.7 also says "none" when it couldn't read them just then.
-        if before.is_none()
-            && result.as_ref().is_ok_and(|page| page.is_empty())
-            && page_state(|s| s.generation == generation && !s.log.is_empty())
-        {
-            tokio::time::sleep(NONE_ASKED_AGAIN).await;
-            result = node.call_log(device, before, LOG_PAGE).await;
-        }
+        let result = asked_twice(
+            || node.call_log(device, before, LOG_PAGE),
+            || before.is_none() && page_state(|s| shows_calls(s, generation)),
+        )
+        .await;
         let photos = match &result {
             Ok(entries) => save_log_photos(device, entries),
             Err(_) => HashMap::new(),
@@ -410,7 +406,26 @@ pub(super) fn load_call_log(before: Option<i64>) {
 
 /// How long after a phone says there's nothing, where there was something, it's asked once
 /// more before what's shown goes.
-pub(crate) const NONE_ASKED_AGAIN: std::time::Duration = std::time::Duration::from_millis(1_500);
+const NONE_ASKED_AGAIN: std::time::Duration = std::time::Duration::from_millis(1_500);
+
+/// What `ask` gives, asked once more when that's nothing while something is `shown`: a phone on
+/// 0.1.7 also says "none" when it couldn't read them just then.
+pub(crate) async fn asked_twice<T, E, F: Future<Output = Result<Vec<T>, E>>>(
+    ask: impl Fn() -> F,
+    shown: impl Fn() -> bool,
+) -> Result<Vec<T>, E> {
+    let first = ask().await;
+    if !first.as_ref().is_ok_and(|page| page.is_empty()) || !shown() {
+        return first;
+    }
+    tokio::time::sleep(NONE_ASKED_AGAIN).await;
+    ask().await
+}
+
+/// Whether the page still shows calls of the phone it did at `generation`.
+pub(super) fn shows_calls(s: &PageState, generation: u64) -> bool {
+    s.generation == generation && !s.log.is_empty()
+}
 
 /// The calls of `log` from before the newest `page`, which it doesn't replace. None when that
 /// page is empty: the phone has no calls any more.

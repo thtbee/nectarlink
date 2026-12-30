@@ -204,6 +204,9 @@ if (Test-Path -LiteralPath $folder) { throw "$folder is there before setup runs"
 Write-Host "starting 0.1.6 setup $([DateTime]::UtcNow.ToString('o'))"
 Invoke-Setup $OldSetup "/ADMINONLY=0 /D=$folder"
 Check-Install $folder 0
+# A new folder with something in it is refused, which is no update that failed.
+Invoke-Setup $Setup "/ADMINONLY=0 /D=$parent" -refusal 'Setup '
+if ($null -ne (Get-ItemProperty $reg).FailedUpdates) { throw 'Counted as a failed update' }
 # 0.1.6 leaves the folder inheriting from its parent: setup replaces all of it.
 $planted = Join-Path $folder 'extra.dll'
 Set-Content $planted 'planted'
