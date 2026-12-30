@@ -583,6 +583,33 @@ fn flag_of(code: u16) -> Option<u64> {
     })
 }
 
+/// One event of a keyboard: a key code, whether it goes down, and the flags it has.
+pub type Stroke = (u16, bool, u64);
+
+/// What a keyboard sends for the key `code` pressed with `flags` while phones have the
+/// modifiers `held` down: each modifier goes down before it and up after it. macOS keeps
+/// the flags of the last key as those that are down, so a key that only carries Command
+/// leaves it down for every click after it (discussion #432).
+pub fn tap_strokes(code: u16, flags: u64, held: u64) -> Vec<Stroke> {
+    let pressed: Vec<(u16, u64)> = [VK_CONTROL, VK_OPTION, VK_SHIFT, VK_COMMAND]
+        .into_iter()
+        .filter_map(|modifier| Some((modifier, flag_of(modifier)?)))
+        .filter(|(_, flag)| flags & !held & flag != 0)
+        .collect();
+    let mut strokes = Vec::with_capacity(2 * pressed.len() + 2);
+    let mut now = held;
+    for &(modifier, flag) in &pressed {
+        now |= flag;
+        strokes.push((modifier, true, now));
+    }
+    strokes.extend([(code, true, flags | held), (code, false, flags | held)]);
+    for &(modifier, flag) in pressed.iter().rev() {
+        now &= !flag;
+        strokes.push((modifier, false, now));
+    }
+    strokes
+}
+
 /// How long macOS may still count a modifier as down after its release was posted.
 pub const LET_GO_SHOWS_AFTER: Duration = Duration::from_millis(200);
 
@@ -1299,6 +1326,38 @@ mod tests {
         for name in ["ctrl", "alt", "shift", "win"] {
             let key = resolve_held(name, &KeyLayout::us()).unwrap();
             assert_eq!(MacKey::of_code(key.code()), Some(key), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_shortcut_lets_go_of_its_modifiers() {
+        let both = FLAG_SHIFT | FLAG_COMMAND;
+        assert_eq!(
+            tap_strokes(VK_ANSI_4, both, 0),
+            [
+                (VK_SHIFT, true, FLAG_SHIFT),
+                (VK_COMMAND, true, both),
+                (VK_ANSI_4, true, both),
+                (VK_ANSI_4, false, both),
+                (VK_COMMAND, false, FLAG_SHIFT),
+                (VK_SHIFT, false, 0),
+            ]
+        );
+        assert_eq!(tap_strokes(VK_RETURN, 0, 0), [(VK_RETURN, true, 0), (VK_RETURN, false, 0)]);
+        // What a phone has down is neither pressed again nor let go of.
+        assert_eq!(
+            tap_strokes(VK_ANSI_C, both, FLAG_COMMAND),
+            [
+                (VK_SHIFT, true, both),
+                (VK_ANSI_C, true, both),
+                (VK_ANSI_C, false, both),
+                (VK_SHIFT, false, FLAG_COMMAND),
+            ]
+        );
+        for m in [KeyMod::Ctrl, KeyMod::Alt, KeyMod::Shift, KeyMod::Win] {
+            let strokes = tap_strokes(VK_ANSI_1, mod_flag(m), 0);
+            assert_eq!(strokes.len(), 4, "{m:?}");
+            assert_eq!(strokes.last().map(|&(_, down, flags)| (down, flags)), Some((false, 0)), "{m:?}");
         }
     }
 
