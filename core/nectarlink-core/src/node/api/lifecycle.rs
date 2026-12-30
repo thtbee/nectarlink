@@ -146,7 +146,7 @@ impl Node {
         #[cfg(feature = "test-support")]
         let pin_first_path =
             config.pin_first_path.then(|| Arc::new(std::sync::atomic::AtomicBool::new(true)));
-        let path_choice = crate::path_choice::PathChoice::new(config.usb_only);
+        let path_choice = crate::path_choice::PathChoice::new(config.usb_only, local_nets.clone());
         let bind = |ports| {
             bind_endpoint(
                 &config,
@@ -308,7 +308,9 @@ impl Node {
             usb_pending: Mutex::new(HashMap::new()),
             usb_peers: Arc::new(Mutex::new(HashMap::new())),
             bt_bridge_ports: path_choice.bluetooth,
+            usb_ended_ports: path_choice.ended,
             cable_only_there: path_choice.cable_only_there,
+            go_along: path_choice.go_along,
             bt_listener_port: std::sync::atomic::AtomicU16::new(0),
             usb_serials: Mutex::new(HashMap::new()),
             adb_server: config.adb_server,
@@ -683,6 +685,9 @@ impl Node {
         if was == enabled {
             return;
         }
+        for session in self.shared.live_sessions() {
+            session.settle_ways(&self.shared);
+        }
         if enabled {
             self.shared.close_disallowed(USB_ONLY, "USB only was turned on");
             // A LAN-only server and announcer, which the cable doesn't need.
@@ -692,6 +697,10 @@ impl Node {
         }
         let shared = self.shared.clone();
         self.shared.runtime.spawn(async move {
+            // First: the cable may be pulled any moment.
+            for session in shared.live_sessions() {
+                shared.send_allows(&session).await;
+            }
             apply_internet_services(&shared).await;
             if let Ok(peers) = shared.store.list_peers() {
                 for peer in peers {

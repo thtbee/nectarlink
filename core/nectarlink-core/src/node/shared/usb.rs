@@ -2,6 +2,41 @@
 
 use super::*;
 
+/// How long a session whose cable was pulled has to get through on the network. A phone
+/// whose Wi-Fi saves power answers within half a second, and a lost packet is sent again
+/// after one.
+const LEAVES_TUNNEL_WITHIN: Duration = Duration::from_secs(2);
+/// The addresses tried meanwhile, the likeliest first.
+const LEAVES_TO: usize = 4;
+/// How long each has before the next is tried too: a path to an address that doesn't answer
+/// stays open for a while, and a connection has room for eight.
+const NEXT_ADDR_AFTER: Duration = Duration::from_millis(250);
+
+/// Keeps a bridge port listed as `peer`'s tunnel, and forgets it once dropped.
+struct ForgetBridgePort {
+    shared: Arc<Shared>,
+    peer: DeviceId,
+    port: u16,
+    /// A cable's, marked as ended until it's forgotten. A new tunnel that got the same port
+    /// meanwhile isn't: that one stays.
+    ended: bool,
+}
+
+impl Drop for ForgetBridgePort {
+    fn drop(&mut self) {
+        let mut bridges = lock(&self.shared.usb_bridge_ports);
+        let replaced = self.ended && !lock(&self.shared.usb_ended_ports).contains(&self.port);
+        if !replaced && bridges.get(&self.port) == Some(&self.peer) {
+            bridges.remove(&self.port);
+            lock(&self.shared.bt_bridge_ports).remove(&self.port);
+            lock(&self.shared.usb_ended_ports).remove(&self.port);
+            // A check that finished while the port was still listed may
+            // have marked it as adb's again.
+            lock(&self.shared.usb_adb_ports).remove(&self.port);
+        }
+    }
+}
+
 impl Shared {
     /// Returns the wildcard IPv4 UDP port used by the USB bridge.
     pub(crate) fn bound_v4_port(&self) -> Option<u16> {
@@ -24,7 +59,9 @@ impl Shared {
     }
 
     pub(crate) fn register_usb_bridge_port(&self, port: u16, peer: DeviceId) {
-        lock(&self.usb_bridge_ports).insert(port, peer);
+        let mut bridges = lock(&self.usb_bridge_ports);
+        lock(&self.usb_ended_ports).remove(&port);
+        bridges.insert(port, peer);
     }
 
     pub(crate) fn cancel_pending_usb_port(&self, port: u16) {
@@ -193,6 +230,135 @@ impl Shared {
         true
     }
 
+    /// Moves the session with `peer` that runs another way onto the cable's tunnel at
+    /// `tunnel`, as it is: nothing on its way over it stops (#1868). Whichever device dialed
+    /// the session opens the path. More than one try, as the tunnel still carries its check
+    /// ([`Self::probe_usb_tunnel`]) at first, when it's `new`.
+    async fn move_to_cable(self: Arc<Self>, peer: DeviceId, tunnel: SocketAddr, new: bool) {
+        for wait in [if new { 300 } else { 0 }, 1000, 2000, 4000] {
+            tokio::select! {
+                () = self.cancel.cancelled() => return,
+                () = tokio::time::sleep(Duration::from_millis(wait)) => {}
+            }
+            if self.usb_peer_addr(&peer) != Some(tunnel) {
+                return;
+            }
+            // An older app's session stays where it is.
+            let Some(session) = self.session(&peer).filter(|s| s.goes_along()) else { continue };
+            if session.selected_path_uses(tunnel) || session.path() == ConnectionPath::UsbNetwork {
+                return;
+            }
+            session.open_path(tunnel, Duration::from_secs(2)).await;
+        }
+        if self.session(&peer).is_some_and(|s| s.goes_along() && s.selected_path_avoids(tunnel)) {
+            tracing::info!(peer = %peer.short(), "the cable is in, but the session stays on another path");
+        }
+    }
+
+    /// `peer` said whether it wants only a cable, in its hello through one or on a session.
+    pub(crate) fn note_usb_only_there(&self, peer: DeviceId, on: bool) {
+        if on {
+            lock(&self.cable_only_there).insert(peer);
+        } else {
+            lock(&self.cable_only_there).remove(&peer);
+        }
+    }
+
+    /// Where `session`'s peer can be on the network, as far as this device may go: where it
+    /// was last, then the addresses that would be dialed and the ones used before, this
+    /// network's first.
+    async fn network_addrs(&self, session: &Session) -> Vec<SocketAddr> {
+        let peer = &session.peer;
+        let used = match crate::public_key(peer) {
+            Ok(key) => self.endpoint.remote_info(key).await,
+            Err(_) => None,
+        };
+        let used = used.into_iter().flat_map(|info| info.into_addrs()).filter_map(|a| match a.addr() {
+            iroh::TransportAddr::Ip(addr) => Some(*addr),
+            _ => None,
+        });
+        let mut addrs: Vec<SocketAddr> = Vec::new();
+        for addr in session.network_addr().into_iter().chain(self.known_addrs(peer)).chain(used) {
+            // Loopback is a tunnel's near end, but in tests, which run on it.
+            let network = !addr.ip().to_canonical().is_loopback() || crate::loopback::only();
+            if network
+                && !self.is_usb_addr(&addr)
+                && self.is_allowed_peer_ip(peer, addr.ip())
+                && !addrs.contains(&addr)
+            {
+                addrs.push(addr);
+            }
+        }
+        addrs.sort_by_key(|a| (Some(*a) != session.network_addr(), !self.is_lan_peer_ip(peer, a.ip())));
+        addrs.truncate(LEAVES_TO);
+        addrs
+    }
+
+    /// `session`'s peer takes it along when a cable goes in or out. If its cable is in, it
+    /// goes there: a connection begins wherever the first answer came from.
+    pub(crate) fn note_goes_along(self: &Arc<Self>, session: &Session) {
+        let peer = session.peer;
+        lock(&self.go_along).insert(peer);
+        if !session.note_goes_along() {
+            return;
+        }
+        if let Some(cable) = self.usb_peer_addr(&peer).filter(|addr| !self.is_bt_port(addr.port())) {
+            tokio::spawn(self.clone().move_to_cable(peer, cable, false));
+        }
+    }
+
+    /// The cable's tunnel at `ended`, which `session` runs over, is gone: takes the session
+    /// to another tunnel or to the network, as it is, so nothing running over it stops
+    /// (#1868). The device that dialed it opens the path, and the other one waits for that.
+    /// Returns whether the session got through; at once when there's nowhere to go.
+    async fn leave_tunnel(self: &Arc<Self>, session: &Arc<Session>, ended: SocketAddr) -> bool {
+        let peer = session.peer;
+        // Also one that's still being checked: the other device may be a moment ahead.
+        let checked: Vec<SocketAddr> =
+            lock(&self.usb_pending).values().filter(|p| p.peer == peer).map(|p| p.bridge_addr).collect();
+        let cable = self
+            .usb_peer_addr(&peer)
+            .into_iter()
+            .chain(checked)
+            .find(|addr| *addr != ended && !self.is_bt_port(addr.port()));
+        let to_network = !self.usb_only()
+            && !lock(&self.cable_only_there).contains(&peer)
+            && (self.away_mode() || self.local_network.load(std::sync::atomic::Ordering::Relaxed))
+            && !self.own_networks().is_empty();
+        let mut to: Vec<SocketAddr> = cable.into_iter().collect();
+        if to_network {
+            to.extend(self.network_addrs(session).await);
+        }
+        if to.is_empty() && !(to_network && self.internet_on() && session.relay_open()) {
+            return false;
+        }
+        // Another path that's open already, such as a relay's, carries it meanwhile.
+        session.close_path(ended);
+        let mut opening = tokio::task::JoinSet::new();
+        for (addr, after) in to.into_iter().zip(0u32..) {
+            let session = session.clone();
+            opening.spawn(async move {
+                tokio::time::sleep(NEXT_ADDR_AFTER * after).await;
+                // Refused at once while the other device hasn't given out what a path needs.
+                while !session.open_path(addr, LEAVES_TUNNEL_WITHIN).await {
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                }
+            });
+        }
+        let deadline = tokio::time::Instant::now() + LEAVES_TUNNEL_WITHIN;
+        while session.is_alive() && tokio::time::Instant::now() < deadline {
+            // The other device said just now that it wants only a cable.
+            if cable.is_none() && !self.has_cable(&peer) && lock(&self.cable_only_there).contains(&peer) {
+                return false;
+            }
+            if session.selected_path_avoids(ended) {
+                return true;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        session.is_alive() && session.selected_path_avoids(ended)
+    }
+
     fn activate_usb_tunnel(self: &Arc<Self>, mut pending: PendingUsbTunnel) {
         let peer = pending.peer;
         let bridge_addr = pending.bridge_addr;
@@ -236,11 +402,17 @@ impl Shared {
             self.start_supervisor(peer);
             self.wake_supervisor(&peer);
             if let Some(session) = self.session(&peer) {
-                if on_old_tunnel.is_some_and(|s| Arc::ptr_eq(&s, &session)) {
+                // One on another cable's tunnel leaves it for this one as that ends.
+                let stays =
+                    session.goes_along() && old_tunnel.is_some_and(|old| !self.is_bt_port(old.port()));
+                if !stays && on_old_tunnel.is_some_and(|s| Arc::ptr_eq(&s, &session)) {
                     session.close(CLOSE_NORMAL, b"tunnel replaced");
                 } else {
                     self.publish_online(&session);
                 }
+            }
+            if !self.is_bt_port(bridge_port) {
+                tokio::spawn(self.clone().move_to_cable(peer, bridge_addr, true));
             }
             self.refresh_capabilities(&peer);
         } else if !pending.inbound && pending.auto_pair {
@@ -349,31 +521,23 @@ impl Shared {
         });
     }
 
-    pub(crate) async fn on_usb_tunnel_disconnected(&self, peer: DeviceId, bridge_addr: SocketAddr) {
+    pub(crate) async fn on_usb_tunnel_disconnected(
+        self: &Arc<Self>,
+        peer: DeviceId,
+        bridge_addr: SocketAddr,
+    ) {
         let bridge_port = bridge_addr.port();
         // Keep `bridge_port` in `usb_bridge_ports` and `bt_bridge_ports` across
         // `network_change().await` (and until any dead-tunnel session is closed),
         // so path watchers classify the bridge address as USB or Bluetooth rather
         // than LAN while it is still selected. The guard cleans up on early
         // returns too.
-        struct ForgetBridgePort<'a> {
-            shared: &'a Shared,
-            peer: DeviceId,
-            port: u16,
+        let cable = !self.is_bt_port(bridge_port);
+        if cable {
+            // From here on any other path is better.
+            lock(&self.usb_ended_ports).insert(bridge_port);
         }
-        impl Drop for ForgetBridgePort<'_> {
-            fn drop(&mut self) {
-                let mut bridges = lock(&self.shared.usb_bridge_ports);
-                if bridges.get(&self.port) == Some(&self.peer) {
-                    bridges.remove(&self.port);
-                    lock(&self.shared.bt_bridge_ports).remove(&self.port);
-                    // A check that finished while the port was still listed may
-                    // have marked it as adb's again.
-                    lock(&self.shared.usb_adb_ports).remove(&self.port);
-                }
-            }
-        }
-        let forget_port = ForgetBridgePort { shared: self, peer, port: bridge_port };
+        let forget_port = ForgetBridgePort { shared: self.clone(), peer, port: bridge_port, ended: cable };
 
         // Asked before the tunnel is forgotten below: afterwards nothing says the
         // session ran over it, and a session still on the dead tunnel read as the LAN.
@@ -400,6 +564,11 @@ impl Shared {
             }
         };
         if !removed {
+            // Another tunnel took its place, and the session goes there.
+            if let Some(session) = on_tunnel.filter(|s| cable && s.goes_along()) {
+                let node = self.clone();
+                tokio::spawn(async move { node.end_on_tunnel(session, bridge_addr, forget_port).await });
+            }
             return;
         }
         if !self.store.is_paired(&peer).unwrap_or(false) && !lock(&self.lan_seen).contains_key(&peer) {
@@ -412,20 +581,55 @@ impl Shared {
             self.remember_addrs(&peer, &record.last_addrs);
         }
         self.endpoint.network_change().await;
-        let survived = if let Some(session) = self.session(&peer) {
-            let rode_tunnel = on_tunnel.is_some_and(|s| Arc::ptr_eq(&s, &session));
-            if rode_tunnel && !session.selected_path_avoids(bridge_addr) {
+        match self.session(&peer) {
+            Some(session)
+                if on_tunnel.is_some_and(|s| Arc::ptr_eq(&s, &session))
+                    && !session.selected_path_avoids(bridge_addr) =>
+            {
+                if cable && session.goes_along() {
+                    // Not awaited: the cable's next tunnel waits for this to return.
+                    let node = self.clone();
+                    tokio::spawn(async move { node.end_on_tunnel(session, bridge_addr, forget_port).await });
+                    return;
+                }
                 session.close(CLOSE_NORMAL, crate::session::TUNNEL_GONE);
-                None
-            } else {
-                Some(session)
+                drop(forget_port);
             }
+            Some(session) => self.stays_without_cable(&session, forget_port),
+            None => drop(forget_port),
+        }
+        self.wake_supervisor(&peer);
+        self.refresh_capabilities(&peer);
+    }
+
+    /// `session` runs on another path, now that the cable's tunnel is gone. With USB only on
+    /// here it ends all the same: the other device may not have known in time.
+    fn stays_without_cable(&self, session: &Session, port: ForgetBridgePort) {
+        drop(port);
+        if self.usb_only() && !self.runs_on_cable(&session.conn) {
+            session.close(CLOSE_NORMAL, USB_ONLY);
         } else {
-            None
-        };
-        drop(forget_port);
-        if let Some(session) = survived {
-            self.publish_online(&session);
+            self.publish_online(session);
+        }
+    }
+
+    /// The rest of [`Self::on_usb_tunnel_disconnected`] for `session`, which ran over the
+    /// cable's tunnel at `ended`: goes on another way, or ends.
+    async fn end_on_tunnel(
+        self: Arc<Self>,
+        session: Arc<Session>,
+        ended: SocketAddr,
+        port: ForgetBridgePort,
+    ) {
+        let peer = session.peer;
+        if self.leave_tunnel(&session, ended).await {
+            tracing::info!(peer = %peer.short(), "the session went on without its cable");
+            self.stays_without_cable(&session, port);
+            // The other device may have given up just before.
+            crate::session::probe_after_network_change(&self, &session, NetworkChange::Moved).await;
+        } else {
+            session.close(CLOSE_NORMAL, crate::session::TUNNEL_GONE);
+            drop(port);
         }
         self.wake_supervisor(&peer);
         self.refresh_capabilities(&peer);

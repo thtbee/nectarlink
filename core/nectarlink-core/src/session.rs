@@ -130,6 +130,10 @@ pub(crate) struct Session {
     pub(crate) epoch: u64,
     /// It took over from one that still worked ([`crate::Node::session_carried_on`]).
     pub(crate) carries_on: AtomicBool,
+    /// See [`Session::note_goes_along`].
+    goes_along: AtomicBool,
+    /// See [`Session::network_addr`].
+    network_addr: Mutex<Option<std::net::SocketAddr>>,
     /// Who opened the connection; used to resolve duplicate connections.
     pub dialer: DeviceId,
     pub conn: Connection,
@@ -280,6 +284,8 @@ impl Session {
             clip_no_history,
             epoch: NEXT_EPOCH.fetch_add(1, Ordering::Relaxed),
             carries_on: AtomicBool::new(false),
+            goes_along: AtomicBool::new(false),
+            network_addr: Mutex::new(None),
             dialer,
             conn,
             ring_command: Default::default(),
@@ -439,6 +445,57 @@ impl Session {
     pub(crate) fn selected_path_uses(&self, tunnel: std::net::SocketAddr) -> bool {
         let paths = self.conn.paths();
         paths_use_tunnel(paths.iter().map(|p| (is_tunnel_path(p.remote_addr(), tunnel), p.is_selected())))
+    }
+
+    /// Opens a path to `addr` beside the ones the session has. Only the side that dialed
+    /// can; [`crate::path_choice`] then says which one is used. Returns whether it opened.
+    pub(crate) async fn open_path(&self, addr: std::net::SocketAddr, within: Duration) -> bool {
+        self.conn.side().is_client()
+            && tokio::time::timeout(within, self.conn.open_path(addr)).await.unwrap_or(false)
+    }
+
+    /// The peer said on this session that it takes it along when a cable goes in or out
+    /// (`hello.update.usb_only`). Returns whether that's news.
+    pub(crate) fn note_goes_along(&self) -> bool {
+        !self.goes_along.swap(true, Ordering::AcqRel)
+    }
+
+    pub(crate) fn goes_along(&self) -> bool {
+        self.goes_along.load(Ordering::Acquire)
+    }
+
+    /// With USB only on and a cable's tunnel in use, looks for no other way: the one that
+    /// dialed would open it for the other device too, which may use it as the cable dies.
+    pub(crate) fn settle_ways(&self, shared: &Shared) {
+        let on_cable = self.selected_ip_path().is_some_and(|(_, on_cable)| on_cable);
+        self.conn.set_stays(shared.usb_only() && on_cable);
+    }
+
+    /// Remembers the network address in use, to go back to once a cable is pulled.
+    fn note_network_addr(&self) {
+        let paths = self.conn.paths();
+        let used = paths.iter().find(|p| p.is_selected()).and_then(|p| direct_ip_addr(p.remote_addr()));
+        if let Some(addr) = used.filter(|addr| !self.is_tunnel_addr(addr)) {
+            *self.network_addr.lock().unwrap_or_else(|e| e.into_inner()) = Some(addr);
+        }
+    }
+
+    /// The last network address in use, `None` when it's been on a cable all along.
+    pub(crate) fn network_addr(&self) -> Option<std::net::SocketAddr> {
+        *self.network_addr.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Whether a path over a relay is open, in use or not.
+    pub(crate) fn relay_open(&self) -> bool {
+        self.conn.paths().iter().any(|p| p.is_relay())
+    }
+
+    /// Closes the path through the tunnel at `tunnel`, if there's another. Only the side
+    /// that dialed does.
+    pub(crate) fn close_path(&self, tunnel: std::net::SocketAddr) {
+        if self.conn.side().is_client() {
+            self.conn.close_path(tunnel);
+        }
     }
 
     pub(crate) fn relay_url(&self) -> Option<iroh::RelayUrl> {

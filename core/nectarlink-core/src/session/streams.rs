@@ -457,6 +457,18 @@ pub(super) async fn watch_paths(session: &Arc<Session>, shared: &Weak<Shared>) {
                 let Some(shared_arc) = shared.upgrade() else {
                     return std::future::pending().await;
                 };
+                session.note_network_addr();
+                session.settle_ways(&shared_arc);
+                // The other device took it off the cable before it knew that only that's
+                // wanted here. An older one does so on its own account: the heartbeat looks.
+                if shared_arc.usb_only()
+                    && session.goes_along()
+                    && paths.iter().any(|p| p.is_selected())
+                    && !shared_arc.runs_on_cable(&session.conn)
+                {
+                    session.close(CLOSE_NORMAL, crate::node::USB_ONLY);
+                    continue;
+                }
                 let shown = shared_arc.link(&session.peer, None);
                 let path = session.path();
                 if path_changed(&shown, path) {

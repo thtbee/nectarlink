@@ -5,6 +5,9 @@ use super::*;
 /// How long a new session waits for the mouse of the one it replaced to leave.
 const POINTER_LEAVES_WITHIN: Duration = Duration::from_secs(2);
 
+/// How long a tunnel's check waits for the other device to have taken it in.
+const PROBE_HEARD_WITHIN: Duration = Duration::from_secs(1);
+
 impl Shared {
     /// Registers an established session, resolving duplicates: if both
     /// devices dialed at once, the connection opened by the device with the
@@ -249,6 +252,10 @@ impl Shared {
         self.session_ends.record(ended, current);
         if current {
             sessions.remove(&ended.peer);
+            if !ended.goes_along() {
+                // An older version is there now.
+                lock(&self.go_along).remove(&ended.peer);
+            }
             self.forget_session_state(&ended.peer);
             if paired {
                 // Why, as QUIC tells it: timed out, closed by the other side...
@@ -658,6 +665,11 @@ impl Shared {
             probe_ep.close().await;
             return;
         };
+        // Closed as soon as it was up here, it could be gone before the other device had it up,
+        // which then never learned that the tunnel is good: a session it had dialed stayed on
+        // Wi-Fi. Waited for before anything dials through the tunnel, which answers only
+        // whoever spoke last.
+        let _ = tokio::time::timeout(PROBE_HEARD_WITHIN, conn.handshake_confirmed()).await;
         if !self.verify_usb_connection(&conn).await || self.usb_peer_addr(&peer) != Some(bridge_addr) {
             self.cancel_pending_usb_port(bridge_addr.port());
         }

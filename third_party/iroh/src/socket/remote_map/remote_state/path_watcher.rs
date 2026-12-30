@@ -162,6 +162,8 @@ struct State {
     closed: bool,
     /// NectarLink patch: set while the connection rests.
     rest: Option<PathRest>,
+    /// NectarLink patch: no other paths are looked for.
+    stays: bool,
 }
 
 #[derive(Debug)]
@@ -234,6 +236,11 @@ impl PathStateSender {
     /// NectarLink patch: whether the connection rests.
     pub(super) fn is_at_rest(&self) -> bool {
         self.shared.state.lock().expect("poisoned").rest.is_some()
+    }
+
+    /// NectarLink patch: whether the connection stays on the paths it has.
+    pub(super) fn stays(&self) -> bool {
+        self.shared.state.lock().expect("poisoned").stays
     }
 
     /// NectarLink patch: a path that opened while the connection rests rests too.
@@ -362,6 +369,13 @@ impl PathStateReceiver {
             snapshot: self.shared.state.lock().expect("poisoned").clone(),
             conn,
         }
+    }
+
+    /// NectarLink patch: see [`Connection::set_stays`].
+    ///
+    /// [`Connection::set_stays`]: crate::endpoint::Connection::set_stays
+    pub(crate) fn set_stays(&self, stays: bool) {
+        self.shared.state.lock().expect("poisoned").stays = stays;
     }
 
     /// NectarLink patch: see [`Connection::set_rest`]. Done under the lock, so a path

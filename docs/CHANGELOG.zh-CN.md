@@ -337,6 +337,8 @@ missing.
   电脑上切换页面不再卡顿
 - Pairing gets through more often, and says what's wrong when it can't
   配对更容易成功，失败时会说明原因
+- A USB cable is used as soon as it's plugged in
+  插入 USB 线后立即通过 USB 传输
 - A phone on a cable no longer disconnects every minute
   用数据线连接的手机不再每分钟断开一次
 - NectarLink always comes back after an update on Windows

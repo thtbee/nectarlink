@@ -582,6 +582,10 @@ pub struct HelloUpdate {
     /// sender. Absent from apps before 0.1.7: the receiver then can't tell.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allows: Option<Vec<String>>,
+    /// Whether the sender wants only a USB cable: a session that loses its cable then isn't
+    /// taken to the network. Absent from apps before 0.1.8.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usb_only: Option<bool>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

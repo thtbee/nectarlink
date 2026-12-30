@@ -132,6 +132,7 @@ fn hello_update(tag: Tag) -> HelloUpdate {
         power: Some(PowerLevel::Elevated),
         device: None,
         allows: tag.since_0_1_7().then(|| vec!["clipboard".into(), "files".into()]),
+        usb_only: None,
     }
 }
 

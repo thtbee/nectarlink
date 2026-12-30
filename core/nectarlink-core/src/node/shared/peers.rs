@@ -183,7 +183,8 @@ impl Shared {
             .filter(|(name, default)| toggles.get(*name).copied().unwrap_or(*default))
             .map(|(name, _)| (*name).to_owned())
             .collect();
-        let update = HelloUpdate { allows: Some(allows), ..Default::default() };
+        let update =
+            HelloUpdate { allows: Some(allows), usb_only: Some(self.usb_only()), ..Default::default() };
         if let Ok(env) = Envelope::new(types::HELLO_UPDATE, &update) {
             let _ = session.send(env).await;
         }
@@ -437,6 +438,7 @@ impl Shared {
         lock(&self.dial_failures).remove(peer);
         lock(&self.declined_by_peer).remove(peer);
         lock(&self.cable_only_there).remove(peer);
+        lock(&self.go_along).remove(peer);
         lock(&self.removed_by_peer).remove(peer);
         lock(&self.router_peers).remove(peer);
         lock(&self.matrices).remove(peer);

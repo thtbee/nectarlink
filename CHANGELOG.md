@@ -608,6 +608,11 @@ with **+**.
   scan. The PC's pairing screen says when its firewall keeps phones out, with a button to allow
   NectarLink ([#1204](https://github.com/thtbee/nectarlink/issues/1204),
   [#1088](https://github.com/thtbee/nectarlink/issues/1088)).
+- **A USB cable is used as soon as it's plugged in.** NectarLink said USB, but files went on over Wi-Fi until you
+  disconnected and connected again. The connection now moves onto the cable as it is, and back to Wi-Fi when you
+  pull it, so a file or a mirrored screen goes on. Both devices need 0.1.8 for that
+  ([#1868](https://github.com/thtbee/nectarlink/issues/1868),
+  [#1877](https://github.com/thtbee/nectarlink/issues/1877)).
 - **A phone on a cable no longer disconnects every minute** while Wi-Fi is on too. The phone could send over
   the cable while the PC answered over Wi-Fi, and then took the cable for dead, which closed app windows and
   mirroring ([#1692](https://github.com/thtbee/nectarlink/issues/1692)).
