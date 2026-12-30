@@ -1153,3 +1153,5 @@ missing.
   在手机上清空的通话记录和短信，电脑上也会一并消失
 - "Allow this phone to control this PC?" comes back if you missed it
   错过“允许这部手机控制电脑？”的询问后，在手机上重新打开“控制电脑”即可再次询问
+- Pairing goes on while you check the Wi-Fi
+  配对连接过程中切换到 Wi-Fi 设置，配对也会继续
