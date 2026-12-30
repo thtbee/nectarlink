@@ -4,7 +4,15 @@ package app.nectarlink.android.files
 
 import android.Manifest
 import android.app.Application
+import android.app.DownloadManager
+import android.content.ComponentName
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.core.content.FileProvider
 import app.nectarlink.android.storage.PhoneStorage
 import org.junit.Assert.assertEquals
@@ -279,5 +287,76 @@ class ReceiveDestinationTest {
         assertEquals(ReceivedFolder.ownPlace(context).label, saved.place.label)
         assertEquals("hello", context.contentResolver.openInputStream(saved.uri)?.use { it.readBytes().decodeToString() })
         assertFalse(file.exists())
+    }
+
+    @Test
+    fun `Show in folder resolves FileProvider shared URIs to their picked folder`() {
+        val dir = ReceiveDestination.sharedStorage().resolve("Documents/From PC").apply { mkdirs() }
+        val file = dir.resolve("archive.bin").apply { writeText("ok") }
+        val sharedUri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        assertEquals(ReceivedFolder.placeAt("Documents/From PC"), ReceivedFolder.placeOf(context, sharedUri.toString()))
+
+        val rootFile = ReceiveDestination.sharedStorage().resolve("root.bin").apply { writeText("ok") }
+        val rootUri = FileProvider.getUriForFile(context, "${context.packageName}.files", rootFile)
+        assertEquals(ReceivedFolder.placeAt(""), ReceivedFolder.placeOf(context, rootUri.toString()))
+
+        val defaultDir = ReceiveDestination.sharedStorage().resolve(ReceivedFolder.DEFAULT_FOLDER).apply { mkdirs() }
+        val defaultFile = defaultDir.resolve("a.bin").apply { writeText("ok") }
+        val defaultUri = FileProvider.getUriForFile(context, "${context.packageName}.files", defaultFile)
+        assertEquals(ReceivedFolder.defaultPlace(context), ReceivedFolder.placeOf(context, defaultUri.toString()))
+        assertEquals(
+            ReceivedFolder.defaultPlace(context),
+            ReceivedFolder.placeOf(context, "content://${context.packageName}.files/shared/Download/Nectarlink/a.bin"),
+        )
+
+        val traversal = "content://${context.packageName}.files/shared/Documents/../Android/secret.bin"
+        assertEquals(ReceivedFolder.defaultPlace(context), ReceivedFolder.placeOf(context, traversal))
+        val encodedTraversal = "content://${context.packageName}.files/shared/Documents%2F..%2FAndroid/secret.bin"
+        assertEquals(ReceivedFolder.defaultPlace(context), ReceivedFolder.placeOf(context, encodedTraversal))
+        val dotDotLeaf = "content://${context.packageName}.files/shared/.."
+        assertEquals(ReceivedFolder.defaultPlace(context), ReceivedFolder.placeOf(context, dotDotLeaf))
+    }
+
+    @Test
+    @Config(sdk = [28])
+    fun `Android 8 and 9 own Downloads folder opens in a folder app instead of system Downloads`() {
+        val filesApp = ComponentName("com.example.files", "com.example.files.FolderActivity")
+        shadowOf(context.packageManager).installPackage(
+            PackageInfo().apply {
+                packageName = filesApp.packageName
+                applicationInfo = ApplicationInfo().apply {
+                    packageName = filesApp.packageName
+                    flags = ApplicationInfo.FLAG_INSTALLED
+                }
+            },
+        )
+        shadowOf(context.packageManager).addOrUpdateActivity(
+            ActivityInfo().apply {
+                packageName = filesApp.packageName
+                name = filesApp.className
+                exported = true
+            },
+        )
+        shadowOf(context.packageManager).addIntentFilterForActivity(
+            filesApp,
+            IntentFilter(Intent.ACTION_VIEW).apply {
+                addCategory(Intent.CATEGORY_DEFAULT)
+                addDataScheme("content")
+                addDataType("vnd.android.document/directory")
+            },
+        )
+
+        val ownIntent = ReceivedFolder.intent(context, null)
+        assertEquals(Intent.ACTION_VIEW, ownIntent.action)
+        assertEquals("vnd.android.document/directory", ownIntent.type)
+        assertEquals(
+            DocumentsContract.buildDocumentUri(ReceivedFolder.STORAGE_AUTHORITY, ReceivedFolder.ownPlace(context).documentId),
+            ownIntent.data,
+        )
+
+        // With storage permission, received files live in public Download/Nectarlink, so Android's Downloads stays the default.
+        shadowOf(context).grantPermissions(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        val downloadsIntent = ReceivedFolder.intent(context, null)
+        assertEquals(DownloadManager.ACTION_VIEW_DOWNLOADS, downloadsIntent.action)
     }
 }

@@ -39,6 +39,12 @@ internal object ReceivedFolder {
     /** What `file_paths.xml` calls the app's own Downloads folder. */
     private const val OWN_FILES = "received"
 
+    /** What `file_paths.xml` calls Download/Nectarlink. */
+    private const val DOWNLOAD_FILES = "downloads"
+
+    /** What `file_paths.xml` calls the phone's own storage (#1773). */
+    private const val SHARED_FILES = "shared"
+
     /** A folder received files were saved in: its name for people, and its document. */
     internal data class Place(val label: String, val authority: String, val documentId: String) {
         /** The document of [folder] in it. Only Android's own storage has IDs to make one from. */
@@ -69,14 +75,26 @@ internal object ReceivedFolder {
      * The folder the received file at [target] (a Timeline entry's path or
      * `content://` address) was saved in, or Download/Nectarlink when it doesn't say.
      */
-    private fun placeOf(context: Context, target: String): Place = runCatching {
+    internal fun placeOf(context: Context, target: String): Place = runCatching {
         if (!target.startsWith("content://")) {
             val parent = File(target).parentFile?.takeIf { it.startsWith(ReceiveDestination.sharedStorage()) }
             return@runCatching parent?.let { placeAt(it.relativeTo(ReceiveDestination.sharedStorage()).invariantSeparatorsPath) }
         }
         val uri = Uri.parse(target)
-        if (uri.authority == "${context.packageName}.files" && uri.pathSegments.firstOrNull() == OWN_FILES) {
-            return@runCatching ownPlace(context)
+        if (uri.authority == "${context.packageName}.files") {
+            val segments = uri.pathSegments
+            when (segments.firstOrNull()) {
+                OWN_FILES -> return@runCatching ownPlace(context)
+                DOWNLOAD_FILES -> return@runCatching placeAt(DEFAULT_FOLDER)
+                SHARED_FILES -> {
+                    if (segments.size < 2) return@runCatching null
+                    val parts = segments.drop(1)
+                    if (parts.any { it.isEmpty() || it == "." || it == ".." || '/' in it || '\\' in it }) {
+                        return@runCatching null
+                    }
+                    return@runCatching placeAt(parts.dropLast(1).joinToString("/"))
+                }
+            }
         }
         if (uri.pathSegments.firstOrNull() == "tree") {
             return@runCatching Place("", uri.authority.orEmpty(), DocumentsContract.getTreeDocumentId(uri))
@@ -179,7 +197,7 @@ internal object ReceivedFolder {
     }
 
     private fun anyApp(context: Context, place: Place, uri: Uri): Intent {
-        if (place == defaultPlace(context)) return downloads()
+        if (place == placeAt(DEFAULT_FOLDER)) return downloads()
         val type = FOLDER_TYPES.firstOrNull { handlers(context, uri, it).isNotEmpty() } ?: return downloads()
         return viewIntent(uri, type)
     }
