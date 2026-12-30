@@ -2,12 +2,12 @@
 # Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 # A Mac disk image of this branch to try, which says in its name and in Help
 # and about that it's a test. Signed ad-hoc, and nothing here is released. Only on the throwaway branch
-# ci/mac-mouse-test-4.
+# ci/mac-mouse-test-5.
 name: Test build
 
 on:
   push:
-    branches: [ci/mac-mouse-test-4]
+    branches: [ci/mac-mouse-test-5]
 
 permissions:
   contents: read
@@ -21,7 +21,7 @@ env:
   QT_VERSION: "6.12.0"
   # After every nightly of 0.1.8 and before 0.1.8 itself: the app offers this
   # build no nightly, and 0.1.8 once it's out (desktop/logic/src/version.rs).
-  VERSION: "0.1.8-test.4"
+  VERSION: "0.1.8-test.5"
 
 jobs:
   mac:
@@ -57,7 +57,7 @@ jobs:
         run: bash desktop/packaging/macos/build-dmg.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: nectarlink-0.1.8-test.4-macos
-          path: dist/Nectarlink-0.1.8-test.4-*.dmg
+          name: nectarlink-0.1.8-test.5-macos
+          path: dist/Nectarlink-0.1.8-test.5-*.dmg
           if-no-files-found: error
           retention-days: 14
