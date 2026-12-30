@@ -473,6 +473,8 @@ missing.
   在 macOS 27 上，点击窗口内容会再次将其置于前台
 - A shortcut you send to a Mac lets go of its Command, Control, Option and Shift
   发送到 Mac 的快捷键会松开其 Command、Control、Option 和 Shift 键
+- On a Mac, starting at login leaves NectarLink in the menu bar
+  在 Mac 上，登录时启动的 NectarLink 会留在菜单栏中
 - Edge delay shows how long it is again
   “边缘延迟”再次显示所设的时长
 - Elevated no longer restarts when Wireless debugging goes off while USB debugging is on

@@ -772,6 +772,8 @@ permission stops working, remove NectarLink from its list there with **−**, ev
   the Dock could still count as one with Command and show the app in Finder. Thanks to
   [@ManuZhu0728](https://github.com/ManuZhu0728) for reporting it ([Discussion
   #432](https://github.com/thtbee/nectarlink/discussions/432)).
+- **On a Mac, starting at login leaves NectarLink in the menu bar.** Its window opened each time, although **Start at
+  login** says otherwise.
 - **Edge delay shows how long it is again,** beside its slider in **Settings › Control**. It was missing in Nightly
   10. Thanks to [@ManuZhu0728](https://github.com/ManuZhu0728) for reporting it ([Discussion
   #432](https://github.com/thtbee/nectarlink/discussions/432)).

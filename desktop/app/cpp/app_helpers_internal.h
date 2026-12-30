@@ -14,6 +14,7 @@
 #include <QtCore/QCoreApplication>
 #include <QtCore/QDateTime>
 #include <QtCore/QDir>
+#include <QtCore/QElapsedTimer>
 #include <QtCore/QFileInfo>
 #include <QtCore/QLibraryInfo>
 #include <QtCore/QLocale>
@@ -264,12 +265,20 @@ void nl_mac_status_item_set_tooltip(const char *tooltip);
 // runs without it, in the menu bar or with that icon hidden too (#1514).
 class MacDockReopenFilter final : public QObject {
 public:
-    using QObject::QObject;
+    explicit MacDockReopenFilter(QObject *parent)
+        : QObject(parent)
+    {
+        m_installed.start();
+    }
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override
     {
-        if (event->type() == QEvent::ApplicationActivate) {
+        // Starting activates the app too, a moment after this is installed: one that
+        // starts at login stays in the menu bar. Not with its icon there hidden, when
+        // the Dock is the way in: a click there counts from the start.
+        if (event->type() == QEvent::ApplicationActivate
+            && (m_installed.hasExpired(START_MS) || linuxTray().hidden)) {
             const auto windows = QGuiApplication::topLevelWindows();
             // Floating tool windows (Nectar Island, the Shelf) don't count, so
             // the Dock or a second launch still opens the main window.
@@ -281,5 +290,9 @@ protected:
         }
         return QObject::eventFilter(watched, event);
     }
+
+private:
+    static constexpr qint64 START_MS = 3000;
+    QElapsedTimer m_installed;
 };
 #endif
