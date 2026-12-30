@@ -238,8 +238,16 @@ Column {
     // This PC's own prerequisites.
     Card {
         id: pcCard
+        objectName: "pcCard"
         readonly property bool showCamera: Qt.platform.os === "windows"
         readonly property bool showUnlock: Qt.platform.os === "windows" && AppController.unlockNeedsProgramFiles()
+        property bool onMac: Qt.platform.os === "osx"
+        // Looked at again when the user is back from System Settings.
+        property bool controlAllowed: AppController.accessibilityGranted()
+        Connections {
+            target: Qt.application
+            function onStateChanged() { pcCard.controlAllowed = AppController.accessibilityGranted() }
+        }
         width: parent.width
         Column {
             width: parent.width
@@ -306,8 +314,29 @@ Column {
                     description: qsTr("Needs NectarLink in Program Files, its default folder. Reinstall it there; your settings and pairings stay.")
                 }
             }
+            Column {
+                visible: pcCard.onMac
+                width: parent.width
+                Divider { width: parent.width }
+                ListRow {
+                    objectName: "macControlRow"
+                    width: parent.width
+                    iconPath: StrokeIcons.settingsShield
+                    title: qsTranslate("SettingsPage", "Mouse and keyboard permission")
+                    description: pcCard.controlAllowed
+                        ? qsTranslate("SettingsPage", "Allowed. Other devices can move this Mac's pointer and type here.") : ""
+                    Button {
+                        objectName: "macControlAllow"
+                        visible: !pcCard.controlAllowed
+                        variant: "tonal"
+                        size: "sm"
+                        text: qsTranslate("SettingsPage", "Allow…")
+                        onClicked: AppController.openAccessibilitySettings()
+                    }
+                }
+            }
             Txt {
-                visible: !pcCard.showCamera && !pcCard.showUnlock
+                visible: !pcCard.showCamera && !pcCard.showUnlock && !pcCard.onMac
                 width: parent.width
                 topPadding: 4
                 role: "bodySmall"
