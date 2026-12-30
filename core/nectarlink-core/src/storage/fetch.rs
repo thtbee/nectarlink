@@ -147,7 +147,7 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
             };
             let read = match opened {
                 Ok((meta, recv)) => {
-                    let mut fits = self.check(&meta, file);
+                    let mut fits = self.check(&meta, file, done);
                     if fits.is_ok() && done == 0 && !has_room(&writer.part.path, meta.size).await {
                         fits = Err(TransferFailure::NoSpace);
                     }
@@ -193,7 +193,10 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
         done: &mut u64,
         doing: &mut impl FnMut(Doing),
     ) -> std::result::Result<Read, Stopped> {
-        let end = *done + meta.length;
+        let Some(end) = (*done).checked_add(meta.length) else {
+            let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
+            return Err(TransferFailure::Other("phone sent more bytes than length".into()).into());
+        };
         let mut last_told = Instant::now();
         loop {
             let read = tokio::select! {
@@ -224,7 +227,7 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
                     return Ok(Read::Lost);
                 }
             };
-            if *done + chunk.len() as u64 > end {
+            if chunk.len() as u64 > end.saturating_sub(*done) {
                 let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
                 return Err(TransferFailure::Other("phone sent more bytes than length".into()).into());
             }
@@ -245,20 +248,14 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
         }
     }
 
-    /// Whether `meta` tells of the `file` this began with, and one that may be fetched.
+    /// Whether `meta` tells of the `file` this began with, and fits from offset `done`.
     fn check(
         &self,
         meta: &StorageReadMeta,
         file: Option<StorageVersion>,
+        done: u64,
     ) -> std::result::Result<(), TransferFailure> {
-        let same = file.is_none_or(|file| save_resume_matches(meta, file.size, file.modified, self.max_size));
-        if !same || meta.size > self.max_size {
-            return Err(TransferFailure::Other("file changed while copying".into()));
-        }
-        if meta.length > meta.size {
-            return Err(TransferFailure::Other("phone sent more bytes than length".into()));
-        }
-        Ok(())
+        check_read_meta(meta, file, done, self.max_size)
     }
 
     /// Whether the other device still has the `file` that came: one written meanwhile would
@@ -292,7 +289,7 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
                 return Ok(());
             }
         }
-        self.check(&now, Some(file))
+        self.check(&now, Some(file), 0)
     }
 
     /// What the first `length` bytes of the file hash to now, or `None` when they don't all come.
@@ -363,6 +360,23 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
 
 fn version(meta: &StorageReadMeta) -> StorageVersion {
     StorageVersion { size: meta.size, modified: meta.modified }
+}
+
+/// Whether `meta` tells of the `file` this began with, and fits from offset `done`.
+pub(super) fn check_read_meta(
+    meta: &StorageReadMeta,
+    file: Option<StorageVersion>,
+    done: u64,
+    max_size: u64,
+) -> std::result::Result<(), TransferFailure> {
+    let same = file.is_none_or(|file| save_resume_matches(meta, file.size, file.modified, max_size));
+    if !same || meta.size > max_size {
+        return Err(TransferFailure::Other("file changed while copying".into()));
+    }
+    if done.checked_add(meta.length).is_none_or(|end| end > meta.size) {
+        return Err(TransferFailure::Other("phone sent more bytes than length".into()));
+    }
+    Ok(())
 }
 
 fn stop(stream: Option<(StorageReadMeta, RecvStream)>) {

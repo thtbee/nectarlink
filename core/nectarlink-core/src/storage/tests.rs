@@ -531,3 +531,25 @@ fn a_full_phone_is_asked_once() {
     assert!(!client::clears_soon(&refusal(ErrorCode::Busy, crate::error::NO_SPACE)));
     assert!(!client::clears_soon(&refusal(ErrorCode::Denied, "access denied")));
 }
+
+#[test]
+fn resumed_read_rejects_length_past_remaining_bytes() {
+    let file = StorageVersion { size: 1000, modified: 1_700_000_000_000 };
+    let exact = StorageReadMeta { size: 1000, modified: file.modified, length: 400 };
+    assert!(check_read_meta(&exact, Some(file), 600, 10_000).is_ok());
+
+    // Ignoring the resume offset (returning length == size or length == remaining + 1) must fail.
+    let one_over = StorageReadMeta { size: 1000, modified: file.modified, length: 401 };
+    assert!(check_read_meta(&one_over, Some(file), 600, 10_000).is_err());
+    let full_again = StorageReadMeta { size: 1000, modified: file.modified, length: 1000 };
+    assert!(check_read_meta(&full_again, Some(file), 600, 10_000).is_err());
+    let past_end = StorageReadMeta { size: 1000, modified: file.modified, length: 0 };
+    assert!(check_read_meta(&past_end, Some(file), 1001, 10_000).is_err());
+
+    // Must not overflow when max_size == u64::MAX (as in fetch_to) and done > 0.
+    let huge_file = StorageVersion { size: u64::MAX, modified: 0 };
+    let huge_meta = StorageReadMeta { size: u64::MAX, modified: 0, length: u64::MAX };
+    assert!(check_read_meta(&huge_meta, Some(huge_file), 1, u64::MAX).is_err());
+    let exact_huge = StorageReadMeta { size: u64::MAX, modified: 0, length: u64::MAX - 1 };
+    assert!(check_read_meta(&exact_huge, Some(huge_file), 1, u64::MAX).is_ok());
+}
