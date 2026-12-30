@@ -88,8 +88,8 @@ with **+**.
   ([#1804](https://github.com/thtbee/nectarlink/issues/1804)).
 - **Your phone's battery and what's playing in your own desktop panel.** With **Local automation API** on,
   `nectarlink-agent widget --follow` prints them as they change, for Waybar and other panels that show a command's
-  output, and it can ring the phone, send the clipboard, and play or pause. It's also what a KDE Plasma widget can
-  build on. Thanks to [@Jan-Jaap-blip](https://github.com/Jan-Jaap-blip) for the idea
+  output, and it can ring the phone, send the clipboard, and play or pause. It's also what the widget for KDE
+  Plasma uses. Thanks to [@Jan-Jaap-blip](https://github.com/Jan-Jaap-blip) for the idea
   ([#1540](https://github.com/thtbee/nectarlink/issues/1540)).
 - **Elevated can stay on when the Wi-Fi drops,** so what you copy on the phone still reaches your PC. Turn on **Keep
   Elevated on without Wi-Fi** in **Settings › Power and permissions**. It turns on USB debugging, without which
@@ -146,8 +146,8 @@ with **+**.
   volume on Home or in **Deck**: a tap on one makes it the default, and its slider changes only its own
   volume. On a Mac too. Both need this version. Thanks to [@EvanSunde](https://github.com/EvanSunde) for the idea
   ([#1731](https://github.com/thtbee/nectarlink/issues/1731)).
-- **See the battery of every connected device** in the device list at the bottom of the sidebar and in the tray.
-  Thanks to [@jed84](https://github.com/jed84) for the idea
+- **See the battery of every connected device** in the device list at the bottom of the sidebar and when you rest
+  the pointer on the tray icon. Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#1019](https://github.com/thtbee/nectarlink/issues/1019)).
 - **Back up a phone's contacts** to a vCard file on the PC, beside texts and calls. Off by default; the
   phone's Contacts app can import the file. Thanks to [@liuyixin0302](https://github.com/liuyixin0302)
@@ -616,8 +616,7 @@ with **+**.
 
 ### Fixed
 
-- **Switching pages on the PC no longer stutters.** The new page is drawn in full before anything moves, so the fade
-  doesn't jump in the middle.
+- **Switching pages on the PC no longer stutters.** The new page is drawn in full before anything moves.
 - **Pairing gets through more often, and says what's wrong when it can't.** The phone tries for longer,
   tells you if it's on another network or the PC's firewall is in the way, and tries again without a new
   scan. The PC's pairing screen says when its firewall keeps phones out, with a button to allow
