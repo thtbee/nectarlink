@@ -586,6 +586,8 @@ change things that need a step from you, and its notes say so.
   you noticing ([#1717](https://github.com/thtbee/nectarlink/issues/1717)).
 - **Updates still arrive when GitHub can't be reached.** The PC and phone apps then get them from the project's own
   second address, `downloads.nectarlink.org`, with the same signature and checksums. GitHub is always asked first.
+  The install command for Linux does the same, and [nectarlink.org/download](https://nectarlink.org/download#mirror)
+  lists the files there for a download by hand.
 - **Updates of the PC app arrive sooner.** With **Install updates automatically** on, a new version is downloaded as
   soon as it's found, not over a metered network. A quiet moment then only installs it, and **Update** has it at
   once. A quiet moment is now 5 minutes without anyone at the PC, or a minute when it's locked. Opening the window

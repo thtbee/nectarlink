@@ -58,6 +58,9 @@ The apps update themselves from GitHub Releases and check every download
 against its SHA-256 sums. The Mac app doesn't yet: install a new release over
 the old one.
 
+GitHub is slow or doesn't open for you? [nectarlink.org/download](https://nectarlink.org/download#mirror)
+has the same files from the project's own address, `downloads.nectarlink.org`.
+
 ### On Linux
 
 One command installs NectarLink with everything it needs, and shows each

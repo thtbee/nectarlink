@@ -46,6 +46,8 @@ NectarLink 源于我自己的烦恼。我一直同时开着 Phone Link 看通知
 
 应用会从 GitHub Releases 自动更新，并且每个下载都会对照其 SHA-256 校验。Mac 版暂时还不会自动更新：请直接用新版本覆盖安装。
 
+GitHub 很慢或打不开？[nectarlink.org/zh-CN/download](https://nectarlink.org/zh-CN/download#mirror) 提供同样的文件，从项目自己的地址 `downloads.nectarlink.org` 下载。
+
 <a id="on-linux"></a>
 
 ### 在 Linux 上
