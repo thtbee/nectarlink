@@ -236,6 +236,13 @@ impl Node {
         crate::usb::forward_owner(&self.shared, phone, local).await
     }
 
+    /// The app was opened with nothing connected: dials every device that's away now, whatever
+    /// the wait. Unlike [`Self::refresh`], it asks no device on the cable to pair.
+    pub async fn dial_now(&self) {
+        self.network_changed().await;
+        self.shared.reconnect_now();
+    }
+
     /// What a "refresh" button does: reconnects to devices that aren't
     /// connected, and brings connected ones back in sync both ways (their
     /// notifications and media here, this device's there).
@@ -246,8 +253,7 @@ impl Node {
         for refused in lock(&self.shared.removed_by_peer).values_mut() {
             *refused = (*refused).min(REMOVED_AFTER - 1);
         }
-        self.network_changed().await;
-        self.shared.reconnect_now();
+        self.dial_now().await;
         self.shared.refresh_all_capabilities();
         self.shared.localsend.refresh(&self.shared);
         let local_device = self.shared.local.read().unwrap_or_else(|e| e.into_inner()).device.clone();

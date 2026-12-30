@@ -544,8 +544,10 @@ async fn refresh_dials_devices_that_are_away_now_unless_their_reconnect_is_off()
     node.network_changed().await;
     assert!(!away.load(Relaxed), "a network change waits its turn");
 
+    node.dial_now().await;
+    assert!(away.swap(false, Relaxed), "opening the app dials it whatever the wait");
     node.refresh().await;
-    assert!(away.load(Relaxed), "Refresh dials it whatever the wait");
+    assert!(away.load(Relaxed), "and so does Refresh");
     assert!(!stopped.load(Relaxed), "Reconnect is off: it stays away");
     node.shutdown().await;
 }

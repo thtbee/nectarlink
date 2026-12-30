@@ -221,6 +221,38 @@ async fn two_profiles_on_one_phone_each_get_their_own_usb_port() {
     personal.node.shutdown().await;
 }
 
+/// Opening the phone's app looks for its PCs, and doesn't ask the one on the cable to pair
+/// again after a no. A pressed Refresh does.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn opening_the_app_doesnt_ask_a_pc_on_the_cable_to_pair() {
+    let mut phone = start_usb_device("Pixel USB", DeviceKind::Phone, Some(0), &[]).await;
+    let mut pc = start_usb_device("Desktop USB", DeviceKind::Desktop, None, &[]).await;
+    usb_tunnel_from_adb(&pc, &phone).await;
+    for dev in [&mut pc, &mut phone] {
+        wait_for(dev, "a code", |e| {
+            matches!(e, NodeEvent::Pairing(PairingEvent::SasCode { .. })).then_some(())
+        })
+        .await;
+    }
+    phone.node.pairing_confirm(false).unwrap();
+    for dev in [&mut pc, &mut phone] {
+        wait_for(dev, "the no", |e| matches!(e, NodeEvent::Pairing(PairingEvent::Failed(_))).then_some(()))
+            .await;
+    }
+
+    phone.node.dial_now().await;
+    for dev in [&mut pc, &mut phone] {
+        while let Ok(Ok(ev)) = tokio::time::timeout(Duration::from_secs(1), dev.events.recv()).await {
+            assert!(!matches!(ev, NodeEvent::Pairing(_)), "{}: {ev:?}", dev.name);
+        }
+    }
+
+    phone.node.refresh().await;
+    wait_for(&mut phone, "pairing after Refresh", |e| matches!(e, NodeEvent::Pairing(_)).then_some(())).await;
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn usb_auto_pair_requires_consent_on_both_sides_and_connects_over_usb() {
     use nectarlink_core::ConnectionPath;

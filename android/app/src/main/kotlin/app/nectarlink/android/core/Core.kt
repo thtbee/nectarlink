@@ -2500,8 +2500,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     )
                 ) {
                     // With nothing connected, dial now whatever the wait. Otherwise the
-                    // connected ones would be sent everything again each time.
-                    if (currentState.devices.none { it.online }) command { it.refresh() } else reconnectIfOffline()
+                    // connected ones would be asked again each time.
+                    if (currentState.devices.none { it.online }) command { it.dialNow() } else reconnectIfOffline()
                 }
             }
         }

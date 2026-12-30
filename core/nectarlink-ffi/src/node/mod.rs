@@ -485,6 +485,13 @@ impl NectarlinkNode {
         self.run(async move { node.refresh().await }).await;
     }
 
+    /// Call when the app is opened with nothing connected: dials every PC that's away now,
+    /// without asking one on the cable to pair.
+    pub async fn dial_now(&self) {
+        let node = self.node.clone();
+        self.run(async move { node.dial_now().await }).await;
+    }
+
     /// Call when connectivity changes (Android doesn't tell native code).
     pub async fn network_changed(&self) {
         let node = self.node.clone();
