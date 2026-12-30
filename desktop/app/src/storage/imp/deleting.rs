@@ -187,7 +187,9 @@ async fn delete_file(
 }
 
 /// Deletes the folder `rel` on the phone if nothing is in it, also nothing the phone leaves
-/// out of its listing. Whether it's gone.
+/// out of its listing. Whether it's gone. For Linux and the Mac, where each delete is
+/// answered by itself.
+#[cfg_attr(windows, allow(dead_code))]
 pub(crate) async fn remove_folder(node: &Node, device: DeviceId, rel: &str) -> Result<bool, Error> {
     remove_folder_among(node, device, &Deletes::default(), rel).await
 }
