@@ -63,6 +63,11 @@ function shownDevice(devices, chosen) {
         || first(() => true)
 }
 
+// The device with this ID, or null when it isn't paired (any more).
+function withId(devices, id) {
+    return devices.find(d => d.id === id) || null
+}
+
 // A device's charge in percent, or -1 when it isn't known now.
 function level(device) {
     if (!device || !device.online || !device.battery || typeof device.battery.level !== "number")

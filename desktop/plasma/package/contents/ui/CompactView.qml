@@ -75,8 +75,9 @@ MouseArea {
         }
     }
 
-    // Files dropped here go to the device shown. The popup opens meanwhile: it
-    // says which one that is, and takes them for another.
+    // Files dropped here go to the device shown when they came over it, even if
+    // another is shown by then. The popup opens meanwhile: it says which one
+    // that is, and takes them for another.
     DropArea {
         anchors.fill: parent
         onEntered: drag => {
@@ -95,9 +96,10 @@ MouseArea {
         }
         onDropped: drop => {
             open.stop()
+            const device = Widget.withId(view.widget.devices, view.widget.dropTarget)
             view.widget.dropTarget = ""
-            if (view.widget.shown)
-                view.widget.sendFiles(view.widget.shown, drop.urls)
+            if (device)
+                view.widget.sendFiles(device, drop.urls)
             view.widget.openForDrag()
             view.widget.dragLeft(true)
             drop.accept(Qt.CopyAction)

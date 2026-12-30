@@ -47,6 +47,15 @@ TestCase {
         compare(Widget.shownDevice([away, here], "unpaired").id, "here")
     }
 
+    function test_a_device_is_found_by_its_id_wherever_it_is_in_the_list() {
+        const a = phone("a")
+        const b = phone("b")
+        compare(Widget.withId([a, b], "a").id, "a")
+        compare(Widget.withId([b, a], "a").id, "a")
+        compare(Widget.withId([b], "a"), null)
+        compare(Widget.withId([a, b], ""), null)
+    }
+
     function test_the_charge_is_only_known_while_connected() {
         compare(Widget.level(phone("a")), 50)
         compare(Widget.level(phone("a", { online: false })), -1)
