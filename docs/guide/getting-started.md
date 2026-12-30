@@ -73,7 +73,7 @@ On Arch there's [`nectarlink-bin`](https://aur.archlinux.org/packages/nectarlink
 
 1. Download `Nectarlink-<version>-macos-universal.dmg` from the project's GitHub Releases page and open it. One file runs on both Apple silicon and Intel Macs. Up to 0.1.6 it was `Nectarlink-<version>-macos-arm64.dmg`, for Apple silicon only.
 2. Drag **NectarLink** onto **Applications**.
-3. Open NectarLink from Applications. It isn't signed with an Apple Developer ID yet, so macOS stops it the first time: open **System Settings › Privacy & Security**, scroll down to the message about NectarLink and click **Open Anyway**.
+3. Open NectarLink from Applications. It isn't signed with an Apple Developer ID yet, so macOS stops it the first time with **"NectarLink" Not Opened**. Click **Done**, not **Move to Trash**. Then open **System Settings › Privacy & Security**, scroll down to the message about NectarLink and click **Open Anyway**.
 
 The Mac app doesn't update itself yet: quit it from the menu bar, then install a new version the same way, over the old one.
 
