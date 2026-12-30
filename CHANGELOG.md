@@ -744,10 +744,10 @@ permission stops working, remove NectarLink from its list there with **−**, ev
 - **A PC's screen is sharp on your phone.** A 1920 × 1080 screen went out as 1920 × 1072, so all its text was drawn
   again a little smaller, and softer. Every pixel now goes over as it is, up to 2560 pixels wide. Update the PC
   whose screen you look at.
-- **Scroll phone apps from your PC like with a finger.** With a comment section open, the feed behind it no longer
-  scrolls too, and scrolling to the end of a chat no longer pulls on what's behind it as hard. Needs Elevated. To
-  get the plain mouse wheel back, turn off **Scroll apps like a finger** in the phone's **Settings › Screen and
-  control**. Thanks to Del on Discord.
+- **Scroll phone apps from your PC like with a finger.** If the feed scrolls along behind an open comment section,
+  turn on **Scroll apps like a finger** in the phone's **Settings › Screen and control**: only what's under the
+  pointer moves then. It's off at first, as the plain mouse wheel is smoother. Needs Elevated. Thanks to Del on
+  Discord.
 - **A file changed on the phone isn't lost when you save it on Linux or a Mac.** If it changed there while you had
   it open on the PC, your save goes into the file and the phone's version is kept beside it. A notification says so.
 - **Synced files and downloads go on after a dropped connection.** A large file from the phone in a synced folder,
