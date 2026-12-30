@@ -8,6 +8,36 @@ change things that need a step from you, and its notes say so.
 
 ### New
 
+- **See another PC's screen on this one.** A paired PC's page on Home has **See its screen**: the other PC asks
+  first, and then its screen shows in a window here, with a choice of its monitors, its sound when you want it,
+  screenshots and recording. It says so for as long as you look, with **Stop**. Windows and Linux PCs can show
+  their screen, and a Mac can look. Both PCs need this version.
+- **Make Control PC your own.** Tap the pencil to add a button such as F5, move, change or remove one, and set
+  gestures, the scroll strip and the phone's volume buttons. Add pages for video, a TV, drawing or a game. The PC's
+  screen has its own bar and full-screen sides to change. Arrows, Backspace and the volume repeat while you hold
+  them.
+- **Share a Wi-Fi network between your phone and PC,** so you don't type its password again. On the PC, pick a
+  network it knows (Windows asks you first) or type one. On the phone, scan the network's QR code or type it. One
+  network at a time, never a sync: the other device asks before it saves it, and NectarLink doesn't keep the
+  password. Android 11 or later, Windows and Linux with NetworkManager save it for you; elsewhere you copy the
+  password. Both apps need this version. Thanks to [@jerrywoo96](https://github.com/jerrywoo96) for the idea
+  ([#1781](https://github.com/thtbee/nectarlink/issues/1781)).
+- **Paste files and pictures into Chat.** Copy files or a screenshot on the PC and press `Ctrl+V` in the chat:
+  NectarLink shows what it is, how large, and which device it goes to, and sends it when you press Enter. Text still
+  goes into the box. Thanks to [@amir1376](https://github.com/amir1376) for the idea
+  ([#1828](https://github.com/thtbee/nectarlink/issues/1828)).
+- **Choose what each PC can use on your phone:** texts, calls, photos, the screen, the camera and more,
+  each with its own switch on the PC's page in the phone app.
+- **Pin your phone's screen to the taskbar.** On Windows, open the phone's screen, right-click its taskbar button
+  and pick **Pin to taskbar**: one click opens it from then on, for each phone you pin. It's also in the menu when
+  you right-click NectarLink on the taskbar or in a Linux dock. Thanks to [@jed84](https://github.com/jed84) for the
+  idea ([#1829](https://github.com/thtbee/nectarlink/issues/1829)).
+- **Use a laptop as one more monitor for your PC.** On the laptop, open **See its screen** for that PC and pick
+  **Use as a monitor** under **More**. It fills the screen pixel for pixel, comes back by itself after a lost
+  connection, and goes black while that PC is locked. On Linux with GNOME or KDE Plasma the system makes a new
+  virtual screen for it. On Windows that needs a virtual display driver, which isn't part of NectarLink. Thanks to
+  [@herman925](https://github.com/herman925) for trying it early
+  ([#1808](https://github.com/thtbee/nectarlink/issues/1808)).
 - **Several devices around your monitors.** Drag phones and PCs to the edge of the monitor they sit at, on a page
   that shows your monitors, and the mouse goes over to each. A device waits when its monitor is unplugged and comes
   back with it. Drag the ends of the part of the edge where the mouse crosses, and leave out a monitor you don't
@@ -16,6 +46,17 @@ change things that need a step from you, and its notes say so.
   ([#1807](https://github.com/thtbee/nectarlink/issues/1807)).
 - **Devices below a monitor** too, at its bottom edge. The taskbar still gets its clicks first
   ([#1807](https://github.com/thtbee/nectarlink/issues/1807)).
+- **NectarLink in Persian.** The phone and the PC apps speak Persian (فارسی), laid out right to left.
+  It's picked for you on a phone or PC set to Persian, or in **Settings › General › Language** on the PC
+  and **Settings › Appearance › Language** on the phone. One-time codes in Persian texts are found too.
+  Thanks to [@amirwolf5122](https://github.com/amirwolf5122) for asking
+  ([#1696](https://github.com/thtbee/nectarlink/issues/1696)).
+- **Copy the phone app's settings to another phone.** **Settings › Storage and privacy › Settings file**
+  saves them to a small file, and **Import** on the other phone says how many change and asks first. For
+  several phones, send the file from your PC and open it with NectarLink on each. Paired devices, keys,
+  permissions and folders never go in it, and an import never turns on password copying, file access or
+  unlocking. Thanks to [@jerrywoo96](https://github.com/jerrywoo96) for the idea
+  ([#1709](https://github.com/thtbee/nectarlink/issues/1709)).
 - **NectarLink asks once whether Enter should send:** when you type in a chat app from a mirroring or app window and
   Enter leaves your text beside the app's **Send** button, the window asks. You can change it later in **Settings ›
   Screen**. Needs **Assist** on the phone.
@@ -24,23 +65,9 @@ change things that need a step from you, and its notes say so.
   › Speaker for calls**, such as a headset, while everything else stays where it is. If it isn't there, the call
   stays on your phone instead of coming out of the loudspeakers. Windows and Mac
   ([#1811](https://github.com/thtbee/nectarlink/issues/1811)).
-- **Paste files and pictures into Chat.** Copy files or a screenshot on the PC and press `Ctrl+V` in the chat:
-  NectarLink shows what it is, how large, and which device it goes to, and sends it when you press Enter. Text still
-  goes into the box. Thanks to [@amir1376](https://github.com/amir1376) for the idea
-  ([#1828](https://github.com/thtbee/nectarlink/issues/1828)).
-- **Pin your phone's screen to the taskbar.** On Windows, open the phone's screen, right-click its taskbar button
-  and pick **Pin to taskbar**: one click opens it from then on, for each phone you pin. It's also in the menu when
-  you right-click NectarLink on the taskbar or in a Linux dock. Thanks to [@jed84](https://github.com/jed84) for the
-  idea ([#1829](https://github.com/thtbee/nectarlink/issues/1829)).
 - **Skip back and forward from the tray icon.** Set a click on the tray icon or the media icon to **Skip back** or
   **Skip forward**, by 5, 10, 15 or 30 seconds, in what plays on your phone or PC. Windows and Linux. Thanks to
   [@jed84](https://github.com/jed84) for the idea ([#1830](https://github.com/thtbee/nectarlink/issues/1830)).
-- **Use a laptop as one more monitor for your PC.** On the laptop, open **See its screen** for that PC and pick
-  **Use as a monitor** under **More**. It fills the screen pixel for pixel, comes back by itself after a lost
-  connection, and goes black while that PC is locked. On Linux with GNOME or KDE Plasma the system makes a new
-  virtual screen for it. On Windows that needs a virtual display driver, which isn't part of NectarLink. Thanks to
-  [@herman925](https://github.com/herman925) for trying it early
-  ([#1808](https://github.com/thtbee/nectarlink/issues/1808)).
 - **Hold keys down on your PC from the phone.** In **Control PC**, a button set to **While held** or **Stays on**
   really keeps its key or mouse button down, on Windows, Linux and a Mac, for games and drawing. The PC lets go
   by itself when the phone goes quiet. Both apps need this version.
@@ -65,25 +92,11 @@ change things that need a step from you, and its notes say so.
   sent yet stay. Each device has its own switch, off by default. Thanks to
   [@s-shahriar](https://github.com/s-shahriar) for the idea
   ([#1810](https://github.com/thtbee/nectarlink/issues/1810)).
-- **Make Control PC your own.** Tap the pencil to add a button such as F5, move, change or remove one, and set
-  gestures, the scroll strip and the phone's volume buttons. Add pages for video, a TV, drawing or a game. The PC's
-  screen has its own bar and full-screen sides to change. Arrows, Backspace and the volume repeat while you hold
-  them.
-- **Share a Wi-Fi network between your phone and PC,** so you don't type its password again. On the PC, pick a
-  network it knows (Windows asks you first) or type one. On the phone, scan the network's QR code or type it. One
-  network at a time, never a sync: the other device asks before it saves it, and NectarLink doesn't keep the
-  password. Android 11 or later, Windows and Linux with NetworkManager save it for you; elsewhere you copy the
-  password. Both apps need this version. Thanks to [@jerrywoo96](https://github.com/jerrywoo96) for the idea
-  ([#1781](https://github.com/thtbee/nectarlink/issues/1781)).
 - **Encrypt this PC's key with your keyring on Linux:** GNOME Keyring, KWallet or KeePassXC, and through it
   the clipboard and notification history. Off by default, in **Settings › Storage and privacy › This PC's
   key**. The keyring then has to be unlocked at each start, also if you sign in without a password, and
   0.1.7 can't open the key. Thanks to
   [@TheGeekyM](https://github.com/TheGeekyM) ([#189](https://github.com/thtbee/nectarlink/pull/189)).
-- **See another PC's screen on this one.** A paired PC's page on Home has **See its screen**: the other PC asks
-  first, and then its screen shows in a window here, with a choice of its monitors, its sound when you want it,
-  screenshots and recording. It says so for as long as you look, with **Stop**. Windows and Linux PCs can show
-  their screen, and a Mac can look. Both PCs need this version.
 - **No double notifications from apps that are open on your PC too.** Set WhatsApp, Telegram, Discord
   or another chat app to **Not when open on PC** in **Settings › Notifications**, and its phone
   notifications don't pop up or make a sound while its PC version runs. They stay in the list, and
@@ -117,12 +130,6 @@ change things that need a step from you, and its notes say so.
   text** in a message's menu on the phone copies a part of it. Thanks to
   [@kedar284](https://github.com/kedar284) for the idea
   ([#698](https://github.com/thtbee/nectarlink/issues/698)).
-- **Copy the phone app's settings to another phone.** **Settings › Storage and privacy › Settings file**
-  saves them to a small file, and **Import** on the other phone says how many change and asks first. For
-  several phones, send the file from your PC and open it with NectarLink on each. Paired devices, keys,
-  permissions and folders never go in it, and an import never turns on password copying, file access or
-  unlocking. Thanks to [@jerrywoo96](https://github.com/jerrywoo96) for the idea
-  ([#1709](https://github.com/thtbee/nectarlink/issues/1709)).
 - **Hidden and turned-off apps have groups of their own** on the Apps page, after **All apps**, while they're
   shown. Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#1745](https://github.com/thtbee/nectarlink/issues/1745)).
@@ -189,16 +196,9 @@ change things that need a step from you, and its notes say so.
   and buttons start on the left. Texts still read right to left. Thanks to
   [@amirwolf5122](https://github.com/amirwolf5122) for the idea
   ([#1696](https://github.com/thtbee/nectarlink/issues/1696)).
-- **NectarLink in Persian.** The phone and the PC apps speak Persian (فارسی), laid out right to left.
-  It's picked for you on a phone or PC set to Persian, or in **Settings › General › Language** on the PC
-  and **Settings › Appearance › Language** on the phone. One-time codes in Persian texts are found too.
-  Thanks to [@amirwolf5122](https://github.com/amirwolf5122) for asking
-  ([#1696](https://github.com/thtbee/nectarlink/issues/1696)).
 - **What's new is in Simplified Chinese** when the app is
   ([#1164](https://github.com/thtbee/nectarlink/issues/1164)).
 - **Setup on the phone moves on by itself** once you allow a permission.
-- **Choose what each PC can use on your phone:** texts, calls, photos, the screen, the camera and more,
-  each with its own switch on the PC's page in the phone app.
 - **Answer, silence or decline a ringing call from Home and Calls** on the PC.
 - **Animations move at your screen's refresh rate** on Windows. Turn it off in
   **Settings › Appearance**.
@@ -294,7 +294,6 @@ change things that need a step from you, and its notes say so.
   side or zone briefly highlights that part of the screen edge so you can see where it sits. Thanks to
   [@jed84](https://github.com/jed84) for the idea
   ([#1462](https://github.com/thtbee/nectarlink/issues/1462)).
-
 - **Rotate photos in the PC photo viewer.** The **Photos** viewer toolbar now has **Rotate left**
   (`Ctrl+L` or `[`) and **Rotate right** (`Ctrl+R` or `]`) buttons to turn still photos in 90°
   steps, keeping zoom and pan aligned and resetting when you move to another photo. Files on the
@@ -456,14 +455,27 @@ change things that need a step from you, and its notes say so.
 
 - **One line at the top of the PC app.** Your devices sit beside the page's title, the window's buttons are smaller,
   and every page starts higher up. In a small window, the devices that don't fit are behind a button such as **+2**.
-- **Set up Elevated with a USB cable:** the steps on the phone now say how, and the **Apps** page on the PC has a
-  button to get adb when it's missing ([Discussion #1840](https://github.com/thtbee/nectarlink/discussions/1840)).
-- **Shorter, clearer texts** in the phone and PC apps, in every language. The Features guide on the phone is much
-  shorter too.
 - **A PC you pair from now on asks on the phone** before it sees the screen or opens an app in a window. Tap
   **Always allow this PC** once and it doesn't ask again. PCs you've already paired stay as they are.
+- **The phone's gamepad is redesigned.** Its buttons have shapes of their own, lie where your thumbs are on small
+  phones and tablets, and show every press. Slide your thumb between two of **A B X Y** to hold both, to run and jump.
+  Tap the PC's name at the top for its size, vibration and triggers that press partway. When the PC is gone the pad
+  turns to outlines, and goes on by itself when it's back.
+- **Files go faster over Wi-Fi,** most of all where the signal drops packets.
+- **Updates still arrive when GitHub can't be reached.** The PC and phone apps then get them from the project's own
+  second address, `downloads.nectarlink.org`, with the same signature and checksums. GitHub is always asked first.
+  The install command for Linux does the same, and [nectarlink.org/download](https://nectarlink.org/download#mirror)
+  lists the files there for a download by hand.
+- **Set up Elevated with a USB cable:** the steps on the phone now say how, and the **Apps** page on the PC has a
+  button to get adb when it's missing ([Discussion #1840](https://github.com/thtbee/nectarlink/discussions/1840)).
 - **The phone says who sees its screen, and since when.** The first time each day for each PC that comes with a
   sound, and quietly after that.
+- **Files from the PC go straight into Downloads** on phones with Android 11 or newer. They were
+  received elsewhere and then copied, which took twice their size in free space. Thanks to
+  [@Iaotle](https://github.com/Iaotle) ([#1673](https://github.com/thtbee/nectarlink/issues/1673),
+  [#1700](https://github.com/thtbee/nectarlink/pull/1700)).
+- **Shorter, clearer texts** in the phone and PC apps, in every language. The Features guide on the phone is much
+  shorter too.
 - **Unlock with phone waits until the PC has stayed unlocked for 30 seconds** after a restart. If you lock it
   sooner, use your password or PIN once more.
 - **Apps you open from the PC no longer pile up in the phone's recent apps** with Android 15 or newer, and on
@@ -486,10 +498,6 @@ change things that need a step from you, and its notes say so.
   forgives small typing mistakes, and finds words written without spaces, as in Chinese and Japanese.
 - **The Command palette (Ctrl+K) finds settings and Chat.** Pick a setting and it opens on its row, which is
   outlined for a moment.
-- **The phone's gamepad is redesigned.** Its buttons have shapes of their own, lie where your thumbs are on small
-  phones and tablets, and show every press. Slide your thumb between two of **A B X Y** to hold both, to run and jump.
-  Tap the PC's name at the top for its size, vibration and triggers that press partway. When the PC is gone the pad
-  turns to outlines, and goes on by itself when it's back.
 - **Setting up unlock with the phone on Windows says which password it needs:** your account password, not your
   PIN. If you type the PIN by mistake, it tells you. Thanks to [@w-rakeeb](https://github.com/w-rakeeb)
   ([#1749](https://github.com/thtbee/nectarlink/pull/1749)).
@@ -503,11 +511,6 @@ change things that need a step from you, and its notes say so.
   the plain file is removed. On Linux the key to it is a file only your account can read.
 - **A tidier pairing window on the PC.** The code is larger and stays where it is when a phone asks to pair,
   what's in the way fits in one line under it, and **Pair nearby** and **Install over USB** are always in sight.
-- **Files go faster over Wi-Fi,** most of all where the signal drops packets.
-- **Files from the PC go straight into Downloads** on phones with Android 11 or newer. They were
-  received elsewhere and then copied, which took twice their size in free space. Thanks to
-  [@Iaotle](https://github.com/Iaotle) ([#1673](https://github.com/thtbee/nectarlink/issues/1673),
-  [#1700](https://github.com/thtbee/nectarlink/pull/1700)).
 - **Home closes up columns no card uses** on the PC, so hiding the last card on one side leaves no gap.
   **Customize** still shows them all. Thanks to [@pederbe](https://github.com/pederbe)
   ([#1622](https://github.com/thtbee/nectarlink/pull/1622)).
@@ -562,7 +565,6 @@ change things that need a step from you, and its notes say so.
   shows a pointing hand, hovering over a pinned clip's drag handle shows an open hand instead of a
   resize arrow, and dragging it shows a closed hand. Thanks to [@jed84](https://github.com/jed84) for
   the idea ([#1376](https://github.com/thtbee/nectarlink/issues/1376)).
-
 - **Updated background battery steps for Infinix, Tecno and itel phones.** Android Settings and the
   PC's Connection Doctor now include the second battery switch on XOS and HiOS (**Settings › Battery
   › Power Consumption Ranking › NectarLink › Power Consumption Behavior Control › No Restrictions**),
@@ -578,32 +580,51 @@ change things that need a step from you, and its notes say so.
   app is closed halfway, it says that the file has to be shared again. Thanks to
   [@Iaotle](https://github.com/Iaotle) ([#1674](https://github.com/thtbee/nectarlink/issues/1674),
   [#1701](https://github.com/thtbee/nectarlink/pull/1701)).
-
 - **A crash inside another program's code says so.** Windhawk, RivaTuner Statistics Server, Discord and Steam load
   a file of theirs into other programs. When NectarLink closes because of one, the crash card names it instead of
   asking for a report ([#1736](https://github.com/thtbee/nectarlink/issues/1736)).
 - **Add folder starts with no phone folder picked.** **DCIM/Camera** was picked for you, so it could sync without
   you noticing ([#1717](https://github.com/thtbee/nectarlink/issues/1717)).
-- **Updates still arrive when GitHub can't be reached.** The PC and phone apps then get them from the project's own
-  second address, `downloads.nectarlink.org`, with the same signature and checksums. GitHub is always asked first.
-  The install command for Linux does the same, and [nectarlink.org/download](https://nectarlink.org/download#mirror)
-  lists the files there for a download by hand.
-- **Updates of the PC app arrive sooner.** With **Install updates automatically** on, a new version is downloaded as
-  soon as it's found, not over a metered network. A quiet moment then only installs it, and **Update** has it at
+- **Updates of the PC app arrive sooner.** On Windows, with **Install updates automatically** on, a new version is
+  downloaded as soon as it's found, not over a metered network. A quiet moment then only installs it, and **Update** has it at
   once. A quiet moment is now 5 minutes without anyone at the PC, or a minute when it's locked. Opening the window
   looks for a new version too.
 
 ### Fixed
 
+- **Switching pages on the PC no longer stutters.** The new page is drawn in full before anything moves, so the fade
+  doesn't jump in the middle.
+- **Pairing gets through more often, and says what's wrong when it can't.** The phone tries for longer,
+  tells you if it's on another network or the PC's firewall is in the way, and tries again without a new
+  scan. The PC's pairing screen says when its firewall keeps phones out, with a button to allow
+  NectarLink ([#1204](https://github.com/thtbee/nectarlink/issues/1204),
+  [#1088](https://github.com/thtbee/nectarlink/issues/1088)).
+- **A phone on a cable no longer disconnects every minute** while Wi-Fi is on too. The phone could send over
+  the cable while the PC answered over Wi-Fi, and then took the cable for dead, which closed app windows and
+  mirroring ([#1692](https://github.com/thtbee/nectarlink/issues/1692)).
+- **NectarLink always comes back after an update on Windows.** It now closes only once the update really installs, and
+  the PC stays awake until that's done. On a slow PC, in another account, or in a folder with an apostrophe in its
+  name, it could stay closed.
+- **All contacts, calls and texts are listed.** The PC stopped at the first page the phone had to shorten, and at 5,000
+  contacts.
+- **Files over a USB cable go faster.** NectarLink lost packets when a fast cable brought more than it could hold for a
+  moment, and slowed down. Thanks to [@lxf1992521](https://github.com/lxf1992521), who measured it (#1805).
+- **With its screen off, your phone finds its PC again sooner** when the PC was there only for a short while.
+- **The phone app is less likely to stop responding while a PC is connected.** At every change of the
+  volume, brightness, battery or theme, and each time a PC connected, it asked Android for many settings
+  in a row and couldn't take a tap until all had answered. It now asks in the background
+  ([#1764](https://github.com/thtbee/nectarlink/issues/1764)).
+- **The PC app no longer keeps a CPU core busy on some Windows PCs,** seen on Windows 11 26H2 with AdGuard's network
+  filter on. Windows' answer about a network connection was dropped and asked for again without end, and the PC
+  didn't hear devices looking for it on the network. Thanks to [@15759928829](https://github.com/15759928829) for
+  finding and fixing it ([#1778](https://github.com/thtbee/nectarlink/issues/1778),
+  [#1779](https://github.com/thtbee/nectarlink/pull/1779)).
 - **An update the PC app has found no longer disappears again for hours.** It did when GitHub served an older copy of
   its update information, as it can in the minutes after a release.
 - **The PC app no longer goes a day or more without looking for updates.** One check without internet, as right after
   a start or a sleep, held up the next for 12 hours, and a sleeping PC's time didn't count. Two accounts signed in
   on one PC could also keep an update from ever installing by itself.
-- **NectarLink always comes back after an update on Windows.** It now closes only once the update really installs, and
-  the PC stays awake until that's done. On a slow PC, in another account, or in a folder with an apostrophe in its
-  name, it could stay closed.
-- **Automatic updates also install** when the internet needs a proxy set for your account, or when the PC is about to
+- **Automatic updates on Windows also install behind a proxy** set for your account, and when the PC is about to
   sleep.
 - **A notification no longer throws you out of a full-screen game.** Nectar Island showed for a moment before it knew
   that a game was in front ([#1861](https://github.com/thtbee/nectarlink/issues/1861)).
@@ -703,7 +724,6 @@ change things that need a step from you, and its notes say so.
   the device beside your PC stayed out of sight. In a narrow window, so did the section of a setting that's hidden.
 - **Turning the phone's screen on no longer drops a connection that only needs a moment to wake up.** The same goes
   for waking the PC and for Refresh.
-- **With its screen off, your phone finds its PC again sooner** when the PC was there only for a short while.
 - **When a file can't be read while it's sent, the app says so in your language.** It was in English.
 - **The mouse moves more smoothly on a Mac beside your PC.** A Mac's Wi-Fi can pause for a moment about twice a
   second, and the pointer then stood still and jumped. It now catches up smoothly, and a lost packet no longer holds
@@ -738,8 +758,6 @@ change things that need a step from you, and its notes say so.
 - **The PC says why Enter doesn't send.** With **Enter sends messages** on and Assist off on the phone, Enter only made
   a new line, and nothing said why. Thanks to Del on Discord.
 - **Appearance's icon in Settings looks like the others.** It was greyer. Thanks to Del on Discord.
-- **Files over a USB cable go faster.** NectarLink lost packets when a fast cable brought more than it could hold for a
-  moment, and slowed down. Thanks to [@lxf1992521](https://github.com/lxf1992521), who measured it (#1805).
 - **The phone says all of what a PC may do with its files.** The question on Home only said "browse", but **Allow** also
   lets the PC upload, rename and delete files, as Settings says.
 - **Dropping a file with Shift held never moves it.** The Shelf and Messages now always take a copy. Before, they told
@@ -836,11 +854,6 @@ change things that need a step from you, and its notes say so.
 - **A PC short of memory no longer stops a transfer or the phone's screen.** When Windows couldn't start another
   thread, checking a large file failed, and a phone's screen or a video drawn without the graphics card stopped.
   NectarLink now goes on with the threads it has ([#1222](https://github.com/thtbee/nectarlink/issues/1222)).
-- **The PC app no longer keeps a CPU core busy on some Windows PCs,** seen on Windows 11 26H2 with AdGuard's network
-  filter on. Windows' answer about a network connection was dropped and asked for again without end, and the PC
-  didn't hear devices looking for it on the network. Thanks to [@15759928829](https://github.com/15759928829) for
-  finding and fixing it ([#1778](https://github.com/thtbee/nectarlink/issues/1778),
-  [#1779](https://github.com/thtbee/nectarlink/pull/1779)).
 - **Home's picture of your phone has the phone's own shape.** It could be too wide and miss the camera, because the
   phone sometimes sent the shape of a window instead of its screen's. The phone also tells the PC when its screen
   changes, as when a foldable opens.
@@ -981,9 +994,6 @@ change things that need a step from you, and its notes say so.
   come down to. You see it before you send, and **About the devices** leaves it out.
 - **The laser dot shows on the PC's screen again** while you hold the laser button in the phone's presentation
   remote. Its window was made but stayed hidden.
-- **A phone on a cable no longer disconnects every minute** while Wi-Fi is on too. The phone could send over
-  the cable while the PC answered over Wi-Fi, and then took the cable for dead, which closed app windows and
-  mirroring ([#1692](https://github.com/thtbee/nectarlink/issues/1692)).
 - **Reconnect and Stop reconnecting on the PC's Home no longer trade places.** Each took the other's spot
   when clicked, so clicking again undid it and could leave reconnecting off
   ([#1688](https://github.com/thtbee/nectarlink/issues/1688)).
@@ -994,11 +1004,6 @@ change things that need a step from you, and its notes say so.
 - **Settings changed just before Windows shuts down or restarts are kept.**
 - **The phone app says when your phone keeps closing it in the background,** and opens the battery
   setting of its maker that stops it.
-- **Pairing gets through more often, and says what's wrong when it can't.** The phone tries for longer,
-  tells you if it's on another network or the PC's firewall is in the way, and tries again without a new
-  scan. The PC's pairing screen says when its firewall keeps phones out, with a button to allow
-  NectarLink ([#1204](https://github.com/thtbee/nectarlink/issues/1204),
-  [#1088](https://github.com/thtbee/nectarlink/issues/1088)).
 - **Cancelling on one device while comparing codes says so on the other,** instead of "The codes didn't
   match".
 - **The pairing code always has your PC's Wi-Fi or Ethernet address,** also with a VPN and virtual
@@ -1364,10 +1369,6 @@ change things that need a step from you, and its notes say so.
 - **The phone app no longer stops responding when mobile signal changes on some phones.** It
   asked the phone for its network type on every signal change, which can stall on some phones;
   it now uses the type Android already sends with each change (#1528).
-- **The phone app is less likely to stop responding while a PC is connected.** At every change of the
-  volume, brightness, battery or theme, and each time a PC connected, it asked Android for many settings
-  in a row and couldn't take a tap until all had answered. It now asks in the background
-  ([#1764](https://github.com/thtbee/nectarlink/issues/1764)).
 - **Problem-report logs keep useful activity instead of repeating network warnings.** Routine NAT
   address-discovery warnings (`iroh::net_report`) are no longer written to the activity log, and
   repeated identical log lines within a 10-minute window collapse into one line with a repeat count
@@ -1646,8 +1647,6 @@ change things that need a step from you, and its notes say so.
   text, and deleting the chat hid what that person wrote next.
 - **An old code no longer comes back to the clipboard** when an app posts its notification again. **Copy one-time codes**
   also works with a phone whose clock is off by some minutes.
-- **All contacts, calls and texts are listed.** The PC stopped at the first page the phone had to shorten, and at 5,000
-  contacts.
 - **Unpairing a phone no longer brings back badges from another one.** The PC forgot what you had read on every phone.
   Pictures from conversations and photos of callers now also go from the PC's disk after 90 days, as the guide said.
 - **A rule runs at most once in 5 seconds for a phone.** The app says when one was held back. Rules that lock the PC
@@ -1689,8 +1688,6 @@ change things that need a step from you, and its notes say so.
   the other one, and copying every picture between them made it stutter. When the one that draws can't decode H.265,
   the phone sends H.264. If a graphics driver stops in the middle, the picture comes back by itself after a few
   seconds. Windows ([#1822](https://github.com/thtbee/nectarlink/issues/1822)).
-- **Switching pages on the PC no longer stutters.** The new page is drawn in full before anything moves, so the fade
-  doesn't jump in the middle.
 - **The PC's window opens in one go.** From the tray and at the start, it's on screen once it's drawn, not as an empty
   frame first. Windows.
 
