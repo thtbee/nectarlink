@@ -9116,7 +9116,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="249"/>
         <source>Home › Mirror screen</source>
-        <translation>首頁 › 鏡射螢幕</translation>
+        <translation>首頁 › 鏡射</translation>
     </message>
     <message>
         <source>MediaProjection approval on phone; Assist or Elevated for touch input</source>
@@ -10494,7 +10494,7 @@ What it needs
         <translation>執行規則，例如在手機中斷連線或離開時鎖定電腦，或在來電時暫停媒體。
 
 位置
-- 設定 › 捷徑和規則 › 自動化。
+- 設定 › 快速鍵和規則 › 自動化。
 
 需要
 - 至少一條已開啟的規則。</translation>
@@ -11178,7 +11178,7 @@ What it needs
 執行自動的觸發-動作規則，例如在手機中斷連線時鎖定電腦、來電時暫停媒體，或在手機連線時執行指令。
 
 位置
-- 設定 › 捷徑和規則 › 觸發-動作規則.
+- 設定 › 快速鍵和規則 › 觸發-動作規則.
 
 需要
 - 在那裡新增並開啟一則或多條規則。</translation>
@@ -11482,7 +11482,7 @@ What it needs
 執行自動規則，例如在手機中斷連線或離開時鎖定電腦，或在有來電時暫停媒體播放。
 
 位置
-- 設定 › 捷徑和規則 › 觸發-動作規則.
+- 設定 › 快速鍵和規則 › 觸發-動作規則.
 
 需要
 - 在那裡新增並開啟一則或多條規則。</translation>
@@ -24260,7 +24260,7 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="738"/>
         <source>Delete %n chat notes?</source>
         <translation>
-            <numerusform>刪除 %n 則聊天訊息？</numerusform>
+            <numerusform>刪除 %n 則聊天筆記？</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -25384,7 +25384,7 @@ What it needs
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="146"/>
         <source>Windows didn&apos;t accept that. Use your account password, not your PIN.</source>
-        <translation>Windows 未接受您輸入的內容。請使用帳戶密碼，而非 PIN。</translation>
+        <translation>Windows 未接受你輸入的內容。請使用帳戶密碼，而非 PIN。</translation>
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="147"/>
@@ -27291,7 +27291,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="94"/>
         <source>Shortcuts and rules</source>
-        <translation>捷徑和規則</translation>
+        <translation>快速鍵和規則</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="94"/>
@@ -27517,7 +27517,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2308"/>
         <source>A file you delete on one side is deleted on the other. The PC uses the Recycle Bin, and keeps the file if its drive has none. The phone moves photos and videos to its trash if it has one. Other files are gone for good.</source>
-        <translation>你在一側刪除的檔案，另一側也會刪除。電腦會放入資源回收筒；如果所在磁碟機沒有資源回收筒，則保留檔案。手機會把照片和影片移到資源回收筒（如果有）。其他檔案會被永久刪除。</translation>
+        <translation>你在一側刪除的檔案，另一側也會刪除。電腦會放入資源回收筒；如果所在磁碟機沒有資源回收筒，則保留檔案。手機會把照片和影片移到垃圾桶（如果有）。其他檔案會被永久刪除。</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="3127"/>
@@ -27973,7 +27973,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="173"/>
         <source>No pop-ups while the phone&apos;s Do Not Disturb is on.</source>
-        <translation>手機開啟勿擾時不顯示彈出視窗。</translation>
+        <translation>手機開啟勿擾時不顯示快顯通知。</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="184"/>
@@ -28667,7 +28667,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="469"/>
         <source>Take photo and Scan document shortcuts are in</source>
-        <translation>「拍照」和「掃描文件」捷徑位於</translation>
+        <translation>「拍照」和「掃描文件」快速鍵位於</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="111"/>

@@ -6,7 +6,7 @@
     <message>
         <location filename="rust_strings.h" line="10"/>
         <source>%1 commands are saved already. Remove one first.</source>
-        <translation>از قبل %1 دستور ذخیره شده است. اول یکی را حذف کنید.</translation>
+        <translation>از قبل %L1 دستور ذخیره شده است. اول یکی را حذف کنید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="11"/>
@@ -165,7 +165,7 @@
     <message>
         <location filename="rust_strings.h" line="28"/>
         <source>That port is forwarded to another device. Choose another.</source>
-        <translation>این درگاه به دستگاه دیگری هدایت شده است. درگاه دیگری انتخاب کنید.</translation>
+        <translation>این پورت به دستگاه دیگری هدایت شده است. پورت دیگری انتخاب کنید.</translation>
     </message>
     <message>
         <source>The adb running on this PC is another version than the one NectarLink found, and running this would restart it. Close the other app that uses adb, or make both the same version.</source>
@@ -3195,8 +3195,8 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="180"/>
-        <source>End</source>
-        <translation>End</translation>
+        <source>پایان</source>
+        <translation>پایان</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="181"/>
@@ -6030,7 +6030,7 @@
     <message>
         <location filename="rust_strings.h" line="476"/>
         <source>Turning the screens off isn&apos;t available on this PC.</source>
-        <translation>اینکه کامپیوترتان وصل است یا نه، به‌همراه دکمه‌های به صدا درآوردن، خاموش کردن و بیدار کردن.</translation>
+        <translation>خاموش کردن صفحه‌ها روی این کامپیوتر در دسترس نیست.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="477"/>
@@ -6689,7 +6689,7 @@
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="153"/>
         <source>Type</source>
-        <translation>نوع</translation>
+        <translation>تایپ</translation>
     </message>
     <message>
         <location filename="../qml/pages/DeckPage.qml" line="154"/>
@@ -9030,7 +9030,7 @@
     <message>
         <location filename="rust_strings.h" line="626"/>
         <source>Files waiting for room on this PC: %1.</source>
-        <translation>فایل‌هایی که منتظر جا روی این کامپیوترند: %1.</translation>
+        <translation>فایل‌هایی که منتظر جا روی این کامپیوترند: %L1.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="627"/>
@@ -12471,7 +12471,7 @@ What it needs
     <message>
         <location filename="../qml/components/HomeWebcamCard.qml" line="154"/>
         <source>Mirror</source>
-        <translation>آینه‌سازی</translation>
+        <translation>تصویر آینه‌ای</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeWhatsNewCard.qml" line="27"/>
@@ -30433,7 +30433,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1397"/>
         <source>NectarLink can&apos;t install the update by itself here. Download it from the release page.</source>
-        <translation>NectarLink اینجا نمی‌تواند به‌روزرسانی را خودش نصب کند. آن را از صفحهٔ انتشار دانلود کنید.</translation>
+        <translation>‏NectarLink اینجا نمی‌تواند به‌روزرسانی را خودش نصب کند. آن را از صفحهٔ انتشار دانلود کنید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1398"/>
@@ -32117,7 +32117,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1487"/>
         <source>%1 can&apos;t take a network now. Try again later.</source>
-        <translation>‏%1 الان نمی‌تواند شبکه بگیرد. بعدا دوباره امتحان کنید.</translation>
+        <translation>‏%1 الان نمی‌تواند شبکه بگیرد. بعداً دوباره امتحان کنید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1488"/>
@@ -32197,7 +32197,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1503"/>
         <source>Enter the name, and a password of 8 to 63 letters, digits or signs.</source>
-        <translation>نام و رمزی با 8 تا 63 حرف انگلیسی، رقم یا نشانه وارد کنید.</translation>
+        <translation>نام و رمزی با ۸ تا ۶۳ حرف انگلیسی، رقم یا نشانه وارد کنید.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1504"/>

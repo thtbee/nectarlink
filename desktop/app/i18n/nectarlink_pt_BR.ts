@@ -25425,7 +25425,7 @@ O que precisa
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="287"/>
         <source>Top-screen pill for calls, transfers and media.</source>
-        <translation>Barra flutuante no topo da tela para chamadas, transferências e mídia.</translation>
+        <translation>Cápsula no topo da tela para chamadas, transferências e mídia.</translation>
     </message>
     <message>
         <source>With a window under it, the pill gets small and clicks go through to the window. Rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls.</source>
@@ -28687,7 +28687,7 @@ O que precisa
         <location filename="../qml/components/SettingsClipboardSection.qml" line="291"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="295"/>
         <source>Paste clip on double-click</source>
-        <translation>Colar recorte com clique duplo</translation>
+        <translation>Colar item com clique duplo</translation>
     </message>
     <message>
         <source>Double-clicking a clip in the Shelf copies and pastes it into the active window, then restores the previous clipboard. Turn off to only copy.</source>
@@ -31310,7 +31310,7 @@ O que precisa
     <message>
         <location filename="../qml/ShelfWindow.qml" line="1940"/>
         <source>Send clip</source>
-        <translation>Enviar recorte</translation>
+        <translation>Enviar item</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="2043"/>

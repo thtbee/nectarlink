@@ -15021,7 +15021,7 @@ Nó cần gì
     <message>
         <location filename="rust_strings.h" line="778"/>
         <source>Unlock your keyring to go on. This PC&apos;s NectarLink key is in it.</source>
-        <translation>Mở khóa chuỗi khóa của bạn để tiếp tục. Khóa NectarLink của PC này nằm trong đó.</translation>
+        <translation>Mở khóa chùm chìa khóa của bạn để tiếp tục. Khóa NectarLink của PC này nằm trong đó.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="779"/>
@@ -15041,7 +15041,7 @@ Nó cần gì
     <message>
         <location filename="rust_strings.h" line="782"/>
         <source>Your keyring isn&apos;t running. Start it, then try again.</source>
-        <translation>Chuỗi khóa của bạn không chạy. Hãy khởi động nó rồi thử lại.</translation>
+        <translation>Chùm chìa khóa của bạn không chạy. Hãy khởi động nó rồi thử lại.</translation>
     </message>
 </context>
 <context>
@@ -26471,7 +26471,7 @@ Nó cần gì
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="93"/>
         <source>Encrypts it with your keyring, which you then unlock at each start, even with automatic sign-in. NectarLink 0.1.7 can&apos;t open it.</source>
-        <translation>Mã hóa bằng chuỗi khóa của bạn. Khi đó bạn mở khóa nó mỗi lần khởi động, kể cả khi đăng nhập tự động. NectarLink 0.1.7 không mở được.</translation>
+        <translation>Mã hóa bằng chùm chìa khóa của bạn. Khi đó bạn mở khóa nó mỗi lần khởi động, kể cả khi đăng nhập tự động. NectarLink 0.1.7 không mở được.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="497"/>
@@ -28966,7 +28966,7 @@ Nó cần gì
         <location filename="../qml/components/SettingsStorageSection.qml" line="260"/>
         <source>%n items stored (max 5,000).</source>
         <translation>
-            <numerusform>%n mục đã lưu (tối đa 5,000).</numerusform>
+            <numerusform>%n mục đã lưu (tối đa 5.000).</numerusform>
         </translation>
     </message>
     <message>

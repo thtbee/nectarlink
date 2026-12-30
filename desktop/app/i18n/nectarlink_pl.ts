@@ -2234,12 +2234,12 @@
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1034"/>
         <source>Command+Shift+Left or Command+Shift+Right moves it.</source>
-        <translation>Przeniesiesz ją skrótem Command+Shift+Left lub Command+Shift+Right.</translation>
+        <translation>Przeniesiesz ją skrótem Command+Shift+strzałka w lewo lub Command+Shift+strzałka w prawo.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1035"/>
         <source>Ctrl+Shift+Left or Ctrl+Shift+Right moves it.</source>
-        <translation>Przeniesiesz ją skrótem Ctrl+Shift+Left lub Ctrl+Shift+Right.</translation>
+        <translation>Przeniesiesz ją skrótem Ctrl+Shift+strzałka w lewo lub Ctrl+Shift+strzałka w prawo.</translation>
     </message>
     <message>
         <location filename="../qml/pages/AppsPage.qml" line="1142"/>
@@ -10494,7 +10494,7 @@ What it needs
 
 Gdzie znaleźć
 - Lewy pasek nawigacji › Wiadomości.
-- Paleta poleceń (Ctrl+K) › wpisz Napisz i nazwę kontaktu.
+- Paleta poleceń (Ctrl+K) › wpisz SMS i nazwę kontaktu.
 
 Wymagania
 - Uprawnienia do SMS-ów i kontaktów na telefonie, dla SMS-ów i MMS-ów.
@@ -15092,7 +15092,7 @@ Wymagania
     <message>
         <location filename="rust_strings.h" line="778"/>
         <source>Unlock your keyring to go on. This PC&apos;s NectarLink key is in it.</source>
-        <translation>Odblokuj pęk kluczy, aby kontynuować. Jest w nim klucz NectarLink tego komputera.</translation>
+        <translation>Odblokuj bazę kluczy, aby kontynuować. Jest w niej klucz NectarLink tego komputera.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="779"/>
@@ -15112,7 +15112,7 @@ Wymagania
     <message>
         <location filename="rust_strings.h" line="782"/>
         <source>Your keyring isn&apos;t running. Start it, then try again.</source>
-        <translation>Pęk kluczy nie działa. Uruchom go i spróbuj ponownie.</translation>
+        <translation>Baza kluczy nie działa. Uruchom ją i spróbuj ponownie.</translation>
     </message>
 </context>
 <context>
@@ -25455,7 +25455,7 @@ Wymagania
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="161"/>
         <source>NectarLink keeps running and stays in the Dock. Nectar Island can only float as a pill.</source>
-        <translation>NectarLink działa dalej i zostaje w Docku. Nectar Island może być tylko pływającą kapsułką.</translation>
+        <translation>NectarLink działa dalej i zostaje w Docku. Nectar Island może być tylko pływającą pastylką.</translation>
     </message>
     <message>
         <source>NectarLink keeps running. Open it from your app launcher, or start it again.</source>
@@ -29385,7 +29385,7 @@ Wymagania
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="286"/>
         <source>Live calls, transfers and media in the menu bar, or as a floating pill.</source>
-        <translation>Trwające rozmowy, transfery i multimedia na pasku menu albo w pływającej kapsułce.</translation>
+        <translation>Trwające rozmowy, transfery i multimedia na pasku menu albo w pływającej pastylce.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="287"/>
@@ -29528,7 +29528,7 @@ Wymagania
         <location filename="../qml/components/SettingsGeneralSection.qml" line="565"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="569"/>
         <source>Small pill</source>
-        <translation>Mała kapsułka</translation>
+        <translation>Mała pastylka</translation>
     </message>
     <message>
         <source>Keep the Island small, without words or buttons. Point at it to open it. Something new shows it whole for a few seconds.</source>
@@ -29552,7 +29552,7 @@ Wymagania
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="93"/>
         <source>Encrypts it with your keyring, which you then unlock at each start, even with automatic sign-in. NectarLink 0.1.7 can&apos;t open it.</source>
-        <translation>Szyfruje go pękiem kluczy, który odblokowujesz potem przy każdym starcie, nawet przy automatycznym logowaniu. NectarLink 0.1.7 nie może go otworzyć.</translation>
+        <translation>Szyfruje go bazą kluczy, którą odblokowujesz potem przy każdym starcie, nawet przy automatycznym logowaniu. NectarLink 0.1.7 nie może go otworzyć.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="195"/>
@@ -31430,7 +31430,7 @@ Wymagania
     <message>
         <location filename="../qml/ShelfWindow.qml" line="1767"/>
         <source>Show the whole clip</source>
-        <translation>Pokaż cały klip</translation>
+        <translation>Pokaż cały wpis</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/ShelfWindow.qml" line="1834"/>

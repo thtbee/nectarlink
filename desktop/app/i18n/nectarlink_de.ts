@@ -22234,12 +22234,12 @@ Voraussetzungen
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="171"/>
         <source>This video isn&apos;t on the phone any more.</source>
-        <translation>Dieses Video ist nicht mehr auf dem Handy.</translation>
+        <translation>Dieses Video ist nicht mehr auf dem Telefon.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="172"/>
         <source>This video changed on the phone while it played.</source>
-        <translation>Dieses Video wurde auf dem Handy geändert, während es lief.</translation>
+        <translation>Dieses Video wurde auf dem Telefon geändert, während es lief.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="173"/>
@@ -22773,7 +22773,7 @@ Voraussetzungen
     <message>
         <location filename="../qml/components/RailPagesSheet.qml" line="132"/>
         <source>Home stays first and Settings last.</source>
-        <translation>Start bleibt zuerst, Einstellungen zuletzt.</translation>
+        <translation>Die Startseite bleibt zuerst, Einstellungen zuletzt.</translation>
     </message>
     <message>
         <source>Put the pages in the order you want, and turn off the ones you don&apos;t use. Home stays first and Settings stays last.</source>

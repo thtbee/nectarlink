@@ -10494,7 +10494,7 @@ What it needs
         <translation>运行规则，例如在手机断开或离开时锁定电脑，或在来电时暂停媒体。
 
 位置
-- 设置 › 快捷方式和规则 › 自动化。
+- 设置 › 快捷键和规则 › 自动化。
 
 需要
 - 至少一条已开启的规则。</translation>
@@ -11178,7 +11178,7 @@ What it needs
 运行自动的触发-动作规则，例如在手机断开时锁定电脑、来电时暂停媒体，或在手机连接时运行命令。
 
 位置
-- 设置 › 快捷方式和规则 › 触发-动作规则.
+- 设置 › 快捷键和规则 › 触发-动作规则.
 
 需要
 - 在那里添加并开启一条或多条规则。</translation>
@@ -11482,7 +11482,7 @@ What it needs
 运行自动规则，例如在手机断开连接或离开时锁定电脑，或在有来电时暂停媒体播放。
 
 位置
-- 设置 › 快捷方式和规则 › 触发-动作规则.
+- 设置 › 快捷键和规则 › 触发-动作规则.
 
 需要
 - 在那里添加并开启一条或多条规则。</translation>
@@ -24260,7 +24260,7 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="738"/>
         <source>Delete %n chat notes?</source>
         <translation>
-            <numerusform>删除 %n 条聊天消息？</numerusform>
+            <numerusform>删除 %n 条聊天笔记？</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -27291,7 +27291,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="94"/>
         <source>Shortcuts and rules</source>
-        <translation>快捷方式和规则</translation>
+        <translation>快捷键和规则</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="94"/>
@@ -28667,7 +28667,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="469"/>
         <source>Take photo and Scan document shortcuts are in</source>
-        <translation>“拍照”和“扫描文档”快捷方式位于</translation>
+        <translation>“拍照”和“扫描文档”快捷键位于</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="111"/>

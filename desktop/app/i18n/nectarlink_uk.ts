@@ -10429,7 +10429,7 @@ What it needs
         <translation>Виконує правила: наприклад, блокує ПК, коли телефон від&apos;єднується чи віддаляється, або ставить медіа на паузу під час вхідного дзвінка.
 
 Де знайти
-- Налаштування › Ярлики й правила › Автоматизації.
+- Налаштування › Комбінації клавіш і правила › Автоматизації.
 
 Що потрібно
 - Хоча б одне ввімкнене правило.</translation>
@@ -11055,7 +11055,7 @@ What it needs
 Де знайти
 - Глобальна комбінація Ctrl+Alt+S.
 - Палітра команд › Відкрити Shelf.
-- Налаштування › Ярлики й правила › Shelf, щоб змінити комбінацію.
+- Налаштування › Комбінації клавіш і правила › Shelf, щоб змінити комбінацію.
 
 Що потрібно
 - Спарений телефон; дозвіл на фото на телефоні для плиток останнього фото й знімка екрана.</translation>
@@ -11113,7 +11113,7 @@ What it needs
 Виконує автоматичні правила «тригер — дія», наприклад блокує ПК, коли телефон від&apos;єднується, ставить медіа на паузу під час дзвінка або виконує команду, коли телефон під&apos;єднується.
 
 Де знайти
-- Налаштування › Ярлики й правила › Правила «тригер — дія».
+- Налаштування › Комбінації клавіш і правила › Правила «тригер — дія».
 
 Що потрібно
 - Додайте там і ввімкніть одне чи кілька правил.</translation>
@@ -11417,7 +11417,7 @@ What it needs
 Виконує автоматичні правила, наприклад блокує ПК, коли телефон відключається або віддаляється, чи призупиняє відтворення під час вхідного дзвінка.
 
 Де знайти
-- Налаштування › Ярлики й правила › Правила «тригер — дія».
+- Налаштування › Комбінації клавіш і правила › Правила «тригер — дія».
 
 Що потрібно
 - Додайте там і ввімкніть одне чи кілька правил.</translation>
@@ -16403,7 +16403,7 @@ What it needs
     <message>
         <location filename="../qml/components/MessagesComposer.qml" line="197"/>
         <source>%1 characters · 1 text</source>
-        <translation>%1 симв. · 1 повідомлення</translation>
+        <translation>%1 симв. · 1 SMS</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/components/MessagesComposer.qml" line="198"/>
@@ -23624,8 +23624,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="62"/>
-        <source>Standard</source>
-        <translation>Standard</translation>
+        <source>Стандартний</source>
+        <translation>Стандартний</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="70"/>
@@ -25558,7 +25558,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="151"/>
         <source>So it never covers the app. The window grows to make room.</source>
-        <translation>Так вона ніколи не закриває застосунок. Вікно побільшає, щоб їй вистачило місця.</translation>
+        <translation>Так вона ніколи не затуляє застосунок. Вікно побільшає, щоб їй вистачило місця.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="175"/>
@@ -26391,7 +26391,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="94"/>
         <source>Shortcuts and rules</source>
-        <translation>Ярлики й правила</translation>
+        <translation>Комбінації клавіш і правила</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="94"/>
@@ -27214,7 +27214,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="173"/>
         <source>No pop-ups while the phone&apos;s Do Not Disturb is on.</source>
-        <translation>Без спливаючих вікон, поки на телефоні ввімкнено режим «Не турбувати».</translation>
+        <translation>Без спливних вікон, поки на телефоні ввімкнено режим «Не турбувати».</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="184"/>
@@ -27891,7 +27891,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="469"/>
         <source>Take photo and Scan document shortcuts are in</source>
-        <translation>Ярлики «Сфотографувати» й «Відсканувати документ» є в розділі</translation>
+        <translation>Комбінації клавіш «Сфотографувати» й «Відсканувати документ» є в розділі</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="111"/>
@@ -28466,7 +28466,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="52"/>
         <source>Keep NectarLink&apos;s windows, mirrored screens and pop-ups out of screen shares and screenshots.</source>
-        <translation>Вікна NectarLink, екрани телефона та спливаючі вікна не потрапляють у демонстрацію екрана й на знімки екрана.</translation>
+        <translation>Вікна NectarLink, екрани телефона та спливні вікна не потрапляють у демонстрацію екрана й на знімки екрана.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="86"/>
@@ -29707,7 +29707,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2127"/>
         <source>Pair a phone to sync this folder with.</source>
-        <translation>Спаруйте телефон, щоб синхронізувати з ним цю папку.</translation>
+        <translation>Спарте телефон, щоб синхронізувати з ним цю папку.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="2206"/>
@@ -31868,7 +31868,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="1268"/>
         <source>Please pair your devices again.</source>
-        <translation>Спаруйте свої пристрої ще раз.</translation>
+        <translation>Спарте свої пристрої ще раз.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1269"/>

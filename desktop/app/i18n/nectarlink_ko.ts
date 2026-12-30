@@ -10301,7 +10301,7 @@ Power levels on Android
 - 계정도, 클라우드도 없습니다. 각 기능이 얼마나 자주 작동했는지 세는 일일 집계가 대부분의 빌드에서 켜져 있으며, 이름이나 개인 정보는 포함되지 않습니다. 설정 › 저장공간 및 개인정보 보호에서 끌 수 있습니다.
 
 Android 제어 수준
-- 표준: 일반 Android 권한으로 바로 작동합니다.
+- 기본: 일반 Android 권한으로 바로 작동합니다.
 - Elevated(선택): 무선 디버깅이나 루트를 사용해 휴대폰 앱을 각각의 창으로 열고, Android 확인 메시지 없이 미러링하며, 휴대폰을 더 많이 제어합니다.
 - Assist(선택): 켜면 Android 접근성 서비스를 사용해 PC의 마우스와 키보드로 휴대폰을 제어할 수 있습니다.</translation>
     </message>
@@ -17213,7 +17213,7 @@ What it needs
         <location filename="../qml/MirrorWindow.qml" line="127"/>
         <location filename="../qml/PcScreenWindow.qml" line="53"/>
         <source>Recording</source>
-        <translation>녹음</translation>
+        <translation>녹화 중</translation>
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="128"/>
@@ -21831,12 +21831,12 @@ What it needs
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="171"/>
         <source>This video isn&apos;t on the phone any more.</source>
-        <translation>이 동영상은 더 이상 휴대전화에 없습니다.</translation>
+        <translation>이 동영상은 더 이상 휴대폰에 없습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="172"/>
         <source>This video changed on the phone while it played.</source>
-        <translation>재생하는 동안 휴대전화에서 이 동영상이 변경되었습니다.</translation>
+        <translation>재생하는 동안 휴대폰에서 이 동영상이 변경되었습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="173"/>

@@ -8526,7 +8526,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="289"/>
         <source>Camera permission on the phone, and the virtual camera add-on on this PC</source>
-        <translation>Разрешение на камеру на телефоне и «Дополнение «Виртуальная камера»» на этом ПК</translation>
+        <translation>Разрешение на камеру на телефоне и дополнение «Виртуальная камера» на этом ПК</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="295"/>
@@ -10497,7 +10497,7 @@ What it needs
         <translation>Выполняет правила: например, блокирует ПК, когда телефон отключается или отдаляется, или ставит медиа на паузу при входящем вызове.
 
 Где найти
-- Настройки › Ярлыки и правила › Автоматизации.
+- Настройки › Сочетания клавиш и правила › Автоматизации.
 
 Что нужно
 - Хотя бы одно включённое правило.</translation>
@@ -11181,7 +11181,7 @@ What it needs
 Выполняет правила «событие — действие», например блокирует ПК, когда телефон отключается, ставит медиа на паузу при входящем вызове или запускает команду, когда телефон подключается.
 
 Где найти
-- Настройки › Ярлыки и правила › Правила «событие — действие».
+- Настройки › Сочетания клавиш и правила › Правила «событие — действие».
 
 Что нужно
 - Добавьте там и включите одно или несколько правил.</translation>
@@ -11485,7 +11485,7 @@ What it needs
 Выполняет автоматические правила, например блокирует ПК, когда телефон отключается или удаляется, или приостанавливает воспроизведение при входящем звонке.
 
 Где найти
-- Настройки › Ярлыки и правила › Правила «событие — действие».
+- Настройки › Сочетания клавиш и правила › Правила «событие — действие».
 
 Что нужно
 - Добавьте там и включите одно или несколько правил.</translation>
@@ -12505,7 +12505,7 @@ What it needs
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="230"/>
         <source>1 column</source>
-        <translation>1 столбец</translation>
+        <translation>1 колонка</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/components/HomeLayoutController.qml" line="230"/>
@@ -16770,7 +16770,7 @@ What it needs
     <message>
         <location filename="../qml/components/MessagesDeleteSheet.qml" line="27"/>
         <source>Delete this conversation?</source>
-        <translation>Удалить эту беседу?</translation>
+        <translation>Удалить эту переписку?</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/components/MessagesDeleteSheet.qml" line="28"/>
@@ -25705,7 +25705,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="151"/>
         <source>So it never covers the app. The window grows to make room.</source>
-        <translation>Так она никогда не закрывает приложение. Окно станет больше, чтобы ей хватило места.</translation>
+        <translation>Так она никогда не заслоняет приложение. Окно станет больше, чтобы ей хватило места.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="175"/>
@@ -27809,7 +27809,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="94"/>
         <source>Shortcuts and rules</source>
-        <translation>Ярлыки и правила</translation>
+        <translation>Сочетания клавиш и правила</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="94"/>
@@ -29607,7 +29607,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="469"/>
         <source>Take photo and Scan document shortcuts are in</source>
-        <translation>Ярлыки «Сделать фото» и «Сканировать документ» находятся в разделе</translation>
+        <translation>Сочетания клавиш «Сделать фото» и «Сканировать документ» находятся в разделе</translation>
     </message>
     <message>
         <source>Accessibility</source>
