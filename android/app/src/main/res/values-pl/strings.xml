@@ -222,7 +222,7 @@
     <string name="contacts_off">Wyszukuj kontakty, dzwoń i pisz wiadomości z komputera. Wymaga dostępu do kontaktów.</string>
     <string name="photos_title">Zdjęcia i filmy na komputerze</string>
     <string name="photos_partial">Udostępniane są tylko niektóre. Zezwól na wszystkie, aby widzieć tam całą galerię.</string>
-    <string name="photos_no_place">Kopie na komputerze tracą miejsce zrobienia zdjęcia. Zezwól, aby je zachować i przenosić tam zdjęcia.</string>
+    <string name="photos_no_place">Kopie na komputerze tracą miejsce zrobienia zdjęcia. Zezwól, aby je zachować i przenosić zdjęcia na komputer.</string>
     <string name="photos_off">Przeglądaj je tam i od razu otrzymuj nowe zrzuty ekranu. Wymaga dostępu do zdjęć i filmów.</string>
     <string name="action_select_photos">Zezwól na wszystkie</string>
     <string name="transfer_too_many">Ten folder zawiera zbyt wiele plików, aby wysłać je jednocześnie.</string>

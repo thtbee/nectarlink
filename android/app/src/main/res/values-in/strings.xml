@@ -1558,7 +1558,7 @@
     <string name="contacts_off">Cari kontak serta telepon atau kirim pesan dari PC Anda. Memerlukan akses kontak.</string>
     <string name="photos_title">Foto dan video di PC Anda</string>
     <string name="photos_partial">Hanya sebagian yang dibagikan. Izinkan semua untuk melihat seluruh galeri di sana.</string>
-    <string name="photos_no_place">Salinan di PC Anda kehilangan lokasi pengambilan foto. Izinkan ini untuk menyimpannya dan memindahkan foto ke sana.</string>
+    <string name="photos_no_place">Salinan di PC Anda kehilangan lokasi pengambilan foto. Izinkan ini untuk mempertahankannya dan memindahkan foto ke PC.</string>
     <string name="photos_off">Telusuri di sana dan terima tangkapan layar baru langsung. Memerlukan akses foto dan video.</string>
     <string name="action_select_photos">Izinkan semua</string>
     <string name="transfer_too_many">Folder tersebut berisi terlalu banyak file untuk dikirim sekaligus.</string>

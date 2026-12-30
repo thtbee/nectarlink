@@ -216,7 +216,7 @@
     <string name="contacts_off">Ищите контакты, звоните и пишите с ПК. Нужен доступ к контактам.</string>
     <string name="photos_title">Фото и видео на ПК</string>
     <string name="photos_partial">Открыта только часть. Разрешите все, чтобы видеть там всю галерею.</string>
-    <string name="photos_no_place">Копии на ПК теряют место съёмки. Разрешите это, чтобы сохранять его и перемещать туда фото.</string>
+    <string name="photos_no_place">Копии на ПК теряют место съёмки. Разрешите это, чтобы сохранять его и перемещать фото на ПК.</string>
     <string name="photos_off">Просматривайте их там и сразу получайте новые скриншоты. Нужен доступ к фото и видео.</string>
     <string name="action_select_photos">Разрешить все</string>
     <string name="transfer_too_many">В этой папке слишком много файлов, чтобы отправить за раз.</string>

@@ -220,7 +220,7 @@
     <string name="contacts_off">Bilgisayarınızdan kişilerde arayın, arama yapın veya mesaj gönderin. Kişilere erişim gerekir.</string>
     <string name="photos_title">Bilgisayarınızda fotoğraflar ve videolar</string>
     <string name="photos_partial">Yalnızca bazıları paylaşılıyor. Tüm galeriyi orada görmek için tümüne izin verin.</string>
-    <string name="photos_no_place">Bilgisayarınızdaki kopyalar fotoğrafın çekildiği yeri kaybeder. Yeri korumak ve fotoğrafları oraya taşımak için buna izin verin.</string>
+    <string name="photos_no_place">Bilgisayarınızdaki kopyalar fotoğrafın çekildiği yeri kaybeder. Yeri korumak ve fotoğrafları bilgisayarınıza taşımak için buna izin verin.</string>
     <string name="photos_off">Onlara orada göz atın, yeni ekran görüntülerini anında alın. Fotoğraflara ve videolara erişim gerekir.</string>
     <string name="action_select_photos">Tümüne izin ver</string>
     <string name="transfer_too_many">Bu klasörde bir kerede gönderilemeyecek kadar çok dosya var.</string>

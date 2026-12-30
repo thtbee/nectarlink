@@ -222,7 +222,7 @@
     <string name="contacts_off">Шукайте контакти й дзвоніть чи пишіть з ПК. Потрібен доступ до контактів.</string>
     <string name="photos_title">Фото й відео на ПК</string>
     <string name="photos_partial">Доступ надано лише до частини. Дозвольте всі, щоб бачити там усю галерею.</string>
-    <string name="photos_no_place">Копії на ПК втрачають місце зйомки. Дозвольте це, щоб зберігати його й переміщувати туди фото.</string>
+    <string name="photos_no_place">Копії на ПК втрачають місце зйомки. Дозвольте це, щоб зберігати його й переміщувати фото на ПК.</string>
     <string name="photos_off">Переглядайте їх там і одразу отримуйте нові знімки екрана. Потрібен доступ до фото й відео.</string>
     <string name="action_select_photos">Дозволити всі</string>
     <string name="transfer_too_many">У цій папці забагато файлів, щоб надіслати за раз.</string>

@@ -212,7 +212,7 @@
     <string name="contacts_off">Recherchez des contacts et appelez ou envoyez des messages depuis votre PC. Nécessite l\'accès aux contacts.</string>
     <string name="photos_title">Photos et vidéos sur votre PC</string>
     <string name="photos_partial">Seules certaines sont partagées. Autorisez-les toutes pour y voir la galerie entière.</string>
-    <string name="photos_no_place">Les copies sur votre PC perdent le lieu de prise de vue. Autorisez ceci pour le garder et pour y déplacer des photos.</string>
+    <string name="photos_no_place">Les copies sur votre PC perdent le lieu de prise de vue. Autorisez ceci pour le garder et pour déplacer des photos vers le PC.</string>
     <string name="photos_off">Parcourez-les là-bas et recevez aussitôt vos nouvelles captures d\'écran. Nécessite l\'accès aux photos et vidéos.</string>
     <string name="action_select_photos">Tout autoriser</string>
     <string name="transfer_too_many">Ce dossier contient trop de fichiers pour être envoyé en une fois.</string>

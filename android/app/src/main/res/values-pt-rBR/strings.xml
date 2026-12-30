@@ -220,7 +220,7 @@
     <string name="contacts_off">Busque contatos e ligue ou envie mensagens pelo PC. Precisa de acesso aos contatos.</string>
     <string name="photos_title">Fotos e vídeos no seu PC</string>
     <string name="photos_partial">Só algumas estão compartilhadas. Permita todas para ver a galeria inteira lá.</string>
-    <string name="photos_no_place">As cópias no PC perdem o local em que a foto foi tirada. Permita isto para mantê-lo e para mover fotos para lá.</string>
+    <string name="photos_no_place">As cópias no PC perdem o local em que a foto foi tirada. Permita isto para mantê-lo e para mover fotos para o PC.</string>
     <string name="photos_off">Veja-os por lá e receba as novas capturas de tela na hora. Precisa de acesso a fotos e vídeos.</string>
     <string name="action_select_photos">Permitir acesso a todas</string>
     <string name="transfer_too_many">Essa pasta tem muitos arquivos para enviar de uma vez.</string>

@@ -217,7 +217,7 @@
 <string name="contacts_off">Tìm kiếm danh bạ và gọi hoặc nhắn tin từ PC của bạn. Cần quyền truy cập danh bạ.</string>
 <string name="photos_title">Ảnh và video trên PC của bạn</string>
 <string name="photos_partial">Chỉ một số được chia sẻ. Cho phép tất cả để xem toàn bộ thư viện ở đó.</string>
-<string name="photos_no_place">Bản sao trên PC bị mất nơi chụp ảnh. Hãy cho phép để giữ lại và để chuyển ảnh sang đó.</string>
+<string name="photos_no_place">Bản sao trên PC bị mất nơi chụp ảnh. Hãy cho phép để giữ lại và để chuyển ảnh sang PC.</string>
 <string name="photos_off">Duyệt ở đó và nhận ngay ảnh chụp màn hình mới. Cần quyền truy cập ảnh và video.</string>
 <string name="action_select_photos">Cho phép tất cả</string>
 <string name="transfer_too_many">Thư mục đó có quá nhiều tệp để gửi cùng lúc.</string>

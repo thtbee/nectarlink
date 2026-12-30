@@ -223,7 +223,7 @@
     <string name="contacts_off">Busca contactos y llama o envía mensajes de texto desde tu PC. Necesita acceso a los contactos.</string>
     <string name="photos_title">Fotos y vídeos en tu PC</string>
     <string name="photos_partial">Solo se comparten algunas. Permite todas para ver allí la galería completa.</string>
-    <string name="photos_no_place">Las copias en tu PC pierden el lugar donde se tomó la foto. Permítelo para conservarlo y para mover fotos allí.</string>
+    <string name="photos_no_place">Las copias en tu PC pierden el lugar donde se tomó la foto. Permítelo para conservarlo y para mover fotos al PC.</string>
     <string name="photos_off">Míralos allí y recibe las capturas nuevas al instante. Necesita acceso a fotos y vídeos.</string>
     <string name="action_select_photos">Permitir todo</string>
     <string name="transfer_too_many">Esa carpeta tiene demasiados archivos para enviar a la vez.</string>

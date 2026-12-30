@@ -220,7 +220,7 @@
     <string name="contacts_off">Durchsuche Kontakte und rufe vom PC aus an oder schreibe Nachrichten. Benötigt Zugriff auf Kontakte.</string>
     <string name="photos_title">Fotos und Videos auf deinem PC</string>
     <string name="photos_partial">Nur einige sind freigegeben. Erlaube alle, um dort die ganze Galerie zu sehen.</string>
-    <string name="photos_no_place">Kopien auf deinem PC verlieren den Aufnahmeort. Erlaube dies, um ihn zu behalten und Fotos dorthin zu verschieben.</string>
+    <string name="photos_no_place">Kopien auf deinem PC verlieren den Aufnahmeort. Erlaube dies, um ihn zu behalten und Fotos auf den PC zu verschieben.</string>
     <string name="photos_off">Sieh sie dort an und erhalte neue Screenshots sofort. Braucht Zugriff auf Fotos und Videos.</string>
     <string name="action_select_photos">Alle erlauben</string>
     <string name="transfer_too_many">Dieser Ordner enthält zu viele Dateien, um sie auf einmal zu senden.</string>
