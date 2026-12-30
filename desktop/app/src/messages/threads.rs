@@ -692,8 +692,10 @@ pub(super) fn load_messages(before: Option<i64>) {
                     if before.is_some() {
                         s.more = false;
                     }
-                    if !has_visible_chats(s) {
-                        s.status = Status::of(&e);
+                    // One conversation that can't be read says nothing of the others listed.
+                    let status = Status::of(&e);
+                    if !has_visible_chats(s) && (status != Status::Failed || s.threads.is_empty()) {
+                        s.status = status;
                     }
                     Vec::new()
                 }
