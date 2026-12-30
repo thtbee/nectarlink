@@ -705,6 +705,8 @@ with **+**.
 - **With two phones, an app's menu in Apps closes when the page turns to the other phone,** so **Clear storage** or
   **Turn off** can't reach the wrong one. Files you pick in Chat and app files you pick in Apps go to the device you
   chose them for.
+- **A reply you're writing to a notification stays** when another message moves it up the list, and says so when the
+  app put someone else's chat in its place.
 - **Searching in Calls starts at the first match,** also after you scrolled down.
 - **A conversation the phone couldn't read says so** instead of **No messages**.
 - **Windows: a folder you restore in the phone's folder brings its hidden files back to the phone,** those that were

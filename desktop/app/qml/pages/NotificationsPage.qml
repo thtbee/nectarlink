@@ -615,15 +615,29 @@ Item {
             onImageClicked: (image) => imagePreviewSheet.openFor(image, title.length > 0 ? title : appName)
             onNavigateRequested: (delta) => page.moveFocus(index, delta)
             onDismissedByKey: page.focusAfterDismiss(index)
+            // A reply being written is noted at each letter: a row that moves up is made
+            // anew while the old one is still on its way out.
+            property bool notesReply: false
+            function noteReply() {
+                if (!notesReply)
+                    return
+                if (replying)
+                    page.replyDrafts[draftKey] = { text: replyText, title: replyTitle }
+                else
+                    delete page.replyDrafts[draftKey]
+            }
+            onReplyTextChanged: noteReply()
+            onReplyingChanged: noteReply()
             Component.onCompleted: {
                 const draft = page.replyDrafts[draftKey]
-                if (draft === undefined)
-                    return
-                delete page.replyDrafts[draftKey]
-                replying = true
-                replyText = draft
+                if (draft !== undefined) {
+                    replyTitle = draft.title
+                    replying = true
+                    replyText = draft.text
+                    replyChanged = title !== draft.title
+                }
+                notesReply = true
             }
-            Component.onDestruction: if (replying && page) page.replyDrafts[draftKey] = replyText
         }
     }
 

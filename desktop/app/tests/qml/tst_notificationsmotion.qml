@@ -102,6 +102,39 @@ Item {
             compare(drawnY(next), was - high)
         }
 
+        // Another message in the same chat takes its row to the top, made anew while the old one goes.
+        function test_a_reply_being_written_moves_up_with_its_row() {
+            row(1).startReply()
+            row(1).replyText = "On my w"
+            notes.remove(1)
+            notes.insert(0, root.note("b", { text: "Are you there?" }))
+            verify(row(0).replying)
+            compare(row(0).replyText, "On my w")
+            verify(!row(0).replyChanged, "still to the same one")
+            row(0).replyText = "On my way"
+            tryVerify(still, 2000)
+            compare(row(0).replyText, "On my way")
+
+            // Sent or closed, it doesn't come back.
+            row(0).endReply()
+            notes.remove(0)
+            notes.insert(1, root.note("b"))
+            tryVerify(still, 2000)
+            verify(!row(1).replying)
+        }
+
+        // Its row gone for a moment, back as another chat's: the reply says so before it goes.
+        function test_a_reply_whose_row_came_back_as_another_chats_says_so() {
+            row(1).startReply()
+            row(1).replyText = "For b"
+            notes.remove(1)
+            tryVerify(still, 2000)
+            notes.insert(1, root.note("b", { title: "Somebody else" }))
+            compare(row(1).replyText, "For b")
+            verify(row(1).replyChanged)
+            row(1).endReply()
+        }
+
         // Dismissed, the bar to undo it comes above the list: the ones that stay go down with it.
         function test_the_undo_bar_takes_the_rows_and_their_card_along() {
             const first = row(0), was = drawnY(first)
