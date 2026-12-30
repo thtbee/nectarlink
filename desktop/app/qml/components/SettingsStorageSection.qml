@@ -44,6 +44,7 @@ SettingsSection {
         Column {
             width: parent.width
 
+            Glides {}
             ListRow {
                 width: parent.width
                 visible: Preferences.hideFromScreenCaptureSupported

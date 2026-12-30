@@ -14,7 +14,7 @@ All in `desktop/app/qml/components`, each with its use in its first comment.
 | Rows and cards in a `Column`, `Row`, `Flow` or `Grid` that close a gap or make room | `Glides {}` as its first child |
 | A row that's dismissed there | `glides.leave(row, () => takeItOutOfTheModel())` |
 | Rows in a `ListView` or `GridView` | `Glide { id: glide }` in the delegate, `ListView.onAdd: glide.come(0, Theme.rowTravel)`, and `remove: RowLeaves {}` on the view. With `reuseItems`, also `ListView.onPooled: glide.aside(index < 0)` and `ListView.onReused: glide.anew()`, or rows glide as you scroll and one that went can stay on the screen |
-| A card that gets taller or shorter | Nothing: `Card` does it. `Glides` in its column moves the ones below along |
+| A card or a dialog that gets taller or shorter | Nothing: `Card` and `Sheet` do it. `Glides` in its column moves the rows below along |
 | A `ListView` that's moved by something above it, filled anew, or scrolled by the page to its end | `ListGlides { view: … }` beside it: its rows go along, or are just there |
 | Something that opens under its header | `Grow { open: … }` |
 | Another content in the same place (a section, a tab's page) | `Glide { id: turn; item: content }` and `turn.come(0, Theme.pageTravel)` from the way you went |
@@ -43,10 +43,14 @@ All in `desktop/app/qml/components`, each with its use in its first comment.
   something moves. `scripts/perf/page-switch.ps1` and `tst_motionpieces.qml` check it.
 - **While a page comes in or the window changes size** (`MainWindow.placing`), rows and cards take their
   places at once.
-- **Models keep their rows.** A list that's replaced whole has nothing that moved: `SyncModel` turns a
-  plain list into inserts, removes and moves.
+- **Models keep their rows.** A list that's replaced whole has nothing that moved, and all of it comes in
+  as new: `SyncModel { rows: … }` turns a plain list into inserts, removes and moves.
 - **A list that gets shorter at its end takes its view back with it**, all at once. Tell the rows'
   `Glide` with `shift(0, by)`, as the Shelf does, and they're drawn from where they were.
+- **What has to be read at once stands still.** A code to scan or compare has
+  `readonly property bool holdsStill: true`, and `Glides` leaves it alone.
+- **A changed place is told to every item in it, hidden ones too.** For a page as big as Settings that's
+  0.7 ms each time, so don't move or resize what holds a page more than once a frame.
 - An item's layer adds a hidden item beside it, so its parent's `children` change while it moves.
   Don't rebuild something for each change of `children`.
 

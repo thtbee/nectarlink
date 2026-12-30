@@ -37,6 +37,7 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 Txt { text: qsTranslate("SettingsPage", "Sending and receiving"); role: "label"; muted: true; bottomPadding: 4 }
                 ListRow {
                     width: parent.width
@@ -206,6 +207,7 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 ListRow {
                     width: parent.width
                     iconPath: StrokeIcons.folder
@@ -235,11 +237,11 @@ SettingsSection {
                     }
                 }
                 Repeater {
-                    model: page.folderSyncRuleCount
+                    model: SyncModel { rows: page.folderSyncRules.map(r => r.id) }
                     delegate: Column {
                         id: syncRuleDelegate
-                        required property int index
-                        readonly property var rule: page.folderSyncRules[index] || ({})
+                        required property string rid
+                        readonly property var rule: page.folderSyncRules.find(r => r.id === rid) || ({})
                         // What its last sync left undone, or why it's paused.
                         readonly property var note: page.folderSyncNotes[rule.id] || ({})
                         width: parent.width

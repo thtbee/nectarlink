@@ -34,8 +34,10 @@ Item {
     property Item item: parent
     // Off: it's always where it is.
     property bool moves: true
-    // What's hidden and then shown again comes in too (Glides).
+    // What's hidden and then shown again comes in too.
     property bool comes: false
+    // Glides made it for one movement, and tells it what moves.
+    property bool told: false
     readonly property bool moving: _run !== null
     property bool leaving: false
     // Its row is on its way out of a view, which moves it (RowLeaves).
@@ -218,6 +220,7 @@ Item {
 
     Connections {
         target: glide.item
+        enabled: !glide.told
         function onXChanged() { glide._moved() }
         function onYChanged() { glide._moved() }
         function onVisibleChanged() {

@@ -338,6 +338,7 @@ Sheet {
             id: column
             width: parent.width
             spacing: 14
+            Glides {}
             Txt { width: parent.width; text: qsTranslate("SettingsPage", "Around your monitors"); role: "headline"; wrapMode: Text.WordWrap }
             Txt {
                 width: parent.width
@@ -545,18 +546,17 @@ Sheet {
 
                 Repeater {
                     id: placedTiles
-                    model: sheet.devices.filter((d) => sheet.spotOf(sheet.placeOf(d.id)) !== null)
+                    model: SyncModel { rows: sheet.devices.filter((d) => sheet.spotOf(sheet.placeOf(d.id)) !== null).map((d) => d.id) }
                     Tile {
-                        required property var modelData
-                        readonly property var spot: sheet.spotOf(sheet.placeOf(modelData.id)) || { x: 0, y: 0 }
-                        objectName: "placed:" + modelData.id
-                        device: modelData
+                        required property string rid
+                        readonly property var spot: sheet.spotOf(sheet.placeOf(rid)) || { x: 0, y: 0 }
+                        objectName: "placed:" + rid
+                        device: sheet.deviceOf(rid) || ({ id: rid, name: "", online: false, kind: "", role: "" })
                         x: spot.x
                         y: spot.y
                         // A free edge under it takes the click while one is picked.
                         z: sheet.picking && !current ? -1 : 1
-                        Behavior on x { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeNormal; easing.type: Easing.OutCubic } }
-                        Behavior on y { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeNormal; easing.type: Easing.OutCubic } }
+                        Glide {}
                     }
                 }
             }
@@ -567,13 +567,14 @@ Sheet {
                 width: parent.width
                 spacing: 10
                 visible: trayTiles.count > 0
+                Glides {}
                 Repeater {
                     id: trayTiles
-                    model: sheet.devices.filter((d) => sheet.spotOf(sheet.placeOf(d.id)) === null)
+                    model: SyncModel { rows: sheet.devices.filter((d) => sheet.spotOf(sheet.placeOf(d.id)) === null).map((d) => d.id) }
                     Tile {
-                        required property var modelData
-                        objectName: "tray:" + modelData.id
-                        device: modelData
+                        required property string rid
+                        objectName: "tray:" + rid
+                        device: sheet.deviceOf(rid) || ({ id: rid, name: "", online: false, kind: "", role: "" })
                     }
                 }
             }
@@ -605,6 +606,7 @@ Sheet {
                 readonly property var place: sheet.placeOf(sheet.selected)
                 readonly property var spot: sheet.spotOf(place)
                 readonly property bool choosing: place === null || sheet.picking
+                Glides {}
                 ListRow {
                     objectName: "monitorInfo"
                     width: parent.width

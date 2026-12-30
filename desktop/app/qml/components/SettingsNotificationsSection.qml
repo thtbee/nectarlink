@@ -35,6 +35,7 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 Txt { text: qsTranslate("SettingsPage", "From your phones"); role: "label"; muted: true; bottomPadding: 4 }
                 ListRow {
                     width: parent.width
@@ -238,10 +239,13 @@ SettingsSection {
                     }
                 }
                 Repeater {
-                    model: { try { return JSON.parse(NotificationList.apps) } catch (e) { return [] } }
+                    model: SyncModel {
+                        rows: { try { return JSON.parse(NotificationList.apps).map(a => Object.assign({ id: a.app }, a)) } catch (e) { return [] } }
+                    }
                     delegate: Column {
                         id: appRow
-                        required property var modelData
+                        required property string json
+                        readonly property var modelData: JSON.parse(json)
                         width: parent.width
                         Divider { width: parent.width }
                         NotificationAppRow {
@@ -286,6 +290,7 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 Txt { text: qsTranslate("SettingsPage", "Phone battery"); role: "label"; muted: true; bottomPadding: 4 }
                 ListRow {
                     width: parent.width

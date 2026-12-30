@@ -324,6 +324,7 @@ Item {
             Column {
                 width: parent.width
                 spacing: 10
+                Glides {}
 
                 Item {
                     width: parent.width
@@ -479,6 +480,8 @@ Item {
         }
 
         // ---- What it printed ----
+        // It goes along with the card's edge.
+        Glide { item: body }
         Item {
             id: body
             anchors.left: parent.left
@@ -725,11 +728,13 @@ Item {
                         id: savedList
                         width: parent.width
                         spacing: 4
+                        Glides {}
                         Repeater {
-                            model: page.saved
+                            model: SyncModel { rows: page.saved }
                             delegate: Item {
                                 id: savedRow
-                                required property var modelData
+                                required property string json
+                                readonly property var modelData: JSON.parse(json)
                                 width: savedList.width
                                 height: Math.max(44, texts.height + 8)
                                 Column {

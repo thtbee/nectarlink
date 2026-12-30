@@ -14,6 +14,16 @@ Column {
     // The user wants to pick a folder agents may send from.
     signal sendFolderRequested()
     readonly property var activity: { try { return JSON.parse(Agents.activity) } catch (e) { return [] } }
+    // The same with an ID for each, so a new one comes in above the others:
+    // when, who and what, counted from the oldest where that's the same.
+    readonly property var activityRows: {
+        const seen = {}
+        return activity.slice().reverse().map(a => {
+            const key = a.ts + "|" + a.client + "|" + a.action
+            seen[key] = (seen[key] || 0) + 1
+            return Object.assign({ id: key + "|" + seen[key] }, a)
+        }).reverse()
+    }
     // What an agent may be allowed, area by area. `write: false` areas can only be read.
     readonly property var scopes: [
         { id: "devices", label: qsTr("Devices"), write: true },
@@ -115,10 +125,12 @@ Column {
         }
     }
 
+    Glides {}
     Card {
         width: parent.width
         Column {
             width: parent.width
+            Glides {}
             ListRow {
                 width: parent.width
                 iconPath: StrokeIcons.terminal
@@ -234,6 +246,7 @@ Column {
         Column {
             width: parent.width
             spacing: 10
+            Glides {}
             Txt {
                 width: parent.width
                 role: "title"
@@ -362,13 +375,16 @@ Column {
         visible: Preferences.agentAccessEnabled && section.clients.length > 0
         Column {
             width: parent.width
+            Glides {}
             Txt { text: qsTr("Agents"); role: "title"; bottomPadding: 8 }
             Repeater {
-                model: section.clients
+                model: SyncModel { rows: section.clients }
                 Column {
-                    required property var modelData
+                    required property string json
                     required property int index
+                    readonly property var modelData: JSON.parse(json)
                     width: parent.width
+                    Glides {}
                     Divider { width: parent.width; visible: index > 0 }
                     ListRow {
                         width: parent.width
@@ -469,6 +485,7 @@ Column {
         visible: Preferences.agentAccessEnabled
         Column {
             width: parent.width
+            Glides {}
             ListRow {
                 objectName: "agentSendFolders"
                 width: parent.width
@@ -486,9 +503,10 @@ Column {
                 }
             }
             Repeater {
-                model: section.sendFolders
+                model: SyncModel { rows: section.sendFolders.map(f => Object.assign({ id: f.path }, f)) }
                 Item {
-                    required property var modelData
+                    required property string json
+                    readonly property var modelData: JSON.parse(json)
                     width: parent.width
                     height: Math.max(folderName.implicitHeight, removeFolder.height) + 8
                     Txt {
@@ -520,6 +538,7 @@ Column {
         Column {
             width: parent.width
             spacing: 6
+            Glides {}
             Row {
                 width: parent.width
                 Txt { text: qsTr("Activity"); role: "title"; width: parent.width - clearButton.width }
@@ -545,9 +564,10 @@ Column {
                 text: qsTr("Nothing yet.")
             }
             Repeater {
-                model: section.activity
+                model: SyncModel { rows: section.activityRows }
                 Txt {
-                    required property var modelData
+                    required property string json
+                    readonly property var modelData: JSON.parse(json)
                     width: parent.width
                     role: "bodySmall"
                     wrapMode: Text.WordWrap

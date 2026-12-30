@@ -48,6 +48,7 @@ Column {
 
     // Every child shows by data, so with nothing to say the Column is
     // 0 high and the card ends under its switches.
+    Glides {}
     Divider {
         visible: deviceCard.offered || deviceCard.unavailableText.length > 0
         width: parent.width
@@ -134,6 +135,7 @@ Column {
         leftPadding: 34
         bottomPadding: 8
         spacing: 8
+        Glides {}
         Connections {
             target: AppController
             function onUnlockResult(device, result) {

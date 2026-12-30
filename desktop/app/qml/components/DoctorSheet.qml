@@ -36,6 +36,7 @@ Sheet {
         width: parent.width
         spacing: 16
 
+        Glides {}
         Item {
             width: parent.width
             height: Math.max(heading.height, busy.height)
@@ -82,11 +83,13 @@ Sheet {
                 spacing: 2
                 opacity: Diagnostics.doctorBusy ? 0.55 : 1
                 Behavior on opacity { NumberAnimation { duration: Theme.fadeNormal } }
+                Glides {}
                 Repeater {
-                    model: sheet.checks
+                    model: SyncModel { rows: sheet.checks }
                     delegate: Rectangle {
                         id: row
-                        required property var modelData
+                        required property string json
+                        readonly property var modelData: JSON.parse(json)
                         readonly property bool hasFix: row.modelData.fix !== undefined && row.modelData.fix !== ""
                         width: parent.width
                         height: Math.max(badge.height, words.height, actionsRow.height) + 20
@@ -215,11 +218,13 @@ Sheet {
             spacing: 10
             visible: sheet.linkResults.length > 0
             opacity: Diagnostics.linkTestBusy ? 0.55 : 1
+            Glides {}
             Repeater {
-                model: sheet.linkResults
+                model: SyncModel { rows: sheet.linkResults.map((r, i) => Object.assign({ id: String(i) }, r)) }
                 delegate: Item {
                     id: result
-                    required property var modelData
+                    required property string json
+                    readonly property var modelData: JSON.parse(json)
                     width: parent.width
                     height: Math.max(resultIcon.height, resultWords.height)
                     Icon {

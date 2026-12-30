@@ -247,6 +247,7 @@ Item {
 
     // ---- Search (#522): every row's title and description, in every section, folded or not ----
     property string searchQuery: ""
+    readonly property bool searching: searchQuery.trim().length > 0
     property var searchResults: []
     // The first ones, or all once asked for.
     readonly property int firstResults: 12
@@ -787,21 +788,18 @@ Item {
         try { return JSON.parse(ContactsBackup.phones || "[]") } catch (e) { return [] }
     }
     readonly property string contactsBackupPhoneIds: contactsBackupPhones.filter((p) => p.allowed || p.exists).map((p) => p.id).join(",")
-    // Folder sync and automation rules. Their rows are made from how many
-    // there are, which changes only when a rule comes or goes, and read
-    // their rule by position: turning one on or off doesn't make the rows
-    // (and the switch in each) again.
+    // Folder sync and automation rules. Their rows are made from the rules'
+    // IDs, and look their rule up: turning one on or off doesn't make the
+    // rows (and the switch in each) again, and when one goes the others stay.
     readonly property var folderSyncRules: {
         try { return JSON.parse(Preferences.folderSyncRulesJson || "[]") } catch (e) { return [] }
     }
-    readonly property int folderSyncRuleCount: folderSyncRules.length
     readonly property var folderSyncNotes: {
         try { return JSON.parse(FolderSync.notes || "{}") } catch (e) { return ({}) }
     }
     readonly property var automationRules: {
         try { return JSON.parse(Preferences.automationRulesJson || "[]") } catch (e) { return [] }
     }
-    readonly property int automationRuleCount: automationRules.length
     readonly property string unlockDescription: qsTr("Uses the phone's fingerprint sensor. An administrator approves it once.")
 
     OnDemand {
@@ -1171,8 +1169,9 @@ Item {
             x: LayoutMirroring.enabled ? contentFlickable.width - width - Theme.contentPadding : Theme.contentPadding
             y: Theme.pageTop
             spacing: page.onePage ? 0 : Theme.gutter
-            // On one page: the sections below one that opens make room.
-            Glides { moves: page.onePage }
+            // On one page: the sections below one that opens make room. Not at
+            // each letter of a search.
+            Glides { moves: page.onePage && !page.searching }
 
             // The page's heading on one page; the section's in the sidebar layout.
             Column {
@@ -1276,9 +1275,14 @@ Item {
             Item { width: 1; height: page.onePage ? 12 : 0; visible: page.onePage }
 
             Card {
+                id: resultsCard
                 width: parent.width
-                visible: page.searchQuery.trim().length > 0
+                visible: page.searching
                 enabled: !searchDelay.running
+                // They come once, with the first letter; then they're as many as there are.
+                grows: false
+                Glide { id: results; item: resultsCard }
+                onVisibleChanged: if (visible && page.active) results.come(0, Theme.rowTravel)
                 Column {
                     width: parent.width
                     Txt {
@@ -1639,6 +1643,7 @@ Item {
                 Preferences.saveBesideOption(deviceCard.deviceId, JSON.stringify(next))
             }
             width: parent ? parent.width : 0
+            Glides {}
             // A HarmonyOS phone controlled through Huawei's HDC tool (#541):
             // shown only for phones that can't take this PC's input themselves.
             HdcControl {
@@ -2090,6 +2095,7 @@ Item {
         Column {
             width: parent.width
             spacing: 12
+            Glides {}
             Txt {
                 width: parent.width
                     text: sheet.editId.length > 0 ? qsTr("Edit synced folder") : qsTr("Sync folders")
@@ -2443,6 +2449,7 @@ Item {
         Column {
             width: parent.width
             spacing: 10
+            Glides {}
             Txt { role: "headline"; text: qsTr("Network interface") }
             Repeater {
                     model: [{ name: "", direct: false }].concat(sheet.options)
@@ -2525,6 +2532,7 @@ Item {
         Column {
             width: parent.width
             spacing: 12
+            Glides {}
             Txt { width: parent.width; text: qsTr("Phone's hotspot network"); role: "headline"; wrapMode: Text.WordWrap }
             Txt {
                 width: parent.width

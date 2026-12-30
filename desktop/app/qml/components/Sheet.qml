@@ -7,11 +7,15 @@ import app.nectarlink
 // as one picture, and goes back down quicker than it came. Escape or a click on the scrim closes it
 // (unless `dismissable` is false). A page's own sheet also dims the whole
 // window, the rail and the title bar too, and sits in the window's middle.
+// When what's in it gets taller or shorter, both its edges move there, and
+// what's in it with the upper one: `Glides` in its column moves the rows.
 ModalLayer {
     id: sheet
     property bool opened: false
     property bool dismissable: true
     property real cardWidth: 460
+    // Off: as tall as what's in it at once (a code that has to be read).
+    property alias grows: edge.moves
     default property alias content: body.data
     // Buttons that stay in sight under a long, scrolling content.
     property alias footer: footerBar.data
@@ -20,7 +24,7 @@ ModalLayer {
 
     // How much of it is there, 0 to 1.
     property real entrance: 0
-    readonly property bool moving: move.running || lift.running
+    readonly property bool moving: move.running || lift.running || edge.running
     NumberAnimation {
         id: move
         target: sheet
@@ -182,7 +186,7 @@ ModalLayer {
     // Glass: outer 1 px dark contact keyline around the floating modal sheet.
     Rectangle {
         visible: Theme.glass
-        anchors.centerIn: cardPicture
+        anchors.centerIn: spot
         width: card.width + 2
         height: card.height + 2
         radius: card.radius + 1
@@ -193,14 +197,33 @@ ModalLayer {
         transform: Translate { y: lift.value }
     }
 
-    Picture {
-        id: cardPicture
+    // Where the card is once it's still, as tall as what's in it.
+    Item {
+        id: spot
+        // The taller of what it was and what it gets, for as long as it moves.
+        property real room: 0
         anchors.centerIn: parent
         width: card.width
-        height: card.height
+        height: Math.min(body.childrenRect.height + card.pad * 2 + footerBar.height, sheet.height - 48)
+        onHeightChanged: {
+            room = Math.max(edge.value, height)
+            edge.follow()
+        }
+        onVisibleChanged: edge.shown()
+    }
+    HeightEdge {
+        id: edge
+        item: spot
+    }
+    Picture {
+        id: cardPicture
+        x: spot.x
+        y: spot.y
+        width: spot.width
+        height: edge.running ? spot.room : spot.height
         on: sheet.moving && !Theme.reduceMotion
         opacity: sheet.entrance
-        transform: Translate { y: lift.value }
+        transform: Translate { y: lift.value + (spot.height - card.height) / 2 }
     }
     Rectangle {
         id: card
@@ -212,7 +235,7 @@ ModalLayer {
         // the right or bottom edge isn't sliced off.
         readonly property real bleed: 8
         width: Math.min(sheet.cardWidth, sheet.width - 48)
-        height: Math.min(body.childrenRect.height + pad * 2 + footerBar.height, sheet.height - 48)
+        height: edge.value
         radius: Theme.radiusXl
         color: Theme.glass
             ? Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, Theme.amoled ? 0.86 : (Theme.dark ? 0.82 : 0.90))
@@ -232,9 +255,11 @@ ModalLayer {
         Flickable {
             id: sheetFlick
             objectName: "sheetFlick"
-            anchors.fill: parent
-            anchors.margins: card.pad - card.bleed
-            anchors.bottomMargin: sheet.hasFooter ? footerBar.height : card.pad - card.bleed
+            // At its size at once: nothing in it is laid out on the way.
+            x: card.pad - card.bleed
+            y: x
+            width: card.width - x * 2
+            height: Math.max(0, spot.height - y - (sheet.hasFooter ? footerBar.height : y))
             contentWidth: width
             contentHeight: body.childrenRect.height + card.bleed * 2
             interactive: contentHeight > height

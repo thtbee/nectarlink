@@ -74,6 +74,7 @@ Sheet {
         width: parent.width
         spacing: 10
 
+        Glides {}
         Row {
             width: parent.width
             spacing: 8
@@ -111,9 +112,10 @@ Sheet {
             muted: true
         }
         Repeater {
-            model: sheet.snapshot ? sheet.snapshot.home : []
+            model: SyncModel { rows: sheet.snapshot ? sheet.snapshot.home.map(r => Object.assign({ id: r.url }, r)) : [] }
             delegate: Txt {
-                required property var modelData
+                required property string json
+                readonly property var modelData: JSON.parse(json)
                 width: parent.width
                 wrapMode: Text.Wrap
                 text: modelData.connected ? qsTr("Connected · %1").arg(modelData.url)
@@ -128,9 +130,10 @@ Sheet {
             muted: true
         }
         Repeater {
-            model: sheet.snapshot ? sheet.snapshot.routes : []
+            model: SyncModel { rows: sheet.snapshot ? sheet.snapshot.routes.map(r => Object.assign({ id: r.device + " " + r.url }, r)) : [] }
             delegate: Txt {
-                required property var modelData
+                required property string json
+                readonly property var modelData: JSON.parse(json)
                 width: parent.width
                 wrapMode: Text.Wrap
                 text: qsTr("%1 via %2").arg(modelData.device).arg(modelData.url)
@@ -200,16 +203,17 @@ Sheet {
                 width: parent.width
                 spacing: 6
                 visible: servers.length > 0
+                Glides {}
                 Divider { width: parent.width }
                 Txt { role: "label"; text: group.modelData.title }
                 Repeater {
-                    model: group.urls.length > 0 ? group.urls.split(" ") : []
+                    model: SyncModel { rows: group.urls.split(" ") }
                     delegate: Row {
                         id: serverRow
                         // The relay's address.
-                        required property string modelData
-                        readonly property var server: group.servers.find(s => s.url === modelData) || ({ url: modelData })
-                        readonly property var probe: sheet.probes.find(result => result.url === modelData)
+                        required property string rid
+                        readonly property var server: group.servers.find(s => s.url === rid) || ({ url: rid })
+                        readonly property var probe: sheet.probes.find(result => result.url === rid)
                         width: group.width
                         spacing: 8
                         Column {

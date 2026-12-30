@@ -166,6 +166,7 @@ Item {
         function cleanup() { Appearance.reduceMotion = true }
 
         function row(i) { return rows.itemAt(i) }
+        function glide(i) { return glides.glideOf(row(i)) }
         function gliding(i) { return glides._now.has(row(i)) }
         // Where it's drawn, not where the layout has it.
         function drawn(item) { return item.mapToItem(win.contentItem, 0, 0) }
@@ -186,6 +187,22 @@ Item {
             compare(glides._now.size, 2, "one for each that moves, and only those")
             tryVerify(() => drawn(c).y === 40 && still(), 2000)
             compare(glides._now.size, 0, "at rest there is none")
+        }
+
+        // Its rows are only just made, or it opens on its way there.
+        function test_a_picture_is_as_large_as_what_its_of() {
+            const c = row(2)
+            names.remove(1)
+            tryVerify(() => c.layer.enabled, 1000)
+            const dpr = Screen.devicePixelRatio
+            compare(c.layer.textureSize, Qt.size(300 * dpr, 40 * dpr))
+            c.height = 90
+            compare(c.layer.textureSize, Qt.size(300 * dpr, 90 * dpr))
+            c.height = 20000
+            verify(!c.layer.enabled, "none of a very long one")
+            c.height = 40
+            verify(c.layer.enabled)
+            tryVerify(still, 2000)
         }
 
         function test_a_second_change_goes_on_from_where_it_is() {

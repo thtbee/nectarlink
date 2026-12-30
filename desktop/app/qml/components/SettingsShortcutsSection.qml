@@ -311,6 +311,7 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 ListRow {
                     id: rulesRow
                     width: parent.width
@@ -346,13 +347,13 @@ SettingsSection {
                     }
                 }
                 Repeater {
-                    model: page.automationRuleCount
+                    model: SyncModel { rows: page.automationRules.map(r => r.id) }
                     delegate: Column {
                         id: autoRuleDelegate
                         readonly property bool platformExcluded: page.onMac && rule.actionKind === "pause_pc_media"
                         visible: !platformExcluded
-                        required property int index
-                        readonly property var rule: page.automationRules[index] || ({})
+                        required property string rid
+                        readonly property var rule: page.automationRules.find(r => r.id === rid) || ({})
                         // The arrow points the way the line reads.
                         readonly property string ruleTitle: page.formatTrigger(rule.trigger)
                             + (Theme.arabic ? " ← " : " → ")

@@ -101,6 +101,8 @@ Item {
     // in it moves by one clock.
     property real _took: 0
     property bool _stepped: false
+    // The old page is put away, and the new one's picture goes next.
+    property bool _put: false
     // The newest page to come in is over the others.
     property int _top: 0
     property var _slots: []
@@ -118,6 +120,7 @@ Item {
             _buildQueued = null
             _enterQueued = []
             _preloadDone = false
+            _put = false
             fadeClock.stop()
             settleTimer.stop()
             _switching = false
@@ -284,6 +287,7 @@ Item {
             }
         }
         _took = 0
+        _put = false
         if (caught) {
             // On screen already: it turns round in this very moment.
             _enterQueued = []
@@ -315,6 +319,10 @@ Item {
     // One frame of the switch, `ms` after the one before.
     function _advance(ms) {
         const waiting = _waitingForFrame
+        if (_put && !waiting) {
+            _finish()
+            return
+        }
         if (!_stepped && !waiting && ms > 0) {
             _stepped = true
             mark("step", "")
@@ -352,17 +360,30 @@ Item {
         // Where every frame is late, as without a graphics card, it doesn't
         // take more than twice its time.
         if (still || _took >= 2 * Math.max(enterFor, exitFor) + (reduceMotion ? 0 : 400)) {
-            // The picture is the final one already, so putting the old page
-            // away and letting go of the pictures cost a frame nobody sees.
-            fadeClock.stop()
+            // The picture is the final one already. Putting the old page away
+            // and drawing the new one as it is each cost most of a frame: one
+            // after the other, neither is late.
             for (const s of _slots) {
-                if (s.leaving || s === _shownSlot)
+                if (s.leaving)
                     s.appear()
             }
-            _top = 0
-            mark("end", "")
-            settleTimer.restart()
+            if (_shownSlot.pictured) {
+                _shownSlot.opacity = 1
+                _shownSlot.shift = 0
+                _shownSlot.speed = 0
+                _put = true
+            } else {
+                _finish()
+            }
         }
+    }
+    function _finish() {
+        _put = false
+        fadeClock.stop()
+        _shownSlot.appear()
+        _top = 0
+        mark("end", "")
+        settleTimer.restart()
     }
     // The curve the pages move on; they share one clock, so it never runs.
     MotionSpring {

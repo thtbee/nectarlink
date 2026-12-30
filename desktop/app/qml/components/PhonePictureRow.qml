@@ -65,6 +65,7 @@ Column {
         Preferences.phonePicture = value
     }
 
+    Glides {}
     ListRow {
         id: pictureRow
         objectName: "phonePictureRow"

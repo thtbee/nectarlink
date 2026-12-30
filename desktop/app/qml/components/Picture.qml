@@ -12,6 +12,11 @@ import QtQuick.Window
 // loses its colored edges for as long as it moves.
 //
 // Move, scale and fade the Picture itself. Off, it costs nothing.
+//
+// It stays lined up when it's off: the two offsets cancel out, so nothing is
+// drawn elsewhere for it. Taking them back moved everything in it six times
+// over in the one frame that also draws it live, and each time Qt tells every
+// item, hidden ones too: 4 ms for Settings.
 Item {
     id: picture
     property bool on: false
@@ -21,11 +26,15 @@ Item {
 
     readonly property real _dpr: Screen.devicePixelRatio
     // How far its corner is from a whole pixel, where it rests.
-    readonly property point _off: {
-        if (!on || !parent)
-            return Qt.point(0, 0)
-        const at = parent.mapToItem(null, x, y)
-        return Qt.point(at.x - Math.floor(at.x * _dpr + 0.001) / _dpr, at.y - Math.floor(at.y * _dpr + 0.001) / _dpr)
+    property point _off: Qt.point(0, 0)
+    Binding on _off {
+        when: picture.on && picture.parent !== null
+        value: {
+            const at = picture.parent ? picture.parent.mapToItem(null, picture.x, picture.y) : Qt.point(0, 0)
+            return Qt.point(at.x - Math.floor(at.x * picture._dpr + 0.001) / picture._dpr,
+                            at.y - Math.floor(at.y * picture._dpr + 0.001) / picture._dpr)
+        }
+        restoreMode: Binding.RestoreNone
     }
     // What it's drawn from, and the item what's in it stands in.
     readonly property alias sheet: sheet
@@ -35,8 +44,8 @@ Item {
         id: sheet
         x: -picture._off.x
         y: -picture._off.y
-        width: picture.on ? Math.ceil((picture.width + picture._off.x) * picture._dpr - 0.001) / picture._dpr : picture.width
-        height: picture.on ? Math.ceil((picture.height + picture._off.y) * picture._dpr - 0.001) / picture._dpr : picture.height
+        width: Math.ceil((picture.width + picture._off.x) * picture._dpr - 0.001) / picture._dpr
+        height: Math.ceil((picture.height + picture._off.y) * picture._dpr - 0.001) / picture._dpr
         layer.enabled: picture.on
         layer.smooth: true
         layer.textureSize: Qt.size(Math.round(width * picture._dpr), Math.round(height * picture._dpr))

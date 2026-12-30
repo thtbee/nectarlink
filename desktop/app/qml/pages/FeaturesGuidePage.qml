@@ -23,6 +23,26 @@ Item {
     property string selectedArea: "all"
     property string activeDocKey: "overview"
 
+    // Another area's features, and another chapter, come from the side theirs is on.
+    readonly property int areaPlace: areaChips.findIndex(a => a.id === selectedArea)
+    readonly property int docPlace: guideChapters.findIndex(c => c.key === activeDocKey)
+    property int _area: 0
+    property int _doc: 0
+    function _side(further) {
+        return (further === (Qt.application.layoutDirection !== Qt.RightToLeft) ? 1 : -1) * Theme.pageTravel
+    }
+    Glide { id: areaTurn; item: featureList }
+    Glide { id: docTurn; item: docBodyFlick }
+    onAreaPlaceChanged: {
+        areaTurn.come(_side(areaPlace > _area), 0)
+        _area = areaPlace
+    }
+    onDocPlaceChanged: {
+        if (readerSheet.opened && readerSheet.entrance === 1)
+            docTurn.come(_side(docPlace > _doc), 0)
+        _doc = docPlace
+    }
+
     // This PC's switches for that phone, by name.
     property var deviceTogglesMap: ({})
 
@@ -743,38 +763,53 @@ Item {
                 }
             }
 
-            Flow {
+            Item {
                 Layout.fillWidth: true
-                spacing: 8
+                implicitHeight: areas.height
 
-                Repeater {
-                    model: guide.areaChips
-                    delegate: GuideAction {
-                        id: areaChip
-                        required property var modelData
-                        readonly property bool selected: guide.selectedArea === modelData.id
-                        objectName: "areaChip:" + modelData.id
-                        height: 30
-                        width: chipText.implicitWidth + 24
-                        implicitWidth: chipText.implicitWidth + 24
-                        implicitHeight: 30
-                        radius: 15
-                        color: selected ? Theme.secondaryContainer : Theme.pageFill(Theme.surfaceContainerLow)
-                        border.width: 1
-                        border.color: selected ? Theme.primary : Theme.outlineVariant
+                Marker {
+                    readonly property Item chip: areaRows.count > guide.areaPlace ? areaRows.itemAt(guide.areaPlace) : null
+                    at: chip ? { key: guide.selectedArea, x: chip.x, y: chip.y, width: chip.width, height: chip.height } : null
+                    radius: 15
+                    color: Theme.secondaryContainer
+                    border.width: 1
+                    border.color: Theme.primary
+                }
+                Flow {
+                    id: areas
+                    width: parent.width
+                    spacing: 8
 
-                        Accessible.name: qsTr("Filter by %1").arg(modelData.label)
-                        Accessible.checkable: true
-                        Accessible.checked: selected
-                        onActivated: guide.selectedArea = areaChip.modelData.id
+                    Repeater {
+                        id: areaRows
+                        model: guide.areaChips
+                        delegate: GuideAction {
+                            id: areaChip
+                            required property var modelData
+                            readonly property bool selected: guide.selectedArea === modelData.id
+                            objectName: "areaChip:" + modelData.id
+                            height: 30
+                            width: chipText.implicitWidth + 24
+                            implicitWidth: chipText.implicitWidth + 24
+                            implicitHeight: 30
+                            radius: 15
+                            color: selected ? "transparent" : Theme.pageFill(Theme.surfaceContainerLow)
+                            border.width: selected ? 0 : 1
+                            border.color: Theme.outlineVariant
 
-                        Txt {
-                            id: chipText
-                            anchors.centerIn: parent
-                            text: areaChip.modelData.label
-                            role: "caption"
-                            weight: areaChip.selected ? 600 : 500
-                            color: areaChip.selected ? Theme.secondaryContainerContent : Theme.surfaceContentVariant
+                            Accessible.name: qsTr("Filter by %1").arg(modelData.label)
+                            Accessible.checkable: true
+                            Accessible.checked: selected
+                            onActivated: guide.selectedArea = areaChip.modelData.id
+
+                            Txt {
+                                id: chipText
+                                anchors.centerIn: parent
+                                text: areaChip.modelData.label
+                                role: "caption"
+                                weight: areaChip.selected ? 600 : 500
+                                color: areaChip.selected ? Theme.secondaryContainerContent : Theme.surfaceContentVariant
+                            }
                         }
                     }
                 }

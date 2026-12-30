@@ -23,6 +23,7 @@ Column {
     // The click rows, for tests.
     readonly property alias clickRows: mediaClicks
 
+    Glides {}
     ListRow {
         id: mediaTrayRow
         // settings:general:media-tray

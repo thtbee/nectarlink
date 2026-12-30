@@ -38,6 +38,7 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 // The right-hand time on Home's Now playing card (#658).
                 ListRow {
                     width: parent.width

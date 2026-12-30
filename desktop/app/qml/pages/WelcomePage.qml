@@ -13,10 +13,13 @@ Item {
     readonly property bool stopped: status === "stopped" || status === "reopening"
     readonly property bool waitsForKeyring: status === "keyring" || status === "keyringGone"
 
+    Glide { item: column }
     Column {
+        id: column
         anchors.centerIn: parent
         width: Math.min(460, parent.width - 48)
         spacing: 22
+        Glides {}
 
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter

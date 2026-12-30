@@ -119,6 +119,7 @@ Card {
         width: parent.width
         spacing: 14
 
+        Glides {}
         Item {
             width: parent.width
             height: heading.height

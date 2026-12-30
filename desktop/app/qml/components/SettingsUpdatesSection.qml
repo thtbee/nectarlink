@@ -22,6 +22,7 @@ SettingsSection {
         width: parent.width
         Column {
             width: parent.width
+            Glides {}
             ListRow {
                 width: parent.width
                 iconPath: StrokeIcons.download

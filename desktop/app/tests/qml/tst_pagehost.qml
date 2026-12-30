@@ -71,9 +71,18 @@ Item {
         function finish() {
             for (let i = 0; i < 200 && host._leavingSlot(); i++)
                 host._advance(7)
+            putAway()
+        }
+        // The last step, where the test moves the clock.
+        function putAway() {
+            if (host._put)
+                host._advance(7)
         }
         function settle(item) {
             tryCompare(slotOf(item), "opacity", 1, 2000)
+            if (!clock().running)
+                putAway()
+            tryCompare(slotOf(item).sheet.layer, "enabled", false, 1000)
             compare(slotOf(item).shift, 0)
         }
         function go(key) {
@@ -188,7 +197,13 @@ Item {
                 compare(s.scale, 1, "never scaled")
             }
             settle(home)
-            verify(moving.every(s => !s.sheet.layer.enabled && s.sheet.x === 0 && s.sheet.y === 0 && s.sheet.width === host.width))
+            verify(moving.every(s => !s.sheet.layer.enabled))
+            for (const s of moving) {
+                const at = s.item.mapToItem(host, 0, 0)
+                fuzzyCompare(at.x, 0, 0.001)
+                fuzzyCompare(at.y, 0, 0.001)
+                compare(s.item.width, host.width)
+            }
         }
 
         function test_a_click_in_the_middle_turns_round_from_where_it_is() {
@@ -287,6 +302,9 @@ Item {
             verify(steps > 10, "a fade, not a jump: " + steps)
             verify(!settings.visible)
             compare(back.opacity, 1)
+            verify(back.sheet.layer.enabled, "the new page is drawn as it is in the frame after that")
+            host._advance(7)
+            verify(!back.sheet.layer.enabled && !clock().running)
         }
 
         // What a page starts on `settled` or `gone`, and the next preload, stay
@@ -315,6 +333,7 @@ Item {
                 host._advance(10)
             }
             verify(settings.gone, "it can't be seen any more")
+            putAway()
             verify(host.switching && !home.settled, "not at once: a moment later")
             tryCompare(host, "switching", false, 2000)
             verify(home.settled)

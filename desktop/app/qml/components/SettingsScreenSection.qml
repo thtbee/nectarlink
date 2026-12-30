@@ -36,6 +36,7 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 Txt { text: qsTranslate("SettingsPage", "Phone screen on this PC"); role: "label"; muted: true; bottomPadding: 4 }
                 ListRow {
                     width: parent.width

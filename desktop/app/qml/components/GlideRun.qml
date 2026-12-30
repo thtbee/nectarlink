@@ -14,6 +14,8 @@ QtObject {
 
     property real _seen: 1
     property bool _over: false
+    // The layer is this movement's, not the item's own.
+    property bool _pictured: false
     property var _others: []
 
     // From that much further away, as fast as it's going already.
@@ -72,13 +74,23 @@ QtObject {
         const win = item.Window.window
         for (let p = win ? win.activeFocusItem : null; p; p = p.parent)
             if (p === item) return
-        // Nor a very long one: 8 million pixels are 32 MB.
-        const dpr = item.Screen.devicePixelRatio
-        if (item.width * item.height * dpr * dpr > 8e6 || item.height * dpr > 16000)
+        _pictured = true
+        _fit()
+    }
+    // As large as the item, also when that gets taller on its way: a picture of
+    // another size is drawn stretched. None of a very long one: 8 million
+    // pixels are 32 MB. Nor of nothing.
+    function _fit() {
+        if (_over || !_pictured)
             return
-        item.layer.smooth = true
-        item.layer.textureSize = Qt.size(Math.round(item.width * dpr), Math.round(item.height * dpr))
-        item.layer.enabled = true
+        const dpr = item.Screen.devicePixelRatio
+        const across = Math.round(item.width * dpr), down = Math.round(item.height * dpr)
+        const fits = across > 0 && down > 0 && across * down <= 8e6 && down <= 16000
+        if (fits) {
+            item.layer.smooth = true
+            item.layer.textureSize = Qt.size(across, down)
+        }
+        item.layer.enabled = fits
     }
 
     readonly property Translate _shift: Translate {
@@ -92,6 +104,11 @@ QtObject {
         onRunningChanged: if (!running) Qt.callLater(run._check)
     }
     readonly property list<QtObject> _parts: [
+        Connections {
+            target: run.item
+            function onWidthChanged() { run._fit() }
+            function onHeightChanged() { run._fit() }
+        },
         Along { id: alongX },
         Along { id: alongY },
         Timer {

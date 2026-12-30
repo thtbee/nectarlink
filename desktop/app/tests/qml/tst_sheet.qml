@@ -222,6 +222,36 @@ Item {
             Appearance.reduceMotion = true
         }
 
+        // More comes into it: its edges move there, and what's in it goes
+        // with the upper one from where it was.
+        function test_it_grows_and_shrinks_from_where_its_edges_were() {
+            Appearance.reduceMotion = false
+            sheet.open()
+            const card = findChild(sheet, "sheetCard")
+            tryVerify(() => !sheet.moving, 2000)
+            wait(130)
+            const top = () => card.mapToItem(root, 0, 0).y
+            const bottom = () => card.mapToItem(root, 0, card.height).y
+            const was = [top(), bottom()]
+            root.spacerHeight = 60
+            tryVerify(() => sheet.moving, 1000)
+            verify(top() > was[0] - 20 && bottom() < was[1] + 20, "on its way: " + top() + " " + bottom())
+            tryVerify(() => !sheet.moving, 2000)
+            const grown = [top(), bottom()]
+            compare(Math.round(grown[1] - grown[0]), Math.round(was[1] - was[0]) + 76)
+            root.spacerHeight = 0
+            tryVerify(() => sheet.moving, 1000)
+            verify(bottom() > was[1] + 5, "and back")
+            const picture = card.parent.parent.parent
+            verify(picture.height >= card.height - 0.01, "nothing of it is cut off meanwhile")
+            tryVerify(() => !sheet.moving, 2000)
+            compare([top(), bottom()], was)
+            Appearance.reduceMotion = true
+            root.spacerHeight = 60
+            tryCompare(card, "height", grown[1] - grown[0], 500)
+            verify(!sheet.moving, "at once with reduced motion")
+        }
+
         function test_palette_over_sheet() {
             sheet.open()
             allowButton.forceActiveFocus()
