@@ -586,9 +586,15 @@ fn flag_of(code: u16) -> Option<u64> {
     })
 }
 
-/// The flags a keyboard's own event for the key `code` always has. Without them macOS takes
-/// Control with an arrow for no shortcut of its own (Mission Control, the next space).
-pub fn own_flags(code: u16) -> u64 {
+/// `flags` for the key `code`, with those a keyboard's own event for it always has. Without
+/// them macOS takes Control with an arrow for no shortcut of its own (Mission Control, the
+/// next space). A key without a modifier does without: macOS would keep them for every click
+/// after it, and letting go of the modifier is what ends them.
+pub fn with_own_flags(code: u16, flags: u64) -> u64 {
+    if flags == 0 { 0 } else { flags | own_flags(code) }
+}
+
+fn own_flags(code: u16) -> u64 {
     match code {
         VK_LEFT_ARROW | VK_RIGHT_ARROW | VK_DOWN_ARROW | VK_UP_ARROW => FLAG_FN | FLAG_NUMERIC_PAD,
         VK_HOME | VK_END | VK_PAGE_UP | VK_PAGE_DOWN | VK_FORWARD_DELETE => FLAG_FN,
@@ -617,7 +623,7 @@ pub fn tap_strokes(code: u16, flags: u64, held: u64) -> Vec<Stroke> {
         now |= flag;
         strokes.push((modifier, true, now));
     }
-    let with_key = flags | held | own_flags(code);
+    let with_key = with_own_flags(code, flags | held);
     strokes.extend([(code, true, with_key), (code, false, with_key)]);
     for &(modifier, flag) in pressed.iter().rev() {
         now &= !flag;
@@ -634,7 +640,8 @@ pub const LET_GO_SHOWS_AFTER: Duration = Duration::from_millis(200);
 /// ago). macOS reads the modifiers off every event, so that one would be down again.
 pub fn mouse_flags(made: u64, held: u64, let_go: Option<(u64, Duration)>) -> u64 {
     let gone = let_go.filter(|(_, ago)| *ago < LET_GO_SHOWS_AFTER).map_or(0, |(flags, _)| flags);
-    (made & !gone) | held
+    // Those of a key such as an arrow ([`with_own_flags`]) are never a click's.
+    (made & !gone & !(FLAG_FN | FLAG_NUMERIC_PAD)) | held
 }
 
 /// The flags of the modifiers among `keys`.
@@ -1357,10 +1364,12 @@ mod tests {
                 (VK_CONTROL, false, 0),
             ]
         );
-        assert_eq!(own_flags(VK_HOME), FLAG_FN);
-        assert_eq!(own_flags(VK_F3), FLAG_FN);
-        assert_eq!(own_flags(VK_ANSI_A), 0);
-        assert_eq!(own_flags(VK_COMMAND), 0);
+        assert_eq!(with_own_flags(VK_HOME, FLAG_SHIFT), FLAG_SHIFT | FLAG_FN);
+        assert_eq!(with_own_flags(VK_F3, FLAG_CONTROL), FLAG_CONTROL | FLAG_FN);
+        assert_eq!(with_own_flags(VK_ANSI_A, FLAG_CONTROL), FLAG_CONTROL);
+        // Nothing would end them after a key on its own, and no click has them.
+        assert_eq!(tap_strokes(VK_UP_ARROW, 0, 0), [(VK_UP_ARROW, true, 0), (VK_UP_ARROW, false, 0)]);
+        assert_eq!(mouse_flags(arrow | FLAG_CONTROL, FLAG_CONTROL, None), FLAG_CONTROL);
     }
 
     #[test]
