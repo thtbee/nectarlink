@@ -702,6 +702,9 @@ with **+**.
   went with the folder. Now they stay on the phone, and so does a file that was edited there since. A folder with
   such files comes back after you delete it, and can't be moved out of the phone's folder. On a Mac, a folder
   that got a new file meanwhile stays too.
+- **With two phones, an app's menu in Apps closes when the page turns to the other phone,** so **Clear storage** or
+  **Turn off** can't reach the wrong one. Files you pick in Chat and app files you pick in Apps go to the device you
+  chose them for.
 - **Searching in Calls starts at the first match,** also after you scrolled down.
 - **A conversation the phone couldn't read says so** instead of **No messages**.
 - **Windows: a folder you restore in the phone's folder brings its hidden files back to the phone,** those that were

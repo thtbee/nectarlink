@@ -355,7 +355,15 @@ Item {
             Mirror.loadApps(deviceId)
     }
     onActiveChanged: if (active) { loadIfNeeded(); search.forceActiveFocus() }
-    onDeviceIdChanged: { search.text = ""; showAll = false; showHidden = false; loadIfNeeded() }
+    onDeviceIdChanged: {
+        // An app's menu was about the phone before: what's pressed in it would go to this one.
+        appActions.close()
+        confirming = ""
+        search.text = ""
+        showAll = false
+        showHidden = false
+        loadIfNeeded()
+    }
     onHiddenCountChanged: if (hiddenCount === 0) showHidden = false
     // The full list loads when System apps turns on, and again on Refresh.
     onListingAllChanged: if (listingAll && active) Mirror.loadAllApps(deviceId)
@@ -402,12 +410,14 @@ Item {
     FilePicker {
         id: apkPicker
         what: "install_apk"
+        // The phone it was opened for: the page can turn to another one meanwhile.
+        property string to: ""
         title: qsTr("Install an app on %1").arg(page.deviceName)
         fileMode: FileDialog.OpenFiles
         nameFilters: [qsTr("Android apps (*.apk)")]
         onAccepted: {
-            if (page.deviceId.length > 0 && selectedFiles.length > 0)
-                Mirror.installApks(page.deviceId, page.urlStrings(selectedFiles))
+            if (to.length > 0 && selectedFiles.length > 0)
+                Mirror.installApks(to, page.urlStrings(selectedFiles))
         }
     }
 
@@ -498,7 +508,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 iconPath: Icons.download
                 label: qsTr("Install an app (.apk) on %1").arg(page.deviceName)
-                onClicked: apkPicker.open()
+                onClicked: { apkPicker.to = page.deviceId; apkPicker.open() }
             }
             IconButton {
                 id: refresh

@@ -553,7 +553,7 @@ Item {
                 iconPath: Icons.attach
                 label: qsTr("Send files")
                 enabled: page.deviceId.length > 0
-                onClicked: filePicker.open()
+                onClicked: { filePicker.to = page.deviceId; filePicker.open() }
             }
             Flickable {
                 id: inputScroll
@@ -631,10 +631,10 @@ Item {
 
     // Files picked or dropped go to the device, as Send files on Home does;
     // each shows in the chat once it's through.
-    function sendFiles(urls) {
-        if (urls.length === 0 || deviceId.length === 0)
+    function sendFiles(urls, to) {
+        if (urls.length === 0 || to.length === 0)
             return
-        TransferList.send(deviceId, urls)
+        TransferList.send(to, urls)
         noteList.followLatest = true
     }
 
@@ -693,9 +693,11 @@ Item {
     FilePicker {
         id: filePicker
         what: "chat_files"
+        // The device it was opened for: the page can turn to another one meanwhile.
+        property string to: ""
         title: qsTr("Send files to %1").arg(page.name)
         fileMode: FileDialog.OpenFiles
-        onAccepted: page.sendFiles(selectedFiles.map(url => url.toString()))
+        onAccepted: page.sendFiles(selectedFiles.map(url => url.toString()), to)
     }
 
     DropArea {
@@ -705,7 +707,7 @@ Item {
         onEntered: (drag) => drag.accepted = drag.hasUrls
         onDropped: (drag) => {
             if (drag.hasUrls) {
-                page.sendFiles(drag.urls.map(url => url.toString()))
+                page.sendFiles(drag.urls.map(url => url.toString()), page.deviceId)
                 drag.accept(Qt.CopyAction)
             }
         }

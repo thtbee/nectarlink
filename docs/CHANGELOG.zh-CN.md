@@ -403,6 +403,8 @@ missing.
   在手机文件夹中删除文件夹时，其中的照片、视频和歌曲会进入手机的回收站
 - Moving or deleting a folder in the phone's folder no longer deletes files you never saw there
   移动或删除手机文件夹中的文件夹时，不再删除其中未显示过的文件
+- With two phones, an app's menu in Apps closes when the page turns to the other phone
+  连接两部手机时，“应用”页面切换到另一部手机后，已打开的应用菜单会自动关闭
 - Searching in Calls starts at the first match
   在“通话”中搜索时，从第一条结果开始显示
 - A conversation the phone couldn't read says so

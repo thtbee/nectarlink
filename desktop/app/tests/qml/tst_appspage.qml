@@ -137,6 +137,17 @@ Item {
             compare(Mirror.managed[1].action, "clear_data")
         }
 
+        function test_anAppsMenuClosesWhenThePhoneChanges() {
+            page.showActions(chat)
+            button("clearButton").clicked()
+            compare(page.confirming, "clear_data")
+            page.deviceId = "dev-2"
+            verify(!findChild(page, "appActions").opened, "it was about the first phone")
+            compare(page.confirming, "", "nothing is asked for this one")
+            page.deviceId = "dev-1"
+            compare(Mirror.managed.length, 0)
+        }
+
         function test_appsOthersRelyOnSayWhyBeforeTheyGo() {
             page.showActions(services)
             verify(!shown("reliedOnWarning"))
