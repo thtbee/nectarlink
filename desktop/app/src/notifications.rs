@@ -1029,8 +1029,10 @@ pub fn on_toast(event: ToastEvent) {
             return crate::sharing_sign::on_toast(None);
         }
         ToastEvent::Dismissed { device, .. } if device == crate::sharing_sign::TOAST_GROUP => return,
-        // "Update" on the update notice.
+        // "Update" on the update notice. The window shows how far it is, and is where
+        // it says why one failed.
         ToastEvent::Action { device, .. } if device == crate::updater::TOAST_GROUP => {
+            crate::bridge::app::request_activation();
             return crate::bridge::updater::install_update_in_background();
         }
         ToastEvent::Dismissed { device, .. } if device == crate::updater::TOAST_GROUP => return,
