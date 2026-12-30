@@ -585,11 +585,16 @@ pub fn open_thread_from_palette(device: DeviceId, thread_id: &str) {
 /// The open conversation's older messages.
 pub fn load_older() {
     let before = state(|s| {
-        if s.loading_older || !s.more || s.thread.as_deref().is_some_and(|t| t.starts_with("chat:")) {
+        if s.loading_older
+            || !s.more
+            || s.device.is_none()
+            || s.thread.as_deref().is_none_or(|t| t.starts_with("chat:"))
+        {
             return None;
         }
+        let before = s.messages.last().map(|m| m.date)?;
         s.loading_older = true;
-        s.messages.last().map(|m| m.date)
+        Some(before)
     });
     if before.is_some() {
         changed();
@@ -614,6 +619,19 @@ pub(super) fn shows_texts(s: &State, generation: u64, thread: &str) -> bool {
         && s.messages.iter().any(|m| !m.id.starts_with("local:"))
 }
 
+/// Whether a loaded messages page still belongs to the open conversation, clearing
+/// `loading_older` only when that conversation's own older-page load finished.
+pub(super) fn accept_messages_page(s: &mut State, generation: u64, thread: &str, older: bool) -> bool {
+    if s.generation != generation || s.thread.as_deref() != Some(thread) {
+        return false;
+    }
+    // Only the older page's own load ends it: a refresh can finish first.
+    if older {
+        s.loading_older = false;
+    }
+    true
+}
+
 pub(super) fn load_messages(before: Option<i64>) {
     let Some((device, thread, generation)) = state(|s| Some((s.device?, s.thread.clone()?, s.generation)))
     else {
@@ -623,7 +641,12 @@ pub(super) fn load_messages(before: Option<i64>) {
         load_chat_threads();
         return;
     }
-    let Some(node) = core_host::node() else { return };
+    let Some(node) = core_host::node() else {
+        if before.is_some() && state(|s| accept_messages_page(s, generation, &thread, true)) {
+            changed();
+        }
+        return;
+    };
     core_host::spawn(async move {
         let result = crate::calls::asked_twice(
             || node.sms_messages(device, thread.clone(), before, PAGE),
@@ -631,11 +654,7 @@ pub(super) fn load_messages(before: Option<i64>) {
         )
         .await;
         let wanted = state(|s| {
-            // Only the older page's own load ends it: a refresh can finish first.
-            if before.is_some() {
-                s.loading_older = false;
-            }
-            if s.generation != generation || s.thread.as_deref() != Some(&thread) {
+            if !accept_messages_page(s, generation, &thread, before.is_some()) {
                 return Vec::new();
             }
             match result {

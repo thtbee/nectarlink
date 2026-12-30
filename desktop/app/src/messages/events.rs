@@ -409,6 +409,7 @@ impl State {
         self.chat_messages.clear();
         self.more = false;
         self.at_start = false;
+        self.loading_older = false;
         self.focus_message = None;
         self.staged_attachment = None;
     }

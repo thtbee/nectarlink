@@ -1260,3 +1260,33 @@ fn starting_without_chats_takes_their_pictures() {
     left.sort();
     assert_eq!(left, ["call-1.jpg", "sms-seen-a.json"]);
 }
+
+#[test]
+fn leaving_a_conversation_and_stale_pages_preserve_loading_older() {
+    let mut s = super::State {
+        generation: 3,
+        thread: Some("1".into()),
+        loading_older: true,
+        more: true,
+        ..super::State::default()
+    };
+
+    // Switching away clears the previous conversation's in-flight older-page flag.
+    s.leave_thread();
+    assert!(!s.loading_older);
+
+    // In the newly opened conversation, stale older-page responses from another
+    // conversation or generation must not clear its active `loading_older` flag.
+    s.thread = Some("2".into());
+    s.loading_older = true;
+    assert!(!super::accept_messages_page(&mut s, 3, "1", true));
+    assert!(s.loading_older);
+    assert!(!super::accept_messages_page(&mut s, 2, "2", true));
+    assert!(s.loading_older);
+
+    // A refresh of the active conversation leaves `loading_older` on until its own load finishes.
+    assert!(super::accept_messages_page(&mut s, 3, "2", false));
+    assert!(s.loading_older);
+    assert!(super::accept_messages_page(&mut s, 3, "2", true));
+    assert!(!s.loading_older);
+}
