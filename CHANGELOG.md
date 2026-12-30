@@ -931,6 +931,12 @@ with **+**.
 - **A shared file that can't be copied for lack of space isn't copied again every minute** while it waits its turn.
   Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
   ([#1727](https://github.com/thtbee/nectarlink/pull/1727)).
+- **A link shared to a PC that's no longer paired isn't offered to another one.** The phone says that the PC isn't paired.
+  Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1873](https://github.com/thtbee/nectarlink/pull/1873)).
+- **Older messages load again after you switch conversations** on the PC while some were still loading. Thanks to
+  [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1875](https://github.com/thtbee/nectarlink/pull/1875)).
 - **A connected phone can sleep with its screen off.** The PC checked on it every 5 seconds, and each check
   woke it up. While nothing runs between the two on your local network, it's now about every 50
   seconds, and everything you send still goes out at once. A phone sleeps better, unless something on the PC

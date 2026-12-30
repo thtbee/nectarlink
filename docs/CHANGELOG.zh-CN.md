@@ -599,6 +599,10 @@ missing.
   相邻电脑上的大写锁定会恢复到你离开时的状态
 - A shared file that can't be copied for lack of space isn't copied again every minute
   因空间不足无法复制的分享文件，不会再每分钟重复复制
+- A link shared to a PC that's no longer paired isn't offered to another one
+  分享到已取消配对的电脑的链接，不会再转给其他电脑
+- Older messages load again after you switch conversations
+  切换对话后，可以继续加载更早的消息
 - A connected phone can sleep with its screen off
   手机熄屏闲置时，保持连接也能进入休眠
 - A PC no longer stays out of reach after a network change on Windows
