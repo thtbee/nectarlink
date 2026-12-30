@@ -199,7 +199,7 @@ fn changes(before: &Content, after: &Content) -> Changes {
             || before.icon_theme_path != after.icon_theme_path
             || before.glyph != after.glyph,
         title: before.title != after.title,
-        tooltip: before.tooltip != after.tooltip || before.title != after.title,
+        tooltip: before.tooltip != after.tooltip,
         direction: before.right_to_left != after.right_to_left,
         menu: before.menu != after.menu,
     }
@@ -286,8 +286,8 @@ impl ItemInterface {
     }
     #[zbus(property)]
     fn tool_tip(&self) -> (String, Pixmaps, String, String) {
-        let content = self.0.content();
-        (String::new(), Vec::new(), content.title.clone(), content.tooltip.clone())
+        // As its title, which panels show as it is; the text below it may be markup to them.
+        (String::new(), Vec::new(), self.0.content().tooltip.clone(), String::new())
     }
     #[zbus(property)]
     fn item_is_menu(&self) -> bool {
@@ -791,12 +791,8 @@ mod tests {
         assert_eq!(changes(&before, &after), Changes { icon: true, ..Changes::default() });
         let after = Content { tooltip: "Other song".into(), ..content() };
         assert_eq!(changes(&before, &after), Changes { tooltip: true, ..Changes::default() });
-        // The title is in the tooltip too.
         let after = Content { title: "وسائط NectarLink".into(), right_to_left: true, ..content() };
-        assert_eq!(
-            changes(&before, &after),
-            Changes { title: true, tooltip: true, direction: true, ..Changes::default() }
-        );
+        assert_eq!(changes(&before, &after), Changes { title: true, direction: true, ..Changes::default() });
         let mut after = content();
         after.menu.previous.enabled = true;
         assert_eq!(changes(&before, &after), Changes { menu: true, ..Changes::default() });
