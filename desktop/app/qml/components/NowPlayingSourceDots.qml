@@ -50,8 +50,8 @@ Row {
             color: !card.isLocalPc
                 ? Theme.primary
                 : Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.28)
-            Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-            Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: 180 } }
+            Lively on width {}
+            Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
         }
         HoverHandler { cursorShape: Theme.controlCursor }
         TapHandler { onTapped: card.switchSource("phone") }
@@ -96,8 +96,8 @@ Row {
             color: card.isLocalPc
                 ? Theme.primary
                 : Qt.rgba(Theme.surfaceContent.r, Theme.surfaceContent.g, Theme.surfaceContent.b, 0.28)
-            Behavior on width { enabled: !Theme.reduceMotion; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-            Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: 180 } }
+            Lively on width {}
+            Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
         }
         HoverHandler { cursorShape: Theme.controlCursor }
         TapHandler { onTapped: card.switchSource("local") }

@@ -20,6 +20,7 @@ All in `desktop/app/qml/components`, each with its use in its first comment.
 | Another content in the same place (a section, a tab's page) | `Glide { id: turn; item: content }` and `turn.come(0, Theme.pageTravel)` from the way you went |
 | A chat out of its row, a photo out of its thumbnail | `Opener`, with `carries` for what flies along |
 | A menu, a dialog | `ContextMenu`, `Sheet`. Around a `ContextMenu`, follow its `shown`, not its `opened` |
+| A menu or panel of another shape, out of its button | `PopOut`. Its `shown` is for what's seen, your own `opened` for keys and clicks |
 | The mark of what's picked: tabs, segments, pills, a side list | `Marker` |
 | A press, a check, something small | `Lively on scale {}` |
 | A number or a short label that changes | `ChangingText` |

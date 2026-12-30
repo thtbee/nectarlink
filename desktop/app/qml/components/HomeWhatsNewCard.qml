@@ -5,6 +5,7 @@ import app.nectarlink
 
 // Home's "What's new" card for returning or upgraded users: the features guide.
 Card {
+    id: card
     required property Item page
 
     color: Theme.homeCardColor
@@ -44,7 +45,7 @@ Card {
                 variant: "text"
                 size: "sm"
                 text: qsTranslate("HomePage", "Dismiss")
-                onClicked: Preferences.whatsNewDismissed = true
+                onClicked: page.leaveCard(card, () => { Preferences.whatsNewDismissed = true })
             }
             Button {
                 variant: "tonal"

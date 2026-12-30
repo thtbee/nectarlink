@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 import QtQuick
+import QtQuick.Window
 import app.nectarlink
 
 // Asks, now and then, to come chat on the Discord server: only after an
@@ -27,7 +28,19 @@ Item {
     height: pill.height
     visible: !aside && (internal.phase === "open" || internal.shown > 0)
     opacity: internal.shown
-    transform: Translate { y: Theme.reduceMotion ? 0 : (1 - internal.shown) * 8 }
+    // Up from the window's edge, as one picture, and back down.
+    transform: Translate { y: rise.value }
+    layer.enabled: rise.running
+    layer.smooth: true
+    layer.textureSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
+    MotionSpring {
+        id: rise
+        target: prompt.open || Theme.reduceMotion ? 0 : Theme.rowTravel
+        feel: Theme.springMove
+        restDistance: 0.2
+        restSpeed: 12
+        enabled: !Theme.reduceMotion
+    }
 
     Accessible.role: Accessible.AlertMessage
     Accessible.name: question.text
@@ -54,7 +67,7 @@ Item {
         id: internal
         property string phase: "waiting"
         property real shown: phase === "open" ? 1 : 0
-        Behavior on shown { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeNormal; easing.type: Easing.OutCubic } }
+        Behavior on shown { enabled: !Theme.reduceMotion; NumberAnimation { duration: internal.phase === "open" ? Theme.fadeNormal : Theme.leaveTime; easing.type: Easing.OutCubic } }
     }
 
     Timer {

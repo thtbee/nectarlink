@@ -238,19 +238,19 @@ Card {
         // Another track starts at its own place.
         seekPlace.drop()
         if (!Theme.reduceMotion && card.activelyRendered)
-            trackInfo.trackSwitchAnim.restart()
+            trackInfo.comeIn()
     }
-    onDeviceIdChanged: {
-        if (!Theme.reduceMotion && card.activelyRendered)
-            sourceSlideAnim.restart()
+    // Another player takes the place of the one before: from the side its half
+    // of the switch is on.
+    function comeIn() {
+        if (card.activelyRendered)
+            sourceTurn.come((card.isLocalPc === LayoutMirroring.enabled ? -1 : 1) * Theme.rowTravel, 0)
     }
 
     function switchSource(targetSource) {
         const currentSrc = card.isLocalPc ? "local" : "phone"
         if (!card.sourceSwitch || targetSource === currentSrc)
             return
-        sourceSlideOffset.x = targetSource === "local" ? 18 : -18
-        sourceSlideAnim.restart()
         card.sourceSelected(targetSource)
     }
 
@@ -339,26 +339,7 @@ Card {
         implicitHeight: activeSection.implicitHeight + (otherSection.visible ? (otherSection.implicitHeight + spacing) : 0)
         height: implicitHeight
         z: 2
-        transform: Translate { id: sourceSlideOffset; x: 0 }
-
-        ParallelAnimation {
-            id: sourceSlideAnim
-            NumberAnimation {
-                target: contentCol
-                property: "opacity"
-                from: 0.35
-                to: 1.0
-                duration: 190
-                easing.type: Easing.OutCubic
-            }
-            NumberAnimation {
-                target: sourceSlideOffset
-                property: "x"
-                to: 0
-                duration: 210
-                easing.type: Easing.OutCubic
-            }
-        }
+        Glide { id: sourceTurn }
 
         Column {
             id: activeSection
@@ -366,6 +347,8 @@ Card {
             width: parent.width
             y: card.activeAtBottom && otherSection.visible ? (otherSection.implicitHeight + contentCol.spacing) : 0
             spacing: contentCol.spacing
+            // More controls come in under the bar, and what's below makes room.
+            Glides {}
 
         // ---- Compact header row: equalizer indicator + segmented Phone/PC switcher + app label + actions ----
         NowPlayingHeader {

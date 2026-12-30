@@ -26,6 +26,18 @@ Sheet {
     readonly property var cards: controller ? (controller.layout.cards || []).filter(c => !controller.folded(c.id)) : []
     readonly property var offHome: cards.filter(c => c.hidden === true)
     readonly property var onHome: cards.filter(c => c.hidden !== true)
+    // The rows, which stay while another comes or goes.
+    SyncModel { id: offRows }
+    SyncModel { id: onRows }
+    function syncRows() {
+        if (!opened)
+            return
+        offRows.sync(offHome)
+        onRows.sync(onHome)
+    }
+    onOffHomeChanged: syncRows()
+    onOnHomeChanged: syncRows()
+    onOpenedChanged: syncRows()
 
     function iconOf(id) {
         switch (id) {
@@ -60,6 +72,7 @@ Sheet {
     Column {
         width: parent.width
         spacing: 14
+        Glides { moves: gallery.opened && !gallery.moving }
 
         Txt {
             width: parent.width
@@ -83,10 +96,11 @@ Sheet {
             text: qsTr("Every card is on Home.")
         }
         Repeater {
-            model: gallery.opened ? gallery.offHome : []
+            model: offRows
             delegate: Rectangle {
                 id: offRow
-                required property var modelData
+                required property string json
+                readonly property var modelData: JSON.parse(json)
                 width: parent.width
                 height: offColumn.implicitHeight + 24
                 radius: Theme.radiusLg
@@ -187,10 +201,11 @@ Sheet {
             text: qsTr("On Home")
         }
         Repeater {
-            model: gallery.opened ? gallery.onHome : []
+            model: onRows
             delegate: Item {
                 id: onRow
-                required property var modelData
+                required property string json
+                readonly property var modelData: JSON.parse(json)
                 required property int index
                 readonly property bool hideable: gallery.controller !== null && gallery.controller.spec(onRow.modelData.id).hideable === true
                 width: parent.width

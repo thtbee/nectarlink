@@ -52,6 +52,62 @@ Item {
         return width - endMargin - buttons - 16 - titleStart - (sharingPill.shown ? 16 + sharingPill.leastWidth : 0)
     }
 
+    // The pages' keys, top to bottom in the side bar.
+    property var order: []
+    // Another page: its title comes from the way it is in the side bar, and the
+    // devices go along to where it ends. Everything else is in its place: the
+    // window moves its pages meanwhile, so this isn't left to a Glide.
+    property string _titled: ""
+    property real _devicesAt: 0
+    readonly property bool turning: titleTurn.running || titleFade.running
+    function turn() {
+        // One that isn't in the side bar is just under Home, as in PageHost.
+        const place = key => order.indexOf(key) >= 0 ? order.indexOf(key) : 0.5
+        const from = place(_titled), to = place(window.page)
+        const known = _titled.length > 0
+        _titled = window.page
+        const devicesWere = _devicesAt
+        _devicesAt = devices.visible ? devices.x : 0
+        if (!known || !visible)
+            return
+        titleTurn.value = Theme.reduceMotion ? 0 : (to < from ? -Theme.rowTravel : Theme.rowTravel)
+        titleTurn.kick()
+        titleFade.restart()
+        if (devices.visible && devicesWere > 0 && devicesWere !== devices.x && !Theme.reduceMotion) {
+            devicesTurn.value += devicesWere - devices.x
+            devicesTurn.kick()
+        }
+    }
+    Connections {
+        target: bar.window
+        function onPageChanged() { Qt.callLater(bar.turn) }
+    }
+    Component.onCompleted: {
+        _titled = window.page
+        _devicesAt = devices.visible ? devices.x : 0
+    }
+    MotionSpring {
+        id: titleTurn
+        feel: Theme.springMove
+        restDistance: 0.2
+        restSpeed: 12
+    }
+    NumberAnimation {
+        id: titleFade
+        target: titleBox
+        property: "opacity"
+        from: 0
+        to: 1
+        duration: Theme.reduceMotion ? Theme.fadeFast : Theme.fadeNormal
+        easing.type: Easing.OutCubic
+    }
+    MotionSpring {
+        id: devicesTurn
+        feel: Theme.springMove
+        restDistance: 0.2
+        restSpeed: 12
+    }
+
     height: Theme.topBarHeight
     IconButton {
         id: backToHome
@@ -66,13 +122,21 @@ Item {
         onClicked: window.page = "home"
         Component.onCompleted: window.addCaptionHole(backToHome)
     }
-    Txt {
-        id: pageTitle
-        objectName: "pageTitle"
+    Picture {
+        id: titleBox
+        on: bar.turning && !Theme.reduceMotion
         anchors.left: backToHome.visible ? backToHome.right : parent.left
         anchors.leftMargin: backToHome.visible ? 6 : Theme.contentPadding
         anchors.verticalCenter: parent.verticalCenter
         width: Math.max(0, Math.min(bar.titleWidth, bar.middle - (bar.showDevices ? 12 + devices.width : 0)))
+        height: pageTitle.height
+        transform: Translate { y: titleTurn.value }
+    }
+    Txt {
+        id: pageTitle
+        objectName: "pageTitle"
+        parent: titleBox.place
+        width: titleBox.width
         elide: Text.ElideRight
         text: window.page === "home" ? qsTranslate("MainWindow", "Home")
             : window.page === "notifications" ? qsTranslate("MainWindow", "Notifications")
@@ -95,8 +159,20 @@ Item {
     }
     DevicePillBar {
         id: devices
-        anchors.left: pageTitle.right
+        anchors.left: titleBox.right
         anchors.leftMargin: 12
+        transform: Translate { x: devicesTurn.value }
+        layer.enabled: devicesTurn.running && !activeFocus
+        layer.smooth: true
+        layer.textureSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
+        onXChanged: noteX()
+        onVisibleChanged: noteX()
+        // Where they are, but for what another page moves: turn needs to know
+        // where they were.
+        function noteX() {
+            if (bar._titled === bar.window.page)
+                bar._devicesAt = visible ? x : 0
+        }
         anchors.verticalCenter: parent.verticalCenter
         visible: bar.showDevices
         room: Math.max(leastWidth, bar.middle - bar.titleWidth - 12)
@@ -144,8 +220,8 @@ Item {
         color: Theme.errorContainer
         border.width: 1
         border.color: Qt.rgba(Theme.error.r, Theme.error.g, Theme.error.b, Theme.dark ? 0.45 : 0.30)
-        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
+        Lively on scale {}
 
         Accessible.role: Accessible.StatusBar
         Accessible.name: fullText

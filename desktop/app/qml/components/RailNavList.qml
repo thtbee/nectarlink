@@ -70,7 +70,18 @@ Item {
     // Read again only when the displayed order or visibility changes, so badge
     // or page changes never rebuild the items or interrupt a drag.
     readonly property string shownKey: shownPages.join("\n")
-    onShownKeyChanged: dragFrom = -1
+    // The items stay as the pages change places; one that's new comes in.
+    SyncModel { id: listed }
+    property bool filled: false
+    function syncPages() { listed.sync(shownKey.split("\n").map(key => ({ id: key }))) }
+    onShownKeyChanged: {
+        dragFrom = -1
+        syncPages()
+    }
+    Component.onCompleted: {
+        syncPages()
+        filled = true
+    }
     readonly property int itemCount: shownPages.length
     readonly property int fullItemHeight: Theme.fluent ? 52 : 54
     readonly property int compactItemHeight: Theme.fluent ? 46 : 48
@@ -259,7 +270,7 @@ Item {
     }
 
     // A move asked for by an item itself: run after its key/mouse handler
-    // returns, since changing the order rebuilds the items. Focus follows it.
+    // returns. Focus follows it.
     function moveSoon(pageKey, visibleTo, keepFocus) {
         Qt.callLater(() => {
             list.movePageToVisible(pageKey, visibleTo)
@@ -270,8 +281,11 @@ Item {
 
     function focusPage(pageKey) {
         const it = itemForPage(pageKey)
-        if (it)
-            it.forceActiveFocus(Qt.TabFocusReason)
+        if (!it)
+            return
+        it.forceActiveFocus(Qt.TabFocusReason)
+        // It had it all along, and is somewhere else now.
+        list.itemFocused(it)
     }
 
     property string menuPageKey: ""
@@ -370,17 +384,25 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         width: 78
         height: list.itemHeight
-        y: list.dragTo >= 0 ? list.dragTo * list.pitch : 0
+        y: dropPlace.value
+        MotionSpring {
+            id: dropPlace
+            target: list.dragTo >= 0 ? list.dragTo * list.pitch : 0
+            feel: Theme.springSmall
+            restDistance: 0.25
+            restSpeed: 5
+            enabled: !Theme.reduceMotion && dropIndicator.placed
+        }
         z: 0
         visible: list.dragFrom >= 0 && list.dragTo >= 0
+        // It starts under the item, then goes from place to place.
+        property bool placed: false
+        function settle() { placed = visible }
+        onVisibleChanged: Qt.callLater(dropIndicator.settle)
         radius: Theme.fluent ? 4 : Theme.radiusMd
         color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.14 : 0.10)
         border.width: 1
         border.color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.45)
-        Behavior on y {
-            enabled: !Theme.reduceMotion && list.dragFrom >= 0
-            NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-        }
         Rectangle {
             objectName: "navDropLine"
             visible: list.dragTo >= 0 && list.dragFrom >= 0 && list.dragTo !== list.dragFrom
@@ -432,23 +454,27 @@ Item {
         id: navRepeater
         onItemAdded: list.builtCount++
         onItemRemoved: list.builtCount--
-        model: list.shownKey.length > 0 ? list.shownKey.split("\n") : []
+        model: listed
         delegate: NavItem {
             id: nav
-            required property string modelData
+            required property string rid
             required property int index
+            readonly property string modelData: rid
             readonly property string pageKey: modelData
             readonly property bool dragged: list.dragFrom === index
 
             objectName: "navItem_" + modelData
             anchors.horizontalCenter: parent.horizontalCenter
-            y: dragged
-                ? list.dragY
-                : list.slotDuringDrag(index, list.dragFrom, list.dragTo) * list.pitch
+            y: dragged ? list.dragY : place.y
             z: dragged ? 4 : 1
-            Behavior on y {
-                enabled: !Theme.reduceMotion && !nav.dragged && list.dragFrom >= 0
-                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+            RailPlace {
+                id: place
+                item: nav
+                slot: list.slotDuringDrag(nav.index, list.dragFrom, list.dragTo)
+                pitch: list.pitch
+                held: nav.dragged
+                heldAt: list.dragY
+                fresh: list.filled
             }
 
             compact: list.compact

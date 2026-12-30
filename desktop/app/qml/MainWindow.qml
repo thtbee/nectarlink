@@ -949,6 +949,7 @@ NativeWindow {
             window: window
             anchors.left: parent.left
             width: parent.width - captionButtons.width
+            order: rail.order
             currentDevice: window.currentDeviceIndex
             deviceFilter: window.notificationsDeviceFilter
             pendingOpen: pendingQueueLoader.item ? pendingQueueLoader.item.opened : false
@@ -1379,8 +1380,33 @@ NativeWindow {
         id: commandPaletteLoader
         z: 150
         anchors.fill: parent
-        active: AppController.commandPaletteOpen
+        active: false
         source: active ? "qrc:/qt/qml/app/nectarlink/qml/components/CommandPalette.qml" : ""
+        function follow() {
+            if (!AppController.commandPaletteOpen) {
+                if (item) item.close()
+            } else if (item) {
+                item.open()
+            } else {
+                active = true
+            }
+        }
+        Component.onCompleted: follow()
+    }
+    Connections {
+        target: AppController
+        function onCommandPaletteOpenChanged() { commandPaletteLoader.follow() }
+    }
+    // It's gone from memory once it has faded.
+    Connections {
+        target: commandPaletteLoader.item
+        function onShownChanged() {
+            if (!commandPaletteLoader.item.shown)
+                Qt.callLater(() => {
+                    if (!AppController.commandPaletteOpen)
+                        commandPaletteLoader.active = false
+                })
+        }
     }
 
     Toast {

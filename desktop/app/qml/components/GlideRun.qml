@@ -65,8 +65,8 @@ QtObject {
     }
     function _picture() {
         // Only a movement needs one: what fades in its place can do without, and
-        // without a graphics card a picture's corners are black. Nor can there
-        // be one of what has no height, as it closes (Grow).
+        // without a graphics card a picture is black where nothing is. Nor can
+        // there be one of what has no height, as it closes (Grow).
         if (_over || Theme.reduceMotion || item.layer.enabled || item.width <= 0 || item.height <= 0)
             return
         const win = item.Window.window

@@ -23,7 +23,7 @@ Transition {
     }
     SequentialAnimation {
         PropertyAction { target: leaves.glideOf(leaves.ViewTransition.item); property: "goes"; value: true }
-        PropertyAction { property: "layer.enabled"; value: true }
+        PropertyAction { property: "layer.enabled"; value: !Theme.reduceMotion }
         ParallelAnimation {
             NumberAnimation { property: "opacity"; to: 0; duration: Theme.leaveTime; easing.type: Easing.InQuad }
             NumberAnimation {

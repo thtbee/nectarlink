@@ -385,22 +385,42 @@ Window {
         floating: true
         z: 21
         x: (parent.width - width) / 2
-        y: win.barDown ? 0 : -height
+        y: barPlace.value
+        // One picture on its way; the video under it stays as it is.
+        layer.enabled: barPlace.running
+        layer.smooth: true
         width: implicitWidth
         height: implicitHeight
         visible: win.fullscreen && win.showing && y > -height
         win: win
         onMenuRequested: (from, byKeyboard) => menu.open(from, byKeyboard)
-        Behavior on y { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeNormal; easing.type: Easing.OutCubic } }
+    }
+    MotionSpring {
+        id: barPlace
+        target: win.barDown ? 0 : -floatingBar.height
+        feel: Theme.springMove
+        restDistance: 0.2
+        restSpeed: 12
+        enabled: !Theme.reduceMotion
     }
     // The same one notice, clear of the other PC's taskbar.
     Rectangle {
+        id: fullscreenNoticePill
         objectName: "pcScreenFullscreenNotice"
         z: 16
-        visible: win.fullscreen && win.notice.length > 0
+        readonly property bool wanted: win.fullscreen && win.notice.length > 0
+        // What it says as it goes.
+        property string said: ""
+        Connections {
+            target: win
+            function onNoticeChanged() { if (win.notice.length > 0) fullscreenNoticePill.said = win.notice }
+        }
+        visible: wanted || opacity > 0
+        opacity: wanted ? 1 : 0
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 72 + (copyHint.visible ? copyHint.height + 12 : 0)
+        anchors.bottomMargin: 72 + (copyHint.wanted ? copyHint.height + 12 : 0)
         width: Math.min(parent.width - 48, fullscreenNotice.implicitWidth + 32)
         height: 34
         radius: Theme.pill(height)
@@ -413,7 +433,7 @@ Window {
             width: Math.min(implicitWidth, parent.width - 32)
             role: "body"
             color: "white"
-            text: win.notice
+            text: win.notice || fullscreenNoticePill.said
         }
     }
 
@@ -443,7 +463,11 @@ Window {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 72
-        visible: win.pc.copyHint === true && win.showing && !win.dark
+        readonly property bool wanted: win.pc.copyHint === true && win.showing && !win.dark
+        visible: wanted || opacity > 0
+        enabled: wanted
+        opacity: wanted ? 1 : 0
+        Behavior on opacity { enabled: !Theme.reduceMotion && !win.dark; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
         win: win
     }
 

@@ -14,6 +14,7 @@ HomeCardFrame {
     required property Flickable homeFlick
 
     ownHeader: true
+    video: available
     readonly property bool isThisPhone: home.webcamOn
     available: isThisPhone
     restingNote: qsTranslate("HomePage", "Shows while the phone is this PC's webcam")

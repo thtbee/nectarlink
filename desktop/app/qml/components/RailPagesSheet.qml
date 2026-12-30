@@ -43,6 +43,10 @@ Sheet {
     }
     readonly property var shownPages: ["home"].concat(visibleMovable).concat(["settings"])
     readonly property string shownKey: shownPages.join("\n")
+    SyncModel { id: listed }
+    function syncRows() { listed.sync(shownKey.split("\n").map(key => ({ id: key }))) }
+    onShownKeyChanged: syncRows()
+    Component.onCompleted: syncRows()
     // The pages the user hid from the sidebar (#1608).
     readonly property var userHidden: {
         let list = []
@@ -134,13 +138,15 @@ Sheet {
 
         Column {
             width: parent.width
+            Glides { moves: sheet.opened && !sheet.moving }
             Repeater {
                 id: pageRepeater
-                model: sheet.opened ? sheet.shownKey.split("\n") : []
+                model: listed
                 delegate: Item {
                     id: pageRow
-                    required property string modelData
+                    required property string rid
                     required property int index
+                    readonly property string modelData: rid
                     readonly property string pageKey: modelData
                     readonly property bool pinned: modelData === "home" || modelData === "settings"
                     readonly property int movableIndex: sheet.visibleMovable.indexOf(modelData)

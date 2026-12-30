@@ -36,7 +36,7 @@ Item {
     property rect at: Qt.rect(0, 0, 0, 0)
 
     anchors.fill: parent
-    visible: opened || menuFade.running
+    visible: pop.shown
     z: 50
 
     // `keyboard`: opened from the keyboard, so the focused row shows it.
@@ -81,10 +81,13 @@ Item {
         onWheel: (wheel) => wheel.accepted = true
     }
 
-    FocusScope {
-        id: menuCard
+    PopOut {
+        id: pop
+        open: toolbarMenu.opened
         readonly property real room: toolbarMenu.height - 16
         readonly property rect at: toolbarMenu.at
+        // Out of the middle of what opened it, or the edge nearest to that.
+        origin: Qt.point(at.x + at.width / 2 - x, at.y + at.height / 2 - y)
         // Beside the opener, on the window's inner side, as far as the window allows.
         readonly property real wantX: win.sideToolbar
             ? (win.toolbarLeft ? at.x + at.width + 6 : at.x - width - 6)
@@ -95,10 +98,11 @@ Item {
         y: Math.max(8, Math.min(toolbarMenu.height - height - 8, wantY))
         width: Math.min(300, toolbarMenu.width - 16)
         height: Math.min(menuColumn.height + 12, room)
-        opacity: toolbarMenu.opened ? 1 : 0
-        scale: toolbarMenu.opened || Theme.reduceMotion ? 1 : 0.96
-        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { id: menuFade; duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
-        Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
+    }
+    FocusScope {
+        id: menuCard
+        parent: pop.place
+        anchors.fill: parent
         Accessible.role: Accessible.PopupMenu
         Accessible.name: toolbarMenu.keysMenu ? qsTranslate("MirrorWindow", "Key mapping")
             : toolbarMenu.withActions ? qsTranslate("MirrorWindow", "More") : qsTranslate("MirrorWindow", "Toolbar layout")

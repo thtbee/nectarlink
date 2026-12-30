@@ -53,8 +53,9 @@ Rectangle {
     function revealNav(item) {
         if (!item || !navFlick.overflows)
             return
-        const top = item.y
-        const bottom = item.y + item.height
+        // Where it's going, if it's still on its way.
+        const top = item.index * navColumn.pitch
+        const bottom = top + item.height
         if (top < navFlick.contentY)
             navFlick.contentY = top
         else if (bottom > navFlick.contentY + navFlick.height)

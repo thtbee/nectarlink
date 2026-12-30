@@ -12,11 +12,7 @@ Column {
     width: parent.width
     spacing: 8
     visible: card.showExpandedControls
-    opacity: card.showExpandedControls ? 1.0 : 0.0
-    Behavior on opacity {
-        enabled: !Theme.reduceMotion
-        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-    }
+    Glides {}
 
     Row {
         objectName: "expandedTransportRow"

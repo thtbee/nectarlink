@@ -35,6 +35,7 @@ Card {
         Column {
             id: standaloneTransferList
             width: parent.width
+            Glides {}
             Repeater {
                 model: TransferList
                 delegate: TransferItem { width: standaloneTransferList.width }

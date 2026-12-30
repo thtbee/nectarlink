@@ -32,6 +32,8 @@ FocusScope {
     // What the faded card says in edit mode while it's not showing.
     property string restingNote: ""
     property int padding: 16
+    // A video plays in it: it's never drawn into a picture on its way.
+    property bool video: false
     property alias headerActions: actionRow.data
     default property alias content: body.data
 
@@ -60,7 +62,11 @@ FocusScope {
     property bool dragging: false
 
     onRestingChanged: if (controller) controller.setIdle(cardId, resting)
-    Component.onCompleted: if (controller) controller.setIdle(cardId, resting)
+    Component.onCompleted: {
+        if (controller)
+            controller.setIdle(cardId, resting)
+        Qt.callLater(_place)
+    }
 
     // The "…" menu at a point in the card.
     function openMenu(x, y, fromKeyboard) {
@@ -69,6 +75,36 @@ FocusScope {
     }
 
     visible: shown
+    // One that comes up (a call, a transfer, one that's added) is in its place
+    // and rises into it: it hasn't been anywhere it could glide from.
+    property bool placed: false
+    property bool arriving: false
+    property real arrived: 1
+    function _place() {
+        if (!visible || placed)
+            return
+        placed = true
+        if (!glides)
+            return
+        arriving = true
+        arrived = 0
+        arrival.start()
+        if (!Theme.reduceMotion) {
+            glideY.value += Theme.rowTravel
+            glideY.kick()
+        }
+    }
+    NumberAnimation {
+        id: arrival
+        target: frame
+        property: "arrived"
+        to: 1
+        duration: Theme.reduceMotion ? Theme.fadeFast : Theme.fadeNormal
+        // Late: the others have mostly made room, and in some themes they're
+        // see-through.
+        easing.type: Easing.InQuad
+        onStopped: frame.arriving = false
+    }
     // In your hand it follows the pointer; otherwise the grid places it, and
     // it glides there on the standard spring.
     MotionSpring {
@@ -77,7 +113,7 @@ FocusScope {
         feel: Theme.springMove
         restDistance: 0.25
         restSpeed: 5
-        enabled: frame.glides
+        enabled: frame.glides && frame.placed
     }
     MotionSpring {
         id: glideY
@@ -86,28 +122,58 @@ FocusScope {
         feel: Theme.springMove
         restDistance: 0.25
         restSpeed: 5
-        enabled: frame.glides
+        enabled: frame.glides && frame.placed
     }
     x: glideX.value
     y: glideY.value
     // One picture on its way: its text would tick from pixel to pixel. Not
     // while arranging, with handles and an outline around it.
-    layer.enabled: (glideX.running || glideY.running) && !editing && !activeFocus
+    layer.enabled: (glideX.running || glideY.running || arriving) && !Theme.reduceMotion && !editing && !activeFocus && !video
     layer.smooth: true
     layer.textureSize: Qt.size(Math.round(width * Screen.devicePixelRatio), Math.round(height * Screen.devicePixelRatio))
     // Its lower edge goes along with the cards below that make room.
     onHeightChanged: edge.follow()
-    onVisibleChanged: edge.shown()
+    onVisibleChanged: {
+        edge.shown()
+        if (!visible) {
+            placed = false
+            arrival.stop()
+            arrived = 1
+        } else {
+            // Once the grid has said where.
+            Qt.callLater(_place)
+        }
+    }
     HeightEdge {
         id: edge
         item: frame
         moves: frame.glides
     }
+    // Its edge is as good as there: what stands at it, and the sizes that the
+    // content goes down for, show then.
+    readonly property bool opened: Math.abs(edge.value - height) < padding
+    property real fitted: 1
+    onOpenedChanged: {
+        fit.stop()
+        if (opened)
+            fit.start()
+        else
+            fitted = 0
+    }
+    NumberAnimation {
+        id: fit
+        target: frame
+        property: "fitted"
+        to: 1
+        duration: Theme.fadeFast
+    }
     width: slot ? slot.w : (parent ? parent.width : 0)
     implicitHeight: surface.implicitHeight
     height: implicitHeight
-    z: picked || held ? 3 : (activeFocus ? 2 : 1)
-    opacity: editing && resting ? 0.6 : 1
+    // One that arrives is under the ones that make room for it, which aren't
+    // out of its place yet.
+    z: picked || held ? 3 : (activeFocus ? 2 : (arriving ? 0 : 1))
+    opacity: (editing && resting ? 0.6 : 1) * arrived
     scale: (picked || lifted) && !Theme.reduceMotion ? 1.02 : 1
     // An item with the focus can't leave the Tab order: it does once that's gone.
     activeFocusOnTab: (editing && shown) || activeFocus
@@ -151,7 +217,8 @@ FocusScope {
             homeGrid.moveHeld(scene)
     }
     Behavior on opacity {
-        NumberAnimation { duration: Theme.reduceMotion ? 120 : Theme.fadeFast; easing.type: Easing.OutCubic }
+        enabled: !frame.arriving
+        NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic }
     }
     Lively on scale {}
 
@@ -220,6 +287,7 @@ FocusScope {
     Shape {
         anchors.fill: parent
         visible: frame.editing && !frame.picked
+        opacity: frame.fitted
         layer.enabled: Theme.shapeLayers && visible
         layer.smooth: true
         ShapePath {
@@ -285,6 +353,8 @@ FocusScope {
             y: frame.padding
             width: frame.width - frame.padding * 2
             spacing: 10
+            // Arranging puts the sizes over what's in it, which goes down for them.
+            Glides { moves: !frame.video }
 
             Item {
                 id: header
@@ -409,6 +479,7 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.verticalCenterOffset: -editRow.below / 2
                     spacing: 8
+                    opacity: frame.fitted
                     Segmented {
                         id: sizes
                         objectName: "cardSizes"
@@ -498,6 +569,7 @@ FocusScope {
         anchors.fill: parent
         z: 7
         visible: frame.editing && frame.homeGrid !== null && !frame.picked
+        opacity: frame.fitted
         readonly property bool sides: frame.homeGrid !== null && !frame.homeGrid.stacked
         readonly property bool sized: frame.spec.sizes !== undefined && frame.spec.sizes.length > 1
 

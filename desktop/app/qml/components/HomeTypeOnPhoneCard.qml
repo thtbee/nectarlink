@@ -38,6 +38,7 @@ HomeCardFrame {
     Column {
         width: parent.width
         spacing: 10
+        Glides {}
 
         // Says what was sent, or what it waits for.
         Txt {
@@ -68,9 +69,6 @@ HomeCardFrame {
             height: typeOnPhoneCard.activeHere ? 54 : 0
             visible: height > 0
             clip: true
-            // The room is there at once and the box fades in: the cards below move only once.
-            opacity: typeOnPhoneCard.activeHere ? 1 : 0
-            Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast } }
             radius: Theme.radiusMd
             color: Theme.graphite ? "transparent" : Theme.surfaceContainerHigh
             border.width: keys.activeFocus ? 2 : 1

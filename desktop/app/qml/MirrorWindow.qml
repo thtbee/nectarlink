@@ -1230,13 +1230,13 @@ Window {
         readonly property real restY: win.strip > 0 || win.sideStrip > 0
             ? (win.toolbarBottom ? parent.height - height - 6 : 6)
             : win.toolbarBottom
-            ? parent.height - height - 12 - (hintBanner.visible ? hintBanner.height + 12 : 0)
+            ? parent.height - height - 12 - (hintBanner.wanted ? hintBanner.height + 12 : 0)
             : 12
         // The side bar's height at most: past it, its buttons scroll. In its
         // strip, the navigation keys keep their room at the other end.
         readonly property real sideRoom: win.sideStrip > 0
             ? parent.height - 12 - (win.navKeys ? navPill.height + 6 : 0)
-            : parent.height - 24 - (win.toolbarBottom && hintBanner.visible ? hintBanner.height + 12 : 0)
+            : parent.height - 24 - (win.toolbarBottom && hintBanner.wanted ? hintBanner.height + 12 : 0)
         x: restX
         y: restY
         width: win.sideToolbar ? toolbarScroll.width + 4 : toolbarScroll.x + toolbarScroll.width + 4
@@ -1293,8 +1293,11 @@ Window {
             const parentItem = toolbar.parent
             Preferences.mirrorToolbarLeft = toolbar.x + toolbar.width / 2 < parentItem.width / 2
             Preferences.mirrorToolbarBottom = toolbar.y + toolbar.height / 2 > parentItem.height / 2
+            // From where it was let go of; as the window changes size, at once.
+            barGlide.moves = pillGlide.moves = true
             toolbar.x = Qt.binding(() => toolbar.restX)
             toolbar.y = Qt.binding(() => toolbar.restY)
+            barGlide.moves = pillGlide.moves = false
             toolbarWakeTimer.restart()
         }
 
@@ -1588,6 +1591,8 @@ Window {
     // The phone's three navigation keys, whole screen only, in every layout.
     // Beside the toolbar when the window is wide enough, under it when it's
     // phone-narrow; beside the side bar's top or bottom, or down its strip.
+    Glide { id: barGlide; item: toolbar; moves: false }
+    Glide { id: pillGlide; item: navPill; moves: false }
     MirrorNavPill {
         id: navPill
         win: win

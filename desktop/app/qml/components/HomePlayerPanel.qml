@@ -21,8 +21,23 @@ Column {
     property bool ownCard: false
     readonly property bool nothingPlays: media.activeMediaRow < 0
     spacing: 8
+    // Another player shows: it comes in where the one before was.
+    Connections {
+        target: panel.media
+        function onActiveMediaRowChanged() { Qt.callLater(panel.turn) }
+    }
+    function turn() {
+        const shown = players.count > media.activeMediaRow && media.activeMediaRow >= 0
+            ? players.itemAt(media.activeMediaRow) : null
+        if (shown && turnedTo !== "" && turnedTo !== shown.deviceId + "|" + shown.playerId)
+            shown.comeIn()
+        turnedTo = shown ? shown.deviceId + "|" + shown.playerId : "none"
+    }
+    property string turnedTo: ""
+    Component.onCompleted: Qt.callLater(turn)
 
     Repeater {
+        id: players
         model: panel.active ? MediaList : 0
         delegate: NowPlaying {
             required property int index

@@ -19,7 +19,7 @@ Item {
     id: menu
     property var entries: []
     property bool opened: false
-    readonly property bool shown: opened || fade.running
+    readonly property bool shown: picture.shown
     // Where it was opened, in this item's own coordinates.
     property point origin: Qt.point(0, 0)
     // Where focus goes back to when it closes without a pick.
@@ -57,35 +57,6 @@ Item {
         }
     }
 
-    // How far it's open, 0 to 1, and how much of it is there.
-    property real _seen: 0
-    MotionSpring {
-        id: grown
-        feel: Theme.springMove
-        prompt: true
-        enabled: !Theme.reduceMotion
-        restDistance: 0.002
-        restSpeed: 0.05
-    }
-    NumberAnimation {
-        id: fade
-        target: menu
-        property: "_seen"
-    }
-    onOpenedChanged: {
-        if (opened && _seen === 0)
-            grown.jump(0)
-        // It fades where it is.
-        if (opened)
-            grown.target = 1
-        grown.kick()
-        fade.stop()
-        fade.to = opened ? 1 : 0
-        fade.duration = Theme.fadeFast
-        fade.easing.type = opened ? Easing.OutCubic : Easing.InQuad
-        fade.start()
-    }
-
     anchors.fill: parent
     z: 70
     visible: shown
@@ -120,23 +91,17 @@ Item {
     // A tall card can reach the top bar: there it's the card, not a drag handle.
     CaptionHole { target: card }
 
-    Picture {
+    PopOut {
         id: picture
+        open: menu.opened
+        // The point it was opened at, or the edge nearest to it.
+        origin: Qt.point(menu.origin.x - x, menu.origin.y - y)
         // Below and right of the point (left in a right-to-left language),
         // moved back inside the page where there's no room.
         x: Math.max(menu.edgeMargin, Math.min(LayoutMirroring.enabled ? menu.origin.x - width : menu.origin.x, menu.width - width - menu.edgeMargin))
         y: Math.max(menu.edgeMargin, Math.min(menu.origin.y, menu.height - height - menu.edgeMargin))
         width: card.width
         height: card.height
-        on: (grown.running || fade.running) && !Theme.reduceMotion
-        opacity: menu._seen
-        transform: Scale {
-            // The point it was opened at, or the edge nearest to it.
-            origin.x: Math.max(0, Math.min(picture.width, menu.origin.x - picture.x))
-            origin.y: Math.max(0, Math.min(picture.height, menu.origin.y - picture.y))
-            xScale: Theme.menuScale + (1 - Theme.menuScale) * grown.value
-            yScale: xScale
-        }
     }
     Rectangle {
         id: card

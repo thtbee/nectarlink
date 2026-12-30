@@ -124,25 +124,28 @@ Item {
         onTriggered: tray.chipOn = false
     }
 
+    PopOut {
+        id: chipPop
+        open: tray.chipShown
+        origin: Qt.point(width / 2, height)
+        x: tray.area.x + (tray.area.width - width) / 2
+        y: tray.area.y + tray.area.height - height - 64
+        width: Math.min(chip.room, chipRow.implicitWidth + 16)
+        height: 52
+        visible: shown
+    }
     Rectangle {
         id: chip
         objectName: "dragTrayChip"
+        parent: chipPop.place
+        anchors.fill: parent
         readonly property real room: tray.area.width - 24
         // The name's room beside the thumbnail and the close button.
         readonly property real textRoom: Math.max(60, room - 36 - 28 - 16 - 20)
-        x: tray.area.x + (tray.area.width - width) / 2
-        y: tray.area.y + tray.area.height - height - 64
-        width: Math.min(room, chipRow.implicitWidth + 16)
-        height: 52
         radius: 26
         color: Qt.rgba(0.08, 0.08, 0.08, 0.92)
         border.width: Theme.focusVisible(chip) ? 2 : 1
         border.color: Theme.focusVisible(chip) ? Theme.primary : Qt.rgba(1, 1, 1, 0.14)
-        visible: opacity > 0
-        opacity: tray.chipShown ? 1 : 0
-        scale: tray.chipShown || Theme.reduceMotion ? 1 : 0.94
-        Behavior on opacity { NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
-        Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
         activeFocusOnTab: tray.chipShown
         Accessible.role: Accessible.Button
         Accessible.name: tray.arrival ? qsTr("%1, just shared. Drag it onto your PC.").arg(tray.arrival.name) : ""
@@ -236,17 +239,22 @@ Item {
 
     // ---- The tray ----
 
+    PopOut {
+        id: pop
+        open: tray.opened
+        // Up from the picture's lower edge.
+        origin: Qt.point(width / 2, height)
+        x: tray.area.x + (tray.area.width - width) / 2
+        y: tray.area.y + tray.area.height - height - 12
+        width: Math.min(560, tray.area.width - 24)
+        height: 196
+        visible: shown
+    }
     FocusScope {
         id: card
         objectName: "dragTrayCard"
-        x: tray.area.x + (tray.area.width - width) / 2
-        y: tray.area.y + tray.area.height - height - 12 + (tray.opened || Theme.reduceMotion ? 0 : 16)
-        width: Math.min(560, tray.area.width - 24)
-        height: 196
-        visible: opacity > 0
-        opacity: tray.opened ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
-        Behavior on y { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
+        parent: pop.place
+        anchors.fill: parent
         Accessible.role: Accessible.Pane
         Accessible.name: qsTr("Drag files to your PC")
         Keys.onEscapePressed: tray.close()
@@ -265,6 +273,15 @@ Item {
             onWheel: (wheel) => wheel.accepted = true
         }
 
+        Marker {
+            readonly property Item tab: {
+                const at = tray.sections.findIndex(s => s.value === tray.section)
+                return at >= 0 && tabRepeater.count > at ? tabRepeater.itemAt(at) : null
+            }
+            at: tab ? { key: tab.modelData.value, x: tabs.x + tab.x, y: tabs.y + tab.y, width: tab.width, height: tab.height } : null
+            radius: 14
+            color: Qt.rgba(1, 1, 1, 0.16)
+        }
         Row {
             id: tabs
             anchors.left: parent.left
@@ -272,6 +289,7 @@ Item {
             y: 8
             spacing: 4
             Repeater {
+                id: tabRepeater
                 model: tray.sections
                 delegate: Rectangle {
                     id: tab
@@ -281,7 +299,7 @@ Item {
                     width: tabText.implicitWidth + 20
                     height: 28
                     radius: 14
-                    color: Qt.rgba(1, 1, 1, current ? 0.16 : tabHover.hovered ? 0.08 : 0)
+                    color: Qt.rgba(1, 1, 1, !current && tabHover.hovered ? 0.08 : 0)
                     border.width: Theme.focusVisible(tab) ? 2 : 0
                     border.color: Theme.primary
                     activeFocusOnTab: true

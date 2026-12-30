@@ -120,7 +120,7 @@ Item {
     function leave(then) {
         if (leaving)
             return
-        if (!moves || _held()) {
+        if (!moves || _held() || Theme.softwareRendering) {
             then()
             return
         }

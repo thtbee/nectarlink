@@ -111,6 +111,19 @@ Item {
             Rectangle { id: big; x: 50; y: 40; width: 400; height: 300 }
         }
         SignalSpy { id: closed; target: opener; signalName: "closed" }
+        Item {
+            anchors.fill: parent
+            visible: pop.shown
+            PopOut {
+                id: pop
+                property bool asked: false
+                open: asked
+                origin: Qt.point(width, 0)
+                width: 200
+                height: 100
+                Rectangle { anchors.fill: parent }
+            }
+        }
         Rectangle {
             id: pressed
             property bool down: false
@@ -138,6 +151,7 @@ Item {
             inCard.height = 40
             opener.closeNow()
             closed.clear()
+            pop.asked = false
             // Past what's only just been made or shown.
             wait(130)
             win.placing = false
@@ -257,6 +271,18 @@ Item {
             const made = row(3)
             verify(made.opacity < 1 && !made.layer.enabled, "a new one fades, without a picture")
             tryVerify(() => made.opacity === 1 && still(), 1000)
+        }
+
+        // Software draws a picture of something clipped black where nothing is.
+        function test_without_a_graphics_card_nothing_is_drawn_into_a_picture() {
+            Theme.softwareRendering = true
+            let gone = false
+            glides.leave(row(1), () => { gone = true })
+            verify(gone, "a row goes at once")
+            glide(2).come(0, Theme.rowTravel)
+            verify(glide(2).moving && !row(2).layer.enabled, "one that comes only fades")
+            Theme.softwareRendering = false
+            tryVerify(still, 2000)
         }
 
         function fillView(n) {
@@ -459,6 +485,31 @@ Item {
             opener.closeNow()
         }
 
+        function test_a_panel_grows_out_of_its_button_and_fades_where_it_is() {
+            pop.asked = true
+            verify(pop.shown && pop.enabled && pop.on)
+            const scale = pop.transform[0]
+            compare([scale.origin.x, scale.origin.y], [200, 0])
+            verify(scale.xScale < 1)
+            tryVerify(() => pop.opacity > 0.3, 1000)
+            pop.asked = false
+            verify(pop.shown && !pop.enabled, "seen, and out of the way")
+            const seen = pop.opacity
+            pop.asked = true
+            verify(pop.opacity >= seen - 0.2, "it turns round where it is")
+            tryVerify(() => !pop.moving && pop.opacity === 1 && scale.xScale === 1, 2000)
+            verify(!pop.on, "no picture at rest")
+            pop.asked = false
+            tryVerify(() => !pop.shown && !pop.moving && !pop.on, 1000)
+        }
+        function test_with_reduced_motion_a_panel_only_fades() {
+            Appearance.reduceMotion = true
+            pop.asked = true
+            compare(pop.transform[0].xScale, 1)
+            verify(!pop.on)
+            tryCompare(pop, "opacity", 1, 1000)
+            pop.asked = false
+        }
         function test_a_number_changes_and_comes_to_rest() {
             number.text = "5"
             verify(number.moving)

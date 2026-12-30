@@ -27,6 +27,18 @@ HomeCardFrame {
             return []
         }
     }
+    // Nothing yet: one line that invites a note. Notes have no ID of their own here.
+    SyncModel { id: listed }
+    function syncNotes() {
+        const seen = ({})
+        listed.sync(notes.length > 0 ? notes.map(note => {
+            const key = [note.timestamp, note.kind, note.incoming, note.text].join("|")
+            seen[key] = (seen[key] || 0) + 1
+            return { id: key + "|" + seen[key], note: note }
+        }) : [{ id: "none", note: null }])
+    }
+    onNotesChanged: syncNotes()
+    Component.onCompleted: syncNotes()
     headerActions: [
         Button {
             anchors.verticalCenter: parent.verticalCenter
@@ -41,12 +53,13 @@ HomeCardFrame {
     Column {
         width: parent.width
         spacing: 8
+        Glides {}
         Repeater {
-            // Nothing yet: one line that invites a note.
-            model: chatHomeCard.notes.length > 0 ? chatHomeCard.notes : [null]
+            model: listed
             delegate: Item {
                 id: chatPreview
-                required property var modelData
+                required property string json
+                readonly property var modelData: JSON.parse(json).note
                 readonly property bool oneRow: chatHomeCard.size === "s" || !chatPreview.modelData
                 width: parent.width
                 height: oneRow ? 24 : 36
