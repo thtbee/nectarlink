@@ -3396,7 +3396,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 delay(4_000)
                 val dev = _state.value.device(id)
                 if (dev == null || dev.online || dev.wakeState != WakeState.Waking) return@launch
-                runCatching { node.refresh() }
+                runCatching { node.dialNow() }
             }
             _state.update { s ->
                 val dev = s.device(id)
@@ -3413,7 +3413,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             val node = node ?: return@launch
             try {
                 node.wake(id, wakeNetwork())
-                node.refresh()
+                node.dialNow()
             } catch (e: NectarlinkException) {
                 wakeTimers.remove(id)?.cancel()
                 _state.update { it.withWakeState(id, WakeState.Idle) }
