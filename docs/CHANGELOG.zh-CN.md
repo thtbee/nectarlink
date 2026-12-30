@@ -385,6 +385,8 @@ missing.
   在 Linux 上，需要手动安装更新时会给出提示
 - Other apps freeze far less over the phone's folder in File Explorer
   手机没有响应时，其他应用因文件资源管理器中的手机文件夹而卡住的时间大幅缩短
+- Moving or deleting a folder in the phone's folder no longer deletes files you never saw there
+  移动或删除手机文件夹中的文件夹时，不再删除其中未显示过的文件
 - In Steam's Game Mode, taps on the PC's screen land where you tap
   在 Steam 游戏模式下，点按电脑画面时会准确落在点按的位置
 - More Tecno, Infinix and itel phones stay connected with the screen off

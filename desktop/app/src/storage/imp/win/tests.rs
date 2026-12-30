@@ -405,3 +405,26 @@ fn only_a_corrupt_copy_with_nothing_of_its_own_is_made_again() {
     assert!(!is_corrupt(&path));
     assert!(!is_corrupt(&dir.path().join("missing")));
 }
+
+/// What leaves is compared with the phone by the versions that were shown here.
+#[cfg(windows)]
+#[test]
+fn what_leaves_is_noted_with_the_versions_shown_here() {
+    let dir = tempfile::tempdir().unwrap();
+    let trip = dir.path().join("Trip");
+    std::fs::create_dir_all(trip.join("Day 1")).unwrap();
+    std::fs::write(trip.join("Day 1").join("a.jpg"), b"jpg").unwrap();
+    std::fs::write(trip.join("mine.txt"), b"never sent").unwrap();
+    let version = PhoneVersion { size: 3, modified: 1_700_000_000_000 };
+    let known = Mutex::new(Known::default());
+    lock(&known).note("Trip/Day 1/a.jpg", version);
+
+    let items = items_at(&known, &trip, "Trip", true).unwrap();
+    let at = |rel: &str| items.iter().position(|item| item.rel == rel).unwrap();
+    assert_eq!(items.len(), 4);
+    assert_eq!(items[0], Item { rel: "Trip".into(), kind: Kind::Folder { listed: true } });
+    assert!(at("Trip/Day 1") < at("Trip/Day 1/a.jpg"), "a folder comes before what it holds");
+    assert_eq!(items[at("Trip/Day 1/a.jpg")].kind, Kind::File(Some(version)));
+    assert_eq!(items[at("Trip/mine.txt")].kind, Kind::File(None), "it's of no version the phone has");
+    assert!(items_at(&known, &dir.path().join("gone.txt"), "gone.txt", false).is_err());
+}

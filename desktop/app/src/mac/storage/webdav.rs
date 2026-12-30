@@ -352,7 +352,20 @@ pub(super) fn handle_delete(
     let Some(node) = core_host::node() else {
         return send_empty_status(stream, "503 Service Unavailable");
     };
-    let rel_owned = found.ok().flatten().map_or_else(|| rel.to_owned(), |(path, _)| path);
+    let (rel_owned, entry) = match found {
+        Ok(Some(found)) => found,
+        Ok(None) => return send_empty_status(stream, "404 Not Found"),
+        Err(status) => return send_empty_status(stream, status),
+    };
+    if entry.is_dir {
+        let removed = core_host::host().runtime.block_on(remove_folder(&node, device, &rel_owned));
+        lock(cache).invalidate(rel);
+        return match removed {
+            Ok(true) => send_empty_status(stream, "204 No Content"),
+            Ok(false) => send_empty_status(stream, "403 Forbidden"),
+            Err(e) => send_empty_status(stream, core_err_to_http(&e)),
+        };
+    }
     let versions = Arc::clone(&lock(cache).versions);
     let deleting = crate::storage::delete(&node, device, &versions, None, &rel_owned);
     match core_host::host().runtime.block_on(deleting) {
@@ -366,6 +379,24 @@ pub(super) fn handle_delete(
         }
         Err(e) => send_empty_status(stream, core_err_to_http(&e)),
     }
+}
+
+/// Deletes the folder `rel` on the phone, once nothing is left in it. macOS deletes what a
+/// folder shows before the folder itself, so anything else in it wasn't seen here, and it
+/// stays. Whether it's gone.
+pub(super) async fn remove_folder(
+    node: &nectarlink_core::Node,
+    device: DeviceId,
+    rel: &str,
+) -> Result<bool, nectarlink_core::Error> {
+    // Finder's own files aren't shown, and would keep the folder there for good.
+    let left = node.storage_list(device, rel).await?;
+    if left.iter().all(|entry| !entry.is_dir && is_finder_metadata(&entry.name)) {
+        for entry in &left {
+            node.storage_delete(device, join_rel(rel, &entry.name), true).await?;
+        }
+    }
+    crate::storage::remove_folder(node, device, rel).await
 }
 
 pub(super) fn handle_move(

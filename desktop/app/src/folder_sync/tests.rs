@@ -1583,6 +1583,8 @@ struct TestStoragePlatform {
     storage: Option<nectarlink_core::FolderStorage>,
     /// Folders that can't be listed right now.
     locked: std::sync::Arc<Mutex<HashSet<String>>>,
+    /// It's from before 0.1.8: asked for an empty folder, it deletes any.
+    older: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl nectarlink_core::Platform for TestStoragePlatform {
@@ -1628,6 +1630,12 @@ impl nectarlink_core::Platform for TestStoragePlatform {
     }
     fn storage_delete(&self, path: &str, confirmed: bool) -> Result<(), nectarlink_core::StorageError> {
         self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?.delete(path, confirmed)
+    }
+    fn storage_remove_empty_folder(&self, path: &str) -> Result<(), nectarlink_core::StorageError> {
+        if self.older.load(std::sync::atomic::Ordering::Relaxed) {
+            return self.storage_delete(path, true);
+        }
+        self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?.remove_empty_folder(path)
     }
 }
 
@@ -1677,6 +1685,8 @@ pub(crate) struct Two {
     pub(crate) phone_root: tempfile::TempDir,
     /// Folders the phone can't list right now, and files it can't read or write.
     locked: std::sync::Arc<Mutex<HashSet<String>>>,
+    /// The phone's app is from before 0.1.8.
+    pub(crate) older: std::sync::Arc<std::sync::atomic::AtomicBool>,
     _state: [tempfile::TempDir; 2],
 }
 
@@ -1691,6 +1701,7 @@ impl Two {
         let state = [tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap()];
         let phone_root = tempfile::tempdir().unwrap();
         let locked = Arc::new(Mutex::new(HashSet::new()));
+        let older = Arc::default();
         let make_info = |name: &str, kind: DeviceKind| DeviceInfo {
             name: name.into(),
             kind,
@@ -1706,7 +1717,7 @@ impl Two {
         pc_cfg.lan_discovery = false;
         pc_cfg.away_mode = false;
         pc_cfg.key_protector = Some(Arc::new(PlainKeyProtector));
-        let platform = TestStoragePlatform { storage: None, locked: Arc::default() };
+        let platform = TestStoragePlatform { storage: None, locked: Arc::default(), older: Arc::default() };
         let pc = Node::start(pc_cfg, Arc::new(platform)).await.unwrap();
 
         // Phone advertises only the existing storage capabilities (compatible with older peers).
@@ -1719,6 +1730,7 @@ impl Two {
         let platform = TestStoragePlatform {
             storage: Some(FolderStorage::new(phone_root.path())),
             locked: locked.clone(),
+            older: Arc::clone(&older),
         };
         let phone = Node::start(phone_cfg, Arc::new(platform)).await.unwrap();
 
@@ -1736,7 +1748,7 @@ impl Two {
         pc.set_device_toggle(phone_id, "storage", true).unwrap();
 
         let pc_sync = tempfile::tempdir().unwrap();
-        Two { pc, phone, phone_id, pc_sync, phone_root, locked, _state: state }
+        Two { pc, phone, phone_id, pc_sync, phone_root, locked, older, _state: state }
     }
 
     pub(crate) async fn stop(self) {

@@ -9,6 +9,11 @@ use nectarlink_core::{DeviceId, NodeEvent};
 
 use crate::{core_host, platform};
 
+mod deleting;
+#[cfg(target_os = "macos")]
+pub(crate) use deleting::remove_folder;
+#[cfg(windows)]
+use deleting::*;
 mod saving;
 pub(crate) use saving::*;
 #[cfg(windows)]
@@ -75,7 +80,6 @@ pub fn name_key(name: &str) -> String {
 /// The entry in a listed folder that `name` means on the phone: the one by
 /// exactly that name, else one the phone takes for the same. Without this,
 /// saving `Readme.txt` would replace `readme.txt` with no question asked.
-#[cfg_attr(not(any(target_os = "linux", target_os = "macos")), allow(dead_code))]
 pub fn find_named<'a>(
     entries: &'a [nectarlink_core::StorageEntry],
     name: &str,
@@ -85,6 +89,12 @@ pub fn find_named<'a>(
         let key = name_key(name);
         entries.iter().find(|e| name_key(shown(e)) == key)
     })
+}
+
+/// The folder `rel` is in, on the phone.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn parent_of(rel: &str) -> &str {
+    rel.rsplit_once('/').map_or("", |(folder, _)| folder)
 }
 
 /// Which version of a file the phone has: its size and date there.
