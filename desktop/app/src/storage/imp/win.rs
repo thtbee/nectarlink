@@ -221,20 +221,27 @@ static LISTINGS: Mutex<Option<HashMap<DeviceId, Arc<tokio::sync::Semaphore>>>> =
 #[cfg(windows)]
 static REREADS: Mutex<Option<Rereads>> = Mutex::new(None);
 
-/// Reads a folder of `device`'s, at most [`LISTINGS_PER_PHONE`] at once.
+/// Waits until a folder of `device`'s may be read: at most [`LISTINGS_PER_PHONE`]
+/// at once, each for as long as it holds this.
 #[cfg(windows)]
-async fn list_folder(
-    node: &nectarlink_core::Node,
-    device: DeviceId,
-    rel_path: &str,
-) -> Result<Vec<StorageEntry>, nectarlink_core::Error> {
+async fn listing_turn(device: DeviceId) -> Option<tokio::sync::OwnedSemaphorePermit> {
     let limit = lock(&LISTINGS)
         .get_or_insert_with(HashMap::new)
         .entry(device)
         .or_insert_with(|| Arc::new(tokio::sync::Semaphore::new(LISTINGS_PER_PHONE)))
         .clone();
     // Never closed, so there's always a permit to wait for.
-    let _permit = limit.acquire_owned().await;
+    limit.acquire_owned().await.ok()
+}
+
+/// Reads a folder of `device`'s when it's its turn ([`listing_turn`]).
+#[cfg(windows)]
+async fn list_folder(
+    node: &nectarlink_core::Node,
+    device: DeviceId,
+    rel_path: &str,
+) -> Result<Vec<StorageEntry>, nectarlink_core::Error> {
+    let _turn = listing_turn(device).await;
     node.storage_list(device, rel_path).await
 }
 
@@ -942,8 +949,8 @@ unsafe extern "system" fn on_fetch_placeholders(
                 return;
             };
             let (device, folder) = (root.device, rel_path.clone());
-            let listing = async move { list_folder(&node, device, &folder).await };
-            match list_for_program(root.silent.clone(), listing).await {
+            let listing = async move { node.storage_list(device, folder).await };
+            match list_for_program(root.silent.clone(), listing_turn(device), listing).await {
                 Ok(entries) => {
                     transfer_placeholders(connection_key, transfer_key, request_key, &entries);
                     // Windows finishes the folder once it has the answer.
