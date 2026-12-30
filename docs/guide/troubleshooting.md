@@ -22,6 +22,8 @@ NectarLink checks for what most often keeps devices apart, on Windows, Linux and
 
 ### Pairing says the PC can't be reached
 
+**On a Mac,** look first in **System Settings › Privacy & Security › Local Network**: NectarLink has to be on there. If macOS's question was answered with **Don't Allow**, no phone is found, and the Connection Doctor doesn't notice that yet.
+
 The phone keeps trying for about 25 seconds, by every address in the code and whatever it finds on the network. If nothing answers, it says what that points at, and **Try again** uses the same code, so there's nothing to scan again:
 
 - **This phone isn't on Wi-Fi**, or **on different networks**: tap **Wi-Fi settings** and connect the phone to the PC's network, not its guest network.
