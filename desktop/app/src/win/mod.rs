@@ -12,6 +12,7 @@ pub mod autostart;
 pub mod badge;
 pub mod ble_beacon;
 pub mod bluetooth_link;
+pub mod brightness;
 pub mod browser;
 pub mod bt_hfp;
 pub mod clipboard;

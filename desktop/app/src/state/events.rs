@@ -298,6 +298,7 @@ impl AppState {
             | NodeEvent::DeckState { .. }
             // Another PC's outputs: only a phone looks at them.
             | NodeEvent::PcOutputs { .. }
+            | NodeEvent::PcBacklights { .. }
             | NodeEvent::StorageRequested { .. }
             | NodeEvent::StorageChanged { .. }
             | NodeEvent::Webcam { .. }

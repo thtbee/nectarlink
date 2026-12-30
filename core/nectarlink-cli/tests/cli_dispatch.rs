@@ -1501,6 +1501,7 @@ Device
   device.pc_shutdown             🔒 update the app on the PC · ~2 min
   device.pc_restart              🔒 update the app on the PC · ~2 min
   device.pc_screen_off           🔒 update the app on the PC · ~2 min
+  device.pc_brightness           🔒 update the app on the PC · ~2 min
   device.links_to_pc             ✓ available
   device.links_to_phone          ✓ available
   device.wifi_share              🔒 update the app on the phone · ~2 min

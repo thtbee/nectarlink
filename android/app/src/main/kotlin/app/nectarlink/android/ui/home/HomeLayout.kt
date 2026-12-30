@@ -46,6 +46,7 @@ object HomeCardItemIds {
 
     // System & power card
     const val RADIOS = "radios"
+    const val BRIGHTNESS = "brightness"
     const val RECORD = "record"
     const val RING = "ring"
     const val UNLOCK = "unlock"
@@ -138,7 +139,7 @@ data class HomeLayout(
          * 4: every action is on Control, Send or System & power again, as in version 2
          * (see [HomeLayoutRules.normalizeLoaded]).
          */
-        const val CURRENT_VERSION = 4
+        const val CURRENT_VERSION = 5
         const val MIN_COLUMNS = 1
         const val MAX_COLUMNS = 3
         const val DEFAULT_COLUMNS = 2
@@ -237,6 +238,7 @@ object HomeLayoutRules {
             hideable = true,
             defaultItems = listOf(
                 HomeCardItemIds.RADIOS,
+                HomeCardItemIds.BRIGHTNESS,
                 HomeCardItemIds.RECORD,
                 HomeCardItemIds.RING,
                 HomeCardItemIds.UNLOCK,
@@ -506,6 +508,9 @@ object HomeLayoutRules {
         if (raw.v == 3 && kind == HomeDeviceKind.PC) {
             moveMainActionsBack(cleaned, raw.cards)
         }
+        if (raw.v < 5 && kind == HomeDeviceKind.PC) {
+            addBrightnessIfUnpicked(cleaned)
+        }
 
         val addedIds = LinkedHashSet<String>()
         for (defaultIndex in catalogue.indices) {
@@ -647,6 +652,15 @@ object HomeLayoutRules {
                     card.copy(items = withItemsInPlace(own, back, spec))
                 }
             }
+        }
+    }
+
+    private fun addBrightnessIfUnpicked(cards: MutableList<HomeCardEntry>) {
+        val at = cards.indexOfFirst { it.id == HomeCardIds.SYSTEM_POWER }
+        val spec = specFor(HomeDeviceKind.PC, HomeCardIds.SYSTEM_POWER)
+        if (at < 0 || spec == null) return
+        if (cards[at].items == spec.defaultItems - HomeCardItemIds.BRIGHTNESS) {
+            cards[at] = cards[at].copy(items = spec.defaultItems)
         }
     }
 

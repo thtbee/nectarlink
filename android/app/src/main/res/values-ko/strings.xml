@@ -2166,6 +2166,10 @@
     <string name="home_moved_to_position">%1$d번째 위치로 이동됨</string>
     <string name="home_resized_to">크기가 %1$s(으)로 변경됨</string>
     <string name="home_item_radios">Wi-Fi 및 Bluetooth</string>
+    <string name="home_item_brightness">밝기</string>
+    <string name="pc_backlight_brightness">%1$s 밝기</string>
+    <string name="pc_backlight_built_in">내장 화면</string>
+    <string name="pc_backlight_external">외부 화면</string>
     <string name="home_item_not_on_pc">이 PC에서는 사용할 수 없음</string>
     <string name="home_item_needs_pc_setup">PC에서 설정해야 함</string>
     <string name="home_item_turned_off">이 PC에 대해 꺼져 있음</string>

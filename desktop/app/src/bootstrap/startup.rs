@@ -286,6 +286,20 @@ impl Platform for DesktopPlatform {
     fn watch_pc_outputs(&self, on: bool) {
         platform::audio::watch_outputs(on);
     }
+    fn pc_backlights(&self) -> Vec<nectarlink_core::PcBacklight> {
+        platform::brightness::displays()
+    }
+    fn set_pc_backlight(
+        &self,
+        _peer: &nectarlink_core::DeviceId,
+        id: &str,
+        brightness: u8,
+    ) -> Result<(), String> {
+        platform::brightness::set(id, brightness)
+    }
+    fn watch_pc_backlights(&self, on: bool) {
+        deck::watch_brightness(on);
+    }
     fn set_pc_radio(
         &self,
         _peer: &nectarlink_core::DeviceId,

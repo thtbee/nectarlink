@@ -2083,6 +2083,10 @@
     <string name="home_moved_to_position">Dipindah ke posisi %1$d</string>
     <string name="home_resized_to">Ukuran diubah ke %1$s</string>
     <string name="home_item_radios">Wi-Fi dan Bluetooth</string>
+    <string name="home_item_brightness">Kecerahan</string>
+    <string name="pc_backlight_brightness">Kecerahan %1$s</string>
+    <string name="pc_backlight_built_in">Layar bawaan</string>
+    <string name="pc_backlight_external">Layar eksternal</string>
     <string name="home_item_not_on_pc">Tidak ada di PC ini</string>
     <string name="home_item_needs_pc_setup">Perlu diatur di PC</string>
     <string name="home_item_turned_off">Dimatikan untuk PC ini</string>

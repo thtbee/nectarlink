@@ -180,6 +180,9 @@ pub mod types {
     pub const PC_OUTPUTS: &str = "pc.outputs";
     /// Phone → PC: changes one output's volume or mute.
     pub const PC_OUTPUT_SET: &str = "pc.output.set";
+    pub const PC_BACKLIGHTS_WATCH: &str = "pc.backlights.watch";
+    pub const PC_BACKLIGHTS: &str = "pc.backlights";
+    pub const PC_BACKLIGHT_SET: &str = "pc.backlight.set";
     pub const PC_RADIO_SET: &str = "pc.radio.set";
     pub const STORAGE_LIST: &str = "storage.list";
     pub const STORAGE_ENTRIES: &str = "storage.entries";

@@ -173,7 +173,7 @@ fn parent_of(monitor: &str) -> Option<String> {
 }
 
 /// `DISPLAY\MTT1337\1&2&UID256` from `\\?\DISPLAY#MTT1337#1&2&UID256#{…}`.
-fn instance_id(path: &str) -> Option<String> {
+pub fn instance_id(path: &str) -> Option<String> {
     let (device, _interface) = path.strip_prefix(r"\\?\")?.rsplit_once('#')?;
     Some(device.replace('#', r"\"))
 }
@@ -244,6 +244,19 @@ static UNKNOWN: AtomicBool = AtomicBool::new(false);
 
 pub fn monitors_unknown() -> bool {
     UNKNOWN.load(Ordering::Acquire)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Behind {
+    pub path: String,
+    pub name: Option<String>,
+}
+
+pub fn behind(display: Display) -> Vec<Behind> {
+    let Some(device) = device_name(display.monitor) else { return Vec::new() };
+    let paths = active_paths().unwrap_or_default();
+    let shows = paths.into_iter().filter(|path| path.device == device);
+    shows.map(|path| Behind { name: clean_name(&path.name), path: path.monitor }).collect()
 }
 
 /// The monitors for the devices around them (#1807), in [`list`]'s order: each

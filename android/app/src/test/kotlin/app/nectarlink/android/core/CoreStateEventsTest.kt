@@ -145,6 +145,7 @@ class CoreStateEventsTest {
         Event.Mirroring(PC, 1u, true),
         Event.StorageChanged(PC, "/"),
         Event.PcOutputs(PC, listOf(app.nectarlink.core.PcOutput("spk", "Speakers", true, 40u, false))),
+        Event.PcBacklights(PC, listOf(app.nectarlink.core.PcBacklight("panel", "", true, 60u))),
         Event.Webcam(PC, true),
         Event.PcAudioFrame(PC, 48_000u, 2u, ByteArray(4)),
         Event.CallAudioUplink(PC, ByteArray(4)),

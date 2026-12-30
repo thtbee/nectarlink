@@ -246,6 +246,16 @@ What plays on your PCs also shows in the phone's notifications and media control
 
 On a Windows or Linux PC that has them, the PC's card on the phone's Home and the bar at the top of **Deck** show whether its Wi-Fi and Bluetooth are on, and tapping one switches it. Turning the PC's Wi-Fi off asks first: if the phone reaches the PC over Wi-Fi, the two lose the connection until Wi-Fi is back on at the PC. It needs **Lock, sleep and wake PC** (PC **Settings › Lock, unlock and wake**) or **Remote mouse, keyboard and Deck** (PC **Settings › Control**) on for that phone, like the PC's volume. On Linux, NetworkManager and BlueZ decide whether your user may switch them.
 
+### The PC's brightness on the phone
+
+**System and power** on the phone's Home has a **Brightness** slider for a Windows or Linux PC. It starts where the PC's screen is and follows changes made on the PC. With several screens, each has its own slider.
+
+- **A laptop's own screen** works on Windows and Linux.
+- **External monitors** work on Windows when the monitor takes DDC/CI, which some have as a setting in their own menu, and the cable or dock passes it on. On Linux they need the `ddcci` kernel driver.
+- **On a Mac** it isn't there: macOS has no public way for apps to set the brightness.
+
+A PC with no screen it can set shows no slider, and neither does one with an older NectarLink. It needs **Lock, sleep and wake PC** on for that phone (PC **Settings › Lock, unlock and wake**). If you picked what **System and power** shows yourself, tick **Brightness** under **Choose what it shows**.
+
 ### Now playing on the PC
 
 The PC's Home shows what plays on the phone and on this PC, with **Phone** and **PC** to switch between them. When several players run on this PC, such as Spotify and a video player, their names sit in a row under the header: click one to control it. The card stays on that player until it closes or another player starts playing, which it then follows. To keep these buttons in one order, pick **A to Z** or **Custom** for **Player order** in **Settings › Sound and media**; with **Custom**, drag a button to where you want it.

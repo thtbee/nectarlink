@@ -20,6 +20,7 @@ never sends commands, file paths, or URLs.
 | `deck.actions` | desktop | Shares its Deck layout (`deck.layout`) and live state (`deck.state`) and accepts `deck.press` requests (`input.deck`) |
 | `pc.audio` | desktop | Reports active audio output devices in `deck.state` and accepts `pc.audio.set` requests (`media.pc_audio`) |
 | `pc.audio.outputs` | desktop | Lists its audio outputs with each one's volume and mute while a phone looks, and changes one's volume or mute (§2.8, #1731) |
+| `pc.brightness` | desktop | Lists its screens with each one's brightness while a phone looks, and changes it (§2.9); Windows and Linux |
 | `pc.radios` | desktop | Reports its Wi-Fi and Bluetooth in `deck.state` and accepts `pc.radio.set` requests (#636) |
 
 - **Per-device toggles on the PC:**
@@ -41,6 +42,9 @@ t = "pc.audio.set"  id = n  b = { volume?: uint, muted?: bool } // phone → PC
 t = "pc.outputs.watch" id = n  b = { on: bool }                 // phone → PC
 t = "pc.outputs"    b = { outputs: [PcOutput] }                 // PC → phone, no reply
 t = "pc.output.set" id = n  b = { id: text, volume?: uint, muted?: bool } // phone → PC
+t = "pc.backlights.watch" id = n  b = { on: bool }                // phone → PC
+t = "pc.backlights"   b = { backlights: [PcBacklight] }             // PC → phone, no reply
+t = "pc.backlight.set" id = n  b = { id: text, brightness: uint } // phone → PC
 t = "audio.pcm"     b = AudioPcmFrame                           // PC → phone, no reply
 t = "ok"            re = n
 ```
@@ -309,3 +313,58 @@ Errors:
 - `DENIED` when both `pc_actions` and `remote_input` are off for the phone (closing the list is always allowed).
 - `NOT_FOUND` when the PC has no such output now.
 - `INTERNAL` when the system refused the change.
+
+### 2.9 `pc.backlights.watch`, `pc.backlights` and `pc.backlight.set`
+
+The brightness of the PC's screens, between a phone and a PC that offers
+`pc.brightness`.
+
+```
+PcBacklightsWatch = {
+  on: bool,                 // the phone shows the sliders, or doesn't any more
+}
+
+PcBacklights = {
+  backlights: [PcBacklight],  // 0..=16, a laptop's own screen first
+}
+
+PcBacklight = {
+  id:         text,         // 1..=256 UTF-8 bytes, no control chars; only means something to this PC
+  name?:      text,         // 1..=128 UTF-8 bytes; left out when the PC doesn't know it
+  built_in?:  bool,         // the laptop's own screen; left out when false
+  brightness: uint,         // 0..=100
+}
+
+PcBacklightSet = {
+  id:         text,         // one of PcBacklights' IDs
+  brightness: uint,         // 0..=100
+}
+```
+
+The list holds only the screens whose brightness the PC can set now. A PC that
+offers `pc.brightness` can have none, such as a desktop PC whose monitor
+doesn't take it: the list is then empty, and the phone shows no slider.
+
+`pc.backlights.watch` works as `pc.outputs.watch` does (§2.8): the list comes at
+once and after each change, at least 100 ms apart, until the phone closes it or
+the session ends. A PC that isn't told of changes looks for them every 2 s
+while a phone looks. It may keep what an external monitor said for 30 s.
+
+`pc.backlight.set` changes that screen only. A phone sends the steps of a slider
+that's dragged as it does an output's volume: each once the PC answered the one
+before, leaving out those that a newer one has overtaken.
+
+- Windows sets a laptop's own screen through WMI (`WmiSetBrightness`) and
+  external monitors through DDC/CI.
+- Linux sets the kernel's backlights through logind. External monitors are
+  among them only with the ddcci kernel driver.
+- macOS doesn't offer it.
+
+Permission: that of `pc.outputs.watch` and `pc.output.set`.
+
+Errors:
+- `BAD_MESSAGE` when `brightness` is over 100, or `id` is invalid.
+- `UNSUPPORTED` when the PC doesn't offer `pc.brightness`.
+- `DENIED` when both `pc_actions` and `remote_input` are off for the phone (closing the list is always allowed).
+- `NOT_FOUND` when the PC has no such screen now.
+- `INTERNAL` when the system or the monitor refused the change.

@@ -125,10 +125,12 @@ windows = { workspace = true, features = [
     "Win32_System_SystemServices",
     "Win32_NetworkManagement_WiFi",
     "Win32_System_Threading",
+    "Win32_System_Rpc",
     "Win32_System_Time",
     "Win32_System_WinRT",
     "Win32_System_WinRT_Direct3D11",
     "Win32_System_WinRT_Graphics_Capture",
+    "Win32_System_Wmi",
     "Win32_UI_Accessibility",
     # The phone's stylus as a synthetic pen (`win/pen.rs`).
     "Win32_UI_Controls",

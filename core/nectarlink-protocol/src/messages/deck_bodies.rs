@@ -12,6 +12,7 @@ pub mod deck {
     /// Offered by PCs that list their audio outputs with each one's volume
     /// while a phone looks, and change one's volume or mute (#1731).
     pub const PC_AUDIO_OUTPUTS: &str = "pc.audio.outputs";
+    pub const PC_BRIGHTNESS: &str = "pc.brightness";
     /// Offered by PCs that report their Wi-Fi and Bluetooth in `deck.state`
     /// and turn them on or off for `pc.radio.set` (#636).
     pub const PC_RADIOS: &str = "pc.radios";
@@ -25,6 +26,7 @@ pub mod deck {
     pub const MAX_LABEL_BYTES: usize = 64;
     /// Maximum active audio output devices in a `DeckState` or a `PcOutputs`.
     pub const MAX_OUTPUT_DEVICES: usize = 32;
+    pub const MAX_BACKLIGHTS: usize = 16;
     /// Maximum `toggle` tiles on at once in a `DeckState`: every tile of every page.
     pub const MAX_TOGGLES_ON: usize = MAX_PAGES * MAX_TILES_PER_PAGE;
     /// Maximum bytes in an audio endpoint ID.
@@ -854,6 +856,80 @@ impl PcOutputSet {
         is_valid_output_id(&self.id)
             && (self.volume.is_some() || self.muted.is_some())
             && self.volume.is_none_or(|v| v <= 100)
+    }
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PcBacklight {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub built_in: bool,
+    pub brightness: u8,
+}
+
+impl std::fmt::Debug for PcBacklight {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PcBacklight")
+            .field("built_in", &self.built_in)
+            .field("brightness", &self.brightness)
+            .finish_non_exhaustive()
+    }
+}
+
+impl PcBacklight {
+    pub fn sanitized(self) -> Option<Self> {
+        if !is_valid_output_id(&self.id) {
+            return None;
+        }
+        let named = AudioOutputDevice { id: self.id.clone(), name: self.name, is_default: false };
+        let name = named.sanitized().map(|d| d.name).unwrap_or_default();
+        Some(PcBacklight { id: self.id, name, built_in: self.built_in, brightness: self.brightness.min(100) })
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PcBacklights {
+    #[serde(default)]
+    pub backlights: Vec<PcBacklight>,
+}
+
+impl PcBacklights {
+    pub fn sanitized(self) -> Self {
+        let mut backlights: Vec<PcBacklight> = Vec::new();
+        for backlight in self.backlights.into_iter().filter_map(PcBacklight::sanitized) {
+            if backlights.len() == deck::MAX_BACKLIGHTS {
+                break;
+            }
+            if backlights.iter().all(|known| known.id != backlight.id) {
+                backlights.push(backlight);
+            }
+        }
+        PcBacklights { backlights }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PcBacklightsWatch {
+    pub on: bool,
+}
+
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PcBacklightSet {
+    pub id: String,
+    pub brightness: u8,
+}
+
+impl std::fmt::Debug for PcBacklightSet {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PcBacklightSet").field("brightness", &self.brightness).finish_non_exhaustive()
+    }
+}
+
+impl PcBacklightSet {
+    pub fn is_valid(&self) -> bool {
+        is_valid_output_id(&self.id) && self.brightness <= 100
     }
 }
 

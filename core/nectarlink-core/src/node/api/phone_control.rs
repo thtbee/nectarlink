@@ -371,6 +371,20 @@ impl Node {
         crate::deck::outputs::changed(&self.shared);
     }
 
+    pub async fn watch_pc_backlights(&self, peer: DeviceId, on: bool) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::deck::backlights::watch(&self.shared, &session, on).await
+    }
+
+    pub async fn set_pc_backlight(&self, peer: DeviceId, display: String, brightness: u8) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::deck::backlights::set(&self.shared, &session, display, brightness).await
+    }
+
+    pub fn pc_backlights_changed(&self) {
+        crate::deck::backlights::changed(&self.shared);
+    }
+
     /// Asks a paired PC to turn its Wi-Fi and/or Bluetooth on or off
     /// (`pc.radio.set`, #636).
     pub async fn set_pc_radio(

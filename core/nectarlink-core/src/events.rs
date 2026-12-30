@@ -364,6 +364,10 @@ pub enum NodeEvent {
         device: DeviceId,
         outputs: Vec<crate::PcOutput>,
     },
+    PcBacklights {
+        device: DeviceId,
+        backlights: Vec<crate::PcBacklight>,
+    },
     /// A paired device asked for this device's files while its toggle for them
     /// is off (`storage` on a phone, `pc_folders` on a PC). Emitted once per
     /// device, so the app can say so.

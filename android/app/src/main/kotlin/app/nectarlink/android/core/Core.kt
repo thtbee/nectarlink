@@ -1477,6 +1477,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.PcOutputs -> if (event.id in openPcOutputs) {
                 _pcOutputs.update { it + (event.id to event.outputs) }
             }
+            is Event.PcBacklights -> if (event.id in openPcBacklights) {
+                _pcBacklights.update { it + (event.id to event.backlights) }
+            }
             is Event.PcMirrorSecureScreen -> {
                 if (event.on) {
                     _pcMirrorSecureScreen.value = PcMirrorSecureScreenState(pcId = event.id, locked = event.locked)
@@ -1532,6 +1535,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     wakeTimers.remove(event.id)?.cancel()
                     taskTimers.remove(event.id)?.cancel()
                     followPcOutputsAgain(event.id)
+                    followPcBacklightsAgain(event.id)
                     // Maybe updated while away: it may take notes now.
                     timeline.chatMayWork(event.id)
                     transfers.retryWaitingRecordings(event.id)
@@ -4076,6 +4080,47 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             _messages.tryEmit(describe(e))
         }
         false
+    }
+
+    private val _pcBacklights = MutableStateFlow<Map<String, List<app.nectarlink.core.PcBacklight>>>(emptyMap())
+
+    val pcBacklights: StateFlow<Map<String, List<app.nectarlink.core.PcBacklight>>> = _pcBacklights.asStateFlow()
+
+    private val openPcBacklights = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    private val waitingBrightness = WaitingUpdates<Int>()
+
+    fun watchPcBacklights(id: String, on: Boolean) {
+        if (on) {
+            openPcBacklights.add(id)
+        } else {
+            openPcBacklights.remove(id)
+            _pcBacklights.update { it - id }
+        }
+        enqueueRemoteOp { node -> askForPcBacklights(node, id, on) }
+    }
+
+    private fun followPcBacklightsAgain(id: String) {
+        if (id !in openPcBacklights) return
+        enqueueRemoteOp { node -> if (id in openPcBacklights) askForPcBacklights(node, id, true) }
+    }
+
+    private suspend fun askForPcBacklights(node: NectarlinkNode, id: String, on: Boolean) {
+        try {
+            node.watchPcBacklights(id, on)
+        } catch (e: NectarlinkException) {
+            Log.d(TAG, "a PC's brightness isn't followed: ${e.javaClass.simpleName}")
+        }
+    }
+
+    fun setPcBrightness(id: String, display: String, brightness: Int) {
+        val key = "$id $display"
+        val place = waitingBrightness.add(key, brightness.coerceIn(0, 100)) ?: return
+        val queued = enqueueRemoteOp { node ->
+            val level = place.take()
+            sendPcOutput(id) { node.setPcBacklight(id, display, level.toUByte()) }
+        }
+        if (!queued) waitingBrightness.settle(key)
     }
 
     // ---- Phone storage (File Explorer on PC) ----

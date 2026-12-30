@@ -1035,6 +1035,21 @@ pub trait Platform: Send + Sync + 'static {
     /// more: follow the volume of every output only meanwhile.
     fn watch_pc_outputs(&self, _on: bool) {}
 
+    fn pc_backlights(&self) -> Vec<crate::PcBacklight> {
+        Vec::new()
+    }
+
+    fn set_pc_backlight(
+        &self,
+        _from: &nectarlink_protocol::DeviceId,
+        _id: &str,
+        _brightness: u8,
+    ) -> Result<(), String> {
+        Err("this device can't set its screens' brightness".into())
+    }
+
+    fn watch_pc_backlights(&self, _on: bool) {}
+
     /// List immediate children of `path` (`""` for the shared storage root) on
     /// this phone (`storage.list`, `docs/protocol/storage.md`).
     fn storage_list(&self, _path: &str) -> Result<Vec<crate::StorageEntry>, crate::StorageError> {

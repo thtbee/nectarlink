@@ -238,6 +238,10 @@ pub enum Event {
         id: String,
         outputs: Vec<PcOutput>,
     },
+    PcBacklights {
+        id: String,
+        backlights: Vec<PcBacklight>,
+    },
     /// A paired phone's camera started or stopped streaming as a webcam
     /// (PCs only).
     Webcam {

@@ -164,6 +164,10 @@ pub(super) struct RecordingPlatform {
     pub(super) pc_output_reads: std::sync::atomic::AtomicU32,
     pub(super) pc_output_changes: Mutex<Vec<OutputChange>>,
     pub(super) pc_outputs_watched: Mutex<Vec<bool>>,
+    pub(super) pc_backlights: Mutex<Vec<nectarlink_core::PcBacklight>>,
+    pub(super) pc_backlight_reads: std::sync::atomic::AtomicU32,
+    pub(super) pc_backlight_changes: Mutex<Vec<(String, u8)>>,
+    pub(super) pc_backlights_watched: Mutex<Vec<bool>>,
     pub(super) tasks: Mutex<Vec<nectarlink_core::TaskNotify>>,
     pub(super) storage: Mutex<Option<nectarlink_core::FolderStorage>>,
     /// Bytes a file read from `storage` says it has beyond what it holds, as
@@ -1247,6 +1251,24 @@ impl Platform for RecordingPlatform {
     }
     fn watch_pc_outputs(&self, on: bool) {
         self.pc_outputs_watched.lock().unwrap().push(on);
+    }
+    fn pc_backlights(&self) -> Vec<nectarlink_core::PcBacklight> {
+        self.pc_backlight_reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.pc_backlights.lock().unwrap().clone()
+    }
+    fn set_pc_backlight(
+        &self,
+        _from: &nectarlink_core::DeviceId,
+        id: &str,
+        brightness: u8,
+    ) -> Result<(), String> {
+        self.pc_backlight_changes.lock().unwrap().push((id.to_owned(), brightness));
+        let mut backlights = self.pc_backlights.lock().unwrap();
+        backlights.iter_mut().find(|d| d.id == id).ok_or("no such screen")?.brightness = brightness;
+        Ok(())
+    }
+    fn watch_pc_backlights(&self, on: bool) {
+        self.pc_backlights_watched.lock().unwrap().push(on);
     }
     fn set_pc_radio(
         &self,

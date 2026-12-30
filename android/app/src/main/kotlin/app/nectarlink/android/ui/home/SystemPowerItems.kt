@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Device
 import app.nectarlink.core.FeatureStatus
+import app.nectarlink.core.PcBacklight
 
 /** Why "Choose what it shows" can't offer an item for this device. */
 internal enum class ItemBlock(@StringRes val reason: Int) {
@@ -29,6 +30,7 @@ private fun featureOf(itemId: String): String? = when (itemId) {
     HomeCardItemIds.SHUTDOWN -> "device.pc_shutdown"
     HomeCardItemIds.RESTART -> "device.pc_restart"
     HomeCardItemIds.SCREEN_OFF -> "device.pc_screen_off"
+    HomeCardItemIds.BRIGHTNESS -> "device.pc_brightness"
     HomeCardItemIds.UNLOCK -> UNLOCK_FROM_PHONE
     else -> null
 }
@@ -38,7 +40,7 @@ private fun featureOf(itemId: String): String? = when (itemId) {
  * the PC hasn't said yet). "Choose what it shows" greys such items out with the reason, so an
  * item is never ticked and then silently missing from the card.
  */
-internal fun systemPowerItemBlock(device: Device, itemId: String): ItemBlock? {
+internal fun systemPowerItemBlock(device: Device, itemId: String, displays: List<PcBacklight>? = null): ItemBlock? {
     if (itemId == HomeCardItemIds.RADIOS) {
         val state = device.deckState ?: return null
         return if (state.wifi == null && state.bluetooth == null) ItemBlock.NOT_ON_THIS_PC else null
@@ -60,6 +62,7 @@ internal fun systemPowerItemBlock(device: Device, itemId: String): ItemBlock? {
     }
     featureBlock(device, feature, whenMissing)?.let { return it }
     if (itemId == HomeCardItemIds.UNLOCK && device.has(feature) && !device.unlockEnabled) return ItemBlock.TURNED_OFF
+    if (itemId == HomeCardItemIds.BRIGHTNESS && displays?.isEmpty() == true) return ItemBlock.NOT_ON_THIS_PC
     return null
 }
 
@@ -77,7 +80,8 @@ private fun featureBlock(device: Device, feature: String, whenMissing: ItemBlock
 }
 
 /** Whether the System & power card can show [itemId] for [device] right now. */
-internal fun systemPowerItemReady(device: Device, itemId: String): Boolean = when (itemId) {
+internal fun systemPowerItemReady(device: Device, itemId: String, displays: List<PcBacklight>? = null): Boolean = when (itemId) {
+    HomeCardItemIds.BRIGHTNESS -> brightnessOffered(device) && !displays.isNullOrEmpty()
     HomeCardItemIds.RADIOS -> device.online && (device.deckState?.wifi != null || device.deckState?.bluetooth != null)
     HomeCardItemIds.RECORD, HomeCardItemIds.RING -> true
     HomeCardItemIds.UNLOCK -> device.has(UNLOCK_FROM_PHONE) && device.unlockEnabled
@@ -85,8 +89,23 @@ internal fun systemPowerItemReady(device: Device, itemId: String): Boolean = whe
 }
 
 /** The items the card shows: the ticked ones the PC can do, in the order the user chose. */
-internal fun systemPowerShown(device: Device, ticked: List<String>): List<String> =
-    ticked.filter { systemPowerItemReady(device, it) }
+internal fun systemPowerShown(device: Device, ticked: List<String>, displays: List<PcBacklight>? = null): List<String> =
+    ticked.filter { systemPowerItemReady(device, it, displays) }
+
+internal fun brightnessOffered(device: Device): Boolean =
+    device.online && device.has(PC_ACTIONS) && device.has("device.pc_brightness")
+
+internal val SYSTEM_POWER_CONTROLS = setOf(HomeCardItemIds.RADIOS, HomeCardItemIds.BRIGHTNESS)
+
+internal fun systemPowerRows(shown: List<String>): List<List<String>> =
+    shown.fold(emptyList()) { rows, id ->
+        val last = rows.lastOrNull()
+        if (last == null || id in SYSTEM_POWER_CONTROLS || last.last() in SYSTEM_POWER_CONTROLS) {
+            rows + listOf(listOf(id))
+        } else {
+            rows.dropLast(1) + listOf(last + id)
+        }
+    }
 
 /** One row of "Choose what it shows". */
 internal data class ChooseRow(

@@ -203,6 +203,12 @@ pub const FEATURES: &[FeatureDef] = &[
         partial: None,
     },
     FeatureDef {
+        id: "device.pc_brightness",
+        group: FeatureGroup::Device,
+        requires: &[desktop(cap::PC_BRIGHTNESS, UPDATE), DeviceToggle("pc_actions")],
+        partial: None,
+    },
+    FeatureDef {
         id: "device.links_to_pc",
         group: FeatureGroup::Device,
         requires: &[desktop(cap::LINK_OPEN, UPDATE)],

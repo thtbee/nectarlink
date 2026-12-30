@@ -674,7 +674,7 @@ Each paired device keeps its own Home layout. The PC card comes first, with the 
 - **Now playing**: what your PCs and this phone play.
 - **Send**: Send files, Send a folder, Send clipboard, Browse PC files and Chat.
 - **Sound**: the PC's volume, and this phone as its speaker or microphone.
-- **System and power**: the PC's Wi-Fi and Bluetooth, Record, Ring PC, Unlock PC, Lock PC, Sleep, Hibernate, Shut down and Restart, as far as the PC can do them.
+- **System and power**: the PC's Wi-Fi and Bluetooth, Brightness, Record, Ring PC, Unlock PC, Lock PC, Sleep, Hibernate, Shut down and Restart, as far as the PC can do them.
 - **LocalSend nearby**: LocalSend devices on your network.
 - **Clipboard history** and **Timeline**: the latest, and a tap opens the whole page. Copied text that looks like a password or a code stays hidden until you tap it.
 

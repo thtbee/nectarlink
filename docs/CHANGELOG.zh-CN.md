@@ -21,6 +21,8 @@ missing.
   自定义“控制电脑”
 - Share a Wi-Fi network between your phone and PC
   在手机和电脑之间共享 Wi-Fi 网络
+- Set your PC's brightness from the phone
+  可在手机上调节电脑屏幕的亮度
 - Paste files and pictures into Chat
   可在聊天中粘贴文件和图片，确认后再发送
 - Choose what each PC can use on your phone
