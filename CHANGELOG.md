@@ -1708,16 +1708,8 @@ permission stops working, turn it off and on again in **System Settings › Priv
   opened in **Calls** or **Messages**.
 - **Calls and texts you clear on the phone also go on the PC.** After clearing the whole call history or every text of an
   open conversation, the PC went on showing them.
-- **"Allow this phone to control this PC?" comes back if you missed it.** The question closes after a minute, and never
-  came again. Now close **Control PC** on the phone and open it again; the PC then asks within a minute. **Not now**
-  still means no.
 - **Pairing goes on while you check the Wi-Fi.** Leaving NectarLink on the phone while it was still reaching the PC ended
   the pairing, and it then said the pairing had failed or was declined.
-- **"Wants to pair" stays on the PC when the QR code renews itself.** The question went away at that moment, and the
-  phone waited with a code the PC no longer showed.
-- **Messages and Calls on the PC say where to allow them when the phone doesn't yet.** The line under "Allow texting on
-  your phone" was missing. While a phone on Elevated asks whether to show its screen, the PC no longer says to choose
-  the entire screen: such a phone doesn't ask that.
 
 ## 0.1.7 (2026-12-14)
 
