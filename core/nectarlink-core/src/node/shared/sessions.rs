@@ -119,6 +119,7 @@ impl Shared {
         if replaced.is_some() {
             // Asked for over the old one. Under the lock: nothing can be asked over the new one yet.
             lock(&self.pc_views).remove(&peer);
+            lock(&self.remote).session_over(&peer);
         }
         drop(sessions);
         // The session it replaced ends as not the current one, so its own end
@@ -280,6 +281,7 @@ impl Shared {
         lock(&self.watch_offers).remove(peer);
         lock(&self.pens).remove_peer(peer);
         lock(&self.storage).remove_peer(peer);
+        lock(&self.remote).session_over(peer);
         self.toggles.remove_peer(peer);
         self.deck.remove_peer(peer);
         self.proximity_session_ended(peer);

@@ -1708,6 +1708,9 @@ permission stops working, turn it off and on again in **System Settings › Priv
   opened in **Calls** or **Messages**.
 - **Calls and texts you clear on the phone also go on the PC.** After clearing the whole call history or every text of an
   open conversation, the PC went on showing them.
+- **"Allow this phone to control this PC?" comes back if you missed it.** The question closes after a minute, and never
+  came again. Now close **Control PC** on the phone and open it again; the PC then asks within a minute. **Not now**
+  still means no.
 
 ## 0.1.7 (2026-12-14)
 

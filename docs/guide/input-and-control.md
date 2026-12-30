@@ -21,7 +21,7 @@ NectarLink lets you control your PC from your phone and control your phone from 
 
 ### 1. Controlling Your PC from Your Phone
 
-Tap **Control PC** on the Android Home screen. The first time you open it, click **Allow** on the prompt shown on your PC (or turn on **Remote mouse, keyboard and Deck** in PC **Settings › Control**). The pages are at the top of the phone screen: **Touchpad**, **Air mouse**, **Slides** and **Screen**, and [any you add](#making-control-pc-your-own). The keyboard, voice typing and **Gamepad** open from there too:
+Tap **Control PC** on the Android Home screen. The first time you open it, click **Allow** on the prompt shown on your PC (or turn on **Remote mouse, keyboard and Deck** in PC **Settings › Control**). The prompt closes after a minute; if you missed it, close **Control PC** on the phone and open it again, and it comes back within a minute. The pages are at the top of the phone screen: **Touchpad**, **Air mouse**, **Slides** and **Screen**, and [any you add](#making-control-pc-your-own). The keyboard, voice typing and **Gamepad** open from there too:
 
 #### Touchpad Mode
 

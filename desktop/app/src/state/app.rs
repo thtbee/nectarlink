@@ -262,7 +262,9 @@ impl AppState {
         kind: AskKind,
         options: Option<nectarlink_core::MirrorStart>,
     ) -> Changes {
-        if self.asks.add(device, kind, options, Instant::now()) { Changes::REMOTE } else { Changes::NONE }
+        let changed = self.asks.add(device, kind, options, Instant::now());
+        // `Prompts` tells the core of one that isn't shown.
+        if changed || self.asks.has_unanswered_control() { Changes::REMOTE } else { Changes::NONE }
     }
 
     /// Takes away what a device asked about `kind`.
