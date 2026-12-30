@@ -175,7 +175,7 @@ Item {
         if (shownRow === current)
             return
         const win = page.Window.window
-        const before = page.visible && !videoShown && !Theme.softwareRendering && win && win.placing !== true ? deviceRows.itemAt(shownRow) : null
+        const before = page.visible && !videoShown && Theme.pictures && win && win.placing !== true ? deviceRows.itemAt(shownRow) : null
         if (before && before.item) {
             leavingRow = shownRow
             leavingPage.go(before)

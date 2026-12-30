@@ -51,13 +51,6 @@ SyncModel {
         }
         sync(rows)
     }
-    // The keys of all its rows, those that are going too.
-    function keys() {
-        const list = []
-        for (let i = 0; i < count; i++)
-            list.push(get(i).rid)
-        return list
-    }
     function _end(key) {
         if (leaving[key] !== true)
             return

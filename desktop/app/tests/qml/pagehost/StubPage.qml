@@ -18,6 +18,11 @@ Item {
     property bool builtActive: false
     property int activations: 0
     property int deactivations: 0
+    // Clicks on a button at the top left, and on a card below it.
+    property int hits: 0
+    property int taps: 0
+    MouseArea { width: 200; height: 100; onClicked: page.hits++ }
+    Item { y: 200; width: 200; height: 100; TapHandler { onTapped: page.taps++ } }
     visible: active
     onActiveChanged: active ? activations++ : deactivations++
     Component.onCompleted: builtActive = active

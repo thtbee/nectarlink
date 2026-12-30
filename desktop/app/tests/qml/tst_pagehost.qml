@@ -214,21 +214,60 @@ Item {
             for (let i = 0; i < 8; i++)
                 host._advance(7)
             const back = slotOf(home), old = slotOf(settings)
-            const was = [back.shift, back.speed, back.opacity, old.shift, old.speed, old.opacity, old.z, back.z]
+            const was = [back.shift, back.speed, back.opacity, old.shift, old.speed, old.opacity]
             verify(back.speed > 0 && old.leaving)
+            verify(back.z > old.z)
             host.current = "settings"
             verify(clock().running, "in that very moment: both are on screen, there's no frame to wait for")
             clock().stop()
-            compare([back.shift, back.speed, back.opacity, old.shift, old.speed, old.opacity, old.z, back.z], was,
+            compare([back.shift, back.speed, old.shift, old.speed], [was[0], was[1], was[3], was[4]],
                     "nothing jumps, and as fast as it was")
+            // It's on top now, for the clicks, with as much of each showing.
+            verify(old.z > back.z)
+            fuzzyCompare(old.opacity, (1 - was[2]) * was[5], 0.001)
+            fuzzyCompare((1 - old.opacity) * back.opacity, was[2], 0.001)
+            const now = [back.opacity, old.opacity]
             host._advance(1)
             verify(Math.abs(back.shift - was[0]) < 1 && Math.abs(old.shift - was[3]) < 1)
-            verify(Math.abs(old.opacity - was[5]) < 0.05 && Math.abs(back.opacity - was[2]) < 0.05)
+            verify(Math.abs(old.opacity - now[1]) < 0.05 && Math.abs(back.opacity - now[0]) < 0.05)
             host._advance(10)
             verify(back.speed < was[1], "the page that was coming slows down and goes back")
             finish()
             settle(settings)
             verify(settings.visible && settings.active && !home.visible)
+        }
+
+        // From the first moment, also on a page that's come back to, and never
+        // on the one that's still seen under it.
+        function test_clicks_are_for_the_page_that_comes_data() {
+            return [20, 60, 120, 200, 300].map(ms => ({ tag: ms + " ms", ms: ms }))
+        }
+        function test_clicks_are_for_the_page_that_comes(data) {
+            const home = host.currentItem
+            const settings = go("settings")
+            settle(settings)
+            host.current = "home"
+            settle(home)
+            host.current = "settings"
+            wait(80)
+            host.current = "home"
+            wait(data.ms)
+            mouseClick(root, 50, 50)
+            mouseClick(root, 50, 250)
+            compare([home.hits, home.taps, settings.hits, settings.taps], [1, 1, 0, 0])
+            verify(settings.enabled, "nothing on it turns grey")
+            settle(home)
+            // An empty place of the new page isn't the old one's either.
+            home.hits = home.taps = 0
+            home.children[0].visible = home.children[1].visible = false
+            host.current = "settings"
+            settle(settings)
+            host.current = "home"
+            wait(data.ms)
+            mouseClick(root, 50, 50)
+            mouseClick(root, 50, 250)
+            compare([settings.hits, settings.taps], [0, 0])
+            settle(home)
         }
 
         function test_quick_clicks_end_with_one_page_and_nothing_running() {

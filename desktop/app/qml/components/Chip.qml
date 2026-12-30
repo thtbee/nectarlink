@@ -129,6 +129,8 @@ Rectangle {
             color: Theme.graphite ? (chip.selected ? Theme.surface : Theme.surfaceContent)
                                   : (Theme.glass ? Theme.surfaceContent
                                       : (chip.selected ? Theme.primaryContainerContent : Theme.surfaceContent))
+            // With the fill, or the mark, that goes under it.
+            Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
         }
     }
 

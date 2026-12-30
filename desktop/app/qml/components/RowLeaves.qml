@@ -18,6 +18,9 @@ Transition {
     // The row's own Glide leaves it to this: it would draw it back to where it was.
     readonly property QtObject nobody: QtObject { property bool goes }
     function glideOf(row) {
+        // Or the row says it itself, as a photo's tile does.
+        if (row && row.goes !== undefined)
+            return row
         const kids = row ? row.children : []
         for (let i = 0; i < kids.length; i++) {
             if (kids[i] instanceof Glide) return kids[i]

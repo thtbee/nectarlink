@@ -17,8 +17,7 @@ import app.nectarlink
 // `leave(item, then)` for a row that's taken out here (Glide.leave).
 // What's hidden and shown again counts as gone and come. What the layout
 // starts with, and what comes while a page or the window moves, is just
-// there. A layout that opens can have its first few come one after the other:
-// `opens: true`.
+// there.
 //
 // What has to be seen at once, such as a code to compare, says so with a
 // `readonly property bool holdsStill: true` of its own.
@@ -31,7 +30,6 @@ Item {
     // The Column, Row, Flow or Grid.
     property Item of: parent
     property bool moves: true
-    property bool opens: false
 
     // Where each item was: item -> { x, y, seen, since }.
     property var _was: null
@@ -52,6 +50,8 @@ Item {
             return null
         const made = one.createObject(glides, { item: item })
         _now.set(item, made)
+        // Not kept if nothing comes of it.
+        Qt.callLater(glides._sweep)
         return made
     }
     function leave(item, then) {
@@ -99,14 +99,16 @@ Item {
             const before = was.get(child)
             const seen = child.visible
             // A layout doesn't place what has no size: its place is an old one.
-            const there = seen && child.width > 0 && child.height > 0
+            // Less than none is one that's closing (Grow).
+            const there = seen && child.width > 0 && child.height !== 0
             const x = child.x, y = child.y
             const known = before !== undefined && before.seen
             map.set(child, { x: x, y: y, seen: seen, there: there, since: known ? before.since : now })
             if (!seen)
                 continue
             if (!known) {
-                if (!still && (first ? opens : (_filled && !placing)))
+                // What it's filled with as it comes on screen is just there.
+                if (!still && !first && _filled && !placing && now - _since >= 100)
                     glideOf(child).come(0, Theme.rowTravel, before === undefined ? Theme.stagger(news++) : 0)
                 continue
             }

@@ -64,10 +64,22 @@ Item {
     Component.onCompleted: checkThumb()
     onItemIdChanged: checkThumb()
     onThumbChanged: if (thumb.length > 0) requestedThumbId = ""
+    // On its way out of the grid (RowLeaves): as Glide, it takes no more clicks
+    // and keys.
+    property bool goes: false
+    onGoesChanged: if (goes) focus = false
+    Loader {
+        anchors.fill: parent
+        z: 9
+        active: tile.goes
+        sourceComponent: Shield { takesWheel: false }
+    }
     GridView.onPooled: {
-        // As Glide.aside: Qt may leave one that went on the screen.
-        if (index < 0)
+        // As Glide.aside: Qt may leave one that went on the screen, and as a picture.
+        if (index < 0) {
             visible = false
+            layer.enabled = false
+        }
         if (requestedThumbId.length > 0 && thumb.length === 0) {
             Photos.dropThumb(requestedThumbId)
             requestedThumbId = ""
@@ -77,6 +89,7 @@ Item {
         // It may have gone out of the grid as another photo's (RowLeaves).
         opacity = 1
         visible = true
+        goes = false
         checkThumb()
     }
     Component.onDestruction: {

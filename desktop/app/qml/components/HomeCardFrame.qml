@@ -106,7 +106,7 @@ FocusScope {
         onStopped: frame.arriving = false
     }
     // In your hand it follows the pointer; otherwise the grid places it, and
-    // it glides there on the standard spring.
+    // it glides there as everything large does.
     MotionSpring {
         id: glideX
         target: frame.lifted ? frame.homeGrid.heldPos.x : (frame.slot ? frame.slot.x : 0)

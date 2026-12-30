@@ -61,11 +61,16 @@ Picture {
     onOpenChanged: if (_ready) _follow()
     // One that's made open: once the spring in it is ready too.
     function _begin() {
+        // Gone again in the same turn.
+        if (_ended)
+            return
         _ready = true
         if (open)
             _follow()
     }
+    property bool _ended: false
     Component.onCompleted: Qt.callLater(_begin)
+    Component.onDestruction: _ended = true
 
     enabled: open
     on: moving && !Theme.reduceMotion

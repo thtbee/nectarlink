@@ -71,7 +71,11 @@ Item {
             Grow {
                 id: grow
                 width: 160
-                Rectangle { id: growing; width: 160; height: 80; color: "#ff0000" }
+                Rectangle {
+                    id: growing
+                    width: 160; height: 80; color: "#ff0000"
+                    MouseArea { id: pressing; property int presses: 0; anchors.fill: parent; onPressed: presses++ }
+                }
             }
             Item { id: below; width: 160; height: 20 }
         }
@@ -264,7 +268,18 @@ Item {
             Appearance.reduceMotion = true
             glides.glideOf(b).shift(0, -40)
             compare(drawn(b).y, 40)
-            verify(still())
+            tryVerify(still, 1000)
+        }
+
+        // The phone said no, or only took the rest of a group.
+        function test_a_row_that_isnt_taken_out_after_all_comes_back() {
+            const b = row(1)
+            let asked = 0
+            glides.leave(b, () => asked++)
+            verify(!b.visible)
+            tryVerify(() => asked === 1, 1000)
+            tryVerify(() => b.visible && b.opacity === 1, 3000)
+            tryVerify(() => drawn(b).y === 40 && still(), 2000)
         }
 
         // Closed in the middle of it: the phone is still told.
@@ -317,6 +332,7 @@ Item {
             verify(!c.layer.enabled)
             names.append({ name: "new" })
             const made = row(3)
+            waitForPolish(made.parent)
             verify(made.opacity < 1 && !made.layer.enabled, "a new one fades, without a picture")
             tryVerify(() => made.opacity === 1 && still(), 1000)
         }
@@ -491,6 +507,62 @@ Item {
             }
         }
 
+        Component {
+            id: usedAgain
+            ListView {
+                width: 200
+                height: 300
+                reuseItems: true
+                cacheBuffer: 0
+                model: ListModel {}
+                remove: RowLeaves {}
+                delegate: Item {
+                    id: again
+                    required property int index
+                    property alias glide: againGlide
+                    width: 200
+                    height: 30
+                    opacity: 1
+                    Glide { id: againGlide }
+                    ListView.onPooled: againGlide.aside(index < 0)
+                    ListView.onReused: againGlide.anew()
+                }
+            }
+        }
+        // Qt breaks a row's leaving off when another changes its height.
+        function test_a_row_broken_off_as_it_left_is_whole_when_its_used_again() {
+            const view = createTemporaryObject(usedAgain, win.contentItem)
+            for (let i = 0; i < 60; i++)
+                view.model.append({ n: i })
+            waitForPolish(view)
+            wait(130)
+            const going = view.itemAtIndex(1)
+            view.model.remove(1)
+            tryVerify(() => going.opacity < 0.95 && going.x > 0, 1000)
+            verify(going.layer.enabled, "as one picture")
+            view.itemAtIndex(0).height = 50
+            waitForPolish(view)
+            wait(Theme.leaveTime * 2)
+            tryVerify(() => Array.from(view.contentItem.children).every(r => !r.glide || !r.glide.moving), 2000)
+            for (let step = 0; step < 20; step++) {
+                view.contentY += 60
+                waitForPolish(view)
+                for (let i = 0; i < view.count; i++) {
+                    const cell = view.itemAtIndex(i)
+                    if (cell)
+                        compare([cell.visible, cell.opacity, cell.x, cell.layer.enabled, cell.glide.goes],
+                                [true, 1, 0, false, false], "row " + i)
+                }
+            }
+            // And it glides again like any other.
+            wait(130)
+            const first = view.indexAt(5, view.contentY + 1)
+            const other = view.itemAtIndex(first + 3)
+            view.model.remove(first + 1)
+            tryVerify(() => other.glide.moving, 1000)
+            tryVerify(() => !other.glide.moving, 2000)
+        }
+
         function test_the_marker_stretches_and_gathers() {
             compare([marker.x, marker.width], [10, 50])
             marker.picked = 2
@@ -521,6 +593,20 @@ Item {
                 wait(16)
             }
             tryVerify(() => surface.height === card.height && drawn(below).y === below.y, 2000)
+        }
+
+        function test_what_closes_under_its_header_takes_no_clicks() {
+            grow.open = true
+            tryVerify(still, 2000)
+            const at = drawn(growing)
+            pressing.presses = 0
+            mouseClick(win.contentItem, at.x + 20, at.y + 5)
+            compare(pressing.presses, 1)
+            grow.open = false
+            wait(20)
+            verify(grow.moving)
+            mouseClick(win.contentItem, at.x + 20, at.y + 5)
+            compare(pressing.presses, 1)
         }
 
         function test_something_opens_under_its_header_and_closes() {

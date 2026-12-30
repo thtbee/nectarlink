@@ -107,11 +107,10 @@ Sheet {
                 // Results are there at once while you search, and a very long
                 // history as it's opened.
                 Glides {
-                    moves: clipboardSheet.opened && !clipboardSheet.moving
-                           && clipboardSearch.query.length === 0 && ClipboardHistory.count <= 60
+                    moves: clipboardSearch.query.length === 0 && ClipboardHistory.count <= 60
                 }
                 Repeater {
-                    model: clipboardSheet.opened ? ClipboardHistory : null
+                    model: clipboardSheet.seen ? ClipboardHistory : null
                     delegate: Item {
                         id: clipRow
                         required property int index

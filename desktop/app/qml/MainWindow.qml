@@ -1113,11 +1113,14 @@ NativeWindow {
     Sheet {
         id: pairingSheet
         cardWidth: 480
+        // The code to compare is whole in the first picture of it.
+        grows: false
         onOpenedChanged: if (!opened) Pairing.cancel()
         Loader {
             id: pairingLoader
             width: parent.width
-            active: pairingSheet.opened
+            // Also as it goes, or it would be an empty card.
+            active: pairingSheet.seen
             source: active ? "qrc:/qt/qml/app/nectarlink/qml/pages/PairingPanel.qml" : ""
             onLoaded: {
                 item.width = Qt.binding(() => pairingLoader.width)

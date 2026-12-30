@@ -42,8 +42,26 @@ Item {
     property bool leaving: false
     // Its row is on its way out of a view, which moves it (RowLeaves).
     property bool goes: false
-    onGoesChanged: if (goes) _from = item.x
+    onGoesChanged: {
+        if (!goes) {
+            if (_shield)
+                _shield.destroy()
+            return
+        }
+        _from = item.x
+        // Gone from the list: a click or a key in its place isn't for it.
+        _shield = shields.createObject(item.parent, { of: item })
+        const win = item.Window.window
+        const focused = win ? win.activeFocusItem : null
+        for (let p = focused; p; p = p.parent) {
+            if (p === item) {
+                focused.focus = false
+                break
+            }
+        }
+    }
 
+    property Item _shield: null
     property real _from: 0
     property real _x: 0
     property real _y: 0
@@ -109,8 +127,11 @@ Item {
     // which Qt forgets when its leaving was broken off (RowLeaves).
     function aside(gone) {
         _end()
-        if (goes)
+        if (goes) {
             item.layer.enabled = false
+            if (_shield)
+                _shield.destroy()
+        }
         if (gone)
             item.visible = false
     }
@@ -143,7 +164,7 @@ Item {
             _ghost.x += x
             _ghost.y += y
         }
-        if (moves && !goes && !Theme.reduceMotion && !_held() && Date.now() - _since >= 100)
+        if (moves && !goes && !Theme.reduceMotion && !_held() && (told || Date.now() - _since >= 100))
             _push(x, y)
     }
 
@@ -182,10 +203,26 @@ Item {
         }
     }
     Component {
+        id: shields
+        // Beside the row: in one that's a Column it would be laid out.
+        Shield {
+            required property Item of
+            x: of.x
+            y: of.y
+            z: of.z + 0.5
+            width: of.width
+            height: of.height
+            takesWheel: false
+        }
+    }
+    Component {
         id: ghosts
         ShaderEffectSource {
             id: picture
             property real part: 0
+            // Off just before it goes: a Binding that's destroyed doesn't give
+            // back what it found.
+            property bool hides: true
             readonly property real way: Qt.application.layoutDirection === Qt.RightToLeft ? -1 : 1
             z: 5
             sourceItem: glide.item
@@ -204,6 +241,7 @@ Item {
                 target: glide.item
                 property: "visible"
                 value: false
+                when: picture.hides
                 restoreMode: Binding.RestoreBindingOrValue
             }
             // Still in the model: it wasn't taken out after all.
@@ -212,6 +250,7 @@ Item {
                 running: picture.part === 1
                 onTriggered: {
                     glide.leaving = false
+                    picture.hides = false
                     picture.destroy()
                 }
             }
@@ -238,6 +277,8 @@ Item {
         _gone()
         if (_ghost)
             _ghost.destroy()
+        if (_shield)
+            _shield.destroy()
         _end()
     }
 }

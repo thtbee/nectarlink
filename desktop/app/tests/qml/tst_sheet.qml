@@ -58,6 +58,14 @@ Item {
         onAction: root.actions++
     }
     property int actions: 0
+    Component {
+        id: question
+        Sheet {
+            id: asked
+            property int deleted: 0
+            Button { objectName: "deleteIt"; text: "Delete"; onClicked: asked.deleted++ }
+        }
+    }
     // The column every page's content stands in.
     Item {
         id: wide
@@ -250,6 +258,28 @@ Item {
             root.spacerHeight = 60
             tryCompare(card, "height", grown[1] - grown[0], 500)
             verify(!sheet.moving, "at once with reduced motion")
+        }
+
+        // Escape, and at once a click or Enter on what's still seen.
+        function test_a_dialog_that_closes_does_nothing_more_data() { return [{ tag: "click" }, { tag: "enter" }] }
+        function test_a_dialog_that_closes_does_nothing_more(data) {
+            Appearance.reduceMotion = false
+            const asks = createTemporaryObject(question, root)
+            asks.open()
+            tryCompare(asks, "moving", false, 2000)
+            const button = findChild(asks, "deleteIt")
+            button.forceActiveFocus(Qt.TabFocusReason)
+            asks.close()
+            wait(30)
+            verify(asks.visible)
+            if (data.tag === "click")
+                mouseClick(button)
+            else
+                keyClick(Qt.Key_Return)
+            compare(asks.deleted, 0)
+            verify(button.enabled, "nor does it turn grey")
+            tryCompare(asks, "visible", false, 2000)
+            Appearance.reduceMotion = true
         }
 
         function test_palette_over_sheet() {

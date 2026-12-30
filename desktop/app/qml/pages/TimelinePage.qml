@@ -464,8 +464,12 @@ Item {
             }
             readonly property Glide glide: Glide { item: rowRoot; moves: !glides.fresh }
             ListView.onAdd: if (!glides.fresh) glide.come(0, Theme.rowTravel)
+            ListView.onPooled: glide.aside(index < 0)
             // Another entry's row now: what it was isn't where it comes from.
-            ListView.onReused: edge.shown()
+            ListView.onReused: {
+                edge.shown()
+                glide.anew()
+            }
 
             width: listView.width
             spacing: 6

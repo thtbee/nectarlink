@@ -188,16 +188,25 @@ Item {
     // Rows that go, come and move are seen doing it, unless they are other ones
     // altogether: the first read, another phone, a search, another app.
     function followThreads(model, rows, glides) {
-        if (!rows.some(t => model.indexOfId(t.id) >= 0))
-            glides.refill()
-        const was = []
-        for (let i = 0; i < model.count; i++) {
-            const id = model.idAt(i)
-            if (rows.some(t => t.id === id))
-                was.push(id)
+        // Plain objects: Qt's Map and Set look through all they hold each time.
+        const wanted = {}
+        for (const t of rows)
+            wanted[t.id] = true
+        // Those that stay, with their place among them.
+        const was = {}
+        let stay = 0
+        for (const id of model.keys()) {
+            if (wanted[id] === true)
+                was[id] = stay++
         }
-        const now = rows.map(t => t.id).filter(id => was.indexOf(id) >= 0)
-        const up = now.filter((id, i) => was.indexOf(id) - i > 1)
+        if (stay === 0)
+            glides.refill()
+        const up = []
+        let place = 0
+        for (const t of rows) {
+            if (was[t.id] !== undefined && was[t.id] - place++ > 1)
+                up.push(t.id)
+        }
         model.sync(rows)
         // A new text brings its conversation to the top: past several others it
         // would fly through their names, so it comes in up there.
@@ -237,14 +246,18 @@ Item {
         const known = {}
         for (const m of before)
             known[m.id] = true
-        // Only within one conversation: another has the same words too.
+        const ours = m => /^(local:|-)/.test(m.id)
+        const sent = (text, m) => m.outgoing && text.body.trim() === m.body.trim() && Math.abs(text.date - m.date) <= 10 * 60 * 1000
+        // Only within one conversation: another has the same words too. One
+        // where all there was is what was just sent has nothing else to tell.
         const gone = before.some(m => now[m.id])
-            ? before.filter(m => /^(local:|-)/.test(m.id) && !now[m.id]) : []
+                || (before.length > 0 && before.every(m => ours(m) && messageRows.some(r => sent(m, r))))
+            ? before.filter(m => ours(m) && !now[m.id]) : []
         const ids = {}
         const rows = messageRows.map(m => {
             let row = rowIds[m.id]
             if (row === undefined && m.outgoing && !known[m.id]) {
-                const at = gone.findIndex(g => g.body.trim() === m.body.trim() && Math.abs(g.date - m.date) <= 10 * 60 * 1000)
+                const at = gone.findIndex(g => sent(g, m))
                 if (at >= 0)
                     row = messageModel.keyOf(gone.splice(at, 1)[0])
             }
@@ -254,9 +267,12 @@ Item {
             return Object.assign({ rowId: row }, m)
         })
         // Newest first: what's above the first one that was here came in now.
-        const first = rows.findIndex(m => messageModel.indexOfId(messageModel.keyOf(m)) >= 0)
+        const here = {}
+        for (const id of messageModel.keys())
+            here[id] = true
+        const first = rows.findIndex(m => here[messageModel.keyOf(m)] === true)
         const other = first < 0
-        const older = !other && messageModel.indexOfId(messageModel.keyOf(rows[rows.length - 1])) < 0
+        const older = !other && here[messageModel.keyOf(rows[rows.length - 1])] !== true
         if (other || older)
             messageGlides.refill()
         if (other)

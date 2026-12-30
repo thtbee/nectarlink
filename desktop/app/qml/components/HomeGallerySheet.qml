@@ -72,7 +72,7 @@ Sheet {
     Column {
         width: parent.width
         spacing: 14
-        Glides { moves: gallery.opened && !gallery.moving }
+        Glides {}
 
         Txt {
             width: parent.width

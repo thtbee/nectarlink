@@ -50,7 +50,8 @@ QtObject {
         alongX.jump(0)
         alongY.jump(0)
         if (item) {
-            item.layer.enabled = false
+            if (_pictured)
+                item.layer.enabled = false
             item.transform = _others
         }
         ended()
@@ -67,9 +68,8 @@ QtObject {
     }
     function _picture() {
         // Only a movement needs one: what fades in its place can do without, and
-        // without a graphics card a picture is black where nothing is. Nor can
-        // there be one of what has no height, as it closes (Grow).
-        if (_over || Theme.reduceMotion || item.layer.enabled || item.width <= 0 || item.height <= 0)
+        // without a graphics card a picture is black where nothing is.
+        if (_over || _pictured || Theme.reduceMotion || item.layer.enabled)
             return
         const win = item.Window.window
         for (let p = win ? win.activeFocusItem : null; p; p = p.parent)
@@ -79,7 +79,7 @@ QtObject {
     }
     // As large as the item, also when that gets taller on its way: a picture of
     // another size is drawn stretched. None of a very long one: 8 million
-    // pixels are 32 MB. Nor of nothing.
+    // pixels are 32 MB. Nor of what has no height, as it closes (Grow).
     function _fit() {
         if (_over || !_pictured)
             return

@@ -85,6 +85,12 @@ Item {
             return found
         }
         function drawn(item) { return item.mapToItem(root, 0, 0).y }
+        // Has everything in its new place now rather than with the next frame,
+        // which can be late: from the inside out, a row's height is its card's.
+        function lay(page) {
+            for (let deep = 0; deep < 4; deep++)
+                each(page, (i) => { if (i instanceof Column) i.forceLayout() })
+        }
         // Nothing moves that's out of the window.
         function scrollTo(page, item) {
             const flick = findChild(page, "settingsContent")
@@ -99,7 +105,7 @@ Item {
             const from = drawn(below)
             Preferences.batteryAlerts = true
             verify(low.visible, "there at once")
-            waitForPolish(root.Window.window)
+            lay(page)
             verify(glidesIn(page) > 0)
             const onItsWay = drawn(below)
             tryVerify(() => glidesIn(page) === 0, 2000)
@@ -112,6 +118,28 @@ Item {
             Preferences.batteryAlerts = true
             tryVerify(() => glidesIn(page) === 0, 2000)
             compare(drawn(below), to)
+        }
+
+        // The view goes back with its end: what's above isn't suddenly lower.
+        function test_a_row_that_goes_at_the_very_end_leaves_whats_above_where_it_was() {
+            const rule = n => ({ id: "s" + n, phoneFolder: "Folder " + n, pcFolder: "C:/" + n, mode: "two_way", enabled: true })
+            Preferences.folderSyncRulesJson = JSON.stringify([1, 2, 3].map(rule))
+            const page = open("files")
+            const flick = findChild(page, "settingsContent")
+            flick.contentY = flick.contentHeight - flick.height
+            verify(flick.contentY > 60)
+            wait(150)
+            const above = rowCalled(page, "Synced folders")
+            const from = drawn(above)
+            Preferences.folderSyncRulesJson = JSON.stringify([1, 3].map(rule))
+            lay(page)
+            verify(Math.abs(drawn(above) - from) < 25, "from " + from + " it's at " + drawn(above))
+            tryVerify(() => glidesIn(page) === 0 && drawn(above) > from + 30, 2000)
+            wait(500)
+            const still = drawn(above)
+            wait(60)
+            compare(drawn(above), still)
+            Preferences.folderSyncRulesJson = "[]"
         }
 
         function test_reduced_motion_puts_them_there_at_once() {

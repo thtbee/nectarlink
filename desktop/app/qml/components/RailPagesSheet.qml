@@ -137,7 +137,7 @@ Sheet {
             Glides {}
             Repeater {
                 id: pageRepeater
-                model: SyncModel { rows: sheet.opened ? sheet.shownKey.split("\n") : [] }
+                model: SyncModel { rows: sheet.seen ? sheet.shownKey.split("\n") : [] }
                 delegate: Item {
                     id: pageRow
                     required property string rid

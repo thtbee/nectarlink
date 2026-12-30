@@ -25,6 +25,9 @@ ModalLayer {
     // How much of it is there, 0 to 1.
     property real entrance: 0
     readonly property bool moving: move.running || lift.running || edge.running
+    // Whether it's seen, also on its way out: for rows that are only there
+    // while it's open. Without them it would be empty as it goes.
+    readonly property bool seen: opened || move.running
     NumberAnimation {
         id: move
         target: sheet
@@ -136,7 +139,7 @@ ModalLayer {
     }
 
     anchors.fill: parent
-    visible: (opened || move.running) && (home === null || home.visible)
+    visible: seen && (home === null || home.visible)
     z: 100
 
     // Not while its page is hidden (pages are kept alive): Esc belongs to
@@ -274,6 +277,14 @@ ModalLayer {
                 height: childrenRect.height
             }
         }
+    }
+
+    // Nor does a click, or the second half of a double click.
+    Shield {
+        parent: cardPicture.place
+        anchors.fill: parent
+        z: 1
+        visible: !sheet.opened
     }
 
     Item {

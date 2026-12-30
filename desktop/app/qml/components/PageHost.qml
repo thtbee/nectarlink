@@ -265,6 +265,15 @@ Item {
         return going
     }
 
+    // The page that's caught goes on top of the other: it's the one that takes
+    // the clicks. As much of each as before shows through, so it isn't seen.
+    function _change(under, over) {
+        const seen = (1 - over.opacity) * under.opacity
+        over.opacity = Math.min(1, over.opacity / Math.max(faint, 1 - seen))
+        under.opacity = Math.max(faint, seen)
+        under.z = ++_top
+    }
+
     function _place(key) {
         const at = order.indexOf(key)
         return at >= 0 ? at : 0.5
@@ -279,6 +288,8 @@ Item {
         }
         const down = _place(slot.key) >= _place(previous.key) ? 1 : -1
         const caught = slot.leaving
+        if (caught && slot.z < previous.z)
+            _change(slot, previous)
         slot.prepareEnter(reduceMotion ? 0 : down * Theme.pageTravel)
         for (const s of _slots) {
             if (s.leaving) {
@@ -466,6 +477,14 @@ Item {
         onTriggered: host._preloadNext()
     }
 
+    // A click on an empty place of the page that comes isn't one on the page
+    // that goes, under it.
+    Shield {
+        anchors.fill: parent
+        z: host._top - 0.5
+        visible: host._top > 0 && host._shownSlot !== null && host._shownSlot.z === host._top
+    }
+
     Component {
         id: slotComponent
         // A page and, while it moves, the picture of it.
@@ -548,8 +567,7 @@ Item {
                 gone = !isCurrent
             }
             function prepareEnter(from) {
-                // Caught on its way out: it comes back from where it is, and
-                // stays over or under the others, as it was.
+                // Caught on its way out: it comes back from where it is.
                 if (!leaving) {
                     opacity = host.faint
                     shift = from

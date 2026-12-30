@@ -1132,6 +1132,18 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         clip: true
 
+        // A row went while it was scrolled to the end, which took the view back
+        // with it: what's above goes along from where it was seen.
+        property real wasAt: 0
+        property real wasLong: 0
+        onContentYChanged: {
+            const by = contentY - wasAt
+            wasAt = contentY
+            if (by < 0 && contentHeight < wasLong && contentY > 0 && contentY >= contentHeight - height - 1 && !page.searching)
+                turn.shift(0, by)
+        }
+        onContentHeightChanged: wasLong = contentHeight
+
         // Overlay the column without taking a row in its layout (#522).
         Rectangle {
             id: rowFlash

@@ -108,7 +108,8 @@ Item {
             else
                 NotificationList.dismiss(device, key)
         }
-        if (leaves)
+        // The rest of a group goes; the newest, which can't, stays.
+        if (leaves && !(group.length > 0 && ongoing))
             leaves(item, out)
         else
             out()

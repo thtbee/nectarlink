@@ -146,6 +146,32 @@ Item {
             move()
         }
 
+        // A call that goes on can't be dismissed with the rest of its group.
+        function test_an_ongoing_notification_stays_as_its_group_goes() {
+            const layout = { cards: [{ id: "notifications", size: "l", x: 0, w: 12 }] }
+            Preferences.homeLayouts = { a: layout, b: layout }
+            Preferences.homeChanged()
+            NotificationList.count = 3
+            NotificationList.visibleCount = 1
+            makeHome()
+            const list = findChild(page, "homeNotifications")
+            list.model.append({ deviceId: "a", deviceName: "Pixel 9", key: "calls", app: "app.calls", appName: "Calls",
+                title: "Call with Anna", text: "Since 5 minutes", sub: "", when: Date.now(), iconUrl: "", imageId: "",
+                actions: "[]", replyAction: "", replyLabel: "", replies: "[]", otpCode: "", live: "", ongoing: true,
+                groupCount: 3, groupIndex: 0, groupExpanded: false, groupSummary: "" })
+            tryVerify(() => list.itemAt(0) !== null, 1000)
+            const row = list.itemAt(0)
+            verify(row.canDismiss)
+            row.dismissSelf()
+            tryVerify(() => NotificationList.dismissGroupCalls.length === 1, 1000)
+            list.model.setProperty(0, "groupCount", 1)
+            for (let i = 0; i < 10; i++) {
+                verify(row.visible, "it never goes")
+                wait(30)
+            }
+            NotificationList.reset()
+        }
+
         // ---- What's around Home ----
         function test_the_palette_is_over_at_once_and_goes_once_it_has_faded() {
             move()

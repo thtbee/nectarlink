@@ -577,6 +577,8 @@ Sheet {
                     model: SyncModel { rows: sheet.files }
                     delegate: Item {
                         id: fileRow
+                        required property string rid
+                        objectName: "webShareFile:" + rid
                         required property string json
                         readonly property var modelData: JSON.parse(json)
                         width: lists.width

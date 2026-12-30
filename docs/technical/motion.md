@@ -22,6 +22,7 @@ All in `desktop/app/qml/components`, each with its use in its first comment.
 | A menu, a dialog | `ContextMenu`, `Sheet`. Around a `ContextMenu`, follow its `shown`, not its `opened` |
 | A menu or panel of another shape, out of its button | `PopOut`. Its `shown` is for what's seen, your own `opened` for keys and clicks |
 | The mark of what's picked: tabs, segments, pills, a side list | `Marker` |
+| Something on its way out that must not be clicked any more | Nothing for a page, a row, a dialog or a `Grow`: they have a `Shield`. Not `enabled: false`, which turns its buttons grey |
 | A press, a check, something small | `Lively on scale {}` |
 | A number or a short label that changes | `ChangingText` |
 | Anything else that carries text and moves | `Picture`, moved by a `MotionSpring` |
@@ -37,7 +38,7 @@ All in `desktop/app/qml/components`, each with its use in its first comment.
   one picture (a layer), made in the frame before the movement and gone after it. `Picture` lines it up
   with the screen's pixels: with a solid `background` it's identical to the live page.
 - **Without a graphics card a layer is black** behind what's in it once it's fully there. The pieces make
-  none then (`Theme.shaders`). The QML tests draw that way too, off screen: a picture of one, taken while
+  none then (`Theme.pictures`). The QML tests draw that way too, off screen: a picture of one, taken while
   something moves, shows that black and the app doesn't.
 - **Nothing exists at rest**: no running animation, no timer, no layer. The springs are made when
   something moves. `scripts/perf/page-switch.ps1` and `tst_motionpieces.qml` check it.

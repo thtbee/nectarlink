@@ -142,6 +142,17 @@ Item {
             settle()
         }
 
+        // The first one ever said to somebody: there's no other to know it by.
+        function test_the_very_first_text_doesnt_come_twice() {
+            open("t1", [root.message("local:1:1", "Hello", 10, true, "pending")])
+            settle()
+            const bubble = list.itemAtIndex(0)
+            show([root.message("4711", "Hello", 10, true)])
+            list.forceLayout()
+            compare(list.itemAtIndex(0), bubble)
+            compare([chatOffset(), list.opacity, bubble.opacity], [0, 1, 1])
+        }
+
         function test_scrolling_and_older_messages_move_nothing() {
             Messages.more = true
             open("t1", root.messageRows(100, 200))
@@ -243,6 +254,28 @@ Item {
             verify(first.glide.moving && threads.itemAtIndex(1).glide.moving)
             verify(first.opacity < 0.5 && drawnY(first) < threads.mapToItem(win.contentItem, 0, 72).y, "in its new place, not through the others")
             tryVerify(still, 2000)
+        }
+
+        // One that's going isn't opened any more, by a click or by a key.
+        function test_a_conversation_on_its_way_out_takes_nothing() {
+            for (const ms of [20, 70, 110]) {
+                Messages.threads = JSON.stringify(root.threadRows(8))
+                settle()
+                const row = threads.itemAtIndex(2), at = row.mapToItem(win.contentItem, 150, 20)
+                row.forceActiveFocus(Qt.TabFocusReason)
+                verify(row.activeFocus)
+                Messages.asked = []
+                Messages.threads = JSON.stringify(root.threadRows(8).filter(t => t.id !== "t2"))
+                threads.forceLayout()
+                wait(ms)
+                mouseClick(win.contentItem, at.x, at.y)
+                keyClick(Qt.Key_Return)
+                verify(Messages.lastAsk("openThread") !== "t2", "after " + ms + " ms")
+            }
+            settle()
+            const next = threads.itemAtIndex(2), at = next.mapToItem(win.contentItem, 150, 36)
+            mouseClick(win.contentItem, at.x, at.y)
+            compare(Messages.lastAsk("openThread"), "t3")
         }
 
         function test_a_search_is_there_at_once() {

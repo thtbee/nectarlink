@@ -62,6 +62,12 @@ Item {
             width: parent.width
             height: childrenRect.height
         }
+        // Closed is closed: what's seen of it takes no more clicks.
+        Loader {
+            anchors.fill: parent
+            active: grow._there && !grow.open
+            sourceComponent: Shield { takesWheel: false }
+        }
     }
     onOpenChanged: {
         if (open || room.height === 0)

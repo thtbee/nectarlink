@@ -96,6 +96,26 @@ Item {
             tryCompare(viewer, "shown", false, 2000)
         }
 
+        function test_a_photo_on_its_way_out_isnt_opened_and_its_tile_works_again() {
+            const tile = grid.itemAtIndex(2), at = place(tile)
+            Photos.remove(2)
+            waitForPolish(grid)
+            tryVerify(() => tile.goes && tile.opacity < 1, 1000)
+            mouseClick(root, at.x + 30, at.y + 30)
+            verify(page.viewerId !== "p2")
+            page.viewerIndex = -1
+            tryCompare(viewer, "shown", false, 2000)
+            wait(Theme.leaveTime * 2)
+            for (let step = 0; step < 6; step++) {
+                grid.contentY += 200
+                waitForPolish(grid)
+            }
+            for (let i = 0; i < grid.count; i++) {
+                const cell = grid.itemAtIndex(i)
+                verify(!cell || (!cell.goes && cell.enabled && cell.opacity === 1 && !cell.layer.enabled), "tile " + i)
+            }
+        }
+
         function test_closed_half_way_it_turns_round() {
             page.openViewer(3)
             tryVerify(() => viewer.part > 0.3, 1000)

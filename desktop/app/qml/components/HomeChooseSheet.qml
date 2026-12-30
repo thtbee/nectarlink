@@ -67,7 +67,7 @@ Sheet {
 
         Column {
             width: parent.width
-            Glides { moves: choose.opened && !choose.moving }
+            Glides {}
             Repeater {
                 model: listed
                 delegate: Item {

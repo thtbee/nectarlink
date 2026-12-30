@@ -170,6 +170,17 @@ Item {
             root.phones = "a,b,c"
         }
 
+        // A file shared in a browser has a number.
+        function test_a_row_whose_id_is_a_number_is_one_too() {
+            const bound = createTemporaryQmlObject("import app.nectarlink; SyncModel {}", root)
+            bound.rows = [{ id: 0, name: "a" }, { id: 7, name: "b" }]
+            compare([bound.count, bound.idAt(0), bound.idAt(1)], [2, "0", "7"])
+            compare(bound.indexOfId(7), 1)
+            bound.rows = [{ id: 7, name: "c" }]
+            compare(bound.count, 1)
+            compare(JSON.parse(bound.get(0).json).name, "c")
+        }
+
         function test_a_view_does_not_build_its_delegates_again() {
             model.sync(rows(0, 6))
             wait(50)
