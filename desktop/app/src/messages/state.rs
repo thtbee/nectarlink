@@ -84,6 +84,9 @@ pub(super) struct State {
     /// The conversation's first message is here: an older page brought nothing.
     pub(super) at_start: bool,
     pub(super) loading_older: bool,
+    /// Monotonic token for older-page loads, bumped when starting one or leaving
+    /// a conversation so reopening the same thread drops replies from an earlier visit.
+    pub(super) older_load: u64,
     pub(super) sending: bool,
     /// Pictures fetched, by part ID; an empty path for one that came but
     /// isn't a picture the app shows.

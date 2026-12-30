@@ -1267,26 +1267,44 @@ fn leaving_a_conversation_and_stale_pages_preserve_loading_older() {
         generation: 3,
         thread: Some("1".into()),
         loading_older: true,
+        older_load: 1,
         more: true,
         ..super::State::default()
     };
 
-    // Switching away clears the previous conversation's in-flight older-page flag.
+    // Switching away clears the previous conversation's in-flight older-page flag
+    // and invalidates its request token.
     s.leave_thread();
     assert!(!s.loading_older);
 
     // In the newly opened conversation, stale older-page responses from another
     // conversation or generation must not clear its active `loading_older` flag.
     s.thread = Some("2".into());
+    s.older_load = s.older_load.wrapping_add(1);
+    let b_token = s.older_load;
     s.loading_older = true;
-    assert!(!super::accept_messages_page(&mut s, 3, "1", true));
+    assert!(!super::accept_messages_page(&mut s, 3, "1", Some(1)));
     assert!(s.loading_older);
-    assert!(!super::accept_messages_page(&mut s, 2, "2", true));
+    assert!(!super::accept_messages_page(&mut s, 2, "2", Some(b_token)));
     assert!(s.loading_older);
 
     // A refresh of the active conversation leaves `loading_older` on until its own load finishes.
-    assert!(super::accept_messages_page(&mut s, 3, "2", false));
+    assert!(super::accept_messages_page(&mut s, 3, "2", None));
     assert!(s.loading_older);
-    assert!(super::accept_messages_page(&mut s, 3, "2", true));
+    assert!(super::accept_messages_page(&mut s, 3, "2", Some(b_token)));
+    assert!(!s.loading_older);
+
+    // A -> B -> A reopen sequence: leaving A and reopening A must reject the
+    // earlier visit's in-flight older-page reply (same generation and thread ID)
+    // so it cannot clear the reopened visit's load or merge duplicate IDs.
+    s.leave_thread();
+    s.thread = Some("1".into());
+    assert!(!super::accept_messages_page(&mut s, 3, "1", Some(1)));
+    s.older_load = s.older_load.wrapping_add(1);
+    let reopened_token = s.older_load;
+    s.loading_older = true;
+    assert!(!super::accept_messages_page(&mut s, 3, "1", Some(1)));
+    assert!(s.loading_older);
+    assert!(super::accept_messages_page(&mut s, 3, "1", Some(reopened_token)));
     assert!(!s.loading_older);
 }
