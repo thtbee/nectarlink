@@ -233,7 +233,14 @@ async fn enforces_bearer_auth_blocks_origin_header_and_serves_v1_routes() {
     assert_eq!(body["error"], "invalid_action");
     // A widget's answer has a revision, and an old one is answered at once.
     for path in ["/v1/widget", "/v1/widget?since=0"] {
-        let (code, body) = raw_http_call(addr, &get(path)).await;
+        let (mut code, mut body) = raw_http_call(addr, &get(path)).await;
+        // Another test turning the API on or off meanwhile ends the wait.
+        for _ in 0..20 {
+            if code != 409 {
+                break;
+            }
+            (code, body) = raw_http_call(addr, &get(path)).await;
+        }
         assert_eq!(code, 200, "{path}");
         assert_eq!(body["devices"], json!([]), "{path}");
         assert_eq!(body["revision"].as_str().map(str::len), Some(16), "{path}");
