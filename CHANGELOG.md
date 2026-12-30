@@ -707,6 +707,9 @@ with **+**.
   chose them for.
 - **A reply you're writing to a notification stays** when another message moves it up the list, and says so when the
   app put someone else's chat in its place.
+- **A click beside a dialog that's just closing no longer takes back your answer,** for example to the new Settings
+  layout. Thanks to [@UnnamedPeople-Chin](https://github.com/UnnamedPeople-Chin)
+  ([#1882](https://github.com/thtbee/nectarlink/pull/1882)).
 - **Searching in Calls starts at the first match,** also after you scrolled down.
 - **A conversation the phone couldn't read says so** instead of **No messages**.
 - **Windows: a folder you restore in the phone's folder brings its hidden files back to the phone,** those that were

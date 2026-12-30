@@ -407,6 +407,8 @@ missing.
   连接两部手机时，“应用”页面切换到另一部手机后，已打开的应用菜单会自动关闭
 - A reply you're writing to a notification stays
   正在撰写的通知回复，在该通知上移后仍会保留
+- A click beside a dialog that's just closing no longer takes back your answer
+  对话框关闭过程中，点击其外部不再撤销刚才的选择
 - Searching in Calls starts at the first match
   在“通话”中搜索时，从第一条结果开始显示
 - A conversation the phone couldn't read says so
