@@ -264,13 +264,14 @@ jobs:
           printf '%s\n' "$CHANGES" | python3 source/.github/scripts/discord-post.py \
             "Nightly $NUMBER · $NAME ($VERSION)" \
             "https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION"
+      # And nightly.10, which CI's upgrade check starts from (ci.yml, "Check the upgrade from").
       - name: Keep the last six nightlies
         run: |
           set -euo pipefail
           gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName,isPrerelease,createdAt \
             --jq '[.[] | select(.isPrerelease and (.tagName | test("-nightly\\.[0-9]+$")))] | sort_by(.createdAt) | reverse | .[6:] | .[].tagName' |
           while read -r tag; do
-            [ "$tag" = "v$VERSION" ] && continue
+            [ "$tag" = "v$VERSION" ] || [ "$tag" = "v0.1.8-nightly.10" ] && continue
             echo "removing $tag"
             gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
           done
