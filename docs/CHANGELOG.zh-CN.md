@@ -15,26 +15,38 @@ missing.
 
 ### New
 
+- See another PC's screen on this one
+  可在这台电脑上查看另一台电脑的屏幕
+- Make Control PC your own
+  自定义“控制电脑”
+- Share a Wi-Fi network between your phone and PC
+  在手机和电脑之间共享 Wi-Fi 网络
+- Paste files and pictures into Chat
+  可在聊天中粘贴文件和图片，确认后再发送
+- Choose what each PC can use on your phone
+  可为每台电脑分别设置能使用手机上的哪些内容
+- Pin your phone's screen to the taskbar
+  将手机屏幕固定到任务栏
+- Use a laptop as one more monitor for your PC
+  把笔记本电脑用作 PC 的另一台显示器
 - Several devices around your monitors
   显示器周围可以放置多台设备
 - Devices below a monitor
   设备也可以放在显示器下方
+- NectarLink in Persian
+  新增波斯语界面
+- Copy the phone app's settings to another phone
+  可将手机应用的设置复制到另一部手机
 - NectarLink asks once whether Enter should send
   首次按 Enter 时会询问是否发送消息
 - Persian and Arabic have a font of their own
   波斯语和阿拉伯语使用专门的 Vazirmatn 字体
 - A speaker of its own for calls
   通话可使用单独的扬声器
-- Paste files and pictures into Chat
-  可在聊天中粘贴文件和图片，确认后再发送
-- Pin your phone's screen to the taskbar
-  将手机屏幕固定到任务栏
 - Battery levels in the tray menu
   在托盘菜单中查看设备电量和充电状态
 - Skip back and forward from the tray icon
   通过托盘图标快退和快进
-- Use a laptop as one more monitor for your PC
-  把笔记本电脑用作 PC 的另一台显示器
 - Hold keys down on your PC from the phone
   在手机上按住电脑的按键
 - See how far an adb command is
@@ -45,14 +57,8 @@ missing.
   Wi-Fi 断开时，Elevated 可以保持开启
 - Start with an empty history
   每次启动时清空历史记录
-- Make Control PC your own
-  自定义“控制电脑”
-- Share a Wi-Fi network between your phone and PC
-  在手机和电脑之间共享 Wi-Fi 网络
 - Encrypt this PC's key with your keyring on Linux
   在 Linux 上，可用你的密钥环加密这台电脑的密钥
-- See another PC's screen on this one
-  可在这台电脑上查看另一台电脑的屏幕
 - No double notifications from apps that are open on your PC too
   电脑上已打开的应用不再重复弹出通知
 - A to-do list on the Desk clock
@@ -71,8 +77,6 @@ missing.
   在聊天中查看等待发送的文件，并可直接取消
 - Copy a chat note with one tap
   轻点一下即可复制聊天消息
-- Copy the phone app's settings to another phone
-  可将手机应用的设置复制到另一部手机
 - Hidden and turned-off apps have groups of their own
   已隐藏和已停用的应用现在各自单独分组
 - Pick your PC's sound output on the phone, and set each one's volume
@@ -109,14 +113,10 @@ missing.
   可选择 AI 智能体能从哪些文件夹发送文件
 - Left to right with Arabic and Persian
   阿拉伯语和波斯语界面也可从左到右排列
-- NectarLink in Persian
-  新增波斯语界面
 - What's new is in Simplified Chinese
   更新内容支持简体中文
 - Setup on the phone moves on by itself
   在手机上设置时，允许权限后会自动进入下一步
-- Choose what each PC can use on your phone
-  可为每台电脑分别设置能使用手机上的哪些内容
 - Answer, silence or decline a ringing call from Home and Calls
   可在首页和通话页接听、拒接来电或关闭铃声
 - Animations move at your screen's refresh rate
@@ -218,14 +218,22 @@ missing.
 
 - One line at the top of the PC app
   电脑应用的顶部合并为一行，页面空间更大
-- Set up Elevated with a USB cable
-  可以用 USB 数据线设置 Elevated
-- Shorter, clearer texts
-  文字更简短、更清楚
 - A PC you pair from now on asks on the phone
   新配对的电脑查看手机屏幕前会先在手机上询问
+- The phone's gamepad is redesigned
+  手机手柄界面全新设计
+- Files go faster over Wi-Fi
+  通过 Wi-Fi 传输文件更快
+- Updates still arrive when GitHub can't be reached
+  无法访问 GitHub 时，仍可从备用地址获取更新
+- Set up Elevated with a USB cable
+  可以用 USB 数据线设置 Elevated
 - The phone says who sees its screen, and since when
   手机会显示谁在查看屏幕以及从何时开始
+- Files from the PC go straight into Downloads
+  电脑发来的文件直接存入手机的下载文件夹
+- Shorter, clearer texts
+  文字更简短、更清楚
 - Unlock with phone waits until the PC has stayed unlocked for 30 seconds
   重启后，电脑需保持解锁 30 秒，之后才能用手机解锁
 - Apps you open from the PC no longer pile up in the phone's recent apps
@@ -240,8 +248,6 @@ missing.
   设置中的搜索更懂你的意思
 - The Command palette (Ctrl+K) finds settings and Chat
   命令面板 (Ctrl+K) 可以查找设置和聊天
-- The phone's gamepad is redesigned
-  手机手柄界面全新设计
 - Setting up unlock with the phone on Windows says which password it needs
   设置手机解锁 Windows 时，会说明需要哪个密码
 - The apps no longer name the folders of the machine that built them
@@ -252,10 +258,6 @@ missing.
   电脑上的通知历史记录现在加密保存
 - A tidier pairing window on the PC
   电脑端配对窗口更清爽
-- Files go faster over Wi-Fi
-  通过 Wi-Fi 传输文件更快
-- Files from the PC go straight into Downloads
-  电脑发来的文件直接存入手机的下载文件夹
 - Home closes up columns no card uses
   电脑首页会自动收起没有卡片的空列
 - App clones show their own name or a number
@@ -275,7 +277,7 @@ missing.
 - Fewer questions on the phone
   手机上的询问更少
 - Going back to 0.1.7 needs a copy of your data
-  升级后的数据无法在 0.1.7 中打开，如需退回请提前备份
+  升级后的数据无法在 0.1.7 中打开；应用会保留一份升级前的副本 30 天，退回方法见使用指南
 - Choose which devices see this PC's folders
   可选择哪些设备能查看这台电脑的文件夹
 - Files from your phone open read only
@@ -326,21 +328,45 @@ missing.
   若崩溃发生在其他程序的代码中，会直接说明
 - Add folder starts with no phone folder picked
   “添加文件夹”不再预先选中手机文件夹
-- Updates still arrive when GitHub can't be reached
-  无法访问 GitHub 时，仍可从备用地址获取更新
 - Updates of the PC app arrive sooner
   电脑应用会更快收到并安装更新
 
 ### Fixed
 
+- Switching pages on the PC no longer stutters
+  电脑上切换页面不再卡顿
+- Pairing gets through more often, and says what's wrong when it can't
+  配对更容易成功，失败时会说明原因
+- A phone on a cable no longer disconnects every minute
+  用数据线连接的手机不再每分钟断开一次
+- NectarLink always comes back after an update on Windows
+  在 Windows 上更新后，NectarLink 总会重新打开
+- Update in the notification opens the PC app's window
+  点通知中的“更新”会打开电脑应用窗口，显示进度和失败原因
+- An update during a recording of the phone's screen waits until the recording is saved
+  录制手机屏幕时更新，会先等录像保存完毕
+- All contacts, calls and texts are listed
+  联系人、通话和短信现在会全部列出
+- Files over a USB cable go faster
+  通过 USB 线传输文件更快，减少了丢包
+- With its screen off, your phone finds its PC again sooner
+  手机熄屏时，能更快重新连上短暂出现过的电脑
+- The phone app is less likely to stop responding while a PC is connected
+  连接电脑时，手机应用更不容易出现无响应
+- The PC app no longer keeps a CPU core busy on some Windows PCs
+  修复在部分 Windows 电脑上持续占满一个 CPU 核心的问题
 - An update the PC app has found no longer disappears again for hours
   电脑应用找到的更新不再消失数小时
 - The PC app no longer goes a day or more without looking for updates
   电脑应用不再出现一天以上不检查更新的情况
-- NectarLink always comes back after an update on Windows
-  在 Windows 上更新后，NectarLink 总会重新打开
-- Automatic updates also install
+- Photos and videos copied to your PC keep the place they were taken
+  复制到电脑的照片和视频会保留拍摄地点
+- Automatic updates on Windows also install behind a proxy
   需要为账户设置代理才能上网，或电脑即将进入睡眠时，自动更新也能安装
+- A notification no longer throws you out of a full-screen game
+  玩全屏游戏时，新通知不再把你带回桌面
+- Refresh connects again at once
+  点“刷新”后立即重新连接
 - NectarLink on the PC says so when it can't start
   电脑应用无法启动时会给出提示
 - An automatic update of the PC app no longer closes it when you've just come back
@@ -351,6 +377,8 @@ missing.
   更新后首次启动较慢时，手机也会自动重新连接
 - An update from the Linux tarball no longer breaks NectarLink when the disk is full
   磁盘已满时，通过 Linux 压缩包更新不再损坏应用
+- On openSUSE, a package that did install no longer counts as failed
+  在 openSUSE 上，已装好的软件包不再被误报为安装失败
 - An AppImage in a folder with an apostrophe in its name opens again after an update
   文件夹名称含撇号时，AppImage 更新后能重新打开
 - On Linux, NectarLink says when you have to install an update yourself
@@ -429,8 +457,6 @@ missing.
   在设置中搜索到的选项，总会显示其所在位置
 - Turning the phone's screen on no longer drops a connection that only needs a moment to wake up
   点亮手机屏幕时，不再断开只需片刻唤醒的连接
-- With its screen off, your phone finds its PC again sooner
-  手机熄屏时，能更快重新连上短暂出现过的电脑
 - When a file can't be read while it's sent, the app says so in your language
   发送中的文件无法读取时，会以你的语言提示
 - The mouse moves more smoothly on a Mac beside your PC
@@ -455,8 +481,6 @@ missing.
   按 Enter 无法发送时，电脑会说明原因
 - Appearance's icon in Settings looks like the others
   设置中的“外观”图标与其他图标一致
-- Files over a USB cable go faster
-  通过 USB 线传输文件更快，减少了丢包
 - The phone says all of what a PC may do with its files
   电脑请求访问手机文件时，会说明它还可以上传、重命名和删除文件
 - Dropping a file with Shift held never moves it
@@ -539,8 +563,6 @@ missing.
   修复电脑端绘制图标时的偶发崩溃
 - A PC short of memory no longer stops a transfer or the phone's screen
   电脑内存不足时，文件传输和手机画面不再因此中断
-- The PC app no longer keeps a CPU core busy on some Windows PCs
-  修复在部分 Windows 电脑上持续占满一个 CPU 核心的问题
 - Home's picture of your phone has the phone's own shape
   首页上的手机图片现在与手机的真实形状一致
 - On Linux, NectarLink no longer crashes now and then as it starts
@@ -631,8 +653,6 @@ missing.
   问题报告包含电脑的显卡和驱动版本
 - The laser dot shows on the PC's screen again
   激光笔光点重新显示在电脑屏幕上
-- A phone on a cable no longer disconnects every minute
-  用数据线连接的手机不再每分钟断开一次
 - Reconnect and Stop reconnecting on the PC's Home no longer trade places
   电脑首页的“重新连接”和“停止自动重连”按钮不再互换位置
 - Pairing again connects the two devices, also after Disconnect or Stop reconnecting
@@ -641,8 +661,6 @@ missing.
   Windows 关机或重启前刚改的设置会保留
 - The phone app says when your phone keeps closing it in the background
   手机经常在后台关闭 NectarLink 时，手机应用会提示
-- Pairing gets through more often, and says what's wrong when it can't
-  配对更容易成功，失败时会说明原因
 - Cancelling on one device while comparing codes says so on the other
   比对配对码时取消，另一台设备会显示已取消
 - The pairing code always has your PC's Wi-Fi or Ethernet address
@@ -709,6 +727,8 @@ missing.
   LocalSend 传输请求的通知不会再越积越多
 - Folder sync no longer fills your PC's drive
   文件夹同步不会再占满电脑硬盘，放不下的文件会先跳过
+- A synced folder no longer shows a notification for every small change
+  同步文件夹时，不再为每次小改动弹出通知
 - Synced folders that would mix are refused or paused
   会导致文件混在一起的同步文件夹将被拒绝或暂停
 - A reinstalled phone keeps its synced folders and photo backup
@@ -787,6 +807,12 @@ missing.
   在 Linux 上，连接诊断会读取当前网络所用的防火墙规则
 - The phone's gamepad and pen work on Linux without the installer script too
   在 Linux 上，直接安装 .deb 或 .rpm 也能使用手机的手柄和触控笔
+- A tap on a Linux PC's screen never clicks somewhere else
+  在手机上点按 Linux 电脑的画面时，不再误点其他位置
+- Another PC's mouse no longer goes over to Sway, Hyprland and other Wayland desktops that don't let it move the pointer
+  Sway、Hyprland 等无法移动指针的桌面不再接收其他电脑的鼠标
+- Phone notifications show on Sway, i3 and Hyprland from the first one on
+  在 Sway、i3 和 Hyprland 上，手机通知从第一条起就能显示
 - Connection Doctor says when a Mac isn't on a network
   Mac 未连接网络时，连接诊断会明确提示
 - Connection Doctor on Linux no longer says something works because a program for it is installed
@@ -941,8 +967,6 @@ missing.
   智能体可以将手机上的大文件复制到电脑
 - The phone app no longer stops responding when mobile signal changes on some phones
   修复部分手机在移动信号变化时应用无响应的问题
-- The phone app is less likely to stop responding while a PC is connected
-  连接电脑时，手机应用更不容易出现无响应
 - Problem-report logs keep useful activity instead of repeating network warnings
   问题报告日志保留更多有用记录，不再重复网络警告
 - Unplugging a USB cable while on Wi-Fi keeps the connection up
@@ -1099,18 +1123,16 @@ missing.
   日期错误的消息不再让聊天停留在旧内容
 - An old code no longer comes back to the clipboard
   旧验证码不再被重新复制到剪贴板
-- All contacts, calls and texts are listed
-  联系人、通话和短信现在会全部列出
 - Unpairing a phone no longer brings back badges from another one
   取消配对一部手机后，其他手机的已读状态不再丢失
 - A rule runs at most once in 5 seconds for a phone
   同一规则对同一部手机 5 秒内最多运行一次
 - An AI agent asks for each Deck tile, and before it replaces a file on your phone
-  AI 代理会按每个 Deck 磁贴分别询问，替换手机文件前也会询问
+  AI 智能体会按每个 Deck 磁贴分别询问，替换手机文件前也会询问
 - The local API says when it isn't running
   本地 API 未运行时会如实显示；端口曾被其他程序占用时会更换令牌，工具需重新读取
 - An AI agent's request to delete or copy photos shows them
-  AI 代理请求删除或复制照片时，会显示具体是哪些照片
+  AI 智能体请求删除或复制照片时，会显示具体是哪些照片
 - The PC no longer says a phone has no contacts or calls when it only couldn't read them
   读取联系人或通话记录失败时，电脑不再误报“没有”，并保留原有联系人
 - Setup on the PC shows the code when a phone starts pairing
@@ -1135,7 +1157,13 @@ missing.
   电脑上的播放、暂停和切歌也能控制不理会其他应用的手机音乐应用
 - On a PC with two graphics cards, your phone's screen is decoded on the one that draws it
   电脑有两块显卡时，手机画面在绘制界面的那块显卡上解码
-- Switching pages on the PC no longer stutters
-  电脑上切换页面不再卡顿
 - The PC's window opens in one go
   电脑上的窗口绘制完成后再一次性显示
+- A call started from Messages or Ctrl+K goes out on the SIM you picked under Call with
+  从“消息”或 Ctrl+K 拨打电话时，会使用“拨号使用”中选定的 SIM 卡
+- Ctrl+K no longer changes what the Calls page shows
+  按 Ctrl+K 不再改变“通话”页面显示的内容
+- Calls and texts you clear on the phone also go on the PC
+  在手机上清空的通话记录和短信，电脑上也会一并消失
+- Pairing goes on while you check the Wi-Fi
+  配对连接过程中切换到 Wi-Fi 设置，配对也会继续

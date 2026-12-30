@@ -1137,12 +1137,12 @@
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="127"/>
         <source>Each agent gets only the permissions you give it. Sensitive actions always ask you first.</source>
-        <translation>Her aracı yalnızca verdiğiniz izinleri alır. Hassas işlemler her zaman önce size sorar.</translation>
+        <translation>Her ajan yalnızca verdiğiniz izinleri alır. Hassas işlemler her zaman önce size sorar.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="249"/>
         <source>Paste this into your agent. It sets itself up.</source>
-        <translation>Bunu aracınıza yapıştırın. Kendi kendine kurulur.</translation>
+        <translation>Bunu ajanınıza yapıştırın. Kendi kendine kurulur.</translation>
     </message>
     <message>
         <source>allowed too late</source>
@@ -1487,7 +1487,7 @@
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="480"/>
         <source>None yet. NectarLink asks before an agent sends any file, except from folders you add here.</source>
-        <translation>Henüz yok. NectarLink, buraya eklediğiniz klasörler dışında, bir aracı dosya göndermeden önce sorar.</translation>
+        <translation>Henüz yok. NectarLink, buraya eklediğiniz klasörler dışında, bir ajan dosya göndermeden önce sorar.</translation>
     </message>
     <message>
         <location filename="../qml/components/AgentsSection.qml" line="525"/>
@@ -9641,7 +9641,7 @@
     <message>
         <location filename="rust_strings.h" line="630"/>
         <source>Items on the phone with a name this PC can&apos;t store: %1.</source>
-        <translation>Telefondaki %1 ögenin adı bu bilgisayarda kaydedilemiyor.</translation>
+        <translation>Telefondaki %1 öğenin adı bu bilgisayarda kaydedilemiyor.</translation>
     </message>
     <message>
         <source>Paused: it shares a folder on the phone with %1, and their files would mix. Use Phone to PC for both, or turn one off.</source>
@@ -14675,6 +14675,11 @@ Neler gerekir
         <translation>Windows, bu bilgisayarın NectarLink anahtarını artık açamıyor. Bu, parola sıfırlandıktan sonra veya NectarLink klasörü başka bir bilgisayardan geldiğinde olur.</translation>
     </message>
     <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>macOS, NectarLink&apos;in Anahtar Zinciri&apos;ndeki anahtarını kullanmasına izin vermedi. Tekrar dene&apos;ye tıklayın, ardından Mac&apos;inizin parolasını girin ve her zaman izin verin.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
         <source>This computer can&apos;t open its NectarLink key any more. That happens when NectarLink&apos;s folder comes from another computer, or its keychain was replaced.</source>
         <translation>Bu bilgisayar, NectarLink anahtarını artık açamıyor. Bu, NectarLink klasörü başka bir bilgisayardan geldiğinde veya anahtar zinciri değiştirildiğinde olur.</translation>
@@ -19121,7 +19126,7 @@ Neler gerekir
     <message>
         <location filename="../qml/components/PcScreenStatus.qml" line="75"/>
         <source>%1 asks whether this PC may see its screen.</source>
-        <translation>%1, bu bilgisayarın ekranını görüp göremeyeceğini soruyor.</translation>
+        <translation>%1, ekranını bu bilgisayara gösterip göstermeyeceğinizi soruyor.</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenStatus.qml" line="77"/>
@@ -21394,6 +21399,11 @@ Neler gerekir
         <translation type="vanished">%1, %2 konumuna kaydedildi.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>Telefon bunları sakladı: kopyalar çekildikleri yeri kaybederdi. Telefonda NectarLink&apos;i güncelleyip açın. Ayarlarında fotoğrafların yanında İzin ver görünüyorsa ona dokunun.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="1072"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>Telefon bunları sakladı. Bilgisayardan silmek için telefonda Tüm dosyalara erişim gerekir (Android 11 veya üstü).</translation>
@@ -22318,12 +22328,12 @@ Neler gerekir
     <message>
         <location filename="rust_strings.h" line="1092"/>
         <source>These are a phone&apos;s settings. Export a file from a PC instead.</source>
-        <translation>Bunlar bir telefonun ayarları. Bunun yerine bir PC&apos;den dosya dışa aktar.</translation>
+        <translation>Bunlar bir telefonun ayarları. Bunun yerine bir PC&apos;den dosya dışa aktarın.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1093"/>
         <source>These settings are from a newer NectarLink. Update NectarLink to import them.</source>
-        <translation>Bu ayarlar daha yeni bir NectarLink sürümünden. İçe aktarmak için NectarLink&apos;i güncelle.</translation>
+        <translation>Bu ayarlar daha yeni bir NectarLink sürümünden. İçe aktarmak için NectarLink&apos;i güncelleyin.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1094"/>
@@ -25287,7 +25297,7 @@ Neler gerekir
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="161"/>
         <source>NectarLink keeps running and stays in the Dock. Nectar Island can only float as a pill.</source>
-        <translation>NectarLink çalışmaya devam eder ve Dock&apos;ta kalır. Nectar Island yalnızca kayan bir hap olabilir.</translation>
+        <translation>NectarLink çalışmaya devam eder ve Dock&apos;ta kalır. Nectar Island yalnızca kayan bir kapsül olabilir.</translation>
     </message>
     <message>
         <source>NectarLink keeps running. Open it from your app launcher, or start it again.</source>
@@ -27159,7 +27169,7 @@ Neler gerekir
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1042"/>
         <source>Your settings already match this file.</source>
-        <translation>Ayarların zaten bu dosyayla aynı.</translation>
+        <translation>Ayarlarınız zaten bu dosyayla aynı.</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="1070"/>
@@ -28521,7 +28531,7 @@ Neler gerekir
         <location filename="../qml/components/SettingsClipboardSection.qml" line="291"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="295"/>
         <source>Paste clip on double-click</source>
-        <translation>Çift tıklamayla klibi yapıştır</translation>
+        <translation>Çift tıklamayla pano öğesini yapıştır</translation>
     </message>
     <message>
         <source>Double-clicking a clip in the Shelf copies and pastes it into the active window, then restores the previous clipboard. Turn off to only copy.</source>
@@ -28841,7 +28851,7 @@ Neler gerekir
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="372"/>
         <source>Stops when the last app closes it. The phone asks first, unless you let this PC start its camera without asking.</source>
-        <translation>Son uygulama kapatınca durur. Bu bilgisayarın kamerasını sormadan başlatmasına izin vermediyseniz telefon önce sorar.</translation>
+        <translation>Son uygulama kapatınca durur. Bu bilgisayarın, telefonun kamerasını sormadan başlatmasına izin vermediyseniz telefon önce sorar.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="403"/>
@@ -29195,7 +29205,7 @@ Neler gerekir
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="286"/>
         <source>Live calls, transfers and media in the menu bar, or as a floating pill.</source>
-        <translation>Süren aramalar, aktarımlar ve medya menü çubuğunda ya da kayan bir hap olarak.</translation>
+        <translation>Süren aramalar, aktarımlar ve medya menü çubuğunda ya da kayan bir kapsül olarak.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="287"/>
@@ -31248,7 +31258,7 @@ Neler gerekir
     <message>
         <location filename="../qml/ShelfWindow.qml" line="1940"/>
         <source>Send clip</source>
-        <translation>Klibi gönder</translation>
+        <translation>Pano öğesini gönder</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="2043"/>
@@ -31646,7 +31656,7 @@ Neler gerekir
     <message>
         <location filename="rust_strings.h" line="1241"/>
         <source>To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it.</source>
-        <translation>Telefonu bu bilgisayardan kilitlemek için telefonda Assist veya Elevated&apos;ı açın ve bu bilgisayarın ekranını yansıtmasına izin verin.</translation>
+        <translation>Telefonu bu bilgisayardan kilitlemek için telefonda Assist veya Elevated&apos;ı açın ve bu bilgisayarın telefonun ekranını yansıtmasına izin verin.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1242"/>
@@ -33288,7 +33298,7 @@ Neler gerekir
     <message>
         <location filename="../qml/components/VoiceChatCard.qml" line="34"/>
         <source>Hear and talk in a game party or app chat from this PC.</source>
-        <translation>Oyun grubunda veya uygulama sohbetinde bu bilgisayardan dinle ve konuş.</translation>
+        <translation>Oyun grubunda veya uygulama sohbetinde bu bilgisayardan dinleyin ve konuşun.</translation>
     </message>
     <message>
         <location filename="../qml/components/VoiceChatCard.qml" line="65"/>

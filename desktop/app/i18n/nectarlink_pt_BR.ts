@@ -14686,6 +14686,11 @@ O que precisa
         <translation>O Windows não consegue mais abrir a chave do NectarLink deste PC. Isso acontece depois de uma redefinição de senha ou quando a pasta do NectarLink vem de outro PC.</translation>
     </message>
     <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>O macOS não deixou o NectarLink usar a chave dele nas suas Chaves. Clique em Tentar de novo, digite a senha do seu Mac e permita sempre.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
         <source>This computer can&apos;t open its NectarLink key any more. That happens when NectarLink&apos;s folder comes from another computer, or its keychain was replaced.</source>
         <translation>Este computador não consegue mais abrir a chave do NectarLink dele. Isso acontece quando a pasta do NectarLink vem de outro computador ou quando as chaves do sistema foram substituídas.</translation>
@@ -21434,6 +21439,11 @@ O que precisa
         <translation type="vanished">%1 salvo em %2.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>O celular manteve os arquivos: as cópias perderiam o local em que foram tiradas. Atualize o NectarLink no celular e abra-o. Se as configurações dele mostrarem Permitir nas fotos, toque nisso.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="1072"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>O celular manteve os arquivos. Para apagá-los do PC, é preciso permitir o acesso a todos os arquivos no celular (Android 11 ou posterior).</translation>
@@ -25415,7 +25425,7 @@ O que precisa
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="287"/>
         <source>Top-screen pill for calls, transfers and media.</source>
-        <translation>Barra flutuante no topo da tela para chamadas, transferências e mídia.</translation>
+        <translation>Cápsula no topo da tela para chamadas, transferências e mídia.</translation>
     </message>
     <message>
         <source>With a window under it, the pill gets small and clicks go through to the window. Rest the pointer on it to bring it back. Hidden behind full-screen apps, except for calls.</source>
@@ -28677,7 +28687,7 @@ O que precisa
         <location filename="../qml/components/SettingsClipboardSection.qml" line="291"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="295"/>
         <source>Paste clip on double-click</source>
-        <translation>Colar recorte com clique duplo</translation>
+        <translation>Colar item com clique duplo</translation>
     </message>
     <message>
         <source>Double-clicking a clip in the Shelf copies and pastes it into the active window, then restores the previous clipboard. Turn off to only copy.</source>
@@ -31300,7 +31310,7 @@ O que precisa
     <message>
         <location filename="../qml/ShelfWindow.qml" line="1940"/>
         <source>Send clip</source>
-        <translation>Enviar recorte</translation>
+        <translation>Enviar item</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="2043"/>

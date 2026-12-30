@@ -10494,7 +10494,7 @@ What it needs
         <translation>运行规则，例如在手机断开或离开时锁定电脑，或在来电时暂停媒体。
 
 位置
-- 设置 › 快捷方式和规则 › 自动化。
+- 设置 › 快捷键和规则 › 自动化。
 
 需要
 - 至少一条已开启的规则。</translation>
@@ -11178,7 +11178,7 @@ What it needs
 运行自动的触发-动作规则，例如在手机断开时锁定电脑、来电时暂停媒体，或在手机连接时运行命令。
 
 位置
-- 设置 › 快捷方式和规则 › 触发-动作规则.
+- 设置 › 快捷键和规则 › 触发-动作规则.
 
 需要
 - 在那里添加并开启一条或多条规则。</translation>
@@ -11482,7 +11482,7 @@ What it needs
 运行自动规则，例如在手机断开连接或离开时锁定电脑，或在有来电时暂停媒体播放。
 
 位置
-- 设置 › 快捷方式和规则 › 触发-动作规则.
+- 设置 › 快捷键和规则 › 触发-动作规则.
 
 需要
 - 在那里添加并开启一条或多条规则。</translation>
@@ -14673,6 +14673,11 @@ What it needs
         <location filename="../qml/components/KeyLockedPanel.qml" line="27"/>
         <source>Windows can&apos;t open this PC&apos;s NectarLink key any more. That happens after a password reset, or when NectarLink&apos;s folder comes from another PC.</source>
         <translation>Windows 无法再打开这台电脑的 NectarLink 密钥。重置密码后，或 NectarLink 文件夹来自另一台电脑时，会出现这种情况。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>macOS 未允许 NectarLink 使用钥匙串中它的密钥。请点击“重试”，然后输入 Mac 的密码并始终允许。</translation>
     </message>
     <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
@@ -21398,6 +21403,11 @@ What it needs
         <translation type="vanished">已将 %1 保存到 %2。</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>手机保留了这些项目：副本会丢失拍摄地点。请在手机上更新并打开 NectarLink。如果其设置中的照片一项显示“允许”，请点按它。</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="1072"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>手机保留了这些项目。从电脑删除需要手机开启“所有文件访问权限”（Android 11 或更高版本）。</translation>
@@ -24250,7 +24260,7 @@ What it needs
         <location filename="../qml/pages/SettingsPage.qml" line="738"/>
         <source>Delete %n chat notes?</source>
         <translation>
-            <numerusform>删除 %n 条聊天消息？</numerusform>
+            <numerusform>删除 %n 条聊天笔记？</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -27281,7 +27291,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="94"/>
         <source>Shortcuts and rules</source>
-        <translation>快捷方式和规则</translation>
+        <translation>快捷键和规则</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="94"/>
@@ -28657,7 +28667,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="469"/>
         <source>Take photo and Scan document shortcuts are in</source>
-        <translation>“拍照”和“扫描文档”快捷方式位于</translation>
+        <translation>“拍照”和“扫描文档”快捷键位于</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="111"/>

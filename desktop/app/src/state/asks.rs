@@ -55,12 +55,26 @@ pub struct Asks {
     quiet: HashMap<DeviceId, Instant>,
     /// When a device last took a question back itself.
     taken_back: HashMap<DeviceId, Instant>,
+    /// See [`Asks::take_unanswered_control`].
+    unanswered_control: HashMap<DeviceId, bool>,
 }
 
 impl Asks {
     /// The question to show now.
     pub fn open(&self) -> Option<&Ask> {
         self.asks.front()
+    }
+
+    /// The devices whose question to control this PC went with no answer since the last
+    /// call, and whether it was on screen. The core asks that question once: it has to hear
+    /// that it may ask again.
+    pub fn take_unanswered_control(&mut self) -> HashMap<DeviceId, bool> {
+        std::mem::take(&mut self.unanswered_control)
+    }
+
+    /// Whether [`Self::take_unanswered_control`] has something.
+    pub fn has_unanswered_control(&self) -> bool {
+        !self.unanswered_control.is_empty()
     }
 
     /// Whether `device`'s question about `kind` is up, or waits its turn.
@@ -78,10 +92,11 @@ impl Asks {
         now: Instant,
     ) -> bool {
         let expired = self.expire(now);
-        if self.quiet.contains_key(&device)
-            || self.asks.iter().any(|a| a.device == device && a.kind == kind)
-            || self.asks.len() >= MAX_ASKS
-        {
+        if self.waits(device, kind) {
+            return expired;
+        }
+        if self.quiet.contains_key(&device) || self.asks.len() >= MAX_ASKS {
+            self.went_unanswered(device, kind, false);
             return expired;
         }
         // Never 0, which QML reads as "none"; fits its int.
@@ -132,20 +147,36 @@ impl Asks {
     pub fn expire(&mut self, now: Instant) -> bool {
         self.quiet.retain(|_, until| now < *until);
         let over = self.open().filter(|a| a.shown.is_some_and(|at| now.duration_since(at) >= OPEN_FOR));
-        let Some(device) = over.map(|a| a.device) else { return false };
+        let Some((device, kind)) = over.map(|a| (a.device, a.kind)) else { return false };
         self.asks.pop_front();
+        self.went_unanswered(device, kind, true);
         self.hush(device, now);
         self.show_next(now);
         true
     }
 
     fn hush(&mut self, device: DeviceId, now: Instant) {
-        self.asks.retain(|a| a.device != device);
+        self.drop_waiting(|a| a.device == device);
         self.quiet.insert(device, now + QUIET_FOR);
     }
 
+    /// Drops the questions `which` picks, none of which came up.
+    fn drop_waiting(&mut self, which: impl Fn(&Ask) -> bool) {
+        let (dropped, kept): (VecDeque<Ask>, _) = std::mem::take(&mut self.asks).into_iter().partition(which);
+        self.asks = kept;
+        for ask in dropped {
+            self.went_unanswered(ask.device, ask.kind, false);
+        }
+    }
+
+    fn went_unanswered(&mut self, device: DeviceId, kind: AskKind, seen: bool) {
+        if kind == AskKind::Control {
+            self.unanswered_control.insert(device, seen);
+        }
+    }
+
     fn show_next(&mut self, now: Instant) {
-        self.asks.retain(|a| a.shown.is_some() || now.duration_since(a.asked) < WAITS_AT_MOST);
+        self.drop_waiting(|a| a.shown.is_none() && now.duration_since(a.asked) >= WAITS_AT_MOST);
         if let Some(open) = self.asks.front_mut() {
             open.shown.get_or_insert(now);
         }
@@ -226,6 +257,42 @@ mod tests {
         assert_eq!(open(&asks), Some((B, AskKind::Screen)), "another device's question comes up");
         assert!(!asks.add(A, AskKind::Screen, None, t + QUIET_FOR / 2));
         assert!(asks.add(A, AskKind::Screen, None, t + QUIET_FOR));
+    }
+
+    #[test]
+    fn a_control_question_nobody_answered_may_come_again() {
+        let (mut asks, t) = (Asks::default(), Instant::now());
+        asks.add(A, AskKind::Control, None, t);
+        assert!(asks.expire(t + OPEN_FOR));
+        assert_eq!(asks.take_unanswered_control(), HashMap::from([(A, true)]));
+        assert!(!asks.has_unanswered_control());
+        // While the device is quiet it isn't shown.
+        assert!(!asks.add(A, AskKind::Control, None, t + OPEN_FOR));
+        assert_eq!(asks.take_unanswered_control(), HashMap::from([(A, false)]));
+
+        // A no to another question of the device's isn't an answer to this one.
+        let t = t + OPEN_FOR + QUIET_FOR;
+        asks.add(A, AskKind::Screen, None, t);
+        asks.add(A, AskKind::Control, None, t);
+        asks.answer(A, AskKind::Screen, false, t);
+        assert_eq!(asks.take_unanswered_control(), HashMap::from([(A, false)]));
+
+        // Nor is one that waited too long behind another device's.
+        asks.add(B, AskKind::Screen, None, t);
+        asks.add(B, AskKind::Control, None, t);
+        asks.withdraw(B, Some(AskKind::Screen), t + WAITS_AT_MOST);
+        assert_eq!(asks.take_unanswered_control(), HashMap::from([(B, false)]));
+    }
+
+    #[test]
+    fn an_answer_to_the_control_question_is_the_last_word() {
+        for yes in [true, false] {
+            let (mut asks, t) = (Asks::default(), Instant::now());
+            asks.add(A, AskKind::Control, None, t);
+            assert!(!asks.add(A, AskKind::Control, None, t), "it's up");
+            assert!(asks.answer(A, AskKind::Control, yes, t).is_some());
+            assert!(!asks.has_unanswered_control());
+        }
     }
 
     #[test]

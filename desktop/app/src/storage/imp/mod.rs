@@ -515,20 +515,30 @@ pub fn relative_path_under_root(root_path: &Path, full_path: &Path) -> Option<St
 #[cfg_attr(not(windows), allow(dead_code))]
 const SILENT_WAIT: std::time::Duration = std::time::Duration::from_secs(1);
 
-/// Runs `listing`, a folder of the phone's that a program on this PC waits for.
+/// Runs `listing`, a folder of the phone's that a program on this PC waits for,
+/// once it's its `turn`: only a few are read from a phone at once.
 /// `silent` says whether the phone let the last one time out: many programs
 /// ask on their window's thread, for one folder after the other, and with the
 /// full wait each time they froze until NectarLink was closed (#1850). So the
-/// next ones wait [`SILENT_WAIT`] only. Their listing goes on after that, and
-/// any answer, however late, brings the full wait back.
+/// next ones wait [`SILENT_WAIT`] only. A listing the phone was asked for by then
+/// goes on, and any answer, however late, brings the full wait back. One whose
+/// turn hasn't come is dropped: nobody waits for it, and the next would have to.
 #[cfg_attr(not(windows), allow(dead_code))]
-async fn list_for_program<T: Send + 'static>(
+async fn list_for_program<T: Send + 'static, P: Send + 'static>(
     silent: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    turn: impl Future<Output = P> + Send + 'static,
     listing: impl Future<Output = nectarlink_core::Result<T>> + Send + 'static,
 ) -> nectarlink_core::Result<T> {
     use std::sync::atomic::Ordering;
     let wait = silent.load(Ordering::Relaxed).then_some(SILENT_WAIT);
     let mut listing = tokio::spawn(async move {
+        // Held until the phone has answered.
+        let _turn = match wait {
+            Some(wait) => {
+                tokio::time::timeout(wait, turn).await.map_err(|_| nectarlink_core::Error::Timeout)?
+            }
+            None => turn.await,
+        };
         let listed = listing.await;
         silent.store(matches!(listed, Err(nectarlink_core::Error::Timeout)), Ordering::Relaxed);
         listed

@@ -123,7 +123,7 @@
     <string name="storage_add_folder">Tambah folder</string>
     <string name="storage_remove_folder">Hapus</string>
     <string name="storage_pc_toggle">Telusuri penyimpanan ponsel ini</string>
-    <string name="storage_pc_toggle_hint">Perangkat lain itu dapat mencantumkan, membuka, mengunggah, mengganti nama, dan menghapus file yang Anda bagikan.</string>
+    <string name="storage_pc_toggle_hint">Perangkat lain itu dapat melihat, membuka, mengganti nama, dan menghapus file yang Anda bagikan, serta menambahkan yang baru.</string>
     <string name="storage_request_title">%1$s ingin menelusuri penyimpanan ponsel ini</string>
     <string name="storage_request_text">Izinkan %1$s menelusuri penyimpanan bersama Anda (atau folder yang Anda pilih)? PC ini juga dapat mengunggah, mengganti nama, dan menghapus berkas di sana.</string>
     <string name="localsend_card_title">LocalSend di sekitar</string>
@@ -1092,7 +1092,7 @@
     <string name="continuity_camera_cancelled">Dibatalkan di ponsel</string>
 
     <!-- Companion wake -->
-    <string name="companion_wake_title">Bangunkan saat PC berada di dekat</string>
+    <string name="companion_wake_title">Bangunkan saat PC ada di dekat Anda</string>
     <string name="companion_wake_on">Aktif</string>
     <string name="companion_wake_off">Di Android 12+, ponsel membangunkan NectarLink saat PC berada dalam jangkauan Bluetooth.</string>
     <string name="companion_wake_associate">Nyalakan</string>
@@ -1558,6 +1558,7 @@
     <string name="contacts_off">Cari kontak serta telepon atau kirim pesan dari PC Anda. Memerlukan akses kontak.</string>
     <string name="photos_title">Foto dan video di PC Anda</string>
     <string name="photos_partial">Hanya sebagian yang dibagikan. Izinkan semua untuk melihat seluruh galeri di sana.</string>
+    <string name="photos_no_place">Salinan di PC Anda kehilangan lokasi pengambilan foto. Izinkan ini untuk menyimpannya dan memindahkan foto ke sana.</string>
     <string name="photos_off">Telusuri di sana dan terima tangkapan layar baru langsung. Memerlukan akses foto dan video.</string>
     <string name="action_select_photos">Izinkan semua</string>
     <string name="transfer_too_many">Folder tersebut berisi terlalu banyak file untuk dikirim sekaligus.</string>
@@ -2117,7 +2118,7 @@
     <string name="disclosure_contacts_title">Kontak di PC Anda</string>
     <string name="disclosure_contacts_text">NectarLink membaca nama, nomor, dan foto kontak Anda lalu mengirimkannya ke PC yang dipasangkan, untuk menampilkan siapa yang mengirim pesan atau menelepon dan untuk memilih orang yang ingin dikirimi pesan atau ditelepon.</string>
     <string name="disclosure_photos_title">Foto di PC Anda</string>
-    <string name="disclosure_photos_text">NectarLink membaca foto dan video di ponsel ini lalu mengirimkannya ke PC yang dipasangkan, agar Anda dapat menelusuri dan menyimpannya di sana dan langsung melihat tangkapan layar baru.</string>
+    <string name="disclosure_photos_text">NectarLink membaca foto dan video di ponsel ini, beserta lokasi pengambilannya, lalu mengirimkannya ke PC yang dipasangkan, agar Anda dapat menelusuri dan menyimpannya di sana dan langsung melihat tangkapan layar baru.</string>
     <string name="disclosure_notifications_title">Notifikasi di PC Anda</string>
     <string name="disclosure_notifications_text">NectarLink membaca notifikasi di ponsel ini dan mengirimkannya ke PC yang dipasangkan selama terhubung, agar tampil di sana dan Anda dapat membalas atau menghapusnya dari PC.</string>
     <string name="disclosure_apps_title">Aplikasi Anda di PC</string>
@@ -2544,7 +2545,7 @@
     <string name="wifi_password_hide">Sembunyikan</string>
     <string name="wifi_share_button">Bagikan</string>
     <string name="wifi_share_title">Bagikan %1$s ke %2$s?</string>
-    <string name="wifi_share_text">%1$s mendapat nama dan kata sandinya, dan tetap menyimpannya meski pasangannya Anda lepas.</string>
+    <string name="wifi_share_text">%1$s mendapat nama dan kata sandinya, dan tetap menyimpannya meski Anda membatalkan pemasangannya.</string>
     <string name="wifi_typed_wrong">Masukkan nama dan kata sandi berisi 8 sampai 63 huruf, angka, atau tanda.</string>
     <string name="wifi_code_unreadable">Ini bukan kode Wi-Fi yang dapat dibaca NectarLink.</string>
     <string name="wifi_work">Jaringan kantor atau sekolah tidak dapat dibagikan.</string>

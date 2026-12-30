@@ -597,6 +597,23 @@ pub fn load_older() {
     }
 }
 
+/// The phone's texts in `messages` from before the newest `page`, which it doesn't replace. None
+/// when that page is empty: the phone has none of the conversation's any more.
+pub(super) fn older_than_page(messages: &mut Vec<SmsMessage>, page: &[SmsMessage]) -> Vec<SmsMessage> {
+    let oldest = page.last().map(|m| m.date);
+    messages
+        .drain(..)
+        .filter(|m| oldest.is_some_and(|oldest| m.date < oldest) && !m.id.starts_with("local:"))
+        .collect()
+}
+
+/// Whether conversation `thread` is still open, as at `generation`, with texts from the phone.
+pub(super) fn shows_texts(s: &State, generation: u64, thread: &str) -> bool {
+    s.generation == generation
+        && s.thread.as_deref() == Some(thread)
+        && s.messages.iter().any(|m| !m.id.starts_with("local:"))
+}
+
 pub(super) fn load_messages(before: Option<i64>) {
     let Some((device, thread, generation)) = state(|s| Some((s.device?, s.thread.clone()?, s.generation)))
     else {
@@ -608,7 +625,11 @@ pub(super) fn load_messages(before: Option<i64>) {
     }
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
-        let result = node.sms_messages(device, thread.clone(), before, PAGE).await;
+        let result = crate::calls::asked_twice(
+            || node.sms_messages(device, thread.clone(), before, PAGE),
+            || before.is_none() && state(|s| shows_texts(s, generation, &thread)),
+        )
+        .await;
         let wanted = state(|s| {
             // Only the older page's own load ends it: a refresh can finish first.
             if before.is_some() {
@@ -622,16 +643,11 @@ pub(super) fn load_messages(before: Option<i64>) {
                     if before.is_none() {
                         // The latest page replaces what was there, keeping
                         // older pages already read.
-                        let oldest = page.last().map(|m| m.date).unwrap_or(i64::MAX);
                         // Texts sent from here that the phone doesn't list
                         // yet stay, marked: a failed one is on no phone's
                         // list, and some phones store a sent one late or never.
                         let failed = unlisted_local(&s.messages, &page);
-                        let older: Vec<SmsMessage> = s
-                            .messages
-                            .drain(..)
-                            .filter(|m| m.date < oldest && !m.id.starts_with("local:"))
-                            .collect();
+                        let older = older_than_page(&mut s.messages, &page);
                         s.messages = page;
                         s.messages.extend(older);
                         if !failed.is_empty() {
@@ -675,8 +691,10 @@ pub(super) fn load_messages(before: Option<i64>) {
                     if before.is_some() {
                         s.more = false;
                     }
-                    if !has_visible_chats(s) {
-                        s.status = Status::of(&e);
+                    // One conversation that can't be read says nothing of the others listed.
+                    let status = Status::of(&e);
+                    if !has_visible_chats(s) && (status != Status::Failed || s.threads.is_empty()) {
+                        s.status = status;
                     }
                     Vec::new()
                 }

@@ -14,6 +14,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+use crate::download_tries::Tries;
+
 /// Tries in a row without progress before a download gives up.
 const ATTEMPTS: u32 = 6;
 /// The same for one from the second place, which comes after GitHub's.
@@ -27,6 +29,12 @@ const BACKOFF: [Duration; 5] = [
     Duration::from_secs(10),
     Duration::from_secs(20),
 ];
+
+/// How long a download waits for an answer.
+const ANSWERS_WITHIN: Duration = Duration::from_secs(60);
+/// The same for one from GitHub that the second place has too, until something has
+/// come: where GitHub is blocked, nothing ever does.
+const FIRST_ANSWERS_WITHIN: Duration = Duration::from_secs(20);
 
 fn user_agent() -> String {
     format!("Nectarlink/{} (Linux)", env!("CARGO_PKG_VERSION"))
@@ -65,11 +73,13 @@ fn curl_get_args(max_size: &str, ua: &str, url: &str) -> Vec<String> {
 }
 
 /// Builds the `wget` argument list for fetching `url` with HTTPS-only redirect enforcement.
+/// Once, not the 20 times it tries by itself.
 fn wget_get_args(ua: &str, url: &str) -> Vec<String> {
     vec![
         "-qSO-".into(),
         "--https-only".into(),
-        "--timeout=60".into(),
+        "--timeout=30".into(),
+        "--tries=1".into(),
         "--header=Accept: application/vnd.github+json, application/octet-stream".into(),
         format!("--user-agent={ua}"),
         "--".into(),
@@ -92,7 +102,7 @@ fn curl_direct_args(max_size: &str, ua: &str, url: &str) -> Vec<String> {
 fn wget_direct_args(ua: &str, url: &str) -> Vec<String> {
     let mut args = wget_get_args(ua, url);
     let at = args.len() - 2;
-    args.splice(at..at, ["--max-redirect=0", "--timeout=8", "--tries=1"].map(String::from));
+    args.splice(at..at, ["--max-redirect=0", "--timeout=8"].map(String::from));
     args
 }
 
@@ -621,7 +631,21 @@ pub fn download(
     go_on: &dyn Fn() -> bool,
     progress: impl FnMut(u64, u64),
 ) -> Result<(), String> {
-    download_by(false, url, file, limit, go_on, progress)
+    download_by(false, None, url, file, limit, go_on, progress)
+}
+
+/// [`download`] of a file that's at the second place too. As long as nothing has
+/// come, each try hears sooner that the place can't be reached, and it's `silent`
+/// tries at most.
+pub fn download_first(
+    url: &str,
+    file: &Path,
+    limit: u64,
+    silent: u32,
+    go_on: &dyn Fn() -> bool,
+    progress: impl FnMut(u64, u64),
+) -> Result<(), String> {
+    download_by(false, Some(silent), url, file, limit, go_on, progress)
 }
 
 /// [`download`] from the second place: never through a redirect, and it gives
@@ -633,11 +657,12 @@ pub fn download_direct(
     go_on: &dyn Fn() -> bool,
     progress: impl FnMut(u64, u64),
 ) -> Result<(), String> {
-    download_by(true, url, file, limit, go_on, progress)
+    download_by(true, None, url, file, limit, go_on, progress)
 }
 
 fn download_by(
     direct: bool,
+    silent: Option<u32>,
     url: &str,
     file: &Path,
     limit: u64,
@@ -648,18 +673,17 @@ fn download_by(
     if let Some(parent) = file.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    let attempts = if direct { SECOND_ATTEMPTS } else { ATTEMPTS };
-    let mut failures = 0;
+    let started = Instant::now();
+    let mut tries = Tries::new(if direct { SECOND_ATTEMPTS } else { ATTEMPTS }, silent);
     loop {
         let before = file.metadata().map(|m| m.len()).unwrap_or(0);
-        match download_once(direct, url, file, limit, &mut progress) {
+        let answers_within = if tries.soon() { FIRST_ANSWERS_WITHIN } else { ANSWERS_WITHIN };
+        match download_once(direct, answers_within, url, file, limit, &mut progress) {
             Ok(()) => return Ok(()),
             Err(e) if retryable(&e) => {
                 let after = file.metadata().map(|m| m.len()).unwrap_or(0);
-                failures = if after > before { 1 } else { failures + 1 };
-                if failures >= attempts || !go_on() {
-                    return Err(e);
-                }
+                let failed = tries.failed(&e, before, after, started.elapsed());
+                let Some(failures) = failed.filter(|_| go_on()) else { return Err(e) };
                 tracing::info!(error = e, done = after, "download interrupted; resuming");
                 std::thread::sleep(BACKOFF[(failures as usize - 1).min(BACKOFF.len() - 1)]);
             }
@@ -700,6 +724,7 @@ fn curl_download_args(direct: bool, ua: &str, have: u64, url: &str) -> Vec<Strin
 
 fn download_once(
     direct: bool,
+    answers_within: Duration,
     url: &str,
     file: &Path,
     limit: u64,
@@ -745,7 +770,7 @@ fn download_once(
     let stderr = child.stderr_take().ok_or_else(|| "missing downloader stderr".to_owned())?;
     let hdr_rx = spawn_header_reader(stderr);
 
-    let hdrs = match hdr_rx.recv_timeout(Duration::from_secs(60)) {
+    let hdrs = match hdr_rx.recv_timeout(answers_within) {
         Ok(h) => h,
         Err(_) => {
             let status = child.kill_and_wait().map_err(|e| e.to_string())?;
@@ -945,6 +970,7 @@ mod tests {
 
         let wget_args = wget_get_args("NectarLink/0.1", "https://example.com/feed.json");
         assert!(wget_args.iter().any(|a| a == "--https-only"));
+        assert!(wget_args.iter().any(|a| a == "--tries=1"));
         assert_eq!(&wget_args[wget_args.len() - 2..], ["--", "https://example.com/feed.json"]);
     }
 
@@ -971,6 +997,24 @@ mod tests {
             download_direct("http://example.com/setup", to, 1024, &|| true, none).unwrap_err(),
             "only https"
         );
+    }
+
+    /// Nothing listens there, so each try fails at once.
+    #[test]
+    fn a_place_that_cant_be_reached_is_left_soon_for_the_second() {
+        let dir = tempfile::tempdir().unwrap();
+        for silent in [1, 2] {
+            let again = std::cell::Cell::new(0);
+            let go_on = || {
+                again.set(again.get() + 1);
+                true
+            };
+            let file = dir.path().join("part");
+            assert!(
+                download_first("https://127.0.0.1/file", &file, 1024, silent, &go_on, |_, _| {}).is_err()
+            );
+            assert_eq!(again.get() + 1, silent);
+        }
     }
 
     #[test]

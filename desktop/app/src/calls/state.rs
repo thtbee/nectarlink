@@ -93,6 +93,13 @@ pub fn log_available(device: DeviceId) -> bool {
         .read(|s| s.matrices.get(&device).and_then(|m| m.state("calls.log")) == Some(FeatureState::Available))
 }
 
+/// Whether `device`'s contacts can be shown here.
+pub fn contacts_available(device: DeviceId) -> bool {
+    core_host::host().hub.read(|s| {
+        s.matrices.get(&device).and_then(|m| m.state("contacts.read")) == Some(FeatureState::Available)
+    })
+}
+
 /// Opens the Calls page on `device` for a call's notification (a call that
 /// is ringing, in progress or missed is at the top of its log). False when
 /// the phone's call log can't be shown here.

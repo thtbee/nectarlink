@@ -256,6 +256,18 @@ pub fn download(
     download_by(&[], url, file, limit, go_on, progress)
 }
 
+/// [`download`] of a file that's at the second place too. It tries once either way.
+pub fn download_first(
+    url: &str,
+    file: &Path,
+    limit: u64,
+    _silent: u32,
+    go_on: &dyn Fn() -> bool,
+    progress: impl FnMut(u64, u64),
+) -> Result<(), String> {
+    download(url, file, limit, go_on, progress)
+}
+
 /// [`download`] from the second place, never through a redirect.
 pub fn download_direct(
     url: &str,

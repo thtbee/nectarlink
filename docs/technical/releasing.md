@@ -66,8 +66,9 @@ Linux install takes its own kind of package.
    `python .github/scripts/release-notes.py check <version> CHANGELOG.md`.
    It can't tell whether the summary says what people must do themselves,
    such as what macOS asks after an update. What's new in the apps is built in from this file
-   and, in Simplified Chinese, from docs/CHANGELOG.zh-CN.md, for Nightlies too, so
-   there's nothing to do for it here; CI warns of lines without their Chinese.
+   and, in Simplified Chinese, from docs/CHANGELOG.zh-CN.md, for Nightlies too; CI warns
+   of lines without their Chinese. It shows the bold leads of the first five entries of each
+   group (the phone counts its own and the PC's apart), so move what matters most to the top.
    The notes on GitHub, which the update feeds link to, are in English.
 3. **Checks.** `./scripts/check.ps1 -Android` locally, and a green CI run on
    the commit to release. On main only the newest waiting push gets a run, so
@@ -364,7 +365,8 @@ An update that breaks can't be fixed by an update, so each step waits for the on
    gh workflow run "Update check" -f from=v1.2.3-nightly.9 -f to=1.2.3
    ```
 
-**To take it back,** run `Channels` by hand with the release before it: `gh workflow run Channels -f tag=v1.2.2`,
+**To take it back,** make the release before it GitHub's newest again (`gh release edit v1.2.2 --latest`: install.sh and
+AppImage managers take that one), then run `Channels` by hand with it: `gh workflow run Channels -f tag=v1.2.2`,
 and approve it. Who hasn't updated yet stays where they are, after five minutes at most. Who has, keeps the new version
 until a newer one is out, so the fix needs a higher number. Any other run that would point a feed at an older version is
 refused (`publish-feed.sh`).

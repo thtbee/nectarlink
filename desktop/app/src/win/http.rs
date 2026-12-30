@@ -23,6 +23,8 @@ use windows::{
     core::{HSTRING, PCWSTR},
 };
 
+use crate::download_tries::Tries;
+
 /// Resolve, connect, send and receive limits (ms). GitHub's download host
 /// can take well over ten seconds to answer on a slow or busy link.
 const TIMEOUTS: (i32, i32, i32, i32) = (30_000, 30_000, 30_000, 60_000);
@@ -35,6 +37,9 @@ const QUICK_TIMEOUTS: (i32, i32, i32, i32) = (4_000, 4_000, 4_000, 8_000);
 /// Limits (ms) for a download from the second place: it comes after GitHub's, so
 /// it hears soon that there's no internet.
 const SECOND_TIMEOUTS: (i32, i32, i32, i32) = (8_000, 8_000, 10_000, 60_000);
+/// Limits (ms) for a download from GitHub that the second place has too, until
+/// something has come: where GitHub is blocked, nothing ever does.
+const FIRST_TIMEOUTS: (i32, i32, i32, i32) = (10_000, 10_000, 15_000, 20_000);
 
 /// Tries in a row without progress before a download gives up.
 const ATTEMPTS: u32 = 6;
@@ -136,6 +141,7 @@ struct Way {
 }
 
 const USUAL: Way = Way { follow: true, timeouts: TIMEOUTS, attempts: ATTEMPTS };
+const FIRST: Way = Way { timeouts: FIRST_TIMEOUTS, ..USUAL };
 const DIRECT: Way = Way { follow: false, timeouts: SECOND_TIMEOUTS, attempts: SECOND_ATTEMPTS };
 
 /// Sends a GET for an `https://` URL, asking for the bytes from `from` on when
@@ -370,7 +376,21 @@ pub fn download(
     go_on: &dyn Fn() -> bool,
     progress: impl FnMut(u64, u64),
 ) -> Result<(), String> {
-    download_by(USUAL, url, file, limit, go_on, progress)
+    download_by(USUAL, None, url, file, limit, go_on, progress)
+}
+
+/// [`download`] of a file that's at the second place too. As long as nothing has
+/// come, each try hears sooner that the place can't be reached, and it's `silent`
+/// tries at most.
+pub fn download_first(
+    url: &str,
+    file: &Path,
+    limit: u64,
+    silent: u32,
+    go_on: &dyn Fn() -> bool,
+    progress: impl FnMut(u64, u64),
+) -> Result<(), String> {
+    download_by(USUAL, Some(silent), url, file, limit, go_on, progress)
 }
 
 /// [`download`] from the second place: never through a redirect, and it gives
@@ -382,28 +402,29 @@ pub fn download_direct(
     go_on: &dyn Fn() -> bool,
     progress: impl FnMut(u64, u64),
 ) -> Result<(), String> {
-    download_by(DIRECT, url, file, limit, go_on, progress)
+    download_by(DIRECT, None, url, file, limit, go_on, progress)
 }
 
 fn download_by(
     way: Way,
+    silent: Option<u32>,
     url: &str,
     file: &Path,
     limit: u64,
     go_on: &dyn Fn() -> bool,
     mut progress: impl FnMut(u64, u64),
 ) -> Result<(), String> {
-    let mut failures = 0;
+    let started = Instant::now();
+    let mut tries = Tries::new(way.attempts, silent);
     loop {
         let before = file.metadata().map(|m| m.len()).unwrap_or(0);
+        let way = if tries.soon() { FIRST } else { way };
         match download_once(way, url, file, limit, &mut progress) {
             Ok(()) => return Ok(()),
             Err(e) if retryable(&e) => {
                 let after = file.metadata().map(|m| m.len()).unwrap_or(0);
-                failures = if after > before { 1 } else { failures + 1 };
-                if failures >= way.attempts || !go_on() {
-                    return Err(e);
-                }
+                let failed = tries.failed(&e, before, after, started.elapsed());
+                let Some(failures) = failed.filter(|_| go_on()) else { return Err(e) };
                 tracing::info!(error = e, done = after, "download interrupted; resuming");
                 std::thread::sleep(BACKOFF[(failures as usize - 1).min(BACKOFF.len() - 1)]);
             }
@@ -492,6 +513,24 @@ mod tests {
         assert!(!retryable("HTTP 404"));
         assert!(!retryable("too large"));
         assert!(!retryable("only https"));
+    }
+
+    /// Nothing listens there, so each try fails at once.
+    #[test]
+    fn a_place_that_cant_be_reached_is_left_soon_for_the_second() {
+        let dir = tempfile::tempdir().unwrap();
+        for silent in [1, 2] {
+            let again = std::cell::Cell::new(0);
+            let go_on = || {
+                again.set(again.get() + 1);
+                true
+            };
+            let file = dir.path().join("part");
+            assert!(
+                download_first("https://127.0.0.1/file", &file, 1024, silent, &go_on, |_, _| {}).is_err()
+            );
+            assert_eq!(again.get() + 1, silent);
+        }
     }
 
     /// Needs the internet: `cargo test -- --ignored`.

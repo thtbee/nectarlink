@@ -3220,7 +3220,7 @@
     <message>
         <location filename="rust_strings.h" line="193"/>
         <source>The phone couldn&apos;t move that app&apos;s sound here.</source>
-        <translation>Le téléphone n’a pas pu transférer ici le son de cette app.</translation>
+        <translation>Le téléphone n’a pas pu transférer ici le son de cette appli.</translation>
     </message>
     <message>
         <source>The voice chat&apos;s sound went back to the phone: the app left the chat, or the phone stopped sending it.</source>
@@ -14423,6 +14423,11 @@ Ce qu&apos;il vous faut
         <translation>Windows ne peut plus ouvrir la clé NectarLink de ce PC. Cela arrive après une réinitialisation du mot de passe, ou quand le dossier de NectarLink vient d&apos;un autre PC.</translation>
     </message>
     <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>macOS n&apos;a pas laissé NectarLink utiliser sa clé dans votre trousseau. Cliquez sur Réessayer, puis saisissez le mot de passe de votre Mac et autorisez-le toujours.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
         <source>This computer can&apos;t open its NectarLink key any more. That happens when NectarLink&apos;s folder comes from another computer, or its keychain was replaced.</source>
         <translation>Cet ordinateur ne peut plus ouvrir sa clé NectarLink. Cela arrive quand le dossier de NectarLink vient d&apos;un autre ordinateur, ou quand son trousseau a été remplacé.</translation>
@@ -14431,7 +14436,7 @@ Ce qu&apos;il vous faut
         <location filename="../qml/components/KeyLockedPanel.qml" line="36"/>
         <location filename="../qml/components/KeyringPanel.qml" line="39"/>
         <source>Start again with a new key? Your settings stay. Chats from apps, clipboard history, notification history and text backups can&apos;t be opened any more. Your phones need to be paired again, and unlocking with a phone set up again.</source>
-        <translation>Repartir avec une nouvelle clé ? Vos paramètres restent. Les discussions des applis, l&apos;historique du presse-papiers, l&apos;historique des notifications et les sauvegardes de SMS ne pourront plus être ouverts. Il faudra associer de nouveau vos téléphones et reconfigurer le déverrouillage par téléphone.</translation>
+        <translation>Repartir avec une nouvelle clé ? Vos paramètres restent. Les chats des applis, l&apos;historique du presse-papiers, l&apos;historique des notifications et les sauvegardes de SMS ne pourront plus être ouverts. Il faudra associer de nouveau vos téléphones et reconfigurer le déverrouillage par téléphone.</translation>
     </message>
     <message>
         <source>Start again with a new key? Your settings stay. Your phones need to be paired again, and unlocking with a phone set up again.</source>
@@ -18669,7 +18674,7 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="483"/>
         <source>Pairing was cancelled on the other device.</source>
-        <translation>L\&apos;association a été annulée sur l\&apos;autre appareil.</translation>
+        <translation>L&apos;association a été annulée sur l&apos;autre appareil.</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="484"/>
@@ -18851,7 +18856,7 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="../qml/components/PcScreenStatus.qml" line="53"/>
         <source>The monitor isn&apos;t there</source>
-        <translation>L’écran n’est pas là</translation>
+        <translation>Le moniteur n’est pas là</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenStatus.qml" line="54"/>
@@ -21070,6 +21075,11 @@ Ce qu&apos;il vous faut
     <message>
         <source>What came isn&apos;t a photo or video, so it didn&apos;t open. It&apos;s shown in its folder.</source>
         <translation type="vanished">Ce qui est arrivé n&apos;est ni une photo ni une vidéo et n&apos;a donc pas été ouvert. Le fichier est affiché dans son dossier.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>Le téléphone les a conservés : les copies perdraient le lieu de prise de vue. Mettez à jour NectarLink sur le téléphone et ouvrez-le. Si ses paramètres affichent Autoriser pour les photos, touchez-le.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1072"/>
@@ -26665,7 +26675,7 @@ Ce qu&apos;il vous faut
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="213"/>
         <location filename="../qml/components/SettingsNotificationsSection.qml" line="220"/>
         <source>Badge on the app icon</source>
-        <translation>Badge sur l’icône de l’app</translation>
+        <translation>Badge sur l’icône de l’appli</translation>
     </message>
     <message>
         <source>Shows that texts or missed calls are waiting on the taskbar button and the tray icon.</source>
@@ -32665,7 +32675,7 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="../qml/components/VoiceChatCard.qml" line="32"/>
         <source>No app is in a voice chat on the phone.</source>
-        <translation>Aucune app n’est dans un chat vocal sur le téléphone.</translation>
+        <translation>Aucune appli n’est dans un chat vocal sur le téléphone.</translation>
     </message>
     <message>
         <location filename="../qml/components/VoiceChatCard.qml" line="33"/>

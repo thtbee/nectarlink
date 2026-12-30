@@ -97,12 +97,16 @@ apt-get -o DPkg::Lock::Timeout=120 install -y -- \"$dst\" || dpkg -i -- \"$dst\"
 
 /// Installs the RPM in `$1` with whichever package manager the system has.
 /// Its SHA-256 is checked before this runs; release RPMs aren't GPG-signed.
+/// zypper also ends with 102 or 103 when it installed it and asks for a restart, and with 106
+/// when it installed it and skipped a repository it couldn't reach. After 107 it's in too: a
+/// package's own script failed, which needn't be ours.
 #[cfg(not(windows))]
 macro_rules! rpm_install_command {
     () => {
         "\
 if command -v dnf >/dev/null 2>&1; then dnf install -y --nogpgcheck -- \"$1\"; \
-elif command -v zypper >/dev/null 2>&1; then ZYPP_LOCK_TIMEOUT=120 zypper --non-interactive install --allow-unsigned-rpm -- \"$1\"; \
+elif command -v zypper >/dev/null 2>&1; then ZYPP_LOCK_TIMEOUT=120 zypper --non-interactive install --allow-unsigned-rpm -- \"$1\" \
+|| { code=$?; case $code in 102|103|106|107) ;; *) (exit $code) ;; esac; }; \
 else rpm -U --replacepkgs -- \"$1\"; fi"
     };
 }

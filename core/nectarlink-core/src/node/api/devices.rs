@@ -247,6 +247,7 @@ impl Node {
             *refused = (*refused).min(REMOVED_AFTER - 1);
         }
         self.network_changed().await;
+        self.shared.reconnect_now();
         self.shared.refresh_all_capabilities();
         self.shared.localsend.refresh(&self.shared);
         let local_device = self.shared.local.read().unwrap_or_else(|e| e.into_inner()).device.clone();

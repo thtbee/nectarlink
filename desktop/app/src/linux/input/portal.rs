@@ -124,8 +124,10 @@ impl RemoteDesktopPortal {
             .is_ok()
     }
 
-    pub(super) fn move_absolute(&self, x: f32, y: f32, width: i32, height: i32) -> bool {
-        let (stream, width, height) = self.stream.unwrap_or((0, width, height));
+    /// Puts the pointer on the shared screen. A session without one has nowhere
+    /// to put it: the portal takes a point on one of its streams only.
+    pub(super) fn move_absolute(&self, x: f32, y: f32) -> bool {
+        let Some((stream, width, height)) = self.stream else { return false };
         let (x, y) = normalized_to_pixels(x, y, width, height);
         let opts: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
         self.conn
@@ -143,7 +145,7 @@ impl RemoteDesktopPortal {
     pub(crate) fn screencast_pointer(&self, input: MirrorInput, allowed: impl FnOnce() -> bool + Send) {
         super::non_tokio(|| {
             let mut pointer = self.screencast_pointer.lock().unwrap_or_else(|e| e.into_inner());
-            let (Some(state), Some((_, width, height))) = (pointer.as_mut(), self.stream) else { return };
+            let Some(state) = pointer.as_mut() else { return };
             if !allowed() {
                 return;
             }
@@ -151,23 +153,23 @@ impl RemoteDesktopPortal {
             match input {
                 // One pointer, as everywhere on this PC (`mirror.touch.multi` isn't offered).
                 MirrorInput::Touch { action, x, y, pointer: 0 } => match action {
-                    TouchAction::Down if !state.held_left && self.move_absolute(x, y, width, height) => {
+                    TouchAction::Down if !state.held_left && self.move_absolute(x, y) => {
                         // A failed reply can still mean the down event was sent.
                         state.held_left = true;
                         self.button(left, true);
                     }
                     TouchAction::Move if state.held_left => {
-                        self.move_absolute(x, y, width, height);
+                        self.move_absolute(x, y);
                     }
                     TouchAction::Up if state.held_left => {
-                        self.move_absolute(x, y, width, height);
+                        self.move_absolute(x, y);
                         state.held_left = !self.button(left, false);
                     }
                     _ => {}
                 },
                 MirrorInput::Scroll { x, y, dx, dy, .. } => {
                     let (nx, ny) = state.accumulate_scroll(dx, dy);
-                    if (nx != 0 || ny != 0) && self.move_absolute(x, y, width, height) {
+                    if (nx != 0 || ny != 0) && self.move_absolute(x, y) {
                         self.scroll(nx, ny);
                     }
                 }
@@ -186,11 +188,11 @@ impl RemoteDesktopPortal {
         use nectarlink_core::MirrorMouse;
         super::non_tokio(|| {
             let mut pointer = self.screencast_pointer.lock().unwrap_or_else(|e| e.into_inner());
-            let (Some(state), Some((_, width, height))) = (pointer.as_mut(), self.stream) else { return };
+            let Some(state) = pointer.as_mut() else { return };
             if !allowed() {
                 return;
             }
-            let placed = self.move_absolute(mouse.x, mouse.y, width, height);
+            let placed = self.move_absolute(mouse.x, mouse.y);
             for (held, bit, code) in [
                 (&mut state.held_left, MirrorMouse::LEFT, BTN_LEFT),
                 (&mut state.held_right, MirrorMouse::RIGHT, BTN_RIGHT),
@@ -346,6 +348,15 @@ pub(super) fn with_wayland_portal<F: FnOnce(&RemoteDesktopPortal) -> bool + Send
             }
             done
         }),
+    }
+}
+
+/// Puts the pointer on the screen being shared, when its session may control it.
+/// The session for a touchpad and keyboard shares no screen, so it isn't asked for.
+pub(super) fn place_on_shared_screen(x: f32, y: f32) -> bool {
+    match INPUT_PORTAL.with(|portal| portal.borrow().clone()) {
+        InputPortal::Screencast(Some(portal)) => super::non_tokio(|| portal.move_absolute(x, y)),
+        InputPortal::Screencast(None) | InputPortal::Standalone => false,
     }
 }
 

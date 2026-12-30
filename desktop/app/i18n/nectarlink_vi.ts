@@ -14656,6 +14656,11 @@ Nó cần gì
         <translation>Windows không còn mở được khóa NectarLink của PC này. Điều này xảy ra sau khi đặt lại mật khẩu, hoặc khi thư mục NectarLink đến từ một PC khác.</translation>
     </message>
     <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>macOS không cho NectarLink dùng khóa của nó trong Chuỗi khóa. Bấm Thử lại, rồi nhập mật khẩu máy Mac và luôn cho phép.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
         <source>This computer can&apos;t open its NectarLink key any more. That happens when NectarLink&apos;s folder comes from another computer, or its keychain was replaced.</source>
         <translation>Máy tính này không còn mở được khóa NectarLink của nó. Điều này xảy ra khi thư mục NectarLink đến từ một máy tính khác, hoặc chuỗi khóa đã bị thay thế.</translation>
@@ -15016,7 +15021,7 @@ Nó cần gì
     <message>
         <location filename="rust_strings.h" line="778"/>
         <source>Unlock your keyring to go on. This PC&apos;s NectarLink key is in it.</source>
-        <translation>Mở khóa chuỗi khóa của bạn để tiếp tục. Khóa NectarLink của PC này nằm trong đó.</translation>
+        <translation>Mở khóa chùm chìa khóa của bạn để tiếp tục. Khóa NectarLink của PC này nằm trong đó.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="779"/>
@@ -15036,7 +15041,7 @@ Nó cần gì
     <message>
         <location filename="rust_strings.h" line="782"/>
         <source>Your keyring isn&apos;t running. Start it, then try again.</source>
-        <translation>Chuỗi khóa của bạn không chạy. Hãy khởi động nó rồi thử lại.</translation>
+        <translation>Chùm chìa khóa của bạn không chạy. Hãy khởi động nó rồi thử lại.</translation>
     </message>
 </context>
 <context>
@@ -21363,6 +21368,11 @@ Nó cần gì
         <translation type="vanished">Đã lưu %1 vào %2.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>Điện thoại vẫn giữ chúng: bản sao sẽ bị mất nơi chụp. Hãy cập nhật NectarLink trên điện thoại rồi mở ứng dụng. Nếu phần cài đặt của nó hiện Cho phép ở mục ảnh, hãy chạm vào đó.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="1072"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>Điện thoại vẫn giữ chúng. Xóa khỏi PC cần quyền truy cập Tất cả tệp trên điện thoại (Android 11 trở lên).</translation>
@@ -26461,7 +26471,7 @@ Nó cần gì
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="93"/>
         <source>Encrypts it with your keyring, which you then unlock at each start, even with automatic sign-in. NectarLink 0.1.7 can&apos;t open it.</source>
-        <translation>Mã hóa bằng chuỗi khóa của bạn. Khi đó bạn mở khóa nó mỗi lần khởi động, kể cả khi đăng nhập tự động. NectarLink 0.1.7 không mở được.</translation>
+        <translation>Mã hóa bằng chùm chìa khóa của bạn. Khi đó bạn mở khóa nó mỗi lần khởi động, kể cả khi đăng nhập tự động. NectarLink 0.1.7 không mở được.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="497"/>
@@ -28956,7 +28966,7 @@ Nó cần gì
         <location filename="../qml/components/SettingsStorageSection.qml" line="260"/>
         <source>%n items stored (max 5,000).</source>
         <translation>
-            <numerusform>%n mục đã lưu (tối đa 5,000).</numerusform>
+            <numerusform>%n mục đã lưu (tối đa 5.000).</numerusform>
         </translation>
     </message>
     <message>

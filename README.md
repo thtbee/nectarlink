@@ -207,7 +207,7 @@ in light and dark. In English, German, Turkish, Simplified Chinese, Traditional 
 | Take photo and Scan document | Yes | Yes | Yes |
 | Calls & SMS viewer | Yes | Yes | Yes |
 | Phone quick toggles & volume | Yes | Yes | Yes |
-| Clipboard text & image sync | Yes | Yes | Yes (two-way text, incoming photo) |
+| Clipboard text & image sync | Yes | Yes | Yes |
 | System notifications | Yes | Yes | Yes (system banners) |
 | Phone screen mirroring | Yes | Yes | Yes (H.264) |
 | Screen recording (MP4) | Yes | Yes | Yes (H.264) |

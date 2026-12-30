@@ -41,7 +41,14 @@
 //!   "seq": 1762165020, "signed_at": 1762165020 }
 //! ```
 
-use std::{collections::HashMap, path::PathBuf, sync::Mutex};
+use std::{
+    collections::HashMap,
+    path::PathBuf,
+    sync::{
+        Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 use nectarlink_feed_signature::{self as signature, Freshness, PublicKeys, Stamp};
 use serde::Deserialize;
@@ -101,11 +108,19 @@ struct Kept {
     /// The last feed taken for each channel, wherever it came from, still signed, for
     /// [`signed_with`] and [`last_taken`].
     signed: Mutex<Option<HashMap<Channel, Signed>>>,
+    /// GitHub gave no usable feed the last time one was read, and the second place did.
+    second_gave: AtomicBool,
 }
 
 impl Kept {
     const fn new(file: fn() -> Option<PathBuf>) -> Kept {
-        Kept { cache: Mutex::new(None), highest: Mutex::new(None), file, signed: Mutex::new(None) }
+        Kept {
+            cache: Mutex::new(None),
+            highest: Mutex::new(None),
+            file,
+            signed: Mutex::new(None),
+            second_gave: AtomicBool::new(false),
+        }
     }
 }
 
@@ -333,7 +348,11 @@ fn fetch_from(
     kept: &Kept,
     again: &mut Again,
 ) -> Result<Option<Feed>, String> {
-    let github = match from_github(places, channel, keys, kept, again) {
+    let github = from_github(places, channel, keys, kept, again);
+    if github.is_ok() {
+        kept.second_gave.store(false, Ordering::Relaxed);
+    }
+    let github = match github {
         Ok(Taken::News(feed)) => return Ok(Some(feed)),
         Ok(Taken::OlderCopy) => return last_taken(kept, channel),
         Ok(Taken::TooOld) => return Ok(None),
@@ -344,6 +363,7 @@ fn fetch_from(
     }
     match from_second(places, channel, keys, kept, again) {
         Ok(feed) => {
+            kept.second_gave.store(true, Ordering::Relaxed);
             tracing::info!(
                 channel = channel.as_str(),
                 error = github,
@@ -424,6 +444,11 @@ fn from_second(
 fn keep_signed(kept: &Kept, channel: Channel, body: &[u8], feed: &Feed, stamp: Stamp) {
     let mut signed = kept.signed.lock().unwrap_or_else(|e| e.into_inner());
     signed.get_or_insert_default().insert(channel, (body.to_vec(), feed.clone(), stamp));
+}
+
+/// Whether the last feed read came from the second place, as GitHub gave none.
+pub fn second_gave_last() -> bool {
+    KEPT.second_gave.load(Ordering::Relaxed)
 }
 
 /// The signed feed, exactly as it was served, that names the file `name` with this SHA-256.
@@ -831,6 +856,8 @@ mod tests {
             let kept = Kept::new(|| None);
             assert_eq!(signed_in(&kept, name, &sha256), None);
             places.check(&keys, &kept).unwrap();
+            let second_gave = || kept.second_gave.load(Ordering::Relaxed);
+            assert_eq!(second_gave(), places.second_asked() > 0);
             assert_eq!(signed_in(&kept, name, &sha256).as_deref(), Some(new.as_bytes()));
             assert_eq!(signed_in(&kept, name, &"cd".repeat(32)), None, "another file");
             assert_eq!(signed_in(&kept, "Nectarlink-0.1.9-x64-setup.exe", &sha256), None);
@@ -838,6 +865,7 @@ mod tests {
             let old = Fake::new(|_| changed(&replayed, None), || panic!("asked the second place"));
             assert_eq!(old.check(&keys, &kept), Ok(Some("0.1.8".into())));
             assert_eq!(signed_in(&kept, name, &sha256).as_deref(), Some(new.as_bytes()));
+            assert!(!second_gave(), "GitHub answers again");
         }
     }
 

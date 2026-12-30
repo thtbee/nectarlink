@@ -14682,6 +14682,11 @@ Qué necesitas
         <translation>Windows ya no puede abrir la clave de NectarLink de este PC. Ocurre después de restablecer la contraseña o cuando la carpeta de NectarLink viene de otro PC.</translation>
     </message>
     <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>macOS no ha permitido que NectarLink use su clave en tu llavero. Haz clic en Reintentar, escribe la contraseña de tu Mac y permítelo siempre.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
         <source>This computer can&apos;t open its NectarLink key any more. That happens when NectarLink&apos;s folder comes from another computer, or its keychain was replaced.</source>
         <translation>Este ordenador ya no puede abrir su clave de NectarLink. Ocurre cuando la carpeta de NectarLink viene de otro ordenador o se reemplazó su llavero.</translation>
@@ -21420,6 +21425,11 @@ Qué necesitas
     <message>
         <source>Saved %1 to %2.</source>
         <translation type="vanished">Guardado %1 en %2.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>El teléfono los ha conservado: las copias perderían el lugar donde se tomaron. Actualiza NectarLink en el teléfono y ábrelo. Si en sus ajustes aparece Permitir junto a las fotos, tócalo.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1072"/>

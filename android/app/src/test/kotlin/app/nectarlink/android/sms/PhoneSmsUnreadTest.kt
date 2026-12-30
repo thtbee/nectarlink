@@ -8,6 +8,7 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
+import app.nectarlink.core.ReadFailure
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -53,6 +54,29 @@ class PhoneSmsUnreadTest {
             assertTrue(selection, "read = 0" in selection && "m_type IN (130, 132)" in selection)
         }
         assertFalse("seen" in store.asked.first().first)
+    }
+
+    /** A messages store that gives [answer] for everything. */
+    private class Store(val answer: () -> Cursor?) : ContentProvider() {
+        override fun onCreate() = true
+        override fun query(uri: Uri, projection: Array<out String>?, selection: String?, args: Array<out String>?, order: String?): Cursor? =
+            answer()
+        override fun getType(uri: Uri): String? = null
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+        override fun delete(uri: Uri, selection: String?, args: Array<out String>?) = 0
+        override fun update(uri: Uri, values: ContentValues?, selection: String?, args: Array<out String>?) = 0
+    }
+
+    @Test
+    fun textsThatCantBeReadAreAnErrorAndNotAnEmptyConversation() {
+        val none = Store { MatrixCursor(arrayOf("_id")) }
+        ShadowContentResolver.registerProviderInternal("mms", none)
+        val sms = PhoneSms(RuntimeEnvironment.getApplication()) {}
+        ShadowContentResolver.registerProviderInternal("sms", none)
+        assertTrue(sms.messages("5", null, 50).isEmpty())
+        // Android's message store is restarting: no answer at all.
+        ShadowContentResolver.registerProviderInternal("sms", Store { null })
+        assertTrue(runCatching { sms.messages("5", null, 50) }.exceptionOrNull() is ReadFailure.Failed)
     }
 
     /** One picture message, "Dinner?", in both of the store's lists. */

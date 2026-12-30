@@ -648,6 +648,11 @@
       "sent_by": ["phone/android"]
     },
     {
+      "id": "photos.place",
+      "doc": "Sends photos and videos with the place they were taken still in them",
+      "sent_by": ["phone/android"]
+    },
+    {
       "id": "photos.read",
       "doc": "Announces new photos and screenshots, lists albums and items, serves thumbnails, and sends files on request",
       "sent_by": ["phone/android"],

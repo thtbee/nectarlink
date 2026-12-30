@@ -502,3 +502,50 @@ async fn a_new_session_is_said_even_when_its_link_reads_the_same() {
     node.shared.say_link(peer, online, true);
     assert_eq!(said(), 1, "another session has");
 }
+
+/// A phone whose connections keep ending soon is dialed every two minutes, and a network
+/// change ends that wait only once in as long. A person who presses Refresh isn't told to wait.
+#[tokio::test]
+async fn refresh_dials_devices_that_are_away_now_unless_their_reconnect_is_off() {
+    use std::sync::atomic::Ordering::Relaxed;
+    let dir = tempfile::TempDir::new().unwrap();
+    let info = DeviceInfo {
+        name: "Test".into(),
+        kind: DeviceKind::Desktop,
+        os: "windows".into(),
+        os_ver: "11".into(),
+        model: None,
+        accent: None,
+        screen: None,
+        install_id: None,
+    };
+    let mut config = NodeConfig::new(dir.path().to_path_buf(), info.clone(), "0.0.0-test");
+    config.lan_discovery = false;
+    config.localsend_port = 0;
+    let node = Node::start(config, Arc::new(crate::config::NoopPlatform)).await.unwrap();
+    // Supervisors without their loops: only what wakes those.
+    let supervise = |peer: DeviceId| {
+        node.shared.store.upsert_peer(&peer, &info, 1).unwrap();
+        let reconnect_on = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let supervisor = Supervisor {
+            wake: Default::default(),
+            own_change: Default::default(),
+            reconnect_on: reconnect_on.clone(),
+            by_pairing: Default::default(),
+            cancel: node.shared.cancel.child_token(),
+        };
+        lock(&node.shared.supervisors).insert(peer, supervisor);
+        reconnect_on
+    };
+    let away = supervise(DeviceId([9; 32]));
+    let stopped = supervise(DeviceId([8; 32]));
+    node.shared.store.set_toggle(&DeviceId([8; 32]), RECONNECT_TOGGLE, false).unwrap();
+
+    node.network_changed().await;
+    assert!(!away.load(Relaxed), "a network change waits its turn");
+
+    node.refresh().await;
+    assert!(away.load(Relaxed), "Refresh dials it whatever the wait");
+    assert!(!stopped.load(Relaxed), "Reconnect is off: it stays away");
+    node.shutdown().await;
+}

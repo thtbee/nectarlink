@@ -4268,7 +4268,7 @@
     <message>
         <location filename="rust_strings.h" line="229"/>
         <source>That clip couldn&apos;t be deleted. Try again.</source>
-        <translation>تعذّر حذف هذا المقطع. حاول مجددًا.</translation>
+        <translation>تعذّر حذف هذا العنصر. حاول مجددًا.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="230"/>
@@ -14543,6 +14543,11 @@ What it needs
         <translation>لم يعد Windows قادرًا على فتح مفتاح NectarLink لهذا الكمبيوتر. يحدث ذلك بعد إعادة تعيين كلمة المرور، أو عندما يأتي مجلد NectarLink من كمبيوتر آخر.</translation>
     </message>
     <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>لم يسمح macOS لـ NectarLink باستخدام مفتاحه في سلسلة المفاتيح. انقر على «حاول مرة أخرى»، ثم أدخل كلمة مرور جهاز Mac واسمح به دائمًا.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
         <source>This computer can&apos;t open its NectarLink key any more. That happens when NectarLink&apos;s folder comes from another computer, or its keychain was replaced.</source>
         <translation>لم يعد هذا الكمبيوتر قادرًا على فتح مفتاح NectarLink الخاص به. يحدث ذلك عندما يأتي مجلد NectarLink من كمبيوتر آخر، أو عند استبدال سلسلة المفاتيح.</translation>
@@ -14903,7 +14908,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="778"/>
         <source>Unlock your keyring to go on. This PC&apos;s NectarLink key is in it.</source>
-        <translation>افتح قفل سلسلة المفاتيح للمتابعة. مفتاح NectarLink لهذا الكمبيوتر محفوظ فيها.</translation>
+        <translation>افتح قفل حلقة المفاتيح للمتابعة. مفتاح NectarLink لهذا الكمبيوتر محفوظ فيها.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="779"/>
@@ -14923,7 +14928,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="782"/>
         <source>Your keyring isn&apos;t running. Start it, then try again.</source>
-        <translation>سلسلة المفاتيح لا تعمل. شغّلها، ثم حاول مجددًا.</translation>
+        <translation>حلقة المفاتيح لا تعمل. شغّلها، ثم حاول مجددًا.</translation>
     </message>
 </context>
 <context>
@@ -21348,6 +21353,11 @@ What it needs
         <translation type="vanished">ما وصل ليس صورة أو فيديو، لذا لم يُفتح. ستجده معروضًا في مجلده.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>احتفظ بها الهاتف، لأن النسخ كانت ستفقد مكان التقاطها. حدّث NectarLink على الهاتف وافتحه. إذا ظهر «السماح» عند الصور في إعداداته، فاضغط عليه.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="1072"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>احتفظ بها الهاتف. يتطلب الحذف من الكمبيوتر إذن «الوصول إلى كل الملفات» على الهاتف (Android 11 أو أحدث).</translation>
@@ -23954,7 +23964,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="218"/>
         <source>Lock, sleep and wake PC</source>
-        <translation>قفل الكمبيوتر وإدخاله في السكون وتنبيهه</translation>
+        <translation>قفل الكمبيوتر وإدخاله في السكون وإيقاظه</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/pages/SettingsPage.qml" line="240"/>
@@ -27389,7 +27399,7 @@ What it needs
         <location filename="../qml/components/SettingsClipboardSection.qml" line="291"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="295"/>
         <source>Paste clip on double-click</source>
-        <translation>لصق المقطع عند النقر المزدوج</translation>
+        <translation>لصق العنصر عند النقر المزدوج</translation>
     </message>
     <message>
         <source>Double-clicking a clip in the Shelf copies and pastes it into the active window, then restores the previous clipboard. Turn off to only copy.</source>
@@ -28526,7 +28536,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="93"/>
         <source>Encrypts it with your keyring, which you then unlock at each start, even with automatic sign-in. NectarLink 0.1.7 can&apos;t open it.</source>
-        <translation>يشفّره بسلسلة مفاتيحك، التي ستفتح قفلها عند كل بدء، حتى مع تسجيل الدخول التلقائي. لا يستطيع NectarLink 0.1.7 فتحه.</translation>
+        <translation>يشفّره بحلقة مفاتيحك، التي ستفتح قفلها عند كل بدء، حتى مع تسجيل الدخول التلقائي. لا يستطيع NectarLink 0.1.7 فتحه.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="195"/>
@@ -29866,7 +29876,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="265"/>
         <source>Plays when a phone rings this PC.</source>
-        <translation>يُشغَّل عندما يرن هاتف على هذا الكمبيوتر.</translation>
+        <translation>يُشغَّل عندما يجعل هاتف هذا الكمبيوتر يرن.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="267"/>
@@ -31117,7 +31127,7 @@ What it needs
     <message>
         <location filename="../qml/ShelfWindow.qml" line="1940"/>
         <source>Send clip</source>
-        <translation>إرسال المقطع</translation>
+        <translation>إرسال العنصر</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="2043"/>

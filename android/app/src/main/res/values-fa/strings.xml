@@ -220,6 +220,7 @@
     <string name="contacts_off">از کامپیوتر در مخاطبین جستجو کنید، تماس بگیرید یا پیامک بدهید. به دسترسی مخاطبین نیاز دارد.</string>
     <string name="photos_title">عکس‌ها و ویدیوها روی کامپیوتر</string>
     <string name="photos_partial">فقط بعضی از آن‌ها به اشتراک گذاشته شده‌اند. برای دیدن کل گالری در آنجا، به همه اجازه بدهید.</string>
+    <string name="photos_no_place">نسخه‌های روی کامپیوتر مکان گرفته‌شدن عکس را از دست می‌دهند. برای حفظ آن و انتقال عکس‌ها به آنجا، اجازه بدهید.</string>
     <string name="photos_off">آن‌ها را آنجا ببینید و اسکرین‌شات‌های جدید را همان لحظه بگیرید. به دسترسی عکس‌ها و ویدیوها نیاز دارد.</string>
     <string name="action_select_photos">اجازه به همه</string>
     <string name="transfer_too_many">این پوشه بیشتر از آن فایل دارد که یک‌جا ارسال شود.</string>
@@ -765,7 +766,7 @@
     <string name="storage_add_folder">افزودن پوشه</string>
     <string name="storage_remove_folder">حذف</string>
     <string name="storage_pc_toggle">مرور حافظه این گوشی</string>
-    <string name="storage_pc_toggle_hint">دستگاه دیگر می‌تواند فایل‌های مشترکتان را ببیند، باز کند، آپلود کند، تغییر نام بدهد و حذف کند.</string>
+    <string name="storage_pc_toggle_hint">دستگاه دیگر می‌تواند فایل‌های مشترکتان را ببیند، باز کند، تغییر نام بدهد و حذف کند و فایل جدید اضافه کند.</string>
     <string name="storage_request_title">‏%1$s می‌خواهد حافظه این گوشی را مرور کند</string>
     <string name="storage_request_text">به %1$s اجازه می‌دهید حافظه مشترکتان (یا پوشه‌هایی را که انتخاب کرده‌اید) مرور کند؟ همچنین می‌تواند در آنجا فایل آپلود کند، نام فایل‌ها را تغییر دهد و آن‌ها را حذف کند.</string>
     <string name="action_not_now">الان نه</string>
@@ -2066,7 +2067,7 @@
     <string name="disclosure_contacts_title">مخاطبین روی کامپیوتر</string>
     <string name="disclosure_contacts_text">‏NectarLink نام، شماره و عکس مخاطبینتان را می‌خواند و به کامپیوترهای جفت‌شده‌تان می‌فرستد تا نشان بدهد چه کسی پیامک داده یا زنگ زده و بتوانید کسی را برای پیامک یا تماس انتخاب کنید.</string>
     <string name="disclosure_photos_title">عکس‌ها روی کامپیوتر</string>
-    <string name="disclosure_photos_text">‏NectarLink عکس‌ها و ویدیوهای این گوشی را می‌خواند و به کامپیوترهای جفت‌شده‌تان می‌فرستد تا آنجا ببینید و ذخیره کنید و اسکرین‌شات‌های جدید را همان لحظه داشته باشید.</string>
+    <string name="disclosure_photos_text">‏NectarLink عکس‌ها و ویدیوهای این گوشی را همراه با مکان گرفته‌شدنشان می‌خواند و به کامپیوترهای جفت‌شده‌تان می‌فرستد تا آنجا ببینید و ذخیره کنید و اسکرین‌شات‌های جدید را همان لحظه داشته باشید.</string>
     <string name="disclosure_notifications_title">اعلان‌ها روی کامپیوتر</string>
     <string name="disclosure_notifications_text">‏NectarLink اعلان‌های این گوشی را می‌خواند و وقتی کامپیوترهای جفت‌شده‌تان وصل‌اند برایشان می‌فرستد تا آنجا دیده شوند و بتوانید از کامپیوتر به آن‌ها پاسخ بدهید یا ببندیدشان.</string>
     <string name="disclosure_apps_title">برنامه‌هایتان روی کامپیوتر</string>

@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalView
 import app.nectarlink.android.core.Core
+import app.nectarlink.android.ui.deck.isBlocked
 
 /** What the phone's volume buttons do now, in place of its volume. A button with nothing of its own stays the phone's. */
 class VolumeButtons internal constructor(private val acts: VolumeActs, private val presses: Presses) {
@@ -32,9 +33,12 @@ class VolumeButtons internal constructor(private val acts: VolumeActs, private v
     }
 }
 
-/** Whether [page] takes the volume buttons: only while it shows and the PC takes control. */
+/**
+ * Whether [page] takes the volume buttons: only while it shows and the PC takes control.
+ * `Offline` with the PC [online] is one press that got no answer: the next one goes out again.
+ */
 internal fun takesVolumeButtons(page: ControlPage, active: Boolean, online: Boolean, access: Core.RemoteAccess): Boolean =
-    page.volume != VolumeActs() && active && online && access == Core.RemoteAccess.Allowed
+    page.volume != VolumeActs() && active && online && !isBlocked(access)
 
 /** Says what the volume buttons do while [page] shows. */
 @Composable

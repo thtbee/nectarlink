@@ -223,6 +223,9 @@ pub enum Enrolled {
     /// The phone can't keep keys behind a strong biometric (Android 11+ and a
     /// Class 3 fingerprint or face), so it doesn't offer it (#578).
     NoBiometric,
+    /// The sign-in part and its key are gone from Windows, as after another account turned
+    /// its unlock off: turning the switch off and on puts them back.
+    NotRegistered,
     Failed,
 }
 
@@ -251,9 +254,12 @@ pub async fn enroll(phone: DeviceId, password: String) -> Enrolled {
     };
     // Sealed so only SYSTEM (the credential provider) can open it: from here on
     // this app only ever holds that, never the password.
-    let sealed = machine_public_key()
-        .ok_or_else(|| "no unlock key; turn it on again".to_owned())
-        .and_then(|public| system_seal::seal(&public, &sid, &bytes));
+    let Some(public) = machine_public_key() else {
+        wire::wipe(&mut bytes);
+        tracing::warn!("no unlock key; turn it on again");
+        return Enrolled::NotRegistered;
+    };
+    let sealed = system_seal::seal(&public, &sid, &bytes);
     wire::wipe(&mut bytes);
     let secret = match sealed {
         Ok(sealed) => Secret::new(sealed),

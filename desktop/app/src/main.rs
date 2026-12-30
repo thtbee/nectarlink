@@ -55,6 +55,8 @@ mod device_gone;
 mod disconnect_alerts;
 mod discord_presence;
 mod doctor;
+#[cfg(not(target_os = "macos"))]
+mod download_tries;
 mod drag_files;
 mod feed;
 mod folder_sync;

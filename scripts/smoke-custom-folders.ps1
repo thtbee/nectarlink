@@ -204,6 +204,9 @@ if (Test-Path -LiteralPath $folder) { throw "$folder is there before setup runs"
 Write-Host "starting 0.1.6 setup $([DateTime]::UtcNow.ToString('o'))"
 Invoke-Setup $OldSetup "/ADMINONLY=0 /D=$folder"
 Check-Install $folder 0
+# A new folder with something in it is refused, which is no update that failed.
+Invoke-Setup $Setup "/ADMINONLY=0 /D=$parent" -refusal 'Setup '
+if ($null -ne (Get-ItemProperty $reg).FailedUpdates) { throw 'Counted as a failed update' }
 # 0.1.6 leaves the folder inheriting from its parent: setup replaces all of it.
 $planted = Join-Path $folder 'extra.dll'
 Set-Content $planted 'planted'
@@ -334,8 +337,18 @@ New-Item -ItemType Directory -Path $outside | Out-Null
 Set-Content "$outside\keep.txt" 'keep'
 $link = Join-Path $folder 'qml\linked'
 New-Item -ItemType Junction -Path $link -Target $outside | Out-Null
+# What waits to open the app again reads this log, also when it was a link.
+$log = Join-Path $folder 'update.log'
+Remove-Item -LiteralPath $log
+New-Item -ItemType SymbolicLink -Path $log -Target "$outside\keep.txt" | Out-Null
 try {
     Invoke-Setup $Setup -refusal 'Setup '
+    if ((Get-Item -LiteralPath $log -Force).LinkType -or
+        (Get-Content -LiteralPath $log -Tail 1) -notlike "setup stopped: the folder didn't pass its check (*)") { throw 'The log does not say that setup stopped' }
+    # The app looks for text that wasn't there before.
+    $said = Get-Content -LiteralPath $log -Raw
+    Invoke-Setup $Setup -refusal 'Setup '
+    if ((Get-Content -LiteralPath $log -Raw) -eq $said) { throw 'The log says the same when setup stops again' }
     Invoke-Setup "$folder\uninstall.exe" -refusal "Couldn't uninstall NectarLink"
     Check-Install $folder 0
     if ((Get-Content "$outside\keep.txt") -ne 'keep' -or !(Test-Path $link)) { throw 'Junction contents changed' }

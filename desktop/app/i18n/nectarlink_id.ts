@@ -14584,6 +14584,11 @@ Kebutuhannya
         <translation>Windows tidak dapat lagi membuka kunci NectarLink PC ini. Ini terjadi setelah kata sandi direset, atau saat folder NectarLink berasal dari PC lain.</translation>
     </message>
     <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>macOS tidak mengizinkan NectarLink memakai kuncinya di Rantai Kunci. Klik Coba lagi, lalu masukkan kata sandi Mac Anda dan selalu izinkan.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
         <source>This computer can&apos;t open its NectarLink key any more. That happens when NectarLink&apos;s folder comes from another computer, or its keychain was replaced.</source>
         <translation>Komputer ini tidak dapat lagi membuka kunci NectarLink-nya. Ini terjadi saat folder NectarLink berasal dari komputer lain, atau rantai kuncinya diganti.</translation>
@@ -14944,7 +14949,7 @@ Kebutuhannya
     <message>
         <location filename="rust_strings.h" line="778"/>
         <source>Unlock your keyring to go on. This PC&apos;s NectarLink key is in it.</source>
-        <translation>Buka kunci keyring Anda untuk melanjutkan. Kunci NectarLink PC ini ada di dalamnya.</translation>
+        <translation>Buka kunci ring kunci Anda untuk melanjutkan. Kunci NectarLink PC ini ada di dalamnya.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="779"/>
@@ -14964,7 +14969,7 @@ Kebutuhannya
     <message>
         <location filename="rust_strings.h" line="782"/>
         <source>Your keyring isn&apos;t running. Start it, then try again.</source>
-        <translation>Keyring Anda tidak berjalan. Jalankan, lalu coba lagi.</translation>
+        <translation>Ring kunci Anda tidak berjalan. Jalankan, lalu coba lagi.</translation>
     </message>
 </context>
 <context>
@@ -21281,6 +21286,11 @@ Kebutuhannya
     <message>
         <source>Saved %1 to %2.</source>
         <translation type="vanished">%1 disimpan ke %2.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>Ponsel menyimpannya: salinannya akan kehilangan lokasi pengambilannya. Perbarui NectarLink di ponsel dan buka. Jika pengaturannya menampilkan Izinkan pada foto, ketuk itu.</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1072"/>
@@ -28469,7 +28479,7 @@ Kebutuhannya
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="93"/>
         <source>Encrypts it with your keyring, which you then unlock at each start, even with automatic sign-in. NectarLink 0.1.7 can&apos;t open it.</source>
-        <translation>Mengenkripsinya dengan keyring Anda, yang lalu Anda buka kuncinya setiap kali mulai, meski masuk otomatis. NectarLink 0.1.7 tidak bisa membukanya.</translation>
+        <translation>Mengenkripsinya dengan ring kunci Anda, yang lalu Anda buka kuncinya setiap kali mulai, meski masuk otomatis. NectarLink 0.1.7 tidak bisa membukanya.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsStorageSection.qml" line="195"/>

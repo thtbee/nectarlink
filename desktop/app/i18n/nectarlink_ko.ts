@@ -10301,7 +10301,7 @@ Power levels on Android
 - 계정도, 클라우드도 없습니다. 각 기능이 얼마나 자주 작동했는지 세는 일일 집계가 대부분의 빌드에서 켜져 있으며, 이름이나 개인 정보는 포함되지 않습니다. 설정 › 저장공간 및 개인정보 보호에서 끌 수 있습니다.
 
 Android 제어 수준
-- 표준: 일반 Android 권한으로 바로 작동합니다.
+- 기본: 일반 Android 권한으로 바로 작동합니다.
 - Elevated(선택): 무선 디버깅이나 루트를 사용해 휴대폰 앱을 각각의 창으로 열고, Android 확인 메시지 없이 미러링하며, 휴대폰을 더 많이 제어합니다.
 - Assist(선택): 켜면 Android 접근성 서비스를 사용해 PC의 마우스와 키보드로 휴대폰을 제어할 수 있습니다.</translation>
     </message>
@@ -14422,6 +14422,11 @@ What it needs
         <translation>Windows에서 이 PC의 NectarLink 키를 더 이상 열 수 없습니다. 비밀번호를 재설정한 후나 NectarLink 폴더가 다른 PC에서 온 경우에 발생합니다.</translation>
     </message>
     <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>macOS에서 NectarLink가 키체인에 있는 자신의 키를 사용하도록 허용하지 않았습니다. 다시 시도를 클릭한 다음 Mac의 암호를 입력하고 항상 허용하세요.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
         <source>This computer can&apos;t open its NectarLink key any more. That happens when NectarLink&apos;s folder comes from another computer, or its keychain was replaced.</source>
         <translation>이 컴퓨터에서 NectarLink 키를 더 이상 열 수 없습니다. NectarLink 폴더가 다른 컴퓨터에서 왔거나 키체인이 교체된 경우에 발생합니다.</translation>
@@ -17208,7 +17213,7 @@ What it needs
         <location filename="../qml/MirrorWindow.qml" line="127"/>
         <location filename="../qml/PcScreenWindow.qml" line="53"/>
         <source>Recording</source>
-        <translation>녹음</translation>
+        <translation>녹화 중</translation>
     </message>
     <message>
         <location filename="../qml/MirrorWindow.qml" line="128"/>
@@ -21062,6 +21067,11 @@ What it needs
         <translation type="vanished">받은 파일이 사진이나 동영상이 아니어서 열지 않았습니다. 저장된 폴더에 표시했습니다.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>휴대폰에 원본이 유지되었습니다. 사본에서 촬영 장소가 사라지기 때문입니다. 휴대폰에서 NectarLink를 업데이트하고 여세요. 설정의 사진 항목에 허용이 보이면 탭하세요.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="1072"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>휴대폰에 원본이 유지되었습니다. PC에서 삭제하려면 휴대폰에 모든 파일 접근 권한이 필요합니다(Android 11 이상).</translation>
@@ -21821,12 +21831,12 @@ What it needs
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="171"/>
         <source>This video isn&apos;t on the phone any more.</source>
-        <translation>이 동영상은 더 이상 휴대전화에 없습니다.</translation>
+        <translation>이 동영상은 더 이상 휴대폰에 없습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="172"/>
         <source>This video changed on the phone while it played.</source>
-        <translation>재생하는 동안 휴대전화에서 이 동영상이 변경되었습니다.</translation>
+        <translation>재생하는 동안 휴대폰에서 이 동영상이 변경되었습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="173"/>

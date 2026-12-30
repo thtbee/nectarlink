@@ -289,7 +289,8 @@ pub enum NodeEvent {
     },
     /// A paired phone asked to control this PC's mouse and keyboard while its
     /// `remote_input` toggle is off (emitted once per phone so the UI can show
-    /// a one-time prompt).
+    /// a one-time prompt; again if nobody answered that:
+    /// [`crate::Node::remote_input_unanswered`]).
     RemoteInputRequested {
         device: DeviceId,
     },

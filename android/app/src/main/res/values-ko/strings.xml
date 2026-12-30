@@ -139,7 +139,7 @@
     <string name="elevated_turn_on_wireless_hint">이전에 작동했던 네트워크에서만 켭니다.</string>
     <string name="elevated_without_wifi">Wi-Fi 없이도 Elevated 켜 두기</string>
     <string name="elevated_without_wifi_hint">USB 디버깅을 켜서 Wi-Fi가 끊겨도 Android가 Elevated를 중지하지 않게 합니다. 다시 시작한 후 Elevated를 시작하려면 Wi-Fi가 필요합니다.</string>
-    <string name="elevated_watchdog_title">휴대전화가 NectarLink를 닫으면 다시 시작</string>
+    <string name="elevated_watchdog_title">휴대폰이 NectarLink를 닫으면 다시 시작</string>
     <string name="elevated_watchdog_hint">Elevated가 실행 중일 때 작동합니다. NectarLink를 종료하거나 강제 중지하면 꺼진 상태를 유지합니다.</string>
     <string name="elevated_waiting">무선 디버깅을 기다리는 중입니다. 개발자 옵션에서 켜세요.</string>
     <string name="elevated_starting">시작 중…</string>
@@ -223,6 +223,7 @@
     <string name="contacts_off">PC에서 연락처를 검색하고 전화를 걸거나 문자를 보낼 수 있습니다. 연락처 접근 권한이 필요합니다.</string>
     <string name="photos_title">PC에서 사진 및 동영상</string>
     <string name="photos_partial">일부만 공유됩니다. PC에서 전체 갤러리를 보려면 모두 허용하세요.</string>
+    <string name="photos_no_place">PC의 사본에서 사진을 찍은 장소가 사라집니다. 장소를 유지하고 사진을 PC로 옮기려면 허용하세요.</string>
     <string name="photos_off">PC에서 보고 새 스크린샷을 바로 받습니다. 사진 및 동영상 접근 권한이 필요합니다.</string>
     <string name="action_select_photos">모두 허용</string>
     <string name="transfer_too_many">폴더에 파일이 너무 많아 한 번에 보낼 수 없습니다.</string>
@@ -258,7 +259,7 @@
     <string name="transfer_failed_integrity">파일이 손상된 상태로 도착했습니다. 다시 보내세요.</string>
     <string name="transfer_failed">보내거나 받을 수 없습니다. 다시 시도하세요.</string>
     <string name="transfer_share_again">전송이 끝나기 전에 NectarLink가 종료되었습니다. 다시 공유해 주세요.</string>
-    <string name="transfer_no_space_to_wait">연결이 끊겼고, 나중에 보낼 사본을 저장할 공간이 이 휴대전화에 없습니다. 다시 공유해 주세요.</string>
+    <string name="transfer_no_space_to_wait">연결이 끊겼고, 나중에 보낼 사본을 저장할 공간이 이 휴대폰에 없습니다. 다시 공유해 주세요.</string>
     <string name="transfer_nothing">이 파일을 열 수 없습니다.</string>
     <string name="transfer_off_for">%1$s에 대해 파일 전송이 꺼져 있습니다.</string>
     <string name="transfer_pick_pc">어느 PC로 보낼까요?</string>
@@ -311,7 +312,7 @@
     <string name="clipboard_history_save">저장</string>
     <string name="clipboard_history_saved">저장됨</string>
     <string name="clipboard_saved_to_photos">사진에 저장됨</string>
-    <string name="clipboard_save_failed">휴대전화에 저장할 수 없음</string>
+    <string name="clipboard_save_failed">휴대폰에 저장할 수 없음</string>
     <string name="clip_image_received_from">%1$s에서 복사한 이미지</string>
     <string name="clip_image_save_prompt">사진에 복사본을 남기려면 저장을 탭하세요</string>
     <string name="settings_clipboard_save_images">복사한 이미지 자동 저장</string>
@@ -773,7 +774,7 @@
     <string name="storage_add_folder">폴더 추가</string>
     <string name="storage_remove_folder">제거</string>
     <string name="storage_pc_toggle">이 휴대폰 저장공간 보기</string>
-    <string name="storage_pc_toggle_hint">상대 기기에서 공유된 파일의 목록을 보고, 열고, 업로드하고, 이름을 바꾸고, 삭제할 수 있습니다.</string>
+    <string name="storage_pc_toggle_hint">상대 기기에서 공유된 파일을 보고, 열고, 이름을 바꾸고, 삭제하고, 새 파일을 추가할 수 있습니다.</string>
     <string name="storage_request_title">%1$s이(가) 이 휴대폰의 저장공간을 탐색하려고 합니다</string>
     <string name="storage_request_text">%1$s이(가) 공유 저장공간(또는 선택한 폴더)을 살펴보도록 허용할까요? 그곳에 파일을 업로드하고, 파일의 이름을 바꾸고 삭제할 수도 있습니다.</string>
     <string name="action_not_now">나중에</string>
@@ -2080,15 +2081,15 @@
     <string name="proximity_override_stop">근처로 간주 중지</string>
     <string name="proximity_allow_once">이번만 허용</string>
     <string name="channel_proximity_requests">이번만 허용 요청</string>
-    <string name="proximity_ask_mirror">%1$s에서 화면을 미러링하려고 하지만, 이 휴대폰이 근처에 있는지 확인할 수 없습니다.</string>
-    <string name="proximity_ask_camera">%1$s에서 카메라를 사용하려고 하지만, 이 휴대폰이 근처에 있는지 확인할 수 없습니다.</string>
-    <string name="proximity_ask_microphone">%1$s에서 마이크를 사용하려고 하지만, 이 휴대폰이 근처에 있는지 확인할 수 없습니다.</string>
-    <string name="proximity_ask_storage">%1$s에서 파일을 탐색하려고 하지만, 이 휴대폰이 근처에 있는지 확인할 수 없습니다.</string>
-    <string name="proximity_ask_photos">%1$s에서 사진을 열려고 하지만, 이 휴대폰이 근처에 있는지 확인할 수 없습니다.</string>
-    <string name="proximity_ask_texts">%1$s에서 문자를 보내거나 삭제하려고 하지만, 이 휴대폰이 근처에 있는지 확인할 수 없습니다.</string>
-    <string name="proximity_ask_dial">%1$s에서 전화를 걸려고 하지만, 이 휴대폰이 근처에 있는지 확인할 수 없습니다.</string>
-    <string name="proximity_ask_photo_delete">%1$s에서 사진을 삭제하려고 하지만, 이 휴대폰이 근처에 있는지 확인할 수 없습니다.</string>
-    <string name="proximity_ask_phone_toggle">%1$s에서 이 휴대폰의 설정을 변경하려고 하지만, 이 휴대폰이 근처에 있는지 확인할 수 없습니다.</string>
+    <string name="proximity_ask_mirror">%1$s에서 화면을 미러링하려고 하지만, 이 휴대폰에서 PC가 근처에 있는지 확인할 수 없습니다.</string>
+    <string name="proximity_ask_camera">%1$s에서 카메라를 사용하려고 하지만, 이 휴대폰에서 PC가 근처에 있는지 확인할 수 없습니다.</string>
+    <string name="proximity_ask_microphone">%1$s에서 마이크를 사용하려고 하지만, 이 휴대폰에서 PC가 근처에 있는지 확인할 수 없습니다.</string>
+    <string name="proximity_ask_storage">%1$s에서 파일을 탐색하려고 하지만, 이 휴대폰에서 PC가 근처에 있는지 확인할 수 없습니다.</string>
+    <string name="proximity_ask_photos">%1$s에서 사진을 열려고 하지만, 이 휴대폰에서 PC가 근처에 있는지 확인할 수 없습니다.</string>
+    <string name="proximity_ask_texts">%1$s에서 문자를 보내거나 삭제하려고 하지만, 이 휴대폰에서 PC가 근처에 있는지 확인할 수 없습니다.</string>
+    <string name="proximity_ask_dial">%1$s에서 전화를 걸려고 하지만, 이 휴대폰에서 PC가 근처에 있는지 확인할 수 없습니다.</string>
+    <string name="proximity_ask_photo_delete">%1$s에서 사진을 삭제하려고 하지만, 이 휴대폰에서 PC가 근처에 있는지 확인할 수 없습니다.</string>
+    <string name="proximity_ask_phone_toggle">%1$s에서 이 휴대폰의 설정을 변경하려고 하지만, 이 휴대폰에서 PC가 근처에 있는지 확인할 수 없습니다.</string>
     <string name="channel_proximity_asks">떨어져 있을 때 제한 변경 요청</string>
     <string name="proximity_settings_asked">%1$s에서 떨어져 있는 동안 이 휴대폰이 제한하는 항목을 변경하려고 합니다</string>
     <!-- Customizable Home (#476) -->
@@ -2197,7 +2198,7 @@
     <string name="disclosure_contacts_title">PC에서 연락처</string>
     <string name="disclosure_contacts_text">NectarLink는 연락처의 이름, 전화번호, 사진을 읽어 페어링된 PC로 보냅니다. 누가 문자를 보내거나 전화를 걸었는지 표시하고, 문자를 보내거나 전화를 걸 상대를 고를 때 사용됩니다.</string>
     <string name="disclosure_photos_title">PC에서 사진</string>
-    <string name="disclosure_photos_text">NectarLink는 이 휴대폰의 사진 및 동영상을 읽어 페어링된 PC로 보냅니다. 따라서 PC에서 사진을 둘러보고 저장할 수 있으며, 새 스크린샷을 바로 확인할 수 있습니다.</string>
+    <string name="disclosure_photos_text">NectarLink는 이 휴대폰의 사진 및 동영상을 촬영 장소와 함께 읽어 페어링된 PC로 보냅니다. 따라서 PC에서 사진을 둘러보고 저장할 수 있으며, 새 스크린샷을 바로 확인할 수 있습니다.</string>
     <string name="disclosure_notifications_title">PC에서 알림</string>
     <string name="disclosure_notifications_text">NectarLink는 페어링된 PC가 연결되어 있는 동안 이 휴대폰의 알림을 읽어 PC로 보냅니다. 따라서 PC에 알림이 표시되고, PC에서 알림에 답장하거나 알림을 닫을 수 있습니다.</string>
     <string name="disclosure_apps_title">PC에서 내 앱</string>

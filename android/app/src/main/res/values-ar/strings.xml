@@ -219,6 +219,7 @@
     <string name="contacts_off">ابحث في جهات الاتصال واتصل أو أرسل رسالة نصية من جهاز الكمبيوتر الخاص بك. يحتاج إلى الوصول إلى جهات الاتصال.</string>
     <string name="photos_title">الصور ومقاطع الفيديو على جهاز الكمبيوتر الخاص بك</string>
     <string name="photos_partial">بعضها فقط مشترك. اسمح بالكل لرؤية المعرض كاملًا هناك.</string>
+    <string name="photos_no_place">تفقد النسخ على الكمبيوتر مكان التقاط الصورة. اسمح بهذا للاحتفاظ به ولنقل الصور إلى هناك.</string>
     <string name="photos_off">تصفّحها هناك واحصل على لقطات الشاشة الجديدة فورًا. يحتاج إلى الوصول إلى الصور ومقاطع الفيديو.</string>
     <string name="action_select_photos">السماح بالكل</string>
     <string name="transfer_too_many">يحتوي هذا المجلد على عدد كبير جدًا من الملفات التي يمكن إرسالها مرة واحدة.</string>
@@ -777,7 +778,7 @@
     <string name="storage_add_folder">إضافة مجلد</string>
     <string name="storage_remove_folder">إزالة</string>
     <string name="storage_pc_toggle">تصفّح مساحة تخزين هذا الهاتف</string>
-    <string name="storage_pc_toggle_hint">يمكن للجهاز الآخر عرض ملفاتك المشتركة وفتحها ورفعها وإعادة تسميتها وحذفها.</string>
+    <string name="storage_pc_toggle_hint">يمكن للجهاز الآخر عرض ملفاتك المشتركة وفتحها وإعادة تسميتها وحذفها، وإضافة ملفات جديدة.</string>
     <string name="storage_request_title">يريد %1$s تصفح مساحة تخزين هذا الهاتف</string>
     <string name="storage_request_text">هل تسمح لـ %1$s بتصفّح مساحة التخزين المشتركة (أو المجلدات التي اخترتها)؟ يمكنه أيضًا رفع الملفات هناك وإعادة تسميتها وحذفها.</string>
     <string name="action_not_now">ليس الآن</string>
@@ -1389,7 +1390,7 @@
     <string name="guide_continuity_summary">التقط صورة أو امسح مستندًا ضوئيًا بهذا الهاتف، مباشرة إلى الكمبيوتر.</string>
     <string name="guide_continuity_where">في إشعار، عندما يطلبه الكمبيوتر</string>
     <string name="guide_continuity_phone_1">انقر على الطلب، والتقط صورة أو اضبط زوايا المستند، ثم انقر على إرسال.</string>
-    <string name="guide_continuity_pc_1">اختر التقاط صورة أو مسح مستند في NectarLink على الكمبيوتر.</string>
+    <string name="guide_continuity_pc_1">اختر \"التقاط صورة\" أو \"مسح مستند ضوئيًا\" في NectarLink على الكمبيوتر.</string>
     <string name="guide_continuity_privacy">لا تُرسل اللقطات إلا عند النقر على استخدام الصورة أو إرسال المسح الضوئي.</string>
     <string name="guide_continuity_limits">ينتهي الطلب بعد دقيقتين.</string>
     <string name="guide_recorder_title">مسجّل الصوت</string>
@@ -1980,7 +1981,7 @@
     <string name="disclosure_contacts_title">جهات الاتصال على جهاز الكمبيوتر الخاص بك</string>
     <string name="disclosure_contacts_text">يقرأ NectarLink أسماء جهات اتصالك وأرقامها وصورها ويرسلها إلى أجهزة الكمبيوتر المقترنة، لإظهار من يراسلك أو يتصل بك، ولاختيار شخص لمراسلته أو الاتصال به.</string>
     <string name="disclosure_photos_title">الصور على جهاز الكمبيوتر الخاص بك</string>
-    <string name="disclosure_photos_text">يقوم NectarLink بقراءة الصور ومقاطع الفيديو الموجودة على هذا الهاتف وإرسالها إلى أجهزة الكمبيوتر المقترنة لديك، حتى تتمكن من تصفحها وحفظها هناك ورؤية لقطات شاشة جديدة على الفور.</string>
+    <string name="disclosure_photos_text">يقوم NectarLink بقراءة الصور ومقاطع الفيديو الموجودة على هذا الهاتف، مع مكان التقاطها، وإرسالها إلى أجهزة الكمبيوتر المقترنة لديك، حتى تتمكن من تصفحها وحفظها هناك ورؤية لقطات شاشة جديدة على الفور.</string>
     <string name="disclosure_notifications_title">الإشعارات على جهاز الكمبيوتر الخاص بك</string>
     <string name="disclosure_notifications_text">يقرأ NectarLink الإشعارات على هذا الهاتف ويرسلها إلى أجهزة الكمبيوتر المقترنة أثناء اتصالها، لتظهر هناك ويمكنك الرد عليها أو تجاهلها من الكمبيوتر.</string>
     <string name="disclosure_apps_title">تطبيقاتك على جهاز الكمبيوتر الخاص بك</string>

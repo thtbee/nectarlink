@@ -159,7 +159,8 @@ object Disclosures {
             Manifest.permission.READ_PHONE_NUMBERS -> Kind.Calls
             Manifest.permission.READ_CONTACTS -> Kind.Contacts
             Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO,
-            Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED, Manifest.permission.READ_EXTERNAL_STORAGE -> Kind.Photos
+            Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED, Manifest.permission.READ_EXTERNAL_STORAGE,
+            Manifest.permission.ACCESS_MEDIA_LOCATION -> Kind.Photos
             else -> null
         }
     }.distinct()

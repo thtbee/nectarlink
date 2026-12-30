@@ -214,6 +214,7 @@
     <string name="contacts_off">從電腦搜尋聯絡人並撥打電話或傳送簡訊。需要存取聯絡人。</string>
     <string name="photos_title">電腦上的照片和影片</string>
     <string name="photos_partial">僅分享了部分照片。允許全部即可在電腦上查看整個相簿。</string>
+    <string name="photos_no_place">電腦上的副本會遺失照片的拍攝地點。允許此項即可保留拍攝地點，並可將照片移動到電腦。</string>
     <string name="photos_off">在電腦上瀏覽，並即時取得新截圖。需要存取照片和影片。</string>
     <string name="action_select_photos">允許全部</string>
     <string name="transfer_too_many">該資料夾中的檔案太多，無法一次傳送。</string>
@@ -754,7 +755,7 @@
     <string name="storage_add_folder">新增資料夾</string>
     <string name="storage_remove_folder">移除</string>
     <string name="storage_pc_toggle">瀏覽此手機的儲存空間</string>
-    <string name="storage_pc_toggle_hint">對方裝置可以列出、開啟、上傳、重新命名和刪除你分享的檔案。</string>
+    <string name="storage_pc_toggle_hint">對方裝置可以查看、開啟、重新命名和刪除你分享的檔案，也可以新增檔案。</string>
     <string name="storage_request_title">%1$s 想要瀏覽此手機的儲存</string>
     <string name="storage_request_text">要允許 %1$s 瀏覽你的共用儲存空間（或你選擇的資料夾）嗎？它也可以在其中上傳、重新命名和刪除檔案。</string>
     <string name="action_not_now">暫不</string>
@@ -2065,7 +2066,7 @@
     <string name="disclosure_contacts_title">電腦上的聯絡人</string>
     <string name="disclosure_contacts_text">NectarLink 會讀取聯絡人的姓名、號碼和照片並傳送到已配對的電腦，用於顯示誰在發簡訊或來電，以及選擇要發簡訊或撥打的人。</string>
     <string name="disclosure_photos_title">電腦上的照片</string>
-    <string name="disclosure_photos_text">NectarLink 會讀取此手機上的照片和影片並傳送到已配對的電腦，方便你在電腦上瀏覽和儲存，並即時看到新截圖。</string>
+    <string name="disclosure_photos_text">NectarLink 會讀取此手機上的照片和影片（包括拍攝地點）並傳送到已配對的電腦，方便你在電腦上瀏覽和儲存，並即時看到新截圖。</string>
     <string name="disclosure_notifications_title">電腦上的通知</string>
     <string name="disclosure_notifications_text">連線期間，NectarLink 會讀取此手機上的通知並傳送到已配對的電腦，讓通知顯示在電腦上，你可以在電腦上回覆或清除。</string>
     <string name="disclosure_apps_title">電腦上的應用程式</string>
@@ -2145,7 +2146,7 @@
     <string name="settings_needs_photos">需要相片權限</string>
     <string name="settings_background_sync">背景同步</string>
     <string name="settings_background_sync_on">你複製的內容會自動傳到電腦。</string>
-    <string name="settings_background_sync_off">關閉時，可從通知或主畫面卡片傳送。</string>
+    <string name="settings_background_sync_off">關閉時，可從通知或首頁卡片傳送。</string>
     <string name="settings_background_sync_with_elevated">已透過 Elevated 開啟</string>
     <string name="settings_in_storage">位於「儲存與隱私」</string>
     <string name="settings_xref_away">離開時隱藏</string>

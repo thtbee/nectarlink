@@ -317,6 +317,14 @@ fn pairing_flow() {
     assert_eq!(s.apply(&asks), Changes::PAIRING);
     assert_eq!(s.pairing, hosting);
     assert_eq!(s.pairing_ask.as_ref().map(|a| a.code.as_str()), Some("654321"));
+    // The QR code runs out and a new one takes its place: the device still waits.
+    s.apply(&expired);
+    assert_eq!(s.pairing, PairingView::Failed(PairingFailure::Expired));
+    for renewed in [PairingView::Starting, hosting.clone()] {
+        assert!(s.pairing_ask.is_some());
+        s.set_pairing(renewed);
+    }
+    assert_eq!(s.pairing_ask.as_ref().map(|a| a.code.as_str()), Some("654321"));
     // It gives up: the QR code stays. What follows a "no" here changes nothing.
     let over = |why| NodeEvent::Pairing(PairingEvent::Failed(why));
     s.apply(&over(PairingFailure::Unreachable));

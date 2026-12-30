@@ -1549,13 +1549,17 @@ Window {
     readonly property bool stepAside: Preferences.nectarIslandStepAside && AppController.islandAware()
     // What's under the closed pill: 0 nothing, 1 an app window, 2 a full-screen app.
     property int cover: 0
+    // Whether that was looked at since the Island last had nothing to show. Until
+    // then it stays hidden: shown even for a moment over a full-screen game, it
+    // sends the game to the taskbar (#1861).
+    property bool coverKnown: false
     // The pointer rested on it: whole and clickable until the pointer leaves.
     property bool claimed: false
     // Showing something new for a moment.
     property bool peeking: false
     property int peekMs: 3000
     readonly property bool ringing: Preferences.nectarIslandCalls && PhoneCall.active && PhoneCall.ringing
-    readonly property bool behindFullScreen: stepAside && cover === 2 && mode !== "call"
+    readonly property bool behindFullScreen: stepAside && (cover === 2 || !coverKnown) && mode !== "call"
     readonly property bool yielding: stepAside && cover === 1 && !claimed && !ringing
     // Small all the time (#1310), on any system: what's on, without the words
     // and buttons, taking clicks as usual; the pointer on it opens it whole.
@@ -1584,16 +1588,31 @@ Window {
         running: islandWin.stepAside && Preferences.nectarIsland && !islandWin.briefHidden && !islandWin.islandHidden
             && (islandWin.hasActivity || islandWin.keptForMinutes)
         // Keep the last cover for peek() until the first fresh answer.
-        onRunningChanged: if (!running && !islandWin.briefHidden) islandWin.cover = 0
+        onRunningChanged: {
+            if (running)
+                return
+            islandWin.coverKnown = false
+            if (!islandWin.briefHidden)
+                islandWin.cover = 0
+        }
         onTriggered: islandWin.lookAround()
+    }
+    // No answer at all (another program holds up the look): show it as before.
+    Timer {
+        interval: 1000
+        running: lookAroundTimer.running && !islandWin.coverKnown
+        onTriggered: islandWin.coverKnown = true
     }
 
     Connections {
         target: AppController
         // An answer that comes after the looking stopped is left out.
         function onIslandCoverFound(found) {
-            if (lookAroundTimer.running)
-                islandWin.cover = found
+            if (!lookAroundTimer.running)
+                return
+            // In this order, or it shows between the two.
+            islandWin.cover = found
+            islandWin.coverKnown = true
         }
     }
 

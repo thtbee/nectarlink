@@ -62,8 +62,10 @@ import app.nectarlink.android.elevated.PairingCodeActivity
 import app.nectarlink.android.elevated.PairingNotification
 import app.nectarlink.android.elevated.ShizukuElevated
 import app.nectarlink.android.mirror.AssistListing
+import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.ui.Disclosures
+import app.nectarlink.android.ui.PermissionPrompts
 import app.nectarlink.android.ui.rememberNotificationAction
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalReducedMotion
@@ -337,16 +339,26 @@ internal fun RestrictedNote(asks: PermissionRequests) {
     }
 }
 
-/** Photos and videos: all, some picked (Select photos), or none. */
+/** Photos and videos: all, some picked (Select photos), or none; or all without the place they were taken. */
 @Composable
 internal fun SettingsCardScope.PhotosPermissionRow(granted: Boolean, partial: Boolean, asks: PermissionRequests) {
+    val context = LocalContext.current
+    val answers by PermissionPrompts.answers.collectAsStateWithLifecycle()
+    val whole = remember(granted, partial, answers) { RecentPhotos.readsPlaces(context) }
+    val all = granted && !partial && whole
     PermissionRow(
         key = SettingRow.PERM_PHOTOS.key,
         title = stringResource(R.string.photos_title),
-        granted = granted && !partial,
-        offText = stringResource(if (partial) R.string.photos_partial else R.string.photos_off),
+        granted = all,
+        offText = stringResource(
+            when {
+                partial -> R.string.photos_partial
+                granted -> R.string.photos_no_place
+                else -> R.string.photos_off
+            },
+        ),
         actionLabel = if (partial) stringResource(R.string.action_select_photos) else null,
-        onClick = { if (granted && !partial) asks.appInfo() else asks.photos() },
+        onClick = { if (all) asks.appInfo() else asks.photos() },
     )
 }
 

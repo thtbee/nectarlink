@@ -364,6 +364,31 @@ fn matches_linux_appimage_and_deb_files() {
     }
 }
 
+/// zypper says more than yes or no: a package that's in, with a repository skipped, is in.
+#[cfg(target_os = "linux")]
+#[test]
+fn an_rpm_zypper_installed_with_a_remark_counts_as_installed() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let zypper = dir.path().join("zypper");
+    for (code, installed) in
+        [(0, true), (102, true), (103, true), (106, true), (107, true), (104, false), (4, false), (8, false)]
+    {
+        std::fs::write(&zypper, format!("#!/bin/sh\nexit {code}\n")).unwrap();
+        std::fs::set_permissions(&zypper, std::fs::Permissions::from_mode(0o755)).unwrap();
+        // Only this zypper can be found, no dnf.
+        let status = std::process::Command::new("/bin/sh")
+            .args(["-ec", RPM_INSTALL_COMMAND, "sh", "/tmp/nectarlink.rpm"])
+            .env("PATH", dir.path())
+            .status()
+            .unwrap();
+        assert_eq!(status.success(), installed, "zypper ended with {code}");
+        if !installed {
+            assert_eq!(status.code(), Some(code));
+        }
+    }
+}
+
 #[test]
 fn linux_install_kind_treats_aur_and_system_packages_as_externally_managed() {
     // AUR nectarlink-bin unpacks the .deb into /usr/lib/nectarlink without dpkg.
@@ -880,7 +905,7 @@ fn the_relauncher_waits_for_the_old_copy_to_end() {
     let mut old = std::process::Command::new("sleep").arg("2").spawn().unwrap();
     let started = Instant::now();
     let relauncher = std::process::Command::new("sh")
-        .args(["-c", UNIX_RELAUNCHER, "sh", &old.id().to_string(), "echo", "opened"])
+        .args(["-c", UNIX_RELAUNCHER, "sh", &old.id().to_string(), "30", "echo", "opened"])
         .stdout(std::process::Stdio::piped())
         .spawn()
         .unwrap();
@@ -889,6 +914,27 @@ fn the_relauncher_waits_for_the_old_copy_to_end() {
     let output = relauncher.wait_with_output().unwrap();
     assert_eq!(output.stdout, b"opened\n");
     assert!(started.elapsed() >= Duration::from_secs(2));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn the_relauncher_doesnt_wait_for_a_copy_that_hangs() {
+    let mut old = std::process::Command::new("sleep").arg("30").spawn().unwrap();
+    let started = Instant::now();
+    let output = std::process::Command::new("sh")
+        .args(["-c", UNIX_RELAUNCHER, "sh", &old.id().to_string(), "1", "echo", "opened"])
+        .output()
+        .unwrap();
+    assert_eq!(output.stdout, b"opened\n");
+    assert!(started.elapsed() < Duration::from_secs(20));
+    let _ = old.kill();
+    let _ = old.wait();
+
+    // Quitting may first take as long as a recording needs to be saved.
+    let relauncher = unix_relauncher(Path::new("/opt/nectarlink"), 1, true);
+    let most: u64 = relauncher.get_args().nth(4).unwrap().to_str().unwrap().parse().unwrap();
+    let quitting = crate::mirror::SAVE_WAIT + crate::quit_watchdog::DEADLINE;
+    assert!(Duration::from_secs(most) > quitting, "{most} s");
 }
 
 #[cfg(target_os = "linux")]

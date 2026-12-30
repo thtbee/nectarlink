@@ -31,8 +31,11 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** The network a download would use now, as far as it reaches the internet. */
-internal enum class UpdateNetwork { None, Metered, Unmetered }
+/**
+ * The network a download would use now. [Unchecked]: there's one, but Android didn't reach the
+ * internet through it. That's also so on a working network that blocks the address Android asks.
+ */
+internal enum class UpdateNetwork { None, Unchecked, Metered, Unmetered }
 
 /** What [AppUpdater] needs from the phone, the network and the rest of the app; tests give their own. */
 internal interface UpdateSystem {
@@ -107,7 +110,8 @@ internal class AndroidUpdateSystem(private val context: Context) : UpdateSystem 
         val manager = context.getSystemService(ConnectivityManager::class.java) ?: return UpdateNetwork.None
         val caps = manager.getNetworkCapabilities(manager.activeNetwork) ?: return UpdateNetwork.None
         return when {
-            !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) -> UpdateNetwork.None
+            !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) -> UpdateNetwork.None
+            !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) -> UpdateNetwork.Unchecked
             caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) -> UpdateNetwork.Unmetered
             else -> UpdateNetwork.Metered
         }

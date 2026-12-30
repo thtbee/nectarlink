@@ -214,6 +214,7 @@
     <string name="contacts_off">从电脑搜索联系人并拨打电话或发送短信。需要访问联系人。</string>
     <string name="photos_title">电脑上的照片和视频</string>
     <string name="photos_partial">仅共享了部分照片。允许全部即可在电脑上查看整个相册。</string>
+    <string name="photos_no_place">电脑上的副本会丢失照片的拍摄地点。允许此项即可保留拍摄地点，并可将照片移动到电脑。</string>
     <string name="photos_off">在电脑上浏览，并即时获取新截图。需要访问照片和视频。</string>
     <string name="action_select_photos">允许全部</string>
     <string name="transfer_too_many">该文件夹中的文件太多，无法一次发送。</string>
@@ -754,7 +755,7 @@
     <string name="storage_add_folder">添加文件夹</string>
     <string name="storage_remove_folder">移除</string>
     <string name="storage_pc_toggle">浏览此手机的存储</string>
-    <string name="storage_pc_toggle_hint">对方设备可以列出、打开、上传、重命名和删除你共享的文件。</string>
+    <string name="storage_pc_toggle_hint">对方设备可以查看、打开、重命名和删除你共享的文件，也可以添加新文件。</string>
     <string name="storage_request_title">%1$s 想要浏览此手机的存储</string>
     <string name="storage_request_text">允许 %1$s 浏览你的共享存储（或你选择的文件夹）吗？它还可以在其中上传、重命名和删除文件。</string>
     <string name="action_not_now">暂不</string>
@@ -2065,7 +2066,7 @@
     <string name="disclosure_contacts_title">电脑上的联系人</string>
     <string name="disclosure_contacts_text">NectarLink 会读取联系人的姓名、号码和照片并发送到已配对的电脑，用于显示谁在发短信或来电，以及选择要发短信或拨打的人。</string>
     <string name="disclosure_photos_title">电脑上的照片</string>
-    <string name="disclosure_photos_text">NectarLink 会读取此手机上的照片和视频并发送到已配对的电脑，方便你在电脑上浏览和保存，并即时看到新截图。</string>
+    <string name="disclosure_photos_text">NectarLink 会读取此手机上的照片和视频（包括拍摄地点）并发送到已配对的电脑，方便你在电脑上浏览和保存，并即时看到新截图。</string>
     <string name="disclosure_notifications_title">电脑上的通知</string>
     <string name="disclosure_notifications_text">连接期间，NectarLink 会读取此手机上的通知并发送到已配对的电脑，让通知显示在电脑上，你可以在电脑上回复或清除。</string>
     <string name="disclosure_apps_title">电脑上的应用</string>

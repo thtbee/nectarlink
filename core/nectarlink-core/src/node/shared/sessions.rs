@@ -119,6 +119,7 @@ impl Shared {
         if replaced.is_some() {
             // Asked for over the old one. Under the lock: nothing can be asked over the new one yet.
             lock(&self.pc_views).remove(&peer);
+            lock(&self.remote).session_over(&peer);
         }
         drop(sessions);
         // The session it replaced ends as not the current one, so its own end
@@ -280,6 +281,7 @@ impl Shared {
         lock(&self.watch_offers).remove(peer);
         lock(&self.pens).remove_peer(peer);
         lock(&self.storage).remove_peer(peer);
+        lock(&self.remote).session_over(peer);
         self.toggles.remove_peer(peer);
         self.deck.remove_peer(peer);
         self.proximity_session_ended(peer);
@@ -369,6 +371,18 @@ impl Shared {
     /// connection that loses would be lost with it.
     pub(in crate::node) fn wake_supervisor_for_pairing(&self, peer: &DeviceId) {
         self.wake_supervisor_reconnecting(peer, true);
+    }
+
+    /// The user asks for every device that isn't connected: each is dialed now, also when its
+    /// connections kept ending soon and a wake has cut a wait short already
+    /// ([`Self::wake_supervisor_for_reconnect_on`]). One whose Reconnect is off stays as it is.
+    pub(in crate::node) fn reconnect_now(&self) {
+        let peers: Vec<DeviceId> = lock(&self.supervisors).keys().copied().collect();
+        for peer in peers {
+            if self.session(&peer).is_none() && self.reconnects(&peer) {
+                self.wake_supervisor_for_reconnect_on(&peer);
+            }
+        }
     }
 
     fn wake_supervisor_reconnecting(&self, peer: &DeviceId, by_pairing: bool) {

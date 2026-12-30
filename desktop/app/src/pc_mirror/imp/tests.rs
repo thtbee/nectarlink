@@ -1787,6 +1787,16 @@ fn says_why_a_phones_input_is_not_applied() {
     assert_eq!(input_refusal(Some(&session(|s| s.window = Some("w".into()))), &viewer), Some("window"));
     assert_eq!(input_refusal(Some(&session(|s| s.camera = true)), &viewer), Some("camera"));
     assert_eq!(input_refusal(Some(&session(|s| s.video_ready = false)), &viewer), Some("video_not_ready"));
+    #[cfg(target_os = "linux")]
+    {
+        let shared = |s: &mut ActiveSession| s.wayland = Some(WaylandSelection::default());
+        assert_eq!(input_refusal(Some(&session(shared)), &viewer), None);
+        // One window, or a viewer's monitor, from the portal: taps, keys and the pen.
+        let window = |s: &mut ActiveSession| {
+            s.wayland = Some(WaylandSelection { view_only: true, ..WaylandSelection::default() });
+        };
+        assert_eq!(input_refusal(Some(&session(window)), &viewer), Some("view_only"));
+    }
 }
 
 /// The laptop asks again every few seconds, and the phone turns meanwhile.

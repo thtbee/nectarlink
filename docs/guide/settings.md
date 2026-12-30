@@ -594,7 +594,7 @@ The power level as one thing, with a bar of three steps lit up to where the phon
 
 | Setting | Default | What It Does |
 | :--- | :--- | :--- |
-| **Photos and videos on your PC** | Off until allowed | Media access (all photos, or only the ones you pick), so you can browse your camera roll and get new screenshot alerts on your PC. |
+| **Photos and videos on your PC** | Off until allowed | Media access (all photos, or only the ones you pick), so you can browse your camera roll and get new screenshot alerts on your PC. It includes the place photos were taken, so copies on your PC keep it. **Allow** also shows while only that is missing. |
 | **All files access** *(not Play on Android 11 and later)* | Off until allowed | Lets File Explorer browsing and folder sync reach all your shared storage. |
 | **Selected folders only** | None | Shown while All files access is off: **Add folder** picks folders with Android's picker, each with **Remove**. |
 | **Received from your PCs › Open files shared from the PC** | **Off** | A photo or document the PC hands to the phone opens as soon as it arrives. When off, it's saved to `Download/Nectarlink` and its notification has **Open**. |

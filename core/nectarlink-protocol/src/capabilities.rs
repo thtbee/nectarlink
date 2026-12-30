@@ -460,6 +460,9 @@ pub const PERM_ASK: &str = "perm.ask";
 /// `photos.delete` answers `0` at once. Sent by phone/android.
 pub const PHOTOS_DELETE_ASK: &str = "photos.delete.ask";
 
+/// Sends photos and videos with the place they were taken still in them. Sent by phone/android.
+pub const PHOTOS_PLACE: &str = "photos.place";
+
 /// Announces new photos and screenshots, lists albums and items, serves thumbnails, and sends files
 /// on request. Sent by phone/android. Needed by files.recent_photos: phone. Comes with the photos
 /// permission.
@@ -739,6 +742,7 @@ pub const ALL: &[&str] = &[
     PC_WAKE,
     PERM_ASK,
     PHOTOS_DELETE_ASK,
+    PHOTOS_PLACE,
     PHOTOS_READ,
     PHOTOS_SHOW,
     PHOTOS_STREAM,

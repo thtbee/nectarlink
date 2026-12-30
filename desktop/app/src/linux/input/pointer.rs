@@ -40,15 +40,20 @@ pub fn move_relative(dx: f32, dy: f32) {
 }
 
 /// Whether the cursor can be put anywhere on X11's one desktop. On Wayland
-/// the Remote Desktop portal places it only on screens that are being shared,
-/// and Gamescope shows one screen.
+/// the Remote Desktop portal places it only on screens that are being shared
+/// ([`place_on_shared_screen`]), and Gamescope shows one screen.
 fn x11_desktop() -> bool {
     !has_wayland_display() && !gamescope_session()
 }
 
 /// The screens another PC's mouse moves over (D432, #1450), the main one
 /// first: all of them on X11 in pixels of its desktop, else the main one.
+/// None where nothing can put the cursor at a point: its clicks would land
+/// wherever this PC's own pointer is, so the mouse isn't let in.
 pub fn pointer_screens() -> Vec<Screen> {
+    if !x11_moves_the_pointer() && !ydotool_runs() && !xwayland_hands_input_on() {
+        return Vec::new();
+    }
     if x11_desktop() {
         let screens = x11_screens();
         if !screens.is_empty() {
@@ -64,7 +69,14 @@ pub fn put_pointer_at(x: i32, y: i32) {
     if !x11_desktop() {
         let (w, h) = pointer_screen();
         let along = |at: i32, size: i32| at as f32 / (size - 1).max(1) as f32;
-        return move_absolute(along(x, w), along(y, h));
+        if move_absolute(along(x, w), along(y, h)) || !xwayland_hands_input_on() {
+            return;
+        }
+        // Without the virtual mouse, clicks go through the portal. Asked for now: a click
+        // that waited for the answer would land where the user gave it.
+        if !with_uinput(|_| true) {
+            let _ = super::non_tokio(standalone_portal);
+        }
     }
     // SAFETY: `dpy` is the open display `with_xtest` holds.
     if with_xtest(|api, dpy| unsafe {
@@ -78,53 +90,92 @@ pub fn put_pointer_at(x: i32, y: i32) {
     }
 }
 
+/// Whether XWayland hands X11 input on to the desktop, which then moves its own
+/// pointer once the user allowed it: Mutter from 46 and KWin from 6.1 do that.
+fn xwayland_hands_input_on() -> bool {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    /// It keeps running while this app is connected to it.
+    static FOUND: AtomicBool = AtomicBool::new(false);
+    if FOUND.load(Ordering::Relaxed) {
+        return true;
+    }
+    let Ok(display) = std::env::var("DISPLAY") else { return false };
+    // Connects, which starts one that only runs once something needs it.
+    with_xtest(|_, _| {});
+    let found = std::fs::read_dir("/proc").into_iter().flatten().flatten().any(|process| {
+        let read = |file| std::fs::read(process.path().join(file)).unwrap_or_default();
+        hands_input_on(&read("cmdline"), &display, || read("environ"))
+    });
+    FOUND.store(found, Ordering::Relaxed);
+    found
+}
+
+/// Whether this process is the XWayland behind `display` and hands input on:
+/// through the portal, or straight to KWin, whose socket it's told of.
+pub(super) fn hands_input_on(cmdline: &[u8], display: &str, environ: impl FnOnce() -> Vec<u8>) -> bool {
+    let mut args = cmdline.split(|&b| b == 0);
+    let program = args.next().and_then(|path| path.rsplit(|&b| b == b'/').next()).unwrap_or_default();
+    // `.Xwayland-wrapped` on NixOS. A display can come with its screen, as `:0.0`.
+    let display = display.split('.').next().unwrap_or_default();
+    program.windows(8).any(|name| name == b"Xwayland")
+        && args.clone().any(|arg| arg == display.as_bytes())
+        && (args.any(|arg| arg == b"-enable-ei-portal")
+            || environ().split(|&b| b == 0).any(|var| var.starts_with(b"LIBEI_SOCKET=/")))
+}
+
+/// Whether X11 input moves the pointer itself. On Wayland it moves only what
+/// XWayland takes for it; Gamescope's Xwayland hands it on.
+fn x11_moves_the_pointer() -> bool {
+    !has_wayland_display() || gamescope_session()
+}
+
 /// Moves the mouse cursor to normalized coordinates `(x, y)` on the primary
-/// display (`0.0..=1.0`).
-pub fn move_absolute(x: f32, y: f32) {
+/// display (`0.0..=1.0`). False when nothing here can put it there: then a
+/// press or a scroll meant for that point would land somewhere else.
+pub fn move_absolute(x: f32, y: f32) -> bool {
     if !x.is_finite() || !y.is_finite() {
-        return;
+        return false;
     }
     if gamescope_session() && mouse_to(x, y, button_held()) {
-        return;
+        return true;
+    }
+    if place_on_shared_screen(x, y) {
+        return true;
     }
     let (w, h) = pointer_screen();
     let (px, py) = normalized_to_pixels(x, y, w, h);
-    if with_wayland_portal(|p| p.move_absolute(x, y, w, h)) {
-        return;
-    }
     let sx = px.to_string();
     let sy = py.to_string();
     if has_wayland_display() && run_quiet("ydotool", &["mousemove", "--absolute", "-x", &sx, "-y", &sy]) {
-        return;
+        return true;
     }
-    if with_xtest(|api, dpy| unsafe {
+    if !x11_moves_the_pointer() {
+        return false;
+    }
+    with_xtest(|api, dpy| unsafe {
         let _ = (api.fake_motion)(dpy, -1, px, py, 0);
-    }) {
-        return;
-    }
-    if !run_quiet("xdotool", &["mousemove", "--", &sx, &sy]) {
-        let _ = run_quiet("ydotool", &["mousemove", "--absolute", "-x", &sx, "-y", &sy]);
-    }
+    }) || run_quiet("xdotool", &["mousemove", "--", &sx, &sy])
+        || run_quiet("ydotool", &["mousemove", "--absolute", "-x", &sx, "-y", &sy])
 }
 
 /// Injects a normalized touch event (`0.0..=1.0`) from reverse PC mirroring as
-/// absolute mouse movement + left button press/release.
-pub fn mirror_touch(action: TouchAction, x: f32, y: f32) {
+/// absolute mouse movement + left button press/release. False when the pointer
+/// couldn't be put there to press or to move: then nothing is pressed. A release
+/// always goes out.
+pub fn mirror_touch(action: TouchAction, x: f32, y: f32) -> bool {
     if !x.is_finite() || !y.is_finite() {
-        return;
+        return false;
     }
     let down = match action {
-        TouchAction::Move => {
-            move_absolute(x, y);
-            return;
-        }
+        TouchAction::Move => return move_absolute(x, y),
         TouchAction::Down => true,
         TouchAction::Up => false,
     };
     let held = button_held();
-    if let Ok(mut s) = STATE.lock() {
-        s.held_left = down;
-    }
+    let held_left = {
+        let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        std::mem::replace(&mut s.held_left, down)
+    };
     let (w, h) = pointer_screen();
     let (px, py) = normalized_to_pixels(x, y, w, h);
     let sx = px.to_string();
@@ -143,7 +194,10 @@ pub fn mirror_touch(action: TouchAction, x: f32, y: f32) {
                 run_quiet("xdotool", &["mousemove", "--", &sx, &sy, button, "1"])
             }
             TouchPath::MoveThenPress => {
-                move_absolute(x, y);
+                if !move_absolute(x, y) && down {
+                    STATE.lock().unwrap_or_else(|e| e.into_inner()).held_left = held_left;
+                    return false;
+                }
                 mouse_button(MouseButton::Left, if down { ButtonAction::Down } else { ButtonAction::Up });
                 true
             }
@@ -152,9 +206,10 @@ pub fn mirror_touch(action: TouchAction, x: f32, y: f32) {
             if gamescope {
                 note_tap_path(path);
             }
-            return;
+            return true;
         }
     }
+    false
 }
 
 /// Whether the phone holds a mouse button down.

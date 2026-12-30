@@ -72,10 +72,23 @@ trait Places {
     fn go_on(&self) -> bool;
     fn github(&self, url: &str, to: &Path, limit: u64, progress: Progress<'_>) -> Result<(), String>;
     fn second(&self, url: &str, to: &Path, limit: u64, progress: Progress<'_>) -> Result<(), String>;
+    /// Tries [`Places::github`] makes as long as nothing at all comes.
+    fn github_silent(&self) -> u32;
+    /// GitHub once more, with all the tries and the time a download gets that isn't
+    /// anywhere else.
+    fn github_patiently(
+        &self,
+        url: &str,
+        to: &Path,
+        limit: u64,
+        progress: Progress<'_>,
+    ) -> Result<(), String>;
 }
 
 struct Web<'a> {
     go_on: &'a dyn Fn() -> bool,
+    /// Tries at GitHub as long as it gives nothing at all.
+    github_silent: u32,
 }
 
 impl Places for Web<'_> {
@@ -84,11 +97,25 @@ impl Places for Web<'_> {
     }
 
     fn github(&self, url: &str, to: &Path, limit: u64, progress: Progress<'_>) -> Result<(), String> {
-        http::download(url, to, limit, self.go_on, progress)
+        http::download_first(url, to, limit, self.github_silent, self.go_on, progress)
     }
 
     fn second(&self, url: &str, to: &Path, limit: u64, progress: Progress<'_>) -> Result<(), String> {
         http::download_direct(url, to, limit, self.go_on, progress)
+    }
+
+    fn github_silent(&self) -> u32 {
+        self.github_silent
+    }
+
+    fn github_patiently(
+        &self,
+        url: &str,
+        to: &Path,
+        limit: u64,
+        progress: Progress<'_>,
+    ) -> Result<(), String> {
+        http::download(url, to, limit, self.go_on, progress)
     }
 }
 
@@ -97,7 +124,10 @@ impl Places for Web<'_> {
 /// from a download that stopped is gone on with, whichever place it came from,
 /// so nothing is loaded twice unless it was wrong. Takes `limit` bytes at most.
 /// After an error it only tries again, there or at the second place, while
-/// `go_on` says so.
+/// `go_on` says so. Where GitHub gives nothing at all it's tried twice, and once
+/// if it gave no feed either. When nothing comes from the second place either, it
+/// gets all its tries after that: the PC may just have woken up, or something on
+/// the way takes long before it lets the first byte through.
 pub fn download(
     wanted: &Wanted<'_>,
     to: &Path,
@@ -105,7 +135,8 @@ pub fn download(
     go_on: &dyn Fn() -> bool,
     mut progress: impl FnMut(u64, u64),
 ) -> Result<(), Failed> {
-    download_from(&Web { go_on }, wanted, to, limit, &mut progress)
+    let github_silent = if feed::second_gave_last() { 1 } else { 2 };
+    download_from(&Web { go_on, github_silent }, wanted, to, limit, &mut progress)
 }
 
 fn download_from(
@@ -116,6 +147,8 @@ fn download_from(
     progress: Progress<'_>,
 ) -> Result<(), Failed> {
     let is_it = || is_file(to, wanted.sha256).map_err(|e| Failed::Disk(e.to_string()));
+    let length = || to.metadata().map_or(0, |file| file.len());
+    let had = length();
     let mut damaged = false;
     let github = match places.github(wanted.url, to, limit, progress) {
         Ok(()) if is_it()? => return Ok(()),
@@ -133,11 +166,12 @@ fn download_from(
         return Err(failed(github));
     };
     tracing::info!(error = github, url, "GitHub didn't give the file; asking the second place");
-    let limit = if wanted.size > 0 { limit.min(wanted.size) } else { limit };
-    loop {
+    let left_soon = !damaged && (!github.starts_with("HTTP ") || places.github_silent() <= 1);
+    let signed = if wanted.size > 0 { limit.min(wanted.size) } else { limit };
+    let second = loop {
         // What's there already may be what's wrong, so then it's loaded whole, once.
-        let goes_on = to.metadata().is_ok_and(|file| file.len() > 0);
-        match places.second(&url, to, limit, progress) {
+        let goes_on = length() > 0;
+        match places.second(&url, to, signed, progress) {
             Ok(()) if is_it()? => {
                 tracing::info!(url, "the file came from the second place");
                 return Ok(());
@@ -149,8 +183,21 @@ fn download_from(
                 }
             }
             Err(e) if e.starts_with("write: ") => return Err(Failed::Disk(e)),
-            Err(e) => return Err(failed(format!("GitHub: {github}; second place: {e}"))),
+            Err(e) => break e,
         }
+    };
+    if !left_soon || length() != had || !places.go_on() {
+        return Err(failed(format!("GitHub: {github}; second place: {second}")));
+    }
+    tracing::info!(error = second, "the second place gave nothing either; trying GitHub for longer");
+    match places.github_patiently(wanted.url, to, limit, progress) {
+        Ok(()) if is_it()? => Ok(()),
+        Ok(()) => {
+            remove(to)?;
+            Err(Failed::Damaged)
+        }
+        Err(e) if e.starts_with("write: ") => Err(Failed::Disk(e)),
+        Err(e) => Err(failed(format!("GitHub: {e}; second place: {second}"))),
     }
 }
 
@@ -190,6 +237,9 @@ mod tests {
     struct Fake {
         github: Has,
         second: Has,
+        /// GitHub's answer when it's asked patiently; not expected when `None`.
+        patient: Option<Has>,
+        silent: u32,
         go_on: bool,
         /// Who was asked, from which byte on.
         asked: RefCell<Vec<(String, u64)>>,
@@ -197,7 +247,7 @@ mod tests {
 
     impl Fake {
         fn new(github: Has, second: Has) -> Fake {
-            Fake { github, second, go_on: true, asked: RefCell::default() }
+            Fake { github, second, patient: None, silent: 2, go_on: true, asked: RefCell::default() }
         }
 
         /// Goes on after what's there, like the real downloads.
@@ -223,7 +273,12 @@ mod tests {
 
         fn asked(&self) -> Vec<(&'static str, u64)> {
             let asked = self.asked.borrow();
-            asked.iter().map(|(url, from)| (if url == GITHUB { "github" } else { "second" }, *from)).collect()
+            let place = |url: &str| match url {
+                GITHUB => "github",
+                SECOND => "second",
+                _ => "patient",
+            };
+            asked.iter().map(|(url, from)| (place(url), *from)).collect()
         }
     }
 
@@ -240,6 +295,15 @@ mod tests {
         fn second(&self, url: &str, to: &Path, limit: u64, _: Progress<'_>) -> Result<(), String> {
             assert_eq!(url, SECOND);
             self.give(&self.second, url, to, limit)
+        }
+
+        fn github_silent(&self) -> u32 {
+            self.silent
+        }
+
+        fn github_patiently(&self, url: &str, to: &Path, limit: u64, _: Progress<'_>) -> Result<(), String> {
+            assert_eq!(url, GITHUB);
+            self.give(self.patient.as_ref().expect("GitHub had all its tries"), "patient", to, limit)
         }
     }
 
@@ -321,6 +385,41 @@ mod tests {
         let failed = places.run(size(), &to).unwrap_err();
         assert_eq!(failed, Failed::Network("GitHub: HTTP 503; second place: HTTP 404".into()));
         assert_eq!(std::fs::read(&to).unwrap(), &FILE[..12], "for the next try");
+    }
+
+    #[test]
+    fn github_gets_all_its_tries_when_nothing_comes_from_either() {
+        let nothing = |error| Has(FILE, Some((0, error)));
+        let silent = || nothing("connect: timed out");
+        let run = |mut places: Fake, silent: u32, patient: Has, part: &[u8]| {
+            let dir = tempfile::tempdir().unwrap();
+            let to = dir.path().join("part");
+            if !part.is_empty() {
+                std::fs::write(&to, part).unwrap();
+            }
+            (places.patient, places.silent) = (Some(patient), silent);
+            let ended = places.run(size(), &to);
+            if ended.is_ok() {
+                assert_eq!(std::fs::read(&to).unwrap(), FILE);
+            }
+            (ended, places.asked())
+        };
+        let all = |from| vec![("github", from), ("second", from), ("patient", from)];
+        // A PC that just woke up, or a slow way to GitHub and none to the second place.
+        assert_eq!(run(Fake::new(silent(), silent()), 2, Has(FILE, None), b""), (Ok(()), all(0)));
+        // The second place answers, without the file.
+        let places = Fake::new(silent(), nothing("HTTP 404"));
+        assert_eq!(run(places, 2, Has(FILE, None), b""), (Ok(()), all(0)));
+        // With what an earlier download left.
+        assert_eq!(run(Fake::new(silent(), silent()), 2, Has(FILE, None), &FILE[..9]), (Ok(()), all(9)));
+        // One try, as the feed came from the second place: an error ended that too.
+        let places = Fake::new(nothing("HTTP 503"), silent());
+        assert_eq!(run(places, 1, Has(FILE, None), b""), (Ok(()), all(0)));
+        // What comes then is held to the same checksum.
+        assert_eq!(run(Fake::new(silent(), silent()), 2, Has(WRONG, None), b"").0, Err(Failed::Damaged));
+        let ended = run(Fake::new(silent(), silent()), 2, nothing("send: reset"), b"").0;
+        let both = "GitHub: send: reset; second place: connect: timed out";
+        assert_eq!(ended, Err(Failed::Network(both.into())));
     }
 
     #[test]

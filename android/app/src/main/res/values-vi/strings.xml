@@ -217,6 +217,7 @@
 <string name="contacts_off">Tìm kiếm danh bạ và gọi hoặc nhắn tin từ PC của bạn. Cần quyền truy cập danh bạ.</string>
 <string name="photos_title">Ảnh và video trên PC của bạn</string>
 <string name="photos_partial">Chỉ một số được chia sẻ. Cho phép tất cả để xem toàn bộ thư viện ở đó.</string>
+<string name="photos_no_place">Bản sao trên PC bị mất nơi chụp ảnh. Hãy cho phép để giữ lại và để chuyển ảnh sang đó.</string>
 <string name="photos_off">Duyệt ở đó và nhận ngay ảnh chụp màn hình mới. Cần quyền truy cập ảnh và video.</string>
 <string name="action_select_photos">Cho phép tất cả</string>
 <string name="transfer_too_many">Thư mục đó có quá nhiều tệp để gửi cùng lúc.</string>
@@ -766,7 +767,7 @@
 <string name="storage_add_folder">Thêm thư mục</string>
 <string name="storage_remove_folder">Xóa</string>
     <string name="storage_pc_toggle">Duyệt bộ nhớ của điện thoại này</string>
-<string name="storage_pc_toggle_hint">Thiết bị kia có thể liệt kê, mở, tải lên, đổi tên và xóa các tệp bạn đã chia sẻ.</string>
+<string name="storage_pc_toggle_hint">Thiết bị kia có thể xem, mở, đổi tên và xóa các tệp bạn đã chia sẻ, và thêm tệp mới.</string>
 <string name="storage_request_title">%1$s muốn duyệt bộ nhớ của điện thoại này</string>
     <string name="storage_request_text">Cho phép %1$s duyệt bộ nhớ dùng chung (hoặc các thư mục bạn đã chọn)? PC này cũng có thể tải tệp lên, đổi tên và xóa tệp ở đó.</string>
 <string name="action_not_now">Để sau</string>
@@ -2132,7 +2133,7 @@
     <string name="disclosure_contacts_title">Danh bạ trên PC của bạn</string>
     <string name="disclosure_contacts_text">NectarLink đọc tên, số điện thoại và ảnh của danh bạ rồi gửi chúng đến các PC đã ghép nối, để hiện ai đang nhắn tin hoặc gọi và để chọn người cần nhắn hoặc gọi.</string>
     <string name="disclosure_photos_title">Ảnh trên PC của bạn</string>
-    <string name="disclosure_photos_text">NectarLink đọc ảnh và video trên điện thoại này rồi gửi chúng đến các PC đã ghép nối, để bạn duyệt và lưu ở đó và thấy ngay ảnh chụp màn hình mới.</string>
+    <string name="disclosure_photos_text">NectarLink đọc ảnh và video trên điện thoại này, kèm nơi chụp, rồi gửi chúng đến các PC đã ghép nối, để bạn duyệt và lưu ở đó và thấy ngay ảnh chụp màn hình mới.</string>
     <string name="disclosure_notifications_title">Thông báo trên PC của bạn</string>
     <string name="disclosure_notifications_text">NectarLink đọc thông báo trên điện thoại này và gửi chúng đến các PC đã ghép nối khi đang kết nối, để chúng hiện ở đó và bạn có thể trả lời hoặc bỏ qua từ PC.</string>
     <string name="disclosure_apps_title">Ứng dụng của bạn trên PC</string>
@@ -2212,7 +2213,7 @@
     <string name="settings_needs_photos">Cần quyền Ảnh</string>
     <string name="settings_background_sync">Đồng bộ chạy nền</string>
     <string name="settings_background_sync_on">Nội dung bạn sao chép tự đến các PC của bạn.</string>
-    <string name="settings_background_sync_off">Khi tắt, hãy gửi từ thông báo hoặc thẻ trên Màn hình chính.</string>
+    <string name="settings_background_sync_off">Khi tắt, hãy gửi từ thông báo hoặc thẻ ở Trang chủ.</string>
     <string name="settings_background_sync_with_elevated">Bật nhờ Elevated</string>
     <string name="settings_in_storage">Trong Bộ nhớ và quyền riêng tư</string>
     <string name="settings_xref_away">Ẩn khi bạn rời đi</string>

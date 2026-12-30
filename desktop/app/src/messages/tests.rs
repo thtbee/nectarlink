@@ -15,6 +15,22 @@ fn text(id: &str, body: &str, date: i64, outgoing: bool, status: Option<&str>) -
     }
 }
 
+/// Then an empty answer is asked for again (`calls::asked_twice`).
+#[test]
+fn only_texts_of_the_phone_in_the_open_conversation_could_be_emptied() {
+    let mut s = super::State {
+        generation: 4,
+        thread: Some("1".into()),
+        messages: vec![text("sms:1", "Hi", 10, false, None)],
+        ..super::State::default()
+    };
+    assert!(super::shows_texts(&s, 4, "1"));
+    assert!(!super::shows_texts(&s, 3, "1"), "another phone's since");
+    assert!(!super::shows_texts(&s, 4, "2"), "another conversation since");
+    s.messages = vec![text("local:1", "Hi", 10, true, Some("failed"))];
+    assert!(!super::shows_texts(&s, 4, "1"), "one sent from here stays anyway");
+}
+
 #[test]
 fn a_part_that_is_not_a_picture_counts_as_an_attachment() {
     let part = |id: &str| super::SmsPart { id: id.into(), mime: "image/jpeg".into(), size: 10 };
@@ -848,6 +864,15 @@ fn what_was_done_to_a_conversation_shows_in_its_row() {
     let mut fresh = json!({ "unread": 1, "snippet": "new text" });
     mark_thread(&mut fresh, &local, "7", 200);
     assert_eq!(fresh["snippet"].as_str(), Some("new text"));
+}
+
+#[test]
+fn texts_deleted_on_the_phone_go_here_too() {
+    let shown = || ["30", "20", "10"].map(|id| sms_text(id, "hello", id.parse().unwrap(), false)).to_vec();
+    let ids = |texts: Vec<SmsMessage>| texts.into_iter().map(|m| m.id).collect::<Vec<_>>();
+    let page = [sms_text("30", "hello", 30, false), sms_text("20", "hello", 20, false)];
+    assert_eq!(ids(older_than_page(&mut shown(), &page)), ["10"], "read before, and not in the page");
+    assert!(older_than_page(&mut shown(), &[]).is_empty(), "the phone has none left");
 }
 
 /// Tests that set the page's state take turns: it's one for the whole app.

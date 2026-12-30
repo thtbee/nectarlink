@@ -57,5 +57,8 @@ class VolumeButtonsTest {
         assertFalse(takesVolumeButtons(slides, active = false, online = true, RemoteAccess.Allowed))
         assertFalse(takesVolumeButtons(slides, active = true, online = false, RemoteAccess.Allowed))
         assertFalse(takesVolumeButtons(slides, active = true, online = true, RemoteAccess.Denied))
+        assertFalse(takesVolumeButtons(slides, active = true, online = true, RemoteAccess.Unsupported))
+        // One press that got no answer in time, with the PC still connected: they go on turning slides.
+        assertTrue(takesVolumeButtons(slides, active = true, online = true, RemoteAccess.Offline))
     }
 }

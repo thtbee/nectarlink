@@ -219,6 +219,7 @@
     <string name="contacts_off">PCから連絡先を検索し、電話やメッセージを送信できます。連絡先へのアクセス権限が必要です。</string>
     <string name="photos_title">PC上の写真と動画</string>
     <string name="photos_partial">一部だけが共有されています。PCでギャラリー全体を見るには、すべて許可してください。</string>
+    <string name="photos_no_place">PCのコピーから撮影場所が失われます。撮影場所を残し、写真をPCに移動できるようにするには、許可してください。</string>
     <string name="photos_off">PCで閲覧でき、新しいスクリーンショットもすぐに届きます。写真と動画へのアクセスが必要です。</string>
     <string name="action_select_photos">すべて許可</string>
     <string name="transfer_too_many">そのフォルダーには、一度に送信するにはファイルが多すぎます。</string>
@@ -769,7 +770,7 @@
     <string name="storage_add_folder">フォルダーを追加</string>
     <string name="storage_remove_folder">削除</string>
     <string name="storage_pc_toggle">このスマートフォンのストレージを参照する</string>
-    <string name="storage_pc_toggle_hint">相手のデバイスは、共有ファイルの一覧表示、開く、アップロード、名前の変更、削除ができます。</string>
+    <string name="storage_pc_toggle_hint">相手のデバイスは、共有ファイルの表示、開く、名前の変更、削除と、新しいファイルの追加ができます。</string>
     <string name="storage_request_title">%1$s がこのスマートフォンのストレージを参照しようとしています</string>
     <string name="storage_request_text">%1$s に共有ストレージ（または選択したフォルダー）の参照を許可しますか？ファイルのアップロード、名前変更、削除もできるようになります。</string>
     <string name="action_not_now">今はしない</string>
@@ -1190,7 +1191,7 @@
     <string name="walkthrough_perm_photos_title">写真</string>
     <string name="walkthrough_perm_photos_does">スマートフォンで撮った最近の写真をPCで閲覧し、オリジナルを保存できます。</string>
 
-    <string name="walkthrough_perm_storage_title">PCでスマートフォンのストレージ</string>
+    <string name="walkthrough_perm_storage_title">PCでスマートフォンのストレージを見る</string>
     <string name="walkthrough_perm_storage_does">PCからスマートフォンのフォルダーを参照できます。</string>
 
     <string name="walkthrough_perm_access_title">Assist</string>
@@ -1392,7 +1393,7 @@
     <string name="guide_share_privacy">プログラムやスクリプトがPCで勝手に開くことはありません。</string>
 
     <!-- 10. Storage in File Explorer -->
-    <string name="guide_storage_title">PCでスマートフォンのストレージ</string>
+    <string name="guide_storage_title">PCでスマートフォンのストレージを見る</string>
     <string name="guide_storage_summary">このスマートフォンの共有ストレージ、または選んだフォルダーをPCから参照できます。</string>
     <string name="guide_storage_where">設定 › ファイルと写真（および 設定 › あなたのデバイス）</string>
     <string name="guide_storage_phone_1">設定 › ファイルと写真 で「すべてのファイルへのアクセス」を許可するか、フォルダーを選びます。</string>
@@ -2179,7 +2180,7 @@
     <string name="settings_reset_home_all_snackbar">すべてのデバイスでホームをリセットしました</string>
     <string name="pc_mirror_choose_source">共有する内容を選択</string>
     <string name="pc_mirror_entire_screen">画面全体</string>
-    <string name="pc_mirror_camera">PCのWebカメラ</string>
+    <string name="pc_mirror_camera">PCのウェブカメラ</string>
     <string name="pc_mirror_primary_screen">メイン画面</string>
     <string name="pc_mirror_displays_error">画面を読み込めませんでした。</string>
     <string name="pc_mirror_windows_error">ウィンドウを読み込めませんでした。</string>
@@ -2196,7 +2197,7 @@
     <string name="disclosure_contacts_title">PCで連絡先</string>
     <string name="disclosure_contacts_text">NectarLinkは連絡先の名前、電話番号、写真を読み取り、ペアリング済みのPCに送ります。誰からのメッセージや着信かを表示し、メッセージや電話の相手を選ぶために使います。</string>
     <string name="disclosure_photos_title">PCで写真</string>
-    <string name="disclosure_photos_text">NectarLinkはこのスマートフォンの写真と動画を読み取り、ペアリング済みのPCに送ります。PCで閲覧や保存ができ、新しいスクリーンショットもすぐに見られます。</string>
+    <string name="disclosure_photos_text">NectarLinkはこのスマートフォンの写真と動画を撮影場所も含めて読み取り、ペアリング済みのPCに送ります。PCで閲覧や保存ができ、新しいスクリーンショットもすぐに見られます。</string>
     <string name="disclosure_notifications_title">PCで通知</string>
     <string name="disclosure_notifications_text">NectarLinkは接続中、このスマートフォンの通知を読み取り、ペアリング済みのPCに送ります。PCに通知が表示され、PCから返信や非表示ができます。</string>
     <string name="disclosure_apps_title">PCでアプリ一覧</string>

@@ -8526,7 +8526,7 @@
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="289"/>
         <source>Camera permission on the phone, and the virtual camera add-on on this PC</source>
-        <translation>Разрешение на камеру на телефоне и «Дополнение «Виртуальная камера»» на этом ПК</translation>
+        <translation>Разрешение на камеру на телефоне и дополнение «Виртуальная камера» на этом ПК</translation>
     </message>
     <message>
         <location filename="../qml/pages/FeaturesGuidePage.qml" line="295"/>
@@ -10497,7 +10497,7 @@ What it needs
         <translation>Выполняет правила: например, блокирует ПК, когда телефон отключается или отдаляется, или ставит медиа на паузу при входящем вызове.
 
 Где найти
-- Настройки › Ярлыки и правила › Автоматизации.
+- Настройки › Сочетания клавиш и правила › Автоматизации.
 
 Что нужно
 - Хотя бы одно включённое правило.</translation>
@@ -11181,7 +11181,7 @@ What it needs
 Выполняет правила «событие — действие», например блокирует ПК, когда телефон отключается, ставит медиа на паузу при входящем вызове или запускает команду, когда телефон подключается.
 
 Где найти
-- Настройки › Ярлыки и правила › Правила «событие — действие».
+- Настройки › Сочетания клавиш и правила › Правила «событие — действие».
 
 Что нужно
 - Добавьте там и включите одно или несколько правил.</translation>
@@ -11485,7 +11485,7 @@ What it needs
 Выполняет автоматические правила, например блокирует ПК, когда телефон отключается или удаляется, или приостанавливает воспроизведение при входящем звонке.
 
 Где найти
-- Настройки › Ярлыки и правила › Правила «событие — действие».
+- Настройки › Сочетания клавиш и правила › Правила «событие — действие».
 
 Что нужно
 - Добавьте там и включите одно или несколько правил.</translation>
@@ -12505,7 +12505,7 @@ What it needs
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="230"/>
         <source>1 column</source>
-        <translation>1 столбец</translation>
+        <translation>1 колонка</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/components/HomeLayoutController.qml" line="230"/>
@@ -14708,6 +14708,11 @@ What it needs
         <translation>Windows больше не может открыть ключ NectarLink этого ПК. Так бывает после сброса пароля или когда папка NectarLink взята с другого ПК.</translation>
     </message>
     <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>macOS не разрешила NectarLink использовать свой ключ в связке ключей. Нажмите «Повторить», затем введите пароль от Mac и разрешите доступ навсегда.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
         <source>This computer can&apos;t open its NectarLink key any more. That happens when NectarLink&apos;s folder comes from another computer, or its keychain was replaced.</source>
         <translation>Этот компьютер больше не может открыть свой ключ NectarLink. Так бывает, когда папка NectarLink взята с другого компьютера или связка ключей была заменена.</translation>
@@ -16765,7 +16770,7 @@ What it needs
     <message>
         <location filename="../qml/components/MessagesDeleteSheet.qml" line="27"/>
         <source>Delete this conversation?</source>
-        <translation>Удалить эту беседу?</translation>
+        <translation>Удалить эту переписку?</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/components/MessagesDeleteSheet.qml" line="28"/>
@@ -21481,6 +21486,11 @@ What it needs
         <translation type="vanished">%1 сохранён в %2.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>Телефон их оставил: копии потеряли бы место съёмки. Обновите NectarLink на телефоне и откройте его. Если в его настройках у фото есть «Разрешить», нажмите.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="1072"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>Телефон их оставил. Для удаления с ПК на телефоне нужен доступ ко всем файлам (Android 11 или новее).</translation>
@@ -25695,7 +25705,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="151"/>
         <source>So it never covers the app. The window grows to make room.</source>
-        <translation>Так она никогда не закрывает приложение. Окно станет больше, чтобы ей хватило места.</translation>
+        <translation>Так она никогда не заслоняет приложение. Окно станет больше, чтобы ей хватило места.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="175"/>
@@ -27799,7 +27809,7 @@ What it needs
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="94"/>
         <source>Shortcuts and rules</source>
-        <translation>Ярлыки и правила</translation>
+        <translation>Сочетания клавиш и правила</translation>
     </message>
     <message>
         <location filename="../qml/pages/SettingsPage.qml" line="94"/>
@@ -29597,7 +29607,7 @@ What it needs
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="469"/>
         <source>Take photo and Scan document shortcuts are in</source>
-        <translation>Ярлыки «Сделать фото» и «Сканировать документ» находятся в разделе</translation>
+        <translation>Сочетания клавиш «Сделать фото» и «Сканировать документ» находятся в разделе</translation>
     </message>
     <message>
         <source>Accessibility</source>

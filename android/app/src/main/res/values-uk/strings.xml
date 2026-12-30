@@ -222,6 +222,7 @@
     <string name="contacts_off">Шукайте контакти й дзвоніть чи пишіть з ПК. Потрібен доступ до контактів.</string>
     <string name="photos_title">Фото й відео на ПК</string>
     <string name="photos_partial">Доступ надано лише до частини. Дозвольте всі, щоб бачити там усю галерею.</string>
+    <string name="photos_no_place">Копії на ПК втрачають місце зйомки. Дозвольте це, щоб зберігати його й переміщувати туди фото.</string>
     <string name="photos_off">Переглядайте їх там і одразу отримуйте нові знімки екрана. Потрібен доступ до фото й відео.</string>
     <string name="action_select_photos">Дозволити всі</string>
     <string name="transfer_too_many">У цій папці забагато файлів, щоб надіслати за раз.</string>
@@ -787,7 +788,7 @@
     <string name="storage_add_folder">Додати папку</string>
     <string name="storage_remove_folder">Вилучити</string>
     <string name="storage_pc_toggle">Переглядати пам\'ять цього телефона</string>
-    <string name="storage_pc_toggle_hint">Інший пристрій може переглядати список ваших спільних файлів, відкривати, завантажувати, перейменовувати й видаляти їх.</string>
+    <string name="storage_pc_toggle_hint">Інший пристрій може переглядати, відкривати, перейменовувати й видаляти ваші спільні файли, а також додавати нові.</string>
     <string name="storage_request_title">%1$s хоче переглядати сховище цього телефона</string>
     <string name="storage_request_text">Дозволити %1$s переглядати спільне сховище (або вибрані вами папки)? Він також зможе завантажувати, перейменовувати й видаляти там файли.</string>
     <string name="action_not_now">Не зараз</string>
@@ -1491,7 +1492,7 @@
     <string name="guide_continuity_summary">Знімайте фото або скануйте документ цим телефоном одразу на ПК.</string>
     <string name="guide_continuity_where">У сповіщенні, коли попросить ПК</string>
     <string name="guide_continuity_phone_1">Натисніть запит, зробіть фото або вирівняйте кути документа й натисніть «Надіслати».</string>
-    <string name="guide_continuity_pc_1">Виберіть «Зробити фото» або «Відсканувати документ» у NectarLink на ПК.</string>
+    <string name="guide_continuity_pc_1">Виберіть «Сфотографувати» або «Відсканувати документ» у NectarLink на ПК.</string>
     <string name="guide_continuity_privacy">Знімки надсилаються лише тоді, коли ви натиснете «Використати фото» чи «Надіслати скан».</string>
     <string name="guide_continuity_limits">Запит завершується через 2 хвилини.</string>
 
@@ -2230,7 +2231,7 @@
     <string name="disclosure_contacts_title">Контакти на ПК</string>
     <string name="disclosure_contacts_text">NectarLink читає імена, номери й фото ваших контактів і надсилає їх на спарені ПК, щоб показувати, хто пише чи дзвонить, і вибирати, кому написати чи подзвонити.</string>
     <string name="disclosure_photos_title">Фото на ПК</string>
-    <string name="disclosure_photos_text">NectarLink читає фото й відео на цьому телефоні й надсилає їх на спарені ПК, щоб ви могли переглядати й зберігати їх там і одразу бачити нові знімки екрана.</string>
+    <string name="disclosure_photos_text">NectarLink читає фото й відео на цьому телефоні разом із місцем зйомки й надсилає їх на спарені ПК, щоб ви могли переглядати й зберігати їх там і одразу бачити нові знімки екрана.</string>
     <string name="disclosure_notifications_title">Сповіщення на ПК</string>
     <string name="disclosure_notifications_text">NectarLink читає сповіщення на цьому телефоні й надсилає їх на спарені ПК, поки вони підключені, щоб вони з\'являлися там і ви могли відповідати на них чи закривати їх з ПК.</string>
     <string name="disclosure_apps_title">Ваші застосунки на ПК</string>
@@ -2414,7 +2415,7 @@
     <string name="backup_contacts_pc_toggle">Копіювати контакти на цей ПК</string>
     <string name="backup_contacts_pc_toggle_hint">Цей ПК зберігає ваші контакти у файлі vCard, який не зашифрований. На цьому телефоні нічого не змінюється.</string>
     <string name="clipboard_startup_title">Надсилати останнє скопійоване під час запуску</string>
-    <string name="clipboard_startup_text">Коли NectarLink запускається або Elevated знову підключається, останній скопійований текст надсилається на спряжені ПК зі спільним буфером обміну. Текст, позначений як конфіденційний, лишається на цьому телефоні.</string>
+    <string name="clipboard_startup_text">Коли NectarLink запускається або Elevated знову підключається, останній скопійований текст надсилається на спарені ПК зі спільним буфером обміну. Текст, позначений як конфіденційний, лишається на цьому телефоні.</string>
     <string name="mirror_request_title_both">Показати екран і звук на %1$s?</string>
     <string name="mirror_request_text_both">ПК отримує ваш екран і звук, що грає на цьому телефоні, але не мікрофон. Щоб завершити показ, натисніть «Зупинити» у сповіщенні.</string>
     <plurals name="transfer_too_many_picked">

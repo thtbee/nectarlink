@@ -265,6 +265,9 @@ function Invoke-DiskPart([string[]]$commands) {
 $autoFile = Join-Path $env:ProgramData 'Nectarlink\update-auto'
 function AutoUpdates { if (Test-Path $autoFile) { [IO.File]::ReadAllText($autoFile) } else { '' } }
 function AutoUpdatesHeld { $null -ne (Get-ItemProperty 'HKLM:\Software\Nectarlink').PSObject.Properties['AutoUpdatesHeld'] }
+function FailedUpdates { [int](Get-ItemProperty 'HKLM:\Software\Nectarlink').PSObject.Properties['FailedUpdates'].Value }
+# 0.1.7 and older would close and open again for an update that fails every minute.
+$keepsNoNote = [version]($oldVersion -replace '-.*') -lt [version]'0.1.8'
 function UpdateWithoutRoom {
     $log = Join-Path $work 'no-room.progress'
     Set-Content $log 'nectarlink progress'
@@ -286,8 +289,7 @@ try {
     $env:TEMP, $env:TMP = $temp
     Invoke-DiskPart "select vdisk file=`"$disk`"", 'detach vdisk'
 }
-# 0.1.7 and older would close and open again for it every minute.
-if ([version]($oldVersion -replace '-.*') -lt [version]'0.1.8') {
+if ($keepsNoNote) {
     Check "$oldVersion doesn't try again by itself" ((AutoUpdates) -ceq "off`r`n" -and (AutoUpdatesHeld))
 } else {
     Check "$oldVersion goes on by itself" ((AutoUpdates) -eq '' -and -not (AutoUpdatesHeld))
@@ -343,8 +345,23 @@ Check "nothing of the update is left$(if ($left) { " ($($left -join ', '))" })" 
 Check 'the log says why' ((Get-Content (Join-Path $dir 'update.log') -Tail 1) -eq 'setup stopped: some files were in use')
 Check 'with room again, and for another reason, updates may install by themselves' ((AutoUpdates) -eq '' -and -not (AutoUpdatesHeld))
 
-# The user's own choice stays through the update.
-[IO.File]::WriteAllText($autoFile, 'off')
+# The third time in a row it isn't chance any more.
+if ($keepsNoNote) {
+    Check 'the failure is counted' ((FailedUpdates) -eq 1)
+    foreach ($time in 2, 3) {
+        $held = [IO.File]::Open((Join-Path $dir 'Qt6Core.dll'), 'Open', 'Read', 'Read')
+        try { $update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru } finally { $held.Dispose() }
+        Check "it fails again ($time)" ($update.ExitCode -eq 2 -and (DisplayVersion) -eq $oldVersion -and (FailedUpdates) -eq $time)
+        if ($time -lt 3) {
+            Check "$oldVersion may still try by itself" ((AutoUpdates) -eq '' -and -not (AutoUpdatesHeld))
+        } else {
+            Check "$oldVersion doesn't try by itself any more" ((AutoUpdates) -ceq "off`r`n" -and (AutoUpdatesHeld))
+        }
+    }
+} else {
+    Check "$oldVersion keeps its own note of it" ((FailedUpdates) -eq 0)
+}
+
 Write-Host "Updating to $newVersion"
 $update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
 Check 'setup finished' ($update.ExitCode -eq 0)
@@ -353,8 +370,7 @@ $scheduler = New-Object -ComObject Schedule.Service
 $scheduler.Connect()
 $task = try { $scheduler.GetFolder('\').GetTask('Nectarlink Update') } catch { $null }
 Check "the update task is there after the update" ($null -ne $task -and $task.Definition.Actions.Item(1).Path.Trim('"') -eq $exe)
-Check 'automatic updates the user turned off stay off' ((AutoUpdates) -ceq 'off')
-Remove-Item $autoFile
+Check 'updates install by themselves again, and no failure is counted' ((AutoUpdates) -eq '' -and -not (AutoUpdatesHeld) -and (FailedUpdates) -eq 0)
 Check 'the log says it finished' ((Get-Content (Join-Path $dir 'update.log') -Tail 1) -eq 'setup finished')
 # The camera service may keep a DLL set aside until the next restart.
 $left = @(UpdateLeftovers | Where-Object { $_ -notlike '*.dll.*.old' })
@@ -387,25 +403,39 @@ function CheckWhole($what) {
 }
 $whole = @(InstalledFiles | Where-Object { $_ -notlike '*.dll.*.old *' })
 CutOff
+# Setup held automatic updates of the old version, and then couldn't put everything back.
+[IO.File]::WriteAllText($autoFile, "off`r`n")
+Set-ItemProperty 'HKLM:\Software\Nectarlink' -Name AutoUpdatesHeld -Value 1 -Type DWord
+Set-ItemProperty 'HKLM:\Software\Nectarlink' -Name FailedUpdates -Value 3 -Type DWord
 # As the task runs it.
 $finish = Join-Path $dir 'finish-update.cmd'
 Copy-Item (Join-Path $PSScriptRoot '..\desktop\installer\finish-update.cmd') $finish
 $busy = [IO.File]::Open((Join-Path $dir 'update.busy'), 'Create', 'Write', 'Read')
 try { Start-Process cmd.exe -ArgumentList "/d /s /c `"`"$finish`" 7 $newVersion`"" -Wait -WindowStyle Hidden } finally { $busy.Dispose() }
-Check 'it leaves an update that still runs alone' (Test-Path (Join-Path $dir 'new\platforms'))
+Check 'it leaves an update that still runs alone' ((Test-Path (Join-Path $dir 'new\platforms')) -and (AutoUpdatesHeld))
 Start-Process cmd.exe -ArgumentList "/d /s /c `"`"$finish`" 7 $newVersion`"" -Wait -WindowStyle Hidden
 CheckWhole 'an update that was cut off is finished at the next start'
+Check 'the finished version updates by itself again' ((AutoUpdates) -eq '' -and -not (AutoUpdatesHeld) -and (FailedUpdates) -eq 0)
 CutOff
+# The user turned automatic updates off while setup held them: that choice stays.
+[IO.File]::WriteAllText($autoFile, 'off')
+Set-ItemProperty 'HKLM:\Software\Nectarlink' -Name AutoUpdatesHeld -Value 1 -Type DWord
 $update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
 Check 'setup runs again after that' ($update.ExitCode -eq 0)
+Check 'automatic updates the user turned off stay off' ((AutoUpdates) -ceq 'off' -and -not (AutoUpdatesHeld))
+Remove-Item $autoFile
 CheckWhole 'setup finishes it too'
 
 # Cut off once every file is in its place: that version is the one recorded.
 Set-ItemProperty $uninstallKey -Name DisplayVersion -Value '0.0.1'
 Set-ItemProperty 'HKLM:\Software\Nectarlink' -Name Updating -Value 1 -Type DWord
+[IO.File]::WriteAllText($autoFile, 'off')
+Set-ItemProperty 'HKLM:\Software\Nectarlink' -Name AutoUpdatesHeld -Value 1 -Type DWord
 Copy-Item (Join-Path $PSScriptRoot '..\desktop\installer\finish-update.cmd') $finish
 Start-Process cmd.exe -ArgumentList "/d /s /c `"`"$finish`" 7 $newVersion`"" -Wait -WindowStyle Hidden
 Check "the task records $newVersion" ((DisplayVersion) -eq $newVersion)
+Check 'and leaves automatic updates off when the user turned them off' ((AutoUpdates) -ceq 'off' -and -not (AutoUpdatesHeld))
+Remove-Item $autoFile
 CheckWhole 'with nothing left to put in its place'
 Set-ItemProperty $uninstallKey -Name DisplayVersion -Value '0.0.1'
 $cutLog = Join-Path $work 'cut.progress'

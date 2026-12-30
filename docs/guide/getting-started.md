@@ -75,7 +75,9 @@ On Arch there's [`nectarlink-bin`](https://aur.archlinux.org/packages/nectarlink
 2. Drag **NectarLink** onto **Applications**.
 3. Open NectarLink from Applications. It isn't signed with an Apple Developer ID yet, so macOS stops it the first time: open **System Settings › Privacy & Security**, scroll down to the message about NectarLink and click **Open Anyway**.
 
-The Mac app doesn't update itself yet: install a new version the same way, over the old one.
+The Mac app doesn't update itself yet: quit it from the menu bar, then install a new version the same way, over the old one.
+
+After an update, macOS asks for your Mac's password before NectarLink may use its key in your Keychain, because it takes each version for a new app. Enter it and choose **Always Allow**: that key opens your pairings. If you chose **Deny**, click **Try again** in NectarLink. If another permission stops working, such as Accessibility for the mouse and keyboard, turn NectarLink off and on again in **System Settings › Privacy & Security**, even if it shows as on.
 
 ### On Android
 
@@ -97,7 +99,7 @@ On the PC, open **Settings › Install on a phone**. It checks three things, liv
 
 - **Windows:** open **Settings › Apps › Installed apps**, choose **NectarLink**, then **Uninstall**. This removes the app, its firewall rule, update task, shortcuts and Share sheet entry, and deletes its settings and pairings on this PC. Files you received and voice recordings stay where they were saved.
 - **Linux:** run `curl -fsSL https://github.com/thtbee/nectarlink/releases/latest/download/install.sh | sh -s -- --uninstall`. This removes the app however it was installed, its webcam, input and firewall settings, its menu entry and starting with your computer. Your settings and pairings stay in `~/.local/share/Nectarlink`; delete that folder to remove them too, but look first whether it has an **Unsaved files** folder: those never reached your phone. An AppImage is removed by deleting the file.
-- **macOS:** quit NectarLink and move it from Applications to the Trash. Your settings and pairings stay in `~/Library/Application Support/Nectarlink`; delete that folder to remove them too.
+- **macOS:** turn off **Start at login** in **Settings**, quit NectarLink and move it from Applications to the Trash. Your settings and pairings stay in `~/Library/Application Support/Nectarlink`; delete that folder to remove them too.
 - **Android:** uninstall it like any other app.
 
 ## First-Run Setup Walkthrough

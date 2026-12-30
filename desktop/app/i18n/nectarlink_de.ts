@@ -14701,6 +14701,11 @@ Voraussetzungen
         <translation>Windows kann den NectarLink-Schlüssel dieses PCs nicht mehr öffnen. Das passiert nach dem Zurücksetzen des Kennworts oder wenn der Ordner von NectarLink von einem anderen PC stammt.</translation>
     </message>
     <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>macOS hat NectarLink seinen Schlüssel in deinem Schlüsselbund nicht verwenden lassen. Klicke auf „Erneut versuchen“, gib dann das Passwort deines Macs ein und erlaube es immer.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
         <source>This computer can&apos;t open its NectarLink key any more. That happens when NectarLink&apos;s folder comes from another computer, or its keychain was replaced.</source>
         <translation>Dieser Computer kann seinen NectarLink-Schlüssel nicht mehr öffnen. Das passiert, wenn der Ordner von NectarLink von einem anderen Computer stammt oder der Schlüsselbund ersetzt wurde.</translation>
@@ -21457,6 +21462,11 @@ Voraussetzungen
         <translation type="vanished">%1 unter %2 gespeichert.</translation>
     </message>
     <message>
+        <location filename="rust_strings.h" line="1073"/>
+        <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
+        <translation>Das Telefon hat sie behalten: Die Kopien hätten den Aufnahmeort verloren. Aktualisiere NectarLink auf dem Telefon und öffne es. Wenn in den Einstellungen dort bei Fotos „Erlauben“ steht, tippe darauf.</translation>
+    </message>
+    <message>
         <location filename="rust_strings.h" line="1072"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>Das Telefon hat sie behalten. Zum Löschen vom PC aus braucht das Telefon den Zugriff auf alle Dateien (Android 11 oder neuer).</translation>
@@ -22224,12 +22234,12 @@ Voraussetzungen
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="171"/>
         <source>This video isn&apos;t on the phone any more.</source>
-        <translation>Dieses Video ist nicht mehr auf dem Handy.</translation>
+        <translation>Dieses Video ist nicht mehr auf dem Telefon.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="172"/>
         <source>This video changed on the phone while it played.</source>
-        <translation>Dieses Video wurde auf dem Handy geändert, während es lief.</translation>
+        <translation>Dieses Video wurde auf dem Telefon geändert, während es lief.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="173"/>
@@ -22763,7 +22773,7 @@ Voraussetzungen
     <message>
         <location filename="../qml/components/RailPagesSheet.qml" line="132"/>
         <source>Home stays first and Settings last.</source>
-        <translation>Start bleibt zuerst, Einstellungen zuletzt.</translation>
+        <translation>Die Startseite bleibt zuerst, Einstellungen zuletzt.</translation>
     </message>
     <message>
         <source>Put the pages in the order you want, and turn off the ones you don&apos;t use. Home stays first and Settings stays last.</source>
