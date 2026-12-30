@@ -76,6 +76,8 @@ Window {
 
     // Placed from what was saved, or at the bottom right of the screen.
     property bool placed: false
+    // The last place and size it had by itself, not in a tile; empty until it had one.
+    property rect ownPlace: Qt.rect(0, 0, 0, 0)
     // A size being set here, not by the user.
     property bool adjusting: false
     property real lastWidth: 0
@@ -184,9 +186,12 @@ Window {
     onOnTopChanged: savePlace()
 
     function savePlace() {
-        if (!placed || !placement.windowed() || placement.isGiven())
+        if (!placed)
             return
-        Webcam.saveWindowPlace(x, y, width, height, onTop, turn)
+        // In a tile only the turn and keep on top are the user's.
+        if (placement.windowed() && !placement.isGiven())
+            ownPlace = Qt.rect(x, y, width, height)
+        Webcam.saveWindowPlace(ownPlace.x, ownPlace.y, ownPlace.width, ownPlace.height, onTop, turn)
     }
 
     function turnPicture() {
@@ -233,6 +238,7 @@ Window {
         onTop = saved.onTop !== false
         turn = [0, 90, 180, 270].indexOf(saved.turn) >= 0 ? saved.turn : 0
         if ((saved.width || 0) > 0 && (saved.height || 0) > 0) {
+            ownPlace = Qt.rect(saved.x || 0, saved.y || 0, saved.width, saved.height)
             setSize(saved.width, saved.height)
             placeOnScreen(saved.x || 0, saved.y || 0, width, height)
         } else {

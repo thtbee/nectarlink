@@ -118,6 +118,36 @@ Item {
             tryVerify(() => fits(data.turned.width / data.turned.height), 2000)
         }
 
+        // How the camera's picture is turned and kept on top is the user's, in a tile too. Its
+        // place and size there aren't: the last ones it had by itself stay.
+        function test_a_tile_keeps_the_cameras_turn_and_on_top_data() {
+            return [{ tag: "tiled", place: { x: 40, y: 30, width: 400, height: 225, onTop: true, turn: 0 } },
+                    { tag: "niri", place: { x: 40, y: 30, width: 400, height: 225, onTop: true, turn: 0 } },
+                    { tag: "hyprland", place: { x: 40, y: 30, width: 400, height: 225, onTop: true, turn: 0 } },
+                    { tag: "never by itself", place: {} }]
+        }
+        function test_a_tile_keeps_the_cameras_turn_and_on_top(data) {
+            AppController.onNiri = data.tag === "niri"
+            AppController.onHyprland = data.tag === "hyprland"
+            Webcam.place = JSON.stringify(data.place)
+            open("camera")
+            view(win.contentItem).tiled = data.tag === "tiled" || data.tag === "never by itself"
+            give(tile)
+            tryVerify(() => win.placed)
+            settle()
+            win.turnPicture()
+            win.onTop = false
+            settle()
+            verify(has(tile))
+            const saved = Webcam.lastPlace
+            compare(saved.turn, 90)
+            compare(saved.onTop, false)
+            compare(saved.width, data.place.width || 0, "not the tile's size")
+            compare(saved.height, data.place.height || 0)
+            compare(saved.x, data.place.x || 0)
+            compare(saved.y, data.place.y || 0)
+        }
+
         // Niri says of no window that it's tiled: the size it has isn't the one it asked for.
         function test_niri_data() { return windows_data() }
         function test_niri(data) {
