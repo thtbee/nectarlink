@@ -156,6 +156,37 @@ VERSION=9.9.8 OUT_DIR="${DIST_BOTH}" "${SCRIPT_DIR}/build-rpm.sh" >/dev/null
 (cd "${DIST_BOTH}" && sha256sum ./*.deb ./*.rpm | sed 's| \./| |' > SHA256SUMS.txt)
 chmod -R a+rX "${WORK}"
 
+# Without GitHub, install.sh takes the release from the second place. A curl
+# that can't reach GitHub and has this release there stands in for both; the
+# script runs up to where it would install.
+mkdir -p "${WORK}/second/bin"
+cat > "${WORK}/second/bin/curl" <<'STANDIN'
+#!/bin/sh
+while [ $# -gt 1 ]; do
+    [ "$1" != "-o" ] || to="$2"
+    shift
+done
+case "$1" in
+    https://downloads.nectarlink.org/channels/stable.sig.json)
+        printf '%s\n' '{ "v": 1, "feed": "{\n  \"channel\": \"stable\",\n  \"version\": \"9.9.9\",\n  \"name\": \"Test\"}" }' > "${to}" ;;
+    https://downloads.nectarlink.org/v9.9.9/*) cp "${SECOND_DIST}/${1##*/}" "${to}" ;;
+    *) exit 7 ;;
+esac
+STANDIN
+chmod +x "${WORK}/second/bin/curl"
+sed '$d' "${SCRIPT_DIR}/install.sh" > "${WORK}/second/install.sh"
+# shellcheck disable=SC2016
+SECOND_DIST="${DIST}" PATH="${WORK}/second/bin:${PATH}" sh -euc '
+    . "$1/install.sh"
+    setup_output
+    WORK="$1"
+    WANT_VERSION="" PACKAGE=deb ARCH=x86_64 DEB_ARCH="$2"
+    find_release
+    download
+    test -s "$WORK/nectarlink_9.9.9_$2.deb"
+' sh "${WORK}/second" "$(dpkg --print-architecture)" | tee "${WORK}/second.log"
+grep -q "Checksum matches" "${WORK}/second.log"
+
 check() {
     local name="$1" image="$2" script="$3" dist="${4:-${DIST}}"
     echo "--- ${name} (${image})"
