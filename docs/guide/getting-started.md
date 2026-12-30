@@ -194,7 +194,7 @@ With two or more devices paired, they're also beside the page's title at the top
 
 In a shorter window the pinned devices drop their names (hover one to see its name and whether it's connected), and when even that doesn't fit, the last ones move to the top of the **More** list. Up to 8 devices can be pinned. Unpairing a device unpins it.
 
-The list of devices also shows each connected device's battery, with a bolt while it charges. When it's low (20%, or the phone's own lower limit from **Battery limit alerts**), the battery is filled in and has a **!** before the number. To see every connected device's battery without opening NectarLink, rest the pointer on the tray icon.
+The list of devices also shows each connected device's battery, with a bolt while it charges. When it's low (20%, or the phone's own lower limit from **Battery limit alerts**), the battery is filled in and has a **!** before the number. To see every connected device's battery without opening NectarLink, rest the pointer on the tray icon or right-click it. The menu shows each connected device that reports a battery level and says when it’s charging.
 
 ### Reordering Sidebar Pages
 

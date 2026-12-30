@@ -32,6 +32,9 @@ change things that need a step from you, and its notes say so.
   and pick **Pin to taskbar**: one click opens it from then on, for each phone you pin. It's also in the menu when
   you right-click NectarLink on the taskbar or in a Linux dock. Thanks to [@jed84](https://github.com/jed84) for the
   idea ([#1829](https://github.com/thtbee/nectarlink/issues/1829)).
+- **Battery levels in the tray menu.** Right-click the tray icon to see each connected device's battery
+  level and whether it's charging. Thanks to [@dnet890](https://github.com/dnet890) for the idea
+  ([#1846](https://github.com/thtbee/nectarlink/issues/1846)).
 - **Skip back and forward from the tray icon.** Set a click on the tray icon or the media icon to **Skip back** or
   **Skip forward**, by 5, 10, 15 or 30 seconds, in what plays on your phone or PC. Windows and Linux. Thanks to
   [@jed84](https://github.com/jed84) for the idea ([#1830](https://github.com/thtbee/nectarlink/issues/1830)).

@@ -29,6 +29,8 @@ missing.
   可在聊天中粘贴文件和图片，确认后再发送
 - Pin your phone's screen to the taskbar
   将手机屏幕固定到任务栏
+- Battery levels in the tray menu
+  在托盘菜单中查看设备电量和充电状态
 - Skip back and forward from the tray icon
   通过托盘图标快退和快进
 - Use a laptop as one more monitor for your PC

@@ -430,6 +430,10 @@ void linux_tray_setup(
         stopSharing->setVisible(!st.stopSharingLabel.isEmpty());
         QObject::connect(stopSharing, &QAction::triggered, menu, []() { pushTrayAction("STOP_SHARING"); });
 
+        st.batteryRows.clear();
+        st.batterySeparator = menu->addSeparator();
+        st.batterySeparator->setVisible(false);
+
         QAction *takePhoto = menu->addAction(photoStr);
         takePhoto->setEnabled(enabled);
         QObject::connect(takePhoto, &QAction::triggered, menu, []() { pushTrayAction("TAKE_PHOTO"); });
@@ -542,6 +546,36 @@ void linux_tray_set_pause_label(rust::Str label)
     });
 #else
     (void)label;
+#endif
+}
+
+void linux_tray_set_batteries(rust::Slice<const rust::String> rows)
+{
+#if defined(__linux__) || defined(__APPLE__)
+    QStringList labels;
+    for (const auto &row : rows)
+        labels.append(QString::fromUtf8(row.data(), static_cast<qsizetype>(row.size())));
+    runOnQtMainThread([labels]() {
+        auto &st = linuxTray();
+        if (!st.menu || !st.batterySeparator)
+            return;
+        // Keep the same actions when only a level or charging state changed.
+        while (st.batteryRows.size() > labels.size())
+            delete st.batteryRows.takeLast().data();
+        for (qsizetype i = 0; i < labels.size(); ++i) {
+            if (i == st.batteryRows.size()) {
+                auto *row = new QAction(st.menu.data());
+                row->setMenuRole(QAction::NoRole);
+                row->setEnabled(false);
+                st.menu->insertAction(st.batterySeparator.data(), row);
+                st.batteryRows.append(row);
+            }
+            st.batteryRows[i]->setText(labels[i]);
+        }
+        st.batterySeparator->setVisible(!labels.isEmpty());
+    });
+#else
+    (void)rows;
 #endif
 }
 
