@@ -63,11 +63,12 @@ _FETCH = re.compile(
     re.I,
 )
 # PowerShell takes -EncodedCommand under any unambiguous prefix (-en, -enco,
-# ...), and with a slash from cmd (/enc), not only -e, -ec and -enc.
+# ...), and with a slash from cmd (/enc), not only -e, -ec and -enc. The
+# flag and the value can also be quoted: powershell -enc "...".
 _ENCODED = re.compile(
-    r"(?:powershell|pwsh)(?:\.exe)?\b[^\n]{0,200}?\s[-/]"
+    r"(?<![\w-])(?:powershell|pwsh)(?:\.exe)?(?![\w.-])[^\n]{0,200}?\s+[\"']?[-/]"
     r"(?:e|ec|en(?:c(?:o(?:d(?:e(?:d(?:c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?)?)?)?)?)?)?)"
-    r"\s+[A-Za-z0-9+/=]{40,}",
+    r"[\"']?\s+[\"']?[A-Za-z0-9+/=]{40,}",
     re.I,
 )
 _MSHTA = re.compile(r"(?<![\w-])mshta(?:\.exe)?\s+[\"']?(?:https?:|\\\\)", re.I)
