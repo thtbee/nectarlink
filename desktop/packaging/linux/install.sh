@@ -444,8 +444,12 @@ install_app() {
             if has dnf; then
                 admin dnf install -y --nogpgcheck "$INSTALL_DIR/$ASSET" || fail "dnf couldn't install the package." "The messages above say why."
             else
+                # Installed, and it asks for a restart (102, 103) or skipped a repository it couldn't reach (106).
                 admin zypper --non-interactive install --allow-unsigned-rpm ${WANT_VERSION:+--oldpackage} "$INSTALL_DIR/$ASSET" \
-                    || fail "zypper couldn't install the package." "The messages above say why."
+                    || case $? in
+                        102 | 103 | 106) ;;
+                        *) fail "zypper couldn't install the package." "The messages above say why." ;;
+                    esac
             fi
             ;;
         tarball)

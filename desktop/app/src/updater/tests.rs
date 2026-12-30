@@ -364,6 +364,29 @@ fn matches_linux_appimage_and_deb_files() {
     }
 }
 
+/// zypper says more than yes or no: a package that's in, with a repository skipped, is in.
+#[cfg(target_os = "linux")]
+#[test]
+fn an_rpm_zypper_installed_with_a_remark_counts_as_installed() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let zypper = dir.path().join("zypper");
+    for (code, installed) in [(0, true), (106, true), (102, true), (103, true), (104, false), (4, false)] {
+        std::fs::write(&zypper, format!("#!/bin/sh\nexit {code}\n")).unwrap();
+        std::fs::set_permissions(&zypper, std::fs::Permissions::from_mode(0o755)).unwrap();
+        // Only this zypper can be found, no dnf.
+        let status = std::process::Command::new("/bin/sh")
+            .args(["-ec", RPM_INSTALL_COMMAND, "sh", "/tmp/nectarlink.rpm"])
+            .env("PATH", dir.path())
+            .status()
+            .unwrap();
+        assert_eq!(status.success(), installed, "zypper ended with {code}");
+        if !installed {
+            assert_eq!(status.code(), Some(code));
+        }
+    }
+}
+
 #[test]
 fn linux_install_kind_treats_aur_and_system_packages_as_externally_managed() {
     // AUR nectarlink-bin unpacks the .deb into /usr/lib/nectarlink without dpkg.

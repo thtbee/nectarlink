@@ -652,6 +652,8 @@ permission stops working, turn it off and on again in **System Settings › Priv
 - **After an update, the phone reconnects by itself also when its first start takes long.**
 - **An update from the Linux tarball no longer breaks NectarLink when the disk is full.** The version you have stays
   whole until the new one is there.
+- **On openSUSE, a package that did install no longer counts as failed.** With a repository that couldn't be reached,
+  the update and `install.sh` said that NectarLink wasn't installed, though it was.
 - **An AppImage in a folder with an apostrophe in its name opens again after an update.**
 - **On Linux, NectarLink says when you have to install an update yourself,** and opens its page: when it may not
   change its own AppImage, or nothing there can ask for your password. A .deb also waits while the system installs

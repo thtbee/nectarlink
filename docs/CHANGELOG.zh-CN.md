@@ -375,6 +375,8 @@ missing.
   更新后首次启动较慢时，手机也会自动重新连接
 - An update from the Linux tarball no longer breaks NectarLink when the disk is full
   磁盘已满时，通过 Linux 压缩包更新不再损坏应用
+- On openSUSE, a package that did install no longer counts as failed
+  在 openSUSE 上，已装好的软件包不再被误报为安装失败
 - An AppImage in a folder with an apostrophe in its name opens again after an update
   文件夹名称含撇号时，AppImage 更新后能重新打开
 - On Linux, NectarLink says when you have to install an update yourself
