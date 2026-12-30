@@ -13244,6 +13244,11 @@ What it needs
         <translation>ویندوز دیگر نمی‌تواند کلید NectarLink این کامپیوتر را باز کند. این وقتی پیش می‌آید که رمز ویندوز بازنشانی شده باشد یا پوشه NectarLink از کامپیوتر دیگری آمده باشد.</translation>
     </message>
     <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>macOS اجازه نداد NectarLink از کلید خود در Keychain استفاده کند. روی «تلاش دوباره» کلیک کنید، سپس گذرواژهٔ مک خود را وارد کنید و همیشه به آن اجازه دهید.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
         <source>This computer can&apos;t open its NectarLink key any more. That happens when NectarLink&apos;s folder comes from another computer, or its keychain was replaced.</source>
         <translation>این کامپیوتر دیگر نمی‌تواند کلید NectarLink خودش را باز کند. این وقتی پیش می‌آید که پوشه NectarLink از کامپیوتر دیگری آمده یا دسته‌کلیدش عوض شده باشد.</translation>

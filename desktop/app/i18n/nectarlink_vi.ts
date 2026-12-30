@@ -14656,6 +14656,11 @@ Nó cần gì
         <translation>Windows không còn mở được khóa NectarLink của PC này. Điều này xảy ra sau khi đặt lại mật khẩu, hoặc khi thư mục NectarLink đến từ một PC khác.</translation>
     </message>
     <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>macOS không cho NectarLink dùng khóa của nó trong Chuỗi khóa. Bấm Thử lại, rồi nhập mật khẩu máy Mac và luôn cho phép.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
         <source>This computer can&apos;t open its NectarLink key any more. That happens when NectarLink&apos;s folder comes from another computer, or its keychain was replaced.</source>
         <translation>Máy tính này không còn mở được khóa NectarLink của nó. Điều này xảy ra khi thư mục NectarLink đến từ một máy tính khác, hoặc chuỗi khóa đã bị thay thế.</translation>

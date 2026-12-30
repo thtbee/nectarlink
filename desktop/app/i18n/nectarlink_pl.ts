@@ -14727,6 +14727,11 @@ Wymagania
         <translation>Windows nie może już otworzyć klucza NectarLink tego komputera. Zdarza się to po zresetowaniu hasła albo gdy folder NectarLink pochodzi z innego komputera.</translation>
     </message>
     <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>macOS nie pozwolił aplikacji NectarLink użyć jej klucza w pęku kluczy. Kliknij Spróbuj ponownie, a potem wpisz hasło do Maca i zezwól na to na stałe.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
         <source>This computer can&apos;t open its NectarLink key any more. That happens when NectarLink&apos;s folder comes from another computer, or its keychain was replaced.</source>
         <translation>Ten komputer nie może już otworzyć swojego klucza NectarLink. Zdarza się to, gdy folder NectarLink pochodzi z innego komputera albo wymieniono pęk kluczy.</translation>

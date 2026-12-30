@@ -14422,6 +14422,11 @@ What it needs
         <translation>Windows에서 이 PC의 NectarLink 키를 더 이상 열 수 없습니다. 비밀번호를 재설정한 후나 NectarLink 폴더가 다른 PC에서 온 경우에 발생합니다.</translation>
     </message>
     <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>macOS에서 NectarLink가 키체인에 있는 자신의 키를 사용하도록 허용하지 않았습니다. 다시 시도를 클릭한 다음 Mac의 암호를 입력하고 항상 허용하세요.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
         <source>This computer can&apos;t open its NectarLink key any more. That happens when NectarLink&apos;s folder comes from another computer, or its keychain was replaced.</source>
         <translation>이 컴퓨터에서 NectarLink 키를 더 이상 열 수 없습니다. NectarLink 폴더가 다른 컴퓨터에서 왔거나 키체인이 교체된 경우에 발생합니다.</translation>

@@ -14708,6 +14708,11 @@ What it needs
         <translation>Windows больше не может открыть ключ NectarLink этого ПК. Так бывает после сброса пароля или когда папка NectarLink взята с другого ПК.</translation>
     </message>
     <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>macOS не разрешила NectarLink использовать свой ключ в связке ключей. Нажмите «Повторить», затем введите пароль от Mac и разрешите доступ навсегда.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
         <source>This computer can&apos;t open its NectarLink key any more. That happens when NectarLink&apos;s folder comes from another computer, or its keychain was replaced.</source>
         <translation>Этот компьютер больше не может открыть свой ключ NectarLink. Так бывает, когда папка NectarLink взята с другого компьютера или связка ключей была заменена.</translation>

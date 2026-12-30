@@ -14652,6 +14652,11 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>このPCの NectarLink のキーを Windows で開けなくなりました。パスワードをリセットした後や、NectarLink のフォルダーが別のPCのものである場合に起こります。</translation>
     </message>
     <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>macOS が、キーチェーンにある NectarLink の鍵の使用を許可しませんでした。「もう一度お試しください」をクリックし、Mac のパスワードを入力して、常に許可してください。</translation>
+    </message>
+    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
         <source>This computer can&apos;t open its NectarLink key any more. That happens when NectarLink&apos;s folder comes from another computer, or its keychain was replaced.</source>
         <translation>このコンピューターの NectarLink のキーを開けなくなりました。NectarLink のフォルダーが別のコンピューターのものである場合や、キーチェーンが置き換えられた場合に起こります。</translation>

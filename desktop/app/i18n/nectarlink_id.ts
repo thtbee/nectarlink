@@ -14584,6 +14584,11 @@ Kebutuhannya
         <translation>Windows tidak dapat lagi membuka kunci NectarLink PC ini. Ini terjadi setelah kata sandi direset, atau saat folder NectarLink berasal dari PC lain.</translation>
     </message>
     <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>macOS tidak mengizinkan NectarLink memakai kuncinya di Rantai Kunci. Klik Coba lagi, lalu masukkan kata sandi Mac Anda dan selalu izinkan.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
         <source>This computer can&apos;t open its NectarLink key any more. That happens when NectarLink&apos;s folder comes from another computer, or its keychain was replaced.</source>
         <translation>Komputer ini tidak dapat lagi membuka kunci NectarLink-nya. Ini terjadi saat folder NectarLink berasal dari komputer lain, atau rantai kuncinya diganti.</translation>

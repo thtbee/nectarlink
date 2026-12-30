@@ -14423,6 +14423,11 @@ Ce qu&apos;il vous faut
         <translation>Windows ne peut plus ouvrir la clé NectarLink de ce PC. Cela arrive après une réinitialisation du mot de passe, ou quand le dossier de NectarLink vient d&apos;un autre PC.</translation>
     </message>
     <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>macOS n&apos;a pas laissé NectarLink utiliser sa clé dans votre trousseau. Cliquez sur Réessayer, puis saisissez le mot de passe de votre Mac et autorisez-le toujours.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
         <source>This computer can&apos;t open its NectarLink key any more. That happens when NectarLink&apos;s folder comes from another computer, or its keychain was replaced.</source>
         <translation>Cet ordinateur ne peut plus ouvrir sa clé NectarLink. Cela arrive quand le dossier de NectarLink vient d&apos;un autre ordinateur, ou quand son trousseau a été remplacé.</translation>

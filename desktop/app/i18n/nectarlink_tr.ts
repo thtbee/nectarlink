@@ -14675,6 +14675,11 @@ Neler gerekir
         <translation>Windows, bu bilgisayarın NectarLink anahtarını artık açamıyor. Bu, parola sıfırlandıktan sonra veya NectarLink klasörü başka bir bilgisayardan geldiğinde olur.</translation>
     </message>
     <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>macOS, NectarLink&apos;in Anahtar Zinciri&apos;ndeki anahtarını kullanmasına izin vermedi. Tekrar dene&apos;ye tıklayın, ardından Mac&apos;inizin parolasını girin ve her zaman izin verin.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
         <source>This computer can&apos;t open its NectarLink key any more. That happens when NectarLink&apos;s folder comes from another computer, or its keychain was replaced.</source>
         <translation>Bu bilgisayar, NectarLink anahtarını artık açamıyor. Bu, NectarLink klasörü başka bir bilgisayardan geldiğinde veya anahtar zinciri değiştirildiğinde olur.</translation>

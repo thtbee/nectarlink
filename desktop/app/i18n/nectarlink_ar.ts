@@ -14543,6 +14543,11 @@ What it needs
         <translation>لم يعد Windows قادرًا على فتح مفتاح NectarLink لهذا الكمبيوتر. يحدث ذلك بعد إعادة تعيين كلمة المرور، أو عندما يأتي مجلد NectarLink من كمبيوتر آخر.</translation>
     </message>
     <message>
+        <location filename="../qml/components/KeyLockedPanel.qml" line="32"/>
+        <source>macOS didn&apos;t let NectarLink use its key in your Keychain. Click Try again, then enter your Mac&apos;s password and always allow it.</source>
+        <translation>لم يسمح macOS لـ NectarLink باستخدام مفتاحه في سلسلة المفاتيح. انقر على «حاول مرة أخرى»، ثم أدخل كلمة مرور جهاز Mac واسمح به دائمًا.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/KeyLockedPanel.qml" line="28"/>
         <source>This computer can&apos;t open its NectarLink key any more. That happens when NectarLink&apos;s folder comes from another computer, or its keychain was replaced.</source>
         <translation>لم يعد هذا الكمبيوتر قادرًا على فتح مفتاح NectarLink الخاص به. يحدث ذلك عندما يأتي مجلد NectarLink من كمبيوتر آخر، أو عند استبدال سلسلة المفاتيح.</translation>
