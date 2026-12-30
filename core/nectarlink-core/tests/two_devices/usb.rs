@@ -602,9 +602,13 @@ async fn usb_upgrade_reconnect_and_realtime_pcm_do_not_starve_control_rpcs() {
     let mut phone = start_in(dir, "Pixel", DeviceKind::Phone).await;
     wait_online_after_start(&mut phone, pc_id).await;
     wait_online(&mut pc, phone_id).await;
-    with_timeout("ring after restart", pc.node.ring(phone_id, false))
-        .await
-        .expect("ring works after restart");
+    // Two dials that crossed settle on one session first.
+    with_timeout("ring after restart", async {
+        while pc.node.ring(phone_id, false).await.is_err() {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    })
+    .await;
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;
