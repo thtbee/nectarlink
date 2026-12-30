@@ -357,7 +357,15 @@ pub(super) fn load_call_log(before: Option<i64>) {
     page_changed();
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
-        let result = node.call_log(device, before, LOG_PAGE).await;
+        let mut result = node.call_log(device, before, LOG_PAGE).await;
+        // A phone on 0.1.7 also says "none" when it couldn't read them just then.
+        if before.is_none()
+            && result.as_ref().is_ok_and(|page| page.is_empty())
+            && page_state(|s| s.generation == generation && !s.log.is_empty())
+        {
+            tokio::time::sleep(NONE_ASKED_AGAIN).await;
+            result = node.call_log(device, before, LOG_PAGE).await;
+        }
         let photos = match &result {
             Ok(entries) => save_log_photos(device, entries),
             Err(_) => HashMap::new(),
@@ -399,6 +407,10 @@ pub(super) fn load_call_log(before: Option<i64>) {
         page_changed();
     });
 }
+
+/// How long after a phone says there's nothing, where there was something, it's asked once
+/// more before what's shown goes.
+pub(crate) const NONE_ASKED_AGAIN: std::time::Duration = std::time::Duration::from_millis(1_500);
 
 /// The calls of `log` from before the newest `page`, which it doesn't replace. None when that
 /// page is empty: the phone has no calls any more.

@@ -618,7 +618,19 @@ pub(super) fn load_messages(before: Option<i64>) {
     }
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
-        let result = node.sms_messages(device, thread.clone(), before, PAGE).await;
+        let mut result = node.sms_messages(device, thread.clone(), before, PAGE).await;
+        // A phone on 0.1.7 also says "none" when it couldn't read them just then.
+        if before.is_none()
+            && result.as_ref().is_ok_and(|page| page.is_empty())
+            && state(|s| {
+                s.generation == generation
+                    && s.thread.as_deref() == Some(&thread)
+                    && s.messages.iter().any(|m| !m.id.starts_with("local:"))
+            })
+        {
+            tokio::time::sleep(crate::calls::NONE_ASKED_AGAIN).await;
+            result = node.sms_messages(device, thread.clone(), before, PAGE).await;
+        }
         let wanted = state(|s| {
             // Only the older page's own load ends it: a refresh can finish first.
             if before.is_some() {
