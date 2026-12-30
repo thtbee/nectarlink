@@ -1165,6 +1165,9 @@ permission stops working, turn it off and on again in **System Settings › Priv
 - **A tap on a Linux PC's screen never clicks somewhere else.** With Wayland, when the system didn't let NectarLink
   control the shared screen, a tap or drag from the phone, or a click from another PC, went to where the PC's own
   pointer was. Now nothing is pressed then.
+- **Another PC's mouse no longer goes over to Sway, Hyprland and other Wayland desktops that don't let it move the
+  pointer.** It clicked where the pointer already was. Now it stays on its own PC. To GNOME, KDE Plasma, X11 and
+  Steam's Game Mode it goes over as before.
 - **Another PC's mouse no longer goes over to a Linux PC with Wayland,** where it couldn't move the pointer, clicked
   where that already was, and made the system ask for permission again and again. It stays on its own PC. With X11 and in
   Steam's Game Mode it goes over as before.

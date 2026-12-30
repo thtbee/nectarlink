@@ -208,6 +208,8 @@ fn on_wayland_a_press_lands_only_where_the_pointer_was_put() {
     let ydotool = dir.path().join("ydotool");
     std::fs::write(&ydotool, FAKE_YDOTOOL).unwrap();
     std::fs::set_permissions(&ydotool, std::fs::Permissions::from_mode(0o755)).unwrap();
+    // No X server answers there: what XTest would get goes to `xdotool`.
+    std::os::unix::fs::symlink(&ydotool, dir.path().join("xdotool")).unwrap();
 
     let (_, module) = module_path!().split_once("::").unwrap();
     let ran = Command::new(std::env::current_exe().unwrap())
@@ -219,7 +221,7 @@ fn on_wayland_a_press_lands_only_where_the_pointer_was_put() {
         .env("PATH", dir.path())
         .env("YDOTOOL_SOCKET", dir.path().join("socket"))
         .env("DBUS_SESSION_BUS_ADDRESS", &bus.address)
-        .env_remove("DISPLAY")
+        .env("DISPLAY", ":77")
         .output()
         .unwrap();
     let said = String::from_utf8_lossy(&ran.stdout);
@@ -230,6 +232,8 @@ fn on_wayland_a_press_lands_only_where_the_pointer_was_put() {
 #[test]
 #[ignore = "on_wayland_a_press_lands_only_where_the_pointer_was_put runs it"]
 fn a_wayland_desktop_without_control() {
+    use std::os::unix::process::CommandExt;
+
     let Some(dir) = std::env::var_os("NECTARLINK_TEST_WAYLAND").map(std::path::PathBuf::from) else {
         return;
     };
@@ -276,14 +280,46 @@ fn a_wayland_desktop_without_control() {
     // Another PC's mouse isn't let in, and no session is asked for to place it.
     assert!(pointer_screens().is_empty());
     put_pointer_at(300, 200);
+    assert_eq!(done(), [""; 0], "X11 input that stays in X11 programs");
     let asked = dir.join("asked");
     assert!(!asked.exists(), "a session without a screen can't place the pointer");
     // A touchpad's moves need no place: the same portal is asked for those.
     move_relative(5.0, 5.0);
     assert!(asked.exists());
+    done();
     // With ydotool's daemon there, it's placed.
     std::fs::write(dir.join("socket"), "").unwrap();
     assert_eq!(pointer_screens().len(), 1);
+    std::fs::remove_file(dir.join("socket")).unwrap();
+    assert!(pointer_screens().is_empty());
+    // An XWayland that hands X11 input on, as GNOME and KDE Plasma start it.
+    let mut xwayland = Command::new("/bin/sh")
+        .arg0("Xwayland")
+        .args(["-c", "read _", ":77", "-enable-ei-portal"])
+        .stdin(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let screens = pointer_screens();
+    put_pointer_at(300, 200);
+    let _ = xwayland.kill();
+    let _ = xwayland.wait();
+    assert_eq!(screens.len(), 1);
+    assert_eq!(done(), ["mousemove -- 300 200"]);
+}
+
+#[test]
+fn xwayland_says_whether_it_hands_input_on() {
+    let block = |parts: &[&str]| parts.join("\0").into_bytes();
+    let none = Vec::new;
+    let gnome = block(&["/usr/bin/Xwayland", ":0", "-rootless", "-enable-ei-portal"]);
+    assert!(hands_input_on(&gnome, ":0", none) && hands_input_on(&gnome, ":0.0", none));
+    assert!(!hands_input_on(&gnome, ":1", none), "another display's");
+    assert!(hands_input_on(&block(&["/x/.Xwayland-wrapped", ":0", "-enable-ei-portal"]), ":0", none));
+    // KWin 6.7 and newer, and Sway.
+    let plain = block(&["Xwayland", ":1", "-rootless"]);
+    assert!(hands_input_on(&plain, ":1", || block(&["A=b", "LIBEI_SOCKET=/proc/self/fd/40"])));
+    assert!(!hands_input_on(&plain, ":1", || block(&["A=b"])));
+    assert!(!hands_input_on(&block(&["kwin_wayland", ":0", "-enable-ei-portal"]), ":0", none));
 }
 
 #[test]

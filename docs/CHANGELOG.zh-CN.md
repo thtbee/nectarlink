@@ -805,6 +805,8 @@ missing.
   在 Linux 上，直接安装 .deb 或 .rpm 也能使用手机的手柄和触控笔
 - A tap on a Linux PC's screen never clicks somewhere else
   在手机上点按 Linux 电脑的画面时，不再误点其他位置
+- Another PC's mouse no longer goes over to Sway, Hyprland and other Wayland desktops that don't let it move the pointer
+  Sway、Hyprland 等无法移动指针的桌面不再接收其他电脑的鼠标
 - Another PC's mouse no longer goes over to a Linux PC with Wayland
   使用 Wayland 的 Linux 电脑不再接收其他电脑的鼠标
 - Phone notifications show on Sway, i3 and Hyprland from the first one on
