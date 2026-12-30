@@ -233,7 +233,7 @@ class TransferNotificationsChannelTest {
             files = files,
             total = 2048uL,
             done = 2048uL,
-            status = TransferStatus.Done,
+            status = TransferStatus.Done(saved = emptyList()),
             recording = false,
             markers = emptyList(),
             openOnArrival = openOnArrival,
