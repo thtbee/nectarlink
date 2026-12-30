@@ -32,6 +32,33 @@ fn only_texts_of_the_phone_in_the_open_conversation_could_be_emptied() {
 }
 
 #[test]
+fn an_open_conversation_that_could_not_be_read_is_told_from_an_empty_one() {
+    let failed = Error::Protocol("no answer".into());
+    let mut s = State {
+        status: Status::Ready,
+        thread: Some("1".into()),
+        threads: vec![sms_thread("1", "Ada", "+100", "Hi", 10)],
+        ..State::default()
+    };
+    note_unreadable(&mut s, &failed, false);
+    assert!(s.read_failed);
+    assert_eq!(s.status, Status::Ready, "the others are still there");
+    s.leave_thread();
+    assert!(!s.read_failed, "nothing of the next one");
+
+    // One sent from here isn't the phone's.
+    s.thread = Some("1".into());
+    s.messages = vec![text("local:1", "Hi", 10, true, Some("failed"))];
+    note_unreadable(&mut s, &failed, false);
+    assert!(s.read_failed);
+
+    // With its texts here, nothing is missing.
+    s.messages.push(text("sms:1", "Hi", 5, false, None));
+    note_unreadable(&mut s, &failed, true);
+    assert!(!s.read_failed);
+}
+
+#[test]
 fn a_part_that_is_not_a_picture_counts_as_an_attachment() {
     let part = |id: &str| super::SmsPart { id: id.into(), mime: "image/jpeg".into(), size: 10 };
     let message = super::SmsMessage {

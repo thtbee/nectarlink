@@ -84,6 +84,8 @@ pub(super) struct State {
     /// The conversation's first message is here: an older page brought nothing.
     pub(super) at_start: bool,
     pub(super) loading_older: bool,
+    /// The phone couldn't read the open conversation last time, and none of its texts are here.
+    pub(super) read_failed: bool,
     /// Monotonic token for older-page loads, bumped when starting one or leaving
     /// a conversation so reopening the same thread drops replies from an earlier visit.
     pub(super) older_load: u64,
@@ -634,6 +636,7 @@ fn clear_shown(seen_too: bool) {
         s.staged_attachment = None;
         s.more = false;
         s.loading_older = false;
+        s.read_failed = false;
         s.recent.clear();
         if seen_too {
             s.seen.clear();

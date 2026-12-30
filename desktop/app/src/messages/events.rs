@@ -410,6 +410,7 @@ impl State {
         self.more = false;
         self.at_start = false;
         self.loading_older = false;
+        self.read_failed = false;
         self.older_load = self.older_load.wrapping_add(1);
         self.focus_message = None;
         self.staged_attachment = None;

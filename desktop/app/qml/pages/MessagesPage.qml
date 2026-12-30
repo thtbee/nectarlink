@@ -1540,6 +1540,7 @@ Item {
                 ListView.onAdd: if (!quiet && row.page.arrived[rid] === true) glide.come(0, Theme.rowTravel)
             }
             Txt {
+                objectName: "noMessages"
                 anchors.centerIn: parent
                 width: Math.min(parent.width - 48, 420)
                 horizontalAlignment: Text.AlignHCenter
@@ -1549,6 +1550,7 @@ Item {
                 muted: true
                 text: Messages.currentIsChat
                     ? qsTr("No mirrored messages yet")
+                    : Messages.readFailed ? qsTr("Couldn't load messages")
                     : qsTr("No messages")
             }
         }

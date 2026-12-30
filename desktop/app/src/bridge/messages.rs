@@ -38,6 +38,8 @@ pub mod qobject {
         /// Older messages can be loaded.
         #[qproperty(bool, more)]
         #[qproperty(bool, loading_older, cxx_name = "loadingOlder")]
+        /// The open conversation couldn't be read, and none of its texts are here.
+        #[qproperty(bool, read_failed, cxx_name = "readFailed")]
         #[qproperty(bool, sending)]
         /// Someone to start a new message with ("" for none), until the page
         /// takes them (`takeCompose`).
@@ -266,6 +268,7 @@ pub struct MessagesRust {
     messages: QString,
     more: bool,
     loading_older: bool,
+    read_failed: bool,
     sending: bool,
     compose_to: QString,
     arrived: i32,
@@ -334,6 +337,7 @@ impl qobject::Messages {
         self.as_mut().set_thread(QString::from(view.thread.as_deref().unwrap_or_default()));
         self.as_mut().set_more(view.more);
         self.as_mut().set_loading_older(view.loading_older);
+        self.as_mut().set_read_failed(view.read_failed);
         self.as_mut().set_sending(view.sending);
         self.as_mut().set_compose_to(QString::from(view.compose_to.as_deref().unwrap_or_default()));
         self.as_mut().set_compose_body(QString::from(&view.compose_body));

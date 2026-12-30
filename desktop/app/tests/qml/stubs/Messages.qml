@@ -13,6 +13,7 @@ QtObject {
     property string messages: "[]"
     property bool more: false
     property bool loadingOlder: false
+    property bool readFailed: false
     property bool sending: false
     property string composeTo: ""
     property string composeName: ""

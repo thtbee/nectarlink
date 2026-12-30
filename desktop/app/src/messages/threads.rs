@@ -640,6 +640,20 @@ pub(super) fn accept_messages_page(
     true
 }
 
+/// The phone couldn't read the open conversation, or (`older`) its older messages.
+pub(super) fn note_unreadable(s: &mut State, e: &Error, older: bool) {
+    // Not asked for again and again: the next reload finds the rest.
+    if older {
+        s.more = false;
+    }
+    s.read_failed = s.messages.iter().all(|m| m.id.starts_with("local:"));
+    // One conversation that can't be read says nothing of the others listed.
+    let status = Status::of(e);
+    if !has_visible_chats(s) && (status != Status::Failed || s.threads.is_empty()) {
+        s.status = status;
+    }
+}
+
 pub(super) fn load_messages(before: Option<i64>) {
     let Some((device, thread, generation, older_load)) =
         state(|s| Some((s.device?, s.thread.clone()?, s.generation, s.older_load)))
@@ -676,6 +690,7 @@ fn load_messages_for(device: DeviceId, thread: String, generation: u64, older: O
             }
             match result {
                 Ok(page) => {
+                    s.read_failed = false;
                     if before.is_none() {
                         // The latest page replaces what was there, keeping
                         // older pages already read.
@@ -723,15 +738,7 @@ fn load_messages_for(device: DeviceId, thread: String, generation: u64, older: O
                 }
                 Err(e) => {
                     tracing::debug!(error = %e, "can't read a conversation");
-                    // Not asked for again and again: the next reload finds the rest.
-                    if before.is_some() {
-                        s.more = false;
-                    }
-                    // One conversation that can't be read says nothing of the others listed.
-                    let status = Status::of(&e);
-                    if !has_visible_chats(s) && (status != Status::Failed || s.threads.is_empty()) {
-                        s.status = status;
-                    }
+                    note_unreadable(s, &e, before.is_some());
                     Vec::new()
                 }
             }

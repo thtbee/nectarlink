@@ -227,6 +227,19 @@ Item {
             verify(Math.abs(bottom + 8 - view) < 4)
         }
 
+        // Empty because the phone couldn't read it isn't the same as empty.
+        function test_a_conversation_that_could_not_be_read_says_so() {
+            Messages.thread = "t4"
+            const text = root.find(page, "noMessages")
+            verify(text.visible)
+            compare(text.text, "No messages")
+            Messages.readFailed = true
+            compare(text.text, "Couldn't load messages")
+            Messages.messages = JSON.stringify(root.messageRows(1, 0))
+            verify(!text.visible)
+            Messages.readFailed = false
+        }
+
         // A clicked notification's text is brought into view.
         function test_a_message_brought_into_view_by_a_notification_is_shown() {
             Messages.messages = JSON.stringify(root.messageRows(100, 0))
