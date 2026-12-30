@@ -1083,23 +1083,56 @@ fn transfer_placeholders(
         tracing::warn!(%error, count = entries.len(), "listing a phone folder failed");
         ack_placeholders_failed(connection_key, transfer_key, request_key, STATUS_CLOUD_UNSUCCESSFUL);
     } else {
-        note_not_made(&create_infos);
+        note_not_made(&create_infos, &Reasons::default());
     }
 }
 
 /// Logs what Windows didn't take of the placeholders it was given: it answers
 /// for each on its own, and as a whole it may still say all went well.
+///
+/// `missing`: why each was thought not to be there, where that was looked up.
 #[cfg(windows)]
-fn note_not_made(made: &[CF_PLACEHOLDER_CREATE_INFO]) {
-    let codes: Vec<i32> = made.iter().map(|info| info.Result).filter(|r| r.is_err()).map(|r| r.0).collect();
-    if let Some(first) = codes.first() {
+fn note_not_made(made: &[CF_PLACEHOLDER_CREATE_INFO], missing: &Reasons) {
+    let mut codes = Reasons::default();
+    for result in made.iter().map(|info| info.Result).filter(|r| r.is_err()) {
+        codes.add(code_text(result));
+    }
+    if !codes.0.is_empty() {
         tracing::warn!(
-            failed = codes.len(),
+            failed = codes.0.values().sum::<usize>(),
             count = made.len(),
-            code = %format_args!("{first:#010X}"),
+            %codes,
+            %missing,
             "Windows didn't take some of a phone folder's files"
         );
     }
+}
+
+/// How many files each reason holds for, for the log: never which ones.
+#[cfg(windows)]
+#[derive(Default)]
+struct Reasons(std::collections::BTreeMap<String, usize>);
+
+#[cfg(windows)]
+impl Reasons {
+    fn add(&mut self, reason: impl Into<String>) {
+        *self.0.entry(reason.into()).or_default() += 1;
+    }
+}
+
+#[cfg(windows)]
+impl std::fmt::Display for Reasons {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        for (i, (reason, count)) in self.0.iter().enumerate() {
+            write!(f, "{}{reason}: {count}", if i == 0 { "" } else { ", " })?;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
+fn code_text(code: windows::core::HRESULT) -> String {
+    format!("{:#010X}", code.0)
 }
 
 /// What Explorer is told when the phone couldn't list or read something.
@@ -2509,6 +2542,7 @@ async fn refresh_folder(root: Arc<ActiveRoot>, rel_folder: &str) {
     .await;
 
     let mut missing: Vec<&StorageEntry> = Vec::new();
+    let mut why_missing = Reasons::default();
     for entry in entries.iter() {
         if !shows_here(entry) {
             continue;
@@ -2518,7 +2552,11 @@ async fn refresh_folder(root: Arc<ActiveRoot>, rel_folder: &str) {
             if rel_folder.is_empty() { entry.name.clone() } else { format!("{rel_folder}/{}", entry.name) };
         // Listed just before the phone deleted it, and gone from here since.
         // One Windows can't read is there all the same: making it again would fail.
-        if find_attributes(&child_path).is_none() && !is_removing(&root, &rel) && !root.deletes.covers(&rel) {
+        if let Err(error) = look_up(&child_path)
+            && !is_removing(&root, &rel)
+            && !root.deletes.covers(&rel)
+        {
+            why_missing.add(code_text(error.code()));
             missing.push(entry);
         }
     }
@@ -2552,7 +2590,7 @@ async fn refresh_folder(root: Arc<ActiveRoot>, rel_folder: &str) {
     if let Err(error) = made {
         tracing::debug!(%error, processed, "adding to a phone folder failed");
     }
-    note_not_made(&create_infos);
+    note_not_made(&create_infos, &why_missing);
     for entry in missing.iter().filter(|e| !e.is_dir) {
         let path = local_dir.join(&entry.name);
         // What's there now: a file dropped in meanwhile isn't the phone's.
@@ -2649,7 +2687,8 @@ fn remove_corrupt(root: &ActiveRoot, rel_folder: &str, entries: &[StorageEntry])
         return;
     }
     let local_dir = local_path(&root.root_path, rel_folder);
-    let (mut removed, mut left) = (0usize, 0usize);
+    let mut removed = 0usize;
+    let mut left = Reasons::default();
     for entry in entries.iter().filter(|e| !e.is_dir && windows_can_store(&e.name)) {
         let path = local_dir.join(&entry.name);
         // From the folder's own listing: only the phone's files are opened.
@@ -2660,8 +2699,13 @@ fn remove_corrupt(root: &ActiveRoot, rel_folder: &str, entries: &[StorageEntry])
         }
         let rel =
             if rel_folder.is_empty() { entry.name.clone() } else { format!("{rel_folder}/{}", entry.name) };
-        if !may_make_again(local_state(&path), file_data_at(&path)) || !start_removing(root, &rel, false) {
-            left += 1;
+        let (state, data) = (local_state(&path), file_data_at(&path));
+        if !may_make_again(state, data) {
+            left.add(format!("{state:?}/{data:?}"));
+            continue;
+        }
+        if !start_removing(root, &rel, false) {
+            left.add("being removed");
             continue;
         }
         note_own_delete(root, &rel);
@@ -2671,14 +2715,19 @@ fn remove_corrupt(root: &ActiveRoot, rel_folder: &str, entries: &[StorageEntry])
                 removed += 1;
             }
             Err(e) => {
-                left += 1;
-                tracing::debug!(error = %e, "can't remove a file Windows calls corrupt");
+                left.add(format!("can't be deleted, {:?}", e.raw_os_error()));
             }
         }
         stop_removing(root, &rel);
     }
-    if removed + left > 0 {
-        tracing::warn!(removed, left, "Windows called files in a phone folder corrupt; making them again");
+    if removed > 0 || !left.0.is_empty() {
+        // Only the removed ones are made again.
+        tracing::warn!(
+            removed,
+            left = left.0.values().sum::<usize>(),
+            why_left = %left,
+            "Windows called files in a phone folder corrupt"
+        );
     }
 }
 
@@ -3170,17 +3219,20 @@ fn fully_listed(full_path: &Path) -> bool {
 /// gives them, or `None` if it isn't there.
 #[cfg(windows)]
 fn find_attributes(full_path: &Path) -> Option<(u32, u32)> {
+    look_up(full_path).ok()
+}
+
+/// [`find_attributes`], with what Windows says when it doesn't find it.
+#[cfg(windows)]
+fn look_up(full_path: &Path) -> windows::core::Result<(u32, u32)> {
     let wide = wide_path(full_path);
     let mut find_data = WIN32_FIND_DATAW::default();
     // SAFETY: wide is null-terminated and find_data is a valid struct.
-    let handle = unsafe { FindFirstFileW(PCWSTR(wide.as_ptr()), &mut find_data) }.ok()?;
-    if handle == INVALID_HANDLE_VALUE {
-        return None;
-    }
+    let handle = unsafe { FindFirstFileW(PCWSTR(wide.as_ptr()), &mut find_data) }?;
     // SAFETY: handle came from FindFirstFileW.
     let _ = unsafe { FindClose(handle) };
     // dwReserved0 holds the reparse tag.
-    Some((find_data.dwFileAttributes, find_data.dwReserved0))
+    Ok((find_data.dwFileAttributes, find_data.dwReserved0))
 }
 
 #[cfg(windows)]
