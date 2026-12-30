@@ -27,6 +27,11 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def sums(files: dict[str, bytes]) -> dict[str, bytes]:
+    """`files` with the list a release has of them."""
+    return files | {"SHA256SUMS.txt": "".join(f"{digest(d)}  {n}\n" for n, d in files.items()).encode()}
+
+
 def signed(channel: str, version: str, files: dict[str, bytes]) -> str:
     listed = [{"name": n, "url": "https://github.com/x", "sha256": digest(d), "size": len(d)} for n, d in files.items()]
     return json.dumps({"v": 1, "feed": json.dumps({"channel": channel, "version": version, "files": listed})})
@@ -77,6 +82,11 @@ class Cloud:
             return True, "", ""
         assert args[:3] == ["s3", "cp", "--only-show-errors"], args
         source, to = args[3:5]
+        if source.startswith("s3://") and to.startswith("s3://"):
+            assert args[5:7] == ["--metadata-directive", "REPLACE"], args
+            self.objects[inside(to)] = (self.objects[inside(source)][0], dict(zip(args[5::2], args[6::2])))
+            self.log.append(f"copy {inside(source)} {inside(to)}")
+            return True, "", ""
         if source.startswith("s3://"):
             Path(to).write_bytes(self.objects[inside(source)][0])
             return True, "", ""
@@ -116,11 +126,17 @@ class SecondPlace(unittest.TestCase):
         files = {"Nectarlink-0.1.8-x64-setup.exe": b"setup", "install.sh": b"sh"}
         cloud = Cloud()
         feed = signed("stable", "0.1.8", files)
-        code, out = self.go(cloud, feed, files | {"notes.md": b"not in the feed"})
+        code, out = self.go(cloud, feed, sums(files) | {"notes.md": b"not in the feed"})
         self.assertEqual(code, 0, out)
         self.assertEqual(
             cloud.log,
-            ["put v0.1.8/Nectarlink-0.1.8-x64-setup.exe", "put v0.1.8/install.sh", "put channels/stable.sig.json"],
+            [
+                "put v0.1.8/Nectarlink-0.1.8-x64-setup.exe",
+                "put v0.1.8/install.sh",
+                "put v0.1.8/SHA256SUMS.txt",
+                "copy v0.1.8/install.sh install.sh",
+                "put channels/stable.sig.json",
+            ],
         )
         data, options = cloud.objects["v0.1.8/Nectarlink-0.1.8-x64-setup.exe"]
         self.assertEqual(data, b"setup")
@@ -148,7 +164,7 @@ class SecondPlace(unittest.TestCase):
 
     def test_a_version_is_published_again_from_its_release(self):
         files = {"a.apk": b"a", "b.exe": b"b"}
-        cloud = Cloud(files)
+        cloud = Cloud(sums(files))
         feed = signed("nightly", "0.1.8-nightly.11", files)
         cloud.fails_at = "b.exe"
         code, out = self.go(cloud, feed)
@@ -157,7 +173,16 @@ class SecondPlace(unittest.TestCase):
         self.assertNotIn("channels/nightly.sig.json", cloud.objects)
         cloud.fails_at, cloud.log = "", []
         self.assertEqual(self.go(cloud, feed)[0], 0)
-        self.assertEqual(cloud.log, ["gh b.exe", "put v0.1.8-nightly.11/b.exe", "put channels/nightly.sig.json"])
+        self.assertEqual(
+            cloud.log,
+            [
+                "gh b.exe",
+                "put v0.1.8-nightly.11/b.exe",
+                "gh SHA256SUMS.txt",
+                "put v0.1.8-nightly.11/SHA256SUMS.txt",
+                "put channels/nightly.sig.json",
+            ],
+        )
 
     def test_only_the_file_the_feed_names_goes_up(self):
         feed = signed("stable", "0.1.8", {"a.apk": b"right"})
@@ -168,6 +193,23 @@ class SecondPlace(unittest.TestCase):
         cloud.objects["v0.1.8/a.apk"] = (b"wrong", {"--metadata": f"sha256={digest(b'wrong')}"})
         self.assertEqual(self.go(cloud, feed, {"a.apk": b"right"})[0], 1)
         self.assertNotIn("channels/stable.sig.json", cloud.objects)
+
+    def test_a_list_of_sums_that_isnt_the_feeds_stops_it(self):
+        files = {"a.apk": b"a", "b.exe": b"b"}
+        for wrong in [sums({"a.apk": b"a"}), sums({"a.apk": b"a", "b.exe": b"other"}), {"SHA256SUMS.txt": b""}]:
+            cloud = Cloud()
+            self.assertEqual(self.go(cloud, signed("stable", "0.1.8", files), wrong | files)[0], 1)
+            self.assertEqual(sorted(cloud.objects), ["v0.1.8/a.apk", "v0.1.8/b.exe"])
+
+    def test_install_sh_keeps_its_address_for_releases_only(self):
+        cloud = Cloud()
+        for channel, version in [("stable", "0.1.8"), ("nightly", "0.1.9-nightly.1")]:
+            files = {"install.sh": version.encode()}
+            self.assertEqual(self.go(cloud, signed(channel, version, files), sums(files))[0], 0)
+        data, options = cloud.objects["install.sh"]
+        self.assertEqual(data, b"0.1.8")
+        self.assertEqual(options["--content-type"], "text/x-shellscript")
+        self.assertEqual(options["--cache-control"], "public, max-age=300")
 
     def test_feeds_that_arent_ours_are_refused(self):
         for channel, version, name in [
@@ -195,7 +237,7 @@ class SecondPlace(unittest.TestCase):
         cloud.objects["channels/stable.sig.json"] = (
             signed("stable", "0.1.7", {"a.apk": b"a"}).encode(), {"--metadata": "sha256=x"})  # fmt: skip
         files = {"a.apk": b"new"}
-        code, out = self.go(cloud, signed("nightly", "0.1.11-nightly.3", files), files)
+        code, out = self.go(cloud, signed("nightly", "0.1.11-nightly.3", files), sums(files))
         self.assertEqual(code, 0, out)
         self.assertEqual(
             [line for line in cloud.log if line.startswith("rm")],
@@ -209,7 +251,7 @@ class SecondPlace(unittest.TestCase):
             cloud.objects[f"v0.1.8-nightly.{number}/a.apk"] = (b"a", {"--metadata": "sha256=x"})
         cloud.objects["channels/stable.sig.json"] = (b"<html>", {"--metadata": "sha256=x"})
         files = {"a.apk": b"new"}
-        code, _ = self.go(cloud, signed("nightly", "0.1.8-nightly.6", files), files)
+        code, _ = self.go(cloud, signed("nightly", "0.1.8-nightly.6", files), sums(files))
         self.assertEqual(code, 1)
         self.assertFalse([line for line in cloud.log if line.startswith("rm")])
 

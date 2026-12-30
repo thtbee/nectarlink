@@ -6,7 +6,9 @@ which the apps ask when GitHub doesn't give a feed or a file
 (desktop/app/src/second_place.rs, AppUpdater.kt):
 
     v<version>/<file name>          every file the signed feed names
+    v<version>/SHA256SUMS.txt       the release's own list, for people and install.sh
     channels/<channel>.sig.json     the signed feed, once all of them are there
+    install.sh                      the newest release's, at an address that stays
 
 It's a Cloudflare R2 bucket, written over its S3 API with `aws`.
 
@@ -36,6 +38,8 @@ import tempfile
 from pathlib import Path
 
 BUCKET = "nectarlink-downloads"
+SUMS = "SHA256SUMS.txt"
+INSTALLER = "install.sh"
 SECRETS = ("R2_ENDPOINT", "R2_KEY_ID", "R2_SECRET")
 VERSION = re.compile(r"([0-9]+)\.([0-9]+)\.([0-9]+)(?:-nightly\.([0-9]+))?")
 NAME = re.compile(r"[A-Za-z0-9._-]{1,128}")
@@ -53,6 +57,7 @@ TYPES = {
     ".gz": "application/gzip",
     ".xz": "application/x-xz",
     ".sh": "text/x-shellscript",
+    ".txt": "text/plain; charset=utf-8",
 }
 
 
@@ -78,6 +83,17 @@ def read_feed(text: str) -> dict:
         if not NAME.fullmatch(file["name"]) or ".." in file["name"] or not re.fullmatch(r"[0-9a-f]{64}", file["sha256"]):
             raise Failed(f"the feed names a file that isn't one of ours: {file['name']!r}")
     return feed
+
+
+def check_sums(text: str, files: list[dict]) -> None:
+    """Stops when the release's list of SHA-256 sums isn't the feed's."""
+    listed = {}
+    for line in text.splitlines():
+        digest, _, name = line.partition(" ")
+        listed[name.strip().removeprefix("*")] = digest
+    for file in files:
+        if listed.get(file["name"]) != file["sha256"]:
+            raise Failed(f"{SUMS} doesn't say what the feed does about {file['name']}")
 
 
 def outdated(there: list[str], named: set[str]) -> list[str]:
@@ -129,6 +145,12 @@ class Bucket:
     def put(self, file: Path, key: str, kind: str, cache: str, sha256: str) -> None:
         self.run(
             "s3", "cp", "--only-show-errors", str(file), f"s3://{BUCKET}/{key}",
+            "--content-type", kind, "--cache-control", cache, "--metadata", f"sha256={sha256}",
+        )  # fmt: skip
+
+    def copy(self, key: str, to: str, kind: str, cache: str, sha256: str) -> None:
+        self.run(
+            "s3", "cp", "--only-show-errors", f"s3://{BUCKET}/{key}", f"s3://{BUCKET}/{to}", "--metadata-directive", "REPLACE",
             "--content-type", kind, "--cache-control", cache, "--metadata", f"sha256={sha256}",
         )  # fmt: skip
 
@@ -188,6 +210,17 @@ def publish(bucket: Bucket, signed: Path, files: Path | None) -> None:
             print(f"{key}: {size} bytes")
             if local.parent == Path(folder):
                 local.unlink()
+        # One that's there was checked when it went up, and the files it lists never change.
+        key = f"v{version}/{SUMS}"
+        if not bucket.head(key):
+            local = files / SUMS if files and (files / SUMS).is_file() else from_github(version, SUMS, Path(folder))
+            check_sums(local.read_text(encoding="utf-8"), feed["files"])
+            bucket.put(local, key, TYPES[".txt"], FILE_CACHE, sha256(local))
+            print(key)
+    for file in feed["files"]:
+        if channel == "stable" and file["name"] == INSTALLER:
+            bucket.copy(f"v{version}/{INSTALLER}", INSTALLER, TYPES[".sh"], FEED_CACHE, file["sha256"])
+            print(f"{INSTALLER} there is the one of {version}")
     # Last: an app that reads it finds every file it names.
     bucket.put(signed, f"channels/{channel}.sig.json", "application/json", FEED_CACHE, sha256(signed))
     print(f"the {channel} feed there says {version}")

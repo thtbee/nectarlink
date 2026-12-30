@@ -168,6 +168,8 @@ The apps ask `https://downloads.nectarlink.org` when GitHub doesn't give them a 
 `nectarlink-downloads`, with
 
 - `v<version>/<file name>`: every file the version's feed names, cached for a year;
+- `v<version>/SHA256SUMS.txt`: the release's own list, checked against the feed first;
+- `install.sh`: the newest stable release's, for people who can't open GitHub, cached for five minutes;
 - `channels/<channel>.sig.json`: the same signed feeds as on the `channels` branch, cached for five minutes.
 
 `.github/scripts/second-place.py` fills it, as the last step of `nightly.yml` and `channels.yml`: the
