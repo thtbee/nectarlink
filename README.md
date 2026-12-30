@@ -450,6 +450,12 @@ To translate NectarLink into your language, see
 To report a security issue, follow [SECURITY.md](.github/SECURITY.md). Please don't
 open a public issue.
 
+## Sponsors
+
+![Exa logo](https://exa.imgix.net/site/brand/exa-mark-email.png)
+
+Sponsored by **Exa**, the search engine for AI. [Try Exa Search →](<https://exa.ai/?utm_source=github&utm_medium=readme&utm_campaign=oss_builder_grant&utm_content=oss_84fd7b65418fadcfd776e826f78ed1f6>)
+
 ## License
 
 - Desktop and Android apps, CLI, MCP server: [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt),
