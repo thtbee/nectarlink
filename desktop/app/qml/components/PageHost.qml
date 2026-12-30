@@ -176,6 +176,7 @@ Item {
         if (_buildQueued !== null && _buildQueued !== slot)
             _buildQueued = null
         _enterQueued = _enterQueued.filter(s => s !== previous)
+        _passKeyboard(previous, slot)
         if (previous) {
             previous.hold()
             previous.settled = false
@@ -194,6 +195,51 @@ Item {
         } else {
             slot.build()
         }
+    }
+
+    // ---- The keyboard ----
+    // It goes along in the click: a key isn't for the page that's only still
+    // seen. Back on a page, it's where it was there. The side bar and a dialog
+    // keep it, and a page that takes it by itself has it already.
+    function _passKeyboard(previous, slot) {
+        const win = host.Window.window
+        const has = win ? win.activeFocusItem : null
+        const nobody = !has || has === win.contentItem
+        if (!previous || (nobody ? !slot.keyed : !nowhere.activeFocus && !_in(previous, has)))
+            return
+        // Until the page is there, keys go nowhere.
+        nowhere.forceActiveFocus()
+        if (slot.status === Loader.Ready)
+            _giveKeyboard(slot)
+    }
+    function _giveKeyboard(slot) {
+        const item = slot.keyed
+        if (item && item.visible && item.enabled)
+            item.forceActiveFocus(slot.keyedBy)
+        else
+            slot.takeKeyboard()
+    }
+    function _in(slot, item) {
+        for (let p = item; p; p = p.parent)
+            if (p === slot) return true
+        return false
+    }
+    Connections {
+        target: host.Window.window
+        function onActiveFocusItemChanged() {
+            const item = host.Window.window.activeFocusItem
+            const slot = host._shownSlot
+            if (!slot || !item || !host._in(slot, item))
+                return
+            slot.keyed = item
+            slot.keyedBy = item.focusReason !== undefined ? item.focusReason : Qt.OtherFocusReason
+        }
+    }
+    Item {
+        id: nowhere
+        objectName: "pageKeysNowhere"
+        Accessible.ignored: true
+        Keys.onPressed: (event) => event.accepted = true
     }
 
     // A page nobody has looked at for a while.
@@ -245,6 +291,8 @@ Item {
         if (slot === _shownSlot) {
             mark("built", "")
             _currentItem = slot.status === Loader.Ready ? slot.item : null
+            if (nowhere.activeFocus)
+                _giveKeyboard(slot)
             _transition(_leavingSlot(), slot)
         }
         // The next preload waits a moment, so preloads never queue up.
@@ -510,6 +558,11 @@ Item {
             property real speed: 0
             property real shiftTo: 0
             property bool pictured: false
+            // What in it had the keyboard last, and how it got it.
+            property Item keyed: null
+            property int keyedBy: Qt.OtherFocusReason
+            // Whatever of the page asks for it, or the page, for Tab to start in.
+            function takeKeyboard() { loader.forceActiveFocus() }
 
             width: host.width
             height: host.height
