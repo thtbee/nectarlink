@@ -3,6 +3,11 @@
 package app.nectarlink.android.clipboard
 
 import app.nectarlink.android.core.CoreStatus
+import app.nectarlink.android.core.Device
+import app.nectarlink.core.DeviceKind
+import app.nectarlink.core.Feature
+import app.nectarlink.core.FeatureStatus
+import app.nectarlink.core.Link
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -68,5 +73,36 @@ class SendActivityColdStartTest {
         val (outcome, failure) = SendActivity.awaitCoreReadyOutcome(statuses, timeoutMs = 60L)
         assertEquals(SendActivity.CoreReadyOutcome.TimedOut, outcome)
         assertNull(failure)
+    }
+
+    @Test
+    fun `link shared to an unpaired PC never falls through to other paired PCs`() {
+        fun pc(id: String, online: Boolean, takesLinks: Boolean) = Device(
+            id = id,
+            name = id,
+            kind = DeviceKind.DESKTOP,
+            model = null,
+            pairedAt = 0L,
+            link = if (online) Link.Online(relayed = false, usb = false, rttMs = 5u) else Link.Offline(null),
+            features = if (takesLinks) listOf(Feature("device.links_to_pc", FeatureStatus.Available)) else emptyList(),
+        )
+
+        val other = pc("pc-other", online = true, takesLinks = true)
+        val noLinks = pc("pc-old", online = true, takesLinks = false)
+        val away = pc("pc-away", online = false, takesLinks = false)
+
+        // Explicit target removed/unpaired: must refuse instead of routing to `other`.
+        assertEquals(SendActivity.LinkTarget.NotPaired, SendActivity.linkTarget(listOf(other), "pc-gone"))
+        assertEquals(SendActivity.LinkTarget.NotPaired, SendActivity.linkTarget(emptyList(), "pc-gone"))
+
+        // Explicit paired target: opens on it when offline or capable, otherwise falls back to text.
+        assertEquals(SendActivity.LinkTarget.OpenOn(listOf(other)), SendActivity.linkTarget(listOf(other, noLinks), "pc-other"))
+        assertEquals(SendActivity.LinkTarget.OpenOn(listOf(away)), SendActivity.linkTarget(listOf(other, away), "pc-away"))
+        assertEquals(SendActivity.LinkTarget.AsText, SendActivity.linkTarget(listOf(other, noLinks), "pc-old"))
+
+        // No explicit target: prefers online link-capable PCs, or all PCs when none are online.
+        assertEquals(SendActivity.LinkTarget.OpenOn(listOf(other)), SendActivity.linkTarget(listOf(other, noLinks), null))
+        assertEquals(SendActivity.LinkTarget.OpenOn(listOf(away)), SendActivity.linkTarget(listOf(away), null))
+        assertEquals(SendActivity.LinkTarget.AsText, SendActivity.linkTarget(listOf(noLinks), null))
     }
 }
