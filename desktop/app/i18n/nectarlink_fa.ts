@@ -3195,7 +3195,7 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="180"/>
-        <source>پایان</source>
+        <source>End</source>
         <translation>پایان</translation>
     </message>
     <message>

@@ -23624,7 +23624,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsLogic.qml" line="62"/>
-        <source>Стандартний</source>
+        <source>Standard</source>
         <translation>Стандартний</translation>
     </message>
     <message>
