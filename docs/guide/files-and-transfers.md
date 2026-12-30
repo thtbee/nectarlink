@@ -192,7 +192,7 @@ To keep a phone folder (such as `DCIM/Camera` or a notes directory) synchronized
 
 A file from the phone that doesn't fit on the PC's drive, with 64 MB to spare, isn't copied. Smaller ones still are, the folder's row says how many wait, and they come over once there's room.
 
-NectarLink's own temporary `.nectarlink.part` files, conflict copies, symlinks, and Windows' own hidden system files (`desktop.ini`, `Thumbs.db`) stay excluded regardless of ignore patterns or **Include dotfiles**.
+NectarLink's own temporary `.nectarlink.part` files, conflict copies, what's in the phone's trash (`.trashed-…`), symlinks, and Windows' own hidden system files (`desktop.ini`, `Thumbs.db`) stay excluded regardless of ignore patterns or **Include dotfiles**.
 
 ### LocalSend Compatibility
 

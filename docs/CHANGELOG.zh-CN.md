@@ -403,6 +403,10 @@ missing.
   在手机文件夹中删除文件夹时，其中的照片、视频和歌曲会进入手机的回收站
 - Moving or deleting a folder in the phone's folder no longer deletes files you never saw there
   移动或删除手机文件夹中的文件夹时，不再删除其中未显示过的文件
+- A folder you restore in the phone's folder brings its hidden files back to the phone
+  在手机文件夹中还原的文件夹，会把其中的隐藏文件一并送回手机
+- Folder sync leaves the phone's trash alone
+  文件夹同步不再处理手机回收站中的文件
 - In Steam's Game Mode, taps on the PC's screen land where you tap
   在 Steam 游戏模式下，点按电脑画面时会准确落在点按的位置
 - The phone app no longer crashes when a menu closes during a back swipe
