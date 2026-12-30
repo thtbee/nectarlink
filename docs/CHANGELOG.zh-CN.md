@@ -405,8 +405,6 @@ missing.
   移动或删除手机文件夹中的文件夹时，不再删除其中未显示过的文件
 - In Steam's Game Mode, taps on the PC's screen land where you tap
   在 Steam 游戏模式下，点按电脑画面时会准确落在点按的位置
-- More Tecno, Infinix and itel phones stay connected with the screen off
-  更多 Tecno、Infinix 和 itel 手机熄屏后也能保持连接
 - The phone app no longer crashes when a menu closes during a back swipe
   返回手势过程中菜单关闭时，手机应用不再崩溃
 - In Russian, the text about Elevated names the right Android versions
@@ -487,8 +485,6 @@ missing.
   在 Mac 上，登录时启动的 NectarLink 会留在菜单栏中
 - On a Mac, Cmd+M minimizes the window and Ctrl+Cmd+F fills the screen with it or takes it back
   在 Mac 上，Cmd+M 可最小化窗口，Ctrl+Cmd+F 可进入或退出全屏
-- Edge delay shows how long it is again
-  “边缘延迟”再次显示所设的时长
 - Elevated no longer restarts when Wireless debugging goes off while USB debugging is on
   USB 调试开启时，关闭无线调试不再导致 Elevated 重启
 - On macOS 27, NectarLink leads you to the right permission

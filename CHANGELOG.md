@@ -705,11 +705,6 @@ with **+**.
   when NectarLink was started from Steam, is large enough to see on a phone, and no longer jumps to the corner when it
   hides. A still screen shows right away instead of when something on it changes. Thanks to Salme Bale on Discord for
   the reports ([#1855](https://github.com/thtbee/nectarlink/issues/1855)).
-- **More Tecno, Infinix and itel phones stay connected with the screen off,** on Android 14 or later with Elevated
-  running. Some still froze NectarLink in Nightly 10, so it now asks the phone's own freezer to leave it alone.
-  Turning Elevated off undoes that. Thanks to [@fiksofficial](https://github.com/fiksofficial), who found the setting
-  ([#1784](https://github.com/thtbee/nectarlink/issues/1784),
-  [#1851](https://github.com/thtbee/nectarlink/issues/1851)).
 - **The phone app no longer crashes when a menu closes during a back swipe**
   ([#1852](https://github.com/thtbee/nectarlink/issues/1852)).
 - **In Russian, the text about Elevated names the right Android versions:** Android 13 and older asks before each
@@ -797,9 +792,6 @@ with **+**.
   login** says otherwise.
 - **On a Mac, Cmd+M minimizes the window and Ctrl+Cmd+F fills the screen with it or takes it back.** A window that was
   closed in full screen opens in its own size again.
-- **Edge delay shows how long it is again,** beside its slider in **Settings › Control**. It was missing in Nightly
-  10. Thanks to [@ManuZhu0728](https://github.com/ManuZhu0728) for reporting it ([Discussion
-  #432](https://github.com/thtbee/nectarlink/discussions/432)).
 - **Elevated no longer restarts when Wireless debugging goes off while USB debugging is on.** Each time the Wi-Fi
   changed, real touch and sending copies stopped for a few seconds, and a screen turned off from the PC lit up
   ([#1791](https://github.com/thtbee/nectarlink/issues/1791)).
@@ -810,8 +802,11 @@ with **+**.
   for its network adapter, up to 3 seconds each time, and sent nothing meanwhile. Sound that waited too long is left
   out now instead of coming late (#1803).
 - **Tecno, Infinix and itel phones stay connected with the screen off,** on Android 14 or later with Elevated running.
-  Some of them froze NectarLink seconds after the screen went off, also with a widget and unrestricted battery use. Thanks to
-  [@fiksofficial](https://github.com/fiksofficial), who tested it (#1784).
+  NectarLink was frozen seconds after the screen went off, also with a widget and unrestricted battery use. It now asks
+  the phone's own freezer to leave it alone, and turning Elevated off undoes that. Thanks to
+  [@fiksofficial](https://github.com/fiksofficial), who found the setting and tested it
+  ([#1784](https://github.com/thtbee/nectarlink/issues/1784),
+  [#1851](https://github.com/thtbee/nectarlink/issues/1851)).
 - **Typing from the PC works on vivo and iQOO phones.** Only the first letter arrived, because these phones hold the
   rest back while their keyboard is hidden. It now stays, unless you turn on **Hide the phone's keyboard while
   typing from your PC**. Thanks to [@Nisarg62](https://github.com/Nisarg62), who found out why (#1813).
