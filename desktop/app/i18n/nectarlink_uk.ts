@@ -33212,7 +33212,7 @@ What it needs
         <location filename="../qml/components/UpdateButton.qml" line="16"/>
         <location filename="rust_strings.h" line="1411"/>
         <source>Update</source>
-        <translation>Оновить</translation>
+        <translation>Оновити</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="1393"/>

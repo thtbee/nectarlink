@@ -14484,7 +14484,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="743"/>
         <source>Delete</source>
-        <translation>삭제</translation>
+        <translation>Delete</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="744"/>
@@ -14494,7 +14494,7 @@ What it needs
     <message>
         <location filename="rust_strings.h" line="745"/>
         <source>End</source>
-        <translation>종료</translation>
+        <translation>End</translation>
     </message>
     <message>
         <location filename="rust_strings.h" line="746"/>
