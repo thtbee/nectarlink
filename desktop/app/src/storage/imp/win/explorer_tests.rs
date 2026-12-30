@@ -638,6 +638,18 @@ fn recycles(pc: &mut Pc) {
     pc.phone_has("Sub/ Sub/b.txt=bb a.txt=a");
     pc.is_here("Sub/ Sub/b.txt=bb a.txt=a");
 
+    // Of the hidden ones, those the phone had go back to it with their folder.
+    const HIDDEN: &[(&str, &str)] = &[("a.txt", "a"), (".nomedia", "n"), (".keep/app.json", "k")];
+    pc.case("folder with hidden files to the Bin", HIDDEN);
+    pc.opens(&[".keep"], &["a.txt", ".nomedia", ".keep/app.json"]);
+    std::fs::write(pc.at(".made-here.txt"), "m").unwrap();
+    pc.done(does, "");
+    pc.phone_has("gone");
+    pc.is_here("gone");
+    pc.restores("");
+    pc.phone_has(".keep/ .keep/app.json=k .nomedia=n a.txt=a");
+    pc.is_here(".keep/ .keep/app.json=k .made-here.txt=m .nomedia=n a.txt=a");
+
     pc.case("folder nobody opened, to the Bin", MIXED);
     pc.done(does, "");
     pc.phone_has("gone");

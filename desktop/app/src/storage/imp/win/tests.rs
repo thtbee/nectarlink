@@ -245,6 +245,33 @@ fn maps_the_phone_s_answer_to_a_delete() {
     assert_eq!(delete_status(Err(Error::TooLarge)), STATUS_CLOUD_UNSUCCESSFUL);
 }
 
+#[cfg(windows)]
+#[test]
+fn only_hidden_files_the_phone_had_go_back_to_it() {
+    let shown = Some(PhoneVersion { size: 1, modified: 1 });
+    let file = |rel: &str, shown| Item { rel: rel.into(), kind: Kind::File(shown) };
+    let folder = |rel: &str| Item { rel: rel.into(), kind: Kind::Folder { listed: true } };
+    let items = [
+        folder("Notes"),
+        file("Notes/a.md", shown),
+        file("Notes/.nomedia", shown),
+        file("Notes/.made-here", None),
+        file("Notes/.trashed-1700000000-old.jpg", shown),
+        folder("Notes/.vault"),
+        folder("Notes/.vault/plugins"),
+        file("Notes/.vault/plugins/x.json", shown),
+        file("Notes/.vault/made-here.json", None),
+        folder("Notes/.git"),
+        file("Notes/.git/HEAD", None),
+    ];
+    let mut found: Vec<String> = hidden_from_phone(&items).into_iter().collect();
+    found.sort();
+    assert_eq!(
+        found,
+        ["Notes/.nomedia", "Notes/.vault", "Notes/.vault/plugins", "Notes/.vault/plugins/x.json"]
+    );
+}
+
 /// Plain files and folders (no placeholders) are all here: a folder
 /// made on the PC that hasn't reached the phone yet can leave.
 #[cfg(windows)]

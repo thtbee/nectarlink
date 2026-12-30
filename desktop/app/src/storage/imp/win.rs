@@ -171,6 +171,9 @@ pub(super) struct ActiveRoot {
     taken_back: Mutex<HashSet<String>>,
     /// Folders nobody opened that File Explorer is deleting.
     unopened: Mutex<HashSet<String>>,
+    /// Hidden files and folders that left the phone from here since the app started. Put
+    /// back with the folder they're in, they go to the phone again ([`hidden_from_phone`]).
+    hidden_left: Mutex<HashSet<String>>,
     /// The phone was connected at the last sync: its folder is re-read
     /// only when it comes back, not on every sync.
     online: AtomicBool,
@@ -802,6 +805,7 @@ fn register_and_connect(device: DeviceId, name: &str, root_path: &Path, online: 
         deletes: Arc::default(),
         taken_back: Mutex::default(),
         unopened: Mutex::default(),
+        hidden_left: Mutex::default(),
         online: AtomicBool::new(online),
         silent: Arc::default(),
     });
@@ -869,6 +873,31 @@ fn local_path(root_path: &Path, rel: &str) -> PathBuf {
 #[cfg(windows)]
 fn stays_here(name: &str) -> bool {
     name.starts_with('.') || name.starts_with("~$")
+}
+
+/// Whether the file or folder at `rel` stays here by its name or that of a folder it's in.
+#[cfg(windows)]
+fn is_hidden(rel: &str) -> bool {
+    rel.split('/').any(stays_here)
+}
+
+/// The hidden files among `items` that the phone had, with the hidden folders they're in.
+/// One made on the PC never went to the phone, and isn't among them, nor is what was in the
+/// phone's trash.
+#[cfg(windows)]
+fn hidden_from_phone(items: &[Item]) -> HashSet<String> {
+    let mut found = HashSet::new();
+    for item in items {
+        let name = item.rel.rsplit('/').next().unwrap_or(&item.rel);
+        if !matches!(item.kind, Kind::File(Some(_))) || is_trash_name(name) {
+            continue;
+        }
+        let mut rel = item.rel.as_str();
+        while is_hidden(rel) && found.insert(rel.to_owned()) {
+            rel = parent_of(rel);
+        }
+    }
+    found
 }
 
 #[cfg(windows)]
@@ -1758,6 +1787,7 @@ impl Left {
         let Left { leaving, deleting, items, .. } = self;
         let (root, rel) = (leaving.root.clone(), leaving.rel.clone());
         lock(&root.known).forget(&rel);
+        lock(&root.hidden_left).extend(hidden_from_phone(&items));
         root.deletes.none_in(&rel).await;
         delete_left(node, root.device, &root.deletes, items).await;
         drop(leaving);
@@ -3455,8 +3485,9 @@ async fn upload_local_item(root: &Arc<ActiveRoot>, rel: &str, full_path: &Path) 
         // brings its files along, and Windows reports only the folder.
         if let Ok(children) = std::fs::read_dir(full_path) {
             for child in children.flatten() {
-                let name = child.file_name().to_string_lossy().into_owned();
-                if stays_here(&name) {
+                let child_rel = format!("{rel}/{}", child.file_name().to_string_lossy());
+                // Of what's hidden, only what the phone had before goes back to it.
+                if is_hidden(&child_rel) && !lock(&root.hidden_left).contains(&child_rel) {
                     continue;
                 }
                 let child_path = child.path();
@@ -3464,7 +3495,6 @@ async fn upload_local_item(root: &Arc<ActiveRoot>, rel: &str, full_path: &Path) 
                 if child_path.is_file() && needs_upload(&child_path) && being_written(&child_path) {
                     continue;
                 }
-                let child_rel = format!("{rel}/{name}");
                 if lock(&root.uploads).begin(&child_rel) {
                     send_begun_boxed(root, &child_rel).await;
                 }
