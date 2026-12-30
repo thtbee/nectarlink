@@ -1168,6 +1168,7 @@ impl qobject::AppController {
                     crate::platform::unlock::Enrolled::PhoneAway => "phone_away",
                     crate::platform::unlock::Enrolled::PhoneCant => "phone_cant",
                     crate::platform::unlock::Enrolled::NoBiometric => "no_biometric",
+                    crate::platform::unlock::Enrolled::NotRegistered => "register_failed",
                     crate::platform::unlock::Enrolled::Failed => "failed",
                 };
                 let _ = qt.queue(move |object| object.unlock_result(device, QString::from(result)));
