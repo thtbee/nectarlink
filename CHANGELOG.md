@@ -632,6 +632,11 @@ permission stops working, turn it off and on again in **System Settings › Priv
 - **The PC app no longer goes a day or more without looking for updates.** One check without internet, as right after
   a start or a sleep, held up the next for 12 hours, and a sleeping PC's time didn't count. Two accounts signed in
   on one PC could also keep an update from ever installing by itself.
+- **Photos and videos copied to your PC keep the place they were taken.** Android removed it without a word on most
+  phones with Android 10 or later, also for **Photo backup** and **Move**. Open NectarLink on the phone once after the
+  update. Until it may read the place, **Move** leaves your photos on the phone. Photos you copied or backed up before
+  stay without their place: to get them with it, pick an empty backup folder and use **Back up everything again** in
+  **Settings › Photos**.
 - **Automatic updates on Windows also install behind a proxy** set for your account, and when the PC is about to
   sleep.
 - **A notification no longer throws you out of a full-screen game.** Nectar Island showed for a moment before it knew

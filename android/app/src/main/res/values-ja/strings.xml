@@ -219,6 +219,7 @@
     <string name="contacts_off">PCから連絡先を検索し、電話やメッセージを送信できます。連絡先へのアクセス権限が必要です。</string>
     <string name="photos_title">PC上の写真と動画</string>
     <string name="photos_partial">一部だけが共有されています。PCでギャラリー全体を見るには、すべて許可してください。</string>
+    <string name="photos_no_place">PCのコピーから撮影場所が失われます。撮影場所を残し、写真をPCに移動できるようにするには、許可してください。</string>
     <string name="photos_off">PCで閲覧でき、新しいスクリーンショットもすぐに届きます。写真と動画へのアクセスが必要です。</string>
     <string name="action_select_photos">すべて許可</string>
     <string name="transfer_too_many">そのフォルダーには、一度に送信するにはファイルが多すぎます。</string>
@@ -2196,7 +2197,7 @@
     <string name="disclosure_contacts_title">PCで連絡先</string>
     <string name="disclosure_contacts_text">NectarLinkは連絡先の名前、電話番号、写真を読み取り、ペアリング済みのPCに送ります。誰からのメッセージや着信かを表示し、メッセージや電話の相手を選ぶために使います。</string>
     <string name="disclosure_photos_title">PCで写真</string>
-    <string name="disclosure_photos_text">NectarLinkはこのスマートフォンの写真と動画を読み取り、ペアリング済みのPCに送ります。PCで閲覧や保存ができ、新しいスクリーンショットもすぐに見られます。</string>
+    <string name="disclosure_photos_text">NectarLinkはこのスマートフォンの写真と動画を撮影場所も含めて読み取り、ペアリング済みのPCに送ります。PCで閲覧や保存ができ、新しいスクリーンショットもすぐに見られます。</string>
     <string name="disclosure_notifications_title">PCで通知</string>
     <string name="disclosure_notifications_text">NectarLinkは接続中、このスマートフォンの通知を読み取り、ペアリング済みのPCに送ります。PCに通知が表示され、PCから返信や非表示ができます。</string>
     <string name="disclosure_apps_title">PCでアプリ一覧</string>

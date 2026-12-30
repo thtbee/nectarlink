@@ -223,6 +223,7 @@
     <string name="contacts_off">Busca contactos y llama o envía mensajes de texto desde tu PC. Necesita acceso a los contactos.</string>
     <string name="photos_title">Fotos y vídeos en tu PC</string>
     <string name="photos_partial">Solo se comparten algunas. Permite todas para ver allí la galería completa.</string>
+    <string name="photos_no_place">Las copias en tu PC pierden el lugar donde se tomó la foto. Permítelo para conservarlo y para mover fotos allí.</string>
     <string name="photos_off">Míralos allí y recibe las capturas nuevas al instante. Necesita acceso a fotos y vídeos.</string>
     <string name="action_select_photos">Permitir todo</string>
     <string name="transfer_too_many">Esa carpeta tiene demasiados archivos para enviar a la vez.</string>
@@ -2222,7 +2223,7 @@
     <string name="disclosure_contacts_title">Contactos en tu PC</string>
     <string name="disclosure_contacts_text">NectarLink lee los nombres, números y fotos de tus contactos y los envía a tus PC emparejados, para mostrar quién escribe o llama y elegir a quién escribir o llamar.</string>
     <string name="disclosure_photos_title">Fotos en tu PC</string>
-    <string name="disclosure_photos_text">NectarLink lee las fotos y vídeos de este teléfono y los envía a tus PC emparejados, para que puedas verlos y guardarlos allí y ver las capturas nuevas al momento.</string>
+    <string name="disclosure_photos_text">NectarLink lee las fotos y vídeos de este teléfono, con el lugar donde se tomaron, y los envía a tus PC emparejados, para que puedas verlos y guardarlos allí y ver las capturas nuevas al momento.</string>
     <string name="disclosure_notifications_title">Notificaciones en tu PC</string>
     <string name="disclosure_notifications_text">NectarLink lee las notificaciones de este teléfono y las envía a tus PC emparejados mientras están conectados, para que aparezcan allí y puedas responderlas o descartarlas desde el PC.</string>
     <string name="disclosure_apps_title">Tus aplicaciones en tu PC</string>

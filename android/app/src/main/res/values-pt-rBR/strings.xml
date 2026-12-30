@@ -220,6 +220,7 @@
     <string name="contacts_off">Busque contatos e ligue ou envie mensagens pelo PC. Precisa de acesso aos contatos.</string>
     <string name="photos_title">Fotos e vídeos no seu PC</string>
     <string name="photos_partial">Só algumas estão compartilhadas. Permita todas para ver a galeria inteira lá.</string>
+    <string name="photos_no_place">As cópias no PC perdem o local em que a foto foi tirada. Permita isto para mantê-lo e para mover fotos para lá.</string>
     <string name="photos_off">Veja-os por lá e receba as novas capturas de tela na hora. Precisa de acesso a fotos e vídeos.</string>
     <string name="action_select_photos">Permitir acesso a todas</string>
     <string name="transfer_too_many">Essa pasta tem muitos arquivos para enviar de uma vez.</string>
@@ -2212,7 +2213,7 @@
     <string name="disclosure_contacts_title">Contatos no PC</string>
     <string name="disclosure_contacts_text">O NectarLink lê os nomes, números e fotos dos seus contatos e os envia aos seus PCs pareados, para mostrar quem está mandando mensagem ou ligando e para escolher para quem escrever ou ligar.</string>
     <string name="disclosure_photos_title">Fotos no PC</string>
-    <string name="disclosure_photos_text">O NectarLink lê as fotos e vídeos deste celular e os envia aos seus PCs pareados, para você ver e salvar por lá e ver as novas capturas de tela na hora.</string>
+    <string name="disclosure_photos_text">O NectarLink lê as fotos e vídeos deste celular, com o local em que foram feitos, e os envia aos seus PCs pareados, para você ver e salvar por lá e ver as novas capturas de tela na hora.</string>
     <string name="disclosure_notifications_title">Notificações no PC</string>
     <string name="disclosure_notifications_text">O NectarLink lê as notificações deste celular e as envia aos seus PCs pareados enquanto estão conectados, para elas aparecerem por lá e você responder ou dispensá-las pelo PC.</string>
     <string name="disclosure_apps_title">Seus apps no PC</string>

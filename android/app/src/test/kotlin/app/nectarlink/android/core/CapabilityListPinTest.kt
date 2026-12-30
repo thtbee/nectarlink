@@ -211,6 +211,7 @@ class CapabilityListPinTest {
             Manifest.permission.READ_SMS,
             Manifest.permission.SEND_SMS,
             Manifest.permission.CAMERA,
+            Manifest.permission.ACCESS_MEDIA_LOCATION,
         )
         app.getSharedPreferences("appearance", Context.MODE_PRIVATE).edit()
             .putBoolean("quiet_while_using_pc", true).commit()
@@ -252,6 +253,7 @@ class CapabilityListPinTest {
                 "photos.read",
                 "photos.stream",
                 "photos.trash-check",
+                "photos.place",
             ) + notPlay("photos.trash") + onlyPlay("photos.delete.ask") + listOf(
                 "call.state",
                 "call.control",
@@ -299,6 +301,21 @@ class CapabilityListPinTest {
                 "mirror.volume",
             ),
             core(photoAccess = true, beaconSetupUntilMs = Long.MAX_VALUE).advertised(notificationAccess = true),
+        )
+    }
+
+    /** A PC's Move goes by these, 0.1.7's too: offered neither, it stops before it copies anything. */
+    @Test
+    @Config(sdk = [32])
+    fun aPhoneThatCantReadWherePhotosWereTakenOffersNoWayToTheTrash() {
+        fun photos() = core(photoAccess = true).advertised(notificationAccess = false).filter { it.startsWith("photos.") }
+        allFilesAccess(true)
+        assertEquals(listOf("photos.read", "photos.stream", "photos.trash-check"), photos())
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_MEDIA_LOCATION)
+        assertEquals(
+            listOf("photos.read", "photos.stream", "photos.trash-check", "photos.place") +
+                notPlay("photos.trash") + onlyPlay("photos.delete.ask"),
+            photos(),
         )
     }
 
@@ -372,7 +389,7 @@ class CapabilityListPinTest {
         // S-CAP-AND the same IDs, in the same order, come from CapabilityIds.
         assertEquals(
             listOf(
-                "wifi.join", "media.watch", "notify.show", "mic.stream", "notify.sensitive", "photos.trash",
+                "wifi.join", "media.watch", "notify.show", "mic.stream", "notify.sensitive", "photos.place", "photos.trash",
                 "photos.delete.ask", "call.state", "call.control", "call.incall", "call.audio",
                 "call.audio.app", "call.audio.test", "call.log", "call.dial", "call.sims", "contacts.read",
                 "sms.read", "sms.send", "sms.sims", "sms.group", "sms.mark_read",

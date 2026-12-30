@@ -357,6 +357,8 @@ missing.
   电脑应用找到的更新不再消失数小时
 - The PC app no longer goes a day or more without looking for updates
   电脑应用不再出现一天以上不检查更新的情况
+- Photos and videos copied to your PC keep the place they were taken
+  复制到电脑的照片和视频会保留拍摄地点
 - Automatic updates on Windows also install behind a proxy
   需要为账户设置代理才能上网，或电脑即将进入睡眠时，自动更新也能安装
 - A notification no longer throws you out of a full-screen game

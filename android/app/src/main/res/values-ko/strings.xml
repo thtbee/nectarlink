@@ -223,6 +223,7 @@
     <string name="contacts_off">PC에서 연락처를 검색하고 전화를 걸거나 문자를 보낼 수 있습니다. 연락처 접근 권한이 필요합니다.</string>
     <string name="photos_title">PC에서 사진 및 동영상</string>
     <string name="photos_partial">일부만 공유됩니다. PC에서 전체 갤러리를 보려면 모두 허용하세요.</string>
+    <string name="photos_no_place">PC의 사본에서 사진을 찍은 장소가 사라집니다. 장소를 유지하고 사진을 PC로 옮기려면 허용하세요.</string>
     <string name="photos_off">PC에서 보고 새 스크린샷을 바로 받습니다. 사진 및 동영상 접근 권한이 필요합니다.</string>
     <string name="action_select_photos">모두 허용</string>
     <string name="transfer_too_many">폴더에 파일이 너무 많아 한 번에 보낼 수 없습니다.</string>
@@ -2197,7 +2198,7 @@
     <string name="disclosure_contacts_title">PC에서 연락처</string>
     <string name="disclosure_contacts_text">NectarLink는 연락처의 이름, 전화번호, 사진을 읽어 페어링된 PC로 보냅니다. 누가 문자를 보내거나 전화를 걸었는지 표시하고, 문자를 보내거나 전화를 걸 상대를 고를 때 사용됩니다.</string>
     <string name="disclosure_photos_title">PC에서 사진</string>
-    <string name="disclosure_photos_text">NectarLink는 이 휴대폰의 사진 및 동영상을 읽어 페어링된 PC로 보냅니다. 따라서 PC에서 사진을 둘러보고 저장할 수 있으며, 새 스크린샷을 바로 확인할 수 있습니다.</string>
+    <string name="disclosure_photos_text">NectarLink는 이 휴대폰의 사진 및 동영상을 촬영 장소와 함께 읽어 페어링된 PC로 보냅니다. 따라서 PC에서 사진을 둘러보고 저장할 수 있으며, 새 스크린샷을 바로 확인할 수 있습니다.</string>
     <string name="disclosure_notifications_title">PC에서 알림</string>
     <string name="disclosure_notifications_text">NectarLink는 페어링된 PC가 연결되어 있는 동안 이 휴대폰의 알림을 읽어 PC로 보냅니다. 따라서 PC에 알림이 표시되고, PC에서 알림에 답장하거나 알림을 닫을 수 있습니다.</string>
     <string name="disclosure_apps_title">PC에서 내 앱</string>

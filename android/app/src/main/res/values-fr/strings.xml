@@ -212,6 +212,7 @@
     <string name="contacts_off">Recherchez des contacts et appelez ou envoyez des messages depuis votre PC. Nécessite l\'accès aux contacts.</string>
     <string name="photos_title">Photos et vidéos sur votre PC</string>
     <string name="photos_partial">Seules certaines sont partagées. Autorisez-les toutes pour y voir la galerie entière.</string>
+    <string name="photos_no_place">Les copies sur votre PC perdent le lieu de prise de vue. Autorisez ceci pour le garder et pour y déplacer des photos.</string>
     <string name="photos_off">Parcourez-les là-bas et recevez aussitôt vos nouvelles captures d\'écran. Nécessite l\'accès aux photos et vidéos.</string>
     <string name="action_select_photos">Tout autoriser</string>
     <string name="transfer_too_many">Ce dossier contient trop de fichiers pour être envoyé en une fois.</string>
@@ -2006,7 +2007,7 @@
     <string name="disclosure_contacts_title">Contacts sur votre PC</string>
     <string name="disclosure_contacts_text">NectarLink lit les noms, numéros et photos de vos contacts et les envoie à vos PC associés pour afficher qui écrit ou appelle et choisir qui contacter.</string>
     <string name="disclosure_photos_title">Photos sur votre PC</string>
-    <string name="disclosure_photos_text">NectarLink lit les photos et vidéos de ce téléphone et les envoie à vos PC associés pour vous permettre de les parcourir, de les enregistrer et de voir aussitôt les nouvelles captures d\'écran.</string>
+    <string name="disclosure_photos_text">NectarLink lit les photos et vidéos de ce téléphone, avec leur lieu de prise de vue, et les envoie à vos PC associés pour vous permettre de les parcourir, de les enregistrer et de voir aussitôt les nouvelles captures d\'écran.</string>
     <string name="disclosure_notifications_title">Notifications sur votre PC</string>
     <string name="disclosure_notifications_text">NectarLink lit les notifications de ce téléphone et les envoie à vos PC associés lorsqu\'ils sont connectés afin qu\'elles s\'y affichent et que vous puissiez y répondre ou les effacer depuis le PC.</string>
     <string name="disclosure_apps_title">Vos applis sur votre PC</string>

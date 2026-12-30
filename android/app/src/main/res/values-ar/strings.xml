@@ -219,6 +219,7 @@
     <string name="contacts_off">ابحث في جهات الاتصال واتصل أو أرسل رسالة نصية من جهاز الكمبيوتر الخاص بك. يحتاج إلى الوصول إلى جهات الاتصال.</string>
     <string name="photos_title">الصور ومقاطع الفيديو على جهاز الكمبيوتر الخاص بك</string>
     <string name="photos_partial">بعضها فقط مشترك. اسمح بالكل لرؤية المعرض كاملًا هناك.</string>
+    <string name="photos_no_place">تفقد النسخ على الكمبيوتر مكان التقاط الصورة. اسمح بهذا للاحتفاظ به ولنقل الصور إلى هناك.</string>
     <string name="photos_off">تصفّحها هناك واحصل على لقطات الشاشة الجديدة فورًا. يحتاج إلى الوصول إلى الصور ومقاطع الفيديو.</string>
     <string name="action_select_photos">السماح بالكل</string>
     <string name="transfer_too_many">يحتوي هذا المجلد على عدد كبير جدًا من الملفات التي يمكن إرسالها مرة واحدة.</string>
@@ -1980,7 +1981,7 @@
     <string name="disclosure_contacts_title">جهات الاتصال على جهاز الكمبيوتر الخاص بك</string>
     <string name="disclosure_contacts_text">يقرأ NectarLink أسماء جهات اتصالك وأرقامها وصورها ويرسلها إلى أجهزة الكمبيوتر المقترنة، لإظهار من يراسلك أو يتصل بك، ولاختيار شخص لمراسلته أو الاتصال به.</string>
     <string name="disclosure_photos_title">الصور على جهاز الكمبيوتر الخاص بك</string>
-    <string name="disclosure_photos_text">يقوم NectarLink بقراءة الصور ومقاطع الفيديو الموجودة على هذا الهاتف وإرسالها إلى أجهزة الكمبيوتر المقترنة لديك، حتى تتمكن من تصفحها وحفظها هناك ورؤية لقطات شاشة جديدة على الفور.</string>
+    <string name="disclosure_photos_text">يقوم NectarLink بقراءة الصور ومقاطع الفيديو الموجودة على هذا الهاتف، مع مكان التقاطها، وإرسالها إلى أجهزة الكمبيوتر المقترنة لديك، حتى تتمكن من تصفحها وحفظها هناك ورؤية لقطات شاشة جديدة على الفور.</string>
     <string name="disclosure_notifications_title">الإشعارات على جهاز الكمبيوتر الخاص بك</string>
     <string name="disclosure_notifications_text">يقرأ NectarLink الإشعارات على هذا الهاتف ويرسلها إلى أجهزة الكمبيوتر المقترنة أثناء اتصالها، لتظهر هناك ويمكنك الرد عليها أو تجاهلها من الكمبيوتر.</string>
     <string name="disclosure_apps_title">تطبيقاتك على جهاز الكمبيوتر الخاص بك</string>

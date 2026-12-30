@@ -157,7 +157,14 @@ shape these:
 - **Deleting photos from a PC** opens Android's own "Move to trash?" on the
   phone, and the phone offers `photos.delete.ask` (Android 11 and later, which
   have that dialog), so a 0.1.7 PC says to confirm there instead of asking for
-  All files access.
+  All files access. It offers that only while it may read the place photos were
+  taken (`ACCESS_MEDIA_LOCATION`): without it a PC's Move would trash the only
+  whole original.
+- **The place photos were taken** (`ACCESS_MEDIA_LOCATION`) is asked for with the
+  photos and named in their disclosure. Someone who allowed photos before 0.1.8 sees
+  that disclosure once when the app opens, and after **Not now** only from Settings.
+  Play's Data safety form has to name it: it's location inside the photos, sent
+  only to the user's own paired devices.
 - **Assist's accessibility service is never hidden.** The other builds disable
   it as a component while it's off, so banking apps that refuse sideloaded apps
   with one don't see it (`AssistListing`, #931); the Play build always lists it,

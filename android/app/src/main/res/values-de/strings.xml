@@ -220,6 +220,7 @@
     <string name="contacts_off">Durchsuche Kontakte und rufe vom PC aus an oder schreibe Nachrichten. Benötigt Zugriff auf Kontakte.</string>
     <string name="photos_title">Fotos und Videos auf deinem PC</string>
     <string name="photos_partial">Nur einige sind freigegeben. Erlaube alle, um dort die ganze Galerie zu sehen.</string>
+    <string name="photos_no_place">Kopien auf deinem PC verlieren den Aufnahmeort. Erlaube dies, um ihn zu behalten und Fotos dorthin zu verschieben.</string>
     <string name="photos_off">Sieh sie dort an und erhalte neue Screenshots sofort. Braucht Zugriff auf Fotos und Videos.</string>
     <string name="action_select_photos">Alle erlauben</string>
     <string name="transfer_too_many">Dieser Ordner enthält zu viele Dateien, um sie auf einmal zu senden.</string>
@@ -2209,7 +2210,7 @@
     <string name="disclosure_contacts_title">Kontakte auf deinem PC</string>
     <string name="disclosure_contacts_text">NectarLink liest Namen, Nummern und Fotos deiner Kontakte und sendet sie an deine gekoppelten PCs, um zu zeigen, wer schreibt oder anruft, und um jemanden zum Schreiben oder Anrufen auszuwählen.</string>
     <string name="disclosure_photos_title">Fotos auf deinem PC</string>
-    <string name="disclosure_photos_text">NectarLink liest die Fotos und Videos auf diesem Telefon und sendet sie an deine gekoppelten PCs, damit du sie dort ansehen und speichern kannst und neue Screenshots sofort siehst.</string>
+    <string name="disclosure_photos_text">NectarLink liest die Fotos und Videos auf diesem Telefon samt Aufnahmeort und sendet sie an deine gekoppelten PCs, damit du sie dort ansehen und speichern kannst und neue Screenshots sofort siehst.</string>
     <string name="disclosure_notifications_title">Benachrichtigungen auf deinem PC</string>
     <string name="disclosure_notifications_text">NectarLink liest die Benachrichtigungen auf diesem Telefon und sendet sie an deine gekoppelten PCs, solange sie verbunden sind, damit sie dort erscheinen und du sie vom PC aus beantworten oder verwerfen kannst.</string>
     <string name="disclosure_apps_title">Deine Apps auf deinem PC</string>

@@ -217,6 +217,7 @@
 <string name="contacts_off">Tìm kiếm danh bạ và gọi hoặc nhắn tin từ PC của bạn. Cần quyền truy cập danh bạ.</string>
 <string name="photos_title">Ảnh và video trên PC của bạn</string>
 <string name="photos_partial">Chỉ một số được chia sẻ. Cho phép tất cả để xem toàn bộ thư viện ở đó.</string>
+<string name="photos_no_place">Bản sao trên PC bị mất nơi chụp ảnh. Hãy cho phép để giữ lại và để chuyển ảnh sang đó.</string>
 <string name="photos_off">Duyệt ở đó và nhận ngay ảnh chụp màn hình mới. Cần quyền truy cập ảnh và video.</string>
 <string name="action_select_photos">Cho phép tất cả</string>
 <string name="transfer_too_many">Thư mục đó có quá nhiều tệp để gửi cùng lúc.</string>
@@ -2132,7 +2133,7 @@
     <string name="disclosure_contacts_title">Danh bạ trên PC của bạn</string>
     <string name="disclosure_contacts_text">NectarLink đọc tên, số điện thoại và ảnh của danh bạ rồi gửi chúng đến các PC đã ghép nối, để hiện ai đang nhắn tin hoặc gọi và để chọn người cần nhắn hoặc gọi.</string>
     <string name="disclosure_photos_title">Ảnh trên PC của bạn</string>
-    <string name="disclosure_photos_text">NectarLink đọc ảnh và video trên điện thoại này rồi gửi chúng đến các PC đã ghép nối, để bạn duyệt và lưu ở đó và thấy ngay ảnh chụp màn hình mới.</string>
+    <string name="disclosure_photos_text">NectarLink đọc ảnh và video trên điện thoại này, kèm nơi chụp, rồi gửi chúng đến các PC đã ghép nối, để bạn duyệt và lưu ở đó và thấy ngay ảnh chụp màn hình mới.</string>
     <string name="disclosure_notifications_title">Thông báo trên PC của bạn</string>
     <string name="disclosure_notifications_text">NectarLink đọc thông báo trên điện thoại này và gửi chúng đến các PC đã ghép nối khi đang kết nối, để chúng hiện ở đó và bạn có thể trả lời hoặc bỏ qua từ PC.</string>
     <string name="disclosure_apps_title">Ứng dụng của bạn trên PC</string>

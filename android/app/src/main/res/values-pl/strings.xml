@@ -222,6 +222,7 @@
     <string name="contacts_off">Wyszukuj kontakty, dzwoń i pisz wiadomości z komputera. Wymaga dostępu do kontaktów.</string>
     <string name="photos_title">Zdjęcia i filmy na komputerze</string>
     <string name="photos_partial">Udostępniane są tylko niektóre. Zezwól na wszystkie, aby widzieć tam całą galerię.</string>
+    <string name="photos_no_place">Kopie na komputerze tracą miejsce zrobienia zdjęcia. Zezwól, aby je zachować i przenosić tam zdjęcia.</string>
     <string name="photos_off">Przeglądaj je tam i od razu otrzymuj nowe zrzuty ekranu. Wymaga dostępu do zdjęć i filmów.</string>
     <string name="action_select_photos">Zezwól na wszystkie</string>
     <string name="transfer_too_many">Ten folder zawiera zbyt wiele plików, aby wysłać je jednocześnie.</string>
@@ -2229,7 +2230,7 @@
     <string name="disclosure_contacts_title">Kontakty na komputerze</string>
     <string name="disclosure_contacts_text">NectarLink odczytuje nazwy, numery i zdjęcia Twoich kontaktów i wysyła je do sparowanych komputerów, aby pokazać, kto pisze lub dzwoni, i wybrać, do kogo napisać lub zadzwonić.</string>
     <string name="disclosure_photos_title">Zdjęcia na komputerze</string>
-    <string name="disclosure_photos_text">NectarLink odczytuje zdjęcia i filmy na tym telefonie i wysyła je do sparowanych komputerów, abyś mógł je tam przeglądać i zapisywać oraz od razu widzieć nowe zrzuty ekranu.</string>
+    <string name="disclosure_photos_text">NectarLink odczytuje zdjęcia i filmy na tym telefonie wraz z miejscem ich zrobienia i wysyła je do sparowanych komputerów, abyś mógł je tam przeglądać i zapisywać oraz od razu widzieć nowe zrzuty ekranu.</string>
     <string name="disclosure_notifications_title">Powiadomienia na komputerze</string>
     <string name="disclosure_notifications_text">NectarLink odczytuje powiadomienia na tym telefonie i wysyła je do sparowanych komputerów, gdy są połączone, aby pojawiały się tam i abyś mógł na nie odpowiadać lub je usuwać z komputera.</string>
     <string name="disclosure_apps_title">Twoje aplikacje na komputerze</string>

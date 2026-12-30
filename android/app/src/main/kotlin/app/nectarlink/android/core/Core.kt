@@ -2998,10 +2998,13 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             // Not in the Play build where it would rest on an app op (StoreCapabilities).
             (if (StoreCapabilities.notifySensitive(notificationAccess, NotificationListener.canReadSensitive(context), BuildConfig.PLAY, Build.VERSION.SDK_INT)) listOf(CapabilityIds.NOTIFY_SENSITIVE) else emptyList()) +
             (if (_state.value.photoAccess) PHOTO_CAPABILITIES else emptyList()) +
-            (if (_state.value.photoAccess && RecentPhotos.canTrash()) listOf(CapabilityIds.PHOTOS_TRASH) else emptyList()) +
+            // Without the place photos were taken, a PC's copy isn't whole: it isn't offered the
+            // trash then, so its Move (0.1.7 too) stops before it copies anything. Delete still works.
+            (if (_state.value.photoAccess && RecentPhotos.readsPlaces(context)) listOf(CapabilityIds.PHOTOS_PLACE) else emptyList()) +
+            (if (_state.value.photoAccess && RecentPhotos.canTrash() && RecentPhotos.readsPlaces(context)) listOf(CapabilityIds.PHOTOS_TRASH) else emptyList()) +
             // The Play build moves photos a PC deletes to the trash only after Android asks on
             // the phone (Android 11 and later): the PC says to look there instead of "needs All files access".
-            (if (StoreCapabilities.photosDeleteAsk(_state.value.photoAccess, BuildConfig.PLAY, Build.VERSION.SDK_INT)) listOf(CapabilityIds.PHOTOS_DELETE_ASK) else emptyList()) +
+            (if (StoreCapabilities.photosDeleteAsk(_state.value.photoAccess && RecentPhotos.readsPlaces(context), BuildConfig.PLAY, Build.VERSION.SDK_INT)) listOf(CapabilityIds.PHOTOS_DELETE_ASK) else emptyList()) +
             (if (PhoneCalls.canFollow(context)) listOf(CapabilityIds.CALL_STATE) else emptyList()) +
             (if (PhoneCalls.canControl(context)) listOf(CapabilityIds.CALL_CONTROL) else emptyList()) +
             (if (PhoneCalls.canControl(context) && CallCompanion.allowed(context)) listOf(CapabilityIds.CALL_INCALL) else emptyList()) +
