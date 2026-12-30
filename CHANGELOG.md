@@ -1091,6 +1091,8 @@ permission stops working, turn it off and on again in **System Settings › Priv
   declined several times has to wait before it can ask again.
 - **Folder sync no longer fills your PC's drive** with files that don't fit. It leaves those out, copies the
   smaller ones, and the folder's row says how many wait for room.
+- **A synced folder no longer shows a notification for every small change.** Only a sync that takes longer than a few
+  seconds shows its progress.
 - **Synced folders that would mix are refused or paused,** and each row says what needs you.
 - **A reinstalled phone keeps its synced folders and photo backup.** Photo backup no longer skips new
   photos, and copies edited ones again.

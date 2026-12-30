@@ -1752,6 +1752,15 @@ mod passes;
 /// ignored files are never sent either way, explicit dotfile opt-in works,
 /// and a previously-synced file that becomes ignored is never deleted on
 /// either side even when `remove_deleted` is enabled.
+#[test]
+fn only_a_sync_that_takes_a_while_shows_its_progress() {
+    let (a_moment, a_while) = (Duration::from_millis(300), Duration::from_secs(5));
+    assert!(!worth_showing(a_moment, 0), "one edited note");
+    assert!(!worth_showing(a_moment, 40));
+    assert!(worth_showing(a_while, 40));
+    assert!(!worth_showing(a_while, 0), "it's done");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn two_device_folder_sync_skips_ignored_files_and_never_deletes_newly_ignored_files() {
     let two = Two::start().await;
@@ -1790,12 +1799,14 @@ async fn two_device_folder_sync_skips_ignored_files_and_never_deletes_newly_igno
     };
 
     // Pass 1: syncs eligible files and explicit dotfile, skips ignored and other dotfiles.
+    let started = std::time::Instant::now();
     let (report, baseline, _) = sync_rule_pass(
         &pass(pc, &rule, "Rime", pc_sync.path()),
         Baseline::new(),
         |_| async { true },
         |_| GoOn::Yes,
-        |_, _, _| {},
+        // A few small files are over before anybody needs a notification.
+        |_, _, _| assert!(started.elapsed() >= Duration::from_secs(5), "a quick pass says nothing"),
     )
     .await;
     let baseline = baseline.expect("pass 1 completes");

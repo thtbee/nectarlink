@@ -725,6 +725,8 @@ missing.
   LocalSend 传输请求的通知不会再越积越多
 - Folder sync no longer fills your PC's drive
   文件夹同步不会再占满电脑硬盘，放不下的文件会先跳过
+- A synced folder no longer shows a notification for every small change
+  同步文件夹时，不再为每次小改动弹出通知
 - Synced folders that would mix are refused or paused
   会导致文件混在一起的同步文件夹将被拒绝或暂停
 - A reinstalled phone keeps its synced folders and photo backup

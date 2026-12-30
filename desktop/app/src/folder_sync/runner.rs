@@ -53,6 +53,16 @@ pub struct SyncReport {
     pub listing: Duration,
 }
 
+/// How long a pass copies before it shows its progress.
+const SHOWN_AFTER: Duration = Duration::from_secs(5);
+
+/// Whether a pass that has copied for this long, with `left` files to go, shows its progress.
+/// A folder that's being worked in, such as notes, is synced again and again, a small file at
+/// a time: nobody wants a notification for each.
+pub(super) fn worth_showing(copying_for: Duration, left: usize) -> bool {
+    left > 0 && copying_for >= SHOWN_AFTER
+}
+
 /// A file's size and date on the phone and on the PC, where it's there.
 pub(super) type FileStates = (Option<(u64, i64)>, Option<(u64, i64)>);
 
@@ -619,8 +629,8 @@ where
         report.no_room = left_out.iter().filter(|size| !crate::phone_files::has_room(free, **size)).count();
     }
 
-    // A quiet notification with a bar while files go across (#491), from
-    // the first file that has: a pass whose copies all fail shows nothing.
+    // A quiet notification with a bar while files go across (#491), for a pass
+    // that takes a while: one whose copies all fail shows nothing either.
     let total = actions.len();
     if forgot && !save_first(updated_baseline.clone()).await {
         // With the old records still on the disk, a copy that lands makes the
@@ -631,6 +641,7 @@ where
         return (report, None, Some(notes));
     }
     let mut toast_shown = false;
+    let copying_since = Instant::now();
     let mut unsure = Vec::new();
     let mut phone_now = PhoneNow::new(node, peer, &rule.phone_folder);
     for (done, (key, states, action)) in actions.into_iter().enumerate() {
@@ -675,8 +686,10 @@ where
                 }
                 report.copied += 1;
                 report.kept_both += usize::from(copied.kept_both);
-                on_progress(done + 1, total, !toast_shown);
-                toast_shown = true;
+                if toast_shown || worth_showing(copying_since.elapsed(), total - done - 1) {
+                    on_progress(done + 1, total, !toast_shown);
+                    toast_shown = true;
+                }
             }
             Err(error) => {
                 tracing::warn!(rule = %rule.id, %error, "can't copy a synced file");
