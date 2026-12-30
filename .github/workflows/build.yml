@@ -273,16 +273,26 @@ jobs:
           # The runner image's Microsoft repository sometimes answers 403; nothing here needs it.
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential pkg-config libgl1-mesa-dev libx11-dev libxcb1-dev \
-            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev wayland-protocols libfontconfig1-dev \
-            libfreetype-dev libdbus-1-dev libxtst-dev libavcodec-dev libavutil-dev \
-            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
-            qt6-l10n-tools file desktop-file-utils appstream rpm shellcheck \
-            libgstreamer-gl1.0-0 libpulse-dev libxcb-glx0 libxcb-icccm4 libxcb-image0 \
-            libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0 \
-            libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb1 libxkbcommon-x11-0 \
+          packages=(
+            build-essential pkg-config libgl1-mesa-dev libx11-dev libxcb1-dev
+            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev wayland-protocols libfontconfig1-dev
+            libfreetype-dev libdbus-1-dev libxtst-dev libavcodec-dev libavutil-dev
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+            qt6-l10n-tools file desktop-file-utils appstream rpm shellcheck
+            libgstreamer-gl1.0-0 libpulse-dev libxcb-glx0 libxcb-icccm4 libxcb-image0
+            libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0
+            libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb1 libxkbcommon-x11-0
             libxcb-xkb-dev libxcb-cursor0
+          )
+          # The runners' own mirror can be very slow (an hour for 96 MB on 29 December): then from the next one.
+          download() { sudo timeout -k 10 480 apt-get -o Acquire::Retries=3 install -y --no-install-recommends --download-only "${packages[@]}"; }
+          if ! download; then
+            echo "::warning::the package mirror is too slow; trying the next one"
+            [ ! -f /etc/apt/apt-mirrors.txt ] || sudo sed -i '/azure/d' /etc/apt/apt-mirrors.txt
+            sudo apt-get -o Acquire::Retries=3 update
+            download
+          fi
+          sudo apt-get install -y --no-install-recommends "${packages[@]}"
           # cxx-qt links with mold, lld or gold, whichever it finds; on arm64
           # gold hits an internal error with the Cortex-A53 erratum fix, so
           # give it lld there.
