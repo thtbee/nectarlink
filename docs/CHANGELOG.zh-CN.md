@@ -403,6 +403,10 @@ missing.
   在手机文件夹中删除文件夹时，其中的照片、视频和歌曲会进入手机的回收站
 - Moving or deleting a folder in the phone's folder no longer deletes files you never saw there
   移动或删除手机文件夹中的文件夹时，不再删除其中未显示过的文件
+- Searching in Calls starts at the first match
+  在“通话”中搜索时，从第一条结果开始显示
+- A conversation the phone couldn't read says so
+  手机无法读取的对话会如实提示，不再显示“暂无消息”
 - A folder you restore in the phone's folder brings its hidden files back to the phone
   在手机文件夹中还原的文件夹，会把其中的隐藏文件一并送回手机
 - Folder sync leaves the phone's trash alone

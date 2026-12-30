@@ -702,6 +702,8 @@ with **+**.
   went with the folder. Now they stay on the phone, and so does a file that was edited there since. A folder with
   such files comes back after you delete it, and can't be moved out of the phone's folder. On a Mac, a folder
   that got a new file meanwhile stays too.
+- **Searching in Calls starts at the first match,** also after you scrolled down.
+- **A conversation the phone couldn't read says so** instead of **No messages**.
 - **A folder you restore in the phone's folder brings its hidden files back to the phone,** such as `.nomedia`, as long as
   NectarLink wasn't closed in between.
 - **Folder sync leaves the phone's trash alone.** With **Include dotfiles** on, a photo deleted on the phone came to the PC
