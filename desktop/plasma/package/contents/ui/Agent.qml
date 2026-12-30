@@ -28,8 +28,8 @@ Item {
     property int runs: 0
     property int failures: 0
     property string watching: ""
-    // By command: what to do with its answer.
-    property var waiting: ({})
+    // By command: the source that runs it.
+    property var sources: ({})
 
     // Runs nectarlink-agent with `words`; `done` gets its answer. Returns the
     // command, or "" when it would be too long.
@@ -41,9 +41,19 @@ Item {
         const source = Widget.command(["sh", Widget.pathOf(script), mark].concat(words))
         if (source.length > Widget.LONGEST)
             return ""
-        waiting[source] = done
-        commands.connectSource(source)
+        sources[source] = commands.createObject(root, { done: done })
+        sources[source].connectSource(source)
         return source
+    }
+
+    // The command ended, or its answer isn't wanted any more.
+    function forget(source) {
+        const old = sources[source]
+        if (!old)
+            return
+        delete sources[source]
+        old.disconnectSource(source)
+        old.destroy()
     }
 
     // Asks again now, not when the current pause is over.
@@ -86,8 +96,7 @@ Item {
         pause.stop()
         overdue.stop()
         if (watching !== "") {
-            delete waiting[watching]
-            commands.disconnectSource(watching)
+            forget(watching)
             watching = ""
         }
     }
@@ -112,17 +121,24 @@ Item {
         }
     }
 
-    Plasma5Support.DataSource {
+    // One for each command: a DataSource keeps the name of every command it
+    // was ever given, and each new one takes it longer.
+    Component {
         id: commands
-        engine: "executable"
-        onNewData: (source, data) => {
-            if (data["exit code"] === undefined)
-                return
-            const done = root.waiting[source]
-            delete root.waiting[source]
-            disconnectSource(source)
-            if (done)
+        Plasma5Support.DataSource {
+            property var done
+            engine: "executable"
+            onNewData: (source, data) => {
+                if (data["exit code"] === undefined || !root.sources[source])
+                    return
+                root.forget(source)
                 done(Widget.answer(data["stdout"], data["exit code"]))
+            }
         }
+    }
+
+    // Plasma unloads the engine with its last source.
+    Plasma5Support.DataSource {
+        engine: "executable"
     }
 }

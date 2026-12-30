@@ -4,7 +4,7 @@ import QtQuick
 import QtTest
 import "../package/contents/code/widget.js" as Widget
 
-// qmltestrunner -input desktop/plasma/tests
+// qmltestrunner -import desktop/plasma/tests/stubs -input desktop/plasma/tests
 TestCase {
     name: "PlasmaWidget"
 

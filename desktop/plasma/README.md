@@ -20,7 +20,7 @@ kpackagetool6 --type Plasma/Applet --upgrade dist/Nectarlink-*.plasmoid   # a ne
 systemctl --user restart plasma-plasmashell                     # Plasma keeps the old one loaded
 
 python3 -m unittest discover -s desktop/plasma/tests
-qmltestrunner -input desktop/plasma/tests
+qmltestrunner -import desktop/plasma/tests/stubs -input desktop/plasma/tests
 ```
 
 What to know before changing it:
