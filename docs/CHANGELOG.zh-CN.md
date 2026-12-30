@@ -407,8 +407,8 @@ missing.
   在“通话”中搜索时，从第一条结果开始显示
 - A conversation the phone couldn't read says so
   手机无法读取的对话会如实提示，不再显示“暂无消息”
-- A folder you restore in the phone's folder brings its hidden files back to the phone
-  在手机文件夹中还原的文件夹，会把其中的隐藏文件一并送回手机
+- Windows: a folder you restore in the phone's folder brings its hidden files back to the phone
+  Windows：在手机文件夹中还原的文件夹，会把其中的隐藏文件一并送回手机
 - Folder sync leaves the phone's trash alone
   文件夹同步不再处理手机回收站中的文件
 - In Steam's Game Mode, taps on the PC's screen land where you tap
