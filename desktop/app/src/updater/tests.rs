@@ -371,7 +371,9 @@ fn an_rpm_zypper_installed_with_a_remark_counts_as_installed() {
     use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
     let zypper = dir.path().join("zypper");
-    for (code, installed) in [(0, true), (106, true), (102, true), (103, true), (104, false), (4, false)] {
+    for (code, installed) in
+        [(0, true), (102, true), (103, true), (106, true), (107, true), (104, false), (4, false), (8, false)]
+    {
         std::fs::write(&zypper, format!("#!/bin/sh\nexit {code}\n")).unwrap();
         std::fs::set_permissions(&zypper, std::fs::Permissions::from_mode(0o755)).unwrap();
         // Only this zypper can be found, no dnf.
