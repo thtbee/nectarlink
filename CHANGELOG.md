@@ -464,9 +464,11 @@ with **+**.
   ([#1871](https://github.com/thtbee/nectarlink/pull/1871)).
 - **A widget for KDE Plasma 6,** in a panel or on the desktop. It shows the phone's battery at a glance; click it
   for each paired device, to ring it or send it the clipboard. Drop files on it to send them. Choose which device
-  the panel shows, and what's in it. Its texts are in English for now. Turn on **Local automation API** in **Settings › Connection**, then right-click the
-  panel, pick **Add or Manage Widgets…** and drag **NectarLink** onto it. With the AppImage,
-  [install its file first](docs/guide/desktop-surfaces.md#on-kde-plasma). Thanks to
+  the panel shows, and what's in it. Its texts are in English for now. Turn on **Local automation API** in
+  **Settings › Connection**, then right-click the panel, pick **Add or Manage Widgets…** and drag **NectarLink** onto
+  it. With the AppImage,
+  [install its file first](https://github.com/thtbee/nectarlink/blob/main/docs/guide/desktop-surfaces.md#on-kde-plasma).
+  Thanks to
   [@Jan-Jaap-blip](https://github.com/Jan-Jaap-blip) for the idea
   ([#1540](https://github.com/thtbee/nectarlink/issues/1540)).
 
@@ -560,7 +562,7 @@ with **+**.
   straight away. The Google Play version says what it shares on the card itself, without a dialog.
 - **Going back to 0.1.7 needs a copy of your data.** This version changes NectarLink's database, and
   0.1.7 can't open it afterwards. The PC app keeps one from before the update for 30 days: how to use it is in
-  the [guide](docs/guide/troubleshooting.md#going-back-to-an-older-version).
+  the [guide](https://github.com/thtbee/nectarlink/blob/main/docs/guide/troubleshooting.md#going-back-to-an-older-version).
 - **Choose which devices see this PC's folders.** If you use **Your PC in your pocket**, turn on **See
   this PC's folders** for each of your devices in **Settings › Files**: it's off until you do. Your
   devices can look at and download files there, but no longer change them.
