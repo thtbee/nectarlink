@@ -472,9 +472,9 @@ with **+**.
 
 ### Changed
 
-- **The PC app moves.** Pages come from the way you went in the sidebar and its marker slides along, menus open out
-  of the place you clicked, and when a notification goes the others close the gap. You can click on at any moment.
-  With reduced motion, energy saver, Remote Desktop or no graphics card, things only fade.
+- **Smooth animations across the PC app.** Pages come from the way you went in the sidebar and its marker slides
+  along, menus open out of the place you clicked, and when a notification goes the others close the gap. You can click
+  on at any moment. With reduced motion, energy saver, Remote Desktop or no graphics card, things only fade.
 - **One line at the top of the PC app.** Your devices sit beside the page's title, the window's buttons are smaller,
   and every page starts higher up. In a small window, the devices that don't fit are behind a button such as **+2**.
 - **Apps and Deck are easier to tell apart.** Apps now has three shapes for its icon and Deck has nine dots, on the PC
