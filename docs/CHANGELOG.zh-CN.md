@@ -475,6 +475,8 @@ missing.
   发送到 Mac 的快捷键会松开其 Command、Control、Option 和 Shift 键
 - On a Mac, starting at login leaves NectarLink in the menu bar
   在 Mac 上，登录时启动的 NectarLink 会留在菜单栏中
+- On a Mac, Cmd+M minimizes the window and Ctrl+Cmd+F fills the screen with it or takes it back
+  在 Mac 上，Cmd+M 可最小化窗口，Ctrl+Cmd+F 可进入或退出全屏
 - Edge delay shows how long it is again
   “边缘延迟”再次显示所设的时长
 - Elevated no longer restarts when Wireless debugging goes off while USB debugging is on

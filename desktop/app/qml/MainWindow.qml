@@ -485,7 +485,10 @@ NativeWindow {
             if (key.length > 0) {
                 normalScreen = key
             }
-            if (window.visibility === Window.Windowed
+            // On a Mac, a window going full screen has the whole screen's size before Qt
+            // says it's full screen: not one to come back to.
+            const goingFullScreen = Qt.platform.os === "osx" && s && window.width >= s.width && window.height >= s.height
+            if (window.visibility === Window.Windowed && !goingFullScreen
                 && window.width >= window.minimumWidth && window.height >= window.minimumHeight) {
                 normalX = window.x - screenOriginX(s)
                 normalY = window.y - screenOriginY(s)
@@ -1284,6 +1287,20 @@ NativeWindow {
         sequences: [StandardKey.Close]
         context: Qt.WindowShortcut
         onActivated: window.close()
+    }
+    // Minimize and Enter or Exit Full Screen, as in every Mac app's menus.
+    Shortcut {
+        enabled: Qt.platform.os === "osx"
+        sequences: ["Ctrl+M"]
+        context: Qt.WindowShortcut
+        onActivated: window.showMinimized()
+    }
+    Shortcut {
+        enabled: Qt.platform.os === "osx"
+        sequences: [StandardKey.FullScreen]
+        context: Qt.WindowShortcut
+        onActivated: window.visibility !== Window.FullScreen ? window.showFullScreen()
+            : window.shownMaximized ? window.showMaximized() : window.showNormal()
     }
 
     readonly property QuitFlow quitFlow: QuitFlow {}

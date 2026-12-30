@@ -774,6 +774,8 @@ permission stops working, remove NectarLink from its list there with **−**, ev
   #432](https://github.com/thtbee/nectarlink/discussions/432)).
 - **On a Mac, starting at login leaves NectarLink in the menu bar.** Its window opened each time, although **Start at
   login** says otherwise.
+- **On a Mac, Cmd+M minimizes the window and Ctrl+Cmd+F fills the screen with it or takes it back.** A window that was
+  closed in full screen opens in its own size again.
 - **Edge delay shows how long it is again,** beside its slider in **Settings › Control**. It was missing in Nightly
   10. Thanks to [@ManuZhu0728](https://github.com/ManuZhu0728) for reporting it ([Discussion
   #432](https://github.com/thtbee/nectarlink/discussions/432)).
