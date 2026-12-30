@@ -679,6 +679,8 @@ fn request(window: Window, mut options: MirrorStart) {
                 }
                 Error::Offline | Error::NotPaired => tr!("Mirror", "The phone isn't connected."),
                 e if !app => screen_problem(&e, &phone_name(window.device)),
+                // It has as many app windows open as it can run, or its helper couldn't open the app.
+                e if crate::phone_sound::could_not_ask(&e) => app_didnt_open(),
                 e => describe(&e),
             };
             set_phase(window, Phase::Ended(Some(reason)));
@@ -694,13 +696,7 @@ fn request(window: Window, mut options: MirrorStart) {
             if stuck {
                 tracing::warn!(session = window.session, "an app window never started on the phone");
                 node.mirror_stop(window.device, window.session).await;
-                set_phase(
-                    window,
-                    Phase::Ended(Some(tr!(
-                        "Mirror",
-                        "The app didn't open on the phone. Try again, or check Wireless debugging in NectarLink there."
-                    ))),
-                );
+                set_phase(window, Phase::Ended(Some(app_didnt_open())));
                 state(|s| s.window_ended(&window.device));
             }
             return;
@@ -731,6 +727,14 @@ pub(crate) fn screen_problem(e: &Error, name: &str) -> String {
     }
     tracing::warn!(error = %e, "the phone couldn't ask to share its screen");
     couldnt_ask(name)
+}
+
+/// The phone didn't open the app a window was for.
+fn app_didnt_open() -> String {
+    tr!(
+        "Mirror",
+        "The app didn't open on the phone. Try again, or check Wireless debugging in NectarLink there."
+    )
 }
 
 /// The phone called `name` has no way to ask its user now.
