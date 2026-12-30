@@ -224,6 +224,8 @@ missing.
   电脑应用有了连贯的动画；开启减少动态效果、节能模式或使用远程桌面时，仅淡入淡出
 - One line at the top of the PC app
   电脑应用的顶部合并为一行，页面空间更大
+- Apps and Deck are easier to tell apart
+  “应用”和“Deck”换了新图标，更好区分
 - A PC you pair from now on asks on the phone
   新配对的电脑查看手机屏幕前会先在手机上询问
 - The phone's gamepad is redesigned

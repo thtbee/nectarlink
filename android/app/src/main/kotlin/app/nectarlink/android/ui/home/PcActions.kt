@@ -180,7 +180,7 @@ private fun pcActionLook(id: String): TileLook = when (id) {
 
 private fun pcActionIcon(id: String, ringing: Boolean): Int = when (id) {
     HomeCardItemIds.REMOTE, HomeCardItemIds.SCREEN_OFF -> NectarIcons.Desktop
-    HomeCardItemIds.DECK -> NectarIcons.Dashboard
+    HomeCardItemIds.DECK -> NectarIcons.Deck
     HomeCardItemIds.DESK -> NectarIcons.Schedule
     HomeCardItemIds.WEBCAM -> NectarIcons.Videocam
     HomeCardItemIds.RECORD -> NectarIcons.Mic

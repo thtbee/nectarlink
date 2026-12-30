@@ -477,6 +477,8 @@ with **+**.
   With reduced motion, energy saver, Remote Desktop or no graphics card, things only fade.
 - **One line at the top of the PC app.** Your devices sit beside the page's title, the window's buttons are smaller,
   and every page starts higher up. In a small window, the devices that don't fit are behind a button such as **+2**.
+- **Apps and Deck are easier to tell apart.** Apps now has three shapes for its icon and Deck has nine dots, on the PC
+  and on the phone. They were two sets of squares that looked almost the same.
 - **A PC you pair from now on asks on the phone** before it sees the screen or opens an app in a window. Tap
   **Always allow this PC** once and it doesn't ask again. PCs you've already paired stay as they are.
 - **The phone's gamepad is redesigned.** Its buttons have shapes of their own, lie where your thumbs are on small

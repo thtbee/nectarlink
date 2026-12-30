@@ -62,7 +62,7 @@ Rectangle {
             id: recentsBtn
             // HDC has no key for it (#541).
             visible: win.info.hdc !== true
-            iconPath: Icons.apps
+            iconPath: Icons.squares
             iconColor: "white"
             label: qsTranslate("MirrorWindow", "Recent apps")
             onClicked: Mirror.press(win.mirrorKey, "recents")

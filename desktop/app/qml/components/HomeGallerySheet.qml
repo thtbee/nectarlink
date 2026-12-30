@@ -43,7 +43,7 @@ Sheet {
         switch (id) {
         case "device": return Icons.phone
         case "nowPlaying": return Icons.music
-        case "quickActions": return Icons.apps
+        case "quickActions": return Icons.squares
         case "phoneControls": return Icons.moon
         case "typeOnPhone": return Icons.keyboard
         case "notifications": return Icons.bell
@@ -54,7 +54,7 @@ Sheet {
         case "webcam": return Icons.video
         case "transfers": return Icons.download
         }
-        return Icons.deck
+        return Icons.dashboard
     }
     function sizesText(id) {
         const sizes = controller ? controller.spec(id).sizes : []

@@ -42,7 +42,7 @@ Item {
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
             size: 32
-            name: Icons.deck
+            name: Icons.dashboard
             color: Theme.surfaceContentVariant
         }
         Txt {

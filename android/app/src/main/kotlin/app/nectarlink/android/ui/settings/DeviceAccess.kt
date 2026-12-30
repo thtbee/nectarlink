@@ -25,7 +25,7 @@ internal enum class DeviceAccess(val toggle: String, val row: SettingRow, @Drawa
     PHOTOS("photos", SettingRow.DEV_USE_PHOTOS, NectarIcons.Pref.Reports),
     SCREEN("mirroring", SettingRow.DEV_USE_SCREEN, NectarIcons.Pref.Screen),
     CAMERA("webcam", SettingRow.DEV_USE_CAMERA, NectarIcons.Pref.Camera),
-    QUICK_SETTINGS("toggles", SettingRow.DEV_USE_QUICK_SETTINGS, NectarIcons.Pref.Apps),
+    QUICK_SETTINGS("toggles", SettingRow.DEV_USE_QUICK_SETTINGS, NectarIcons.Pref.Tiles),
     MEDIA("media", SettingRow.DEV_USE_MEDIA, NectarIcons.Pref.Sound),
     ;
 

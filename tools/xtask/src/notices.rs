@@ -693,8 +693,8 @@ fn write_icons(text: &mut String, root: &Path) -> Result<()> {
         text,
         "The app's icons are Material Symbols Rounded by Google, cut down to the glyphs\n\
          it uses (MaterialSymbolsRounded-NL.ttf, compiled into the app), under the\n\
-         Apache License, version 2.0 (below). Settings still draws some icons from\n\
-         Lucide, under the ISC License (below). The Discord, X and GitHub marks are from\n\
+         Apache License, version 2.0 (below). Settings and the sidebar draw some\n\
+         icons from Lucide, under the ISC License (below). The Discord, X and GitHub marks are from\n\
          Simple Icons (CC0 1.0) and belong to their owners."
     )?;
     let apache =

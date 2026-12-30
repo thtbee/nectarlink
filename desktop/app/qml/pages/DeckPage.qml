@@ -89,7 +89,7 @@ Item {
         case "zoom_out": return Icons.zoomOut
         case "magnifier_off": return Icons.magnifierOff
         case "touchpad": return Icons.touchpad
-        default: return Icons.deck
+        default: return Icons.dashboard
         }
     }
 
