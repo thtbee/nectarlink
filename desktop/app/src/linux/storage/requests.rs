@@ -440,9 +440,10 @@ fn fetch_dir_entries(state: &mut FuseState, dir_rel: &str) -> Result<Arc<Vec<Sto
         return Err(-libc::ENOTCONN);
     };
     let link = &state.link;
-    let entries = link.ask(End::Stopping, async {
+    let mut entries = link.ask(End::Stopping, async {
         node.storage_list(link.device, dir_rel).await.map_err(|e| storage_errno(&e))
     })?;
+    entries.retain(|entry| !crate::storage::in_trash(entry));
     let entries = Arc::new(entries);
     state.cache_dir(dir_rel, entries.clone());
     Ok(entries)
@@ -1237,35 +1238,27 @@ fn fuse_unlink_or_rmdir(fuse_fd: i32, state_arc: &Arc<Mutex<FuseState>>, hdr: &F
         // rmdir(2) may remove only an empty directory. `storage_delete`
         // recursively removes a folder and everything in it, so a plain
         // rmdir of a populated phone folder must stop here, not empty it.
-        let listed = link.ask(End::Over, async {
-            node.storage_list(link.device, child_rel.as_str()).await.map_err(|e| storage_errno(&e))
+        let removed = link.ask(End::Over, async {
+            crate::storage::remove_folder(&node, link.device, &child_rel).await.map_err(|e| storage_errno(&e))
         });
-        match listed {
-            Ok(entries) if !entries.is_empty() => {
-                send_fuse_reply(fuse_fd, hdr.unique, -libc::ENOTEMPTY, &[]);
-                return;
+        match removed {
+            Ok(true) => {
+                let mut state = lock(state_arc);
+                state.invalidate_dir(&parent_rel);
+                if let Some(ino) = state.path_to_ino.remove(&child_rel) {
+                    state.drop_file(ino);
+                }
+                send_fuse_reply(fuse_fd, hdr.unique, 0, &[]);
             }
-            Ok(_) => {}
-            Err(errno) => {
-                send_fuse_reply(fuse_fd, hdr.unique, errno, &[]);
-                return;
-            }
+            Ok(false) => send_fuse_reply(fuse_fd, hdr.unique, -libc::ENOTEMPTY, &[]),
+            Err(errno) => send_fuse_reply(fuse_fd, hdr.unique, errno, &[]),
         }
+        return;
     }
-    let folder = hdr.opcode == FUSE_RMDIR;
     let who = Program::of(hdr.pid);
     let deleted = link.ask(End::Over, async {
-        let deleted = if folder {
-            // The phone checks it's still empty, with what it doesn't list too.
-            node.storage_remove_empty_folder(link.device, child_rel.as_str()).await.map(|()| None)
-        } else {
-            crate::storage::delete(&node, link.device, &link.versions, who, &child_rel).await
-        };
-        deleted.map_err(|e| {
-            // What's in the way isn't listed, or came just now.
-            let still_there = folder && matches!(e, nectarlink_core::Error::Protocol(_));
-            if still_there { -libc::ENOTEMPTY } else { storage_errno(&e) }
-        })
+        let deleted = crate::storage::delete(&node, link.device, &link.versions, who, &child_rel).await;
+        deleted.map_err(|e| storage_errno(&e))
     });
     match deleted {
         Ok(None) => {}

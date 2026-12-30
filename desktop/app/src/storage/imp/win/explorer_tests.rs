@@ -48,9 +48,16 @@ enum Does {
     ShellDeletes,
     ShellRecycles,
     ShellMoves,
+    /// The same for all files in a folder, as when they're all selected.
+    ShellRecyclesAll,
+    /// Moves a file away and puts another there at once, older than it, as programs do that
+    /// keep what they replace.
+    Replaces,
+    /// Deletes `Sub/b.txt` in a folder and renames `Sub` right after.
+    DeletesThenRenames,
 }
 
-const ALL: [Does; 9] = [
+const ALL: [Does; 12] = [
     Does::Opens,
     Does::Reads,
     Does::DeletesFile,
@@ -60,6 +67,9 @@ const ALL: [Does; 9] = [
     Does::ShellDeletes,
     Does::ShellRecycles,
     Does::ShellMoves,
+    Does::ShellRecyclesAll,
+    Does::Replaces,
+    Does::DeletesThenRenames,
 ];
 
 /// Not a test of its own: what the second process runs.
@@ -79,9 +89,17 @@ fn a_program() {
         Does::Renames => {
             std::fs::rename(&path, to.join(path.file_name().unwrap())).map_err(|e| e.to_string())
         }
-        Does::ShellDeletes => shell(&path, None, FOF_NO_UI),
-        Does::ShellRecycles => shell(&path, None, FOF_NO_UI | FOF_ALLOWUNDO | FOFX_RECYCLEONDELETE),
-        Does::ShellMoves => shell(&path, Some(&to), FOF_NO_UI),
+        Does::ShellDeletes => shell(&[path], None, FOF_NO_UI),
+        Does::ShellRecycles => shell(&[path], None, TO_BIN),
+        Does::ShellMoves => shell(&[path], Some(&to), FOF_NO_UI),
+        Does::ShellRecyclesAll => {
+            let all: Vec<PathBuf> = std::fs::read_dir(&path).unwrap().map(|f| f.unwrap().path()).collect();
+            shell(&all, None, TO_BIN)
+        }
+        Does::Replaces => replace(&path, &to).map_err(|e| e.to_string()),
+        Does::DeletesThenRenames => std::fs::remove_file(path.join("Sub").join("b.txt"))
+            .and_then(|()| std::fs::rename(path.join("Sub"), path.join("Renamed")))
+            .map_err(|e| e.to_string()),
     };
     if let Err(e) = done {
         println!("REFUSED: {e}");
@@ -89,8 +107,18 @@ fn a_program() {
     }
 }
 
-/// Deletes `path`, or moves it into the folder `to`, as Explorer does.
-fn shell(path: &Path, to: Option<&Path>, flags: FILEOPERATION_FLAGS) -> Result<(), String> {
+const TO_BIN: FILEOPERATION_FLAGS =
+    FILEOPERATION_FLAGS(FOF_NO_UI.0 | FOF_ALLOWUNDO.0 | FOFX_RECYCLEONDELETE.0);
+
+fn replace(path: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::rename(path, to.join(path.file_name().unwrap()))?;
+    let mut new = std::fs::File::create_new(path)?;
+    std::io::Write::write_all(&mut new, b"replacement")?;
+    new.set_modified(std::time::UNIX_EPOCH + Duration::from_secs(1_000_000_000))
+}
+
+/// Deletes `paths`, or moves them into the folder `to`, as Explorer does.
+fn shell(paths: &[PathBuf], to: Option<&Path>, flags: FILEOPERATION_FLAGS) -> Result<(), String> {
     let item = |path: &Path| -> windows::core::Result<IShellItem> {
         // SAFETY: a valid string, in an apartment.
         unsafe { SHCreateItemFromParsingName(&HSTRING::from(path.as_os_str()), None) }
@@ -100,9 +128,11 @@ fn shell(path: &Path, to: Option<&Path>, flags: FILEOPERATION_FLAGS) -> Result<(
         unsafe {
             let operation: IFileOperation = CoCreateInstance(&FileOperation, None, CLSCTX_ALL)?;
             operation.SetOperationFlags(flags)?;
-            match to {
-                Some(to) => operation.MoveItem(&item(path)?, &item(to)?, PCWSTR::null(), None)?,
-                None => operation.DeleteItem(&item(path)?, None)?,
+            for path in paths {
+                match to {
+                    Some(to) => operation.MoveItem(&item(path)?, &item(to)?, PCWSTR::null(), None)?,
+                    None => operation.DeleteItem(&item(path)?, None)?,
+                }
             }
             operation.PerformOperations()?;
             Ok(operation.GetAnyOperationsAborted()?.as_bool())
@@ -342,6 +372,26 @@ impl Pc {
         self.check("phone", &found, wanted);
     }
 
+    /// What's in the phone's trash beside the case's folder, and empties that.
+    fn trash_has(&mut self, wanted: &str) {
+        let trash = || -> Vec<PathBuf> {
+            let there = std::fs::read_dir(&self.phone).unwrap().flatten().map(|entry| entry.path());
+            there
+                .filter(|path| path.file_name().unwrap().to_string_lossy().starts_with(".trashed-"))
+                .collect()
+        };
+        let found = once(wanted, || {
+            let texts = trash().into_iter().map(|path| std::fs::read_to_string(path).unwrap_or_default());
+            let mut texts: Vec<String> = texts.collect();
+            texts.sort();
+            texts.join(" ")
+        });
+        for path in trash() {
+            std::fs::remove_file(path).unwrap();
+        }
+        self.check("phone's trash", &found, wanted);
+    }
+
     /// What was moved out, which has to be plain files, and clears it away.
     fn out_has(&mut self, wanted: &str) {
         let found = words(&self.out, false);
@@ -429,6 +479,8 @@ fn what_people_do_with_the_phones_folder() {
     deletes(&mut pc);
     recycles(&mut pc);
     moves(&mut pc);
+    photos(&mut pc);
+    at_once(&mut pc);
 
     let Pc { registered, two, failed, .. } = pc;
     let (status, said) = run(powershell(CLEAR_BIN).env(WITH, &base));
@@ -638,4 +690,86 @@ fn another_drive(pc: &mut Pc) {
     pc.check("other drive", &found, "Sub/ Sub/b.txt=bb Sub/cloud.txt=cloud2 a.txt=a cloud.txt=cloud");
     pc.phone_has("Call.=unseen");
     pc.is_here("?");
+}
+
+/// Android's trash renames photos, videos and songs in the folder they're in.
+fn photos(pc: &mut Pc) {
+    const PHOTOS: &[(&str, &str)] =
+        &[("a.jpg", "a"), ("cloud.jpg", "cloud"), ("Sub/a.jpg", "a2"), ("Sub/n.txt", "n")];
+    for older in [false, true] {
+        let phone = if older { "0.1.7 phone" } else { "phone" };
+        pc.two.older.store(older, Ordering::Relaxed);
+        for does in [Does::DeletesTree, Does::ShellDeletes, Does::ShellRecycles] {
+            pc.case(&format!("folder of photos, {does:?}, {phone}"), PHOTOS);
+            pc.opens(&["Sub"], &["a.jpg", "Sub/a.jpg"]);
+            pc.done(does, "");
+            pc.phone_has("gone");
+            pc.is_here("gone");
+            pc.trash_has("a a2 cloud");
+        }
+        pc.case(&format!("folder of photos moved out, {phone}"), PHOTOS);
+        pc.on_phone(".trashed-1700000000-old.jpg", "old");
+        pc.opens(&["Sub"], &["a.jpg", "cloud.jpg", "Sub/a.jpg", "Sub/n.txt"]);
+        pc.is_here("Sub/ Sub/a.jpg=a2 Sub/n.txt=n a.jpg=a cloud.jpg=cloud");
+        pc.done(Does::Renames, "");
+        let name = pc.case.clone();
+        pc.out_has(&format!(
+            "{name}/ {name}/Sub/ {name}/Sub/a.jpg=a2 {name}/Sub/n.txt=n {name}/a.jpg=a {name}/cloud.jpg=cloud"
+        ));
+        pc.phone_has("gone");
+        pc.trash_has("a a2 cloud old");
+    }
+    pc.two.older.store(false, Ordering::Relaxed);
+
+    // One photo stays in its folder's trash, and doesn't show here.
+    pc.case("one photo", &[("a.jpg", "a"), ("b.jpg", "b")]);
+    pc.opens(&[], &["a.jpg"]);
+    pc.done(Does::ShellRecycles, "a.jpg");
+    pc.phone_has(".trashed-1800000000-a.jpg=a b.jpg=b");
+    pc.is_here("b.jpg~1");
+}
+
+/// What programs do faster than the phone answers.
+fn at_once(pc: &mut Pc) {
+    let names: Vec<String> = (0..60).map(|n| format!("{n}.txt")).collect();
+    let files: Vec<(&str, &str)> = names.iter().map(|name| (name.as_str(), "text")).collect();
+    pc.case("many files to the Bin at once", &files);
+    pc.opens(&[], &[]);
+    // In this process, as one for each takes long. Windows downloads them all the same.
+    for name in &names {
+        let read = std::fs::read(pc.at(name));
+        assert_eq!(read.unwrap(), b"text");
+    }
+    pc.done(Does::ShellRecyclesAll, "");
+    pc.phone_has("");
+    pc.is_here("");
+
+    pc.case("a file replaced at once", &[("a.txt", "old")]);
+    pc.opens(&[], &["a.txt"]);
+    pc.done(Does::Replaces, "a.txt");
+    pc.out_has("a.txt=old");
+    pc.is_here("a.txt=replacement");
+    pc.phone_has("a.txt=replacement");
+
+    pc.case("a folder renamed right after a delete in it", MIXED);
+    pc.opens(&["Sub"], &[]);
+    pc.done(Does::DeletesThenRenames, "");
+    pc.phone_has("Renamed/ Renamed/cloud.txt=cloud2 a.txt=a cloud.txt=cloud");
+    pc.is_here("Renamed/ Renamed/cloud.txt~6 a.txt~1 cloud.txt~5");
+
+    // Nothing moves a folder while a program has a file in it open.
+    pc.case("folder to the Bin with a file open", MIXED);
+    pc.opens(&["Sub"], &["a.txt", "Sub/b.txt"]);
+    let open = std::fs::File::open(pc.at("a.txt")).unwrap();
+    let (path, out) = (pc.at(""), pc.out.clone());
+    // What the shell does with a folder it can't move is its own business.
+    let _ = pc.does(Does::ShellRecycles, &path, &out);
+    drop(open);
+    pc.settle(QUIET + Duration::from_secs(1));
+    let (here, there) = (words(&pc.at(""), true), words(&pc.phone.join(&pc.case), false));
+    println!("    here {here:?}, phone {there:?}");
+    let named = |words: &str| -> Vec<String> {
+        words.split(' ').map(|word| word.split(['=', '~']).next().unwrap().to_owned()).collect()
+    };
+    pc.check("here, by name,", &named(&here).join(" "), &named(&there).join(" "));
 }

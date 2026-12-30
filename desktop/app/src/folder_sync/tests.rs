@@ -1628,8 +1628,18 @@ impl nectarlink_core::Platform for TestStoragePlatform {
     ) -> Result<(), nectarlink_core::StorageError> {
         self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?.rename(from, to, replace)
     }
+    /// As the phone app does with All files access (`PhoneStorage.kt`): a photo, video or
+    /// song goes to Android's trash, which renames it in its folder. One that's in there
+    /// already is deleted, and so is a folder with all it has. The listing shows both.
     fn storage_delete(&self, path: &str, confirmed: bool) -> Result<(), nectarlink_core::StorageError> {
-        self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?.delete(path, confirmed)
+        let storage = self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?;
+        let (folder, name) = path.rsplit_once('/').map_or(("", path), |(folder, name)| (folder, name));
+        let media = [".jpg", ".mp4", ".mp3"].iter().any(|ending| name.ends_with(ending));
+        if media && !name.starts_with(".trashed-") && storage.open_read(path).is_ok() {
+            let slash = if folder.is_empty() { "" } else { "/" };
+            return storage.rename(path, &format!("{folder}{slash}.trashed-1800000000-{name}"), false);
+        }
+        storage.delete(path, confirmed)
     }
     fn storage_remove_empty_folder(&self, path: &str) -> Result<(), nectarlink_core::StorageError> {
         if self.older.load(std::sync::atomic::Ordering::Relaxed) {

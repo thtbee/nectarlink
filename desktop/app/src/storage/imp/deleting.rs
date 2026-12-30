@@ -11,18 +11,21 @@
 
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
-    sync::{Arc, Mutex, MutexGuard},
+    sync::{
+        Arc, Mutex, MutexGuard,
+        atomic::{AtomicBool, Ordering},
+    },
     time::Duration,
 };
 
 use nectarlink_core::{DeviceId, Error, Node, StorageEntry};
-use tokio::sync::{Notify, Semaphore};
+use tokio::sync::{Notify, Semaphore, SemaphorePermit};
 
-use super::{Known, PhoneVersion, find_named, parent_of, phone_version, windows_can_store};
+use super::{Known, PhoneVersion, find_named, in_trash, numbered, parent_of, phone_version, shows_here};
 
-/// Files deleted on the phone at once: thousands deleted here mustn't take all its
-/// request slots.
-const AT_ONCE: usize = 4;
+/// What the phone is asked at once to delete here: it turns away what's more than eight
+/// requests about its folders, and up to four of those are folders being read.
+const AT_ONCE: usize = 3;
 
 /// Windows may report the last file in a folder after the folder itself.
 const LATE_REPORT: Duration = Duration::from_secs(1);
@@ -52,6 +55,12 @@ impl Deletes {
         let key = Known::key(rel);
         *lock(&self.under_way).entry(key.clone()).or_default() += 1;
         Deleting { all: Arc::clone(self), key }
+    }
+
+    /// Waits for a turn to ask the phone something. Never held while waiting for others.
+    async fn slot(&self) -> Option<SemaphorePermit<'_>> {
+        // Never closed, so there's always one to wait for.
+        self.slots.acquire().await.ok()
     }
 
     /// Whether `rel`, or a folder it's in, is still to go.
@@ -134,13 +143,39 @@ pub(super) enum Kind {
     Folder { listed: bool },
 }
 
+/// Does `work` with each of `items`, a few at a time, until it says to stop. Whether it
+/// got through them all.
+async fn each<T, F: Future<Output = bool>>(items: Vec<T>, work: impl Fn(T) -> F) -> bool {
+    let left = Mutex::new(items);
+    let stopped = AtomicBool::new(false);
+    let worker = || async {
+        loop {
+            let next = lock(&left).pop();
+            let Some(item) = next else { break };
+            if !work(item).await {
+                stopped.store(true, Ordering::Relaxed);
+                lock(&left).clear();
+            }
+        }
+    };
+    tokio::join!(worker(), worker(), worker());
+    !stopped.load(Ordering::Relaxed)
+}
+
+/// Whether the next request would only wait as long.
+fn is_away(error: &Error) -> bool {
+    matches!(error, Error::Offline | Error::Timeout)
+}
+
 /// Deletes the file `rel` on the phone if it's the version `shown` here. Whether it's gone.
 async fn delete_file(
     node: &Node,
     device: DeviceId,
+    deletes: &Deletes,
     rel: &str,
     shown: Option<PhoneVersion>,
 ) -> Result<bool, Error> {
+    let _slot = deletes.slot().await;
     match phone_version(node, device, rel).await? {
         None => Ok(true),
         Some(there) if shown == Some(there) => match node.storage_delete(device, rel, true).await {
@@ -154,21 +189,91 @@ async fn delete_file(
 /// Deletes the folder `rel` on the phone if nothing is in it, also nothing the phone leaves
 /// out of its listing. Whether it's gone.
 pub(crate) async fn remove_folder(node: &Node, device: DeviceId, rel: &str) -> Result<bool, Error> {
-    // A phone from before 0.1.8 doesn't look, and deletes the folder with what's in it.
-    let listed = match node.storage_list_folder(device, rel).await {
-        Ok(listed) => listed,
-        Err(Error::NotFound) => return Ok(true),
-        Err(e) => return Err(e),
+    remove_folder_among(node, device, &Deletes::default(), rel).await
+}
+
+/// [`remove_folder`] among other `deletes`.
+///
+/// Photos, videos and songs that were in the folder are in the phone's trash, which keeps
+/// them in the same folder under another name ([`in_trash`]). They move to the folder above
+/// it: Android goes by the name, so they stay in the trash and can still be restored.
+async fn remove_folder_among(
+    node: &Node,
+    device: DeviceId,
+    deletes: &Deletes,
+    rel: &str,
+) -> Result<bool, Error> {
+    // Listed again after that: something may have come meanwhile. And a phone from before
+    // 0.1.8 doesn't look, and deletes the folder with what's in it.
+    for _ in 0..3 {
+        let listed = {
+            let _slot = deletes.slot().await;
+            match node.storage_list_folder(device, rel).await {
+                Ok(listed) => listed,
+                Err(Error::NotFound) => return Ok(true),
+                Err(e) => return Err(e),
+            }
+        };
+        if !listed.complete || !listed.entries.iter().all(in_trash) {
+            return Ok(false);
+        }
+        if listed.entries.is_empty() {
+            let _slot = deletes.slot().await;
+            return match node.storage_remove_empty_folder(device, rel).await {
+                Ok(()) | Err(Error::NotFound) => Ok(true),
+                // What's in it isn't listed, or came just now.
+                Err(Error::Protocol(_)) => Ok(false),
+                Err(e) => Err(e),
+            };
+        }
+        let failed = Mutex::new(None);
+        let failure = &failed;
+        let moved = each(listed.entries, |entry| async move {
+            match move_up(node, device, deletes, rel, &entry.name).await {
+                Ok(moved) => moved,
+                Err(e) => {
+                    *lock(failure) = Some(e);
+                    false
+                }
+            }
+        });
+        let moved = moved.await;
+        if let Some(e) = lock(&failed).take() {
+            return Err(e);
+        }
+        if !moved {
+            return Ok(false);
+        }
+    }
+    Ok(false)
+}
+
+/// Moves the file `name` in the phone's folder `rel` to the folder above. Whether it's
+/// there.
+async fn move_up(
+    node: &Node,
+    device: DeviceId,
+    deletes: &Deletes,
+    rel: &str,
+    name: &str,
+) -> Result<bool, Error> {
+    const MOST_OF_A_NAME: u32 = 20;
+    let from = format!("{rel}/{name}");
+    let above = match parent_of(rel) {
+        "" => name.to_owned(),
+        parent => format!("{parent}/{name}"),
     };
-    if !listed.entries.is_empty() || !listed.complete {
-        return Ok(false);
+    for number in 1..=MOST_OF_A_NAME {
+        let to = if number == 1 { above.clone() } else { numbered(&above, number) };
+        let _slot = deletes.slot().await;
+        match node.storage_rename(device, from.as_str(), to, false).await {
+            Ok(()) | Err(Error::NotFound) => return Ok(true),
+            // One of that name went to the trash in the same second, from another folder.
+            Err(Error::Protocol(_)) => {}
+            Err(e) => return Err(e),
+        }
     }
-    match node.storage_remove_empty_folder(device, rel).await {
-        Ok(()) | Err(Error::NotFound) => Ok(true),
-        // What's in it isn't listed, or came just now.
-        Err(Error::Protocol(_)) => Ok(false),
-        Err(e) => Err(e),
-    }
+    Ok(false)
 }
 
 /// Deletes `rel` on the phone after it was deleted here. `shown`: the version a file had
@@ -181,52 +286,65 @@ pub(super) async fn delete_deleted(
     rel: &str,
     shown: Option<PhoneVersion>,
 ) -> Result<bool, Error> {
-    {
-        // Never closed, so there's always a permit to wait for.
-        let _slot = deletes.slots.acquire().await;
-        if shown.is_some() {
-            return delete_file(node, device, rel, shown).await;
-        }
-        if phone_version(node, device, rel).await?.is_some() {
-            return Ok(false);
-        }
+    if shown.is_some() {
+        return delete_file(node, device, deletes, rel, shown).await;
     }
-    // Without a slot: what's in the folder needs them.
+    if phone_version(node, device, rel).await?.is_some() {
+        return Ok(false);
+    }
     deletes.none_in(rel).await;
-    if remove_folder(node, device, rel).await? {
+    if remove_folder_among(node, device, deletes, rel).await? {
         return Ok(true);
     }
     tokio::time::sleep(LATE_REPORT).await;
     deletes.none_in(rel).await;
-    remove_folder(node, device, rel).await
+    remove_folder_among(node, device, deletes, rel).await
 }
 
 /// Whether everything the phone has at `items`, an item here with all that's in it (each
 /// folder before what it holds), is shown here, in the version the phone has now.
-pub(super) async fn phone_has_only(node: &Node, device: DeviceId, items: &[Item]) -> Result<bool, Error> {
+pub(super) async fn phone_has_only(
+    node: &Node,
+    device: DeviceId,
+    deletes: &Deletes,
+    items: &[Item],
+) -> Result<bool, Error> {
     if let Some(Item { rel, kind: Kind::File(shown) }) = items.first() {
         return Ok(phone_version(node, device, rel).await?.is_none_or(|there| *shown == Some(there)));
+    }
+    if items.iter().any(|item| item.kind == Kind::Folder { listed: false }) {
+        return Ok(false);
     }
     let mut inside: HashMap<&str, Vec<&Item>> = HashMap::new();
     for item in items.iter().skip(1) {
         inside.entry(parent_of(&item.rel)).or_default().push(item);
     }
-    for item in items {
-        let Kind::Folder { listed } = item.kind else { continue };
-        if !listed {
-            return Ok(false);
+    let folders: Vec<&str> = items
+        .iter()
+        .filter(|item| matches!(item.kind, Kind::Folder { .. }))
+        .map(|item| item.rel.as_str())
+        .collect();
+    let failed = Mutex::new(None);
+    let (failure, inside) = (&failed, &inside);
+    let only = each(folders, |rel| async move {
+        let _slot = deletes.slot().await;
+        match node.storage_list_folder(device, rel).await {
+            Ok(there) => {
+                let here = inside.get(rel).map_or(&[][..], Vec::as_slice);
+                there.complete && all_shown(&there.entries, here)
+            }
+            Err(Error::NotFound) => true,
+            Err(e) => {
+                *lock(failure) = Some(e);
+                false
+            }
         }
-        let there = match node.storage_list_folder(device, item.rel.as_str()).await {
-            Ok(there) => there,
-            Err(Error::NotFound) => continue,
-            Err(e) => return Err(e),
-        };
-        let here = inside.get(item.rel.as_str()).map_or(&[][..], Vec::as_slice);
-        if !there.complete || !all_shown(&there.entries, here) {
-            return Ok(false);
-        }
+    });
+    let only = only.await;
+    match lock(&failed).take() {
+        Some(e) => Err(e),
+        None => Ok(only),
     }
-    Ok(true)
 }
 
 /// Whether each of a phone folder's `entries` is one of the items `here`, as it is there now.
@@ -245,53 +363,44 @@ fn all_shown(entries: &[StorageEntry], here: &[&Item]) -> bool {
         }
         shown.insert(entry.name.as_str());
     }
-    entries.iter().all(|entry| shown.contains(entry.name.as_str()))
+    // What's in the phone's trash isn't shown and stays there (`remove_folder_among`).
+    entries.iter().all(|entry| shown.contains(entry.name.as_str()) || in_trash(entry))
 }
 
 /// Deletes on the phone what left its folder here: `items`, each folder before what it
 /// holds. What changed there since, and what wasn't shown, stays with the folders it's in.
-pub(super) async fn delete_left(node: &Node, device: DeviceId, items: Vec<Item>) {
+pub(super) async fn delete_left(node: &Node, device: DeviceId, deletes: &Deletes, items: Vec<Item>) {
     let (mut files, mut folders) = (Vec::new(), Vec::new());
     for Item { rel, kind } in items {
         match kind {
             Kind::File(shown) => files.push((rel, shown)),
             Kind::Folder { listed: true } => folders.push(rel),
             Kind::Folder { listed: false } => {
-                read_unopened(node, device, rel, &mut files, &mut folders).await;
+                read_unopened(node, device, deletes, rel, &mut files, &mut folders).await;
             }
         }
     }
-    let files = Mutex::new(files);
-    let stopped = Mutex::new(false);
-    let work = || async {
-        loop {
-            let next = lock(&files).pop();
-            let Some((rel, shown)) = next else { break };
-            match delete_file(node, device, &rel, shown).await {
-                Ok(true) => {}
-                Ok(false) => tracing::info!("the phone keeps a file that changed since it was shown here"),
-                Err(e) => {
-                    tracing::warn!(error = %e, "the phone couldn't delete a file that left its folder");
-                    // The rest would only wait as long, one after the other.
-                    if matches!(e, Error::Offline | Error::Timeout) {
-                        lock(&files).clear();
-                        *lock(&stopped) = true;
-                    }
-                }
+    let all = each(files, |(rel, shown)| async move {
+        match delete_file(node, device, deletes, &rel, shown).await {
+            Ok(true) => {}
+            Ok(false) => tracing::info!("the phone keeps a file that changed since it was shown here"),
+            Err(e) => {
+                tracing::warn!(error = %e, "the phone couldn't delete a file that left its folder");
+                return !is_away(&e);
             }
         }
-    };
-    tokio::join!(work(), work(), work(), work());
-    if *lock(&stopped) {
+        true
+    });
+    if !all.await {
         return;
     }
     for rel in folders.iter().rev() {
-        match remove_folder(node, device, rel).await {
+        match remove_folder_among(node, device, deletes, rel).await {
             Ok(true) => {}
             Ok(false) => tracing::info!("the phone keeps a folder with something that wasn't shown here"),
             Err(e) => {
                 tracing::warn!(error = %e, "the phone couldn't delete a folder that left its folder");
-                if matches!(e, Error::Offline | Error::Timeout) {
+                if is_away(&e) {
                     return;
                 }
             }
@@ -304,20 +413,24 @@ pub(super) async fn delete_left(node: &Node, device: DeviceId, items: Vec<Item>)
 async fn read_unopened(
     node: &Node,
     device: DeviceId,
+    deletes: &Deletes,
     rel: String,
     files: &mut Vec<(String, Option<PhoneVersion>)>,
     folders: &mut Vec<String>,
 ) {
     let mut unread = vec![rel];
     while let Some(folder) = unread.pop() {
-        let entries = match node.storage_list(device, folder.as_str()).await {
+        let slot = deletes.slot().await;
+        let listed = node.storage_list(device, folder.as_str()).await;
+        drop(slot);
+        let entries = match listed {
             Ok(entries) => entries,
             Err(e) => {
                 tracing::debug!(error = %e, "can't read a folder that was deleted here");
                 continue;
             }
         };
-        for entry in entries.iter().filter(|entry| windows_can_store(&entry.name)) {
+        for entry in entries.iter().filter(|entry| shows_here(entry)) {
             let rel = format!("{folder}/{}", entry.name);
             if entry.is_dir {
                 unread.push(rel);

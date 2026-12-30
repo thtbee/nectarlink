@@ -390,7 +390,8 @@ pub(super) async fn remove_folder(
     rel: &str,
 ) -> Result<bool, nectarlink_core::Error> {
     // Finder's own files aren't shown, and would keep the folder there for good.
-    let left = node.storage_list(device, rel).await?;
+    let mut left = node.storage_list(device, rel).await?;
+    left.retain(|entry| !in_trash(entry));
     if left.iter().all(|entry| !entry.is_dir && is_finder_metadata(&entry.name)) {
         for entry in &left {
             node.storage_delete(device, join_rel(rel, &entry.name), true).await?;
@@ -519,10 +520,11 @@ fn fetch_dir(
         return Err("503 Service Unavailable");
     };
     let rel_owned = dir_rel.to_owned();
-    let entries = core_host::host()
+    let mut entries = core_host::host()
         .runtime
         .block_on(async move { node.storage_list(device, &rel_owned).await })
         .map_err(|e| core_err_to_http(&e))?;
+    entries.retain(|entry| !in_trash(entry));
     let entries = Arc::new(entries);
     lock(cache).insert_dir(dir_rel.to_owned(), entries.clone());
     Ok(entries)

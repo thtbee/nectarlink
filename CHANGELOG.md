@@ -665,6 +665,10 @@ permission stops working, turn it off and on again in **System Settings › Priv
   app that looks through the folders, such as FastStone Image Viewer, stood still for ten seconds at each try. Now
   only the first try waits that long, and the next ones a second, until the phone answers again. Thanks to [@jed84](https://github.com/jed84) for the report
   ([#1850](https://github.com/thtbee/nectarlink/issues/1850)).
+- **Photos, videos and songs in a folder you delete in the phone's folder go to the phone's trash,** as single ones
+  did. They were deleted for good. Restored, they're in the folder above the deleted one. What's in the phone's
+  trash no longer shows on the PC as `.trashed-…` files. In File Explorer, Finder and Linux file managers, with All
+  files access on Android 11 or later.
 - **Moving or deleting a folder in the phone's folder no longer deletes files you never saw there.** File Explorer
   can't show some names, such as `Call 12:30.m4a`, and may not show yet what just came to the phone. Those files
   went with the folder. Now they stay on the phone, and so does a file that was edited there since. A folder with

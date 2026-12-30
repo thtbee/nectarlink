@@ -37,11 +37,11 @@ impl Phone {
     }
 
     async fn only(&self, items: &[Item]) -> bool {
-        phone_has_only(&self.0.pc, self.0.phone_id, items).await.unwrap()
+        phone_has_only(&self.0.pc, self.0.phone_id, &Deletes::default(), items).await.unwrap()
     }
 
     async fn left(&self, items: Vec<Item>) {
-        delete_left(&self.0.pc, self.0.phone_id, items).await;
+        delete_left(&self.0.pc, self.0.phone_id, &Deletes::default(), items).await;
     }
 
     async fn deleted(&self, deletes: &Deletes, rel: &str, shown: Option<PhoneVersion>) -> bool {
@@ -217,4 +217,74 @@ async fn what_is_deleted_covers_what_is_in_it_until_it_ended() {
     drop(again);
     tokio::time::timeout(Duration::from_secs(10), waiting).await.unwrap().unwrap();
     assert!(!deletes.covers("DCIM/Trip"));
+}
+
+/// Android keeps what's in its trash in the folder it was in, and goes by the name.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_folder_of_photos_goes_and_they_stay_in_the_phones_trash() {
+    let phone = Phone::new().await;
+    for older in [false, true] {
+        phone.0.older.store(older, Ordering::Relaxed);
+        // One the user put in the trash before, and two of the same name.
+        phone.has("DCIM/Trip/.trashed-1700000000-old.jpg", "old");
+        phone.has("DCIM/Trip/a.jpg", "a");
+        phone.has("DCIM/Trip/Day 1/a.jpg", "a of day 1");
+        phone.has("DCIM/Trip/notes.txt", "n");
+        let mut items = vec![folder("DCIM/Trip", true), phone.file("DCIM/Trip/a.jpg").await];
+        items.push(phone.file("DCIM/Trip/notes.txt").await);
+        items.extend([folder("DCIM/Trip/Day 1", true), phone.file("DCIM/Trip/Day 1/a.jpg").await]);
+        assert!(phone.only(&items).await, "what's in the trash isn't lost by a move");
+        phone.left(items).await;
+        assert!(!phone.at("DCIM/Trip").exists(), "older: {older}");
+        let mut trash: Vec<(String, String)> = fs::read_dir(phone.at("DCIM"))
+            .unwrap()
+            .map(|entry| entry.unwrap())
+            .map(|entry| {
+                (entry.file_name().into_string().unwrap(), fs::read_to_string(entry.path()).unwrap())
+            })
+            .collect();
+        trash.sort();
+        let names: Vec<&str> = trash.iter().map(|(name, _)| name.as_str()).collect();
+        let wanted =
+            [".trashed-1700000000-old.jpg", ".trashed-1800000000-a 2.jpg", ".trashed-1800000000-a.jpg"];
+        assert_eq!(names, wanted);
+        let mut texts: Vec<&str> = trash.iter().map(|(_, text)| text.as_str()).collect();
+        texts.sort();
+        assert_eq!(texts, ["a", "a of day 1", "old"], "none took the place of another");
+        fs::remove_dir_all(phone.at("DCIM")).unwrap();
+
+        // At the top, and not with something else in it.
+        phone.has("Trip/b.jpg", "b");
+        phone.has("Trip/new.txt", "came since");
+        phone.left(vec![folder("Trip", true), phone.file("Trip/b.jpg").await]).await;
+        assert_eq!(phone.text("Trip/new.txt").as_deref(), Some("came since"));
+        assert_eq!(phone.text("Trip/.trashed-1800000000-b.jpg").as_deref(), Some("b"));
+        fs::remove_file(phone.at("Trip/new.txt")).unwrap();
+        assert!(remove_folder(&phone.0.pc, phone.0.phone_id, "Trip").await.unwrap());
+        assert!(!phone.at("Trip").exists());
+        assert_eq!(phone.text(".trashed-1800000000-b.jpg").as_deref(), Some("b"));
+        fs::remove_file(phone.at(".trashed-1800000000-b.jpg")).unwrap();
+    }
+    phone.0.stop().await;
+}
+
+/// The phone turns away more than eight requests at once.
+#[tokio::test(flavor = "multi_thread")]
+async fn many_files_that_left_at_once_all_go() {
+    let phone = Phone::new().await;
+    let deletes = Arc::new(Deletes::default());
+    let mut items = Vec::new();
+    for n in 0..60 {
+        phone.has(&format!("DCIM/{n}.jpg"), "photo");
+        items.push(phone.file(&format!("DCIM/{n}.jpg")).await);
+    }
+    let left = tokio::task::JoinSet::from_iter(items.into_iter().map(|item| {
+        let (pc, device, deletes) = (phone.0.pc.clone(), phone.0.phone_id, Arc::clone(&deletes));
+        async move { delete_left(&pc, device, &deletes, vec![item]).await }
+    }));
+    left.join_all().await;
+    let kept = fs::read_dir(phone.at("DCIM")).unwrap().flatten();
+    let kept: Vec<_> = kept.filter(|e| !e.file_name().to_string_lossy().starts_with(".trashed-")).collect();
+    assert!(kept.is_empty(), "{} stayed", kept.len());
+    phone.0.stop().await;
 }

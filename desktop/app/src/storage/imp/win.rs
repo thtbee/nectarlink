@@ -981,7 +981,7 @@ fn transfer_placeholders(
 ) {
     // One name Windows can't store fails the whole listing, and the
     // folder would stay empty.
-    let entries: Vec<&StorageEntry> = entries.iter().filter(|e| windows_can_store(&e.name)).collect();
+    let entries: Vec<&StorageEntry> = entries.iter().filter(|e| shows_here(e)).collect();
     let mut wide_names: Vec<Vec<u16>> = Vec::with_capacity(entries.len());
     let mut identities: Vec<Vec<u8>> = Vec::with_capacity(entries.len());
     for entry in &entries {
@@ -1423,7 +1423,15 @@ unsafe extern "system" fn on_notify_rename(
             let (status, left) = match new_rel {
                 Some(new_rel) if !old_rel.is_empty() && !new_rel.is_empty() => {
                     // Never replacing: a phone file this folder hasn't listed yet
-                    // must not be overwritten unseen.
+                    // must not be overwritten unseen. What was just deleted goes first, or
+                    // it would be looked for under the old name, or be in the way.
+                    let settled = async {
+                        for rel in [&old_rel, &new_rel] {
+                            root.deletes.none_in(rel).await;
+                            root.deletes.none_over(rel).await;
+                        }
+                    };
+                    let _ = tokio::time::timeout(RENAME_WAIT, settled).await;
                     let status = match node.storage_rename(root.device, &old_rel, &new_rel, false).await {
                         Ok(()) => {
                             let mut known = lock(&root.known);
@@ -1461,6 +1469,10 @@ unsafe extern "system" fn on_notify_rename(
         });
     });
 }
+
+/// How long a rename in the phone's folder waits for deletes on their way.
+#[cfg(windows)]
+const RENAME_WAIT: Duration = Duration::from_secs(5);
 
 /// How long the phone gets to answer before something may leave its folder. Windows
 /// holds up whoever moves it meanwhile, and gives up after a minute.
@@ -1535,7 +1547,7 @@ async fn leave_phone_folder(
             return phone_version(node, root.device, rel).await.map(|_| true);
         }
         root.deletes.none_in(rel).await;
-        phone_has_only(node, root.device, &items).await
+        phone_has_only(node, root.device, &root.deletes, &items).await
     };
     let wait = if is_dir && !to_recycle_bin { LEAVE_FOLDER_WAIT } else { LEAVE_WAIT };
     let only_shown = tokio::time::timeout(wait, asked).await.unwrap_or(Err(nectarlink_core::Error::Timeout));
@@ -1560,9 +1572,9 @@ async fn leave_phone_folder(
         Err(e) => return Err(delete_status(Err(e))),
     }
 
-    let (walk, walk_rel) = (path.clone(), rel.to_owned());
+    let walk = path.clone();
     let made_plain = tokio::task::spawn_blocking(move || {
-        make_files_plain(&walk, &walk_rel, is_dir).map_err(|e| {
+        make_files_plain(&walk, is_dir).map_err(|e| {
             tracing::warn!(error = %e, "couldn't turn files leaving the phone's folder into plain files");
             STATUS_CLOUD_UNSUCCESSFUL
         })
@@ -1635,7 +1647,7 @@ struct Left {
     leaving: Leaving,
     deleting: Deleting,
     items: Vec<Item>,
-    made_plain: Vec<(PathBuf, String)>,
+    made_plain: Vec<MadePlain>,
 }
 
 #[cfg(windows)]
@@ -1652,7 +1664,7 @@ impl Left {
         let (root, rel) = (leaving.root.clone(), leaving.rel.clone());
         lock(&root.known).forget(&rel);
         root.deletes.none_in(&rel).await;
-        delete_left(node, root.device, items).await;
+        delete_left(node, root.device, &root.deletes, items).await;
         drop(leaving);
         drop(deleting);
         // Put back meanwhile, like with Undo: nothing was sent until now.
@@ -1666,12 +1678,20 @@ impl Left {
     /// It doesn't leave: its files are the phone's copies again, and what was
     /// dropped comes back.
     async fn stay(self) {
-        let Left { leaving, deleting, made_plain, .. } = self;
+        let Left { leaving, deleting, items, made_plain } = self;
         let _ = tokio::task::spawn_blocking(move || restore_placeholders(&made_plain)).await;
         let root = leaving.root.clone();
         drop(leaving);
         drop(deleting);
-        core_host::spawn(refresh_known_folders(root));
+        // The folders are plain now, and not among the known ones until they're sent.
+        let folders = items.into_iter().filter(|item| matches!(item.kind, Kind::Folder { .. }));
+        let folders: Vec<String> = folders.map(|item| item.rel).collect();
+        core_host::spawn(async move {
+            refresh_known_folders(root.clone()).await;
+            for folder in folders {
+                reread_changed(root.clone(), folder).await;
+            }
+        });
     }
 }
 
@@ -1681,6 +1701,8 @@ impl Left {
 struct Leaving {
     root: Arc<ActiveRoot>,
     rel: String,
+    /// Which item it is: another may take its place as soon as it's gone.
+    id: Option<u64>,
 }
 
 #[cfg(windows)]
@@ -1688,7 +1710,10 @@ impl Leaving {
     /// Marks `rel`, unless it, a folder it's in, or something in it is
     /// already being removed.
     fn start(root: &Arc<ActiveRoot>, rel: &str) -> Option<Self> {
-        start_removing(root, rel, false).then(|| Leaving { root: root.clone(), rel: rel.to_owned() })
+        start_removing(root, rel, false).then(|| {
+            let id = file_id(&local_path(&root.root_path, rel));
+            Leaving { root: root.clone(), rel: rel.to_owned(), id }
+        })
     }
 
     fn path(&self) -> PathBuf {
@@ -1707,7 +1732,11 @@ impl Leaving {
     async fn moved(&self) -> bool {
         let path = self.path();
         for _ in 0..50 {
-            if std::fs::symlink_metadata(&path).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) {
+            let gone = match std::fs::symlink_metadata(&path) {
+                Ok(_) => self.id.is_some() && file_id(&path).is_some_and(|there| self.id != Some(there)),
+                Err(e) => e.kind() == std::io::ErrorKind::NotFound,
+            };
+            if gone {
                 return true;
             }
             tokio::time::sleep(Duration::from_millis(200)).await;
@@ -1864,18 +1893,13 @@ fn listed_here(path: &Path) -> bool {
 
 /// Turns the downloaded placeholders at or in `path` (`rel` on the phone)
 /// into plain files, while the phone still has them. Returns those that were
-/// as the phone has them, each with its place there. If one can't be turned, or Windows can't say
+/// as the phone has them. If one can't be turned, or Windows can't say
 /// where a file's data is, those already turned become placeholders
 /// again and this fails. A folder never opened holds only what's on the
 /// phone and isn't looked into: listing it would fetch it from the phone.
 #[cfg(windows)]
-fn make_files_plain(path: &Path, rel: &str, is_dir: bool) -> std::io::Result<Vec<(PathBuf, String)>> {
-    fn walk(
-        path: &Path,
-        rel: &str,
-        is_dir: bool,
-        made_plain: &mut Vec<(PathBuf, String)>,
-    ) -> std::io::Result<()> {
+fn make_files_plain(path: &Path, is_dir: bool) -> std::io::Result<Vec<MadePlain>> {
+    fn walk(path: &Path, is_dir: bool, made_plain: &mut Vec<MadePlain>) -> std::io::Result<()> {
         let state = placeholder_state(path).unwrap_or(CF_PLACEHOLDER_STATE_INVALID);
         if state == CF_PLACEHOLDER_STATE_INVALID {
             return Err(std::io::Error::other("Windows can't say what's in a file or folder"));
@@ -1886,8 +1910,7 @@ fn make_files_plain(path: &Path, rel: &str, is_dir: bool) -> std::io::Result<Vec
             }
             for child in std::fs::read_dir(path)? {
                 let child = child?;
-                let name = child.file_name().to_string_lossy().into_owned();
-                walk(&child.path(), &format!("{rel}/{name}"), child.file_type()?.is_dir(), made_plain)?;
+                walk(&child.path(), child.file_type()?.is_dir(), made_plain)?;
             }
             return Ok(());
         }
@@ -1897,7 +1920,8 @@ fn make_files_plain(path: &Path, rel: &str, is_dir: bool) -> std::io::Result<Vec
                 let mirror = local_state(path) == LocalState::Mirror;
                 revert_placeholder(path, false)?;
                 if mirror {
-                    made_plain.push((path.to_owned(), rel.to_owned()));
+                    let (id, stamp) = (file_id(path), file_stamp(path));
+                    made_plain.push(MadePlain { path: path.to_owned(), id, stamp });
                 }
                 Ok(())
             }
@@ -1906,7 +1930,7 @@ fn make_files_plain(path: &Path, rel: &str, is_dir: bool) -> std::io::Result<Vec
         }
     }
     let mut made_plain = Vec::new();
-    match walk(path, rel, is_dir, &mut made_plain) {
+    match walk(path, is_dir, &mut made_plain) {
         Ok(()) => Ok(made_plain),
         Err(e) => {
             restore_placeholders(&made_plain);
@@ -1915,14 +1939,54 @@ fn make_files_plain(path: &Path, rel: &str, is_dir: bool) -> std::io::Result<Vec
     }
 }
 
+/// A copy of the phone's file that was made a plain one, as it was right after.
+#[cfg(windows)]
+struct MadePlain {
+    path: PathBuf,
+    id: Option<u64>,
+    stamp: Option<FileStamp>,
+}
+
 /// Makes files turned plain by [`make_files_plain`] placeholders in sync
 /// with the phone again, as they were. One that can't be stays a plain
-/// file, which the app sends to the phone on its next change.
+/// file, which the app sends to the phone on its next change, and so does one
+/// that was changed or replaced since.
 #[cfg(windows)]
-fn restore_placeholders(made_plain: &[(PathBuf, String)]) {
-    for (path, _) in made_plain {
-        mark_path_in_sync(path, false);
+fn restore_placeholders(made_plain: &[MadePlain]) {
+    for MadePlain { path, id, stamp } in made_plain {
+        let same = id.is_some()
+            && *id == file_id(path)
+            && stamp.is_some_and(|was| file_stamp(path).is_some_and(|now| now.same_content(was)));
+        if same {
+            mark_path_in_sync(path, false);
+        }
     }
+}
+
+/// Which file or folder is at `path`: another one there later has another ID.
+#[cfg(windows)]
+fn file_id(path: &Path) -> Option<u64> {
+    let wide = wide_path(path);
+    // SAFETY: wide is null-terminated; the handle is closed below.
+    let handle = unsafe {
+        CreateFileW(
+            PCWSTR(wide.as_ptr()),
+            FILE_READ_ATTRIBUTES.0,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+            None,
+            OPEN_EXISTING,
+            FILE_FLAG_BACKUP_SEMANTICS,
+            None,
+        )
+    }
+    .ok()?;
+    let mut info = BY_HANDLE_FILE_INFORMATION::default();
+    // SAFETY: handle is open and info is valid for the call.
+    let read = unsafe { GetFileInformationByHandle(handle, &mut info) };
+    // SAFETY: handle came from CreateFileW.
+    let _ = unsafe { CloseHandle(handle) };
+    read.ok()?;
+    Some((u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow))
 }
 
 /// Removes from a folder what's only on the phone, which would land in
@@ -2287,7 +2351,8 @@ async fn refresh_folder(root: Arc<ActiveRoot>, rel_folder: &str) {
 
     // A full listing (it stops at MAX_LISTED otherwise) says what's no longer there.
     if entries.len() < nectarlink_core::MAX_STORAGE_LISTED {
-        let on_phone: HashSet<&str> = entries.iter().map(|e| e.name.as_str()).collect();
+        let on_phone: HashSet<&str> =
+            entries.iter().filter(|e| !in_trash(e)).map(|e| e.name.as_str()).collect();
         remove_gone(&root, rel_folder, &local_dir, &on_phone);
     }
 
@@ -2301,7 +2366,7 @@ async fn refresh_folder(root: Arc<ActiveRoot>, rel_folder: &str) {
 
     let mut missing: Vec<&StorageEntry> = Vec::new();
     for entry in entries.iter() {
-        if !windows_can_store(&entry.name) {
+        if !shows_here(entry) {
             continue;
         }
         let child_path = local_dir.join(&entry.name);

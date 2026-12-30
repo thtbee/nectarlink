@@ -258,7 +258,7 @@ fn plain_files_and_folders_are_all_here() {
     assert!(all_here(&folder.join("Day 1").join("a.jpg"), false));
     assert!(!all_here(&folder.join("missing.jpg"), false));
     // Nothing to drop, and turning plain files "back" leaves them be.
-    assert!(make_files_plain(&folder, "Trip", true).unwrap().is_empty());
+    assert!(make_files_plain(&folder, true).unwrap().is_empty());
     assert!(drop_cloud_only(&folder).unwrap());
     revert_tree(&folder, true).unwrap();
     assert_eq!(std::fs::read(folder.join("Day 1").join("a.jpg")).unwrap(), b"jpg");
@@ -340,7 +340,7 @@ fn a_sparse_file_made_here_is_kept() {
     assert_eq!(file_data_at(&path), FileData::Here);
     assert!(all_here(&path, false));
     assert!(all_here(&folder, true));
-    assert!(make_files_plain(&folder, "Trip", true).unwrap().is_empty());
+    assert!(make_files_plain(&folder, true).unwrap().is_empty());
     assert!(drop_cloud_only(&folder).unwrap());
     revert_tree(&folder, true).unwrap();
     assert_eq!(std::fs::metadata(&path).unwrap().len(), 1 << 20);
@@ -427,4 +427,22 @@ fn what_leaves_is_noted_with_the_versions_shown_here() {
     assert_eq!(items[at("Trip/Day 1/a.jpg")].kind, Kind::File(Some(version)));
     assert_eq!(items[at("Trip/mine.txt")].kind, Kind::File(None), "it's of no version the phone has");
     assert!(items_at(&known, &dir.path().join("gone.txt"), "gone.txt", false).is_err());
+}
+
+/// A program that replaces a file moves the old one away and puts a new one there at once.
+#[cfg(windows)]
+#[test]
+fn a_file_put_in_the_place_of_one_that_left_isnt_taken_for_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("a.txt");
+    std::fs::write(&path, b"old").unwrap();
+    let was = MadePlain { path: path.clone(), id: file_id(&path), stamp: file_stamp(&path) };
+    assert!(was.id.is_some() && file_id(dir.path()).is_some(), "files and folders have one");
+    std::fs::rename(&path, dir.path().join("b.txt")).unwrap();
+    assert_eq!(file_id(&dir.path().join("b.txt")), was.id, "it stays the same one");
+    std::fs::write(&path, b"new").unwrap();
+    assert_ne!(file_id(&path), was.id);
+    restore_placeholders(&[was]);
+    assert_eq!(local_state(&path), LocalState::NeedsUpload);
+    assert_eq!(std::fs::read(&path).unwrap(), b"new");
 }

@@ -15,6 +15,22 @@ fn names_windows_cant_store_are_left_out() {
 }
 
 #[test]
+fn whats_in_the_phones_trash_isnt_shown() {
+    let entry = |name: &str, is_dir: bool| nectarlink_core::StorageEntry {
+        name: name.into(),
+        size: 0,
+        modified: 0,
+        is_dir,
+    };
+    assert!(in_trash(&entry(".trashed-1769000000-a.jpg", false)));
+    assert!(in_trash(&entry(".trashed-1769000000-été-2.jpg", false)));
+    for name in [".trashed-a.jpg", ".trashed--a.jpg", ".trashed-17-", "trashed-17-a.jpg", ".trashé-17-a"] {
+        assert!(!in_trash(&entry(name, false)), "{name}");
+    }
+    assert!(!in_trash(&entry(".trashed-17-folder", true)), "Android has only files there");
+}
+
+#[test]
 fn a_burst_of_changes_reads_a_folder_now_and_once_more() {
     let phone = DeviceId([1; 32]);
     let other = DeviceId([2; 32]);

@@ -10,7 +10,7 @@ use nectarlink_core::{DeviceId, NodeEvent};
 use crate::{core_host, platform};
 
 mod deleting;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(crate) use deleting::remove_folder;
 #[cfg(windows)]
 use deleting::*;
@@ -477,6 +477,24 @@ pub fn sanitize_folder_name(device_name: &str) -> String {
 #[cfg_attr(not(windows), allow(dead_code))]
 fn windows_can_store(name: &str) -> bool {
     nectarlink_core::storable_name(name) == name
+}
+
+/// Whether a listed file is in the phone's trash: Android keeps it in its folder, called
+/// `.trashed-<when it goes>-<its name>`. The phone's own trash shows it, and a program that
+/// deleted it here would delete it for good.
+pub(crate) fn in_trash(entry: &nectarlink_core::StorageEntry) -> bool {
+    const PREFIX: &str = ".trashed-";
+    !entry.is_dir
+        && entry.name.get(..PREFIX.len()).is_some_and(|start| start.eq_ignore_ascii_case(PREFIX))
+        && entry.name[PREFIX.len()..].split_once('-').is_some_and(|(when, name)| {
+            !name.is_empty() && !when.is_empty() && when.bytes().all(|b| b.is_ascii_digit())
+        })
+}
+
+/// Whether File Explorer shows a listed file or folder.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn shows_here(entry: &nectarlink_core::StorageEntry) -> bool {
+    windows_can_store(&entry.name) && !in_trash(entry)
 }
 
 /// Converts a Unix timestamp in milliseconds to Windows FILETIME 100ns ticks
