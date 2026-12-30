@@ -665,6 +665,8 @@ permission stops working, turn it off and on again in **System Settings › Priv
   app that looks through the folders, such as FastStone Image Viewer, stood still for ten seconds at each try. Now
   only the first try waits that long, and the next ones a second, until the phone answers again. Thanks to [@jed84](https://github.com/jed84) for the report
   ([#1850](https://github.com/thtbee/nectarlink/issues/1850)).
+- **Uninstalling the PC app takes the phone's folder out of File Explorer.** Its entry stayed behind. Files there that
+  never reached the phone are kept.
 - **Photos, videos and songs in a folder you delete in the phone's folder go to the phone's trash,** as single ones
   did. They were deleted for good. Restored, they're in the folder above the deleted one. What's in the phone's
   trash no longer shows on the PC as `.trashed-…` files. In File Explorer, Finder and Linux file managers, with All

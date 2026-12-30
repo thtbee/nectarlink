@@ -238,12 +238,11 @@ impl Drop for Registered {
     }
 }
 
-fn is_registered(device: DeviceId) -> bool {
-    platform::with_com(|| {
-        let roots = StorageProviderSyncRootManager::GetCurrentSyncRoots().unwrap();
-        (0..roots.Size().unwrap())
-            .any(|i| roots.GetAt(i).and_then(|info| info.Id()).is_ok_and(|id| id == sync_root_id(device)))
-    })
+fn is_registered(device: DeviceId, path: &Path) -> bool {
+    let id = sync_root_id(device).to_string_lossy();
+    let folder = registered_roots().into_iter().find(|root| root.0 == id).map(|root| root.1);
+    assert!(folder.as_deref().is_none_or(|folder| folder == path), "{folder:?}");
+    folder.is_some()
 }
 
 /// Everything one run needs. Each case has a folder of its own on the phone.
@@ -472,8 +471,9 @@ fn what_people_do_with_the_phones_folder() {
     std::fs::create_dir(&out).unwrap();
     let phone = two.phone_root.path().canonicalize().unwrap();
     *active_roots() = Some(HashMap::new());
-    let registered = Registered::new(device, &base.join("Test phone"));
-    assert!(is_registered(device));
+    let folder = base.join("Test phone");
+    let registered = Registered::new(device, &folder);
+    assert!(is_registered(device, &folder));
     let mut pc = Pc { registered, two, phone, out, case: String::new(), failed: Vec::new() };
 
     deletes(&mut pc);
@@ -487,8 +487,8 @@ fn what_people_do_with_the_phones_folder() {
     println!("cleared the Bin: {status} {}", said.trim());
     drop(registered);
     core_host::host().runtime.block_on(two.stop());
-    assert!(!is_registered(device), "the sync root is gone");
-    assert!(!base.join("Test phone").exists(), "and its folder");
+    assert!(!is_registered(device, &folder), "the sync root is gone");
+    assert!(!folder.exists(), "and its folder");
     assert!(failed.is_empty(), "{} failed:\n{}", failed.len(), failed.join("\n"));
 }
 

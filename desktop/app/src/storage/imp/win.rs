@@ -451,31 +451,64 @@ pub fn shutdown() {
 pub fn unregister_all() {
     shutdown();
     platform::with_com(|| {
-        if let Ok(roots) = StorageProviderSyncRootManager::GetCurrentSyncRoots() {
-            let count = roots.Size().unwrap_or(0);
-            for i in 0..count {
-                if let Ok(info) = roots.GetAt(i)
-                    && let Ok(id) = info.Id()
-                {
-                    let id_str = id.to_string_lossy();
-                    if id_str.starts_with(PROVIDER_PREFIX) {
-                        let folder_path = info
-                            .Path()
-                            .ok()
-                            .and_then(|f| f.Path().ok())
-                            .map(|p| PathBuf::from(p.to_string_lossy()));
-                        let _ = StorageProviderSyncRootManager::Unregister(&id);
-                        if let Some(path) = folder_path {
-                            cleanup_sync_root_dir(&path);
-                        }
-                    }
-                }
-            }
+        for (id, path) in registered_roots() {
+            let _ = StorageProviderSyncRootManager::Unregister(&HSTRING::from(id));
+            cleanup_sync_root_dir(&path);
         }
         if let Some(base) = base_sync_dir() {
             let _ = std::fs::remove_dir(&base);
         }
     });
+}
+
+/// The sync roots this Windows user has from this app: each one's ID and folder.
+/// Read from where Windows keeps them: `GetCurrentSyncRoots` leaves out every ID that
+/// isn't `<provider>!<user's SID>!<account>`, and these never were.
+#[cfg(windows)]
+fn registered_roots() -> Vec<(String, PathBuf)> {
+    use windows::{
+        Win32::{
+            Foundation::ERROR_SUCCESS,
+            System::Registry::{
+                HKEY, HKEY_LOCAL_MACHINE, KEY_READ, RegCloseKey, RegEnumKeyExW, RegOpenKeyExW,
+            },
+        },
+        core::PWSTR,
+    };
+    const MANAGER: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\SyncRootManager";
+    let Some(sid) = platform::unlock::current_user_sid() else { return Vec::new() };
+    let mut key = HKEY::default();
+    // SAFETY: valid strings and out pointer; closed below.
+    let opened =
+        unsafe { RegOpenKeyExW(HKEY_LOCAL_MACHINE, &HSTRING::from(MANAGER), None, KEY_READ, &mut key) };
+    if opened != ERROR_SUCCESS {
+        return Vec::new();
+    }
+    let mut roots = Vec::new();
+    for index in 0.. {
+        // The longest name a registry key can have, and its end.
+        let mut name = [0u16; 256];
+        let mut len = name.len() as u32;
+        // SAFETY: name and len describe a valid writable buffer.
+        let read = unsafe {
+            RegEnumKeyExW(key, index, Some(PWSTR(name.as_mut_ptr())), &mut len, None, None, None, None)
+        };
+        if read != ERROR_SUCCESS {
+            break;
+        }
+        let id = String::from_utf16_lossy(&name[..len as usize]);
+        if !id.starts_with(PROVIDER_PREFIX) {
+            continue;
+        }
+        // Another user's has no folder under this one's SID.
+        let users = format!(r"{MANAGER}\{id}\UserSyncRoots");
+        if let Some(path) = platform::reg_string(HKEY_LOCAL_MACHINE, &users, &sid) {
+            roots.push((id, PathBuf::from(path)));
+        }
+    }
+    // SAFETY: key was opened above and is closed once.
+    let _ = unsafe { RegCloseKey(key) };
+    roots
 }
 
 #[cfg(windows)]
