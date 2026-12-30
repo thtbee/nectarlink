@@ -63,6 +63,8 @@ Item {
         Sheet {
             id: asked
             property int deleted: 0
+            property int dismissals: 0
+            onDismissed: dismissals++
             Button { objectName: "deleteIt"; text: "Delete"; onClicked: asked.deleted++ }
         }
     }
@@ -260,8 +262,10 @@ Item {
             verify(!sheet.moving, "at once with reduced motion")
         }
 
-        // Escape, and at once a click or Enter on what's still seen.
-        function test_a_dialog_that_closes_does_nothing_more_data() { return [{ tag: "click" }, { tag: "enter" }] }
+        // Escape, and at once a click, Enter, or scrim tap on what's still seen.
+        function test_a_dialog_that_closes_does_nothing_more_data() {
+            return [{ tag: "click" }, { tag: "enter" }, { tag: "scrim" }]
+        }
         function test_a_dialog_that_closes_does_nothing_more(data) {
             Appearance.reduceMotion = false
             const asks = createTemporaryObject(question, root)
@@ -274,9 +278,12 @@ Item {
             verify(asks.visible)
             if (data.tag === "click")
                 mouseClick(button)
-            else
+            else if (data.tag === "enter")
                 keyClick(Qt.Key_Return)
+            else
+                mouseClick(asks, 8, 8)
             compare(asks.deleted, 0)
+            compare(asks.dismissals, 0)
             verify(button.enabled, "nor does it turn grey")
             tryCompare(asks, "visible", false, 2000)
             Appearance.reduceMotion = true

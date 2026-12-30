@@ -178,6 +178,7 @@ ModalLayer {
         // Only taps outside the card: a tap on the card (or a button in it)
         // reaches this handler too.
         TapHandler {
+            enabled: sheet.opened
             onTapped: (eventPoint) => {
                 const p = card.mapFromItem(scrim, eventPoint.position)
                 const inside = p.x >= 0 && p.y >= 0 && p.x <= card.width && p.y <= card.height
