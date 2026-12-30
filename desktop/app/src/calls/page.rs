@@ -525,6 +525,18 @@ impl DialStarts {
     }
 }
 
+/// The SIM a call on `device` goes out on, with `chosen` the one picked for it.
+pub(super) fn sim_to_dial(s: &PageState, device: DeviceId, chosen: Option<String>) -> Option<String> {
+    // Messages and the command palette read a phone's contacts without its SIMs.
+    if s.device == Some(device) && !s.sims.sims.is_empty() {
+        sim_from(&s.sims, chosen.as_deref())
+    } else {
+        // A calling app (`app:...`) only for calls from the Calls page,
+        // where it shows: a number from elsewhere may not be on it.
+        chosen.filter(|sim| !sim.starts_with("app:"))
+    }
+}
+
 /// Asks `device` to dial `number`.
 pub fn dial(device: DeviceId, number: String) {
     static STARTS: DialStarts = DialStarts(Mutex::new(Vec::new()));
@@ -537,13 +549,7 @@ pub fn dial(device: DeviceId, number: String) {
     // (Messages, the command palette).
     let sim = page_state(|s| {
         s.dialing = true;
-        if s.device == Some(device) {
-            sim_from(&s.sims, chosen_sim(device).as_deref())
-        } else {
-            // A calling app (`app:...`) only for calls from the Calls page,
-            // where it shows: a number from elsewhere may not be on it.
-            chosen_sim(device).filter(|sim| !sim.starts_with("app:"))
-        }
+        sim_to_dial(s, device, chosen_sim(device))
     });
     page_changed();
     core_host::spawn(async move {

@@ -1145,3 +1145,5 @@ missing.
   电脑有两块显卡时，手机画面在绘制界面的那块显卡上解码
 - The PC's window opens in one go
   电脑上的窗口绘制完成后再一次性显示
+- A call started from Messages or Ctrl+K goes out on the SIM you picked under Call with
+  从“消息”或 Ctrl+K 拨打电话时，会使用“拨号使用”中选定的 SIM 卡

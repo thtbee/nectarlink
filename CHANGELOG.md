@@ -1701,6 +1701,8 @@ permission stops working, turn it off and on again in **System Settings › Priv
   seconds. Windows ([#1822](https://github.com/thtbee/nectarlink/issues/1822)).
 - **The PC's window opens in one go.** From the tray and at the start, it's on screen once it's drawn, not as an empty
   frame first. Windows.
+- **A call started from Messages or Ctrl+K goes out on the SIM you picked under Call with.** It took the phone's own
+  choice until you had opened **Calls** once since NectarLink started.
 
 ## 0.1.7 (2026-12-14)
 

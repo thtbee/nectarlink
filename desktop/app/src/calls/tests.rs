@@ -264,6 +264,27 @@ fn the_sim_is_the_picked_one_then_the_phones_default_then_the_first() {
 }
 
 #[test]
+fn a_call_goes_out_on_the_picked_sim_also_before_the_phones_sims_are_read() {
+    use nectarlink_core::CallSim;
+    let (phone, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
+    let picked = |sim: &str| Some(sim.to_owned());
+    // Messages read this phone's contacts, and nobody opened Calls yet.
+    let mut s = PageState { device: Some(phone), ..PageState::default() };
+    assert_eq!(sim_to_dial(&s, phone, picked("2")).as_deref(), Some("2"));
+    assert_eq!(sim_to_dial(&s, phone, None), None, "nothing picked: the phone decides");
+    assert_eq!(sim_to_dial(&s, phone, picked("app:chat")), None);
+
+    let sim = |id: &str| CallSim { id: id.into(), label: format!("SIM {id}") };
+    s.sims = CallSims { sims: vec![sim("1"), sim("2")], default: None };
+    assert_eq!(sim_to_dial(&s, phone, picked("2")).as_deref(), Some("2"));
+    assert_eq!(sim_to_dial(&s, phone, picked("9")).as_deref(), Some("1"), "that SIM is gone");
+    assert_eq!(sim_to_dial(&s, other, picked("2")).as_deref(), Some("2"), "a phone that isn't shown");
+    // One SIM left: nothing to pick.
+    s.sims.sims.pop();
+    assert_eq!(sim_to_dial(&s, phone, picked("2")), None);
+}
+
+#[test]
 fn sim_choices_round_trip_through_their_file() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("call-sims.json");
