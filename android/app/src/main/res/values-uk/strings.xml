@@ -1237,7 +1237,7 @@
     <string name="walkthrough_power_title">Виберіть рівень можливостей</string>
     <string name="walkthrough_power_subtitle">Оберіть, наскільки ПК може керувати цим телефоном.</string>
     <string name="walkthrough_power_badge_active">Активний</string>
-    <string name="walkthrough_power_standard_title">Standard</string>
+    <string name="walkthrough_power_standard_title">Стандартний</string>
     <string name="walkthrough_power_standard_desc">Сповіщення, дзвінки, повідомлення, фото, файли, плитка «Надіслати буфер обміну» й дублювання лише для перегляду.</string>
     <string name="walkthrough_power_assist_title">Assist</string>
     <string name="walkthrough_power_assist_sub">Служба спеціальних можливостей</string>
@@ -1264,7 +1264,7 @@
     <string name="walkthrough_done_power_label">Рівень можливостей</string>
     <string name="walkthrough_done_power_elevated">Elevated (бездротове налагодження)</string>
     <string name="walkthrough_done_power_assist">Assist (служба спеціальних можливостей)</string>
-    <string name="walkthrough_done_power_standard">Standard</string>
+    <string name="walkthrough_done_power_standard">Стандартний</string>
     <string name="walkthrough_done_permissions_label">Дозволи</string>
     <string name="walkthrough_done_no_permissions">Ще жодного не надано</string>
     <string name="walkthrough_done_try_heading">Спробуйте спершу</string>
