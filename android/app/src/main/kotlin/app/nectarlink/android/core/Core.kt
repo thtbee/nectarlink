@@ -1037,6 +1037,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     waitingScrolls.settle()
                     waitingLaser.settle()
                     waitingOutputVolumes.settle()
+                    waitingBrightness.settle()
                     triedOutputs.clear()
                     triedMutes.clear()
                 }

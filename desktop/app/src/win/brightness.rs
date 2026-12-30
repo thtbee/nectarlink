@@ -13,6 +13,7 @@ use windows::{
             DestroyPhysicalMonitors, GetMonitorBrightness, GetNumberOfPhysicalMonitorsFromHMONITOR,
             GetPhysicalMonitorsFromHMONITOR, PHYSICAL_MONITOR, SetMonitorBrightness,
         },
+        Foundation::HANDLE,
         Graphics::Gdi::HMONITOR,
         System::{
             Com::{
@@ -146,11 +147,20 @@ impl Handles {
         }
     }
 
-    fn levels(&self, at: usize) -> Option<Levels> {
-        let handle = self.0.get(at)?.hPhysicalMonitor;
-        let (mut min, mut current, mut max) = (0, 0, 0);
-        let answered = unsafe { GetMonitorBrightness(handle, &mut min, &mut current, &mut max) };
-        (answered != 0).then(|| Levels::new(min, current, max)).flatten()
+    fn only_answer(&self) -> Option<(HANDLE, Levels)> {
+        only(self.0.iter().filter_map(|monitor| {
+            let handle = monitor.hPhysicalMonitor;
+            let (mut min, mut current, mut max) = (0, 0, 0);
+            let answered = unsafe { GetMonitorBrightness(handle, &mut min, &mut current, &mut max) };
+            (answered != 0).then(|| Levels::new(min, current, max)).flatten().map(|levels| (handle, levels))
+        }))
+    }
+
+    fn only_handle(&self) -> Option<HANDLE> {
+        match self.0.as_slice() {
+            [monitor] => Some(monitor.hPhysicalMonitor),
+            _ => self.only_answer().map(|(handle, _)| handle),
+        }
     }
 }
 
@@ -162,7 +172,12 @@ impl Drop for Handles {
     }
 }
 
-fn externals(panels: &[(String, u8)]) -> Vec<(displays::Behind, HMONITOR, usize)> {
+fn only<T>(mut found: impl Iterator<Item = T>) -> Option<T> {
+    let first = found.next()?;
+    found.next().is_none().then_some(first)
+}
+
+fn only_external(behind: Vec<displays::Behind>, panels: &[(String, u8)]) -> Option<displays::Behind> {
     let is_panel = |path: &str| {
         displays::instance_id(path).is_some_and(|id| {
             panels.iter().any(|(panel, _)| {
@@ -170,15 +185,13 @@ fn externals(panels: &[(String, u8)]) -> Vec<(displays::Behind, HMONITOR, usize)
             })
         })
     };
+    only(behind.into_iter().filter(|behind| !is_panel(&behind.path))).filter(|behind| !behind.path.is_empty())
+}
+
+fn externals(panels: &[(String, u8)]) -> Vec<(displays::Behind, HMONITOR)> {
     displays::list()
         .into_iter()
-        .flat_map(|display| {
-            displays::behind(display)
-                .into_iter()
-                .enumerate()
-                .map(move |(at, behind)| (behind, display.monitor, at))
-        })
-        .filter(|(behind, ..)| !behind.path.is_empty() && !is_panel(&behind.path))
+        .filter_map(|display| Some((only_external(displays::behind(display), panels)?, display.monitor)))
         .collect()
 }
 
@@ -195,8 +208,9 @@ pub fn displays() -> Vec<PcBacklight> {
     let mut said = SAID.lock().unwrap_or_else(|e| e.into_inner());
     let ids: Vec<String> = externals.iter().map(|(behind, ..)| behind.path.clone()).collect();
     said.retain(&ids);
-    let monitors = externals.into_iter().filter_map(|(behind, monitor, at)| {
-        let levels = said.get(&behind.path, Instant::now(), || Handles::of(monitor).levels(at))?;
+    let monitors = externals.into_iter().filter_map(|(behind, monitor)| {
+        let levels =
+            said.get(&behind.path, Instant::now(), || Some(Handles::of(monitor).only_answer()?.1))?;
         Some(PcBacklight {
             id: behind.path,
             name: behind.name.unwrap_or_default(),
@@ -224,14 +238,16 @@ pub fn set(id: &str, percent: u8) -> Result<(), String> {
             Err(e) => Err(e.to_string()),
         };
     }
-    let (_, monitor, at) =
-        externals(&[]).into_iter().find(|(behind, ..)| behind.path == id).ok_or("no such monitor")?;
+    let (_, monitor) = externals(&known_panels())
+        .into_iter()
+        .find(|(behind, _)| behind.path == id)
+        .ok_or("no such monitor")?;
     let mut said = SAID.lock().unwrap_or_else(|e| e.into_inner());
     let handles = Handles::of(monitor);
     let levels = said
-        .get(id, Instant::now(), || handles.levels(at))
+        .get(id, Instant::now(), || Some(handles.only_answer()?.1))
         .ok_or("the monitor doesn't let its brightness be set")?;
-    let handle = handles.0.get(at).ok_or("no such monitor")?.hPhysicalMonitor;
+    let handle = handles.only_handle().ok_or("no such monitor")?;
     let level = levels.at(percent);
     if unsafe { SetMonitorBrightness(handle, level) } == 0 {
         return Err(windows::core::Error::from_thread().to_string());
@@ -254,6 +270,21 @@ mod tests {
             assert!(display.brightness <= 100 && !display.id.is_empty());
             assert!(display.built_in || display.id.starts_with(r"\\?\"));
         }
+    }
+
+    #[test]
+    fn a_mirrored_screen_counts_only_when_its_monitor_is_sure() {
+        let behind = |path: &str| displays::Behind { path: path.into(), name: None };
+        let panel = behind(r"\\?\DISPLAY#CMN14D4#4&1&0&UID1#{e6f07b5f}");
+        let (dell, lg) =
+            (behind(r"\\?\DISPLAY#DEL41#5&1#{e6f07b5f}"), behind(r"\\?\DISPLAY#GSM5B#5&2#{e6f07b5f}"));
+        let panels = [(r"DISPLAY\CMN14D4\4&1&0&uid1_0".to_owned(), 60)];
+        assert_eq!(only_external(vec![dell.clone()], &panels), Some(dell.clone()));
+        assert_eq!(only_external(vec![panel.clone()], &panels), None);
+        assert_eq!(only_external(vec![panel.clone(), dell.clone()], &panels), Some(dell.clone()));
+        assert_eq!(only_external(vec![dell.clone(), panel], &panels), Some(dell.clone()));
+        assert_eq!(only_external(vec![dell, lg], &panels), None);
+        assert_eq!(only_external(vec![behind("")], &panels), None);
     }
 
     #[test]

@@ -355,7 +355,8 @@ that's dragged as it does an output's volume: each once the PC answered the one
 before, leaving out those that a newer one has overtaken.
 
 - Windows sets a laptop's own screen through WMI (`WmiSetBrightness`) and
-  external monitors through DDC/CI.
+  external monitors through DDC/CI. Two external monitors that show the same
+  picture aren't listed: Windows doesn't say which answers for which.
 - Linux sets the kernel's backlights through logind. External monitors are
   among them only with the ddcci kernel driver.
 - macOS doesn't offer it.

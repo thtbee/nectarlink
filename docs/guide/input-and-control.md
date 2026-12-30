@@ -251,7 +251,7 @@ On a Windows or Linux PC that has them, the PC's card on the phone's Home and th
 **System and power** on the phone's Home has a **Brightness** slider for a Windows or Linux PC. It starts where the PC's screen is and follows changes made on the PC. With several screens, each has its own slider.
 
 - **A laptop's own screen** works on Windows and Linux.
-- **External monitors** work on Windows when the monitor takes DDC/CI, which some have as a setting in their own menu, and the cable or dock passes it on. On Linux they need the `ddcci` kernel driver.
+- **External monitors** work on Windows when the monitor takes DDC/CI, which some have as a setting in their own menu, and the cable or dock passes it on. Two monitors that mirror each other have no slider. On Linux they need the `ddcci` kernel driver.
 - **On a Mac** it isn't there: macOS has no public way for apps to set the brightness.
 
 A PC with no screen it can set shows no slider, and neither does one with an older NectarLink. It needs **Lock, sleep and wake PC** on for that phone (PC **Settings › Lock, unlock and wake**). If you picked what **System and power** shows yourself, tick **Brightness** under **Choose what it shows**.
