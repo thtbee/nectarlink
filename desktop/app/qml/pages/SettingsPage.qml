@@ -1194,6 +1194,7 @@ Item {
                     width: parent.width
                     text: page.onePage ? qsTr("Settings") : page.activeCategoryObj.title
                     role: "headline"
+                    height: linesHeight
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
                     Accessible.role: Accessible.Heading

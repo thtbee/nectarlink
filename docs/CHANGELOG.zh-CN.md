@@ -497,6 +497,8 @@ missing.
   电脑不再为手机显示错误的壁纸
 - The PC says why Enter doesn't send
   按 Enter 无法发送时，电脑会说明原因
+- Settings stay where they are when you pick Graphite
+  切换到 Graphite 主题时，设置页的内容不再移位
 - Appearance's icon in Settings looks like the others
   设置中的“外观”图标与其他图标一致
 - The phone says all of what a PC may do with its files

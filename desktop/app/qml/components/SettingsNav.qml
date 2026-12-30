@@ -138,6 +138,7 @@ Item {
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                         text: railGroup.modelData.title
+                        height: linesHeight
                         Accessible.role: Accessible.Heading
                     }
 

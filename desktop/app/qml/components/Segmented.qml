@@ -39,6 +39,9 @@ Rectangle {
 
     readonly property int singleHeight: Theme.fluent ? 32 : 36
     readonly property int itemHeight: singleHeight - 6
+    // Beside a label, both sides together. Graphite's capitals are wider than other themes'
+    // letters: closer together, and to their edges, a choice takes about the same room in all.
+    readonly property int labelRoom: Theme.monoLabels ? 18 : 26
     readonly property real maxInnerWidth: widthLimit > 0 ? Math.max(0, widthLimit - 6) : 0
     readonly property real unwrappedWidth: {
         let total = 0
@@ -122,7 +125,7 @@ Rectangle {
                 required property var modelData
                 required property int index
                 readonly property bool selected: String(modelData.value) === segmented.value
-                readonly property real naturalWidth: Math.ceil(label.implicitWidth) + 26
+                readonly property real naturalWidth: Math.ceil(label.implicitWidth) + segmented.labelRoom
                 width: segmented.widthLimit > 0
                     ? Math.min(naturalWidth, segmented.maxInnerWidth)
                     : naturalWidth
@@ -158,12 +161,14 @@ Rectangle {
                     id: label
                     objectName: "segmentedLabel"
                     anchors.centerIn: parent
-                    width: Math.min(Math.ceil(implicitWidth), Math.max(0, parent.width - 26))
+                    width: Math.min(Math.ceil(implicitWidth), Math.max(0, parent.width - segmented.labelRoom))
                     horizontalAlignment: Text.AlignHCenter
                     text: option.modelData.label
                     role: "label"
                     size: Theme.fluent ? 14 : Theme.typography.label.size
                     weight: Theme.fluent ? (option.selected ? 600 : 400) : Theme.typography.label.weight
+                    font.letterSpacing: overline ? 0.03 * scaledSize
+                        : (Theme.fluent || Theme.cjk || Theme.arabic ? 0 : spec.tracking * scaledSize)
                     color: option.selected
                         ? (Theme.graphite ? Theme.surface : (Theme.hive ? Theme.primaryContainerContent : Theme.surfaceContent))
                         : (segMouse.containsMouse ? Theme.surfaceContent : Theme.surfaceContentVariant)

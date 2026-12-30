@@ -808,6 +808,8 @@ with **+**.
   or keeps the theme's look. Thanks to Del on Discord.
 - **The PC says why Enter doesn't send.** With **Enter sends messages** on and Assist off on the phone, Enter only made
   a new line, and nothing said why. Thanks to Del on Discord.
+- **Settings stay where they are when you pick Graphite.** The theme choice moved to a line of its own and pushed
+  the rest down, and headings were a little taller than in the other themes.
 - **Appearance's icon in Settings looks like the others.** It was greyer. Thanks to Del on Discord.
 - **The phone says all of what a PC may do with its files.** The question on Home only said "browse", but **Allow** also
   lets the PC upload, rename and delete files, as Settings says.
