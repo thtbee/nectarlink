@@ -807,8 +807,6 @@ missing.
   在手机上点按 Linux 电脑的画面时，不再误点其他位置
 - Another PC's mouse no longer goes over to Sway, Hyprland and other Wayland desktops that don't let it move the pointer
   Sway、Hyprland 等无法移动指针的桌面不再接收其他电脑的鼠标
-- Another PC's mouse no longer goes over to a Linux PC with Wayland
-  使用 Wayland 的 Linux 电脑不再接收其他电脑的鼠标
 - Phone notifications show on Sway, i3 and Hyprland from the first one on
   在 Sway、i3 和 Hyprland 上，手机通知从第一条起就能显示
 - Connection Doctor says when a Mac isn't on a network
