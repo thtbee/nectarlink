@@ -61,8 +61,13 @@ _FETCH = re.compile(
     r"|downloadstring|downloaddata|net\.webclient|system\.net\.http",
     re.I,
 )
+# PowerShell takes -EncodedCommand under any unambiguous prefix (-en, -enco,
+# ...), and with a slash from cmd (/enc), not only -e, -ec and -enc.
 _ENCODED = re.compile(
-    r"(?:powershell|pwsh)(?:\.exe)?\b[^\n]{0,200}?\s-(?:e|ec|enc|encodedcommand)\s+[A-Za-z0-9+/=]{40,}", re.I
+    r"(?:powershell|pwsh)(?:\.exe)?\b[^\n]{0,200}?\s[-/]"
+    r"(?:e|ec|en(?:c(?:o(?:d(?:e(?:d(?:c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?)?)?)?)?)?)?)"
+    r"\s+[A-Za-z0-9+/=]{40,}",
+    re.I,
 )
 _MSHTA = re.compile(r"(?<![\w-])mshta(?:\.exe)?\s+[\"']?(?:https?:|\\\\)", re.I)
 _MSIEXEC = re.compile(r"(?<![\w-])msiexec(?:\.exe)?\b[^\n]{0,80}?\s[\"']?https?:", re.I)
