@@ -1166,6 +1166,8 @@ permission stops working, turn it off and on again in **System Settings › Priv
 - **Another PC's mouse no longer goes over to a Linux PC with Wayland,** where it couldn't move the pointer, clicked
   where that already was, and made the system ask for permission again and again. It stays on its own PC. With X11 and in
   Steam's Game Mode it goes over as before.
+- **Phone notifications show on Sway, i3 and Hyprland from the first one on.** Where the notification program, such as
+  mako or dunst, only starts when it's needed, they didn't show until another program had shown one.
 - **Connection Doctor says when a Mac isn't on a network.** It said that it was connected, also without Wi-Fi or a
   cable, and the pairing screen said nothing.
 - **Connection Doctor on Linux no longer says something works because a program for it is installed.** Control from

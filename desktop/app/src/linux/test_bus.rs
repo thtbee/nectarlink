@@ -25,11 +25,16 @@ impl TestBus {
     /// A bus that can start `name` on demand, with a program that never takes
     /// the name: every call to it waits until the bus gives up after 5 seconds.
     pub fn with_dead_service(name: &str) -> Option<Self> {
+        Self::with_service(name, "/bin/sleep 20")
+    }
+
+    /// A bus that starts `name` on demand by running `exec`.
+    pub fn with_service(name: &str, exec: &str) -> Option<Self> {
         let dir = std::env::temp_dir().join(format!("nl-test-bus-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&dir).ok()?;
         std::fs::write(
             dir.join(format!("{name}.service")),
-            format!("[D-BUS Service]\nName={name}\nExec=/bin/sleep 20\n"),
+            format!("[D-BUS Service]\nName={name}\nExec={exec}\n"),
         )
         .ok()?;
         let config = dir.join("bus.conf");
