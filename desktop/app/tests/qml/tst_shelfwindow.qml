@@ -691,6 +691,43 @@ Item {
             verify(shelf.canReorder)
         }
 
+        // The box clips what's typed; the grey hint is as whole with that as without.
+        function test_the_search_hint_is_not_cut_off_data() {
+            return [{ tag: "en", text: "Search Shelf, gjpqy" }, { tag: "ar", text: "ابحث في الرف، جميع العناصر" },
+                    { tag: "fa", text: "جستجو در قفسه، همهٔ چیزها" }]
+        }
+        function test_the_search_hint_is_not_cut_off(data) {
+            const field = root.named(shelf, "shelfSearch")
+            const hint = root.named(shelf, "shelfSearchHint")
+            verify(hint.visible)
+            const text = hint.text
+            hint.text = data.text
+            // Its blinking isn't a difference.
+            field.cursorVisible = false
+            waitForRendering(shelf.contentItem, 300)
+            const clipped = grabImage(shelf.contentItem)
+            field.clip = false
+            waitForRendering(shelf.contentItem, 300)
+            const whole = grabImage(shelf.contentItem)
+            field.clip = true
+            hint.text = text
+            field.cursorVisible = field.activeFocus
+            const at = field.mapToItem(shelf.contentItem, 0, 0)
+            const middle = Math.floor(at.y + field.height / 2)
+            let cut = 0
+            let drawn = 0
+            for (let y = Math.floor(at.y) - 8; y < at.y + field.height + 8; y++) {
+                for (let x = Math.floor(at.x); x < at.x + Math.min(field.width, 200); x++) {
+                    if (!Qt.colorEqual(clipped.pixel(x, y), whole.pixel(x, y)))
+                        cut++
+                    if (Math.abs(y - middle) < 10 && !Qt.colorEqual(whole.pixel(x, y), whole.pixel(Math.floor(at.x) - 2, middle)))
+                        drawn++
+                }
+            }
+            verify(drawn > 50)
+            compare(cut, 0)
+        }
+
         function test_move_up_and_down_name_the_right_neighbour() {
             shelf.moveClip("p1", 1)
             shelf.moveClip("p3", -1)
