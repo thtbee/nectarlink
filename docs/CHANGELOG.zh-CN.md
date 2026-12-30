@@ -1155,3 +1155,5 @@ missing.
   错过“允许这部手机控制电脑？”的询问后，在手机上重新打开“控制电脑”即可再次询问
 - Pairing goes on while you check the Wi-Fi
   配对连接过程中切换到 Wi-Fi 设置，配对也会继续
+- "Wants to pair" stays on the PC when the QR code renews itself
+  二维码自动更新时，电脑上的配对请求不再消失

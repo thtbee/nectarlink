@@ -1713,6 +1713,8 @@ permission stops working, turn it off and on again in **System Settings › Priv
   still means no.
 - **Pairing goes on while you check the Wi-Fi.** Leaving NectarLink on the phone while it was still reaching the PC ended
   the pairing, and it then said the pairing had failed or was declined.
+- **"Wants to pair" stays on the PC when the QR code renews itself.** The question went away at that moment, and the
+  phone waited with a code the PC no longer showed.
 
 ## 0.1.7 (2026-12-14)
 
