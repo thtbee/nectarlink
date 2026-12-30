@@ -3,11 +3,16 @@
 //! `nectarlink-agent widget`: what a desktop widget shows, as JSON on stdout,
 //! and its buttons (docs/api.md, `/v1/widget`). For widgets that can run a
 //! command but can't read the local API's token themselves, such as Plasma's.
+//! `send` passes files on to `/v1/send`.
 //!
 //! It isn't agent access: it goes through the local API, with that one's own
 //! switch and token.
 
-use std::{io, path::Path, time::Duration};
+use std::{
+    io,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use anyhow::Result;
 use serde_json::{Value, json};
@@ -45,6 +50,20 @@ impl Press<'_> {
     }
 }
 
+/// What `POST /v1/send` takes for `files`, or `None` when a name isn't one JSON
+/// can hold. The app has a folder of its own, so a path from here is written whole.
+fn send_body(device: Option<&str>, files: &[PathBuf]) -> Option<Value> {
+    let paths = files
+        .iter()
+        .map(|file| std::path::absolute(file).ok()?.into_os_string().into_string().ok())
+        .collect::<Option<Vec<_>>>()?;
+    let mut body = json!({ "paths": paths });
+    if let Some(device) = device {
+        body["device"] = json!(device);
+    }
+    Some(body)
+}
+
 fn error(code: &str) -> Value {
     json!({ "ok": false, "error": code })
 }
@@ -60,6 +79,17 @@ fn revision(reply: &Value) -> Option<String> {
 /// `nectarlink-agent widget <action>`: presses a button and prints the answer.
 pub async fn press(press: Press<'_>) -> Result<i32> {
     let reply = ask("POST", "/v1/widget", Some(&press.body())).await;
+    print(&reply, false)?;
+    Ok(exit_code(&reply))
+}
+
+/// `nectarlink-agent widget send <files>`: sends files and folders to a device
+/// and prints the answer.
+pub async fn send_files(device: Option<&str>, files: &[PathBuf]) -> Result<i32> {
+    let reply = match send_body(device, files) {
+        Some(body) => ask("POST", "/v1/send", Some(&body)).await,
+        None => error("invalid_path"),
+    };
     print(&reply, false)?;
     Ok(exit_code(&reply))
 }
@@ -203,6 +233,26 @@ mod tests {
         assert_eq!(press.body(), json!({ "action": "pause", "player": "music" }));
         let ring = Press { action: "ring", device: Some("a\"b"), player: None };
         assert_eq!(ring.body(), json!({ "action": "ring", "device": "a\"b" }));
+    }
+
+    #[test]
+    fn files_are_sent_by_their_whole_path_and_exactly_as_named() {
+        let dir = tempfile::tempdir().unwrap();
+        let odd = dir.path().join("a \"b\" 'c'\n$(d).txt");
+        let body = send_body(Some("a1b2"), std::slice::from_ref(&odd)).unwrap();
+        assert_eq!(body, json!({ "device": "a1b2", "paths": [odd.to_str().unwrap()] }));
+        let near = send_body(None, &[PathBuf::from("notes.txt")]).unwrap();
+        let whole = std::env::current_dir().unwrap().join("notes.txt");
+        assert_eq!(near, json!({ "paths": [whole.to_str().unwrap()] }));
+        assert_eq!(send_body(None, &[PathBuf::new()]), None, "no path at all");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_name_json_cant_hold_is_refused_rather_than_changed() {
+        use std::os::unix::ffi::OsStringExt;
+        let file = PathBuf::from(std::ffi::OsString::from_vec(b"/tmp/\xff.txt".to_vec()));
+        assert_eq!(send_body(None, &[PathBuf::from("/tmp/a.txt"), file]), None);
     }
 
     #[test]

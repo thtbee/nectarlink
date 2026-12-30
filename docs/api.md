@@ -557,7 +557,10 @@ nectarlink-agent widget --since 5f0c2b9e4d7a40c1   # when something is different
 nectarlink-agent widget --follow                   # a line now and one for each change
 nectarlink-agent widget ring --device a1b2c3...
 nectarlink-agent widget pause --player org.example.music --device a1b2c3...
+nectarlink-agent widget send --device a1b2c3... -- photo.jpg notes.pdf
 ```
+
+`send` is [`POST /v1/send`](#post-v1send) for files and folders, with that answer and its errors; one more, `invalid_path`, is for a name that isn't UTF-8. Put `--` before the files, so a name that starts with `-` stays a name.
 
 It also answers `{"ok":false,"error":"api_off"}` while the API is off, and `app_closed` while NectarLink isn't running, both with exit code 3. With `--since` it takes 5 seconds over an error, so a widget can run it again each time it ends. `--follow` says an error once and goes on when NectarLink is back.
 
