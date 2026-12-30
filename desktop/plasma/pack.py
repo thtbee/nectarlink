@@ -75,7 +75,7 @@ def problems():
         if not path.is_file() or path.suffix == ".json":
             continue
         name = path.relative_to(PACKAGE).as_posix()
-        text = path.read_text(encoding="utf-8")
+        text = path.read_bytes().decode("utf-8")
         if LICENSE not in "\n".join(text.splitlines()[:3]):
             found.append(f"{name}: no license header")
         if "\r" in text:

@@ -4,10 +4,12 @@
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 from pathlib import Path
 
@@ -27,6 +29,15 @@ class PackageTest(unittest.TestCase):
             one, two = pack.pack(Path(a)), pack.pack(Path(b))
             self.assertEqual(one.read_bytes(), two.read_bytes())
             self.assertIn("metadata.json", zipfile.ZipFile(one).namelist())
+
+    def test_windows_line_endings_are_caught(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / "package"
+            shutil.copytree(pack.PACKAGE, copy)
+            script = copy / "contents/code/agent.sh"
+            script.write_bytes(script.read_bytes().replace(b"\n", b"\r\n"))
+            with mock.patch.object(pack, "PACKAGE", copy):
+                self.assertIn("contents/code/agent.sh: Windows line ends", pack.problems())
 
 
 @unittest.skipIf(os.name == "nt", "for Linux")
