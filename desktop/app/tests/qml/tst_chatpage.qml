@@ -247,6 +247,53 @@ Item {
             page.stopEditing()
         }
 
+        function test_a_failed_note_can_still_be_saved_after_going_offline_or_reconnecting() {
+            root.addWaitingNote("1", "n1", "Failed note", "failed", 1700000000)
+            tryVerify(() => bubbleAt(0) !== null)
+
+            // Begun while connected, then the device drops offline: the note is still failed, so saving works.
+            ChatModel.online = true
+            page.startEditing("n1", "Failed note", "failed")
+            ChatModel.online = false
+            verify(page.canSave)
+            box().text = "Failed note, fixed"
+            page.submit()
+            compare(ChatModel.asked, [["edit", "n1", "Failed note, fixed"]])
+
+            // Begun while offline, then the device briefly reconnects and drops again: failed notes don't auto-send.
+            page.startEditing("n1", "Failed note, fixed", "failed")
+            ChatModel.online = true
+            ChatModel.online = false
+            verify(page.canSave)
+            box().text = "Failed note, fixed again"
+            page.submit()
+            compare(ChatModel.asked, [["edit", "n1", "Failed note, fixed"], ["edit", "n1", "Failed note, fixed again"]])
+
+            // By contrast, a waiting note goes out on reconnect, so after disconnecting again it cannot be saved offline.
+            page.startEditing("n2", "Waiting note", "waiting")
+            ChatModel.online = true
+            ChatModel.online = false
+            verify(!page.canSave)
+            page.stopEditing()
+
+            // Retrying a failed note while editing moves it out of "failed": online it goes out at once,
+            // offline it waits and goes out on reconnect.
+            ChatModel.online = true
+            page.startEditing("n1", "Failed note", "failed")
+            page.retryNote("n1")
+            ChatModel.online = false
+            verify(!page.canSave)
+            page.stopEditing()
+
+            page.startEditing("n1", "Failed note", "failed")
+            page.retryNote("n1")
+            verify(page.canSave)
+            ChatModel.online = true
+            ChatModel.online = false
+            verify(!page.canSave)
+            page.stopEditing()
+        }
+
         function test_a_note_that_couldnt_be_sent_offers_to_try_again() {
             root.addWaitingNote("1", "n1", "Hello?", "failed", 1700000000)
             tryVerify(() => bubbleAt(0) !== null)
