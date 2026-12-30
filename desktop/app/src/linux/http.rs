@@ -70,6 +70,8 @@ fn wget_get_args(ua: &str, url: &str) -> Vec<String> {
         "-qSO-".into(),
         "--https-only".into(),
         "--timeout=60".into(),
+        // Its own default is 20, each with that time.
+        "--tries=2".into(),
         "--header=Accept: application/vnd.github+json, application/octet-stream".into(),
         format!("--user-agent={ua}"),
         "--".into(),
