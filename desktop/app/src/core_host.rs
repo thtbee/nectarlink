@@ -197,6 +197,16 @@ pub fn start(data_dir: PathBuf, platform: Arc<dyn Platform>) -> std::io::Result<
     Ok(host)
 }
 
+/// The host for a test in a process of its own, with the node it makes in the host's
+/// runtime. It never counts as ready, so nothing of the app starts by itself.
+#[cfg(all(test, windows))]
+pub(crate) fn start_for_test<T>(data_dir: PathBuf, make: impl Future<Output = (Node, T)>) -> T {
+    let host = set_host(core_runtime().unwrap(), data_dir, CoreStatus::Starting);
+    let (node, made) = host.runtime.block_on(make);
+    host.node.set(node).unwrap();
+    made
+}
+
 fn core_runtime() -> std::io::Result<Runtime> {
     tokio::runtime::Builder::new_multi_thread()
         .worker_threads(WORKER_THREADS)

@@ -62,6 +62,11 @@ impl Deletes {
             || key.match_indices('/').any(|(at, _)| under_way.contains_key(&key[..at]))
     }
 
+    #[cfg(all(test, windows))]
+    pub(super) fn is_empty(&self) -> bool {
+        lock(&self.under_way).is_empty()
+    }
+
     fn any_in(&self, rel: &str) -> bool {
         let inside = format!("{}/", Known::key(rel));
         let under_way = lock(&self.under_way);

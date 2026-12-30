@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
+#[cfg(all(test, windows))]
+mod explorer_tests;
 #[cfg(test)]
 mod tests;
 
@@ -534,7 +536,10 @@ fn reconcile(desired: &[(DeviceId, String, String, bool)], disabled: &[(DeviceId
         if waiting {
             continue;
         }
-        match register_and_connect(*id, name, folder, *online) {
+        let registered = base_sync_dir()
+            .ok_or_else(|| "no user home directory".to_owned())
+            .and_then(|base| register_and_connect(*id, name, &base.join(folder), *online));
+        match registered {
             Ok(()) => {
                 lock(&FAILED).get_or_insert_with(HashMap::new).remove(id);
                 // Registered again: turning it off later clears it again.
@@ -658,10 +663,8 @@ fn cleanup_sync_root_dir(path: &Path) -> usize {
 }
 
 #[cfg(windows)]
-fn register_and_connect(device: DeviceId, name: &str, folder: &str, online: bool) -> Result<(), String> {
-    let base = base_sync_dir().ok_or_else(|| "no user home directory".to_owned())?;
-    let root_path = base.join(folder);
-    std::fs::create_dir_all(&root_path).map_err(|e| format!("create sync root dir: {e}"))?;
+fn register_and_connect(device: DeviceId, name: &str, root_path: &Path, online: bool) -> Result<(), String> {
+    std::fs::create_dir_all(root_path).map_err(|e| format!("create sync root dir: {e}"))?;
 
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let icon_resource = format!("{},0", exe.display());
@@ -728,7 +731,7 @@ fn register_and_connect(device: DeviceId, name: &str, folder: &str, online: bool
     // lifetime so async cfapi callbacks always read a valid DeviceId and
     // reconnects do not allocate a new Box each time.
     let ctx_ptr = intern_device_id(device);
-    let wide_root = to_wide_null(&root_path);
+    let wide_root = to_wide_null(root_path);
     // SAFETY: wide_root is null-terminated, callbacks ends with CF_CALLBACK_TYPE_NONE.
     let connection_key = unsafe {
         CfConnectSyncRoot(
@@ -744,7 +747,7 @@ fn register_and_connect(device: DeviceId, name: &str, folder: &str, online: bool
     let active = Arc::new(ActiveRoot {
         device,
         name: name.to_owned(),
-        root_path: root_path.clone(),
+        root_path: root_path.to_owned(),
         connection_key,
         stop_watcher: stop_watcher.clone(),
         uploads: Mutex::default(),
