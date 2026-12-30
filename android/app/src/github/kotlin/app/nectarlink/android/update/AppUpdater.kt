@@ -686,6 +686,9 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
     /** A feed older than one already taken for its channel. */
     private class OutdatedFeed : IOException("the feed is older than one already seen")
 
+    /** Nothing at all came from GitHub, so it was left before it had all its tries. */
+    private class SilentPlace(cause: IOException) : IOException(cause)
+
     /** An automatic download's network went away, and no other that isn't metered came. */
     private class NoFreeNetwork : Exception("no network that isn't metered")
 
@@ -705,6 +708,7 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
 
         val second = secondUrl(update.version, update.apkName)
         val silentTries = if (secondGaveFeed) 1 else SILENT_TRIES
+        val had = part.length()
         val failure: Exception? = try {
             retrying(update, automatic, MAX_ATTEMPTS, silentTries.takeIf { second != null }) { fetchInto(update, update.apkUrl, part) }
             if (sha256(part) == expected) null else DamagedException()
@@ -727,10 +731,13 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
                 throw e
             } catch (e: IOException) {
                 Log.i(TAG, "the second place didn't give ${update.apkName} either: $e")
-                throw failure
+                if (failure !is SilentPlace || part.length() != had) throw failure
+                // Nothing came from either. GitHub gets all its tries before this counts as failed:
+                // the phone may just have found a network, or have a slow one.
+                retrying(update, automatic, MAX_ATTEMPTS) { fetchInto(update, update.apkUrl, part) }
             }
             if (sha256(part) == expected) {
-                Log.i(TAG, "${update.apkName} came from the second place")
+                Log.i(TAG, "${update.apkName} came after all")
                 return keep(part, apk)
             }
             part.delete()
@@ -781,10 +788,11 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
                 if (failures > attempts || direct && offline) throw e
                 // An error is an answer: GitHub is there, and may only be busy.
                 val silent = !arrived && !offline && (silentTries == 1 || e !is HttpStatus)
-                if (silentTries != null && silent && (failures >= silentTries || tried >= SILENT_FOR_MS)) throw e
+                if (silentTries != null && silent && (failures >= silentTries || tried >= SILENT_FOR_MS)) throw SilentPlace(e)
             }
             setWaiting(update, true)
-            awaitNetwork(automatic, checked = arrived && !direct)
+            // While there's another place to ask, Android's check of the network isn't waited for.
+            awaitNetwork(automatic, checked = !direct && (arrived || silentTries == null))
             system.pause(BACKOFF_MS[(failures - 1).coerceIn(0, BACKOFF_MS.lastIndex)])
             setWaiting(update, false)
         }

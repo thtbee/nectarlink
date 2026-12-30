@@ -605,6 +605,35 @@ class AppUpdaterFlowTest {
     }
 
     @Test
+    fun `GitHub gets all its tries when nothing comes from the second place either`() = run {
+        val update = found()
+        var tries = 0
+        // The network is there, and only works some seconds later.
+        system.net = UpdateNetwork.Unchecked
+        apkAnswer = { from -> if (++tries <= 6) throw IOException("no route") else rest(apk, from) }
+        secondApk = { throw IOException("no route") }
+        var pauses = 0
+        system.onPause = { if (++pauses == 10) system.net = UpdateNetwork.Unmetered }
+        tapUpdate(update)
+        handedOver()
+        assertEquals(7, githubApkAsked())
+        assertEquals(3, system.second.size)
+        assertTrue(system.installed.single().contentEquals(apk))
+    }
+
+    @Test
+    fun `an update neither place gives ends after all the tries`() = run {
+        val update = found()
+        apkAnswer = { throw IOException("no route") }
+        secondApk = { throw IOException("no route") }
+        tapUpdate(update)
+        assertEquals(AppUpdater.Reason.Offline, await<AppUpdater.State.Failed>().reason)
+        // Two, and then the seven it has when it's the only place.
+        assertEquals(9, githubApkAsked())
+        assertEquals(3, system.second.size)
+    }
+
+    @Test
     fun `tries without a network don't count against GitHub`() = run {
         val update = found()
         var tries = 0
