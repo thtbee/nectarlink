@@ -230,7 +230,7 @@ What the JSON holds and the buttons it takes are in [`docs/api.md`](../api.md#wi
 
 ##### On KDE Plasma
 
-NectarLink has its own widget for Plasma 6, for a panel or the desktop. The `.deb`, `.rpm` and `.tar.gz` bring it along.
+NectarLink has its own widget for Plasma 6, for a panel or the desktop. The `.deb`, `.rpm` and `.tar.gz` bring it along. Its texts are in English for now.
 
 <p align="center">
   <img src="images/plasma-widget.png" alt="The NectarLink widget opened from a KDE Plasma panel, with four devices, their batteries and buttons" width="412">
