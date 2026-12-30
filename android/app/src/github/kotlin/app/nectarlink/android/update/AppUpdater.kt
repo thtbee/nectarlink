@@ -732,9 +732,24 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
             } catch (e: IOException) {
                 Log.i(TAG, "the second place didn't give ${update.apkName} either: $e")
                 if (failure !is SilentPlace || part.length() != had) throw failure
-                // Nothing came from either. GitHub gets all its tries before this counts as failed:
-                // the phone may just have found a network, or have a slow one.
+                break
+            }
+            if (sha256(part) == expected) {
+                Log.i(TAG, "${update.apkName} came after all")
+                return keep(part, apk)
+            }
+            part.delete()
+            if (!goesOn) throw DamagedException()
+        }
+        // Nothing came from either. GitHub gets all its tries before this counts as failed:
+        // the phone may just have found a network, or have a slow one.
+        while (true) {
+            val goesOn = part.length() > 0
+            try {
                 retrying(update, automatic, MAX_ATTEMPTS) { fetchInto(update, update.apkUrl, part) }
+            } catch (e: DamagedException) {
+                part.delete()
+                throw e
             }
             if (sha256(part) == expected) {
                 Log.i(TAG, "${update.apkName} came after all")

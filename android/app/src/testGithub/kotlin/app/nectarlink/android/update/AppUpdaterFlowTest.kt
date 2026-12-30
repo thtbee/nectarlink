@@ -634,6 +634,36 @@ class AppUpdaterFlowTest {
     }
 
     @Test
+    fun `a corrupt partial file retried patiently at GitHub starts over without re-asking the failing second place`() = run {
+        val update = found()
+        val updates = File(app.cacheDir, "updates").apply { mkdirs() }
+        File(updates, "nectarlink-${sha(apk).take(16)}.apk.part").writeBytes(ByteArray(300))
+        var tries = 0
+        apkAnswer = { from -> if (++tries <= 2) throw IOException("no route") else rest(apk, from) }
+        secondApk = { throw IOException("no route") }
+        tapUpdate(update)
+        handedOver()
+        assertEquals(3, system.second.size)
+        assertEquals(listOf(300L, 300L, 300L, 0L), system.asked.filter { it.first.endsWith(".apk") && !it.first.startsWith(SECOND) }.map { it.second })
+        assertTrue(system.installed.single().contentEquals(apk))
+    }
+
+    @Test
+    fun `corrupt bytes from the patient GitHub fallback report Damaged rather than Offline`() = run {
+        val update = found()
+        val updates = File(app.cacheDir, "updates").apply { mkdirs() }
+        File(updates, "nectarlink-${sha(apk).take(16)}.apk.part").writeBytes(ByteArray(300))
+        var tries = 0
+        apkAnswer = { from -> if (++tries <= 2) throw IOException("no route") else rest(ByteArray(1000), from) }
+        secondApk = { throw IOException("no route") }
+        tapUpdate(update)
+        assertEquals(AppUpdater.Reason.Damaged, await<AppUpdater.State.Failed>().reason)
+        assertEquals(3, system.second.size)
+        assertTrue(system.installed.isEmpty())
+        assertTrue(updates.listFiles().orEmpty().isEmpty())
+    }
+
+    @Test
     fun `tries without a network don't count against GitHub`() = run {
         val update = found()
         var tries = 0
