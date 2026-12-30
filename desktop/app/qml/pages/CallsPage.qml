@@ -30,8 +30,12 @@ Item {
         : callLog.filter(c => AppController.textMatches(query, (c.name || "") + " " + c.number, c.name || ""))
     SyncModel { id: recentModel }
     onShownCallsChanged: {
+        const another = recentList.shownQuery !== query
         recentList.livens = livensFor(recentModel, shownCalls, recentList)
         recentModel.sync(shownCalls)
+        // Another search starts with its first row.
+        if (another)
+            recentList.positionViewAtBeginning()
         searchFurther()
     }
     // Whether a change of a list moves its rows: a call that comes in does,
@@ -68,8 +72,15 @@ Item {
     SyncModel { id: contactModel }
     function syncContacts() {
         const rows = shownContacts.map(c => ({ id: String(c.id), contact: c }))
+        const another = contactList.shownQuery !== query
         contactList.livens = livensFor(contactModel, rows, contactList)
+        // Another search is filled anew: with thousands of contacts, finding what
+        // differs takes far longer at each letter.
+        if (another)
+            contactModel.clear()
         contactModel.sync(rows)
+        if (another)
+            contactList.positionViewAtBeginning()
     }
     onShownContactsChanged: syncContacts()
 
@@ -265,6 +276,7 @@ Item {
             }
             Field {
                 id: search
+                objectName: "callsSearch"
                 anchors.left: searchIcon.right
                 anchors.leftMargin: 8
                 anchors.right: clearSearch.left

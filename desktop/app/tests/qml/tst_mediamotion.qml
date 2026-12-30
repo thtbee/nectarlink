@@ -92,7 +92,6 @@ Item {
             wait(500)
             const list = findChild(page, "contactList")
             compare(list.count, 6)
-            const kept = list.itemAtIndex(1)
             let search = null
             const look = item => {
                 if (item.hint === "Search contacts" && item.text !== undefined)
@@ -105,10 +104,60 @@ Item {
             search.text = "Even"
             compare(list.count, 3)
             waitForPolish(list)
-            compare(list.itemAtIndex(0), kept, "the row is kept")
-            verify(!gliding(kept), "and doesn't glide at each letter")
+            compare(list.itemAtIndex(0).contact.id, "p2")
+            verify(!gliding(list.itemAtIndex(0)), "nothing glides at each letter")
             search.text = ""
             compare(list.count, 6)
+        }
+
+        // Scrolled down, another search starts with its first row. The same one read again
+        // leaves the list where it is.
+        function test_another_search_starts_at_the_top_data() {
+            return [{ tag: "contacts", list: "contactList" }, { tag: "recent", list: "recentList" }]
+        }
+        function test_another_search_starts_at_the_top(data) {
+            const people = n => ({ id: "p" + n, name: "Person " + n, starred: false, numbers: [{ number: "555" + n }] })
+            const some = (from) => {
+                const out = []
+                for (let i = from; i < 300; i++)
+                    out.push(data.tag === "contacts" ? people(i) : call(i))
+                return JSON.stringify(out)
+            }
+            const give = json => {
+                if (data.tag === "contacts")
+                    PhoneCall.contacts = json
+                else
+                    PhoneCall.callLog = json
+            }
+            const before = data.tag === "contacts" ? PhoneCall.contacts : PhoneCall.callLog
+            give(some(1))
+            const page = make(callsPage)
+            page.tab = data.tag
+            wait(500)
+            const list = findChild(page, data.list)
+            const search = findChild(page, "callsSearch")
+            const first = () => {
+                waitForPolish(list)
+                const row = list.itemAtIndex(0)
+                return row !== null && Math.abs(drawn(row).y - drawn(list).y) < 1
+            }
+            verify(first())
+            list.positionViewAtIndex(150, ListView.Beginning)
+            verify(!first())
+            search.text = "1"
+            verify(list.count > 100 && list.count < 299)
+            verify(first(), "the first match is in view")
+            list.positionViewAtIndex(60, ListView.Beginning)
+            waitForPolish(list)
+            const at = list.itemAtIndex(60), y = drawn(at).y
+            give(some(2))
+            waitForPolish(list)
+            tryVerify(() => !gliding(at), 2000)
+            fuzzyCompare(drawn(at).y, y, 1, "the same search read again stays where it is")
+            search.text = ""
+            compare(list.count, 298)
+            verify(first(), "and all of them start at the first")
+            give(before)
         }
 
         function test_the_tabs_come_from_their_sides_and_stop() {
