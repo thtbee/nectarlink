@@ -845,6 +845,8 @@ FunctionEnd
 ; another file: that one goes and a new one is made, never written through. The
 ; app waits closed until it's there, up to 10 minutes. Not in a folder that
 ; isn't the installed one: nothing in it changes.
+; The number at the end makes it another text than the last time, or the app
+; wouldn't see that there's something new (updater/prompt.rs).
 Function LogFailedCheck
   ${If} $INSTDIR != $PreviousDir
     Return
@@ -853,7 +855,8 @@ Function LogFailedCheck
   ; GENERIC_WRITE, CREATE_NEW, FILE_FLAG_OPEN_REPARSE_POINT.
   System::Call 'kernel32::CreateFileW(w "$INSTDIR\update.log", i 0x40000000, i 0, p 0, i 1, i 0x00200000, p 0) p .r9'
   ${If} $9 != -1
-    FileWrite $9 "setup stopped: ${FAILED_CHECK}$\r$\n"
+    System::Call 'kernel32::GetTickCount() i .r0'
+    FileWrite $9 "setup stopped: ${FAILED_CHECK} ($0)$\r$\n"
     FileClose $9
   ${EndIf}
 FunctionEnd

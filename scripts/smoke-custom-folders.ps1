@@ -341,7 +341,11 @@ New-Item -ItemType SymbolicLink -Path $log -Target "$outside\keep.txt" | Out-Nul
 try {
     Invoke-Setup $Setup -refusal 'Setup '
     if ((Get-Item -LiteralPath $log -Force).LinkType -or
-        (Get-Content -LiteralPath $log -Tail 1) -ne "setup stopped: the folder didn't pass its check") { throw 'The log does not say that setup stopped' }
+        (Get-Content -LiteralPath $log -Tail 1) -notlike "setup stopped: the folder didn't pass its check (*)") { throw 'The log does not say that setup stopped' }
+    # The app looks for text that wasn't there before.
+    $said = Get-Content -LiteralPath $log -Raw
+    Invoke-Setup $Setup -refusal 'Setup '
+    if ((Get-Content -LiteralPath $log -Raw) -eq $said) { throw 'The log says the same when setup stops again' }
     Invoke-Setup "$folder\uninstall.exe" -refusal "Couldn't uninstall NectarLink"
     Check-Install $folder 0
     if ((Get-Content "$outside\keep.txt") -ne 'keep' -or !(Test-Path $link)) { throw 'Junction contents changed' }
