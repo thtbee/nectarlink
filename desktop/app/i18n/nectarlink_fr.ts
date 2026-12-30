@@ -32685,7 +32685,7 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="../qml/components/VoiceChatCard.qml" line="34"/>
         <source>Hear and talk in a game party or app chat from this PC.</source>
-        <translation>Écoutez et parlez dans une partie en groupe ou un chat d’app depuis ce PC.</translation>
+        <translation>Écoutez et parlez dans une partie en groupe ou un chat d’appli depuis ce PC.</translation>
     </message>
     <message>
         <location filename="../qml/components/VoiceChatCard.qml" line="65"/>

@@ -31731,18 +31731,18 @@ Wymagania
     <message>
         <location filename="../qml/ShelfWindow.qml" line="1955"/>
         <source>Clip actions</source>
-        <translation>Działania na klipie</translation>
+        <translation>Działania na wpisie</translation>
     </message>
     <message>
         <location filename="../qml/components/ShelfEditSheet.qml" line="24"/>
         <location filename="../qml/ShelfWindow.qml" line="1968"/>
         <source>Edit clip</source>
-        <translation>Edytuj klip</translation>
+        <translation>Edytuj wpis</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="2242"/>
         <source>No matching clips</source>
-        <translation>Brak pasujących klipów</translation>
+        <translation>Brak pasujących wpisów</translation>
     </message>
     <message>
         <location filename="../qml/ShelfWindow.qml" line="2301"/>
@@ -31756,7 +31756,7 @@ Wymagania
     <message>
         <location filename="../qml/components/ShelfEditSheet.qml" line="45"/>
         <source>Clip text</source>
-        <translation>Tekst klipu</translation>
+        <translation>Tekst wpisu</translation>
     </message>
     <message>
         <source>Clear recent history?</source>
