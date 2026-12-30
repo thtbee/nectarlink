@@ -331,7 +331,7 @@ Item {
         parent: stack.Window.contentItem ? stack.Window.contentItem : stack
         anchors.fill: parent
         z: 70
-        visible: menu.opened
+        visible: menu.shown
         modalActive: menu.opened && visible
         initialFocus: menu
         closesWhenCovered: true

@@ -680,15 +680,10 @@ Item {
         if (onePage)
             return
         contentFlickable.contentY = 0
-        if (!Theme.reduceMotion) {
-            // The same values sectionAnim starts from, so nothing jumps.
-            column.opacity = 0.45
-            sectionTranslate.y = 5
-            Qt.callLater(() => sectionAnim.restart())
-        } else {
-            column.opacity = 1.0
-            sectionTranslate.y = 0
-        }
+        // The way you went in the list beside it.
+        const at = categories.findIndex((c) => c.id === currentSection)
+        turn.come(0, (at < turn.last ? -1 : 1) * Theme.pageTravel)
+        turn.last = at
     }
     Component.onCompleted: {
         if (active) {
@@ -1163,6 +1158,12 @@ Item {
             }
         }
 
+        // Another section takes this one's place.
+        Glide {
+            id: turn
+            property int last: 0
+            item: column
+        }
         Column {
             id: column
             width: Math.min(840, contentFlickable.width - Theme.contentPadding * 2)
@@ -1170,27 +1171,8 @@ Item {
             x: LayoutMirroring.enabled ? contentFlickable.width - width - Theme.contentPadding : Theme.contentPadding
             y: Theme.pageTop
             spacing: page.onePage ? 0 : Theme.gutter
-            transform: Translate { id: sectionTranslate; y: 0 }
-
-            ParallelAnimation {
-                id: sectionAnim
-                NumberAnimation {
-                    target: column
-                    property: "opacity"
-                    from: 0.45
-                    to: 1.0
-                    duration: 120
-                    easing.type: Easing.OutCubic
-                }
-                NumberAnimation {
-                    target: sectionTranslate
-                    property: "y"
-                    from: 5
-                    to: 0
-                    duration: 135
-                    easing.type: Easing.OutCubic
-                }
-            }
+            // On one page: the sections below one that opens make room.
+            Glides { moves: page.onePage }
 
             // The page's heading on one page; the section's in the sidebar layout.
             Column {

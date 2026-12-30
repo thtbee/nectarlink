@@ -797,6 +797,11 @@ pub fn system_dark() -> bool {
     parse_system_dark_sources(gtk_theme.as_deref(), gsettings.as_deref(), kdeglobals.as_deref())
 }
 
+/// Whether the desktop is shown somewhere else, over xrdp.
+pub fn remote_session() -> bool {
+    std::env::var_os("XRDP_SESSION").is_some()
+}
+
 /// Whether desktop animations are turned off, or on KDE turned off or
 /// slowed down (#1605).
 pub fn reduce_motion() -> bool {

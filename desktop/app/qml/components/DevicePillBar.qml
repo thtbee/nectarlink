@@ -129,6 +129,28 @@ Item {
     // The title bar drags the window everywhere else.
     CaptionHole { target: bar }
 
+    // The chips' own fills, under the marker.
+    Item { id: under }
+    Marker {
+        id: mark
+        objectName: "deviceBarMarker"
+        readonly property Item chosen: {
+            if (bar.showAllOption && bar.allSelected)
+                return allChip.visible ? allChip : null
+            for (let i = 0; i < chips.count; i++) {
+                const chip = chips.itemAt(i)
+                if (chip && chip.visible && (bar.showAllOption ? chip.deviceId === bar.selectedDeviceId : chip.index === bar.current))
+                    return chip
+            }
+            return null
+        }
+        at: chosen ? { key: chosen === allChip ? "" : chosen.deviceId, x: chosen.x, y: chosen.y,
+                       width: chosen.width, height: chosen.height } : null
+        radius: allChip.radius
+        color: allChip.selectedFill
+        border.width: Theme.glass ? 0 : 1
+        border.color: allChip.selectedEdge
+    }
     Row {
         height: parent.height
         spacing: bar.gap
@@ -141,6 +163,7 @@ Item {
             compact: true
             interactive: true
             text: bar.allLabel
+            plates: under
             selected: bar.allSelected
             onClicked: bar.allClicked()
         }
@@ -162,6 +185,7 @@ Item {
                 text: name
                 iconPath: kind === "tablet" || kind === "phone" ? Icons.phone : Icons.laptop
                 verbatim: true
+                plates: under
                 selected: bar.showAllOption
                     ? (!bar.allSelected && deviceId === bar.selectedDeviceId)
                     : index === bar.current

@@ -530,8 +530,7 @@ Item {
         MotionSpring {
             id: markX
             target: slotMark.where !== undefined ? slotMark.where.x : 0
-            stiffness: Theme.springStandard.stiffness
-            damping: Theme.springStandard.damping
+            feel: Theme.springMove
             restDistance: 0.25
             restSpeed: 5
             enabled: grid.animating && slotMark.placed
@@ -539,8 +538,7 @@ Item {
         MotionSpring {
             id: markY
             target: slotMark.where !== undefined && grid.tops[grid.heldId] !== undefined ? grid.tops[grid.heldId] : 0
-            stiffness: Theme.springStandard.stiffness
-            damping: Theme.springStandard.damping
+            feel: Theme.springMove
             restDistance: 0.25
             restSpeed: 5
             enabled: grid.animating && slotMark.placed

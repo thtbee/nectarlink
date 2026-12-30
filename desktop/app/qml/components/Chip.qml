@@ -20,6 +20,9 @@ Rectangle {
     // Its fill while it isn't selected, in the looks that give it one.
     property color restColor: Theme.bloomLight ? (raised ? Theme.surface : Theme.secondaryContainer)
         : Theme.surfaceContainerHigh
+    // Under a Marker that's drawn for the selected one: what the chips' own
+    // fills go into, an item behind the marker that fills their row's place.
+    property Item plates: null
     // A name someone chose (a device, a folder): never set in capitals.
     property alias verbatim: label.verbatim
     signal clicked()
@@ -31,24 +34,33 @@ Rectangle {
     // Not from the icon's `visible`, which is also off while the chip is hidden.
     readonly property real glyphRoom: iconPath.length > 0 ? glyph.width + row.spacing : 0
     radius: Theme.pill(height)
-    color: Theme.graphite
-        ? (selected ? Theme.surfaceContent : "transparent")
-        : (Theme.fluent
-            ? (selected ? Theme.primaryContainer : Theme.controlFill)
-            : (Theme.glass
-                ? (selected
-                    ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.16 : 0.78), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.28 : 0.16))
-                    : Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.54))
-                : (selected ? Theme.primaryContainer : restColor)))
+    readonly property color selectedFill: Theme.graphite ? Theme.surfaceContent
+        : (Theme.glass
+            ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.16 : 0.78), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.28 : 0.16))
+            : Theme.primaryContainer)
+    readonly property color restFill: Theme.graphite ? "transparent"
+        : (Theme.fluent ? Theme.controlFill
+            : (Theme.glass ? Qt.rgba(1, 1, 1, Theme.dark ? 0.10 : 0.54) : restColor))
+    readonly property color selectedEdge: Theme.graphite ? Theme.surfaceContent : Theme.primary
+    readonly property color restEdge: Theme.fluent ? Theme.controlStroke : Theme.outlineVariant
+    color: plates ? "transparent" : selected ? selectedFill : restFill
     Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.fadeFast } }
-    border.width: Theme.graphite || Theme.fluent ? 1 : (!Theme.glass && selected ? 1 : 0)
-    border.color: Theme.graphite
-        ? (selected ? Theme.surfaceContent : Theme.outlineVariant)
-        : (Theme.fluent
-            ? (selected ? Theme.primary : Theme.controlStroke)
-            : (selected ? Theme.primary : Theme.outlineVariant))
+    border.width: plates ? 0 : Theme.graphite || Theme.fluent ? 1 : (!Theme.glass && selected ? 1 : 0)
+    border.color: selected ? selectedEdge : restEdge
+    Rectangle {
+        parent: chip.plates || chip
+        visible: chip.plates !== null && chip.visible
+        x: chip.x
+        y: chip.y
+        width: chip.width
+        height: chip.height
+        radius: chip.radius
+        color: chip.restFill
+        border.width: Theme.graphite || Theme.fluent ? 1 : 0
+        border.color: chip.restEdge
+    }
     scale: chip.interactive && mouse.pressed && !Theme.reduceMotion ? Theme.pressScale : 1.0
-    Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+    Lively on scale {}
 
     GlassRim {
         radius: chip.radius

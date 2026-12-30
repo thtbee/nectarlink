@@ -94,13 +94,24 @@ Item {
     signal navigateRequested(int delta)
     signal dismissedByKey
 
+    // How its list shows a row go: called with the row and what takes it out
+    // (Glides.leave). Without one, it's simply taken out.
+    property var leaves: null
     function dismissSelf() {
         if (!canDismiss)
             return
-        if (isGroupLead && !groupExpanded)
-            NotificationList.dismissGroup(item.deviceId, item.app)
+        const device = item.deviceId, key = item.key
+        const group = isGroupLead && !groupExpanded ? item.app : ""
+        const out = () => {
+            if (group.length > 0)
+                NotificationList.dismissGroup(device, group)
+            else
+                NotificationList.dismiss(device, key)
+        }
+        if (leaves)
+            leaves(item, out)
         else
-            NotificationList.dismiss(item.deviceId, item.key)
+            out()
     }
 
     implicitHeight: content.implicitHeight + 24

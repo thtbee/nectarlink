@@ -1,0 +1,46 @@
+# How the Desktop App Moves
+
+Things come from somewhere and go back there; what stays moves, what's new appears; a click is
+answered at once and never waits for a movement to end. The numbers are in `docs/design/tokens.json`
+(`motion.desktop`) and reach QML through `Theme`. A page never has one of its own.
+
+## The pieces
+
+All in `desktop/app/qml/components`, each with its use in its first comment.
+
+| For | Use |
+|---|---|
+| A page | Nothing: `PageHost` does it, by the pages' order in the side bar |
+| Rows and cards in a `Column`, `Row`, `Flow` or `Grid` that close a gap or make room | `Glides {}` as its first child |
+| A row that's dismissed there | `glides.leave(row, () => takeItOutOfTheModel())` |
+| Rows in a `ListView` or `GridView` | `Glide { id: glide }` in the delegate, `ListView.onAdd: glide.come(0, Theme.rowTravel)`, and `remove: RowLeaves {}` on the view |
+| A card that gets taller or shorter | Nothing: `Card` does it. `Glides` in its column moves the ones below along |
+| Something that opens under its header | `Grow { open: … }` |
+| Another content in the same place (a section, a tab's page) | `Glide { id: turn; item: content }` and `turn.come(0, Theme.pageTravel)` from the way you went |
+| A chat out of its row, a photo out of its thumbnail | `Opener`, with `carries` for what flies along |
+| A menu, a dialog | `ContextMenu`, `Sheet`. Around a `ContextMenu`, follow its `shown`, not its `opened` |
+| The mark of what's picked: tabs, segments, pills, a side list | `Marker` |
+| A press, a check, something small | `Lively on scale {}` |
+| A number or a short label that changes | `ChangingText` |
+| Anything else that carries text and moves | `Picture`, moved by a `MotionSpring` |
+
+## What to know
+
+- **`Theme.reduceMotion` is the one answer to "may it move?"**: the setting or the system's, battery
+  saver, no graphics card, or a remote desktop. Then things only fade, in `Theme.fadeFast`. The pieces
+  look at it themselves.
+- **The layout is always done at once.** `Glide`, `Grow` and `Card` only draw the way there. So `y` and
+  `height` are the final ones from the start: never animate them.
+- **Text only sits on whole pixels** and ticks when it's moved bit by bit. What carries text moves as
+  one picture (a layer), made in the frame before the movement and gone after it. `Picture` lines it up
+  with the screen's pixels: with a solid `background` it's identical to the live page.
+- **Nothing exists at rest**: no running animation, no timer, no layer. The springs are made when
+  something moves. `scripts/perf/page-switch.ps1` and `tst_motionpieces.qml` check it.
+- **While a page comes in or the window changes size** (`MainWindow.placing`), rows and cards take their
+  places at once.
+- **Models keep their rows.** A list that's replaced whole has nothing that moved: `SyncModel` turns a
+  plain list into inserts, removes and moves.
+- An item's layer adds a hidden item beside it, so its parent's `children` change while it moves.
+  Don't rebuild something for each change of `children`.
+
+How to measure it is in [measuring-smoothness.md](measuring-smoothness.md).

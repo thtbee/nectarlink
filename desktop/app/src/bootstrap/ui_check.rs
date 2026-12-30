@@ -16,9 +16,10 @@ pub(crate) fn ui_check_seconds() -> u64 {
 }
 
 /// How long each page of `NECTARLINK_UI_CHECK_SWITCHES` stays, in ms: past the
-/// end of the switch to it, and short of the next page built ahead of time.
+/// end of the switch to it and long enough to see that all is at rest, and short
+/// of the next page built ahead of time.
 /// `NECTARLINK_UI_CHECK_PAGE_MS` sets another, for a slow machine.
-const PAGE_STAYS_MS: u64 = 600;
+const PAGE_STAYS_MS: u64 = 1200;
 
 /// `NECTARLINK_UI_CHECK_SWITCHES`: goes through the main window's pages in the
 /// order given ("settings,home,…"), then quits. With `NECTARLINK_FRAME_LOG=1`

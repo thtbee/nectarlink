@@ -137,6 +137,12 @@ void pageSwitch()
     check(near(r.gap, 20.0), "the longest time without a frame");
     check(r.fadeFrames == 3 && r.longFrames == 1 && near(r.longest, 20.0), "the fade ends with the frame after it");
     check(near(r.build, 0.0), "a kept page isn't built");
+    check(near(r.work, 0.0) && near(r.heavy, 0.0), "no work noted");
+    s.work = { 1.0, 12.0, 2.0, 3.0, 9.0, 50.0 };
+    r = nl::frames::summarizeSwitch(s, 100.0);
+    check(near(r.work, 3.0), "the most work for a frame that moves");
+    check(near(r.heavy, 12.0), "the frame before it and the one after its end are apart, the comb's later ones aren't in it");
+    s.work.clear();
 
     s.build = 8.0;
     s.built = 188.0;

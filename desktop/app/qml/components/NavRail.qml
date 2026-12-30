@@ -31,6 +31,8 @@ Rectangle {
     signal deviceMenuRequested()
     signal pairRequested()
 
+    // The pages' keys, top to bottom.
+    readonly property var order: ["home"].concat(navColumn.visibleMovable, ["settings"])
     readonly property var shownPinnedIds: deviceStack.active ? deviceStack.shownIds : []
     readonly property var foldedPinnedIds: deviceStack.active ? deviceStack.foldedIds : []
 

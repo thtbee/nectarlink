@@ -49,12 +49,14 @@ Rectangle {
     MotionSpring {
         id: rise
         target: toast.shown || Theme.reduceMotion ? 24 : -toast.height
-        stiffness: Theme.springStandard.stiffness
-        damping: Theme.springStandard.damping
+        feel: Theme.springMove
         restDistance: 0.1
         restSpeed: 5
         enabled: !Theme.reduceMotion
     }
+    // One picture on its way: its text would tick from pixel to pixel.
+    layer.enabled: rise.running
+    layer.smooth: true
     opacity: shown ? 1 : 0
     Behavior on opacity { NumberAnimation { duration: Theme.fadeFast } }
     z: 200

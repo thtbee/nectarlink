@@ -18,6 +18,13 @@
 
 namespace {
 
+// GUI thread.
+std::uint64_t &steps()
+{
+    static std::uint64_t count = 0;
+    return count;
+}
+
 class AnimationPacer final : public QAnimationDriver
 {
 public:
@@ -125,6 +132,7 @@ private:
         lastStepMs_ = now;
         // It runs only while an animation does: QML's timers pause it.
         note_movement();
+        ++steps();
         advance();
         if (isRunning())
             askForNext();
@@ -162,6 +170,11 @@ void dropPacer()
     }
 }
 } // namespace
+
+std::uint64_t animation_steps()
+{
+    return steps();
+}
 
 bool animations_paced()
 {

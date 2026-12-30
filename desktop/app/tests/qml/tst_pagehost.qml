@@ -5,10 +5,11 @@ import QtTest
 import app.nectarlink
 
 // The main window's pages are kept alive while it's open: going back to a
-// page finds the same page, only the shown one is active, the switch
-// crossfades (opacity only: nothing moves or scales), a page not built yet is
-// built a frame after the click while the old one stays on screen, and
-// Settings and Home can be built ahead in idle time.
+// page finds the same page, only the shown one is active, a page comes from the
+// way you went as one picture and is itself again once it's there, a click in
+// the middle goes on from where everything is, a page not built yet is built a
+// frame after the click while the old one stays on screen, and Settings and
+// Home can be built ahead in idle time.
 Item {
     id: root
     width: 640
@@ -20,6 +21,7 @@ Item {
         live: false
         current: "home"
         preloadDelay: 60000
+        order: ["home", "messages", "photos", "calls", "deck", "guide", "settings"]
         sourceFor: key => Qt.resolvedUrl(key === "big" ? "pagehost/BigPage.qml" : "pagehost/StubPage.qml")
         property var loadedKeys: []
         onPageLoaded: (key, item) => loadedKeys = loadedKeys.concat([key])
@@ -47,11 +49,32 @@ Item {
         function cleanup() {
             host.live = false
             Appearance.reduceMotion = true
+            Appearance.powerSaver = false
+            Appearance.remoteSession = false
         }
 
-        function slotOf(item) { return item.parent }
+        // The page's slot: a Picture with its Loader in it.
+        function slotOf(item) {
+            let p = item.parent
+            while (p.key === undefined)
+                p = p.parent
+            return p
+        }
+        function clock() { return findChild(host, "pageFadeClock") }
+        // Asks for `key`, a page that's kept, and lets its first frame pass;
+        // from there the test moves the clock.
+        function begin(key) {
+            host.current = key
+            host._onFrame()
+            clock().stop()
+        }
+        function finish() {
+            for (let i = 0; i < 200 && host._leavingSlot(); i++)
+                host._advance(7)
+        }
         function settle(item) {
             tryCompare(slotOf(item), "opacity", 1, 2000)
+            compare(slotOf(item).shift, 0)
         }
         function go(key) {
             host.current = key
@@ -107,21 +130,124 @@ Item {
             verify(host.currentItem === host.itemFor("messages"))
         }
 
-        function test_the_new_page_fades_in_without_moving_or_scaling() {
+        function test_a_page_comes_from_the_way_you_went() {
             const home = host.currentItem
-            // Slowed down, so a busy test machine still sees it mid-way.
-            host.enterDuration = 1500
-            host.exitDuration = 750
-            host.current = "photos"
-            tryVerify(() => host.itemFor("photos") !== null, 2000)
-            const slot = slotOf(host.itemFor("photos"))
-            verify(slot.opacity < 1, "starts faded")
-            const at = slot.mapToItem(host, 0, 0)
-            compare([at.x, at.y], [0, 0], "in its place from the start: text stays on whole pixels")
-            compare(slot.scale, 1, "never scaled: text stays sharp")
-            verify(home.visible, "the old page crossfades out under it")
-            tryCompare(slot, "opacity", 1, 5000)
-            tryVerify(() => !home.visible, 5000)
+            const settings = go("settings")
+            settle(settings)
+            begin("home")
+            const back = slotOf(home), old = slotOf(settings)
+            compare(back.shift, -Theme.pageTravel, "Home is above Settings")
+            host._advance(7)
+            verify(back.shift > -Theme.pageTravel && old.shift > 0, "both go down")
+            finish()
+            settle(home)
+            begin("settings")
+            compare(old.shift, Theme.pageTravel, "and Settings comes from below")
+            host._advance(7)
+            verify(old.shift < Theme.pageTravel && back.shift < 0)
+            finish()
+            verify(!home.visible)
+        }
+
+        // One the side bar doesn't have is opened from Home.
+        function test_a_page_that_isnt_in_the_side_bar_is_just_below_home() {
+            const messages = go("messages")
+            settle(messages)
+            const timeline = go("timeline")
+            settle(timeline)
+            begin("messages")
+            compare(slotOf(messages).shift, Theme.pageTravel, "the next one is further down")
+            finish()
+            begin("timeline")
+            compare(slotOf(timeline).shift, -Theme.pageTravel)
+            finish()
+            begin("home")
+            compare(slotOf(host.currentItem).shift, -Theme.pageTravel, "and Home above it")
+            finish()
+        }
+
+        // Sharp text ticks from pixel to pixel: it has to travel as a picture,
+        // the size of whole pixels, and be itself at rest.
+        function test_a_page_is_one_picture_only_while_it_moves() {
+            const home = host.currentItem
+            verify(!slotOf(home).sheet.layer.enabled, "none at rest")
+            const settings = go("settings")
+            settle(settings)
+            tryCompare(host, "switching", false, 2000)
+            const moving = [slotOf(home), slotOf(settings)]
+            verify(moving.every(s => !s.sheet.layer.enabled))
+            host.current = "home"
+            verify(moving.every(s => s.sheet.layer.enabled), "from the frame before the first step")
+            for (const s of moving) {
+                const across = s.sheet.width * Screen.devicePixelRatio, down = s.sheet.height * Screen.devicePixelRatio
+                verify(Math.abs(across - Math.round(across)) < 0.001 && Math.abs(down - Math.round(down)) < 0.001)
+                const at = s.item.mapToItem(host, 0, 0)
+                fuzzyCompare(at.x, 0, 0.001, "the page stays where it was in it")
+                fuzzyCompare(at.y, s.shift, 0.001)
+                compare(s.item.width, host.width)
+                compare(s.scale, 1, "never scaled")
+            }
+            settle(home)
+            verify(moving.every(s => !s.sheet.layer.enabled && s.sheet.x === 0 && s.sheet.y === 0 && s.sheet.width === host.width))
+        }
+
+        function test_a_click_in_the_middle_turns_round_from_where_it_is() {
+            const home = host.currentItem
+            const settings = go("settings")
+            settle(settings)
+            begin("home")
+            for (let i = 0; i < 8; i++)
+                host._advance(7)
+            const back = slotOf(home), old = slotOf(settings)
+            const was = [back.shift, back.speed, back.opacity, old.shift, old.speed, old.opacity, old.z, back.z]
+            verify(back.speed > 0 && old.leaving)
+            host.current = "settings"
+            verify(clock().running, "in that very moment: both are on screen, there's no frame to wait for")
+            clock().stop()
+            compare([back.shift, back.speed, back.opacity, old.shift, old.speed, old.opacity, old.z, back.z], was,
+                    "nothing jumps, and as fast as it was")
+            host._advance(1)
+            verify(Math.abs(back.shift - was[0]) < 1 && Math.abs(old.shift - was[3]) < 1)
+            verify(Math.abs(old.opacity - was[5]) < 0.05 && Math.abs(back.opacity - was[2]) < 0.05)
+            host._advance(10)
+            verify(back.speed < was[1], "the page that was coming slows down and goes back")
+            finish()
+            settle(settings)
+            verify(settings.visible && settings.active && !home.visible)
+        }
+
+        function test_quick_clicks_end_with_one_page_and_nothing_running() {
+            for (const key of ["messages", "photos", "deck", "settings"])
+                settle(go(key))
+            for (const key of ["home", "photos", "settings", "deck", "home", "messages"]) {
+                host.current = key
+                wait(20)
+            }
+            tryCompare(host, "switching", false, 3000)
+            compare(host.keptKeys().filter(k => host.itemFor(k).visible), ["messages"])
+            for (const key of host.keptKeys()) {
+                const s = slotOf(host.itemFor(key))
+                verify(!s.sheet.layer.enabled && s.shift === 0 && s.opacity === 1 && s.z === 0 && !s.leaving, key)
+            }
+            verify(!clock().running)
+        }
+
+        // While a page is built, one that was still coming in comes to rest.
+        function test_a_page_still_coming_in_waits_whole_for_one_that_isnt_built() {
+            const home = host.currentItem
+            settle(go("settings"))
+            begin("home")
+            host._advance(7)
+            host.current = "calls"
+            const back = slotOf(home)
+            clock().stop()
+            for (let i = 0; i < 100; i++)
+                host._advance(7)
+            verify(back.visible && back.opacity > 0.99 && back.shift === 0, "whole, in its place")
+            compare(host._shownSlot.key, "calls")
+            tryVerify(() => host.itemFor("calls") !== null, 2000)
+            settle(host.itemFor("calls"))
+            tryVerify(() => !home.visible, 2000)
         }
 
         // Qt's renderer leaves out what's under 0.001: at 0 the frame that's
@@ -132,16 +258,15 @@ Item {
             const settings = go("settings")
             settle(settings)
             tryVerify(() => !home.visible, 2000)
-            const clock = findChild(host, "pageFadeClock")
             host.current = "home"
             const back = slotOf(home), old = slotOf(settings)
-            verify(!clock.running, "nothing moves before that frame")
+            verify(!clock().running, "nothing moves before that frame")
             verify(back.visible && back.opacity >= 0.001, "drawn: " + back.opacity)
             verify(back.opacity * 255 < 0.5, "and not seen")
             verify(old.opacity < 0.999 && (1 - old.opacity) * 255 < 0.5, "the old page is sorted anew here too")
             settle(home)
             compare(old.opacity, 1)
-            verify(!clock.running)
+            verify(!clock().running)
         }
 
         function test_the_old_page_goes_only_at_the_end() {
@@ -151,7 +276,7 @@ Item {
             host.current = "home"
             const back = slotOf(home), old = slotOf(settings)
             host._onFrame()
-            findChild(host, "pageFadeClock").stop()
+            clock().stop()
             let steps = 0
             while (old.leaving && steps < 200) {
                 verify(old.visible && old.opacity >= 0.001, "still drawn")
@@ -184,7 +309,7 @@ Item {
             compare(host.itemFor("messages"), null)
             compare(host.keptKeys(), ["home", "settings"], "no page is started ahead now")
             host._onFrame()
-            findChild(host, "pageFadeClock").stop()
+            clock().stop()
             while (slotOf(settings).leaving) {
                 verify(!settings.gone && !home.settled)
                 host._advance(10)
@@ -214,11 +339,12 @@ Item {
             settle(settings)
             host.current = "home"
             host._onFrame()
-            findChild(host, "pageFadeClock").stop()
+            clock().stop()
             host._advance(200)
-            compare(host._fadeMs, 25)
-            verify(slotOf(settings).leaving, "the fade goes on")
-            host._advance(200)
+            compare(slotOf(host.currentItem).ms, 25)
+            verify(slotOf(settings).leaving, "the movement goes on")
+            for (let i = 0; i < 4; i++)
+                host._advance(200)
             verify(!slotOf(settings).leaving, "but not for long where every frame is late")
             settle(host.currentItem)
         }
@@ -230,11 +356,11 @@ Item {
             settle(settings)
             const old = slotOf(settings)
             host.enterDuration = 140
-            host.exitDuration = 70
+            host.exitDuration = 90
             host.current = "home"
             const back = slotOf(host.currentItem)
             host._onFrame()
-            findChild(host, "pageFadeClock").stop()
+            clock().stop()
             let least = 1
             while (old.leaving) {
                 host._advance(1)
@@ -243,13 +369,18 @@ Item {
             verify(least > 0.93, "covered: " + least)
         }
 
-        function test_reduced_motion_fades_without_moving() {
-            Appearance.reduceMotion = true
+        function test_fades_only_without_moving_data() {
+            return ["reduceMotion", "powerSaver", "remoteSession"].map(why => ({ tag: why, why: why }))
+        }
+        function test_fades_only_without_moving(data) {
+            Appearance[data.why] = true
             host.current = "calls"
             tryVerify(() => host.itemFor("calls") !== null, 2000)
             const slot = slotOf(host.itemFor("calls"))
             compare(slot.mapToItem(host, 0, 0).y, 0, "no movement")
+            verify(!slot.sheet.layer.enabled, "and no picture")
             tryCompare(slot, "opacity", 1, 2000)
+            compare(slot.shift, 0)
         }
 
         function test_switching_back_mid_fade_ends_on_the_right_page() {

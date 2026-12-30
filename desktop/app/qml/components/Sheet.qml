@@ -3,8 +3,8 @@
 import QtQuick
 import app.nectarlink
 
-// A modal dialog over the window: a scrim and a card that eases in, and
-// leaves quicker than it came. Escape or a click on the scrim closes it
+// A modal dialog over the window: a scrim and a card that comes up from below,
+// as one picture, and goes back down quicker than it came. Escape or a click on the scrim closes it
 // (unless `dismissable` is false). A page's own sheet also dims the whole
 // window, the rail and the title bar too, and sits in the window's middle.
 ModalLayer {
@@ -18,24 +18,38 @@ ModalLayer {
     readonly property bool hasFooter: footerBar.children.length > 0
     signal dismissed
 
-    // How far in it is, 0 to 1.
+    // How much of it is there, 0 to 1.
     property real entrance: 0
+    readonly property bool moving: move.running || lift.running
     NumberAnimation {
         id: move
         target: sheet
         property: "entrance"
     }
+    // How far below its place the card is.
+    MotionSpring {
+        id: lift
+        feel: Theme.springMove
+        restDistance: 0.2
+        restSpeed: 12
+        enabled: !Theme.reduceMotion
+    }
     function follow() {
+        // Closed on its way in, or opened on its way out, it turns round.
+        if (opened && !visible)
+            lift.jump(Theme.reduceMotion ? 0 : Theme.pageTravel)
+        lift.target = opened ? 0 : Theme.leaveTravel
+        lift.kick()
         move.stop()
         move.to = opened ? 1 : 0
-        move.duration = opened && !Theme.reduceMotion ? Theme.fadeNormal : Theme.fadeFast
-        move.easing.type = opened ? Easing.OutCubic : Easing.OutQuad
+        move.duration = opened && !Theme.reduceMotion ? Theme.fadeNormal : (opened ? Theme.fadeFast : Theme.leaveTime)
+        move.easing.type = opened ? Easing.OutCubic : Easing.InQuad
         move.start()
     }
     onOpenedChanged: {
+        follow()
         if (opened)
             rise()
-        follow()
     }
 
     // The page (or loader) a sheet was declared in, once it has moved up to
@@ -71,6 +85,7 @@ ModalLayer {
     function closeNow() {
         opened = false
         move.stop()
+        lift.jump(lift.target)
         entrance = 0
     }
 
@@ -167,37 +182,43 @@ ModalLayer {
     // Glass: outer 1 px dark contact keyline around the floating modal sheet.
     Rectangle {
         visible: Theme.glass
-        anchors.centerIn: card
+        anchors.centerIn: cardPicture
         width: card.width + 2
         height: card.height + 2
         radius: card.radius + 1
         color: "transparent"
         border.width: 1
         border.color: Theme.dark ? Qt.rgba(0, 0, 0, 0.46) : Qt.rgba(0, 0, 0, 0.12)
-        opacity: card.opacity
-        scale: card.scale
+        opacity: sheet.entrance
+        transform: Translate { y: lift.value }
     }
 
+    Picture {
+        id: cardPicture
+        anchors.centerIn: parent
+        width: card.width
+        height: card.height
+        on: sheet.moving && !Theme.reduceMotion
+        opacity: sheet.entrance
+        transform: Translate { y: lift.value }
+    }
     Rectangle {
         id: card
         objectName: "sheetCard"
+        parent: cardPicture.place
         readonly property real pad: 24
         // Keep room inside the Flickable's clip around `body` so a button's
         // Hive halo (4 px), Graphite shadow (3 px) or focus ring (3 px) on
         // the right or bottom edge isn't sliced off.
         readonly property real bleed: 8
-        anchors.centerIn: parent
-        width: Math.min(sheet.cardWidth, parent.width - 48)
-        height: Math.min(body.childrenRect.height + pad * 2 + footerBar.height, parent.height - 48)
+        width: Math.min(sheet.cardWidth, sheet.width - 48)
+        height: Math.min(body.childrenRect.height + pad * 2 + footerBar.height, sheet.height - 48)
         radius: Theme.radiusXl
         color: Theme.glass
             ? Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, Theme.amoled ? 0.86 : (Theme.dark ? 0.82 : 0.90))
             : Theme.surface
         border.width: Theme.glass ? 0 : 1
         border.color: Theme.outlineVariant
-        opacity: sheet.entrance
-        // Only on the way in: it leaves as a plain fade.
-        scale: sheet.opened && !Theme.reduceMotion ? 0.97 + 0.03 * sheet.entrance : 1
         clip: true
 
         GlassRim {

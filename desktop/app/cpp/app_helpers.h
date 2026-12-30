@@ -39,6 +39,8 @@ bool animations_paced();
 int32_t still_for_ms();
 // Something moves right now, for `still_for_ms`. GUI thread.
 void note_movement();
+// How many steps the animation pacer has made: none are, while nothing moves.
+std::uint64_t animation_steps();
 // Whether QML's unused memory is freed in one go (frame_log.cpp).
 bool qml_collects_at_once();
 // Windows' own title bars take these colours (0xRRGGBB; below zero, the

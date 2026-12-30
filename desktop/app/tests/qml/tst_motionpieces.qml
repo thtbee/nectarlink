@@ -1,0 +1,371 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+import QtQuick
+import QtTest
+import app.nectarlink
+
+// The pieces everything in the app moves with (docs/technical/motion.md):
+// where each starts and ends, what a change in the middle does, fades only
+// with reduced motion, and nothing running and no picture kept at rest. Not
+// the curves themselves (tst_motionspring).
+Item {
+    id: root
+    width: 600
+    height: 500
+    // As the main window says it (Glide, HeightEdge).
+    Window {
+        id: win
+        property bool placing: false
+        width: 500
+        height: 480
+
+        Column {
+            id: list
+            width: 300
+            Glides { id: glides }
+            Repeater {
+                id: rows
+                model: ListModel { id: names }
+                delegate: Item {
+                    required property string name
+                    objectName: name
+                    width: 300
+                    height: 40
+                    Text { text: parent.name }
+                }
+            }
+        }
+
+        Row {
+            id: tabs
+            x: 10
+            y: 260
+            spacing: 10
+            Repeater {
+                id: tabRows
+                model: 4
+                delegate: Item {
+                    required property int index
+                    width: 50 + index * 10
+                    height: 30
+                }
+            }
+        }
+        Marker {
+            id: marker
+            property int picked: 0
+            readonly property Item tab: tabRows.count > picked ? tabRows.itemAt(picked) : null
+            at: tab ? { key: tab.index, x: tabs.x + tab.x, y: tabs.y + tab.y, width: tab.width, height: tab.height } : null
+        }
+
+        Column {
+            id: cards
+            x: 320
+            width: 160
+            Glides {}
+            Card {
+                id: card
+                width: 160
+                Item { id: inCard; width: 10; height: 40 }
+            }
+            Grow {
+                id: grow
+                width: 160
+                Item { width: 160; height: 80 }
+            }
+            Item { id: below; width: 160; height: 20 }
+        }
+
+        ListView {
+            id: view
+            x: 180
+            y: 330
+            width: 120
+            height: 120
+            clip: true
+            model: ListModel { id: viewNames }
+            remove: RowLeaves {}
+            delegate: Item {
+                id: viewRow
+                required property string name
+                readonly property Glide glide: Glide { item: viewRow }
+                width: 120
+                height: 30
+                ListView.onAdd: glide.come(0, Theme.rowTravel)
+                Text { text: viewRow.name }
+            }
+        }
+
+        ChangingText { id: number; y: 320; text: "4" }
+
+        Item {
+            id: thumb
+            x: 40; y: 340; width: 60; height: 40
+        }
+        Opener {
+            id: opener
+            anchors.fill: parent
+            carries: [{ item: big, from: thumb, fills: true }]
+            Rectangle { id: big; x: 50; y: 40; width: 400; height: 300 }
+        }
+        SignalSpy { id: closed; target: opener; signalName: "closed" }
+        Rectangle {
+            id: pressed
+            property bool down: false
+            scale: down ? 0.97 : 1
+            Lively on scale {}
+        }
+    }
+
+    TestCase {
+        name: "MotionPieces"
+        when: windowShown
+
+        function initTestCase() {
+            win.show()
+            verify(waitForRendering(win.contentItem, 3000))
+        }
+        function init() {
+            Appearance.reduceMotion = false
+            win.placing = true
+            names.clear()
+            for (const name of ["a", "b", "c", "d"])
+                names.append({ name: name })
+            marker.picked = 0
+            grow.open = false
+            inCard.height = 40
+            opener.closeNow()
+            closed.clear()
+            // Past what's only just been made or shown.
+            wait(130)
+            win.placing = false
+            tryVerify(still, 2000, "nothing moves to begin with")
+        }
+        function cleanup() { Appearance.reduceMotion = true }
+
+        function row(i) { return rows.itemAt(i) }
+        function glide(i) { return glides.glideOf(row(i)) }
+        // Where it's drawn, not where the layout has it.
+        function drawn(item) { return item.mapToItem(win.contentItem, 0, 0) }
+        function still() {
+            for (let i = 0; i < rows.count; i++)
+                if (glide(i).moving || row(i).layer.enabled) return false
+            return !marker.moving && !grow.moving && !opener.moving && !number.moving
+        }
+
+        function test_the_others_close_the_gap_from_where_they_were() {
+            const c = row(2)
+            compare(drawn(c).y, 80)
+            names.remove(1)
+            tryCompare(c, "y", 40, 1000, "its place is the new one at once")
+            verify(drawn(c).y > 60, "but it's drawn on its way there: " + drawn(c).y)
+            verify(c.layer.enabled, "as one picture")
+            // What Qt draws that with stands in the list too, and isn't a row.
+            compare(glides._held.length, 3)
+            tryVerify(() => drawn(c).y === 40 && still(), 2000)
+        }
+
+        function test_a_second_change_goes_on_from_where_it_is() {
+            const d = row(3)
+            names.remove(0)
+            tryCompare(d, "y", 80, 1000)
+            tryVerify(() => drawn(d).y < 115, 1000)
+            const at = drawn(d).y
+            names.remove(0)
+            tryCompare(d, "y", 40, 1000)
+            verify(drawn(d).y <= at + 0.5 && drawn(d).y > 40, "no jump: from " + at + " to " + drawn(d).y)
+            tryVerify(() => drawn(d).y === 40 && still(), 2000)
+        }
+
+        function test_a_new_row_comes_in_and_the_others_make_room() {
+            const b = row(1)
+            names.insert(1, { name: "new" })
+            const made = row(1)
+            compare(made.opacity, 0)
+            tryCompare(b, "y", 80, 1000)
+            verify(drawn(b).y < 80)
+            tryVerify(() => made.opacity === 1 && drawn(made).y === 40 && still(), 2000)
+        }
+
+        function test_a_row_thats_dismissed_goes_out_and_then_from_the_model() {
+            const c = row(2)
+            let asked = 0
+            glides.leave(row(1), () => { asked++; names.remove(1) })
+            compare(asked, 0)
+            verify(!row(1).visible, "out of the layout at once")
+            tryCompare(c, "y", 40, 1000)
+            tryVerify(() => asked === 1, 1000)
+            compare(names.count, 3)
+            tryVerify(still, 2000)
+            compare(drawn(c).y, 40)
+        }
+
+        // Closed in the middle of it: the phone is still told.
+        function test_whats_asked_for_happens_when_the_list_goes() {
+            let asked = 0
+            glides.leave(row(0), () => asked++)
+            names.clear()
+            tryVerify(() => asked === 1, 1000)
+        }
+
+        function test_nothing_glides_while_a_page_or_the_window_moves() {
+            win.placing = true
+            const c = row(2)
+            names.remove(1)
+            tryCompare(c, "y", 40, 1000)
+            compare(drawn(c).y, 40)
+            verify(still())
+        }
+
+        function test_reduced_motion_puts_rows_there_at_once() {
+            Appearance.reduceMotion = true
+            const c = row(2)
+            names.remove(1)
+            tryCompare(c, "y", 40, 1000)
+            compare(drawn(c).y, 40)
+            verify(!c.layer.enabled)
+        }
+
+        function fillView(n) {
+            win.placing = true
+            viewNames.clear()
+            for (let i = 0; i < n; i++)
+                viewNames.append({ name: "row " + i })
+            view.contentY = 0
+            view.forceLayout()
+            wait(400)
+            win.placing = false
+        }
+        function test_in_a_list_view_a_row_goes_and_the_others_close_the_gap() {
+            fillView(3)
+            const gone = view.itemAtIndex(0), last = view.itemAtIndex(2)
+            const from = drawn(last).y
+            viewNames.remove(0)
+            view.forceLayout()
+            compare(last.y, 30, "its place at once")
+            verify(drawn(last).y > from - 20 && last.glide.moving, "drawn on its way: " + drawn(last).y)
+            verify(gone.visible, "and the one that goes is still seen going")
+            tryVerify(() => !last.glide.moving && drawn(last).y === from - 30, 2000)
+            verify(!last.layer.enabled)
+            compare(view.contentHeight, 60)
+        }
+        function test_in_a_list_view_a_new_row_comes_and_scrolling_moves_nothing() {
+            fillView(20)
+            const first = view.itemAtIndex(0)
+            viewNames.insert(0, { name: "new" })
+            view.forceLayout()
+            const made = view.itemAtIndex(0)
+            verify(made.glide.moving && first.glide.moving)
+            tryVerify(() => !made.glide.moving && !first.glide.moving && made.opacity === 1, 2000)
+            for (let y = 0; y <= 300; y += 30) {
+                view.contentY = y
+                view.forceLayout()
+                wait(20)
+                for (let i = 0; i < view.count; i++) {
+                    const item = view.itemAtIndex(i)
+                    verify(!item || !item.glide.moving, "row " + i + " at " + y)
+                }
+            }
+        }
+
+        function test_the_marker_stretches_and_gathers() {
+            compare([marker.x, marker.width], [10, 50])
+            marker.picked = 2
+            verify(marker.moving)
+            verify(marker.x + marker.width > 60, "it answers at once")
+            let widest = 0
+            tryVerify(() => { widest = Math.max(widest, marker.width); return !marker.moving }, 3000)
+            verify(widest > 80, "stretched: " + widest)
+            compare([marker.x, marker.width], [tabs.x + marker.tab.x, 70])
+        }
+
+        function test_a_layout_that_moves_whats_picked_takes_the_marker_along() {
+            tabs.x = 30
+            compare(marker.x, 30)
+            verify(!marker.moving)
+            tabs.x = 10
+        }
+
+        function test_a_card_grows_and_the_ones_below_move_with_its_edge() {
+            const surface = findChild(card, "cardSurface")
+            const was = drawn(below).y
+            compare(surface.height, card.height)
+            inCard.height = 140
+            tryCompare(below, "y", was + 100, 1000)
+            verify(surface.height < card.height - 20, "its edge is on its way: " + surface.height)
+            for (let i = 0; i < 6; i++) {
+                verify(Math.abs(drawn(below).y - surface.height) < 6, drawn(below).y + " is under " + surface.height)
+                wait(16)
+            }
+            tryVerify(() => surface.height === card.height && drawn(below).y === below.y, 2000)
+        }
+
+        function test_something_opens_under_its_header_and_closes() {
+            const from = drawn(below).y
+            grow.open = true
+            compare(grow.height, 80)
+            verify(grow.moving)
+            tryVerify(() => !grow.moving && drawn(below).y === from + 80, 2000)
+            grow.open = false
+            compare(grow.height, 0)
+            verify(grow.moving, "what's in it stays until the edge is there")
+            tryVerify(() => !grow.moving && drawn(below).y === from, 2000)
+        }
+
+        function test_it_opens_out_of_its_place_and_goes_back() {
+            const frame = opener.children[opener.children.length - 2]
+            opener.open(thumb)
+            verify(opener.opened && opener.shown && opener.enabled)
+            verify(frame.width < 200 && frame.width >= 60, "from the thumbnail: " + frame.width)
+            tryVerify(() => !opener.moving, 2000)
+            compare([frame.x, frame.y, frame.width, frame.height], [0, 0, 500, 480])
+            compare(opener._fliers.length, 0)
+            opener.close()
+            verify(!opener.enabled && opener.shown, "it takes no more clicks, and is still seen")
+            tryVerify(() => !opener.shown, 2000)
+            tryCompare(closed, "count", 1)
+        }
+
+        function test_closed_in_the_middle_it_turns_round() {
+            opener.open(thumb)
+            tryVerify(() => opener.part > 0.3, 2000)
+            const at = opener.part
+            opener.close()
+            verify(Math.abs(opener.part - at) < 0.15, "from where it is")
+            tryVerify(() => !opener.shown, 2000)
+        }
+
+        function test_without_its_row_it_only_fades() {
+            opener.open(null)
+            compare(opener.part, 1)
+            tryVerify(() => !opener.moving, 2000)
+            thumb.visible = false
+            opener.close()
+            tryVerify(() => !opener.shown, 1000)
+            thumb.visible = true
+            Appearance.reduceMotion = true
+            opener.open(thumb)
+            compare(opener.part, 1, "and with reduced motion")
+            opener.closeNow()
+        }
+
+        function test_a_number_changes_and_comes_to_rest() {
+            number.text = "5"
+            verify(number.moving)
+            compare(number._way, 1)
+            number.text = "3"
+            compare(number._way, -1, "smaller: the other way")
+            tryVerify(() => !number.moving, 2000)
+            compare(number._old, "")
+        }
+
+        function test_a_press_is_there_soon_and_comes_to_rest() {
+            pressed.down = true
+            tryVerify(() => pressed.scale < 0.975, 400)
+            pressed.down = false
+            tryCompare(pressed, "scale", 1, 1000)
+            fuzzyCompare(Theme.smallCurve[5], 0.639, 0.01, "the small spring's own place at a quarter")
+            compare(Theme.smallCurve.length, 18)
+        }
+    }
+}

@@ -84,6 +84,7 @@ Item {
     implicitHeight: itemCount > 0 ? itemCount * itemHeight + (itemCount - 1) * spacing : 0
 
     property string hoveredNav: ""
+    property int builtCount: 0
 
     // The item being dragged (its slot in shownPages) and how far down it is.
     property int dragFrom: -1
@@ -392,8 +393,45 @@ Item {
         }
     }
 
+    // The mark of the page that's shown. It goes with its item while the pages
+    // are put in order.
+    Marker {
+        id: mark
+        objectName: "navMarker"
+        // By the page, not by the items' own `selected`: those change one
+        // after the other, and for a moment none is.
+        readonly property Item chosen: {
+            for (let i = 0; i < navRepeater.count && list.builtCount >= 0; ++i) {
+                const it = navRepeater.itemAt(i)
+                if (it && list.isSelected(it.pageKey))
+                    return it
+            }
+            return null
+        }
+        // One that's lifted has its own, over the frame it's lifted in.
+        opacity: chosen && chosen.lifted ? 0 : 1
+        z: 1
+        at: chosen ? {
+            key: chosen.pageKey,
+            x: chosen.x + chosen.markAt.x,
+            y: chosen.y + chosen.markAt.y,
+            width: chosen.markAt.width,
+            height: chosen.markAt.height
+        } : null
+        radius: Theme.fluent ? 1.5 : Theme.pill(chosen ? chosen.markAt.height : 32)
+        color: Theme.railMark
+        GlassRim {
+            visible: Theme.glass && width > 0 && height > 0
+            radius: mark.radius
+            strength: 1.1
+            sheen: 1.05
+        }
+    }
+
     Repeater {
         id: navRepeater
+        onItemAdded: list.builtCount++
+        onItemRemoved: list.builtCount--
         model: list.shownKey.length > 0 ? list.shownKey.split("\n") : []
         delegate: NavItem {
             id: nav
@@ -422,6 +460,7 @@ Item {
             badgeUrgent: modelData === "calls"
             busy: modelData === "adb" && AdbCommands.busy
             selected: list.isSelected(modelData)
+            marked: !dragged
             movable: list.isMovable(modelData)
             contextMenuEnabled: true
             lifted: dragged
@@ -484,7 +523,7 @@ Item {
         parent: list.Window.contentItem ? list.Window.contentItem : list
         anchors.fill: parent
         z: 70
-        visible: menu.opened
+        visible: menu.shown
         modalActive: menu.opened && visible
         initialFocus: menu
         closesWhenCovered: true

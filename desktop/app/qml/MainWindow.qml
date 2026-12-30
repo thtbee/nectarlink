@@ -83,6 +83,37 @@ NativeWindow {
         default: return base + "HomePage.qml"
         }
     }
+    // What the page `key` stands on.
+    // Fluent: the WinUI layer behind this already draws layerFill + hairline over the backdrop.
+    // Hive: lets the comb show faintly through, under opaque cards;
+    // with Pure black, nothing between the cards but black and comb.
+    function pagesColor(key) {
+        return Theme.fluent || Theme.hiveAmoled
+            ? "transparent"
+            : (Theme.hive
+                ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.50 : 0.58)
+                : (Theme.glass
+                    ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.amoled ? 0.44 : (Theme.dark ? 0.40 : 0.54))
+                    : (Theme.amoled
+                        ? "#07080C"
+                        : (Theme.graphite
+                            ? (window.micaVisible
+                                ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.52 : 0.60)
+                                : Theme.surfaceContainerLow)
+                            // Bloom, light: the deeper tone the cards stand out on.
+                            // Home has toned cards on the light page instead.
+                            : Theme.bloomLight && key !== "home"
+                                ? Qt.rgba(Theme.tonedSurface.r, Theme.tonedSurface.g, Theme.tonedSurface.b, window.micaVisible ? 0.84 : 1)
+                                : Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, window.micaVisible ? (Theme.dark ? 0.44 : 0.52) : (Theme.dark ? 0.56 : 0.68))))))
+    }
+    // The same as one solid color, for a page's picture while it moves
+    // (PageHost). See-through where something else shows there too: the comb,
+    // the desktop, or a cover's glow in Glass.
+    function solidPagesColor(key) {
+        if (Theme.hive || Theme.glass || window.micaVisible)
+            return "transparent"
+        return Qt.tint(window.windowSurface, Theme.fluent ? Theme.layerFill : window.pagesColor(key))
+    }
     // A page was built (on a visit or ahead of one): connect it to the window.
     function wirePage(key, item) {
         if ("deviceId" in item)
@@ -512,6 +543,9 @@ NativeWindow {
     property bool shownMaximized: Preferences.windowMaximized
 
     property bool resizing: resizeSettleTimer.running
+    // Everything is on its way or being laid out anew: rows and cards take
+    // their places at once (Glide, HeightEdge).
+    readonly property bool placing: resizing || pageHost.switching || Theme.opening
     Timer {
         id: resizeSettleTimer
         interval: 140
@@ -949,26 +983,7 @@ NativeWindow {
             clip: true
             topLeftRadius: main.rtl ? 0 : main.railCorner
             topRightRadius: main.rtl ? main.railCorner : 0
-            // Fluent: the WinUI layer behind this already draws layerFill + hairline over the backdrop.
-            // Hive: lets the comb show faintly through, under opaque cards;
-            // with Pure black, nothing between the cards but black and comb.
-            color: Theme.fluent || Theme.hiveAmoled
-                ? "transparent"
-                : (Theme.hive
-                    ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.50 : 0.58)
-                    : (Theme.glass
-                        ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.amoled ? 0.44 : (Theme.dark ? 0.40 : 0.54))
-                        : (Theme.amoled
-                            ? "#07080C"
-                            : (Theme.graphite
-                                ? (window.micaVisible
-                                    ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.52 : 0.60)
-                                    : Theme.surfaceContainerLow)
-                                // Bloom, light: the deeper tone the cards stand out on.
-                                // Home has toned cards on the light page instead.
-                                : Theme.bloomLight && window.page !== "home"
-                                    ? Qt.rgba(Theme.tonedSurface.r, Theme.tonedSurface.g, Theme.tonedSurface.b, window.micaVisible ? 0.84 : 1)
-                                    : Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, window.micaVisible ? (Theme.dark ? 0.44 : 0.52) : (Theme.dark ? 0.56 : 0.68))))))
+            color: window.pagesColor(window.page)
             Behavior on color { enabled: !window.held; ColorAnimation { duration: Theme.fadeNormal } }
             border.width: 0
 
@@ -1005,6 +1020,8 @@ NativeWindow {
                 preloadDelay: 2000
                 unload: ["settings", "photos"]
                 sourceFor: key => window.pageSource(key)
+                order: rail.order
+                backgroundFor: key => window.solidPagesColor(key)
                 mark: (phase, pages) => AppController.markSwitch(phase, pages)
                 onPageLoaded: (key, item) => window.wirePage(key, item)
             }

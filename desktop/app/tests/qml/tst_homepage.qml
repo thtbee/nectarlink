@@ -675,6 +675,8 @@ Item {
             compare(button.text, "Troubleshoot")
             verify(chip.width > 0 && button.width > 0)
 
+            // Until the row has laid them out.
+            waitForPolish(page.Window.window)
             const playerRect = rectOf(player, page)
             const chipRect = rectOf(chip, page)
             const buttonRect = rectOf(button, page)

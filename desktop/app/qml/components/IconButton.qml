@@ -92,7 +92,7 @@ FocusScope {
         border.width: Theme.graphite && button.hasText ? 1 : 0
         border.color: button.tonal ? Theme.surfaceContent : Theme.outlineVariant
         scale: mouse.pressed ? Theme.pressScale : 1
-        Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        Lively on scale {}
 
         Rectangle {
             anchors.fill: parent

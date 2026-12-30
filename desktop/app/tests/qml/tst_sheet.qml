@@ -200,6 +200,28 @@ Item {
             wide.LayoutMirroring.enabled = false
         }
 
+        function test_it_comes_up_as_one_picture_and_goes_back_down() {
+            Appearance.reduceMotion = false
+            tryVerify(() => !sheet.visible, 2000)
+            sheet.open()
+            const card = findChild(sheet, "sheetCard")
+            const drawn = () => card.mapToItem(root, 0, 0).y
+            const from = drawn()
+            verify(sheet.moving && sheet.topmost, "it has the keyboard from the start")
+            tryVerify(() => !sheet.moving, 2000)
+            const place = drawn()
+            compare(from, place + Theme.pageTravel)
+            sheet.close()
+            verify(sheet.visible && !sheet.topmost)
+            tryVerify(() => drawn() > place, 1000)
+            sheet.open()
+            verify(drawn() < place + Theme.leaveTravel, "opened again it turns round from there")
+            tryVerify(() => !sheet.moving && drawn() === place, 2000)
+            sheet.close()
+            tryVerify(() => !sheet.visible, 2000)
+            Appearance.reduceMotion = true
+        }
+
         function test_palette_over_sheet() {
             sheet.open()
             allowButton.forceActiveFocus()

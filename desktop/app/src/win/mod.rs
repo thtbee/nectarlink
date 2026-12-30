@@ -100,8 +100,8 @@ use windows::{
         UI::{
             Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
             WindowsAndMessaging::{
-                SPI_GETCLIENTAREAANIMATION, SPI_GETHIGHCONTRAST, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
-                SystemParametersInfoW,
+                GetSystemMetrics, SM_REMOTESESSION, SPI_GETCLIENTAREAANIMATION, SPI_GETHIGHCONTRAST,
+                SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW,
             },
         },
     },
@@ -368,6 +368,13 @@ pub fn high_contrast_colors() -> Option<ContrastColors> {
 /// A COLORREF (0x00BBGGRR) as RGB.
 fn colorref_rgb(color: u32) -> [u8; 3] {
     [(color & 0xFF) as u8, ((color >> 8) & 0xFF) as u8, ((color >> 16) & 0xFF) as u8]
+}
+
+/// Whether this session is shown over Remote Desktop.
+#[allow(unsafe_code)]
+pub fn remote_session() -> bool {
+    // SAFETY: reads a number; no pointers.
+    unsafe { GetSystemMetrics(SM_REMOTESESSION) != 0 }
 }
 
 /// Whether the user turned off animations in Windows settings.

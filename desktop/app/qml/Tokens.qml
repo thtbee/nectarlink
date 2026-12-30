@@ -77,6 +77,33 @@ QtObject {
       },
       "motion": {
         "description": "Springs everywhere; durations are only for fades. Respect reduced-motion: replace movement with 120 ms fades.",
+        "desktop": {
+          "leave": 150,
+          "leaveTravel": 19,
+          "menuScale": 0.92,
+          "pageTravel": 32,
+          "rowTravel": 14,
+          "spring": {
+            "markerLead": {
+              "damping": 48,
+              "stiffness": 700
+            },
+            "markerTrail": {
+              "damping": 30,
+              "stiffness": 240
+            },
+            "move": {
+              "damping": 31,
+              "stiffness": 300
+            },
+            "small": {
+              "damping": 34,
+              "stiffness": 620
+            }
+          },
+          "stagger": 18,
+          "staggerMost": 4
+        },
         "fade": {
           "fast": 120,
           "normal": 200

@@ -76,16 +76,24 @@ It isn't part of a problem report. Each window costs about 50 KB while the log i
 With the log on, each switch between the main window's pages gets a line too, in ms from the click:
 
 ```text
-2026-12-29T10:00:07Z switch home>settings kept rail=6.9 build=0.0 new=27.4 fade n=20 max=7.3 long=0 gap=19.6 settled=251.0
+2026-12-29T10:00:07Z switch home>settings kept rail=6.9 build=0.0 new=27.4 move n=48 max=7.3 long=0 gap=19.6 work=1.4 heavy=9.8 settled=481.0
+2026-12-29T10:00:08Z rest steps=0 for=462
 ```
 
 - **kept** or **built**: the page was there already, or had to be built (**build**).
 - **rail**: the first frame after the click. **new**: the first one with something of the new page.
-- **fade**: the frames from the fade's first step to the one that puts the old page away, the longest
-  time between two of them, and how many were long.
+- **move**: the frames from the movement's first step to the one that puts the old page away, the
+  longest time between two of them, and how many were long.
+- **work**: the most time the app itself took for a frame that moves (layout, sync, recording),
+  without waiting for the screen. **heavy**: the same for the frames beside them, where nothing moves:
+  the one before the first step, which takes the pages' pictures, and the one after the end.
 - **gap**: the longest time without a new frame between the click and the end. No pauses are left out
   here, so a build that holds everything up shows.
-- **settled**: the fade is over and nothing has started for 100 ms, so what waited for that starts now.
+- **settled**: the movement is over and nothing has started for 100 ms, so what waited for that starts now.
+
+A **rest** line follows when the next switch begins: how many steps the animation pacer made between
+250 ms after the last one had settled and then, over how many ms. It has to be 0: something animated
+at rest keeps the app drawing. Plain timers, such as Hive's comb's, don't count.
 
 `scripts\perf\page-switch.ps1` goes through the pages by itself and sums the lines up.
 

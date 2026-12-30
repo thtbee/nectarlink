@@ -8,16 +8,20 @@
   Starts a test copy of the app with its own data folder and a pretend phone
   (--ui-check), so the installed app and its data aren't touched and can keep
   running. It goes through the pages once, so each is built, and then several
-  times more, and quits. That's about half a minute for each -Exe. The frame log
-  (NECTARLINK_FRAME_LOG) has a line for each switch; this sums them up.
+  times more, and quits. That's about a minute for each -Exe. The frame log
+  (NECTARLINK_FRAME_LOG) has a line for each switch, and one for the rest after
+  it; this sums them up and says at the end what isn't as it should be: a late
+  frame in the movement, more work for one than -Budget, or something that's
+  still animated once the page is there.
 
   Leave the PC alone meanwhile, on mains power, with nothing else busy: the
   test window has to stay in front for the comb to move. To compare two builds,
   pass both: they take turns, -Runs times each.
 
-  Limits for a page that's kept, on a real PC: no long frame in the fade in the
-  median switch, 50 ms at most until the new page shows. docs\technical\
-  measuring-smoothness.md says what each number is.
+  Limits for a page that's kept, on a real PC: no late frame in the movement in
+  the median switch, 7 ms of our own work at most for one with a graphics card
+  and 14 without, 50 ms until the new page shows, and nothing animated at rest.
+  docs\technical\measuring-smoothness.md says what each number is.
 
 .EXAMPLE
   .\scripts\perf\page-switch.ps1 -Exe target\package\Nectarlink\nectarlink-desktop.exe
@@ -34,6 +38,10 @@ param(
     [string]$Theme = 'hive',
     # Hive's comb holds still.
     [switch]$StillComb,
+    # The most work for a frame that moves, in ms: 14 on integrated graphics.
+    [double]$Budget = 7,
+    # Ends with an error when a number isn't as it should be.
+    [switch]$Strict,
     [string]$OutDir = (Join-Path ([System.IO.Path]::GetTempPath()) 'nl-page-switch')
 )
 
@@ -85,6 +93,10 @@ function Measure-Switches([string]$app, [string]$name) {
     }
     $number = [cultureinfo]::InvariantCulture
     foreach ($line in Get-Content $stderr) {
+        if ($line -match ' rest steps=(\d+) for=(\d+)') {
+            [pscustomobject][ordered]@{ run = $name; pages = ''; kind = 'rest'; steps = [double]$Matches[1]; for = [double]$Matches[2] }
+            continue
+        }
         if ($line -notmatch ' switch (\S+) (kept|built) (.*)$') { continue }
         $row = [ordered]@{ run = $name; pages = $Matches[1]; kind = $Matches[2] }
         foreach ($pair in [regex]::Matches($Matches[3], '(\w+)=(-?[\d.]+)')) {
@@ -104,6 +116,8 @@ for ($run = 1; $run -le $Runs; $run++) {
         $all += $rows
     }
 }
+$rests = @($all | Where-Object { $_.kind -eq 'rest' })
+$all = @($all | Where-Object { $_.kind -ne 'rest' })
 $all | Export-Csv -NoTypeInformation -Path (Join-Path $OutDir 'switches.csv')
 
 $summary = foreach ($group in ($all | Group-Object { "$(($_.run -split '-')[0]) $($_.kind)" })) {
@@ -118,9 +132,29 @@ $summary = foreach ($group in ($all | Group-Object { "$(($_.run -split '-')[0]) 
         max = Get-Median $rows.max
         long_median = Get-Median $rows.long
         with_long = @($rows | Where-Object { $_.long -gt 0 }).Count
+        work = Get-Median $rows.work
+        worst_work = ($rows.work | Measure-Object -Maximum).Maximum
+        heavy = Get-Median $rows.heavy
         gap = Get-Median $rows.gap
         worst_gap = ($rows.gap | Measure-Object -Maximum).Maximum
     }
 }
 $summary | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
+$wrong = @()
+foreach ($build in ($all | Group-Object { ($_.run -split '-')[0] })) {
+    $kept = @($build.Group | Where-Object { $_.kind -eq 'kept' })
+    $still = @($rests | Where-Object { ($_.run -split '-')[0] -eq $build.Name })
+    $longest = ($kept.max | Measure-Object -Maximum).Maximum
+    $late = ($kept.long | Measure-Object -Sum).Sum
+    $busy = @($still | Where-Object { $_.steps -gt 0 }).Count
+    Write-Host ("{0}: longest frame {1} ms, late frames {2} in {3} switches, animated at rest {4} of {5} times" -f `
+        $build.Name, $longest, $late, $kept.Count, $busy, $still.Count)
+    if ((Get-Median $kept.long) -gt 0) { $wrong += "$($build.Name): late frames in the median switch" }
+    if ((Get-Median $kept.work) -gt $Budget) { $wrong += "$($build.Name): over $Budget ms of work for a frame that moves" }
+    if ((Get-Median $kept.new) -gt 50) { $wrong += "$($build.Name): over 50 ms until the new page shows" }
+    if ($still.Count -eq 0) { $wrong += "$($build.Name): nothing noted at rest: a build without that?" }
+    if ($busy -gt 0) { $wrong += "$($build.Name): something is animated at rest" }
+}
+$wrong | ForEach-Object { Write-Warning $_ }
 Write-Host "each switch is in $(Join-Path $OutDir 'switches.csv')"
+if ($Strict -and $wrong) { exit 1 }

@@ -145,7 +145,7 @@ FocusScope {
             ? (button.variant === "fill" ? Qt.rgba(1, 1, 1, 0.08) : Theme.controlStroke)
             : (Theme.hive ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.42 : 0.38) : Theme.outline)
         scale: mouse.pressed && button.interactive ? Theme.pressScale : 1
-        Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        Lively on scale {}
 
         // Glass: optical specular rim + overhead sheen that catches more light on hover/press.
         GlassRim {

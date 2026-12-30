@@ -292,6 +292,11 @@ pub fn system_dark() -> bool {
     unsafe { nl_mac_dark() }
 }
 
+/// Whether the desktop is shown somewhere else: macOS doesn't say.
+pub fn remote_session() -> bool {
+    false
+}
+
 /// Whether Reduce Motion is enabled.
 #[allow(unsafe_code)]
 pub fn reduce_motion() -> bool {

@@ -2,6 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 #include "app_helpers_internal.h"
 
+#include <QtCore/QElapsedTimer>
 #ifdef NECTARLINK_QML_DEBUG
 #include <QtQml/qqmldebug.h>
 #endif
@@ -378,16 +379,23 @@ private:
 
 // One line for each switch between the main window's pages (PageHost.qml): how
 // long until the click showed, until the new page did, and every frame of the
-// fade. No idle limit here: a page that takes 300 ms to build is a gap of that.
+// movement. No idle limit here: a page that takes 300 ms to build is a gap of that.
 class SwitchLog
 {
 public:
     void frame()
     {
         const std::lock_guard<std::mutex> guard(lock_);
-        if (on_)
-            switch_.frames.push_back(sinceClick());
+        if (!on_)
+            return;
+        switch_.frames.push_back(sinceClick());
+        switch_.work.push_back(work_);
+        work_ = 0.0;
     }
+
+    // A frame's work begins, and is done but for the wait for the screen.
+    void begin() { beganNs_ = frameClockNs(); }
+    void recorded() { work_ = double(frameClockNs() - beganNs_) / 1e6; }
 
     // The line, once the switch has settled.
     QString mark(const QString &phase, const QString &pages, double refreshHz)
@@ -415,14 +423,15 @@ public:
             return {};
         on_ = false;
         const nl::frames::PageSwitchSummary s = nl::frames::summarizeSwitch(switch_, refreshHz);
-        return QStringLiteral("switch %1 %2 rail=%3 build=%4 new=%5 fade n=%6 max=%7 long=%8 gap=%9 ")
+        return QStringLiteral("switch %1 %2 rail=%3 build=%4 new=%5 move n=%6 max=%7 long=%8 gap=%9 ")
                    .arg(pages_, switch_.build >= 0.0 ? QStringLiteral("built") : QStringLiteral("kept"),
                         frameNumber(s.rail), frameNumber(s.build), frameNumber(s.shown))
                    .arg(s.fadeFrames)
                    .arg(frameNumber(s.longest))
                    .arg(s.longFrames)
                    .arg(frameNumber(s.gap))
-            + QStringLiteral("settled=%1\n").arg(frameNumber(now));
+            + QStringLiteral("work=%1 heavy=%2 settled=%3\n")
+                  .arg(frameNumber(s.work), frameNumber(s.heavy), frameNumber(now));
     }
 
 private:
@@ -431,6 +440,9 @@ private:
     std::mutex lock_;
     bool on_ = false;
     qint64 clickNs_ = 0;
+    // The thread that draws only.
+    qint64 beganNs_ = 0;
+    double work_ = 0.0;
     QString pages_;
     nl::frames::PageSwitch switch_;
 };
@@ -448,6 +460,12 @@ public:
         timer_.setInterval(kFrameLogPeriodMs);
         connect(&timer_, &QTimer::timeout, this, &FrameLogger::writeAll);
         connect(app, &QCoreApplication::aboutToQuit, this, &FrameLogger::finishAll);
+        restTimer_.setSingleShot(true);
+        restTimer_.setInterval(kRestAfterMs);
+        connect(&restTimer_, &QTimer::timeout, this, [this] {
+            restSteps_ = animation_steps();
+            restSince_.start();
+        });
         app->installEventFilter(this);
         const QByteArray loop = qgetenv("QSG_RENDER_LOOP");
         writeFrameLog(QStringLiteral("# %1 frame log: Qt %2, render loop %3, long = over 1.5 refresh "
@@ -461,10 +479,16 @@ public:
 
     void markSwitch(const QString &phase, const QString &pages)
     {
+        if (phase == QLatin1String("click"))
+            writeRest();
         const QScreen *screen = mainWindow_ ? mainWindow_->screen() : nullptr;
         const QString line = switches_.mark(phase, pages, screen ? screen->refreshRate() : 60.0);
         if (!line.isEmpty())
             writeFrameLog(QDateTime::currentDateTimeUtc().toString(Qt::ISODate) + QLatin1Char(' ') + line);
+        // A moment later all is at rest: from then to the next click, nothing
+        // may be animated.
+        if (phase == QLatin1String("settled"))
+            restTimer_.start();
     }
 
 protected:
@@ -483,6 +507,19 @@ protected:
     }
 
 private:
+    void writeRest()
+    {
+        const bool resting = restSince_.isValid();
+        if (resting && restSince_.elapsed() >= kRestAtLeastMs) {
+            writeFrameLog(QStringLiteral("%1 rest steps=%2 for=%3\n")
+                              .arg(QDateTime::currentDateTimeUtc().toString(Qt::ISODate))
+                              .arg(animation_steps() - restSteps_)
+                              .arg(restSince_.elapsed()));
+        }
+        restSince_.invalidate();
+        restTimer_.stop();
+    }
+
     WindowFrameLog *find(QQuickWindow *window)
     {
         logs_.removeIf([](const QPointer<WindowFrameLog> &log) { return log.isNull(); });
@@ -505,6 +542,9 @@ private:
             name.truncate(cut);
         if (name == QLatin1String("MainWindow")) {
             mainWindow_ = window;
+            connect(window, &QQuickWindow::afterAnimating, this, [this] { switches_.begin(); }, Qt::DirectConnection);
+            connect(window, &QQuickWindow::afterRenderPassRecording, this, [this] { switches_.recorded(); },
+                    Qt::DirectConnection);
             connect(window, &QQuickWindow::frameSwapped, this, [this] { switches_.frame(); }, Qt::DirectConnection);
         }
         const int seen = ++seen_[name];
@@ -530,6 +570,7 @@ private:
     void finishAll()
     {
         timer_.stop();
+        writeRest();
         const QString time = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
         QString text;
         for (const QPointer<WindowFrameLog> &log : std::as_const(logs_)) {
@@ -540,8 +581,15 @@ private:
             writeFrameLog(text);
     }
 
+    // After a switch has settled; Settings builds its other sections then.
+    static constexpr int kRestAfterMs = 250;
+    static constexpr qint64 kRestAtLeastMs = 100;
+
     double idleMs_ = 250.0;
     QTimer timer_;
+    QTimer restTimer_;
+    QElapsedTimer restSince_;
+    std::uint64_t restSteps_ = 0;
     QList<QPointer<WindowFrameLog>> logs_;
     QHash<QString, int> seen_;
     QPointer<QQuickWindow> mainWindow_;

@@ -57,6 +57,7 @@ HomeCardFrame {
     Column {
         width: parent.width
         spacing: 8
+        Glides {}
         // Inline undo bar after dismissing a notification or app group.
         NotificationUndoBar {
             width: parent.width
@@ -127,14 +128,7 @@ HomeCardFrame {
             id: list
             width: parent.width
             spacing: 4
-            move: Transition {
-                enabled: !Theme.reduceMotion && !page.resizing
-                NumberAnimation { properties: "y"; duration: 220; easing.type: Easing.OutCubic }
-            }
-            add: Transition {
-                enabled: !Theme.reduceMotion && !page.resizing
-                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200; easing.type: Easing.OutCubic }
-            }
+            Glides { id: rowGlides }
             Repeater {
                 objectName: "homeNotifications"
                 model: NotificationModel {
@@ -145,6 +139,7 @@ HomeCardFrame {
                 delegate: NotificationItem {
                     width: list.width
                     clock: feedClock.minutes
+                    leaves: (row, out) => rowGlides.leave(row, out)
                     canOpenApp: home.feature("mirroring.app_windows").state === "available" && app.length > 0
                     onOpenAppRequested: Mirror.startAppFromNotification(deviceId, app, appName.length > 0 ? appName : app, key)
                     onOptionsRequested: appSheet.openFor(app, appName, title, text)
