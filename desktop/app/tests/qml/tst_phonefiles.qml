@@ -169,6 +169,17 @@ Item {
             compare(PhoneFiles.prepared.length, 0)
         }
 
+        function test_a_file_listed_twice_moves_no_other() {
+            const rows = ["IMG_1.jpg", "IMG_1.jpg", "IMG_2.jpg", "report.pdf"].map(name => PhoneFiles.row(name, false, false))
+            PhoneFiles.fill("Download", rows)
+            compare(pane.rows.map(r => r.name), ["IMG_1.jpg", "IMG_2.jpg", "report.pdf"])
+            waitForTheList()
+            const area = root.shownRow(pane, "Download/report.pdf")
+            verify(area)
+            mouseClick(area, 20, 20)
+            compare(pane.selectedPaths, ["Download/report.pdf"])
+        }
+
         function test_nothing_comes_over_while_another_job_runs() {
             PhoneFiles.job = "save"
             const area = startRowDrag("Download/IMG_1.jpg")

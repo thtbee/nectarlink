@@ -94,7 +94,10 @@ Item {
         return true
     }
     function syncRows() {
-        const next = parse(PhoneFiles.rows)
+        // One that comes twice shows once, as the list has it: a file that arrives while a
+        // long folder loads moves the last one of a part into the next.
+        const seen = {}
+        const next = parse(PhoneFiles.rows).filter(row => seen[row.path] !== true && (seen[row.path] = true))
         const sameFolder = listedFolder === PhoneFiles.folder
         const y = listArea.fileList.contentY
         const cursorPath = listArea.fileList.currentIndex >= 0 && listArea.fileList.currentIndex < rows.length
