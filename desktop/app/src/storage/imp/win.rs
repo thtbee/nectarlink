@@ -1669,7 +1669,7 @@ async fn leave_phone_folder(
 
     let walk = path.clone();
     let made_plain = tokio::task::spawn_blocking(move || {
-        make_files_plain(&walk, is_dir).map_err(|e| {
+        make_files_plain(&walk, is_dir, to_recycle_bin).map_err(|e| {
             tracing::warn!(error = %e, "couldn't turn files leaving the phone's folder into plain files");
             STATUS_CLOUD_UNSUCCESSFUL
         })
@@ -1682,7 +1682,7 @@ async fn leave_phone_folder(
     // Windows may report what's dropped well after.
     note_own_delete(root, rel);
     let ready = tokio::task::spawn_blocking(move || {
-        if is_dir {
+        if is_dir && to_recycle_bin {
             drop_cloud_only(&path)?;
         }
         revert_tree(&path, is_dir)
@@ -2001,20 +2001,35 @@ fn never_opened(path: &Path) -> bool {
 /// where a file's data is, those already turned become placeholders
 /// again and this fails. A folder never opened holds only what's on the
 /// phone and isn't looked into: listing it would fetch it from the phone.
+/// On the way to the Recycle Bin what's only on the phone is passed over.
+/// Anywhere else it makes this fail: it was all here when the move was
+/// allowed, and the phone would delete what the move leaves out.
 #[cfg(windows)]
-fn make_files_plain(path: &Path, is_dir: bool) -> std::io::Result<Vec<MadePlain>> {
-    fn walk(path: &Path, is_dir: bool, made_plain: &mut Vec<MadePlain>) -> std::io::Result<()> {
+fn make_files_plain(path: &Path, is_dir: bool, to_recycle_bin: bool) -> std::io::Result<Vec<MadePlain>> {
+    fn walk(
+        path: &Path,
+        is_dir: bool,
+        to_recycle_bin: bool,
+        made_plain: &mut Vec<MadePlain>,
+    ) -> std::io::Result<()> {
+        let only_on_phone = || {
+            if to_recycle_bin {
+                Ok(())
+            } else {
+                Err(std::io::Error::other("something in it is only on the phone now"))
+            }
+        };
         let state = placeholder_state(path).unwrap_or(CF_PLACEHOLDER_STATE_INVALID);
         if state == CF_PLACEHOLDER_STATE_INVALID {
             return Err(std::io::Error::other("Windows can't say what's in a file or folder"));
         }
         if is_dir {
             if (state.0 & CF_PLACEHOLDER_STATE_PARTIAL.0) != 0 {
-                return Ok(());
+                return only_on_phone();
             }
             for child in std::fs::read_dir(path)? {
                 let child = child?;
-                walk(&child.path(), child.file_type()?.is_dir(), made_plain)?;
+                walk(&child.path(), child.file_type()?.is_dir(), to_recycle_bin, made_plain)?;
             }
             return Ok(());
         }
@@ -2029,12 +2044,13 @@ fn make_files_plain(path: &Path, is_dir: bool) -> std::io::Result<Vec<MadePlain>
                 }
                 Ok(())
             }
-            FileData::Here | FileData::OnPhone => Ok(()),
+            FileData::Here => Ok(()),
+            FileData::OnPhone => only_on_phone(),
             FileData::Unknown => Err(std::io::Error::other("Windows can't say where a file's data is")),
         }
     }
     let mut made_plain = Vec::new();
-    match walk(path, is_dir, &mut made_plain) {
+    match walk(path, is_dir, to_recycle_bin, &mut made_plain) {
         Ok(()) => Ok(made_plain),
         Err(e) => {
             restore_placeholders(&made_plain);

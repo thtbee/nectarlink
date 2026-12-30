@@ -713,6 +713,24 @@ fn moves(pc: &mut Pc) {
     pc.phone_has("Sub/ Sub/b.txt=bb Sub/cloud.txt=cloud2 a.txt=a cloud.txt=cloud");
     pc.is_here("?");
 
+    // One that stops being downloaded after the move was allowed ends it: left out of what
+    // moves, it would be deleted on the phone too.
+    pc.case("file no longer downloaded in a folder moved out", MIXED);
+    pc.opens(&["Sub"], &["a.txt", "Sub/b.txt"]);
+    for (to_recycle_bin, wanted) in [(false, "refused"), (true, "2 made plain")] {
+        let made = make_files_plain(&pc.at(""), true, to_recycle_bin);
+        let found = made.as_ref().map_or("refused".into(), |plain| format!("{} made plain", plain.len()));
+        restore_placeholders(&made.unwrap_or_default());
+        pc.check("a move", &found, wanted);
+        for rel in ["a.txt", "Sub/b.txt"] {
+            let state = format!("{:?}", local_state(&pc.at(rel)));
+            pc.check(rel, &state, "Mirror");
+        }
+        pc.settle(QUIET);
+        pc.is_here("Sub/ Sub/b.txt=bb Sub/cloud.txt~6 a.txt=a cloud.txt~5");
+        pc.phone_has("Sub/ Sub/b.txt=bb Sub/cloud.txt=cloud2 a.txt=a cloud.txt=cloud");
+    }
+
     another_drive(pc);
 }
 

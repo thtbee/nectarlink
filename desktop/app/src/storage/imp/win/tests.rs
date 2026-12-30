@@ -259,7 +259,7 @@ fn plain_files_and_folders_are_all_here() {
     assert!(all_here(&folder.join("Day 1").join("a.jpg"), false));
     assert!(!all_here(&folder.join("missing.jpg"), false));
     // Nothing to drop, and turning plain files "back" leaves them be.
-    assert!(make_files_plain(&folder, true).unwrap().is_empty());
+    assert!(make_files_plain(&folder, true, false).unwrap().is_empty());
     assert!(drop_cloud_only(&folder).unwrap());
     revert_tree(&folder, true).unwrap();
     assert_eq!(std::fs::read(folder.join("Day 1").join("a.jpg")).unwrap(), b"jpg");
@@ -341,7 +341,7 @@ fn a_sparse_file_made_here_is_kept() {
     assert_eq!(file_data_at(&path), FileData::Here);
     assert!(all_here(&path, false));
     assert!(all_here(&folder, true));
-    assert!(make_files_plain(&folder, true).unwrap().is_empty());
+    assert!(make_files_plain(&folder, true, false).unwrap().is_empty());
     assert!(drop_cloud_only(&folder).unwrap());
     revert_tree(&folder, true).unwrap();
     assert_eq!(std::fs::metadata(&path).unwrap().len(), 1 << 20);
