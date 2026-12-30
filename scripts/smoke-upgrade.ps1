@@ -403,14 +403,19 @@ function CheckWhole($what) {
 }
 $whole = @(InstalledFiles | Where-Object { $_ -notlike '*.dll.*.old *' })
 CutOff
+# Setup held automatic updates of the old version, and then couldn't put everything back.
+[IO.File]::WriteAllText($autoFile, "off`r`n")
+Set-ItemProperty 'HKLM:\Software\Nectarlink' -Name AutoUpdatesHeld -Value 1 -Type DWord
+Set-ItemProperty 'HKLM:\Software\Nectarlink' -Name FailedUpdates -Value 3 -Type DWord
 # As the task runs it.
 $finish = Join-Path $dir 'finish-update.cmd'
 Copy-Item (Join-Path $PSScriptRoot '..\desktop\installer\finish-update.cmd') $finish
 $busy = [IO.File]::Open((Join-Path $dir 'update.busy'), 'Create', 'Write', 'Read')
 try { Start-Process cmd.exe -ArgumentList "/d /s /c `"`"$finish`" 7 $newVersion`"" -Wait -WindowStyle Hidden } finally { $busy.Dispose() }
-Check 'it leaves an update that still runs alone' (Test-Path (Join-Path $dir 'new\platforms'))
+Check 'it leaves an update that still runs alone' ((Test-Path (Join-Path $dir 'new\platforms')) -and (AutoUpdatesHeld))
 Start-Process cmd.exe -ArgumentList "/d /s /c `"`"$finish`" 7 $newVersion`"" -Wait -WindowStyle Hidden
 CheckWhole 'an update that was cut off is finished at the next start'
+Check 'the finished version updates by itself again' ((AutoUpdates) -eq '' -and -not (AutoUpdatesHeld) -and (FailedUpdates) -eq 0)
 CutOff
 # The user turned automatic updates off while setup held them: that choice stays.
 [IO.File]::WriteAllText($autoFile, 'off')
@@ -424,9 +429,13 @@ CheckWhole 'setup finishes it too'
 # Cut off once every file is in its place: that version is the one recorded.
 Set-ItemProperty $uninstallKey -Name DisplayVersion -Value '0.0.1'
 Set-ItemProperty 'HKLM:\Software\Nectarlink' -Name Updating -Value 1 -Type DWord
+[IO.File]::WriteAllText($autoFile, 'off')
+Set-ItemProperty 'HKLM:\Software\Nectarlink' -Name AutoUpdatesHeld -Value 1 -Type DWord
 Copy-Item (Join-Path $PSScriptRoot '..\desktop\installer\finish-update.cmd') $finish
 Start-Process cmd.exe -ArgumentList "/d /s /c `"`"$finish`" 7 $newVersion`"" -Wait -WindowStyle Hidden
 Check "the task records $newVersion" ((DisplayVersion) -eq $newVersion)
+Check 'and leaves automatic updates off when the user turned them off' ((AutoUpdates) -ceq 'off' -and -not (AutoUpdatesHeld))
+Remove-Item $autoFile
 CheckWhole 'with nothing left to put in its place'
 Set-ItemProperty $uninstallKey -Name DisplayVersion -Value '0.0.1'
 $cutLog = Join-Path $work 'cut.progress'
