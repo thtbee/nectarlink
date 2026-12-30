@@ -270,8 +270,12 @@ fun RemoteScreen(
             access = Core.RemoteAccess.Offline
             return@LaunchedEffect
         }
+        // Back in the app, the PC's answer counts whatever the last press got.
+        var cameBack = false
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            access = accessAfter(access, core.remoteCheck(device.id), opened = false)
+            val opened = cameBack
+            cameBack = true
+            access = accessAfter(access, core.remoteCheck(device.id), opened)
             while (access == Core.RemoteAccess.Denied && device.online) {
                 delay(1_500)
                 access = core.remoteCheck(device.id)
