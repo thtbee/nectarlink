@@ -767,7 +767,7 @@
     <string name="storage_add_folder">Добавить папку</string>
     <string name="storage_remove_folder">Убрать</string>
     <string name="storage_pc_toggle">Просматривать память этого телефона</string>
-    <string name="storage_pc_toggle_hint">Другое устройство может просматривать список ваших общих файлов, открывать, загружать, переименовывать и удалять их.</string>
+    <string name="storage_pc_toggle_hint">Другое устройство может просматривать, открывать, переименовывать и удалять ваши общие файлы, а также добавлять новые.</string>
     <string name="storage_request_title">%1$s хочет просматривать хранилище этого телефона</string>
     <string name="storage_request_text">Разрешить %1$s просматривать общее хранилище (или выбранные вами папки)? Он также сможет загружать, переименовывать и удалять там файлы.</string>
     <string name="action_not_now">Не сейчас</string>

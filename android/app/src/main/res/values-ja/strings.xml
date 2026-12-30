@@ -769,7 +769,7 @@
     <string name="storage_add_folder">フォルダーを追加</string>
     <string name="storage_remove_folder">削除</string>
     <string name="storage_pc_toggle">このスマートフォンのストレージを参照する</string>
-    <string name="storage_pc_toggle_hint">相手のデバイスは、共有ファイルの一覧表示、開く、アップロード、名前の変更、削除ができます。</string>
+    <string name="storage_pc_toggle_hint">相手のデバイスは、共有ファイルの表示、開く、名前の変更、削除と、新しいファイルの追加ができます。</string>
     <string name="storage_request_title">%1$s がこのスマートフォンのストレージを参照しようとしています</string>
     <string name="storage_request_text">%1$s に共有ストレージ（または選択したフォルダー）の参照を許可しますか？ファイルのアップロード、名前変更、削除もできるようになります。</string>
     <string name="action_not_now">今はしない</string>
@@ -1190,7 +1190,7 @@
     <string name="walkthrough_perm_photos_title">写真</string>
     <string name="walkthrough_perm_photos_does">スマートフォンで撮った最近の写真をPCで閲覧し、オリジナルを保存できます。</string>
 
-    <string name="walkthrough_perm_storage_title">PCでスマートフォンのストレージ</string>
+    <string name="walkthrough_perm_storage_title">PCでスマートフォンのストレージを見る</string>
     <string name="walkthrough_perm_storage_does">PCからスマートフォンのフォルダーを参照できます。</string>
 
     <string name="walkthrough_perm_access_title">Assist</string>
@@ -1392,7 +1392,7 @@
     <string name="guide_share_privacy">プログラムやスクリプトがPCで勝手に開くことはありません。</string>
 
     <!-- 10. Storage in File Explorer -->
-    <string name="guide_storage_title">PCでスマートフォンのストレージ</string>
+    <string name="guide_storage_title">PCでスマートフォンのストレージを見る</string>
     <string name="guide_storage_summary">このスマートフォンの共有ストレージ、または選んだフォルダーをPCから参照できます。</string>
     <string name="guide_storage_where">設定 › ファイルと写真（および 設定 › あなたのデバイス）</string>
     <string name="guide_storage_phone_1">設定 › ファイルと写真 で「すべてのファイルへのアクセス」を許可するか、フォルダーを選びます。</string>
@@ -2179,7 +2179,7 @@
     <string name="settings_reset_home_all_snackbar">すべてのデバイスでホームをリセットしました</string>
     <string name="pc_mirror_choose_source">共有する内容を選択</string>
     <string name="pc_mirror_entire_screen">画面全体</string>
-    <string name="pc_mirror_camera">PCのWebカメラ</string>
+    <string name="pc_mirror_camera">PCのウェブカメラ</string>
     <string name="pc_mirror_primary_screen">メイン画面</string>
     <string name="pc_mirror_displays_error">画面を読み込めませんでした。</string>
     <string name="pc_mirror_windows_error">ウィンドウを読み込めませんでした。</string>

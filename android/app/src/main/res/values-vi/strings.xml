@@ -766,7 +766,7 @@
 <string name="storage_add_folder">Thêm thư mục</string>
 <string name="storage_remove_folder">Xóa</string>
     <string name="storage_pc_toggle">Duyệt bộ nhớ của điện thoại này</string>
-<string name="storage_pc_toggle_hint">Thiết bị kia có thể liệt kê, mở, tải lên, đổi tên và xóa các tệp bạn đã chia sẻ.</string>
+<string name="storage_pc_toggle_hint">Thiết bị kia có thể xem, mở, đổi tên và xóa các tệp bạn đã chia sẻ, và thêm tệp mới.</string>
 <string name="storage_request_title">%1$s muốn duyệt bộ nhớ của điện thoại này</string>
     <string name="storage_request_text">Cho phép %1$s duyệt bộ nhớ dùng chung (hoặc các thư mục bạn đã chọn)? PC này cũng có thể tải tệp lên, đổi tên và xóa tệp ở đó.</string>
 <string name="action_not_now">Để sau</string>
@@ -2212,7 +2212,7 @@
     <string name="settings_needs_photos">Cần quyền Ảnh</string>
     <string name="settings_background_sync">Đồng bộ chạy nền</string>
     <string name="settings_background_sync_on">Nội dung bạn sao chép tự đến các PC của bạn.</string>
-    <string name="settings_background_sync_off">Khi tắt, hãy gửi từ thông báo hoặc thẻ trên Màn hình chính.</string>
+    <string name="settings_background_sync_off">Khi tắt, hãy gửi từ thông báo hoặc thẻ ở Trang chủ.</string>
     <string name="settings_background_sync_with_elevated">Bật nhờ Elevated</string>
     <string name="settings_in_storage">Trong Bộ nhớ và quyền riêng tư</string>
     <string name="settings_xref_away">Ẩn khi bạn rời đi</string>

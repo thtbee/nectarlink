@@ -754,7 +754,7 @@
     <string name="storage_add_folder">新增資料夾</string>
     <string name="storage_remove_folder">移除</string>
     <string name="storage_pc_toggle">瀏覽此手機的儲存空間</string>
-    <string name="storage_pc_toggle_hint">對方裝置可以列出、開啟、上傳、重新命名和刪除你分享的檔案。</string>
+    <string name="storage_pc_toggle_hint">對方裝置可以查看、開啟、重新命名和刪除你分享的檔案，也可以新增檔案。</string>
     <string name="storage_request_title">%1$s 想要瀏覽此手機的儲存</string>
     <string name="storage_request_text">要允許 %1$s 瀏覽你的共用儲存空間（或你選擇的資料夾）嗎？它也可以在其中上傳、重新命名和刪除檔案。</string>
     <string name="action_not_now">暫不</string>
@@ -2145,7 +2145,7 @@
     <string name="settings_needs_photos">需要相片權限</string>
     <string name="settings_background_sync">背景同步</string>
     <string name="settings_background_sync_on">你複製的內容會自動傳到電腦。</string>
-    <string name="settings_background_sync_off">關閉時，可從通知或主畫面卡片傳送。</string>
+    <string name="settings_background_sync_off">關閉時，可從通知或首頁卡片傳送。</string>
     <string name="settings_background_sync_with_elevated">已透過 Elevated 開啟</string>
     <string name="settings_in_storage">位於「儲存與隱私」</string>
     <string name="settings_xref_away">離開時隱藏</string>

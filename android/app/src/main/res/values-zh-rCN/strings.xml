@@ -754,7 +754,7 @@
     <string name="storage_add_folder">添加文件夹</string>
     <string name="storage_remove_folder">移除</string>
     <string name="storage_pc_toggle">浏览此手机的存储</string>
-    <string name="storage_pc_toggle_hint">对方设备可以列出、打开、上传、重命名和删除你共享的文件。</string>
+    <string name="storage_pc_toggle_hint">对方设备可以查看、打开、重命名和删除你共享的文件，也可以添加新文件。</string>
     <string name="storage_request_title">%1$s 想要浏览此手机的存储</string>
     <string name="storage_request_text">允许 %1$s 浏览你的共享存储（或你选择的文件夹）吗？它还可以在其中上传、重命名和删除文件。</string>
     <string name="action_not_now">暂不</string>

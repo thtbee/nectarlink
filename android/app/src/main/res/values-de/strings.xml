@@ -572,7 +572,7 @@
     <string name="gamepad_open_download">Download auf %1$s öffnen</string>
     <string name="settings_gamepad_auto_hide">Gamepad-Tasten bei angeschlossenem Controller ausblenden</string>
     <string name="remote_air_no_gyro_title">Kein Gyroskop in diesem Telefon</string>
-    <string name="remote_air_no_gyro_text">Die Air Mouse braucht eins, um der Neigung des Telefons zu folgen. Nutze stattdessen das Touchpad.</string>
+    <string name="remote_air_no_gyro_text">Die Air-Maus braucht eins, um der Neigung des Telefons zu folgen. Nutze stattdessen das Touchpad.</string>
     <string name="remote_scroll_strip">Scrollrad: Zum Scrollen auf dem PC nach oben oder unten ziehen</string>
     <string name="remote_scroll_up">Nach oben scrollen</string>
     <string name="remote_scroll_down">Nach unten scrollen</string>
@@ -775,7 +775,7 @@
     <string name="storage_add_folder">Ordner hinzufügen</string>
     <string name="storage_remove_folder">Entfernen</string>
     <string name="storage_pc_toggle">Speicher dieses Telefons durchsuchen</string>
-    <string name="storage_pc_toggle_hint">Das andere Gerät kann deine freigegebenen Dateien auflisten, öffnen, hochladen, umbenennen und löschen.</string>
+    <string name="storage_pc_toggle_hint">Das andere Gerät kann deine freigegebenen Dateien sehen, öffnen, umbenennen und löschen und neue hinzufügen.</string>
     <string name="storage_request_title">%1$s möchte den Speicher dieses Telefons durchsuchen</string>
     <string name="storage_request_text">Darf %1$s deinen gemeinsamen Speicher (oder die ausgewählten Ordner) durchsuchen? Der PC kann dort auch Dateien hochladen, umbenennen und löschen.</string>
     <string name="action_not_now">Jetzt nicht</string>
@@ -1492,12 +1492,12 @@
 
     <!-- 20. Control PC -->
     <string name="guide_remote_title">PC steuern</string>
-    <string name="guide_remote_summary">Nutze dein Telefon als Touchpad, Tastatur, Diktiermikrofon, Air Mouse oder Folien-Fernbedienung für deinen PC.</string>
+    <string name="guide_remote_summary">Nutze dein Telefon als Touchpad, Tastatur, Diktiermikrofon, Air-Maus oder Folien-Fernbedienung für deinen PC.</string>
     <string name="guide_remote_where">Startseite › Steuerung › PC steuern</string>
     <string name="guide_remote_phone_1">Tippe auf der Startseite auf „PC steuern“.</string>
     <string name="guide_remote_phone_2">Wechsle zwischen Touchpad, Air-Maus, Folien, Bildschirm und Tastatur.</string>
     <string name="guide_remote_pc_1">Erlaube es auf deinem PC, wenn er fragt.</string>
-    <string name="guide_remote_limits">Die Air Mouse braucht ein Telefon mit Gyroskop.</string>
+    <string name="guide_remote_limits">Die Air-Maus braucht ein Telefon mit Gyroskop.</string>
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>

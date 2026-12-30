@@ -788,7 +788,7 @@
     <string name="history_row_options">Options pour %1$s</string>
     <string name="data_action_clear">Effacer</string>
     <string name="data_notifications_title">Historique des notifications</string>
-    <string name="data_notifications_subtitle">Pas conservées sur ce téléphone. Vos PC gardent celles effacées un jour, ou jusqu\'à 30 jours si vous le choisissez.</string>
+    <string name="data_notifications_subtitle">Pas conservées sur ce téléphone. Vos PC gardent pendant un jour celles que vous effacez, ou jusqu\'à 30 jours si vous le choisissez.</string>
     <string name="data_clipboard_title">Historique du presse-papiers</string>
     <string name="data_clipboard_subtitle">Jusqu\'à 50 éléments, conservés 7 jours. Les éléments épinglés restent. Chiffrés sur ce téléphone. Les mots de passe et les codes à usage unique sont exclus.</string>
     <string name="data_timeline_title">Timeline</string>
@@ -1853,7 +1853,7 @@
     <string name="share_to_all">Tous</string>
     <string name="share_confirm_send">Envoyer</string>
     <string name="settings_open_shared_files">Ouvrir les fichiers partagés depuis le PC</string>
-    <string name="settings_open_shared_files_hint">Les photos et documents transmis par le PC s\'ouvrent dès leur arrivée. Désactivé, touchez la notification.</string>
+    <string name="settings_open_shared_files_hint">Les photos et documents transmis par le PC s\'ouvrent dès leur arrivée. Si cette option est désactivée, touchez la notification.</string>
     <string name="settings_save_folder">Enregistrer les fichiers reçus dans</string>
     <string name="settings_save_folder_unreachable">Ce dossier est inutilisable pour le moment. Les fichiers reçus vont dans %1$s.</string>
     <string name="settings_save_folder_own">Le dossier propre à NectarLink. Android le supprime, avec les fichiers qu\'il contient, quand vous désinstallez NectarLink. Choisissez un autre dossier pour les garder.</string>

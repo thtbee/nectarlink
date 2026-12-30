@@ -135,7 +135,7 @@
     <string name="elevated_turn_on_wireless_hint">Só em redes onde já funcionou antes.</string>
     <string name="elevated_without_wifi">Manter o Elevated ligado sem Wi-Fi</string>
     <string name="elevated_without_wifi_hint">Ativa a depuração USB para que o Android não pare o Elevated quando o Wi-Fi cair. Depois de reiniciar o celular, o Elevated precisa de Wi-Fi para iniciar.</string>
-    <string name="elevated_watchdog_title">Trazer o NectarLink de volta se o telefone fechá-lo</string>
+    <string name="elevated_watchdog_title">Trazer o NectarLink de volta se o celular o fechar</string>
     <string name="elevated_watchdog_hint">Funciona enquanto o Elevated está em execução. Se você sair do NectarLink ou forçar a parada, ele continua fechado.</string>
     <string name="elevated_waiting">Aguardando a depuração por Wi-Fi. Ative nas Opções do desenvolvedor.</string>
     <string name="elevated_starting">Iniciando…</string>
@@ -1028,7 +1028,7 @@
     <string name="widget_sample_state">Na sua rede · 82%</string>
     <string name="widget_sample_song">Título da música</string>
     <string name="widget_sample_artist">Artista</string>
-    <string name="widget_sample_clip">Até logo, na estação às seis</string>
+    <string name="widget_sample_clip">Nos vemos na estação às seis</string>
     <string name="widget_from_pc_empty">Clipes e arquivos que o seu PC envia aparecem aqui.</string>
     <string name="widget_media_on_pc">No %1$s</string>
     <string name="widget_media_nothing">Nada tocando</string>
@@ -2053,7 +2053,7 @@
     <string name="share_to_all">Todos</string>
     <string name="share_confirm_send">Enviar</string>
     <string name="settings_open_shared_files">Abrir arquivos compartilhados do PC</string>
-    <string name="settings_open_shared_files_hint">Fotos e documentos que o PC passa para cá abrem assim que chegam. Desativado, toque na notificação.</string>
+    <string name="settings_open_shared_files_hint">Fotos e documentos que o PC passa para cá abrem assim que chegam. Com esta opção desativada, toque na notificação.</string>
     <string name="settings_save_folder">Salvar arquivos recebidos em</string>
     <string name="settings_save_folder_unreachable">Esta pasta não pode ser usada agora. Os arquivos recebidos vão para %1$s.</string>
     <string name="settings_save_folder_own">A pasta própria do NectarLink. O Android a apaga, com os arquivos dentro dela, quando você desinstala o NectarLink. Escolha outra pasta para mantê-los.</string>

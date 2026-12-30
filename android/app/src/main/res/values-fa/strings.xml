@@ -765,7 +765,7 @@
     <string name="storage_add_folder">افزودن پوشه</string>
     <string name="storage_remove_folder">حذف</string>
     <string name="storage_pc_toggle">مرور حافظه این گوشی</string>
-    <string name="storage_pc_toggle_hint">دستگاه دیگر می‌تواند فایل‌های مشترکتان را ببیند، باز کند، آپلود کند، تغییر نام بدهد و حذف کند.</string>
+    <string name="storage_pc_toggle_hint">دستگاه دیگر می‌تواند فایل‌های مشترکتان را ببیند، باز کند، تغییر نام بدهد و حذف کند و فایل جدید اضافه کند.</string>
     <string name="storage_request_title">‏%1$s می‌خواهد حافظه این گوشی را مرور کند</string>
     <string name="storage_request_text">به %1$s اجازه می‌دهید حافظه مشترکتان (یا پوشه‌هایی را که انتخاب کرده‌اید) مرور کند؟ همچنین می‌تواند در آنجا فایل آپلود کند، نام فایل‌ها را تغییر دهد و آن‌ها را حذف کند.</string>
     <string name="action_not_now">الان نه</string>

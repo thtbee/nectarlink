@@ -777,7 +777,7 @@
     <string name="storage_add_folder">إضافة مجلد</string>
     <string name="storage_remove_folder">إزالة</string>
     <string name="storage_pc_toggle">تصفّح مساحة تخزين هذا الهاتف</string>
-    <string name="storage_pc_toggle_hint">يمكن للجهاز الآخر عرض ملفاتك المشتركة وفتحها ورفعها وإعادة تسميتها وحذفها.</string>
+    <string name="storage_pc_toggle_hint">يمكن للجهاز الآخر عرض ملفاتك المشتركة وفتحها وإعادة تسميتها وحذفها، وإضافة ملفات جديدة.</string>
     <string name="storage_request_title">يريد %1$s تصفح مساحة تخزين هذا الهاتف</string>
     <string name="storage_request_text">هل تسمح لـ %1$s بتصفّح مساحة التخزين المشتركة (أو المجلدات التي اخترتها)؟ يمكنه أيضًا رفع الملفات هناك وإعادة تسميتها وحذفها.</string>
     <string name="action_not_now">ليس الآن</string>
@@ -1389,7 +1389,7 @@
     <string name="guide_continuity_summary">التقط صورة أو امسح مستندًا ضوئيًا بهذا الهاتف، مباشرة إلى الكمبيوتر.</string>
     <string name="guide_continuity_where">في إشعار، عندما يطلبه الكمبيوتر</string>
     <string name="guide_continuity_phone_1">انقر على الطلب، والتقط صورة أو اضبط زوايا المستند، ثم انقر على إرسال.</string>
-    <string name="guide_continuity_pc_1">اختر التقاط صورة أو مسح مستند في NectarLink على الكمبيوتر.</string>
+    <string name="guide_continuity_pc_1">اختر \"التقاط صورة\" أو \"مسح مستند ضوئيًا\" في NectarLink على الكمبيوتر.</string>
     <string name="guide_continuity_privacy">لا تُرسل اللقطات إلا عند النقر على استخدام الصورة أو إرسال المسح الضوئي.</string>
     <string name="guide_continuity_limits">ينتهي الطلب بعد دقيقتين.</string>
     <string name="guide_recorder_title">مسجّل الصوت</string>
