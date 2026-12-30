@@ -263,8 +263,8 @@ int quarterTurns(CGAffineTransform t)
             if (!me || me->_jumps != number)
                 return;
             me->_jump = -1;
-            if (me->_pictureBy > 0)
-                me->_pictureBy = CACurrentMediaTime() + kPictureWithin;
+            // Always: the picture that came meanwhile may be of the jump before.
+            me->_pictureBy = CACurrentMediaTime() + kPictureWithin;
             [me wake];
         }];
     [self wake];
