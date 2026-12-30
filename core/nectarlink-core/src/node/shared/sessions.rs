@@ -371,6 +371,18 @@ impl Shared {
         self.wake_supervisor_reconnecting(peer, true);
     }
 
+    /// The user asks for every device that isn't connected: each is dialed now, also when its
+    /// connections kept ending soon and a wake has cut a wait short already
+    /// ([`Self::wake_supervisor_for_reconnect_on`]). One whose Reconnect is off stays as it is.
+    pub(in crate::node) fn reconnect_now(&self) {
+        let peers: Vec<DeviceId> = lock(&self.supervisors).keys().copied().collect();
+        for peer in peers {
+            if self.session(&peer).is_none() && self.reconnects(&peer) {
+                self.wake_supervisor_for_reconnect_on(&peer);
+            }
+        }
+    }
+
     fn wake_supervisor_reconnecting(&self, peer: &DeviceId, by_pairing: bool) {
         use std::sync::atomic::Ordering::Relaxed;
         if let Some(sup) = lock(&self.supervisors).get(peer) {

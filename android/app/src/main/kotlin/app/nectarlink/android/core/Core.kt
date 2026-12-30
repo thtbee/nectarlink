@@ -2499,7 +2499,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                         dialingPaused = currentState.dialingPause != null,
                     )
                 ) {
-                    reconnectIfOffline()
+                    // With nothing connected, dial now whatever the wait. Otherwise the
+                    // connected ones would be sent everything again each time.
+                    if (currentState.devices.none { it.online }) command { it.refresh() } else reconnectIfOffline()
                 }
             }
         }

@@ -628,6 +628,8 @@ change things that need a step from you, and its notes say so.
   sleep.
 - **A notification no longer throws you out of a full-screen game.** Nectar Island showed for a moment before it knew
   that a game was in front ([#1861](https://github.com/thtbee/nectarlink/issues/1861)).
+- **Refresh connects again at once** when a phone's connection kept ending soon, and so does opening NectarLink on a
+  phone with nothing connected. It could take two minutes before.
 - **NectarLink on the PC says so when it can't start** because the PC has run out of system resources, with a
   button to try again. Before, it closed without a word.
 - **An automatic update of the PC app no longer closes it when you've just come back.** It looks again once the
