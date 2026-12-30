@@ -16,7 +16,8 @@
 //! - Strictly bound to loopback (`127.0.0.1`).
 //! - Every request must carry `Authorization: Bearer <token>` matching the
 //!   256-bit random hex secret in `<data_dir>/api-token.json` (verified in
-//!   constant time).
+//!   constant time). Only `GET /v1/hello` answers without it, to show that this
+//!   is NectarLink (`nectarlink_actions::hello`).
 //! - Any request carrying an `Origin` header is rejected with `403 Forbidden`
 //!   so web pages opened in a browser cannot invoke the loopback API.
 //! - A phone's notifications, messages, call history and photos answer only

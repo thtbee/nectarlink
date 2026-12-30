@@ -25,6 +25,26 @@ async fn raw_http_call(addr: SocketAddr, raw_request: &str) -> (u16, Value) {
     (code, json)
 }
 
+#[tokio::test]
+async fn hello_shows_the_app_knows_the_token() {
+    use nectarlink_actions::{hello::api_proof, store::token_hash};
+    let token = generate_token().expect("secure random");
+    let (addr, mut handle) = start_on_port(0, token.clone()).await.unwrap();
+    let nonce = "00112233445566778899aabbccddeeff";
+    let hello = |nonce: &str, more: &str| {
+        format!("GET /v1/hello?nonce={nonce} HTTP/1.1\r\nHost: 127.0.0.1\r\n{more}\r\n")
+    };
+    let (code, body) = raw_http_call(addr, &hello(nonce, "")).await;
+    assert_eq!(code, 200);
+    let proof = api_proof(&token_hash(&token), nonce, addr.port()).unwrap();
+    assert_eq!(body, json!({ "ok": true, "proof": proof }));
+    let (code, body) = raw_http_call(addr, &hello("0011", "")).await;
+    assert_eq!((code, &body["error"]), (400, &json!("invalid_nonce")));
+    let (code, body) = raw_http_call(addr, &hello(nonce, "Origin: https://example.org\r\n")).await;
+    assert_eq!((code, &body["error"]), (403, &json!("forbidden")));
+    handle.stop();
+}
+
 #[test]
 fn generates_64_hex_char_token_and_persists_api_token_json() {
     let dir = tempfile::tempdir().unwrap();

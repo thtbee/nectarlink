@@ -43,7 +43,7 @@ A tool with the token can send texts, place calls, send any file of yours and pr
 ## 2. Security Model
 
 1. **Loopback-only binding**: The server binds to `127.0.0.1` and is never exposed to LAN interfaces.
-2. **256-bit Bearer Token**: Every request must include:
+2. **256-bit Bearer Token**: Every request but [`GET /v1/hello`](#get-v1hello) must include:
    ```http
    Authorization: Bearer <64-hex-char-token>
    ```
@@ -57,6 +57,19 @@ A route that takes longer than 25 seconds answers `504` (`{"ok":false,"error":"t
 ---
 
 ## 3. Endpoints
+
+### `GET /v1/hello`
+
+Shows that NectarLink answers on this port, before a tool sends its token. Takes no token (new in 0.1.8). Ask with a new random nonce each time, 32 lowercase hex characters: `?nonce=00112233445566778899aabbccddeeff`.
+
+**Response (`200 OK`)**:
+```json
+{ "ok": true, "proof": "9474eaae11d2522f2d7e9ee09b6e14d2d7d23ff4d371724dba4daf842e13c417" }
+```
+
+`proof` is, in lowercase hex, the HMAC-SHA256 of `nectarlink local api v1|<nonce>|<port>`. The key is the token's SHA-256, as 64 lowercase hex characters (the text, not its bytes). Work it out with the token and the port from `api-token.json`, and go on only when it's the same. The one above is for that nonce, port `53320` and a token of 32 times `ab`. `400` with `invalid_nonce` when the nonce isn't one.
+
+---
 
 ### `GET /v1/devices`
 
@@ -551,7 +564,7 @@ Without `device`, `ring`, `stop_ring` and `send_clipboard` go to the first onlin
 
 ### As a command
 
-A widget that can run a command but not read files, such as [ours for KDE Plasma](../desktop/plasma/README.md), uses `nectarlink-agent`, which is installed next to the app. It finds the port and the token itself, and prints the same JSON on one line:
+A widget that can run a command but not read files, such as [ours for KDE Plasma](../desktop/plasma/README.md), uses `nectarlink-agent`, which is installed next to the app. It finds the port and the token itself, makes sure NectarLink answers there ([`GET /v1/hello`](#get-v1hello)), and prints the same JSON on one line:
 
 ```sh
 nectarlink-agent widget                            # now
@@ -564,7 +577,7 @@ nectarlink-agent widget send --device a1b2c3... -- photo.jpg notes.pdf
 
 `send` is [`POST /v1/send`](#post-v1send) for files and folders, with that answer and its errors; one more, `invalid_path`, is for a name that isn't UTF-8. Put `--` before the files, so a name that starts with `-` stays a name.
 
-It also answers `{"ok":false,"error":"api_off"}` while the API is off, and `app_closed` while NectarLink isn't running, both with exit code 3. With `--since` it takes 5 seconds over an error, so a widget can run it again each time it ends. `--follow` says an error once and goes on when NectarLink is back.
+It also answers `{"ok":false,"error":"api_off"}` while the API is off, and `app_closed` while NectarLink isn't running or something else answers on its port, both with exit code 3. With `--since` it takes 5 seconds over an error, so a widget can run it again each time it ends. `--follow` says an error once and goes on when NectarLink is back.
 
 ---
 

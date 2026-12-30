@@ -21,7 +21,10 @@ use tokio::{
     net::TcpStream,
 };
 
-use crate::{cli::print, client::app_dir};
+use crate::{
+    cli::print,
+    client::{HELLO_TIMEOUT, app_dir, hello},
+};
 
 /// Longer than the app holds an answer back for a change (20 seconds).
 const TIMEOUT: Duration = Duration::from_secs(30);
@@ -155,7 +158,26 @@ async fn ask(method: &str, path: &str, body: Option<&Value>) -> Value {
     let Some(dir) = app_dir() else { return error("app_closed") };
     // Read each time: the port and the token can change while a widget runs.
     let Some((port, token)) = access(&dir) else { return error("api_off") };
-    match tokio::time::timeout(TIMEOUT, send(port, &token, method, path, body)).await {
+    call(port, &token, method, path, body).await
+}
+
+/// Makes sure NectarLink answers on `port` (`nectarlink_actions::hello`), then
+/// asks it with the token.
+async fn call(port: u16, token: &str, method: &str, path: &str, body: Option<&Value>) -> Value {
+    let nonce = data_encoding::HEXLOWER.encode(&rand::random::<[u8; 16]>());
+    let hello = format!("/v1/hello?nonce={nonce}");
+    let answer = within(HELLO_TIMEOUT, send(port, None, "GET", &hello, None)).await;
+    if answer.get("proof").and_then(Value::as_str) != Some(hello::api_proof(token, &nonce, port).as_str()) {
+        // NectarLink itself can be slow, or have too much to do.
+        let busy = ["timeout", "too_many_requests"];
+        let code = answer.get("error").and_then(Value::as_str).filter(|code| busy.contains(code));
+        return error(code.unwrap_or("app_closed"));
+    }
+    within(TIMEOUT, send(port, Some(token), method, path, body)).await
+}
+
+async fn within(limit: Duration, reply: impl Future<Output = io::Result<Value>>) -> Value {
+    match tokio::time::timeout(limit, reply).await {
         Ok(Ok(reply)) => reply,
         Ok(Err(_)) => error("app_closed"),
         Err(_) => error("timeout"),
@@ -172,11 +194,18 @@ fn access(dir: &Path) -> Option<(u16, String)> {
     valid.then(|| (port, token.to_owned()))
 }
 
-async fn send(port: u16, token: &str, method: &str, path: &str, body: Option<&Value>) -> io::Result<Value> {
+async fn send(
+    port: u16,
+    token: Option<&str>,
+    method: &str,
+    path: &str,
+    body: Option<&Value>,
+) -> io::Result<Value> {
+    let auth = token.map(|token| format!("Authorization: Bearer {token}\r\n")).unwrap_or_default();
     let body = body.map(Value::to_string).unwrap_or_default();
     let mut stream = TcpStream::connect(("127.0.0.1", port)).await?;
     let request = format!(
-        "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nAuthorization: Bearer {token}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n{auth}Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
         body.len()
     );
     stream.write_all(request.as_bytes()).await?;
@@ -280,13 +309,81 @@ mod tests {
         });
         let token = "ab".repeat(32);
         let body = json!({ "action": "open" });
-        let reply = send(port, &token, "POST", "/v1/widget", Some(&body)).await.unwrap();
+        let reply = send(port, Some(&token), "POST", "/v1/widget", Some(&body)).await.unwrap();
         assert_eq!(reply, json!({ "ok": true }));
-        assert!(send(port, &token, "GET", "/v1/widget", None).await.is_err());
+        assert!(send(port, Some(&token), "GET", "/v1/widget", None).await.is_err());
         let seen = app.await.unwrap();
         assert!(seen.starts_with("POST /v1/widget HTTP/1.1\r\n"), "{seen}");
         assert!(seen.contains(&format!("\r\nAuthorization: Bearer {token}\r\n")), "{seen}");
         assert!(!seen.to_lowercase().contains("\r\norigin:"), "{seen}");
         assert!(seen.ends_with(r#"{"action":"open"}"#), "{seen}");
+    }
+
+    /// Answers each connection with what `reply` makes of its request, and
+    /// hands over the requests once no more come.
+    async fn answering(
+        reply: impl Fn(u16, &str) -> Value + Send + 'static,
+    ) -> (u16, tokio::task::JoinHandle<Vec<String>>) {
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let requests = tokio::spawn(async move {
+            let mut seen = Vec::new();
+            while let Ok(Ok((mut stream, _))) =
+                tokio::time::timeout(Duration::from_millis(500), listener.accept()).await
+            {
+                let mut request = vec![0u8; 4096];
+                let n = stream.read(&mut request).await.unwrap();
+                let request = String::from_utf8_lossy(&request[..n]).into_owned();
+                let answer = format!("HTTP/1.1 200 OK\r\n\r\n{}", reply(port, &request));
+                stream.write_all(answer.as_bytes()).await.unwrap();
+                seen.push(request);
+            }
+            seen
+        });
+        (port, requests)
+    }
+
+    fn nonce_in(request: &str) -> Option<&str> {
+        request.strip_prefix("GET /v1/hello?nonce=")?.split(' ').next()
+    }
+
+    #[tokio::test]
+    async fn nectarlink_shows_itself_before_it_is_asked() {
+        let token = "ab".repeat(32);
+        let known = token.clone();
+        let (port, requests) = answering(move |port, request| match nonce_in(request) {
+            Some(nonce) => json!({ "ok": true, "proof": hello::api_proof(&known, nonce, port) }),
+            None => json!({ "ok": true, "revision": "a" }),
+        })
+        .await;
+        let body = json!({ "paths": ["/tmp/private.txt"] });
+        let reply = call(port, &token, "POST", "/v1/send", Some(&body)).await;
+        assert_eq!(reply, json!({ "ok": true, "revision": "a" }));
+        let seen = requests.await.unwrap();
+        assert_eq!(seen.len(), 2);
+        assert!(!seen[0].contains(&token) && !seen[0].contains("private.txt"), "{}", seen[0]);
+        assert!(seen[1].contains(&token) && seen[1].contains("private.txt"), "{}", seen[1]);
+    }
+
+    #[tokio::test]
+    async fn anything_else_on_the_port_counts_as_closed() {
+        let token = "ab".repeat(32);
+        let answers: [fn(u16, &str) -> Value; 5] = [
+            |_, _| json!({ "ok": true, "devices": [] }),
+            |_, _| json!({ "ok": true, "proof": "no idea" }),
+            // For another port, another nonce, and the agents' own.
+            |port, r| json!({ "proof": hello::api_proof(&"ab".repeat(32), nonce_in(r).unwrap(), port ^ 1) }),
+            |port, _| json!({ "proof": hello::api_proof(&"ab".repeat(32), &"0".repeat(32), port) }),
+            |port, r| json!({ "proof": hello::proof(&"ab".repeat(32), nonce_in(r).unwrap(), port) }),
+        ];
+        for answer in answers {
+            let (port, requests) = answering(answer).await;
+            assert_eq!(call(port, &token, "GET", "/v1/widget", None).await, error("app_closed"));
+            let seen = requests.await.unwrap();
+            assert_eq!(seen.len(), 1, "{seen:?}");
+            assert!(!seen[0].contains(&token), "{}", seen[0]);
+        }
+        let (port, _requests) = answering(|_, _| error("too_many_requests")).await;
+        assert_eq!(call(port, &token, "GET", "/v1/widget", None).await, error("too_many_requests"));
     }
 }
