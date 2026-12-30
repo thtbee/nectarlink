@@ -70,6 +70,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.ui.deck.accessAfter
+import app.nectarlink.android.ui.deck.isBlocked
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.kit.OutlinedButton
@@ -261,14 +263,15 @@ fun RemoteScreen(
     // Check access on entry and poll while denied (only while visible) so the
     // prompt banner clears as soon as the user clicks Allow on the PC.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    // Again once a press is refused: control was turned off at the PC meanwhile.
-    LaunchedEffect(device.id, device.online, lifecycle, access == Core.RemoteAccess.Denied) {
+    // Again once a press is refused, also as something the PC doesn't take: with control turned
+    // off for its last device a PC stops offering it, and the check says that it's only off.
+    LaunchedEffect(device.id, device.online, lifecycle, isBlocked(access)) {
         if (!device.online) {
             access = Core.RemoteAccess.Offline
             return@LaunchedEffect
         }
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            access = core.remoteCheck(device.id)
+            access = accessAfter(access, core.remoteCheck(device.id), opened = false)
             while (access == Core.RemoteAccess.Denied && device.online) {
                 delay(1_500)
                 access = core.remoteCheck(device.id)

@@ -382,16 +382,12 @@ internal fun PcMirrorView(
             return@LaunchedEffect
         }
         padPluggedIn = true
-        var result = core.remotePadPlugIn(pcId, padRef.get())
-        while (result == Core.PadAccess.Denied && pcInfo.online) {
+        keepPadPluggedIn({ core.remotePadPlugIn(pcId, padRef.get()) }, { core.remoteCheck(pcId) }) { result ->
             padAccess = result
-            delay(1_500)
-            result = core.remotePadPlugIn(pcId, padRef.get())
-        }
-        padAccess = result
-        if (result == Core.PadAccess.DriverMissing && !padDriverWarned) {
-            padDriverWarned = true
-            Toast.makeText(context, padDriverText, Toast.LENGTH_LONG).show()
+            if (result == Core.PadAccess.DriverMissing && !padDriverWarned) {
+                padDriverWarned = true
+                Toast.makeText(context, padDriverText, Toast.LENGTH_LONG).show()
+            }
         }
     }
     LaunchedEffect(pcId, padAllowedState, physicalGamepad.hasController) {
