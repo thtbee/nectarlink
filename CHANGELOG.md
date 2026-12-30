@@ -665,6 +665,8 @@ permission stops working, turn it off and on again in **System Settings › Priv
   app that looks through the folders, such as FastStone Image Viewer, stood still for ten seconds at each try. Now
   only the first try waits that long, and the next ones a second, until the phone answers again. Thanks to [@jed84](https://github.com/jed84) for the report
   ([#1850](https://github.com/thtbee/nectarlink/issues/1850)).
+- **A program that deletes a whole folder in the phone's folder at once deletes all of it.** Some files could stay on
+  the phone, and the folder came back.
 - **Uninstalling the PC app takes the phone's folder out of File Explorer.** Its entry stayed behind. Files there that
   never reached the phone are kept.
 - **Photos, videos and songs in a folder you delete in the phone's folder go to the phone's trash,** as single ones

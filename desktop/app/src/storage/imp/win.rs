@@ -2292,9 +2292,10 @@ unsafe extern "system" fn on_notify_delete_completion(
         // Before this returns, so that the folder it's in, deleted next, waits for it.
         let deleting = root.deletes.begin(&rel_path);
         core_host::spawn(async move {
-            // Its name can be there a moment longer. If it stays, it's a new one.
-            if still_here && !goes_soon(&path).await {
-                told("another took its place", &rel_path);
+            // Its name can be there a moment longer. If it stays, it's a new one, or the
+            // delete was taken back, which Windows can say after this.
+            if still_here && !goes_soon(&root, &rel_path, &path).await {
+                told("not deleted", &rel_path);
                 return;
             }
             let Some(node) = core_host::node() else { return };
@@ -2333,11 +2334,15 @@ unsafe extern "system" fn on_notify_delete_completion(
     });
 }
 
-/// Whether what was deleted at `path` is gone within a second.
+/// Whether what was deleted at `path` (`rel` on the phone) is gone within a second, and
+/// the delete wasn't taken back.
 #[cfg(windows)]
-async fn goes_soon(path: &Path) -> bool {
+async fn goes_soon(root: &ActiveRoot, rel: &str, path: &Path) -> bool {
     for _ in 0..50 {
         tokio::time::sleep(Duration::from_millis(20)).await;
+        if lock(&root.taken_back).remove(rel) {
+            return false;
+        }
         if std::fs::symlink_metadata(path).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound) {
             return true;
         }

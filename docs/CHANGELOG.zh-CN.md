@@ -385,6 +385,8 @@ missing.
   在 Linux 上，需要手动安装更新时会给出提示
 - Other apps freeze far less over the phone's folder in File Explorer
   手机没有响应时，其他应用因文件资源管理器中的手机文件夹而卡住的时间大幅缩短
+- A program that deletes a whole folder in the phone's folder at once deletes all of it
+  程序一次性删除手机文件夹中的整个文件夹时，会将其完整删除
 - Uninstalling the PC app takes the phone's folder out of File Explorer
   卸载电脑应用后，手机文件夹会从文件资源管理器中移除
 - Photos, videos and songs in a folder you delete in the phone's folder go to the phone's trash
