@@ -268,6 +268,7 @@ jobs:
       # Moves and deletes files as people do, in a sync root of its own that Windows really
       # serves. A process of its own: the app's core is one per process.
       - name: The phone's folder in File Explorer
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         env:
           NECTARLINK_TEST_SYNC_ROOT: "1"

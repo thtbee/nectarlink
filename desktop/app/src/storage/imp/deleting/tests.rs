@@ -182,6 +182,7 @@ async fn a_deleted_folder_waits_for_its_files_and_stays_with_others_in_it() {
         phone.has("Trip/not shown.txt", "b");
         assert!(!phone.deleted(&deletes, "Trip", None).await);
         assert_eq!(phone.text("Trip/not shown.txt").as_deref(), Some("b"), "older: {older}");
+        fs::remove_dir_all(phone.at("Trip")).unwrap();
     }
     phone.0.stop().await;
 }
