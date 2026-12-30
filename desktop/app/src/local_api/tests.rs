@@ -289,6 +289,25 @@ async fn enforces_bearer_auth_blocks_origin_header_and_serves_v1_routes() {
     handle.stop();
 }
 
+#[tokio::test]
+async fn an_empty_folder_alone_is_nothing_to_send() {
+    let dir = tempfile::tempdir().unwrap();
+    let payload = |more: Value| {
+        let mut body = json!({ "paths": [dir.path()] });
+        body.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        serde_json::from_value::<SendPayload>(body).unwrap()
+    };
+    let nothing = (400, "Bad Request", json!({ "ok": false, "error": "nothing_to_send" }));
+    assert_eq!(files_to_send(&payload(json!({}))).await.err(), Some(nothing.clone()));
+    assert_eq!(files_to_send(&payload(json!({ "text": " ", "url": "" }))).await.err(), Some(nothing));
+    // The text or the link still goes.
+    for more in [json!({ "text": "notes" }), json!({ "url": "https://nectarlink.org" })] {
+        assert_eq!(files_to_send(&payload(more)).await.map(|files| files.len()), Ok(0));
+    }
+    std::fs::write(dir.path().join("a.txt"), "a").unwrap();
+    assert_eq!(files_to_send(&payload(json!({}))).await.map(|files| files.len()), Ok(1));
+}
+
 #[test]
 fn a_named_phone_is_the_only_one_a_request_goes_to() {
     let work = DeviceId([1; 32]);

@@ -135,6 +135,8 @@ Sends files, a URL, or text to a paired phone (defaults to the first online or p
 
 `409` with `no_device` when no phone is paired or `device` names none, and `unavailable` while the app is still starting; nothing is sent then.
 
+Folders go with everything in them, but empty folders and symbolic links are left out. `400` with `nothing_to_send` when that leaves no file and there's no `url` or `text` either.
+
 ---
 
 ### `GET /v1/clipboard`
