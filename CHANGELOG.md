@@ -9,7 +9,8 @@ change things that need a step from you, and its notes say so.
 **On a Mac,** macOS stops NectarLink once more after this update: click **Done**, then **Open Anyway** in **System
 Settings › Privacy & Security**. It then asks for your password before NectarLink may use its key in your Keychain.
 Choose **Always Allow** to keep your pairings; if you chose **Deny**, click **Try again** in NectarLink. If a
-permission stops working, remove NectarLink from its list there with **−**, even if it shows as on, and allow it again.
+permission stops working, remove NectarLink from its list there with **−**, even if it shows as on, and add it again
+with **+**.
 
 ### New
 

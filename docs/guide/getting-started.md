@@ -78,7 +78,7 @@ On Arch there's [`nectarlink-bin`](https://aur.archlinux.org/packages/nectarlink
 
 The Mac app doesn't update itself yet: quit it from the menu bar, then install a new version the same way, over the old one. If Finder says that NectarLink is in use, it's still running in the menu bar. macOS stops each new version once, so **Open Anyway** comes again.
 
-After an update, macOS asks for your Mac's password before NectarLink may use its key in your Keychain, because it takes each version for a new app. Enter it and choose **Always Allow**: that key opens your pairings. With **Allow**, macOS asks again each time. If you chose **Deny**, click **Try again** in NectarLink. If another permission stops working, such as Accessibility for the mouse and keyboard, the switch in **System Settings › Privacy & Security** still belongs to the old version, even if it shows as on. Select NectarLink in that list, remove it with **−**, and allow it again: click **Allow…** in NectarLink under **Settings › Control**, or add it with **+**.
+After an update, macOS asks for your Mac's password before NectarLink may use its key in your Keychain, because it takes each version for a new app. Enter it and choose **Always Allow**: that key opens your pairings. With **Allow**, macOS asks again each time. If you chose **Deny**, click **Try again** in NectarLink. If another permission stops working, such as Accessibility for the mouse and keyboard, the switch in **System Settings › Privacy & Security** still belongs to the old version, even if it shows as on. Select NectarLink in that list, remove it with **−**, and add it again with **+**.
 
 ### On Android
 
