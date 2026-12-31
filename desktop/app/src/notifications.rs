@@ -901,11 +901,16 @@ fn show(device: DeviceId, n: &Notification) {
         return;
     }
     // One of our own that's up takes every change where it is, and only it does.
-    // It isn't seen while it's quiet here, and mustn't come back with old words.
+    // It isn't seen while it's quiet here, and mustn't come back with old words. A new one
+    // waits for the end of a pause.
     let own_is_up = own_popups::has(device, &n.key);
     let own = pops_up_as_own(own_popups::wanted(&n.app), own_is_up, n.silent);
-    let quiet = quiet_now();
-    if quiet && !(own_is_up && own) {
+    let paused = paused();
+    // Paused, only one of our own still depends on it: finding out can take a moment.
+    let locked = (own || !paused)
+        && stays_quiet(false, QUIET_WHEN_LOCKED.load(Ordering::Relaxed), crate::platform::session_locked);
+    let quiet = paused || locked;
+    if stays_away(paused, locked, own, own_is_up) {
         return;
     }
     crate::media_interruptions::notification(n.sounded && !n.silent && !quiet);
@@ -1010,6 +1015,12 @@ fn show(device: DeviceId, n: &Notification) {
 /// for a change to one that's up.
 fn pops_up_as_own(wanted: bool, is_up: bool, silent: bool) -> bool {
     wanted && (is_up || !silent)
+}
+
+/// Whether a notification gets no pop-up now, nor a change to one. One of our `own` that's up
+/// takes each change out of sight, and a new one waits there while pop-ups are paused.
+fn stays_away(paused: bool, locked: bool, own: bool, own_is_up: bool) -> bool {
+    (paused || locked) && !(own && (own_is_up || !locked))
 }
 
 /// Removes the pop-up, whichever kind it is.
@@ -1629,6 +1640,16 @@ mod tests {
         assert!(!pops_up_as_own(false, true, false), "picked out again");
         assert!(!pops_up_as_own(true, false, true), "silent on the phone");
         assert!(pops_up_as_own(true, true, true), "a silent change to the one that's up");
+    }
+
+    #[test]
+    fn our_own_pop_ups_wait_for_the_end_of_a_pause() {
+        assert!(!stays_away(false, false, false, false));
+        assert!(stays_away(true, false, false, false), "the system's don't come at all");
+        assert!(!stays_away(true, false, true, false), "a new one waits, out of sight");
+        // Quiet while this PC is locked counts for both kinds.
+        assert!(stays_away(false, true, true, false) && stays_away(true, true, true, false));
+        assert!(!stays_away(false, true, true, true), "one that's up keeps up with its notification");
     }
 
     #[test]
