@@ -3,27 +3,32 @@
 package app.nectarlink.android.core
 
 import android.util.Log
-import app.nectarlink.android.unlock.OwnerCheck
+import app.nectarlink.android.unlock.YesKeys
 import app.nectarlink.core.Event
 import app.nectarlink.core.NectarlinkNode
-import app.nectarlink.core.SecureDesktopInputEvent
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 
 /**
- * The administrator prompt that's up on [pcId], shown here. It takes taps only while it's
- * [armed]: once the phone's owner showed it's them, until it closes or the picture stops.
+ * The administrator prompt that's up on [pcId], shown here. The phone can say Yes or No to it, once.
+ * Nothing on the screen makes a Yes: the PC takes one only with a signature over [yesToSign], and
+ * this phone's keystore makes that only for its owner's finger.
  */
 internal data class AdminPrompt(
     val pcId: String,
     /** The PC's number for this prompt: each prompt has its own. */
     val session: List<Byte>,
+    /** What a Yes to this prompt, and to no other, has to sign. */
+    val yesToSign: List<Byte> = emptyList(),
     val picture: Picture? = null,
-    /** The PC still sends. Without it the picture may be old, so nothing can be tapped. */
+    /** The PC still sends. Without it the picture may be old, so nothing can be answered. */
     val live: Boolean = true,
-    val armed: Boolean = false,
+    /** An answer is on its way to the PC. */
+    val answered: Boolean = false,
 ) {
     /** A JPEG of the PC's screen with the prompt on it. */
     class Picture(val jpeg: ByteArray, val width: Int, val height: Int)
@@ -40,6 +45,8 @@ internal data class AdminCodeAsk(
     val checking: Boolean = false,
     /** Counts the PC's codes, so each new one opens an empty field. */
     val attempt: Int = 1,
+    /** The owner went on to the code box. Until then the PC only asked, as any paired one can. */
+    val opened: Boolean = false,
 )
 
 /** How the last [AdminCodeAsk] of [pcId] ended. */
@@ -47,11 +54,11 @@ internal data class AdminCodeResult(val pcId: String, val enrolled: Boolean, val
 
 /**
  * Windows' administrator prompts of paired PCs, answered on this phone (off until it's turned on
- * at the PC with a code). The core and the PC's helper check everything that counts; this keeps
- * what the screen shows, and sends taps on that picture only. The touchpad, keys and the PC's own
- * screen never go to a prompt.
+ * at the PC with a code). The PC's helper checks everything that counts; this keeps what the screen
+ * shows. The touchpad, keys and the PC's own screen never go to a prompt.
  */
 internal class AdminPrompts(
+    private val keys: YesKeys,
     /** Core's ordered remote-input queue (dropped while no node runs). */
     private val remoteOp: (suspend (NectarlinkNode) -> Unit) -> Unit,
 ) {
@@ -72,24 +79,29 @@ internal class AdminPrompts(
     /** What the core says about prompts and codes; any other event is left alone. */
     fun on(event: Event) {
         when (event) {
-            is Event.SecureDesktopActive -> _prompt.value = AdminPrompt(event.id, event.sessionId.toList())
+            is Event.SecureDesktopActive -> _prompt.value =
+                AdminPrompt(event.id, event.sessionId.toList(), event.yesToSign.toList())
             is Event.SecureDesktopFrame -> change(event.id, event.sessionId.toList()) {
                 it.copy(picture = AdminPrompt.Picture(event.jpeg, event.width.toInt(), event.height.toInt()))
             }
-            // Gone quiet: the core took control back, so the owner has to show it's them again.
-            is Event.SecureDesktopLive -> change(event.id, event.sessionId.toList()) {
-                it.copy(live = event.live, armed = it.armed && event.live)
-            }
+            is Event.SecureDesktopLive -> change(event.id, event.sessionId.toList()) { it.copy(live = event.live) }
             is Event.SecureDesktopEnded -> change(event.id, event.sessionId.toList()) { null }
             is Event.SecureDesktopEnrollAsk -> {
                 _codeResult.update { it?.takeIf { result -> result.pcId != event.id } }
                 _codeAsks.update { asks ->
                     val before = asks.firstOrNull { it.pcId == event.id }
-                    val ask = AdminCodeAsk(event.id, event.replacesPin, event.retry, attempt = (before?.attempt ?: 0) + 1)
+                    val ask = AdminCodeAsk(
+                        event.id,
+                        event.replacesPin,
+                        event.retry,
+                        attempt = (before?.attempt ?: 0) + 1,
+                        opened = before?.opened == true,
+                    )
                     if (before == null) asks + ask else asks.map { if (it.pcId == event.id) ask else it }
                 }
             }
             is Event.SecureDesktopEnrollEnded -> {
+                if (event.enrolled) keys.keep(event.id) else keys.drop(event.id)
                 _codeAsks.update { asks -> asks.filterNot { it.pcId == event.id } }
                 // Cancelled here: nothing more to say.
                 if (event.reason != "cancelled") {
@@ -100,34 +112,44 @@ internal class AdminPrompts(
         }
     }
 
-    /** [pcId] is gone, or isn't paired any more. */
+    /** [pcId] isn't paired any more. */
+    fun unpaired(pcId: String) {
+        gone(pcId)
+        keys.forget(pcId)
+    }
+
+    /** [pcId] is gone. */
     fun gone(pcId: String) {
         _prompt.update { it?.takeIf { prompt -> prompt.pcId != pcId } }
         _codeAsks.update { asks -> asks.filterNot { it.pcId == pcId } }
     }
 
-    /** Lets taps through to [prompt]. Only with [owner], which the phone's fingerprint or face check gives. */
-    fun allow(prompt: AdminPrompt, @Suppress("UNUSED_PARAMETER") owner: OwnerCheck) = remoteOp { node ->
-        runCatching { node.armSecureDesktop(prompt.pcId, prompt.session.toByteArray()) }
-            .onSuccess { allowed(prompt) }
-            .onFailure { Log.w(TAG, "the prompt can't be answered", it) }
-    }
+    /**
+     * Whether [shown] can be answered now: it's still the one that's up, its picture is there and
+     * live, and it has no answer yet.
+     */
+    fun takesAnswer(shown: AdminPrompt): Boolean = _prompt.value?.let {
+        it.pcId == shown.pcId && it.session == shown.session && it.picture != null && it.live && !it.answered
+    } == true
 
-    /** The core took it: from here on taps count. */
-    internal fun allowed(prompt: AdminPrompt) = change(prompt.pcId, prompt.session) { it.copy(armed = it.live) }
+    /** Yes to [prompt], with the [signature] over its [AdminPrompt.yesToSign] that a finger let through. */
+    fun yes(prompt: AdminPrompt, signature: ByteArray) = answer(prompt, signature)
 
-    /** Clicks at ([x], [y]) of the picture, each from 0 to 1. Not unless the prompt on screen now takes taps. */
-    fun tap(prompt: AdminPrompt, x: Float, y: Float) {
-        if (!takesTaps(prompt) || x !in 0f..1f || y !in 0f..1f) return
+    fun no(prompt: AdminPrompt) = answer(prompt, null)
+
+    private fun answer(prompt: AdminPrompt, yes: ByteArray?) {
+        if (!takesAnswer(prompt)) return
+        change(prompt.pcId, prompt.session) { it.copy(answered = true) }
         remoteOp { node ->
-            runCatching {
-                node.sendSecureDesktopInput(prompt.pcId, prompt.session.toByteArray(), SecureDesktopInputEvent.Tap(x, y, "left"))
-            }.onFailure { Log.w(TAG, "the tap wasn't sent", it) }
+            runCatching { node.answerSecureDesktop(prompt.pcId, prompt.session.toByteArray(), yes) }.onFailure {
+                notAnswered(prompt)
+                Log.w(TAG, "the prompt wasn't answered", it)
+            }
         }
     }
 
-    private fun takesTaps(shown: AdminPrompt): Boolean =
-        _prompt.value?.let { it.pcId == shown.pcId && it.session == shown.session && it.armed && it.live } == true
+    /** The answer didn't leave this phone, so another one can be given. */
+    internal fun notAnswered(prompt: AdminPrompt) = change(prompt.pcId, prompt.session) { it.copy(answered = false) }
 
     /** Leaves [prompt] to the PC. */
     fun stop(prompt: AdminPrompt) {
@@ -135,11 +157,25 @@ internal class AdminPrompts(
         remoteOp { node -> runCatching { node.stopSecureDesktop(prompt.pcId, prompt.session.toByteArray()) } }
     }
 
+    /** The owner goes on to [pcId]'s code. From here on no other device drives this phone, until the box closes. */
+    fun openCode(pcId: String) {
+        _codeAsks.update { asks -> asks.map { if (it.pcId == pcId) it.copy(opened = true) else it } }
+        remoteOp { node ->
+            runCatching { node.openSecureDesktopCode(pcId) }.onFailure { Log.w(TAG, "the PC isn't asking any more", it) }
+        }
+    }
+
     /** The code [pcId] shows was typed; its answer comes as another ask or a result. */
     fun submitCode(pcId: String, code: String) {
         setChecking(pcId, true)
         remoteOp { node ->
-            runCatching { node.submitSecureDesktopCode(pcId, code) }.onFailure {
+            val key = runCatching { withContext(Dispatchers.IO) { keys.make(pcId) } }.getOrElse {
+                Log.w(TAG, "no key for administrator prompts", it)
+                cancelCode(pcId)
+                _codeResult.value = AdminCodeResult(pcId, enrolled = false, reason = "no_key")
+                return@remoteOp
+            }
+            runCatching { node.submitSecureDesktopCode(pcId, code, key) }.onFailure {
                 // It isn't asking any more, or it's away: the field opens again until the core says so.
                 setChecking(pcId, false)
                 Log.w(TAG, "the code wasn't sent", it)
