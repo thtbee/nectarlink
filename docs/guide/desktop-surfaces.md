@@ -252,7 +252,16 @@ The panel shows a phone that fills up with its battery, and the percentage. The 
 
 Drop files or folders on the icon to send them to the device it shows. Keep them over it for a moment and it opens: drop them on another device there. Or copy files, click the widget and press **Ctrl+V**. With several devices, keep the pointer on the one they're for: they go to the device under it, or to the one whose button you reached with **Tab**. Otherwise they go to the device you picked in the widget's settings, and with none picked nothing is sent. Files for a device that isn't connected go when it's back. Sending files needs NectarLink 0.1.8. The first time you send from a folder, NectarLink asks you: **Always from this folder** sends the next ones from there right away.
 
-Right-click it and pick **Configure NectarLink…** to choose what the panel shows (icon, percentage or both), which device it's about, whether it says how the device is connected, and which buttons it has. On the desktop the widget is always open, so the first two count only once you make it as small as an icon. **What's playing** is off, because Plasma's own media widget shows it already. **Clear notifications** is off too: turn it on for a button that clears all of a phone's notifications, on the phone as well. It asks first, and needs NectarLink 0.1.9. For two phones, add the widget twice and pick one in each.
+Right-click it and pick **Configure NectarLink…** to choose what the panel shows (icon, percentage or both), which device it's about, whether it says how the device is connected, and which buttons it has. On the desktop the widget is always open, so the first two count only once you make it as small as an icon. **What's playing** is off, because Plasma's own media widget shows it already. **Clear notifications** is off too: turn it on for a button that clears all of a phone's notifications, on the phone as well. It asks first, and needs NectarLink 0.1.9. The widget on the desktop can be made as small as what's turned on needs. For two phones, add the widget twice and pick one in each.
+
+**Notifications** (NectarLink 0.1.9, off at first) lists each phone's notifications under it, newest first, with the app's name:
+
+1. Turn on **Notifications** in the widget's settings.
+2. Turn on **Notifications and messages** in NectarLink's **Settings › Connection**, under **Local automation API**. Until then the widget says so.
+
+It shows the ones that made a sound or popped up on the phone, up to 20 for each phone, while it's connected. The cross dismisses one, on the phone too. The arrow opens it in NectarLink with the reply field ready, where its app allows a reply. Apps you hid in NectarLink stay out.
+
+Anyone who can see your screen can read a widget, so it shows no more than your phone's lock screen would. What the lock screen hides altogether isn't there, and where it hides the content you see only the app's name. That needs NectarLink 0.1.9 on the phone; an older one doesn't say, and everything is shown.
 
 A widget that came with a package is updated with it, and Plasma shows the new one after you sign in again. One you installed yourself with `kpackagetool6` hides the package's and stays as old as it is. To remove it, and get the package's back:
 
@@ -260,7 +269,7 @@ A widget that came with a package is updated with it, and Plasma shows the new o
 kpackagetool6 --type Plasma/Applet --remove org.nectarlink.phone
 ```
 
-With the AppImage the widget works while NectarLink runs, and says it's closed otherwise. It shows no notifications, messages or calls.
+With the AppImage the widget works while NectarLink runs, and says it's closed otherwise. It shows no messages or calls, and notifications only when you turn them on.
 
 ### 9. Now Playing from the Tray Icon
 

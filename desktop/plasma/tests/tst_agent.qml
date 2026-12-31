@@ -77,6 +77,21 @@ TestCase {
         verify(running()[0] !== old)
     }
 
+    function test_notifications_are_asked_for_once_nectarlink_is_known_to_have_them() {
+        const asks = () => running()[0].connected[0].indexOf("'--notifications'") > 0
+        agent.notifications = true
+        verify(!asks(), "not known yet")
+        end(running()[0], { ok: true, api: 3, revision: "1", devices: [] })
+        tryVerify(() => running().length === 1)
+        verify(!asks(), "too old")
+        end(running()[0], { ok: true, api: 4, revision: "2", devices: [] })
+        tryVerify(() => running().length === 1)
+        verify(asks())
+        agent.notifications = false
+        compare(running().length, 1)
+        verify(!asks())
+    }
+
     function test_too_long_a_command_isnt_run() {
         compare(agent.run(["x".repeat(100001)], () => {}), "")
         compare(running().length, 1)

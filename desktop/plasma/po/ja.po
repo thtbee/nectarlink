@@ -15,77 +15,82 @@ msgstr ""
 msgid "General"
 msgstr "全般"
 
-#: package/contents/ui/ConfigGeneral.qml:41
+#: package/contents/ui/ConfigGeneral.qml:43
 msgctxt "@item:inlistbox"
 msgid "Whichever is connected"
 msgstr "接続中のデバイス"
 
-#: package/contents/ui/ConfigGeneral.qml:51
+#: package/contents/ui/ConfigGeneral.qml:53
 msgctxt "@label:listbox what the widget shows"
 msgid "When small:"
 msgstr "小さいとき:"
 
-#: package/contents/ui/ConfigGeneral.qml:52
+#: package/contents/ui/ConfigGeneral.qml:54
 msgctxt "@label:listbox"
 msgid "In the panel:"
 msgstr "パネル内:"
 
-#: package/contents/ui/ConfigGeneral.qml:56
+#: package/contents/ui/ConfigGeneral.qml:58
 msgctxt "@item:inlistbox"
 msgid "Icon and percentage"
 msgstr "アイコンとパーセント"
 
-#: package/contents/ui/ConfigGeneral.qml:57
+#: package/contents/ui/ConfigGeneral.qml:59
 msgctxt "@item:inlistbox"
 msgid "Icon"
 msgstr "アイコン"
 
-#: package/contents/ui/ConfigGeneral.qml:58
+#: package/contents/ui/ConfigGeneral.qml:60
 msgctxt "@item:inlistbox"
 msgid "Percentage"
 msgstr "パーセント"
 
-#: package/contents/ui/ConfigGeneral.qml:66
+#: package/contents/ui/ConfigGeneral.qml:68
 msgctxt "@label:listbox"
 msgid "Device when small:"
 msgstr "小さいときのデバイス:"
 
-#: package/contents/ui/ConfigGeneral.qml:67
+#: package/contents/ui/ConfigGeneral.qml:69
 msgctxt "@label:listbox"
 msgid "Device in the panel:"
 msgstr "パネルのデバイス:"
 
-#: package/contents/ui/ConfigGeneral.qml:100
+#: package/contents/ui/ConfigGeneral.qml:102
 msgctxt "@title:group"
 msgid "When opened, show:"
 msgstr "開いたときの表示:"
 
-#: package/contents/ui/ConfigGeneral.qml:101
+#: package/contents/ui/ConfigGeneral.qml:103
 msgctxt "@option:check whether it's over Wi-Fi, USB and so on"
-msgid "Connection"
-msgstr "接続"
+msgid "Connection type"
+msgstr "接続の種類"
 
-#: package/contents/ui/ConfigGeneral.qml:105
+#: package/contents/ui/ConfigGeneral.qml:107
 msgctxt "@option:check"
 msgid "Ring"
 msgstr "鳴らす"
 
-#: package/contents/ui/ConfigGeneral.qml:109
+#: package/contents/ui/ConfigGeneral.qml:111
 msgctxt "@option:check"
 msgid "Send clipboard"
 msgstr "クリップボードを送信"
 
-#: package/contents/ui/ConfigGeneral.qml:113
+#: package/contents/ui/ConfigGeneral.qml:115
 msgctxt "@option:check"
 msgid "Send files"
 msgstr "ファイルを送信"
 
-#: package/contents/ui/ConfigGeneral.qml:117
+#: package/contents/ui/ConfigGeneral.qml:119
 msgctxt "@option:check"
 msgid "Clear notifications"
 msgstr "通知をクリア"
 
-#: package/contents/ui/ConfigGeneral.qml:121
+#: package/contents/ui/ConfigGeneral.qml:123
+msgctxt "@option:check"
+msgid "Notifications"
+msgstr "通知"
+
+#: package/contents/ui/ConfigGeneral.qml:127
 msgctxt "@option:check"
 msgid "What's playing"
 msgstr "再生中の曲"
@@ -93,51 +98,50 @@ msgstr "再生中の曲"
 #: package/contents/ui/DeviceItem.qml:31
 msgctxt "@info %1 is a device"
 msgid ""
-"Clear all notifications from %1? They will also be cleared on the "
-"phone."
+"Clear all notifications from %1? They will also be cleared on the phone."
 msgstr "%1 の通知をすべてクリアしますか？スマートフォン側からも消去されます。"
 
-#: package/contents/ui/DeviceItem.qml:97
+#: package/contents/ui/DeviceItem.qml:112
 msgctxt "@info while files are dragged over a device"
 msgid "Drop to send here"
 msgstr "ここにドロップして送信"
 
-#: package/contents/ui/DeviceItem.qml:128
+#: package/contents/ui/DeviceItem.qml:143
 msgctxt "@action:button"
 msgid "Stop ringing"
 msgstr "鳴り止ませる"
 
-#: package/contents/ui/DeviceItem.qml:128
+#: package/contents/ui/DeviceItem.qml:143
 msgctxt "@action:button makes the phone ring"
 msgid "Ring"
 msgstr "鳴らす"
 
-#: package/contents/ui/DeviceItem.qml:137
+#: package/contents/ui/DeviceItem.qml:152
 msgctxt "@action:button"
 msgid "Send clipboard"
 msgstr "クリップボードを送信"
 
-#: package/contents/ui/DeviceItem.qml:145
+#: package/contents/ui/DeviceItem.qml:160
 msgctxt "@action:button"
 msgid "Send files…"
 msgstr "ファイルを送信…"
 
-#: package/contents/ui/DeviceItem.qml:154
+#: package/contents/ui/DeviceItem.qml:169
 msgctxt "@action:button"
 msgid "Clear notifications…"
 msgstr "通知をクリア…"
 
-#: package/contents/ui/DeviceItem.qml:172
+#: package/contents/ui/DeviceItem.qml:187
 msgctxt "@action:button"
 msgid "Clear all"
 msgstr "すべてクリア"
 
-#: package/contents/ui/DeviceItem.qml:182
+#: package/contents/ui/DeviceItem.qml:197
 msgctxt "@action:button"
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: package/contents/ui/FullView.qml:68 package/contents/ui/main.qml:263
+#: package/contents/ui/FullView.qml:74 package/contents/ui/main.qml:297
 msgctxt "@action:button"
 msgid "Open NectarLink"
 msgstr "NectarLinkを開く"
@@ -162,171 +166,210 @@ msgctxt "@action:button"
 msgid "Next track"
 msgstr "次の曲"
 
-#: package/contents/ui/main.qml:51
+#: package/contents/ui/NotificationItem.qml:62
+msgctxt "@info in place of a notification's words"
+msgid "Hidden, as on the phone's lock screen"
+msgstr "スマートフォンのロック画面と同じく非表示"
+
+#: package/contents/ui/NotificationItem.qml:86
+msgctxt ""
+"@action:button opens the notification in NectarLink, to answer it there"
+msgid "Reply…"
+msgstr "返信…"
+
+#: package/contents/ui/NotificationItem.qml:99
+msgctxt "@action:button takes a notification away, on the phone too"
+msgid "Dismiss"
+msgstr "閉じる"
+
+#: package/contents/ui/main.qml:25
+msgid "Notifications need NectarLink 0.1.9 or newer."
+msgstr "通知には NectarLink 0.1.9 以降が必要です。"
+
+#: package/contents/ui/main.qml:26
+msgid ""
+"To see notifications here, turn on Notifications and messages in "
+"NectarLink's Settings, under Connection."
+msgstr "ここに通知を表示するには、NectarLink の設定の「接続」で「通知とメッセージ」をオンにしてください。"
+
+#: package/contents/ui/main.qml:62
 msgctxt "@action:inmenu"
 msgid "Open NectarLink"
 msgstr "NectarLinkを開く"
 
-#: package/contents/ui/main.qml:59
+#: package/contents/ui/main.qml:70
 msgctxt "battery charge"
 msgid "%1%"
 msgstr "%1%"
 
-#: package/contents/ui/main.qml:64
+#: package/contents/ui/main.qml:75
 msgid "Connecting…"
 msgstr "接続中…"
 
-#: package/contents/ui/main.qml:67
+#: package/contents/ui/main.qml:78
 msgid "Not connected"
 msgstr "未接続"
 
-#: package/contents/ui/main.qml:70
+#: package/contents/ui/main.qml:81
 msgctxt "%1 is a time, or a date and time"
 msgid "Last seen %1"
 msgstr "最終確認時刻 %1"
 
-#: package/contents/ui/main.qml:74
+#: package/contents/ui/main.qml:85
 msgid "Connected over Wi-Fi"
 msgstr "Wi-Fi で接続済み"
 
-#: package/contents/ui/main.qml:75 package/contents/ui/main.qml:76
+#: package/contents/ui/main.qml:86 package/contents/ui/main.qml:87
 msgid "Connected over USB"
 msgstr "USB で接続済み"
 
-#: package/contents/ui/main.qml:77
+#: package/contents/ui/main.qml:88
 msgid "Connected over Bluetooth"
 msgstr "Bluetooth で接続済み"
 
-#: package/contents/ui/main.qml:78
+#: package/contents/ui/main.qml:89
 msgid "Connected over the internet"
 msgstr "インターネット経由で接続済み"
 
 #. Turned off, only what's out of the ordinary is left: charging, or away.
-#: package/contents/ui/main.qml:81
+#: package/contents/ui/main.qml:92
 msgid "Connected"
 msgstr "接続済み"
 
-#: package/contents/ui/main.qml:85
+#: package/contents/ui/main.qml:96
 msgid "charging"
 msgstr "充電中"
 
-#: package/contents/ui/main.qml:86
+#: package/contents/ui/main.qml:97
 msgid "full in %1 minute"
 msgid_plural "full in %1 minutes"
 msgstr[0] "あと %1 分で満充電"
 
-#: package/contents/ui/main.qml:87
+#: package/contents/ui/main.qml:98
 msgctxt "%1 hours, %2 minutes"
 msgid "full in %1 h %2 min"
 msgstr "あと %1 時間 %2 分で満充電"
 
-#: package/contents/ui/main.qml:89
+#: package/contents/ui/main.qml:100
 msgctxt "%1 is the connection, %2 the charging"
 msgid "%1, %2"
 msgstr "%1、%2"
 
-#: package/contents/ui/main.qml:96
+#: package/contents/ui/main.qml:107
 msgctxt "%1 is the charge, %2 the connection"
 msgid "%1 · %2"
 msgstr "%1 · %2"
 
-#: package/contents/ui/main.qml:105
+#: package/contents/ui/main.qml:116
 msgid "NectarLink is starting"
 msgstr "NectarLink を起動しています"
 
-#: package/contents/ui/main.qml:107
+#: package/contents/ui/main.qml:118
 msgid "No device paired"
 msgstr "ペアリング済みのデバイスはありません"
 
-#: package/contents/ui/main.qml:108
+#: package/contents/ui/main.qml:119
 msgid "Pair your phone in NectarLink, and it shows here."
 msgstr "NectarLink でスマートフォンをペアリングすると、ここに表示されます。"
 
-#: package/contents/ui/main.qml:116
+#: package/contents/ui/main.qml:127
 msgid "NectarLink isn't installed"
 msgstr "NectarLink がインストールされていません"
 
-#: package/contents/ui/main.qml:117
+#: package/contents/ui/main.qml:128
 msgid ""
 "This widget shows what the NectarLink app knows about your phone. If you "
 "have it as an AppImage, open it once."
 msgstr "このウィジェットは、NectarLink アプリが把握しているスマートフォンの状態を表示します。AppImage をお使いの場合は、一度開いてください。"
 
-#: package/contents/ui/main.qml:121
+#: package/contents/ui/main.qml:132
 msgid "NectarLink is closed"
 msgstr "NectarLink は終了しています"
 
-#: package/contents/ui/main.qml:124
+#: package/contents/ui/main.qml:135
 msgid "Local automation API is off"
 msgstr "ローカル自動化APIがオフです"
 
-#: package/contents/ui/main.qml:125
+#: package/contents/ui/main.qml:136
 msgid ""
 "The widget gets everything through it. Turn it on in NectarLink's Settings, "
 "under Connection."
 msgstr "ウィジェットはすべての情報をこれで受け取ります。NectarLink の設定の「接続」でオンにしてください。"
 
-#: package/contents/ui/main.qml:129
+#: package/contents/ui/main.qml:140
 msgid "Update NectarLink"
 msgstr "NectarLink を更新してください"
 
-#: package/contents/ui/main.qml:130
+#: package/contents/ui/main.qml:141
 msgid "This widget needs NectarLink 0.1.8 or newer."
 msgstr "このウィジェットには NectarLink 0.1.8 以降が必要です。"
 
-#: package/contents/ui/main.qml:133
+#: package/contents/ui/main.qml:144
 msgid "NectarLink doesn't answer"
 msgstr "NectarLink が応答しません"
 
-#: package/contents/ui/main.qml:133
+#: package/contents/ui/main.qml:144
 msgid "Trying again…"
 msgstr "再試行中…"
 
-#: package/contents/ui/main.qml:158
+#: package/contents/ui/main.qml:169
 msgctxt "@info under each of several devices"
 msgid "Point here and paste again to send"
 msgstr "ここにポインターを合わせて、もう一度貼り付けると送信します"
 
-#: package/contents/ui/main.qml:190
+#: package/contents/ui/main.qml:201 package/contents/ui/main.qml:208
+#: package/contents/ui/main.qml:219
 msgid "That didn't work. Look in NectarLink."
 msgstr "うまくいきませんでした。NectarLink を確認してください。"
 
-#: package/contents/ui/main.qml:207
+#: package/contents/ui/main.qml:218
+msgid "That notification is gone from the phone."
+msgstr "その通知がスマートフォンから消えました。"
+
+#: package/contents/ui/main.qml:236
 msgid "Only files on this PC can be sent."
 msgstr "送信できるのはこの PC にあるファイルだけです。"
 
-#: package/contents/ui/main.qml:212
+#: package/contents/ui/main.qml:241
 msgid "Sending %1 item"
 msgid_plural "Sending %1 items"
 msgstr[0] "%1 個の項目を送信中"
 
-#: package/contents/ui/main.qml:213
+#: package/contents/ui/main.qml:242
 msgid "%1 item goes when it's connected again"
 msgid_plural "%1 items go when it's connected again"
 msgstr[0] "%1 個の項目は再接続したときに送信します"
 
-#: package/contents/ui/main.qml:215
+#: package/contents/ui/main.qml:244
 msgid "Update NectarLink to send files from here."
 msgstr "ここからファイルを送信するには NectarLink を更新してください。"
 
-#: package/contents/ui/main.qml:217
+#: package/contents/ui/main.qml:246
 msgid "That's too much at once."
 msgstr "一度に送るには多すぎます。"
 
-#: package/contents/ui/main.qml:219
+#: package/contents/ui/main.qml:248
+msgid "NectarLink asks you first. Allow it in its window, then send it again."
+msgstr "NectarLink が先に確認します。ウィンドウで許可してから、もう一度送信してください。"
+
+#: package/contents/ui/main.qml:250
+msgid "Not sent: you said no in NectarLink."
+msgstr "送信されませんでした。NectarLink で拒否しました。"
+
+#: package/contents/ui/main.qml:252
 msgid "NectarLink couldn't send that."
 msgstr "NectarLink は送信できませんでした。"
 
-#: package/contents/ui/main.qml:222
+#: package/contents/ui/main.qml:255
 msgid "Too many files at once. Send their folder instead."
 msgstr "一度に送るにはファイルが多すぎます。代わりにフォルダーを送信してください。"
 
-#: package/contents/ui/main.qml:253
+#: package/contents/ui/main.qml:287
 msgctxt "@title:window %1 is a device"
 msgid "Send to %1"
 msgstr "%1 に送信"
 
-#: package/contents/ui/main.qml:269
+#: package/contents/ui/main.qml:303
 msgctxt "@action:button"
 msgid "Open nectarlink.org"
 msgstr "nectarlink.org を開く"

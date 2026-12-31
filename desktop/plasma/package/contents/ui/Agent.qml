@@ -19,6 +19,8 @@ Item {
     property bool active: true
     // Whether someone is looking: then it doesn't slow down.
     property bool eager: false
+    // Whether to ask for the phones' notifications too.
+    property bool notifications: false
     // The last good answer, or null.
     property var status: null
     // Why there's none: an `error` of docs/api.md, "not_installed", "too_old"
@@ -69,8 +71,13 @@ Item {
         pause.stop()
         if (!active || watching !== "")
             return
-        const since = status ? String(status.revision) : ""
-        watching = run(since ? ["widget", "--since", since] : ["widget"], reply => {
+        const words = ["widget"]
+        if (status)
+            words.push("--since", String(status.revision))
+        // Only once it's known that this one can: an older one takes it for a mistake.
+        if (notifications && Widget.hasNotifications(status))
+            words.push("--notifications")
+        watching = run(words, reply => {
             watching = ""
             overdue.stop()
             if (reply.ok === true && Array.isArray(reply.devices)) {
@@ -102,6 +109,10 @@ Item {
     }
 
     onActiveChanged: active ? watch() : stop()
+    onNotificationsChanged: {
+        stop()
+        watch()
+    }
     Component.onCompleted: watch()
     Component.onDestruction: stop()
 
