@@ -148,6 +148,8 @@ impl Shared {
             // over each new session, and one whose app restarted doesn't look.
             self.deck.outputs.stop_looking(&peer);
             self.deck.outputs.tell(&self.platform);
+            self.deck.backlights.stop_looking(&peer);
+            self.deck.backlights.tell(&self.platform);
         }
         lock(&self.dial_failures).remove(&peer);
         lock(&self.declined_by_peer).remove(&peer);
@@ -310,6 +312,7 @@ impl Shared {
         self.end_mirror_sends(peer);
         // It may have been the last phone that looked at this PC's outputs.
         self.deck.outputs.tell(&self.platform);
+        self.deck.backlights.tell(&self.platform);
         // A PC gone while its mouse was here can't send it back.
         if self.we_offer(crate::MIRROR_POINTER) {
             let peer = *peer;

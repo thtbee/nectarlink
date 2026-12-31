@@ -2138,6 +2138,10 @@
     <string name="home_moved_to_position">已移至第 %1$d 位</string>
     <string name="home_resized_to">大小已改為%1$s</string>
     <string name="home_item_radios">Wi-Fi 與藍牙</string>
+    <string name="home_item_brightness">亮度</string>
+    <string name="pc_backlight_brightness">%1$s 的亮度</string>
+    <string name="pc_backlight_built_in">內建螢幕</string>
+    <string name="pc_backlight_external">外接螢幕</string>
     <string name="home_item_not_on_pc">此電腦不支援</string>
     <string name="home_item_needs_pc_setup">需要在電腦上設定</string>
     <string name="home_item_turned_off">已對此電腦關閉</string>

@@ -2269,6 +2269,10 @@
     <string name="home_moved_to_position">%1$d 番目に移動しました</string>
     <string name="home_resized_to">サイズを %1$s に変更しました</string>
     <string name="home_item_radios">Wi-Fi と Bluetooth</string>
+    <string name="home_item_brightness">明るさ</string>
+    <string name="pc_backlight_brightness">%1$s の明るさ</string>
+    <string name="pc_backlight_built_in">内蔵ディスプレイ</string>
+    <string name="pc_backlight_external">外部ディスプレイ</string>
     <string name="home_item_not_on_pc">この PC では使えません</string>
     <string name="home_item_needs_pc_setup">PC での設定が必要です</string>
     <string name="home_item_turned_off">この PC ではオフになっています</string>

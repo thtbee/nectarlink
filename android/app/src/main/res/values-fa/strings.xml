@@ -2140,6 +2140,10 @@
     <string name="home_moved_to_position">به جایگاه %1$d رفت</string>
     <string name="home_resized_to">اندازه %1$s شد</string>
     <string name="home_item_radios">وای‌فای و بلوتوث</string>
+    <string name="home_item_brightness">روشنایی</string>
+    <string name="pc_backlight_brightness">روشنایی %1$s</string>
+    <string name="pc_backlight_built_in">صفحهٔ داخلی</string>
+    <string name="pc_backlight_external">صفحهٔ خارجی</string>
     <string name="home_item_not_on_pc">روی این کامپیوتر نیست</string>
     <string name="home_item_needs_pc_setup">روی کامپیوتر راه‌اندازی می‌خواهد</string>
     <string name="home_item_turned_off">برای این کامپیوتر خاموش است</string>

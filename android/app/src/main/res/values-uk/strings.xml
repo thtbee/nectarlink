@@ -2303,6 +2303,10 @@
     <string name="home_moved_to_position">Переміщено на позицію %1$d</string>
     <string name="home_resized_to">Розмір змінено: %1$s</string>
     <string name="home_item_radios">Wi-Fi і Bluetooth</string>
+    <string name="home_item_brightness">Яскравість</string>
+    <string name="pc_backlight_brightness">Яскравість: %1$s</string>
+    <string name="pc_backlight_built_in">Вбудований екран</string>
+    <string name="pc_backlight_external">Зовнішній екран</string>
     <string name="home_item_not_on_pc">Недоступно на цьому ПК</string>
     <string name="home_item_needs_pc_setup">Потрібно налаштувати на ПК</string>
     <string name="home_item_turned_off">Вимкнено для цього ПК</string>

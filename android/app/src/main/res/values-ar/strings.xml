@@ -2054,6 +2054,10 @@
     <string name="home_moved_to_position">تم النقل إلى الموضع %1$d</string>
     <string name="home_resized_to">تم تغيير الحجم إلى %1$s</string>
     <string name="home_item_radios">\u200FWi-Fi وBluetooth</string>
+    <string name="home_item_brightness">السطوع</string>
+    <string name="pc_backlight_brightness">سطوع %1$s</string>
+    <string name="pc_backlight_built_in">الشاشة المدمجة</string>
+    <string name="pc_backlight_external">شاشة خارجية</string>
     <string name="home_item_not_on_pc">غير متاح على هذا الكمبيوتر</string>
     <string name="home_item_needs_pc_setup">يحتاج إلى إعداد على الكمبيوتر</string>
     <string name="home_item_turned_off">متوقف لهذا الكمبيوتر</string>

@@ -148,6 +148,7 @@ class CoreStateEventsTest {
         Event.PcOutputs(PC, listOf(app.nectarlink.core.PcOutput("spk", "Speakers", true, 40u, false))),
         // Felt by the Gamepad while it's open.
         Event.PadRumble(PC, 200u, 30u),
+        Event.PcBacklights(PC, listOf(app.nectarlink.core.PcBacklight("panel", "", true, 60u))),
         Event.Webcam(PC, true),
         Event.PcAudioFrame(PC, 48_000u, 2u, ByteArray(4)),
         Event.CallAudioUplink(PC, ByteArray(4)),

@@ -2282,6 +2282,10 @@
     <string name="home_moved_to_position">Auf Position %1$d verschoben</string>
     <string name="home_resized_to">Größe geändert auf %1$s</string>
     <string name="home_item_radios">WLAN und Bluetooth</string>
+    <string name="home_item_brightness">Helligkeit</string>
+    <string name="pc_backlight_brightness">Helligkeit von %1$s</string>
+    <string name="pc_backlight_built_in">Eingebauter Bildschirm</string>
+    <string name="pc_backlight_external">Externer Bildschirm</string>
     <string name="home_item_not_on_pc">Nicht auf diesem PC</string>
     <string name="home_item_needs_pc_setup">Muss am PC eingerichtet werden</string>
     <string name="home_item_turned_off">Für diesen PC ausgeschaltet</string>

@@ -328,6 +328,7 @@ data class HomeDeviceActions(
     val onSetReconnect: (pcId: String, on: Boolean) -> Unit,
     val onSetPcAudio: (pcId: String, volume: Int?, muted: Boolean?) -> Unit = { _, _, _ -> },
     val onSetPcRadio: (pcId: String, wifi: Boolean?, bluetooth: Boolean?) -> Unit = { _, _, _ -> },
+    val onSetPcBrightness: (pcId: String, display: String, brightness: Int) -> Unit = { _, _, _ -> },
     val onStopKeyboardFromPc: (pcId: String) -> Unit = {},
 )
 

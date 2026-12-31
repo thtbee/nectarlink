@@ -325,6 +325,7 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
         caps.push(cap::DECK_ACTIONS.into());
         caps.push(cap::PC_AUDIO.into());
         caps.push(cap::PC_AUDIO_OUTPUTS.into());
+        caps.push(cap::PC_BRIGHTNESS.into());
         // Wi-Fi and Bluetooth for phones, where there are any (#636).
         if crate::platform::radios::available() {
             caps.push(cap::PC_RADIOS.into());
@@ -1978,6 +1979,7 @@ mod capability_tests {
                 "deck.actions",
                 "pc.audio",
                 "pc.audio.outputs",
+                "pc.brightness",
             ]);
             if crate::platform::radios::available() {
                 caps.push("pc.radios");

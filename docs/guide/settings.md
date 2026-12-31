@@ -331,7 +331,7 @@ Per paired device:
 
 | Switch | Default | What It Controls |
 | :--- | :--- | :--- |
-| **Lock, sleep and wake PC** (`pc_actions`) | **On** | Allowing this phone to lock or sleep this PC and receive its MAC addresses for Wake-on-LAN. |
+| **Lock, sleep and wake PC** (`pc_actions`) | **On** | Allowing this phone to lock or sleep this PC, set the brightness of its screens and receive its MAC addresses for Wake-on-LAN. |
 | **Unlock this PC with the phone** *(Windows and Linux)* | **Off** | Unlocks the lock screen with your fingerprint on the phone, once the phone allows it for this PC too. On Windows, setup requires your Microsoft account password or local Windows account password and NectarLink in Program Files or another folder only administrators can change. A phone that can't do it gets one line saying why instead, such as needing Android 11 or later and a fingerprint Android counts as strong. |
 
 | Setting | Default | What It Does |
@@ -703,7 +703,7 @@ Each paired device keeps its own Home layout. The PC card comes first, with the 
 - **Now playing**: what your PCs and this phone play.
 - **Send**: Send files, Send a folder, Send clipboard, Browse PC files and Chat.
 - **Sound**: the PC's volume, and this phone as its speaker or microphone.
-- **System and power**: the PC's Wi-Fi and Bluetooth, Record, Ring PC, Unlock PC, Lock PC, Sleep, Hibernate, Shut down and Restart, as far as the PC can do them.
+- **System and power**: the PC's Wi-Fi and Bluetooth, Brightness, Record, Ring PC, Unlock PC, Lock PC, Sleep, Hibernate, Shut down and Restart, as far as the PC can do them.
 - **LocalSend nearby**: LocalSend devices on your network.
 - **Clipboard history** and **Timeline**: the latest, and a tap opens the whole page. Copied text that looks like a password or a code stays hidden until you tap it.
 
