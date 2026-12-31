@@ -363,8 +363,48 @@ struct Sources {
     /// The one that stays while no phone's microphone is on, so an app can
     /// open it and start one ([`keep`]).
     kept: Option<Arc<Mutex<VirtualMic>>>,
-    /// The one made for a phone's sound, there as long as that plays.
+    /// The one a phone's sound plays into, there as long as that plays. It can be the kept one.
     stream: Weak<Mutex<VirtualMic>>,
+}
+
+impl Sources {
+    /// The kept one for a phone's sound, if it takes that format.
+    fn lend(&mut self, rate: u32, input_channels: u8, output_channels: u8) -> Option<Arc<Mutex<VirtualMic>>> {
+        let kept = self.kept.as_ref()?;
+        let mut mic = locked(kept);
+        if mic.rate != rate || mic.output_channels != output_channels {
+            return None;
+        }
+        mic.input_channels = input_channels.clamp(1, 2);
+        drop(mic);
+        self.stream = Arc::downgrade(kept);
+        Some(kept.clone())
+    }
+
+    /// Settles what's kept for `channels` as far as it goes with what there is; whether a new
+    /// one is needed. `gone`: the sound server has none of them any more.
+    fn needs_new(&mut self, channels: Option<u8>, gone: impl FnOnce() -> bool) -> bool {
+        let Some(channels) = channels else {
+            self.kept = None;
+            return false;
+        };
+        if (self.kept.is_some() || self.stream.strong_count() > 0) && gone() {
+            self.kept = None;
+            self.stream = Weak::new();
+            return true;
+        }
+        let fits = |mic: &Arc<Mutex<VirtualMic>>| {
+            let mic = locked(mic);
+            mic.rate == KEPT_RATE && mic.output_channels == channels
+        };
+        if self.kept.as_ref().is_some_and(fits) {
+            return false;
+        }
+        // One that a phone plays into stays the only one, and is kept if it can be.
+        let playing = self.stream.upgrade();
+        self.kept = playing.clone().filter(fits);
+        playing.is_none()
+    }
 }
 
 static SOURCES: Mutex<Sources> = Mutex::new(Sources { kept: None, stream: Weak::new() });
@@ -386,13 +426,8 @@ pub fn for_stream(
     phone_name: Option<&str>,
 ) -> Result<Arc<Mutex<VirtualMic>>, String> {
     let mut sources = sources();
-    if let Some(kept) = &sources.kept {
-        let mut mic = locked(kept);
-        if mic.rate == rate && mic.output_channels == output_channels {
-            mic.input_channels = input_channels.clamp(1, 2);
-            drop(mic);
-            return Ok(kept.clone());
-        }
+    if let Some(kept) = sources.lend(rate, input_channels, output_channels) {
+        return Ok(kept);
     }
     sources.kept = None;
     let mic = VirtualMic::open_with_label(rate, input_channels, output_channels, phone_name)?;
@@ -405,19 +440,10 @@ pub fn for_stream(
 /// plays into one of its own, that one stays the only one. Whether it's a new one.
 pub fn keep(channels: Option<u8>) -> bool {
     let mut sources = sources();
-    let Some(channels) = channels else {
-        sources.kept = None;
-        return false;
-    };
-    if sources.kept.as_ref().is_some_and(|kept| locked(kept).output_channels == channels)
-        && source_index() != Ok(None)
-    {
+    if !sources.needs_new(channels, || source_index() == Ok(None)) {
         return false;
     }
-    sources.kept = None;
-    if sources.stream.upgrade().is_some() {
-        return false;
-    }
+    let Some(channels) = channels else { return false };
     match VirtualMic::open_with_label(KEPT_RATE, 1, channels, None) {
         Ok(mic) => {
             sources.kept = Some(Arc::new(Mutex::new(mic)));
@@ -580,6 +606,42 @@ mod tests {
 536870914\tmodule-pipe-source\tsource_name=NectarLink_Virtual_Mic file=\"/run/user/1000/nectarlink-vmic.pcm\" format=s16le rate=48000 channels=1 source_properties=\"device.description='IOSMOB5 (NectarLink)'\"\n\
 536870915\tmodule-pipe-source\tsource_name=Other_Pipe file=/tmp/other.pcm\n";
         assert_eq!(parse_stale_pipe_source_modules(sample), vec![536870913, 536870914]);
+    }
+
+    #[test]
+    fn a_microphone_that_plays_stays_when_its_switch_goes_off_and_on() {
+        let dir = tempfile::tempdir().unwrap();
+        let mic = |rate: u32, channels: u8| {
+            Arc::new(Mutex::new(VirtualMic {
+                fifo_path: dir.path().join("test-vmic.pcm"),
+                fifo_file: None,
+                module_id: None,
+                rate,
+                input_channels: 1,
+                output_channels: channels,
+            }))
+        };
+        let there = || false;
+        let mut sources = Sources { kept: None, stream: Weak::new() };
+        assert!(sources.needs_new(Some(1), there));
+        sources.kept = Some(mic(KEPT_RATE, 1));
+
+        // A phone plays into the kept one, and the switch goes off and on.
+        let playing = sources.lend(KEPT_RATE, 1, 1).expect("it takes that");
+        assert!(!sources.needs_new(None, there) && sources.kept.is_none());
+        assert!(!sources.needs_new(Some(1), there), "the app that records would lose it");
+        assert!(sources.kept.as_ref().is_some_and(|kept| Arc::ptr_eq(kept, &playing)));
+
+        // The sound server restarted: both start anew.
+        assert!(sources.needs_new(Some(1), || true));
+        drop(playing);
+
+        // One in another format stays the only one while it plays, and isn't kept.
+        let other = mic(44_100, 1);
+        sources.stream = Arc::downgrade(&other);
+        assert!(!sources.needs_new(Some(1), there) && sources.kept.is_none());
+        drop(other);
+        assert!(sources.needs_new(Some(1), there));
     }
 
     #[test]
