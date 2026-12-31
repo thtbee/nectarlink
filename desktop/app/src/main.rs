@@ -258,7 +258,8 @@ fn run_setup_window(mode: setup::Mode) -> ExitCode {
         app.as_mut().set_application_version(&QString::from(env!("CARGO_PKG_VERSION")));
     }
     // Before any QML loads, so every string is right on the first pass.
-    let language = i18n::install("", "");
+    let (chosen, direction) = setup::chosen_language();
+    let language = i18n::install(&chosen, &direction);
     i18n::apply_text_rendering("auto", &language, "");
     bridge::native::ffi::load_bundled_fonts();
     for (size, rgba) in app_icons() {
