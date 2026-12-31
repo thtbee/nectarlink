@@ -860,6 +860,19 @@ async fn expire_after_wait(shared: &Shared, id: &str, expires_at: i64) {
     }
 }
 
+/// Whether the send went along to its device's new pairing while this worker had it, paused, for
+/// the old one, which ended. It waits for the new one then, still paused.
+fn moved_on(shared: &Shared, item: &crate::QueueItem) -> bool {
+    if !matches!(shared.store.get_queue_item(&item.id), Ok(Some((now, ..))) if now.peer != item.peer) {
+        return false;
+    }
+    let _ = shared.store.mark_queue_retry_or_wait(&item.id, 0, 0, None);
+    shared.emit(NodeEvent::QueueChanged);
+    shared.tell_queued_send(&item.id);
+    shared.queue_notify.notify_waiters();
+    true
+}
+
 pub(crate) async fn deliver_queued_files(
     shared: &Arc<Shared>,
     item: &crate::QueueItem,
@@ -921,6 +934,9 @@ pub(crate) async fn deliver_queued_files(
             || shared.is_transfer_cancelled(peer, &item.id)
             || !shared.store.has_queue_item(&item.id)
         {
+            if moved_on(shared, item) {
+                return;
+            }
             let _ = crate::node::persist_queue_state(&shared.cancel, &item.id, "cancel_file", || {
                 shared.store.remove_queue_item(&item.id)
             })
@@ -1559,6 +1575,9 @@ pub(crate) async fn deliver_queued_files(
             reporter.set(state);
         }
         TransferState::Cancelled => {
+            if moved_on(shared, item) {
+                return;
+            }
             if !shared.is_transfer_cancelled(peer, &item.id) {
                 shared.record_transfer_cancelled(peer, &item.id, false);
             }
