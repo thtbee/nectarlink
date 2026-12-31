@@ -195,6 +195,30 @@ pub(super) const MIGRATIONS: &[&str] = &[
     "ALTER TABLE chat_threads ADD COLUMN sealed_id BLOB;",
 ];
 
+/// The versions that only add tables or columns, which a statement of a version before them
+/// neither needs nor trips over (a new column of an old table has a default). A version that
+/// knows the schema before one of these opens the database as it is, so going back to it loses
+/// nothing. **Leave a new one out when in doubt**: then the older version puts its copy back
+/// ([`put_copy_back`]). Out are the ones that change, move or reinterpret what's there.
+const ONLY_ADDS: &[usize] = &[13, 15, 16];
+
+/// The `meta` key with the oldest schema version whose app can still use the database. An older
+/// app reads it, so its name and meaning never change.
+const READABLE_FROM: &str = "readable_from";
+
+/// The oldest schema version whose app can use a database of `schema`.
+pub(super) fn readable_from(schema: usize) -> usize {
+    (1..=schema).rev().find(|version| !ONLY_ADDS.contains(version)).unwrap_or(1)
+}
+
+/// Whether this version can use a database of the newer `schema` as it is.
+pub(super) fn reads_newer(conn: &Connection) -> bool {
+    let from =
+        conn.query_row("SELECT value FROM meta WHERE key = ?1", [READABLE_FROM], |r| r.get::<_, String>(0));
+    // Without it (0.1.7 and older wrote none) nobody knows.
+    from.ok().and_then(|from| from.parse::<usize>().ok()).is_some_and(|from| from <= MIGRATIONS.len())
+}
+
 /// The functions statements here use beyond SQLite's own.
 pub(super) fn register_functions(conn: &Connection) -> rusqlite::Result<()> {
     use rusqlite::functions::FunctionFlags;
@@ -246,6 +270,11 @@ pub(super) fn give_back_free_space(conn: &Connection) {
 pub(super) fn migrate(conn: &Connection) -> Result<(), OpenError> {
     let current: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
     let current = usize::try_from(current).unwrap_or(usize::MAX);
+    if current > MIGRATIONS.len() && reads_newer(conn) {
+        // Its version number and `READABLE_FROM` stay: they're the newer version's.
+        tracing::info!(schema = current, "a newer NectarLink used the database; it only added to it");
+        return cleanup_peers(conn, None, &[]).map(drop).map_err(OpenError::from);
+    }
     if current > MIGRATIONS.len() {
         return Err(OpenError::Newer(format!(
             "the database was created by a newer NectarLink (schema {current}); please update"
@@ -256,13 +285,18 @@ pub(super) fn migrate(conn: &Connection) -> Result<(), OpenError> {
         for sql in &MIGRATIONS[current..] {
             tx.execute_batch(sql)?;
         }
-        // From 0.1.8-nightly.10: which versions can still use this schema. It would let that one
-        // open a newer schema it doesn't know.
-        tx.execute("DELETE FROM meta WHERE key = 'readable_from'", [])?;
+        // What it says is about the schema before: cut off right after this, an older version would
+        // open one it doesn't know.
+        tx.execute("DELETE FROM meta WHERE key = ?1", [READABLE_FROM])?;
         tx.pragma_update(None, "user_version", MIGRATIONS.len() as i64)?;
         tx.commit()?;
         tracing::info!(from = current, to = MIGRATIONS.len(), "upgraded the database");
     }
+    conn.execute(
+        "INSERT INTO meta (key, value) VALUES (?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value WHERE value != excluded.value",
+        params![READABLE_FROM, readable_from(MIGRATIONS.len()).to_string()],
+    )?;
     cleanup_peers(conn, None, &[])?;
     Ok(())
 }
