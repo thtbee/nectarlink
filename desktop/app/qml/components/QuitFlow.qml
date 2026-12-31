@@ -55,6 +55,9 @@ QtObject {
             case "pcSound":
                 lines.push(qsTr("This PC's sound is playing on %1.").arg(item.device))
                 break
+            case "gamepad":
+                lines.push(qsTr("%1 is the gamepad for this PC.").arg(item.device))
+                break
             case "adbCommand":
                 lines.push(qsTr("An adb command is still running on %1.").arg(item.device))
                 break

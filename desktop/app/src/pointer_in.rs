@@ -430,6 +430,11 @@ pub fn at(from: &DeviceId) -> Option<PointerAt> {
     Some(at)
 }
 
+/// Whether another PC's mouse is on this one now.
+pub fn is_here() -> bool {
+    here().is_some()
+}
+
 /// Clears recorded held-button bits after Windows secure-desktop recovery.
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn clear_held_buttons() {
@@ -787,7 +792,9 @@ mod tests {
         looked(&peer, due, one(200, 100));
         follow(&peer, step(600, 0, 0));
         assert_eq!(at(&peer).unwrap().x, 600.0);
+        assert!(is_here());
         leave_with(&peer, |_| {});
+        assert!(!is_here());
     }
 
     /// Someone picks up this PC's own mouse, and then the other's again: one pointer.

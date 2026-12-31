@@ -466,15 +466,17 @@ pub(super) fn quiet_for(locked: bool, waits: Option<Duration>, window: bool) -> 
     }
 }
 
-/// Whether `copying` in the phone's folder or a folder sync holds an update back when updates have
-/// waited for as long as `waits`. Not for ever: a program can read or write there every minute.
+/// Whether `copying` in the phone's folder or a folder sync, or another PC's mouse resting on this
+/// one, holds an update back when updates have waited for as long as `waits`. Not for ever: a
+/// program can read or write there every minute, and a mouse can be left here for days.
 pub(super) fn holds_back(copying: bool, waits: Option<Duration>) -> bool {
     const AT_MOST: Duration = Duration::from_secs(3 * 24 * 3600);
     copying && waits.is_none_or(|waits| waits < AT_MOST)
 }
 
 /// Nobody has used the PC for a while, and nothing is going on that an update
-/// would cut off: what quitting would ask about ([`crate::quit::gather`]), a
+/// would cut off: what quitting would ask about ([`crate::quit::gather`]), a phone that's the
+/// gamepad for a game included, another PC's mouse on this one, a
 /// screen or webcam still starting, a call, or files on their way in the phone's folder or a
 /// folder sync.
 pub(super) fn quiet() -> bool {
@@ -507,7 +509,8 @@ pub(super) fn quiet_here() -> bool {
     let calling = crate::calls::active_or_ringing(None).is_some();
     let webcam = !matches!(crate::webcam::phase(), crate::webcam::Phase::Idle);
     let copying = holds_back(crate::storage::moving::copying(), waits);
-    !(mirroring || calling || webcam || copying || crate::pc_mirror::is_active())
+    let others_mouse = holds_back(crate::pointer_in::is_here(), waits);
+    !(mirroring || calling || webcam || copying || others_mouse || crate::pc_mirror::is_active())
         && crate::quit::gather(false).is_empty()
 }
 
