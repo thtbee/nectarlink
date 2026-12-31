@@ -16,7 +16,7 @@ NectarLink for Windows and Linux includes an opt-in, loopback-only HTTP/JSON API
 | 1 | 0.1.0 | Devices, send, clipboard, notify, ring, Play on phone, camera, timeline. Notifications and messages from 0.1.6. |
 | 2 | 0.1.7 | A phone's switches and sessions, typing on it, its Messages, Calls, Photos and Apps and this PC's Deck a page at a time, and the actions on them. Stopping a ring. |
 | 3 | 0.1.8 | What a desktop widget shows, in one answer that waits for a change, and its buttons. |
-| 4 | 0.1.9 | Whether a phone has notifications to clear (`clearable`), and clearing them, for a desktop widget. What a tool does goes by [the same questions as for AI agents](#questions-and-the-activity-log). |
+| 4 | 0.1.9 | For a desktop widget: whether a phone has notifications to clear (`clearable`), and clearing them; the phones' notifications (`?notifications=1`), dismissing them and opening one to answer it; a device's `kind`. What a tool does goes by [the same questions as for AI agents](#questions-and-the-activity-log). |
 
 Level 2 was worked out with @vladikchi for the Noctalia plugin (Discussion #511).
 
@@ -520,7 +520,7 @@ The phone reports its new state in `controls.state` of `GET /v1/devices`. Errors
 
 ### Widgets (level 3)
 
-For a widget on the desktop or in a panel: each device's battery and connection, and what's playing. It has no notifications (only whether there are any to clear), messages, calls or photos, and players of apps hidden in NectarLink stay out.
+For a widget on the desktop or in a panel: each device's battery and connection, and what's playing. It has no messages, calls or photos, and players of apps hidden in NectarLink stay out. Of notifications it says only whether there are any to clear, unless you [ask for them](#notifications-for-a-widget).
 
 ### `GET /v1/widget`
 
@@ -536,6 +536,7 @@ For a widget on the desktop or in a panel: each device's battery and connection,
       "id": "a1b2c3...",
       "name": "Work phone",
       "platform": "android",
+      "kind": "phone",
       "online": true,
       "link": "lan",
       "lastSeen": null,
@@ -560,7 +561,7 @@ For a widget on the desktop or in a panel: each device's battery and connection,
 }
 ```
 
-- `name` is the name the user gave the device, else its own. `link` and `battery` are as in `GET /v1/devices`. `lastSeen` is in Unix seconds, only while the device is offline (`null` if it never connected). `clearable` (level 4) says whether the device is connected and has notifications that **Clear all** in NectarLink would clear.
+- `name` is the name the user gave the device, else its own. `kind` (level 4) is `phone`, `tablet`, `desktop`, `laptop`, `server` or `unknown`. `link` and `battery` are as in `GET /v1/devices`. `lastSeen` is in Unix seconds, only while the device is offline (`null` if it never connected). `clearable` (level 4) says whether the device is connected and has notifications that **Clear all** in NectarLink would clear.
 - `media` is the player NectarLink's tray icon acts on, on a phone or this PC (`"device": null`), or `null` when there's none. `title`, `artist`, `durationMs`, `positionMs` and `artPath` can be `null`.
 - `positionMs` was right at `positionAt` (Unix milliseconds) and moves on by itself while `playing`.
 - `revision` changes when anything here does. The position moving on is no change, but a jump to another one is.
@@ -568,6 +569,33 @@ For a widget on the desktop or in a panel: each device's battery and connection,
 **Don't ask on a timer.** Pass the last `revision` as `?since=5f0c2b9e4d7a40c1`: the answer comes when something is different, or after 20 seconds as it is then. Ask again with the `revision` it has. Up to 16 requests can wait at a time; more get `503` (`too_many_requests`). When the API is turned off meanwhile, the answer is `409` (`unavailable`) or the connection closes. After an error, wait a few seconds before you ask again.
 
 Names and titles were written by other people and apps: show them as plain text, and never put them in a command.
+
+#### Notifications for a widget
+
+With `?notifications=1` (level 4) the answer also has `notifications`: a list, or `null` while [Notifications and messages](#notifications-and-messages) is off. A new one, or one that goes, changes the `revision`; use the same query each time, because the `revision` depends on it.
+
+```json
+"notifications": [
+  {
+    "deviceId": "a1b2c3...",
+    "key": "0|com.whatsapp|1|null|10123",
+    "app": "com.whatsapp",
+    "appScope": "9a41...64 hex",
+    "appName": "WhatsApp",
+    "iconPath": "/home/you/.local/share/Nectarlink/cache/icons/com.whatsapp.png",
+    "contentHidden": false,
+    "title": "Sam",
+    "text": "On my way",
+    "timestampMs": 1730000000123,
+    "dismissible": true,
+    "replies": true
+  }
+]
+```
+
+- They are the ones that made a sound or popped up on a connected phone, newest first, up to 20 for each phone with **Notifications** on in NectarLink. Apps hidden in NectarLink stay out. A text is cut after 500 characters.
+- A widget is always in sight, so this has what the phone's own lock screen shows: what that leaves out isn't here, and where it hides the content, `contentHidden` is `true` and `title` and `text` are `null`. A phone with NectarLink before 0.1.9 doesn't say, and its notifications come whole.
+- `replies` says that it can be answered: `reply` opens it in NectarLink. `iconPath`, `title` and `text` can be `null`.
 
 ### `POST /v1/widget`
 
@@ -581,6 +609,8 @@ Names and titles were written by other people and apps: show them as plain text,
 | `ring`, `stop_ring` | Rings the device, or stops it | `device` |
 | `send_clipboard` | Sends what's copied on this PC, like **Send clipboard** in the app: NectarLink says how it went, and what's marked private or comes from an excluded app stays on the PC | `device` |
 | `clear_notifications` (level 4) | Clears all of the phone's notifications, here and on the phone, like **Clear all** in the app but without a question: ask before you send it | `device`, always |
+| `dismiss` (level 4) | Dismisses one notification, here and on the phone | `device` and `key` |
+| `reply` (level 4) | Opens a notification in NectarLink with its reply field ready. The user writes and sends it there | `device` and `key` |
 | `play`, `pause`, `next`, `previous` | For the player it names, never another one | `player` and `device` from `media` (no `device` for this PC's) |
 | `open` | Shows NectarLink's window | |
 
@@ -593,6 +623,8 @@ Without `device`, `ring`, `stop_ring` and `send_clipboard` go to the first onlin
 
 `accepted` means it was asked for; the next `GET /v1/widget` shows what came of it. Errors: `400` with `invalid_json` or `invalid_action`; `404` with `no_player` (it's gone); `409` with `no_device` or `unavailable` (NectarLink is starting, the player can't do that now, or the phone to clear isn't connected); `502` with `ring_failed`.
 
+`dismiss` and `reply` answer `403` (`not_allowed`) while Notifications and messages is off, and `404` (`no_notification`) when the notification isn't one the widget would show. `unavailable`: the phone won't dismiss it, or its app takes no reply.
+
 ### As a command
 
 A widget that can run a command but not read files, such as [ours for KDE Plasma](../desktop/plasma/README.md), uses `nectarlink-agent`, which is installed next to the app. It finds the port and the token itself, makes sure NectarLink answers there ([`GET /v1/hello`](#get-v1hello)), and prints the same JSON on one line:
@@ -604,6 +636,9 @@ nectarlink-agent widget --follow                   # a line now and one for each
 nectarlink-agent widget ring --device a1b2c3...
 nectarlink-agent widget pause --player org.example.music --device a1b2c3...
 nectarlink-agent widget send --device a1b2c3... -- photo.jpg notes.pdf
+nectarlink-agent widget --notifications            # with the phones' notifications; also with --since and --follow
+nectarlink-agent widget dismiss --device a1b2c3... --key '0|com.whatsapp|1|null|10123'
+nectarlink-agent widget reply --device a1b2c3... --key '0|com.whatsapp|1|null|10123'
 ```
 
 `send` is [`POST /v1/send`](#post-v1send) for files and folders, with that answer and its errors; one more, `invalid_path`, is for a name that isn't UTF-8. Put `--` before the files, so a name that starts with `-` stays a name. It waits up to 48 seconds, so for your answer too.

@@ -46,6 +46,9 @@ pub struct AppState {
     /// The `(device, key)` of the most recent notification that bumped
     /// `notification_alert_revision`, while it is still in `notifications`.
     pub last_alert_notification: Option<(DeviceId, String)>,
+    /// Notifications in `notifications` that made a sound or popped up on the phone at some
+    /// time: many apps post theirs again quietly, which doesn't make it a quiet one.
+    pub alerted: HashSet<(DeviceId, String)>,
     /// App icon files by package name.
     pub app_icons: HashMap<String, PathBuf>,
     /// Picture files of notifications that have one, by device and key.

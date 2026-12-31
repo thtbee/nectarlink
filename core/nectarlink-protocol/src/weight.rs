@@ -264,6 +264,7 @@ mod tests {
                 actions: vec![NotificationAction { id: "0".into(), title: "Reply".into(), reply: true }; 3],
                 silent: false,
                 sounded: true,
+                lock_screen: Default::default(),
                 ongoing: false,
                 icon: None,
                 image: None,

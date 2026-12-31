@@ -1382,6 +1382,26 @@ pub fn dismiss(device: &str, key: String) {
     });
 }
 
+/// Dismisses one notification from the feed or a widget, with Undo in the feed for a moment.
+/// One the phone won't dismiss stays: it would only come back.
+pub fn dismiss_with_undo(device: DeviceId, key: String) {
+    let found = core_host::host()
+        .hub
+        .read(|s| s.notifications.iter().find(|n| n.device == device && n.notification.key == key).cloned());
+    if let Some(view) = found {
+        if view.notification.ongoing {
+            return;
+        }
+        let label = if view.notification.app_name.is_empty() {
+            tr!("Notifications", "Notification dismissed")
+        } else {
+            tr!("Notifications", "Dismissed from %1", view.notification.app_name)
+        };
+        core_host::host().hub.update(|s| s.record_dismissed(vec![view], label));
+    }
+    dismiss(&device.to_string(), key);
+}
+
 /// Clear all, for `device` or every phone: here and on the phone, with Undo in the feed for
 /// a moment.
 pub fn dismiss_all(device: Option<DeviceId>) {
@@ -1744,6 +1764,7 @@ mod tests {
             silent: false,
             ongoing: false,
             sounded: false,
+            lock_screen: Default::default(),
             icon: None,
             image: None,
             live: None,

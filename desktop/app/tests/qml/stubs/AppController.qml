@@ -9,6 +9,7 @@ QtObject {
     property string error: ""
     property string currentPage: "home"
     property bool clearNotificationsAsked: false
+    property string replyAsked: ""
     property string highlightTarget: ""
     property int capsRevision: 0
     property bool notificationsPaused: false

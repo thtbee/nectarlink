@@ -53,6 +53,7 @@ QtObject {
         latestDevice = ""
         latestKey = ""
         undoLabel = ""
+        rowKeys = []
         dismissCalls = []
         dismissGroupCalls = []
         dismissAllCalls = []
@@ -75,6 +76,9 @@ QtObject {
     }
 
     function countFor(device) { return count }
+    // The rows a test shows, as "<device>|<key>".
+    property var rowKeys: []
+    function rowOf(device, key) { return rowKeys.indexOf(device + "|" + key) }
     function dismiss(device, key) { dismissCalls = dismissCalls.concat([{ device: device, key: key }]) }
     function dismissGroup(device, app) { dismissGroupCalls = dismissGroupCalls.concat([{ device: device, app: app }]) }
     function dismissAll(device) { dismissAllCalls = dismissAllCalls.concat([device]) }

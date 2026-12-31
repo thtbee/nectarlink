@@ -341,6 +341,38 @@ Item {
             verify(!page.confirmClearAll)
         }
 
+        function test_a_desktop_widget_opens_the_reply_it_asked_for() {
+            setRows([
+                { deviceId: "dev-1", key: "0|chat|1", title: "One", text: "First", replyAction: "r" },
+                { deviceId: "dev-1", key: "0|chat|2", title: "Two", text: "Second", replyAction: "r" }
+            ])
+            NotificationList.rowKeys = []
+            findChild(page, "searchInput").text = "One"
+            page.active = false
+            AppController.replyAsked = "dev-1|0|chat|2"
+            wait(50)
+            compare(AppController.replyAsked, "dev-1|0|chat|2", "it waits for the page")
+            page.active = true
+            tryCompare(AppController, "replyAsked", "")
+            compare(findChild(page, "searchInput").text, "")
+            // The rows are back a moment later.
+            const list = findChild(page, "notificationsRepeater")
+            wait(120)
+            verify(!list.itemAt(1).replying)
+            NotificationList.rowKeys = ["dev-1|0|chat|1", "dev-1|0|chat|2"]
+            tryVerify(() => list.itemAt(1).replying, 1000)
+            verify(!list.itemAt(0).replying)
+            compare(NotificationList.replyCalls.length, 0, "nothing goes by itself")
+
+            // Asked again, what's written stays.
+            list.itemAt(1).replyText = "On my way"
+            AppController.replyAsked = "dev-1|0|chat|2"
+            tryCompare(AppController, "replyAsked", "")
+            wait(120)
+            compare(list.itemAt(1).replyText, "On my way")
+            list.itemAt(1).endReply()
+        }
+
         function test_empty_state_and_notification_access_guidance() {
             setDevices([{ deviceId: "dev-1", name: "Pixel 9", kind: "phone" }])
             page.deviceId = "dev-1"

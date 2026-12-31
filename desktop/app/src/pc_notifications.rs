@@ -40,6 +40,7 @@ pub fn build_pc_notification(
         silent: false,
         ongoing: false,
         sounded: false,
+        lock_screen: Default::default(),
         icon: None,
         image: None,
         live: None,

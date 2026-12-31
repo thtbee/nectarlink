@@ -37,6 +37,7 @@ fn unexpected() -> uniffi::UnexpectedUniFFICallbackError {
 fn enums_round_trip_every_variant() {
     use MediaAction as M;
     assert_round_trips::<_, core::MediaAction>([M::Play, M::Pause, M::Next, M::Previous, M::Seek]);
+    assert_round_trips::<_, core::LockScreen>([LockScreen::Shown, LockScreen::Private, LockScreen::Secret]);
     use ProximityLevel as P;
     assert_round_trips::<_, core::ProximityLevel>([P::Room, P::Network, P::Desk]);
     use TimelineKind as T;
@@ -324,6 +325,7 @@ fn notifications_round_trip_with_live_items_and_conversations() {
             ],
             silent: false,
             sounded: true,
+            lock_screen: Some(LockScreen::Private),
             icon: Some(vec![1, 2]),
             image: Some(vec![3, 4]),
             live: Some(live),
@@ -341,6 +343,7 @@ fn notifications_round_trip_with_live_items_and_conversations() {
             actions: vec![],
             silent: true,
             sounded: false,
+            lock_screen: Some(LockScreen::Shown),
             icon: None,
             image: None,
             live: None,

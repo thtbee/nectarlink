@@ -220,6 +220,7 @@ async fn data_retention_counts_and_clear_all_local_data_preserves_pairing_and_se
         silent: false,
         ongoing: false,
         sounded: false,
+        lock_screen: Default::default(),
         icon: None,
         image: None,
         live: None,

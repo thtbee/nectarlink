@@ -6,8 +6,11 @@
 //! asked for over and over, and the few buttons a widget has.
 //!
 //! It gives nothing the rest of the API doesn't give a tool with the token: no
-//! notifications, messages, calls or photos, and no players of apps hidden on
-//! this PC. Of notifications it says only whether a phone has any to clear.
+//! messages, calls or photos, and nothing of apps hidden on this PC. Of
+//! notifications it says only whether a phone has any to clear, unless it's
+//! asked for them and Notifications and messages is on, the switch the rest of
+//! the API has for them. A widget is always in sight, so it then gets what the
+//! phone's own lock screen shows.
 
 use std::{
     collections::{BTreeSet, HashMap},
@@ -15,7 +18,7 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-use nectarlink_core::{DeviceId, LinkState, MediaAction};
+use nectarlink_core::{DeviceId, LinkState, LockScreen, MediaAction, Notification};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::{
@@ -24,12 +27,13 @@ use tokio::{
 };
 
 use super::{
-    API_LEVEL, NoSuchDevice, Reply, no_device, routes::battery_json, routes::button, routes::link_name,
-    running_slot, target_device, try_node, unavailable, with_state,
+    API_LEVEL, NoSuchDevice, Reply, feature_access, no_device, privacy, private_epoch, routes::battery_json,
+    routes::button, routes::link_name, routes::not_allowed, running_slot, target_device, try_node,
+    unavailable, with_state,
 };
 use crate::{
     media::LOCAL_DEVICE,
-    state::{AppState, PlayerView},
+    state::{AppState, NotificationView, PlayerView},
 };
 
 /// How long an answer waits for a change: less than a route gets
@@ -39,6 +43,14 @@ const WAIT: Duration = Duration::from_secs(20);
 const GATHER: Duration = Duration::from_millis(100);
 /// Most answers waiting at once, so they never take every connection.
 const MAX_WAITING: usize = 16;
+/// Most notifications of one device in an answer, and most of a text's
+/// characters: a widget shows a few lines.
+const NOTIFICATIONS_EACH: usize = 20;
+const TEXT_CHARS: usize = 500;
+/// The phone's notifications are shown here: it allows it, and so does its switch on this PC.
+const SHOWS: &str = "notifications.mirror";
+/// The phone takes dismissals and replies.
+const ACTS: &str = "notifications.reply";
 
 static WAITING: Semaphore = Semaphore::const_new(MAX_WAITING);
 
@@ -58,6 +70,8 @@ fn changes() -> watch::Receiver<u64> {
                     | Changes::MEDIA
                     | Changes::APPS
                     | Changes::NOTIFICATIONS
+                    // Whether a phone takes replies.
+                    | Changes::CAPABILITIES
                     // The API was turned off.
                     | Changes::PREFS;
                 let changes = changes.clone();
@@ -151,6 +165,8 @@ struct Snapshot {
     position: Value,
     /// A jump to somewhere else is one ([`Place`]).
     place: Option<i64>,
+    /// `None` when they weren't asked for, `null` when they aren't allowed.
+    notifications: Option<Value>,
 }
 
 impl Snapshot {
@@ -181,12 +197,12 @@ impl Snapshot {
             })
         });
         let place = Place::keep(kept, player.and_then(Place::of));
-        Snapshot { ready, devices, media, position, place }
+        Snapshot { ready, devices, media, position, place, notifications: None }
     }
 
     /// Changes when something shown does.
     fn revision(&self) -> String {
-        let shown = json!([self.ready, self.devices, self.media, self.place]).to_string();
+        let shown = json!([self.ready, self.devices, self.media, self.place, self.notifications]).to_string();
         blake3::hash(shown.as_bytes()).to_hex()[..16].to_owned()
     }
 
@@ -195,7 +211,7 @@ impl Snapshot {
         if let (Some(media), Value::Object(position)) = (self.media.as_object_mut(), self.position) {
             media.extend(position);
         }
-        let body = json!({
+        let mut body = json!({
             "ok": true,
             "api": API_LEVEL,
             "revision": revision,
@@ -203,6 +219,9 @@ impl Snapshot {
             "devices": self.devices,
             "media": self.media,
         });
+        if let Some(notifications) = self.notifications {
+            body["notifications"] = notifications;
+        }
         (200, "OK", body)
     }
 }
@@ -217,6 +236,7 @@ fn devices_json(s: &AppState) -> Value {
                 "name": crate::settings::nickname_for(&id).unwrap_or_else(|| d.info.name.clone()),
                 "id": id,
                 "platform": d.info.os,
+                "kind": d.info.kind,
                 "online": online,
                 "link": link,
                 // Unix seconds, while it's offline.
@@ -232,18 +252,86 @@ fn devices_json(s: &AppState) -> Value {
         .collect()
 }
 
-fn snapshot() -> Snapshot {
+/// The notifications a widget shows, newest first: of connected phones, those that made a
+/// sound or popped up there, without the ones its lock screen keeps to itself. Only of phones
+/// with Notifications on for this PC.
+fn for_widget(s: &AppState) -> Vec<&NotificationView> {
+    let mut found: Vec<_> = s
+        .notifications
+        .iter()
+        .filter(|n| {
+            s.has_alerted(n)
+                && n.notification.lock_screen != LockScreen::Secret
+                && privacy::visible(s, &n.notification.app)
+                && feature_access(s, n.device, SHOWS) == Some(true)
+        })
+        .collect();
+    found.sort_by_key(|n| std::cmp::Reverse(n.notification.when));
+    let mut of_device = HashMap::<DeviceId, usize>::new();
+    found.retain(|n| {
+        let count = of_device.entry(n.device).or_default();
+        *count += 1;
+        *count <= NOTIFICATIONS_EACH
+    });
+    found
+}
+
+/// The start of a long text.
+fn cut(text: &Option<String>) -> Option<String> {
+    text.as_ref().map(|text| text.chars().take(TEXT_CHARS).collect())
+}
+
+fn notifications_json(s: &AppState) -> Value {
+    for_widget(s)
+        .into_iter()
+        .map(|view| {
+            let n = &view.notification;
+            let acts = feature_access(s, view.device, ACTS) == Some(true);
+            let hidden = n.lock_screen != LockScreen::Shown;
+            json!({
+                "deviceId": view.device.to_string(),
+                "key": n.key,
+                "app": n.app,
+                "appScope": privacy::app_scope(&n.app),
+                "appName": n.app_name,
+                "iconPath": s.app_icons.get(&n.app).map(|p| p.to_string_lossy()),
+                // Without title and text: the phone's lock screen leaves them out.
+                "contentHidden": hidden,
+                "title": if hidden { None } else { cut(&n.title) },
+                "text": if hidden { None } else { cut(&n.text) },
+                "timestampMs": n.when,
+                "dismissible": acts && !n.ongoing,
+                // It's written in NectarLink's own window, which shows all of it.
+                "replies": acts && takes_reply(n),
+            })
+        })
+        .collect()
+}
+
+/// They're read only while the API may give notifications, all through.
+fn read_notifications() -> Value {
+    let Some(epoch) = private_epoch() else { return Value::Null };
+    let read = with_state(notifications_json).unwrap_or_else(|| json!([]));
+    if private_epoch() == Some(epoch) { read } else { Value::Null }
+}
+
+fn snapshot(notifications: bool) -> Snapshot {
     static KEPT: Mutex<Option<Place>> = Mutex::new(None);
     let (ready, devices) =
         with_state(|s| (matches!(s.status, Some(crate::state::CoreStatus::Ready { .. })), devices_json(s)))
             .unwrap_or_else(|| (false, json!([])));
     let player = current_player();
-    Snapshot::new(ready, devices, player.as_ref(), &mut KEPT.lock().unwrap_or_else(|e| e.into_inner()))
+    let mut now =
+        Snapshot::new(ready, devices, player.as_ref(), &mut KEPT.lock().unwrap_or_else(|e| e.into_inner()));
+    now.notifications = notifications.then(read_notifications);
+    now
 }
 
 /// `GET /v1/widget`. With `?since=` a revision, it answers once something
-/// changed since, or as it is after [`WAIT`].
+/// changed since, or as it is after [`WAIT`]. `?notifications=1` has them too.
 pub(super) async fn read(query: &HashMap<String, String>) -> Reply {
+    let notifications = query.get("notifications").is_some_and(|v| v == "1");
+    let snapshot = || snapshot(notifications);
     let Some(since) = query.get("since").filter(|s| !s.is_empty()) else { return snapshot().reply() };
     let Ok(_waiting) = WAITING.try_acquire() else {
         return (503, "Service Unavailable", json!({ "ok": false, "error": "too_many_requests" }));
@@ -292,6 +380,9 @@ struct Press {
     device: Option<String>,
     #[serde(default)]
     player: Option<String>,
+    /// The notification a button is for.
+    #[serde(default)]
+    key: Option<String>,
 }
 
 fn accepted() -> Reply {
@@ -308,6 +399,8 @@ pub(super) async fn press(body: &[u8]) -> Reply {
         "ring" | "stop_ring" => ring(device, press.action == "ring").await,
         "send_clipboard" => send_clipboard(device).await,
         "clear_notifications" => clear_notifications(device).await,
+        "dismiss" => dismiss(device, press.key.as_deref()).await,
+        "reply" => open_reply(device, press.key.as_deref()),
         "open" => {
             #[cfg(not(test))]
             crate::bridge::app::request_activation();
@@ -376,6 +469,88 @@ async fn clear_notifications(device: Option<&str>) -> Reply {
     // Taking many pop-ups down takes a moment.
     tokio::task::spawn_blocking(move || crate::notifications::dismiss_all(Some(device)));
     accepted()
+}
+
+/// The notification under `key`, of those the widget shows.
+fn shown_notification<'a>(s: &'a AppState, device: DeviceId, key: &str) -> Result<&'a Notification, Reply> {
+    for_widget(s)
+        .into_iter()
+        .find(|n| n.device == device && n.notification.key == key)
+        .map(|n| &n.notification)
+        .ok_or_else(no_notification)
+}
+
+fn no_notification() -> Reply {
+    (404, "Not Found", json!({ "ok": false, "error": "no_notification" }))
+}
+
+fn invalid_action() -> Reply {
+    (400, "Bad Request", json!({ "ok": false, "error": "invalid_action" }))
+}
+
+/// The phone a notification's button is for: named, as for clearing them all.
+fn named_device(device: Option<&str>) -> Result<DeviceId, Reply> {
+    pressed_device(Some(device.filter(|d| !d.trim().is_empty()).ok_or_else(no_device)?))
+}
+
+/// Checks a button for a notification: allowed at all, the phone named, the notification one
+/// the widget shows, and `can` it.
+fn for_notification(
+    device: Option<&str>,
+    key: Option<&str>,
+    can: impl FnOnce(&Notification) -> bool,
+) -> Result<(DeviceId, String), Reply> {
+    if private_epoch().is_none() {
+        return Err(not_allowed());
+    }
+    let key = key.filter(|k| !k.is_empty()).ok_or_else(invalid_action)?;
+    let device = named_device(device)?;
+    with_state(|s| check_notification(s, device, key, can)).unwrap_or_else(|| Err(unavailable()))?;
+    if try_node().is_none() {
+        return Err(unavailable());
+    }
+    Ok((device, key.to_owned()))
+}
+
+fn check_notification(
+    s: &AppState,
+    device: DeviceId,
+    key: &str,
+    can: impl FnOnce(&Notification) -> bool,
+) -> Result<(), Reply> {
+    let n = shown_notification(s, device, key)?;
+    let can = feature_access(s, device, ACTS) == Some(true) && can(n);
+    if can { Ok(()) } else { Err(unavailable()) }
+}
+
+/// As the app's own dismiss, on the phone too, with Undo in the app for a moment.
+async fn dismiss(device: Option<&str>, key: Option<&str>) -> Reply {
+    let (device, key) = match for_notification(device, key, |n| !n.ongoing) {
+        Ok(found) => found,
+        Err(refused) => return refused,
+    };
+    let args = json!({ "device": device.to_string(), "key": key });
+    if let Err(refused) = button("notification.dismiss", args).await {
+        return refused;
+    }
+    tokio::task::spawn_blocking(move || crate::notifications::dismiss_with_undo(device, key));
+    accepted()
+}
+
+fn takes_reply(n: &Notification) -> bool {
+    n.actions.iter().any(|a| a.reply)
+}
+
+/// Opens the notification in NectarLink with its reply field ready. Nothing is sent from
+/// here: the user writes and sends it there.
+fn open_reply(device: Option<&str>, key: Option<&str>) -> Reply {
+    match for_notification(device, key, takes_reply) {
+        Ok((device, key)) => {
+            crate::bridge::app::ask_for_reply(device, key);
+            accepted()
+        }
+        Err(refused) => refused,
+    }
 }
 
 /// A button for a player. It names the player it was drawn for: another one
@@ -527,6 +702,7 @@ mod tests {
                 "id": id.to_string(),
                 "name": "Phone",
                 "platform": "android",
+                "kind": "phone",
                 "online": false,
                 "link": "offline",
                 "lastSeen": 1_730_000_000,
@@ -576,6 +752,7 @@ mod tests {
             silent: false,
             ongoing,
             sounded: false,
+            lock_screen: Default::default(),
             icon: None,
             image: None,
             live: None,
@@ -589,6 +766,165 @@ mod tests {
         assert!(!some.to_string().contains("Private title"), "nothing of what they say");
         s.apply(&NodeEvent::LinkChanged { device: id, link: LinkState::Offline { last_seen: None } });
         assert_eq!(devices_json(&s)[0]["clearable"], false);
+    }
+
+    /// A phone that's connected and takes replies.
+    fn with_phone(id: DeviceId) -> AppState {
+        use nectarlink_core::{
+            CapabilityMatrix, ConnectionPath, DeviceInfo, DeviceKind, FeatureState, NodeEvent, PairedDevice,
+        };
+        let mut s = AppState::default();
+        s.apply(&NodeEvent::DeviceAdded(PairedDevice {
+            id,
+            info: DeviceInfo {
+                name: "Phone".into(),
+                kind: DeviceKind::Phone,
+                os: "android".into(),
+                os_ver: "16".into(),
+                model: None,
+                accent: None,
+                screen: None,
+                install_id: None,
+            },
+            paired_at: 1,
+            link: LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 4 },
+            can_wake: false,
+            reconnect: true,
+            removed_by_peer: false,
+        }));
+        let features = [SHOWS, ACTS].map(|id| (id, FeatureState::Available)).into_iter().collect();
+        s.matrices.insert(id, CapabilityMatrix { device: id, features });
+        s
+    }
+
+    fn message(key: &str, when: i64) -> Notification {
+        Notification {
+            key: key.into(),
+            app: "org.example.chat".into(),
+            app_name: "Chat".into(),
+            title: Some("Sam".into()),
+            text: Some("Lunch?".into()),
+            sub: None,
+            when,
+            actions: vec![nectarlink_core::NotificationAction {
+                id: "2:reply".into(),
+                title: "Reply".into(),
+                reply: true,
+            }],
+            silent: false,
+            ongoing: false,
+            sounded: false,
+            lock_screen: LockScreen::Shown,
+            icon: None,
+            image: None,
+            live: None,
+            conversation: None,
+        }
+    }
+
+    fn post(s: &mut AppState, device: DeviceId, notification: Notification) {
+        s.apply(&nectarlink_core::NodeEvent::NotificationPosted { device, notification });
+    }
+
+    fn keys(s: &AppState) -> Vec<String> {
+        for_widget(s).iter().map(|n| n.notification.key.clone()).collect()
+    }
+
+    #[test]
+    fn a_widget_shows_what_made_a_sound_newest_first() {
+        use crate::state::AppRule;
+        let phone = DeviceId([1; 32]);
+        let mut s = with_phone(phone);
+        post(&mut s, phone, message("old", 10));
+        post(&mut s, phone, message("new", 30));
+        post(&mut s, phone, Notification { silent: true, ..message("quiet", 20) });
+        assert_eq!(keys(&s), ["new", "old"]);
+        // Posted again without a sound, it's still the message that made one.
+        post(&mut s, phone, Notification { silent: true, text: Some("Hello?".into()), ..message("old", 40) });
+        assert_eq!(keys(&s), ["old", "new"]);
+        // Gone and back without a sound, it isn't.
+        s.apply(&nectarlink_core::NodeEvent::NotificationRemoved { device: phone, key: "old".into() });
+        post(&mut s, phone, Notification { silent: true, ..message("old", 50) });
+        assert_eq!(keys(&s), ["new"]);
+        // Nothing of a hidden app, nor of a phone that's away.
+        s.set_app_rule("org.example.chat", AppRule::Hidden);
+        assert!(keys(&s).is_empty());
+        s.set_app_rule("org.example.chat", AppRule::Show);
+        assert_eq!(keys(&s), ["new"]);
+        s.apply(&nectarlink_core::NodeEvent::LinkChanged {
+            device: phone,
+            link: LinkState::Offline { last_seen: None },
+        });
+        assert!(keys(&s).is_empty());
+    }
+
+    #[test]
+    fn a_widget_shows_what_the_phones_lock_screen_would() {
+        let phone = DeviceId([1; 32]);
+        let mut s = with_phone(phone);
+        post(&mut s, phone, message("shown", 30));
+        post(&mut s, phone, Notification { lock_screen: LockScreen::Private, ..message("private", 20) });
+        post(&mut s, phone, Notification { lock_screen: LockScreen::Secret, ..message("secret", 10) });
+        let shown = notifications_json(&s);
+        assert_eq!(shown.as_array().unwrap().len(), 2);
+        assert_eq!(shown[0]["title"], "Sam");
+        assert_eq!(shown[0]["text"], "Lunch?");
+        assert_eq!(shown[0]["contentHidden"], false);
+        assert_eq!(shown[0]["dismissible"], true);
+        assert_eq!(shown[0]["replies"], true);
+        assert_eq!(shown[1]["appName"], "Chat");
+        assert_eq!(shown[1]["contentHidden"], true);
+        // NectarLink's own window shows it all, so it can be answered there.
+        assert_eq!(shown[1]["replies"], true);
+        for nothing in ["title", "text"] {
+            assert_eq!(shown[1][nothing], Value::Null, "{nothing}");
+        }
+        assert!(check_notification(&s, phone, "private", takes_reply).is_ok());
+        assert_eq!(check_notification(&s, phone, "secret", takes_reply).unwrap_err().0, 404);
+    }
+
+    #[test]
+    fn a_button_is_only_for_a_notification_the_widget_shows() {
+        let phone = DeviceId([1; 32]);
+        let mut s = with_phone(phone);
+        post(&mut s, phone, message("chat", 10));
+        post(&mut s, phone, Notification { actions: Vec::new(), ..message("news", 20) });
+        assert!(check_notification(&s, phone, "chat", takes_reply).is_ok());
+        assert_eq!(check_notification(&s, phone, "news", takes_reply).unwrap_err().2["error"], "unavailable");
+        assert!(check_notification(&s, phone, "news", |n| !n.ongoing).is_ok());
+        let gone = check_notification(&s, phone, "gone", takes_reply).unwrap_err();
+        assert_eq!((gone.0, &gone.2["error"]), (404, &json!("no_notification")));
+        assert_eq!(check_notification(&s, DeviceId([2; 32]), "chat", takes_reply).unwrap_err().0, 404);
+        // A phone that takes neither.
+        let matrix = s.matrices.get_mut(&phone).unwrap();
+        matrix.features.remove(ACTS);
+        assert_eq!(notifications_json(&s)[0]["replies"], false);
+        assert_eq!(notifications_json(&s)[1]["dismissible"], false);
+        assert_eq!(check_notification(&s, phone, "chat", takes_reply).unwrap_err().2["error"], "unavailable");
+        // Notifications turned off for the phone: nothing of it.
+        s.matrices.get_mut(&phone).unwrap().features.remove(SHOWS);
+        assert_eq!(notifications_json(&s), json!([]));
+        assert_eq!(check_notification(&s, phone, "chat", takes_reply).unwrap_err().0, 404);
+    }
+
+    #[test]
+    fn a_new_notification_is_a_change_and_a_long_text_is_cut() {
+        let phone = DeviceId([1; 32]);
+        let mut s = with_phone(phone);
+        let revision = |s: &AppState| {
+            let mut now = Snapshot::new(true, json!([]), None, &mut None);
+            now.notifications = Some(notifications_json(s));
+            now.revision()
+        };
+        let before = revision(&s);
+        post(&mut s, phone, Notification { text: Some("é".repeat(4_000)), ..message("a", 1) });
+        assert_ne!(revision(&s), before);
+        assert_eq!(notifications_json(&s)[0]["text"].as_str().unwrap().chars().count(), TEXT_CHARS);
+        for n in 2..60 {
+            post(&mut s, phone, message(&n.to_string(), n));
+        }
+        assert_eq!(notifications_json(&s).as_array().unwrap().len(), NOTIFICATIONS_EACH);
+        assert_eq!(notifications_json(&s)[0]["timestampMs"], 59);
     }
 
     #[test]
