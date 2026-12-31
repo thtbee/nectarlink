@@ -5,6 +5,8 @@
 mod explorer_tests;
 #[cfg(windows)]
 mod hidden;
+#[cfg(windows)]
+mod space;
 #[cfg(test)]
 mod tests;
 
@@ -12,6 +14,8 @@ use super::*;
 
 #[cfg(windows)]
 use hidden::HiddenLeft;
+#[cfg(windows)]
+pub use space::{copies_here, free_copies};
 
 #[cfg(windows)]
 use std::{
@@ -73,12 +77,13 @@ use windows::{
                 BY_HANDLE_FILE_INFORMATION, CreateFileW, DELETE, FILE_ACTION_ADDED, FILE_ACTION_MODIFIED,
                 FILE_ACTION_RENAMED_NEW_NAME, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_NORMAL,
                 FILE_BASIC_INFO, FILE_DISPOSITION_INFO, FILE_FLAG_BACKUP_SEMANTICS,
-                FILE_FLAGS_AND_ATTRIBUTES, FILE_LIST_DIRECTORY, FILE_NOTIFY_CHANGE_DIR_NAME,
-                FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE, FILE_NOTIFY_CHANGE_SIZE,
-                FILE_NOTIFY_INFORMATION, FILE_READ_ATTRIBUTES, FILE_READ_DATA, FILE_SHARE_DELETE,
-                FILE_SHARE_MODE, FILE_SHARE_NONE, FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_WRITE_ATTRIBUTES,
-                FILE_WRITE_DATA, FileDispositionInfo, FindClose, FindFirstFileW, GetFileInformationByHandle,
-                OPEN_EXISTING, ReadDirectoryChangesW, SetFileInformationByHandle, WIN32_FIND_DATAW,
+                FILE_FLAGS_AND_ATTRIBUTES, FILE_LIST_DIRECTORY, FILE_NOTIFY_CHANGE_ATTRIBUTES,
+                FILE_NOTIFY_CHANGE_DIR_NAME, FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE,
+                FILE_NOTIFY_CHANGE_SIZE, FILE_NOTIFY_INFORMATION, FILE_READ_ATTRIBUTES, FILE_READ_DATA,
+                FILE_SHARE_DELETE, FILE_SHARE_MODE, FILE_SHARE_NONE, FILE_SHARE_READ, FILE_SHARE_WRITE,
+                FILE_WRITE_ATTRIBUTES, FILE_WRITE_DATA, FileDispositionInfo, FindClose, FindFirstFileW,
+                GetFileInformationByHandle, OPEN_EXISTING, ReadDirectoryChangesW, SetFileInformationByHandle,
+                WIN32_FIND_DATAW,
             },
         },
     },
@@ -178,6 +183,8 @@ pub(super) struct ActiveRoot {
     unopened: Mutex<HashMap<String, bool>>,
     /// Hidden files and folders that left the phone from here ([`hidden_from_phone`]).
     hidden_left: Mutex<HiddenLeft>,
+    /// Doing what was picked for files in File Explorer ([`space::tend`]).
+    tending: Mutex<space::Tending>,
     /// The phone was connected at the last sync: its folder is re-read
     /// only when it comes back, not on every sync.
     online: AtomicBool,
@@ -740,6 +747,11 @@ fn register_and_connect(device: DeviceId, name: &str, root_path: &Path, online: 
     info.SetHardlinkPolicy(StorageProviderHardlinkPolicy::None)
         .map_err(|e| format!("SetHardlinkPolicy: {e}"))?;
     info.SetShowSiblingsAsGroup(false).map_err(|e| format!("SetShowSiblingsAsGroup: {e}"))?;
+    // "Always keep on this device" and "Free up space" in File Explorer's menu ([`space`]). The
+    // folder is worth having without them.
+    if let Err(error) = info.SetAllowPinning(true) {
+        tracing::warn!(%error, "File Explorer won't offer to free up space in a phone's folder");
+    }
 
     let context_buf = CryptographicBuffer::ConvertStringToBinary(
         &HSTRING::from(device.to_string()),
@@ -813,6 +825,7 @@ fn register_and_connect(device: DeviceId, name: &str, root_path: &Path, online: 
         taken_back: Mutex::default(),
         unopened: Mutex::default(),
         hidden_left: Mutex::new(HiddenLeft::load(HiddenLeft::file_for(device))),
+        tending: Mutex::default(),
         online: AtomicBool::new(online),
         silent: Arc::default(),
     });
@@ -2560,6 +2573,8 @@ async fn refresh_known_folders(root: Arc<ActiveRoot>) {
     loop {
         send_unsent(root.clone()).await;
         read_known_folders(root.clone()).await;
+        // What was picked while the phone was away, or the app wasn't running.
+        space::tend(&root);
         let mut refreshing = lock(&root.refreshing);
         if !refreshing.1 || root.stop_watcher.load(Ordering::Relaxed) {
             *refreshing = (false, false);
@@ -2703,6 +2718,10 @@ async fn refresh_folder(root: Arc<ActiveRoot>, rel_folder: &str) {
             };
             lock(&root.known).note(&rel, version);
         }
+    }
+    if space::pin_at(&local_dir) == space::Pin::Keep {
+        space::pin_new(missing.iter().map(|entry| local_dir.join(&entry.name)));
+        space::tend(&root);
     }
 }
 
@@ -2876,8 +2895,8 @@ const RECHECK_AFTER: Duration = Duration::from_secs(5 * 60);
 
 /// Brings the files the PC shows in `rel_folder` up to date with what the
 /// phone listed. A file edited on the phone becomes a placeholder of the new
-/// version, which downloads when it's opened. Files changed here, open here or
-/// kept on this PC by the user are left alone.
+/// version, which downloads when it's opened, or right away if the user keeps it on
+/// this PC. Files changed here or open here are left alone.
 #[cfg(windows)]
 fn update_shown(root: &Arc<ActiveRoot>, rel_folder: &str, entries: &[StorageEntry]) {
     let local_dir = local_path(&root.root_path, rel_folder);
@@ -2885,6 +2904,7 @@ fn update_shown(root: &Arc<ActiveRoot>, rel_folder: &str, entries: &[StorageEntr
     let listed: HashMap<&str, &StorageEntry> =
         entries.iter().filter(|e| !e.is_dir).map(|e| (e.name.as_str(), e)).collect();
     let mut in_use = false;
+    let mut kept = false;
     for child in children.flatten() {
         let name = child.file_name();
         let Some(entry) = name.to_str().and_then(|name| listed.get(name)) else { continue };
@@ -2915,11 +2935,24 @@ fn update_shown(root: &Arc<ActiveRoot>, rel_folder: &str, entries: &[StorageEntr
         let downloaded = file_data_at(&path) == FileData::Here;
         match compare_shown(placeholder_version(&path), here, version, downloaded) {
             Shown::Current => lock(&root.known).note(&rel, version),
-            Shown::Outdated => match show_version(&path, version, None) {
-                Ok(()) => lock(&root.known).note(&rel, version),
-                Err(NotShown::InUse) => in_use = true,
-                Err(NotShown::Kept) => {}
-            },
+            Shown::Outdated => {
+                let keeps = downloaded && space::pin_at(&path) == space::Pin::Keep;
+                // Without its data until it can be downloaded again, it wouldn't be kept here.
+                if keeps && !space::may_download(root) {
+                    in_use = true;
+                    continue;
+                }
+                let shown =
+                    if keeps { space::show_kept(&path, version) } else { show_version(&path, version, None) };
+                match shown {
+                    Ok(()) => {
+                        lock(&root.known).note(&rel, version);
+                        kept |= keeps;
+                    }
+                    Err(NotShown::InUse) => in_use = true,
+                    Err(NotShown::Kept) => {}
+                }
+            }
             // Sent beside the phone's: it isn't made from any version there.
             Shown::MaybeNewer => {
                 if mark_not_from_phone(&path) {
@@ -2928,6 +2961,9 @@ fn update_shown(root: &Arc<ActiveRoot>, rel_folder: &str, entries: &[StorageEntr
                 }
             }
         }
+    }
+    if kept {
+        space::tend(root);
     }
     if in_use && lock(&root.rechecks).insert(rel_folder.to_owned()) {
         let (root, folder) = (root.clone(), rel_folder.to_owned());
@@ -3228,6 +3264,7 @@ fn start_directory_watcher(root: Arc<ActiveRoot>, stop: Arc<AtomicBool>) {
                     true,
                     FILE_NOTIFY_CHANGE_FILE_NAME
                         | FILE_NOTIFY_CHANGE_DIR_NAME
+                        | FILE_NOTIFY_CHANGE_ATTRIBUTES
                         | FILE_NOTIFY_CHANGE_LAST_WRITE
                         | FILE_NOTIFY_CHANGE_SIZE,
                     Some(&mut bytes_returned),
@@ -3250,6 +3287,7 @@ fn start_directory_watcher(root: Arc<ActiveRoot>, stop: Arc<AtomicBool>) {
             // so with nothing. What needs sending is looked for instead.
             if bytes_returned == 0 {
                 core_host::spawn(send_unsent(root.clone()));
+                space::tend(&root);
                 continue;
             }
 
@@ -3258,16 +3296,21 @@ fn start_directory_watcher(root: Arc<ActiveRoot>, stop: Arc<AtomicBool>) {
                 unsafe { std::slice::from_raw_parts(buf.as_ptr().cast::<u8>(), bytes_returned as usize) },
             );
 
+            let mut picked = false;
             for rel_win in changed_paths {
                 let rel_slash = rel_win.replace('\\', "/");
+                let full_path = root.root_path.join(&rel_win);
+                picked = picked || space::asks_for_something(&full_path);
                 if rel_slash.is_empty() || rel_slash.split('/').any(stays_here) {
                     continue;
                 }
-                let full_path = root.root_path.join(&rel_win);
                 if !needs_upload(&full_path) || is_removing(&root, &rel_slash) {
                     continue;
                 }
                 queue_upload(&root, rel_slash);
+            }
+            if picked {
+                space::tend(&root);
             }
         }
 
