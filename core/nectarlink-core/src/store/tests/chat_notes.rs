@@ -160,7 +160,7 @@ fn unpairing_leaves_notes_unsent_and_a_reinstall_takes_them_along() {
     store.retry_note(&old, "chat:a").unwrap();
     store.remember_note(&old, "theirs").unwrap();
 
-    let replaced = store.upsert_peer_skipping(&new, &install(), None, 200, &[]).unwrap();
+    let replaced = store.upsert_peer_skipping(&new, &install(), &Place::default(), 200, &[]).unwrap();
     assert_eq!(replaced, [old]);
     assert_eq!(
         chat(&store, new),

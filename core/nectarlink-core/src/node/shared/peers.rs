@@ -245,24 +245,25 @@ impl Shared {
         }
     }
 
-    /// Stores a newly paired device and starts keeping it connected. `account` tells it
-    /// from other accounts on the same computer (`PairConfirmed::account`).
+    /// Stores a newly paired device and starts keeping it connected. `place` tells it
+    /// from other accounts on the same computer, and from other computers with a copy of
+    /// its system.
     pub async fn complete_pairing(
         self: &Arc<Self>,
         peer: DeviceId,
         info: DeviceInfo,
-        account: Option<&str>,
+        place: &Place,
     ) -> Result<()> {
         let info = info.sanitized();
         let paired_at = crate::now_unix();
         let mut reassigned_queue = false;
         // The same physical device paired again (after a reinstall it has a new identity):
         // move its history and queue to the new pairing and forget the old one. Only the
-        // install ID and the account decide; same-name devices (two family phones) stay
-        // separate. All in one step: if storing the new pairing fails, the old one is
+        // install ID, the account and the computer decide; same-name devices (two family
+        // phones) stay separate. All in one step: if storing the new pairing fails, the old one is
         // untouched.
         let online_peers: Vec<DeviceId> = self.live_sessions().into_iter().map(|s| s.peer).collect();
-        let replaced = self.store.upsert_peer_skipping(&peer, &info, account, paired_at, &online_peers)?;
+        let replaced = self.store.upsert_peer_skipping(&peer, &info, place, paired_at, &online_peers)?;
         for old in replaced {
             let _ = self.store.reassign_timeline(&old, &peer);
             let _ = self.store.reassign_send_queue_peer(&old, &peer);

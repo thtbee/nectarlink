@@ -47,6 +47,7 @@ use crate::{
     Error, Result,
     events::{NodeEvent, PairingEvent, PairingFailure, PairingUnreached},
     node::Shared,
+    store::Place,
     usb_net::LocalNet,
 };
 
@@ -499,6 +500,7 @@ pub(crate) async fn join_qr(shared: &Arc<Shared>, uri: &PairingUri) -> Result<()
         let confirmed = PairConfirmed {
             install_id: accept.device.install_id.clone(),
             account: accept.account,
+            computer: accept.computer,
             ..Default::default()
         };
         Ok((send, recv, with_confirmed(accept.device, confirmed)))
@@ -589,7 +591,7 @@ async fn settle_initiator(
     result: Result<Paired>,
 ) -> Result<()> {
     match result {
-        Ok(Paired { device, account }) => {
+        Ok(Paired { device, place }) => {
             let here = is_this_device(shared, conn).await;
             // The host waits for this, so its `pair.stored` is sure to have arrived.
             conn.close(VarInt::from_u32(CLOSE_PAIRED), b"paired");
@@ -597,7 +599,7 @@ async fn settle_initiator(
                 // The host has stored it already; it's told when it connects.
                 return Err(fail(shared, Error::Denied));
             }
-            shared.complete_pairing(peer, device, account.as_deref()).await.map_err(|e| {
+            shared.complete_pairing(peer, device, &place).await.map_err(|e| {
                 tracing::warn!(error = %e, "failed to store pairing");
                 fail(shared, e)
             })
@@ -770,8 +772,8 @@ pub(crate) async fn accept(shared: Arc<Shared>, conn: Connection) {
     shared.announce_name_on_lan();
 
     match result {
-        Ok((Paired { device, account }, reads_stored)) => {
-            match shared.complete_pairing(peer, device, account.as_deref()).await {
+        Ok((Paired { device, place }, reads_stored)) => {
+            match shared.complete_pairing(peer, device, &place).await {
                 Ok(()) => {
                     // A close goes out once and may get lost, and the initiator would then
                     // say the pairing failed. A message arrives, unless the connection goes.
@@ -826,9 +828,9 @@ async fn accept_qr<'a>(
     shared.pairing.cancel_nearby();
     // The proof holds: the pairing is confirmed here, so our install ID for
     // the phone goes with the answer (where 0.1.6 and older read it too).
-    let PairConfirmed { install_id, account, .. } = confirmed_for(shared, &peer);
+    let PairConfirmed { install_id, account, computer, .. } = confirmed_for(shared, &peer);
     let device = DeviceInfo { install_id, ..local_device(shared) };
-    send_env(send, Envelope::new(types::PAIR_ACCEPT, &PairAccept { device, account })?).await?;
+    send_env(send, Envelope::new(types::PAIR_ACCEPT, &PairAccept { device, account, computer })?).await?;
     Ok((request.device, claim))
 }
 
@@ -978,12 +980,13 @@ fn local_device(shared: &Shared) -> DeviceInfo {
 }
 
 /// What this device tells `peer` once the pairing is confirmed: its install ID, and
-/// the account it runs in, as that peer sees them.
+/// the account and computer it runs on, as that peer sees them.
 fn confirmed_for(shared: &Shared, peer: &DeviceId) -> PairConfirmed {
     let local = shared.local.read().unwrap_or_else(|e| e.into_inner());
     PairConfirmed {
         install_id: local.install_id_for(peer),
         account: local.account_for(peer),
+        computer: local.computer_for(peer),
         reads_stored: false,
     }
 }
@@ -992,18 +995,19 @@ fn confirmed_for(shared: &Shared, peer: &DeviceId) -> PairConfirmed {
 #[derive(Debug)]
 struct Paired {
     device: DeviceInfo,
-    /// Which account on its computer it is ([`PairConfirmed::account`]).
-    account: Option<String>,
+    /// Which account on which computer it is.
+    place: Place,
 }
 
-/// The peer's description with the install ID and account it gave once confirmed. The one
+/// The peer's description with the install ID and place it gave once confirmed. The one
 /// value a peer on 0.1.6 or older sent with its description isn't kept: every
 /// device it ever paired with knows it, so it can't be what gives a new
 /// pairing an old one's settings and queue.
 fn with_confirmed(mut device: DeviceInfo, confirmed: PairConfirmed) -> Paired {
     device.install_id = confirmed.install_id;
-    let account = confirmed.account.filter(|id| nectarlink_protocol::messages::is_valid_install_id(id));
-    Paired { device: device.sanitized(), account }
+    let valid = |id: Option<String>| id.filter(|id| nectarlink_protocol::messages::is_valid_install_id(id));
+    let place = Place { account: valid(confirmed.account), computer: valid(confirmed.computer) };
+    Paired { device: device.sanitized(), place }
 }
 
 /// Whether the other end of `conn` is on this device itself, where only other
@@ -1375,6 +1379,7 @@ mod tests {
         let said = PairConfirmed {
             install_id: Some(CONFIRMED.into()),
             account: Some(ACCOUNT.into()),
+            computer: Some(ACCOUNT.into()),
             reads_stored: false,
         };
         // A peer on 0.1.7: nothing before, its ID for us once confirmed.
@@ -1390,17 +1395,20 @@ mod tests {
         let bad = PairConfirmed {
             install_id: Some("BAD".into()),
             account: Some("BAD".into()),
+            computer: Some("BAD".into()),
             reads_stored: false,
         };
-        assert_eq!(super::with_confirmed(described(None), bad.clone()).account, None);
+        assert_eq!(super::with_confirmed(described(None), bad.clone()).place, Place::default());
         assert_eq!(with_confirmed(described(None), bad).install_id, None);
         // The account comes along.
         let said = PairConfirmed {
             install_id: Some(CONFIRMED.into()),
             account: Some(ACCOUNT.into()),
+            computer: Some(ACCOUNT.into()),
             reads_stored: false,
         };
-        assert_eq!(super::with_confirmed(described(None), said).account.as_deref(), Some(ACCOUNT));
+        let place = super::with_confirmed(described(None), said).place;
+        assert_eq!((place.account.as_deref(), place.computer.as_deref()), (Some(ACCOUNT), Some(ACCOUNT)));
     }
 
     #[test]

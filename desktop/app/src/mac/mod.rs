@@ -81,6 +81,11 @@ pub fn account_id() -> Option<String> {
     Some(unsafe { libc::getuid() }.to_string())
 }
 
+/// This Mac by its hardware: [`machine_guid`] is its serial number already.
+pub fn computer_id() -> Option<String> {
+    None
+}
+
 /// How long this Mac has been running, in seconds, sleep included.
 #[allow(unsafe_code)]
 pub fn uptime() -> Option<u64> {
