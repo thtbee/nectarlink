@@ -293,6 +293,7 @@ Per paired device:
 | **Boost sound for phone speakers** | **Off** | Gives the PC's sound on your phone more bass and treble and makes it a little louder, for the phone's own speaker. Leave it off for headphones: then the sound goes as the PC plays it. |
 | **Phone sound buffer** | **Low** | A bigger buffer smooths phone sound on a busy Wi-Fi, with a little more delay. |
 | **Phone as microphone** and **Microphone volume** | Off, 150% | Starts the phone's microphone into an output; with a virtual audio cable, apps pick its other end as a microphone. |
+| **Start when an app opens the microphone** *(Windows and Linux)* | **Off** | Starts the phone's microphone when an app opens the one it plays into, and stops it about 10 seconds after the last one closes it. Needs a virtual audio cable or microphone as **Output**. The phone asks first, unless you let this PC start its microphone without asking. See [Starting the microphone with your apps](cameras-and-audio.md#starting-the-microphone-with-your-apps). |
 | **Ring sound** | Default sound, or a file you pick | What plays when your phone rings this PC to find it. The ring is heard on a muted PC too: while it lasts, the speakers are on and at 60% or more, and then they go back as they were. **Choose file** picks a WAV, MP3, OGG or FLAC file (WAV, MP3, FLAC, AIFF or M4A on a Mac). **Play** tries it for five seconds, and **Use default** goes back to the system alarm sound. If the file is moved or won't play, the default sound rings instead. |
 
 ---

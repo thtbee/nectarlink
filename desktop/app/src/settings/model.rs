@@ -779,6 +779,10 @@ pub struct Settings {
     pub phone_mic_output: Option<String>,
     /// How loud a phone's microphone plays, in percent (50 to 400).
     pub phone_mic_gain: u32,
+    /// Start the phone's microphone when an app opens the one it plays into, and
+    /// stop it when the last one closes it (#1665, Windows and Linux).
+    #[serde(default)]
+    pub phone_mic_auto_start: bool,
     /// The microphone a phone call records on this PC (an input endpoint ID;
     /// `None`: Windows' default communications microphone).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1289,6 +1293,7 @@ impl Default for Settings {
             webcam_file: None,
             phone_mic_output: None,
             phone_mic_gain: crate::phone_mic::DEFAULT_GAIN,
+            phone_mic_auto_start: false,
             call_mic: None,
             call_speaker: None,
             timeline_retention_days: 90,

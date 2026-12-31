@@ -305,6 +305,7 @@ fn round_trips_and_defaults() {
         webcam_file: Some(r"C:\Videos\clip.mp4".into()),
         phone_mic_output: Some("{0.0.0.00000000}.{cable}".into()),
         phone_mic_gain: 250,
+        phone_mic_auto_start: true,
         call_mic: Some("{0.0.1.00000000}.{headset}".into()),
         call_speaker: Some("{0.0.0.00000000}.{headset}".into()),
         timeline_retention_days: 30,
