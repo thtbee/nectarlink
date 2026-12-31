@@ -1233,7 +1233,7 @@ impl qobject::AppController {
 
     pub fn unlock_needs_program_files(&self) -> bool {
         #[cfg(windows)]
-        let needs = !crate::platform::unlock::installed_in_program_files();
+        let needs = !crate::platform::unlock::installed_in_safe_folder();
         #[cfg(not(windows))]
         let needs = false;
         needs
@@ -1303,10 +1303,10 @@ impl qobject::AppController {
             }
             _ => return,
         };
-        if arg == unlock::REGISTER_ARG && !unlock::installed_in_program_files() {
+        if arg == unlock::REGISTER_ARG && !unlock::installed_in_safe_folder() {
             // An administrator couldn't help: Windows loads the sign-in part
-            // only from Program Files (#783).
-            tracing::warn!("unlock with phone: NectarLink isn't installed in Program Files; not asking");
+            // only from a folder nobody else can change (#783).
+            tracing::warn!("unlock with phone: others can change the folder NectarLink is in; not asking");
             let _ =
                 qt.queue(move |object| object.unlock_result(device, QString::from("needs_program_files")));
             return;

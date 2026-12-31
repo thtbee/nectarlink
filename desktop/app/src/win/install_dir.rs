@@ -173,7 +173,7 @@ mod tests {
         assert!(!admin_only(SYSTEM, &[allow(USERS, 0x40)]));
         assert!(!admin_only(SYSTEM, &[allow(SOMEONE, 0x1000_0000)]));
         // An entry of a kind this doesn't read counts against.
-        assert!(!admin_only(SYSTEM, &[Ace { kind: 9, flags: 0, sid: String::new(), mask: 0 }]));
+        assert!(!admin_only(SYSTEM, &[Ace { kind: 5, flags: 0, sid: String::new(), mask: 0 }]));
         // A deny entry doesn't make it unsafe.
         assert!(admin_only(
             SYSTEM,
