@@ -794,6 +794,59 @@ async fn storage_streams_share_one_allow_once_and_stay_quiet_after_not_now() {
     );
 }
 
+/// The connection goes with "Allow once?" open on the phone: what the PC asks once it's back
+/// waits for that answer, and Not now keeps the phone quiet.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_reconnect_brings_no_second_allow_once() {
+    use std::sync::atomic::Ordering::SeqCst;
+
+    use nectarlink_core::{
+        FolderStorage, ProximityRadio, ProximitySettings, STORAGE_MOUNT, STORAGE_READ, STORAGE_WRITE,
+    };
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_MOUNT]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ, STORAGE_WRITE]).await;
+    let root = tempfile::tempdir().unwrap();
+    std::fs::write(root.path().join("readme.txt"), b"0123456789abcdef").unwrap();
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(root.path()));
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+    let settings = ProximitySettings { control: true, ..Default::default() };
+    phone.node.set_proximity_settings(pc_id, settings).unwrap();
+    phone.node.set_proximity_radio(ProximityRadio::Off);
+    let unsure = |v: &nectarlink_core::ProximityView| {
+        v.state == nectarlink_core::ProximityState::Unknown && v.gates.control
+    };
+    pc_hears_proximity(&mut pc, phone_id, "can't tell", unsure).await;
+
+    phone.platform.proximity_answer_ms.store(8000, SeqCst);
+    let asks = || phone.platform.proximity_asks.lock().unwrap().len();
+    let first = tokio::spawn({
+        let node = pc.node.clone();
+        async move { node.storage_read(phone_id, "readme.txt", 0, None).await }
+    });
+    until("the question", || asks() == 1).await;
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    assert!(with_timeout("the first read", first).await.unwrap().is_err());
+    wait_for(&mut pc, "the phone offline", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
+    phone.node.set_reconnect(pc_id, true).unwrap();
+    wait_online(&mut pc, phone_id).await;
+    pc_hears_proximity(&mut pc, phone_id, "still can't tell", unsure).await;
+
+    // Joined to the open question, and refused with it; then it's quiet.
+    for _ in 0..2 {
+        let read = pc.node.storage_read(phone_id, "readme.txt", 0, None);
+        let refused = with_timeout("read after the reconnect", read).await;
+        assert!(matches!(refused, Err(Error::PhoneAway)), "{refused:?}");
+    }
+    assert_eq!(asks(), 1, "one question");
+}
+
 /// An upload that names what it may replace never takes the place of another
 /// version, also not of one that came while it was sent.
 #[tokio::test(flavor = "multi_thread")]

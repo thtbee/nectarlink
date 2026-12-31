@@ -262,13 +262,17 @@ impl PcEntry {
     }
 
     /// The session ended: start over, the override included, but not a
-    /// recent refusal of "Allow once?" nor since when it's away.
+    /// recent refusal of "Allow once?" nor since when it's away. A question
+    /// that's still open on the phone stays this PC's: its answer counts, and
+    /// what the PC asks once it's back waits for it.
     pub(super) fn disconnected(&mut self, now: u64) -> Option<View> {
         let settings = self.settings;
         let refused_at_ms = self.refused_at_ms;
+        let asking = self.asking.take();
         let away_since_ms = settings.notify.then(|| self.away_since_ms.unwrap_or_else(|| self.left_at(now)));
         *self = PcEntry::new(settings, now);
         self.refused_at_ms = refused_at_ms;
+        self.asking = asking;
         self.away_since_ms = away_since_ms;
         let view = View {
             state: State::Away,
