@@ -196,6 +196,7 @@ fn round_trips_and_defaults() {
         boost_phone_speaker: true,
         pc_screen_resolution: 1080,
         pc_screen_fps: 60,
+        extra_monitor_follows: false,
         own_name: "Study PC".into(),
         language: "zh_CN".into(),
         layout_direction: "ltr".into(),

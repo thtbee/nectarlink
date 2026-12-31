@@ -573,6 +573,9 @@ pub struct Settings {
     /// Outgoing PC screen share, with zero following the phone.
     pub pc_screen_resolution: i32,
     pub pc_screen_fps: i32,
+    /// A virtual monitor that another PC showed leaves the desktop while nobody
+    /// looks at it (#1808, Windows).
+    pub extra_monitor_follows: bool,
     /// This PC's name on other devices, or "" for its hostname (#648).
     pub own_name: String,
     /// Quiet phone notification pop-ups on the PC while the phone is in Do Not Disturb.
@@ -1212,6 +1215,7 @@ impl Default for Settings {
             boost_phone_speaker: false,
             pc_screen_resolution: 0,
             pc_screen_fps: 0,
+            extra_monitor_follows: true,
             own_name: String::new(),
             language: String::new(),
             layout_direction: String::new(),

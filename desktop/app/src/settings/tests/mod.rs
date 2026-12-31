@@ -60,6 +60,7 @@ const ALWAYS_SAVED_KEYS: [&str; 183] = [
     "enterSends",
     "enterSendsAsked",
     "exclusivePlayback",
+    "extraMonitorFollows",
     "firstPhoneOff",
     "flowFollowClipboard",
     "fluentBackdrop",

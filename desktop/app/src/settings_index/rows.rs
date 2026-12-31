@@ -196,6 +196,9 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("screen", "Toolbar beside the picture"),
     row("screen", "Resolution").on(PC),
     row("screen", "Frame rate").key("pc-screen-frame-rate").on(PC).english("FPS, smooth, lag"),
+    row("screen", "Turn off the extra monitor when it isn't used")
+        .on(WINDOWS)
+        .english("virtual display, second screen, VDD"),
     // ---- Camera ----
     row("camera", "Webcam").with_device(),
     row("camera", "Share PC webcam to phone").on(LINUX).with_device(),

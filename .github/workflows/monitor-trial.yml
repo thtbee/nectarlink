@@ -115,6 +115,19 @@ jobs:
           }
           if ($failed) { throw "Failed at $($failed -join ', ')" }
 
+      - name: Off the desktop while nobody looks, and back
+        if: ${{ !cancelled() && env.NEFCON != '' }}
+        shell: pwsh
+        env:
+          NECTARLINK_TRIAL_SIZE: 1920x1080
+        run: |
+          $out = cargo test --locked -p nectarlink-desktop -- --ignored --nocapture --test-threads=1 an_unused_virtual_monitor 2>&1 | ForEach-Object { "$_" }
+          $code = $LASTEXITCODE
+          $out
+          $results = @($out | Where-Object { $_ -match '^(RESULT|WINDOWS)|test result' })
+          "### Off the desktop, and back", '```', $results, '```' >> $env:GITHUB_STEP_SUMMARY
+          if ($code -ne 0 -or -not ($results -match '^RESULT')) { throw 'It did not go and come back as it was' }
+
       - name: Taken away while it's captured
         if: ${{ !cancelled() && env.NEFCON != '' }}
         shell: pwsh

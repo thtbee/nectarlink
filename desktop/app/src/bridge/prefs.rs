@@ -138,6 +138,7 @@ pub mod qobject {
         #[qproperty(bool, boost_phone_speaker, cxx_name = "boostPhoneSpeaker")]
         #[qproperty(i32, pc_screen_resolution)]
         #[qproperty(i32, pc_screen_fps, cxx_name = "pcScreenFps")]
+        #[qproperty(bool, extra_monitor_follows, cxx_name = "extraMonitorFollows")]
         /// This PC's name on other devices, or "" for its hostname (#648).
         #[qproperty(QString, own_name, cxx_name = "ownName")]
         /// The app's language: "" for the system's, "en", "zh_CN".
@@ -1011,6 +1012,7 @@ pub struct PreferencesRust {
     boost_phone_speaker: bool,
     pc_screen_resolution: i32,
     pc_screen_fps: i32,
+    extra_monitor_follows: bool,
     own_name: QString,
     language: QString,
     layout_direction: QString,
@@ -2654,6 +2656,7 @@ impl qobject::Preferences {
             boost_phone_speaker: p.boost_phone_speaker,
             pc_screen_resolution: crate::settings::sane_pc_screen_resolution(p.pc_screen_resolution),
             pc_screen_fps: crate::settings::sane_pc_screen_fps(p.pc_screen_fps),
+            extra_monitor_follows: p.extra_monitor_follows,
             own_name: String::from(&p.own_name).trim().to_owned(),
             language: String::from(&p.language),
             layout_direction: String::from(&p.layout_direction),
