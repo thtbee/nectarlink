@@ -772,6 +772,7 @@ fn main() -> ExitCode {
     if settings::starts_without(&startup_settings.start_empty, "chats") {
         messages::clear_files_at(&data_dir);
     }
+    messages::clear_chat_pictures_at(&data_dir);
     // Before the core opens what's kept about notifications.
     if settings::starts_without(&startup_settings.start_empty, "notifications") {
         notification_store::start_empty_at(&data_dir);
@@ -1161,6 +1162,7 @@ fn main() -> ExitCode {
     }
     if let Some(host) = core_host::try_host() {
         notification_store::flush(&host.data_dir);
+        messages::clear_chat_pictures_at(&host.data_dir);
     }
     quit.at(Step::Decoders);
     video_player::shut_down();
