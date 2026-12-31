@@ -368,7 +368,6 @@ async fn a_send_whose_files_changed_after_it_began_arrives_once() {
     wait_transfer(&mut pc, &whole, "paused", |t| (t.state == TransferState::Paused).then_some(())).await;
     hold.release();
     let received = wait_transfer(&mut phone, &whole, "received", saved).await;
-    drop(hold);
 
     // Part of this one is over there.
     let part = pc
