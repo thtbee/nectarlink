@@ -350,6 +350,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- Looks now and then whether the connection still runs. -->
+        <receiver
+            android:name=".service.ComeBackReceiver"
+            android:exported="false" />
+
         <!-- The PC media notification's buttons (Android 12 and earlier). -->
         <receiver
             android:name=".media.PcMedia$CommandReceiver"

@@ -83,6 +83,8 @@ class ConnectionService : LifecycleService() {
         // after every startForegroundService() (a PC's USB wake after Quit is one), and stopping
         // before it crashes the app (#980).
         if (!startInForeground(initialStatus())) {
+            // Refused now, perhaps not later.
+            ComeBack.sync(this)
             stopAndRestore()
             return
         }
@@ -118,6 +120,7 @@ class ConnectionService : LifecycleService() {
                     .distinctUntilChanged()
                     .collectLatest { (unpaired, look) ->
                         if (unpaired) {
+                            ComeBack.cancel(this@ConnectionService)
                             stopAndRestore()
                             return@collectLatest
                         }
@@ -135,6 +138,10 @@ class ConnectionService : LifecycleService() {
                             post(look)
                         }
                     }
+            }
+            // The alarm that brings this back has its place only while the battery isn't limited.
+            launch {
+                core.state.map { it.backgroundUnrestricted to it.usbOnly }.distinctUntilChanged().collect { ComeBack.sync(this@ConnectionService) }
             }
             // USB only: with no PC on the cable there's nothing to keep running or to show. The
             // PC starts this again when it connects (usb.rs). The wait covers the PC's first
