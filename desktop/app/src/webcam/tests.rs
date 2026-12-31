@@ -221,6 +221,26 @@ fn stopping_tells_the_phone_only_about_what_the_webcam_asked_for() {
     assert!(s.local_stop.is_none());
 }
 
+/// What was clicked away while the last source was still ending isn't asked for any more.
+#[test]
+fn a_webcam_that_was_stopped_doesnt_ask_for_the_phones_screen() {
+    let (phone, other) = (DeviceId([3; 32]), DeviceId([4; 32]));
+    let asking = Phase::Asking { source: Source::PhoneScreen, device: Some(phone) };
+    let mut s = State { phase: asking, owns_mirror: true, ..State::default() };
+    assert!(asks_for(&s, Source::PhoneScreen, phone));
+    assert!(!asks_for(&s, Source::PhoneScreen, other) && !asks_for(&s, Source::Camera, phone));
+    take_active(&mut s);
+    assert!(!asks_for(&s, Source::PhoneScreen, phone));
+
+    // It looks before it asks, and has its number before anything waits: that's what a stop names.
+    let source = include_str!("stream.rs");
+    let body = &source[source.find("fn start_phone_screen(").expect("the start")..];
+    let body = &body[..body.find("\n}\n").expect("its end")];
+    let at = |what: &str| body.find(what).unwrap_or_else(|| panic!("no {what}"));
+    assert!(at("mirror_new_run(") < at(".await"));
+    assert!(at("stop.await") < at("asks_for(s, ") && at("asks_for(s, ") < at("mirror_start("));
+}
+
 #[test]
 fn the_phone_camera_ends_the_webcams_own_screen_share_and_local_workers() {
     let phone = DeviceId([4; 32]);
