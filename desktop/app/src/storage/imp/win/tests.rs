@@ -276,7 +276,7 @@ fn only_hidden_files_the_phone_had_go_back_to_it() {
 #[cfg(windows)]
 #[test]
 fn a_kept_file_goes_only_when_it_was_surely_deleted_on_the_phone() {
-    let listed = |same, nothing, several| Listed { same, nothing, several };
+    let listed = |same, nothing, several| Listed { same, internal: true, nothing, several };
     let (same, other, unknown) = (Some(true), Some(false), None);
     assert!(goes(true, false, listed(same, false, false)));
     for doubt in [
@@ -287,6 +287,9 @@ fn a_kept_file_goes_only_when_it_was_surely_deleted_on_the_phone() {
     ] {
         assert!(!goes(true, false, doubt), "{doubt:?}");
     }
+    // A card that's failing can list a part of its files.
+    let card = Listed { internal: false, ..listed(same, false, false) };
+    assert!(!goes(true, false, card) && goes(false, false, card));
     // Any other download, as before 0.1.9, but for another card and an emptied folder.
     assert!(
         goes(false, false, listed(same, false, false)) && goes(false, false, listed(unknown, false, false))
