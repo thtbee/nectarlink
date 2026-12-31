@@ -408,6 +408,11 @@ connected Android phone (`"kind": "sms"`), and chats from notifications such as
 WhatsApp or Signal kept on this PC (`"kind": "chat"`). A phone that doesn't
 answer within 5 seconds leaves its SMS out.
 
+The numbers are the ones the app shows. A conversation's `unread` is how many of
+its messages are new: they came in and weren't read on this PC, nor seen on a
+phone that says so. `unreadTotal` is how many conversations have something new, as
+on **Messages** in the sidebar.
+
 **Response (`200 OK`)**:
 ```json
 {
@@ -671,7 +676,7 @@ A phone's Messages, Calls, Photos and Apps, and this PC's Deck, a page at a time
 
 | Page | Asks with | Rows | Also |
 | --- | --- | --- | --- |
-| `messages` | `offset`, `limit` (20) | Conversations, newest first. Texts: `id`, `kind: "sms"`, `title`, `subtitle` (the last message), `date` (Unix ms), `unread`, `reply`, `addresses`. Chats from notifications: the same with `kind: "chat"`, `appName` and `appScope` instead of `addresses`. | `smsIncomplete: true` when the phone's texts couldn't be read (chats still come). `local_only: true` leaves the phone's texts out, `thread_index: true` returns every conversation at once. |
+| `messages` | `offset`, `limit` (20) | Conversations, newest first. Texts: `id`, `kind: "sms"`, `title`, `subtitle` (the last message), `date` (Unix ms), `unread` (how many are new, as `GET /v1/messages` counts them), `reply`, `addresses`. Chats from notifications: the same with `kind: "chat"`, `appName` and `appScope` instead of `addresses`. | `smsIncomplete: true` when the phone's texts couldn't be read (chats still come). `local_only: true` leaves the phone's texts out, `thread_index: true` returns every conversation at once. |
 | `messages` with `thread` | `before` (Unix ms), `limit` | A text conversation's messages, newest first: `id`, `title` (the number), `subtitle` (the text), `date`, `outgoing`, `status`. | `reply`. |
 | `messages` with `thread: "chat:..."` | `offset`, `limit` | The chat's last messages as notifications brought them (up to 100, not the app's whole history): `id`, `title` (who sent it), `subtitle`, `date`, `outgoing`. | `reply`, `appScope`. |
 | `calls` | `before`, `limit` (20) | Recent calls: `id`, `title`, `number`, `direction`, `date`, `duration` (seconds). | `active` (the call ringing or going on: `id`, `state`, `ringing`, `incoming`, `name`, `number`, or `null`), `log` (call history allowed), `dial`, `control` (can answer). |

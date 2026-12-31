@@ -72,6 +72,8 @@ pub fn view() -> View {
     let offers = |cap: &str| device.zip(node.as_ref()).is_some_and(|(d, n)| n.peer_offers(d, cap));
     let can_group = offers(nectarlink_core::SMS_GROUP);
     let phone_can_delete = offers(nectarlink_core::SMS_DELETE);
+    // Asks for that lock too.
+    let news = device.map(crate::badges::news).unwrap_or_default();
     state(|s| {
         let app_filter = shown_filter(&s.app_filter, &hidden);
         // What was deleted or marked unread here (not on the phone).
@@ -84,12 +86,9 @@ pub fn view() -> View {
                     continue;
                 }
                 let archived = local.is_archived(&t.id);
-                let mut json = thread_json(t, s.photos.get(&t.id));
-                // Read here: nothing new to badge. The phone still calls it unread (it is, until
+                // Read here, nothing in it is new. The phone still calls it unread (it is, until
                 // read there or the read state is synced), so it stays bold.
-                if s.seen.get(&t.id).is_some_and(|seen| *seen >= t.date) {
-                    json["fresh"] = json!(0);
-                }
+                let mut json = thread_json(t, s.photos.get(&t.id), news.in_texts(t));
                 mark_thread(&mut json, &local, &t.id, t.date);
                 if archived {
                     archived_combined.push((t.date, t.id.clone(), json));
@@ -106,8 +105,12 @@ pub fn view() -> View {
                     && !local.thread_hidden(&ct.thread_id, ct.updated_ms)
                 {
                     let archived = local.is_archived(&ct.thread_id);
-                    let mut json =
-                        chat_thread_json(ct, s.photos.get(&ct.thread_id), s.app_icons.get(&ct.app));
+                    let mut json = chat_thread_json(
+                        ct,
+                        s.photos.get(&ct.thread_id),
+                        s.app_icons.get(&ct.app),
+                        news.in_chat(ct),
+                    );
                     mark_thread(&mut json, &local, &ct.thread_id, ct.updated_ms);
                     if archived {
                         archived_combined.push((ct.updated_ms, ct.thread_id.clone(), json));

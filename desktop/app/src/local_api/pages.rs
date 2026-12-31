@@ -280,7 +280,8 @@ fn peek<T: Clone>(cache: &Cache<T>, device: DeviceId, keep_for: Duration) -> Opt
     list.as_ref().filter(|(at, _)| at.elapsed() < keep_for).map(|(_, items)| items.clone())
 }
 
-fn sms_row(thread: SmsThread) -> (i64, Value) {
+/// `new`: how many of its messages are, as the app counts them ([`crate::badges::News`]).
+fn sms_row(thread: SmsThread, new: u32) -> (i64, Value) {
     let title = crate::messages::title_of(&thread);
     (
         thread.date,
@@ -290,14 +291,14 @@ fn sms_row(thread: SmsThread) -> (i64, Value) {
             "title": title,
             "subtitle": thread.snippet,
             "date": thread.date,
-            "unread": thread.unread,
+            "unread": new,
             "reply": true,
             "addresses": thread.addresses,
         }),
     )
 }
 
-fn chat_row(thread: ChatThreadRecord, can_reply: bool) -> (i64, Value) {
+fn chat_row(thread: ChatThreadRecord, new: u32, can_reply: bool) -> (i64, Value) {
     let app_name =
         if thread.app_name.trim().is_empty() { thread.app.clone() } else { thread.app_name.clone() };
     (
@@ -308,7 +309,7 @@ fn chat_row(thread: ChatThreadRecord, can_reply: bool) -> (i64, Value) {
             "title": thread.title,
             "subtitle": thread.snippet,
             "date": thread.updated_ms,
-            "unread": thread.unread,
+            "unread": new,
             "reply": can_reply && thread.can_reply(),
             "appName": app_name,
             "appScope": privacy::app_scope(&thread.app),
@@ -342,16 +343,20 @@ async fn conversations(q: &Query, node: &Node) -> Reply {
     }
     let mut rows = Vec::new();
     let mut sms_incomplete = false;
+    let news = crate::badges::news(device);
     if works(&sms) && !q.local_only {
         match cached(&SMS_THREADS, device, q.force, SMS_LIST_FOR, node.sms_threads(device, SOURCE_LIMIT))
             .await
         {
-            Ok(threads) => rows.extend(threads.into_iter().map(sms_row)),
+            Ok(threads) => rows.extend(threads.into_iter().map(|t| {
+                let new = news.in_texts(&t);
+                sms_row(t, new)
+            })),
             Err(_) => sms_incomplete = true,
         }
     }
     if works(&chats) && leave::chats_allowed(node, device) {
-        let threads = node.chat_threads(device);
+        let threads = crate::messages::chat_threads_of(node, device);
         // The rules as they are now that the phone has answered.
         with_state(|s| {
             if feature_access(s, device, CHATS) != Some(true) {
@@ -359,11 +364,12 @@ async fn conversations(q: &Query, node: &Node) -> Reply {
             }
             let can_reply = feature_access(s, device, REPLY) == Some(true);
             rows.extend(
-                threads
-                    .into_iter()
-                    .filter(|t| privacy::visible(s, &t.app))
-                    .take(SOURCE_LIMIT as usize)
-                    .map(|t| chat_row(t, can_reply)),
+                threads.into_iter().filter(|t| privacy::visible(s, &t.app)).take(SOURCE_LIMIT as usize).map(
+                    |t| {
+                        let new = news.in_chat(&t);
+                        chat_row(t, new, can_reply)
+                    },
+                ),
             );
         });
     }
@@ -1074,11 +1080,11 @@ mod tests {
     #[test]
     fn conversations_mix_both_sources_newest_first() {
         let rows = vec![
-            sms_row(text("41", 3_000)),
-            chat_row(chat("org.example.chat", 4_000, true), true),
-            sms_row(text("42", 5_000)),
+            sms_row(text("41", 3_000), 0),
+            chat_row(chat("org.example.chat", 4_000, true), 1, true),
+            sms_row(text("42", 5_000), 2),
             // The phone offers a reply, but replies aren't allowed here.
-            chat_row(chat("org.example.other", 1_000, true), false),
+            chat_row(chat("org.example.other", 1_000, true), 0, false),
         ];
         let all = conversation_page(rows.clone(), true, 3, 1);
         let items = all["items"].as_array().unwrap();
@@ -1086,6 +1092,7 @@ mod tests {
         assert_eq!(all["more"], false);
         assert_eq!(items[0]["id"], "42");
         assert_eq!(items[0]["kind"], "sms");
+        assert_eq!((&items[0]["unread"], &items[1]["unread"]), (&json!(2), &json!(1)));
         assert_eq!(items[0]["addresses"], json!(["+15550100"]));
         assert_eq!(items[1]["kind"], "chat");
         assert_eq!(items[1]["reply"], true);

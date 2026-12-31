@@ -3,7 +3,8 @@
 
 use super::*;
 
-pub(super) fn thread_json(t: &SmsThread, photo: Option<&PathBuf>) -> Value {
+/// `new`: how many of its messages are ([`crate::badges::News`]).
+pub(super) fn thread_json(t: &SmsThread, photo: Option<&PathBuf>, new: u32) -> Value {
     // The phone's picture of a person, else this computer's contact's.
     let local;
     let photo = match (photo, t.addresses.as_slice()) {
@@ -20,9 +21,8 @@ pub(super) fn thread_json(t: &SmsThread, photo: Option<&PathBuf>) -> Value {
         "snippet": t.snippet,
         "date": t.date,
         "unread": t.unread,
-        // The new ones, with a notification on the phone: what the badge counts. The rest of
-        // the unread are only shown bold. A phone that doesn't tell them apart counts all.
-        "fresh": t.fresh.map_or(t.unread, |f| f.min(t.unread)),
+        // What the badge counts. The rest of the unread are only shown bold.
+        "fresh": new,
         "group": t.addresses.len() > 1,
         "photo": photo.map(|p| crate::icons::file_url(p)).unwrap_or_default(),
         "isChat": false,
@@ -39,6 +39,7 @@ pub(super) fn chat_thread_json(
     t: &ChatThreadRecord,
     photo: Option<&PathBuf>,
     app_icon: Option<&PathBuf>,
+    new: u32,
 ) -> Value {
     json!({
         "id": t.thread_id,
@@ -47,7 +48,7 @@ pub(super) fn chat_thread_json(
         "snippet": t.snippet,
         "date": t.updated_ms,
         "unread": t.unread,
-        "fresh": t.unread,
+        "fresh": new,
         "group": t.is_group,
         "photo": photo.map(|p| crate::icons::file_url(p)).unwrap_or_default(),
         "isChat": true,

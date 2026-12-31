@@ -646,12 +646,15 @@ async fn handle_get_messages(query: &HashMap<String, String>) -> (u16, &'static 
     // Chats from apps hidden on the PC stay out, as their notifications do (#530).
     let hidden = with_state(crate::state::AppState::hidden_apps).unwrap_or_default();
     let mut threads: Vec<(i64, Value)> = Vec::new();
-    let mut unread_total: u64 = 0;
+    let mut unread_total: u32 = 0;
     if let Some(node) = try_node() {
         for (id, ask_phone) in devices {
-            let chats = if leave::chats_allowed(&node, id) { node.chat_threads(id) } else { Vec::new() };
+            // The same numbers as the app shows, and no chat that's there as texts already.
+            let news = crate::badges::news(id);
+            let with_chats = leave::chats_allowed(&node, id);
+            unread_total += crate::badges::conversations_with_news(id, with_chats);
+            let chats = if with_chats { crate::messages::chat_threads_of(&node, id) } else { Vec::new() };
             for t in chats.into_iter().filter(|t| !hidden.contains(&t.app)) {
-                unread_total += u64::from(t.unread);
                 threads.push((
                     t.updated_ms,
                     json!({
@@ -663,7 +666,7 @@ async fn handle_get_messages(query: &HashMap<String, String>) -> (u16, &'static 
                         "title": t.title,
                         "group": t.is_group,
                         "lastMessage": t.snippet,
-                        "unread": t.unread,
+                        "unread": news.in_chat(&t),
                         "timestamp": t.updated_ms / 1000,
                     }),
                 ));
@@ -674,7 +677,6 @@ async fn handle_get_messages(query: &HashMap<String, String>) -> (u16, &'static 
             // A phone that doesn't answer in time leaves its SMS out.
             if let Ok(Ok(list)) = tokio::time::timeout(SMS_WAIT, node.sms_threads(id, SMS_THREADS)).await {
                 for t in list {
-                    unread_total += u64::from(t.unread);
                     threads.push((
                         t.date,
                         json!({
@@ -686,7 +688,7 @@ async fn handle_get_messages(query: &HashMap<String, String>) -> (u16, &'static 
                             "title": crate::messages::title_of(&t),
                             "group": t.addresses.len() > 1,
                             "lastMessage": t.snippet,
-                            "unread": t.unread,
+                            "unread": news.in_texts(&t),
                             "timestamp": t.date / 1000,
                         }),
                     ));
