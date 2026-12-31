@@ -48,7 +48,7 @@ pub use nectarlink_protocol::messages::{
 };
 use nectarlink_protocol::{
     DeviceId, Envelope,
-    messages::{MirrorInput, TouchAction, types},
+    messages::{ButtonAction, MirrorInput, PointerMove, RemoteInput, TouchAction, types},
 };
 use ring::{
     aead::{AES_256_GCM, Aad, LessSafeKey, Nonce, UnboundKey},
@@ -1107,16 +1107,31 @@ fn lock(state: &State) -> std::sync::MutexGuard<'_, Inner> {
 }
 
 /// Whether message `t` moves, taps or types on this phone for another device.
+/// `pointer.motion` and `pointer.act` count on from one another, so they're held back
+/// where they're done ([`crate::pointer`]).
 fn drives_this_phone(t: &str) -> bool {
-    matches!(
-        t,
-        types::MIRROR_INPUT
-            | types::POINTER_ENTER
-            | types::POINTER_MOVE
-            | types::POINTER_MOTION
-            | types::POINTER_ACT
-            | types::REMOTE_INPUT
-    )
+    matches!(t, types::MIRROR_INPUT | types::POINTER_ENTER | types::POINTER_MOVE | types::REMOTE_INPUT)
+}
+
+/// Whether `env` presses and moves nothing, and at most lets go of something.
+fn only_lets_go(env: &Envelope) -> bool {
+    match env.t.as_str() {
+        types::MIRROR_INPUT => match env.body() {
+            Ok(MirrorInput::Touch { action, .. }) => action == TouchAction::Up,
+            Ok(MirrorInput::Mouse { buttons, dx, dy, .. }) => buttons == 0 && dx == 0.0 && dy == 0.0,
+            Ok(MirrorInput::Gamepad { buttons, lx, ly, rx, ry, lt, rt }) => {
+                buttons == 0 && [lx, ly, rx, ry] == [0; 4] && [lt, rt] == [0; 2]
+            }
+            _ => false,
+        },
+        types::POINTER_MOVE => {
+            matches!(env.body(), Ok(PointerMove { dx: 0, dy: 0, buttons: 0, wheel: 0 }))
+        }
+        types::REMOTE_INPUT => {
+            matches!(env.body(), Ok(RemoteInput::Button { action: ButtonAction::Up, .. }))
+        }
+        _ => false,
+    }
 }
 
 impl State {
@@ -1129,18 +1144,13 @@ impl State {
 
     /// Whether this phone turns `env` away for now: input from another device
     /// while it answers an administrator prompt, and showing its screen while
-    /// it takes the code. A finger that lifts and a mouse with nothing held still
-    /// go through, so what was down when the prompt came doesn't stay down.
+    /// it takes the code. What only lets go still goes through, so what was down
+    /// when the prompt came doesn't stay down.
     pub(crate) fn refuses(&self, env: &Envelope) -> bool {
         if env.t == types::MIRROR_START {
             return lock(self).enrolls.values().any(|e| e.opened);
         }
-        let lets_go = || match env.body() {
-            Ok(MirrorInput::Touch { action, .. }) => action == TouchAction::Up,
-            Ok(MirrorInput::Mouse { buttons, dx, dy, .. }) => buttons == 0 && dx == 0.0 && dy == 0.0,
-            _ => false,
-        };
-        drives_this_phone(&env.t) && self.holds_input() && !(env.t == types::MIRROR_INPUT && lets_go())
+        drives_this_phone(&env.t) && self.holds_input() && !only_lets_go(env)
     }
 
     pub(crate) fn on_peer_disconnected(&self, shared: &Shared, peer: &DeviceId) {
@@ -2304,6 +2314,10 @@ mod tests {
             .unwrap()
     }
 
+    fn button(action: ButtonAction) -> RemoteInput {
+        RemoteInput::Button { button: nectarlink_protocol::messages::MouseButton::Left, action }
+    }
+
     fn mouse(buttons: u8, dy: f32) -> Envelope {
         let mouse = MirrorInput::Mouse { x: 0.5, y: 0.5, buttons, dx: 0.0, dy, away: false };
         Envelope::new(types::MIRROR_INPUT, &mouse).unwrap()
@@ -2319,9 +2333,9 @@ mod tests {
             mouse(0, 1.0),
             Envelope::new(types::MIRROR_INPUT, &MirrorInput::Key { key: "enter".into() }).unwrap(),
             Envelope::empty(types::POINTER_ENTER),
-            Envelope::empty(types::POINTER_MOVE),
-            Envelope::empty(types::POINTER_MOTION),
-            Envelope::empty(types::POINTER_ACT),
+            Envelope::new(types::POINTER_MOVE, &PointerMove { dx: 0, dy: 0, buttons: 1, wheel: 0 }).unwrap(),
+            Envelope::new(types::POINTER_MOVE, &PointerMove { dx: 1, dy: 0, buttons: 0, wheel: 0 }).unwrap(),
+            Envelope::new(types::REMOTE_INPUT, &button(ButtonAction::Down)).unwrap(),
             Envelope::empty(types::REMOTE_INPUT),
         ];
         let start = Envelope::empty(types::MIRROR_START);
@@ -2341,6 +2355,14 @@ mod tests {
         assert!(state.refuses(&start), "nor does its screen show elsewhere");
         // A finger or button already down may lift, and what isn't input goes on.
         assert!(!state.refuses(&touch(TouchAction::Up)) && !state.refuses(&mouse(0, 0.0)));
+        let pad = MirrorInput::Gamepad { buttons: 0, lx: 0, ly: 0, rx: 0, ry: 0, lt: 0, rt: 0 };
+        for let_go in [
+            Envelope::new(types::MIRROR_INPUT, &pad).unwrap(),
+            Envelope::new(types::POINTER_MOVE, &PointerMove { dx: 0, dy: 0, buttons: 0, wheel: 0 }).unwrap(),
+            Envelope::new(types::REMOTE_INPUT, &button(ButtonAction::Up)).unwrap(),
+        ] {
+            assert!(!state.refuses(&let_go), "{}", let_go.t);
+        }
         for t in
             [types::PING, types::POINTER_LEAVE, types::MIRROR_STOP, types::SD_PACKET, types::SD_ENROLL_HOST]
         {
@@ -2359,7 +2381,7 @@ mod tests {
         let (out, _kept) = tokio::sync::mpsc::unbounded_channel();
         lock(&state).sessions.insert(DeviceId([9; 32]), Live { session: phone, out });
         assert!(state.refuses(&touch(TouchAction::Down)));
-        assert!(state.refuses(&Envelope::empty(types::POINTER_ACT)));
+        assert!(state.refuses(&Envelope::empty(types::POINTER_ENTER)));
         assert!(!state.refuses(&Envelope::empty(types::MIRROR_START)), "the picture itself isn't a secret");
     }
 

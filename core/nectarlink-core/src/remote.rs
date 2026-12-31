@@ -760,10 +760,13 @@ pub(crate) async fn receive_motion(
         }
         let allowed =
             shared.remote.lock().unwrap_or_else(|e| e.into_inner()).allow_datagram(peer, Instant::now());
-        if allowed {
-            let _ = inject(&shared, &peer, event, None);
-        } else {
+        if !allowed {
             input_drops::dropped(&peer, DROP_KIND, "rate_limited");
+        } else if shared.secure_desktop.holds_input() {
+            // As for the datagrams it stands in for.
+            input_drops::dropped(&peer, DROP_KIND, "secure_desktop");
+        } else {
+            let _ = inject(&shared, &peer, event, None);
         }
     }
     let _ = send.finish();
