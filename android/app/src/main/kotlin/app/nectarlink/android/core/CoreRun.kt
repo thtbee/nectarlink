@@ -178,6 +178,9 @@ internal class CoreRuns(
                 if (quit()) return@withLock
                 val last = current
                 if (guard.isCancelled(token) || last?.node != null || last?.start?.isActive == true) return@withLock
+                // One that couldn't start left the collectors from before the node, for ever.
+                // Not waited for: a report on its way out may take its time.
+                last?.job?.cancel()
                 lastStart = token.startSeq
                 val run = CoreRun(lock, scope, backlog, stopAsked = { guard.isCancelled(token) }, closeNode)
                 current = run
