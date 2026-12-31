@@ -1097,6 +1097,33 @@ async fn phone_apps_open_in_windows_of_their_own() {
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
     pc.node.mirror_resize(phone_id, 7, 1800, 1200, 100, Some(240)).await.unwrap();
+    // Its desktop only where the phone offers one: any other would look for an app of that name.
+    let desktop = nectarlink_core::MirrorStart {
+        app: Some(nectarlink_core::MIRROR_DESKTOP_APP.into()),
+        ..app(6, None)
+    };
+    assert!(matches!(pc.node.mirror_start(phone_id, desktop.clone()).await, Err(Error::Unsupported)));
+    phone
+        .node
+        .update_power(
+            PowerLevel::Elevated,
+            vec![
+                nectarlink_core::MIRROR_CAPTURE.into(),
+                nectarlink_core::MIRROR_VIRTUAL_DISPLAY.into(),
+                nectarlink_core::MIRROR_RESIZE_DPI.into(),
+                nectarlink_core::MIRROR_INPUT_MOUSE.into(),
+                nectarlink_core::MIRROR_APP_PROFILES.into(),
+                nectarlink_core::MIRROR_APP_CONTINUE.into(),
+                nectarlink_core::MIRROR_DESKTOP.into(),
+                nectarlink_core::MIRROR_NOTIFICATION_LINK.into(),
+            ],
+        )
+        .await;
+    eventually("the phone never offered its desktop", || {
+        pc.node.peer_offers(phone_id, nectarlink_core::MIRROR_DESKTOP)
+    })
+    .await;
+    with_timeout("start the desktop", pc.node.mirror_start(phone_id, desktop)).await.unwrap();
     assert!(matches!(
         pc.node.mirror_open_notification(phone_id, 0, "synthetic-key".into()).await,
         Err(Error::Protocol(_))
@@ -1119,6 +1146,7 @@ async fn phone_apps_open_in_windows_of_their_own() {
         "start 1280 com.example.chat as 5",
         "start 1280 com.example.chat@999 as 9",
         "start 1280 com.example.chat as 7 from 0|com.example.chat|4|null|10123",
+        "start 1280 app.nectarlink.desktop as 6",
         "resize 7 1024x768",
         "resize 7 1800x1200@240",
         "open notification 7 synthetic-key",

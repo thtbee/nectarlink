@@ -69,6 +69,21 @@ pub mod mirror {
     /// with what the app has open on the phone (`continue_open` on
     /// `mirror.start`), and give it back when they close.
     pub const APP_CONTINUE: &str = "mirror.app_continue";
+    /// Offered with [`VIRTUAL_DISPLAY`] by phones that show their whole desktop
+    /// (Samsung DeX, Android's desktop mode) in a window: [`DESKTOP_APP`] as
+    /// the `app` of `mirror.start`.
+    pub const DESKTOP: &str = "mirror.desktop";
+    /// The `app` that stands for the phone's desktop. No app has this name.
+    pub const DESKTOP_APP: &str = "app.nectarlink.desktop";
+    /// Why a phone ended its desktop, as the `reason` of `mirror.stop`: Android
+    /// keeps one app to the whole display there, in place of windows.
+    pub const DESKTOP_NO_WINDOWS: &str = "desktop_no_windows";
+    /// The display was there, but the phone put no desktop on it.
+    pub const DESKTOP_NO_HOME: &str = "desktop_no_home";
+    /// Android refused the display.
+    pub const DESKTOP_NO_DISPLAY: &str = "desktop_no_display";
+    /// The phone is locked and nothing came up.
+    pub const DESKTOP_LOCKED: &str = "desktop_locked";
     /// Offered by both devices that distinguish secondary Android app profiles
     /// (`user_id` and `profile_kind` on `mirror.apps`, `app_user` on `mirror.start`).
     pub const APP_PROFILES: &str = "mirror.app_profiles";
@@ -513,10 +528,21 @@ impl std::fmt::Debug for MirrorStart {
 }
 
 impl MirrorStart {
+    /// Whether this asks for the phone's desktop ([`mirror::DESKTOP_APP`]).
+    pub fn shows_desktop(&self) -> bool {
+        self.app.as_deref() == Some(mirror::DESKTOP_APP)
+    }
+
     /// The screen without an app, or an app with a session of its own.
     pub fn is_valid(&self) -> bool {
         // Only an app has something open to go on with.
         if self.continue_open && self.app.is_none() {
+            return false;
+        }
+        // The desktop is the phone's own: nobody else's, and no notification opens it.
+        if self.shows_desktop()
+            && (self.continue_open || self.app_user.is_some() || self.notification_key.is_some())
+        {
             return false;
         }
         // A monitor shows a whole screen.

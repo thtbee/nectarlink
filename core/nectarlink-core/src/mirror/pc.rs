@@ -100,6 +100,10 @@ pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorSta
     if options.app_user.is_some() && !peer_offers(shared, &session.peer, mirror::APP_PROFILES) {
         return Err(Error::Unsupported);
     }
+    // Any other phone would look for an app of that name.
+    if options.shows_desktop() && !peer_offers(shared, &session.peer, mirror::DESKTOP) {
+        return Err(Error::Unsupported);
+    }
     let env = Envelope::new(types::MIRROR_START, &options)?;
     session.request(env, crate::session::REQUEST_TIMEOUT).await?.expect(types::OK)?;
     Ok(())
