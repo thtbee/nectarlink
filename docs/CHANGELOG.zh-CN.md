@@ -1225,3 +1225,27 @@ missing.
   在手机上清空的通话记录和短信，电脑上也会一并消失
 - Pairing goes on while you check the Wi-Fi
   配对连接过程中切换到 Wi-Fi 设置，配对也会继续
+- With two or more devices, a page stays on the one you opened
+  有多台设备时，页面会停留在你打开的那一台
+- Long messages at the bottom of the PC's window show in full
+  电脑窗口底部的长消息会完整显示
+- Sending texts works while the phone is slow to list its conversations
+  手机较慢列出对话时，也能发送短信
+- An automatic update waits for Save and Send on the Files page
+  自动更新会等待“文件”页面上的保存和发送完成
+- Photo backup counts a photo only once it's on the disk
+  照片写入磁盘后才算已备份
+- Uninstalling on Windows says when a backup of texts and calls goes too
+  在 Windows 上卸载时，会提示短信和通话的备份也会被删除
+- On the Files page, what you pick or name no longer goes to another phone
+  在“文件”页面选好的文件不再发送到另一部手机
+- In right-to-left languages, the arrow keys follow the photos
+  在从右到左的语言中，方向键与照片顺序一致
+- Setup shows its steps when your Windows user name has an apostrophe
+  Windows 用户名带撇号时，安装程序也会显示步骤
+- Turning the phone no longer cancels the photo a PC asked for
+  旋转手机不再取消电脑请求的照片
+- Editing an older chat note on the phone keeps the new one you were writing
+  在手机上编辑旧消息时，正在写的新消息会保留
+- Sharing text with half an emoji no longer closes NectarLink on the phone
+  分享含有半个表情符号的文字时，手机应用不再闪退

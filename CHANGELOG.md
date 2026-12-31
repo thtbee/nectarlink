@@ -1828,6 +1828,26 @@ with **+**.
   open conversation, the PC went on showing them.
 - **Pairing goes on while you check the Wi-Fi.** Leaving NectarLink on the phone while it was still reaching the PC ended
   the pairing, and it then said the pairing had failed or was declined.
+- **With two or more devices, a page stays on the one you opened.** When another device connected or dropped out,
+  the page could close what you had open.
+- **Long messages at the bottom of the PC's window show in full.** They were cut off after one line, and now stay
+  longer as well.
+- **Sending texts works while the phone is slow to list its conversations.** **Send** and **New message** switched
+  off without saying why.
+- **An automatic update waits for Save and Send on the Files page,** as it already did for transfers.
+- **Photo backup counts a photo only once it's on the disk.** One written just before a power cut could be missing
+  from the backup.
+- **Uninstalling on Windows says when a backup of texts and calls goes too,** and how to save it as a file first.
+- **On the Files page, what you pick or name no longer goes to another phone.** If the page went to another phone while you
+  were choosing files, they were sent to that one.
+- **In right-to-left languages, the arrow keys follow the photos.** In **Photos**, the left arrow went to the photo
+  on the right.
+- **Setup shows its steps when your Windows user name has an apostrophe** and you pick another folder.
+- **Turning the phone no longer cancels the photo a PC asked for,** while Android asks for the camera. When the
+  camera is refused, the PC says so.
+- **Editing an older chat note on the phone keeps the new one you were writing.**
+- **Sharing text with half an emoji no longer closes NectarLink on the phone.** Some apps cut text in the middle of
+  one. A notification with such text also kept the others from the PC.
 
 ## 0.1.7 (2026-12-14)
 
