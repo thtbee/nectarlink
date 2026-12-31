@@ -625,7 +625,7 @@ fn register_updater(dir: &Path, admin_only: bool) -> bool {
     // Without it, unlocking with a phone ends for every account with the first that turns it off.
     // A copy that's only one account's never has that, and no say in it.
     if admin_only && !scope::only_me() {
-        let _ = unlock_users::set_up();
+        let _ = unlock_users::set_up_after_install();
     }
     let keeps = admin_only
         && previous::read().is_some()

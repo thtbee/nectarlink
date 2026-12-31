@@ -395,7 +395,7 @@ You can also start from the phone while the PC is locked: tap **Unlock PC** on t
 
 Each unlock asks for your fingerprint on the phone, which names the PC, and the account too once the phone is unlocked. It works while you're signed in and the PC is locked, not for the first sign-in after a restart, and only with the phone connected directly (the same network or USB), never through a relay. Your normal password and PIN keep working.
 
-Each Windows account sets this up for itself, and turning it off in one leaves it on in the others. The sign-in option goes from Windows with the last account that turns it off, after asking for an administrator.
+Each Windows account sets this up for itself, and turning it off in one leaves it on in the others. The sign-in option goes from Windows with the last account that turns it off, after asking for an administrator. Where several accounts used NectarLink before 0.1.9, it may stay until you uninstall NectarLink; the lock screen doesn't show it.
 
 If **Unlock PC** doesn't bring up the prompt, the phone says why: unlocking is off on one side, the phone isn't on the PC's network, the PC isn't locked, the PC needs your password once (after a restart, when nobody has signed in with it since NectarLink started, or when you locked the PC within about 30 seconds of signing in), the account on the PC isn't set up for this phone, or an unlock is already on its way. If it says the PC isn't ready, restart NectarLink on the PC. A PC still on 0.1.6 only says to lock it and use the same network.
 

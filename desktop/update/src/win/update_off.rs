@@ -64,8 +64,9 @@ const USERS_MAY: u32 = KEY_READ.0 | KEY_CREATE_SUB_KEY.0;
 const ACCESS_ALLOWED_ACE_TYPE: u8 = 0;
 const ACCESS_DENIED_ACE_TYPE: u8 = 1;
 const INHERIT_ONLY_ACE: u8 = 0x08;
+const ADMINISTRATORS: &str = "S-1-5-32-544";
 /// SYSTEM and Administrators.
-const TRUSTED: [&str; 2] = ["S-1-5-18", "S-1-5-32-544"];
+const TRUSTED: [&str; 2] = ["S-1-5-18", ADMINISTRATORS];
 /// Users, Authenticated Users and Interactive: one of them must be allowed to
 /// add a subkey, or an account's "off" couldn't be recorded.
 const EVERY_ACCOUNT: [&str; 3] = ["S-1-5-32-545", "S-1-5-11", "S-1-5-4"];
@@ -210,6 +211,24 @@ pub fn another_account_off() -> bool {
 pub(super) fn others_at(root: HKEY, path: &str, me: &str) -> bool {
     Key::open(root, path, KEY_READ.0)
         .is_some_and(|key| is_trusted_key(&key) && has_others(&read_markers(&key), me))
+}
+
+/// Whether the key at `path` is there at all.
+pub(super) fn is_there(root: HKEY, path: &str) -> bool {
+    Key::open(root, path, KEY_READ.0).is_some()
+}
+
+/// The names of the keys in the one at `path`.
+pub(super) fn names_in(root: HKEY, path: &str) -> Vec<String> {
+    Key::open(root, path, KEY_READ.0).map(|key| key.subkeys()).unwrap_or_default()
+}
+
+/// Adds a marker of the administrators' to the key at `path`: to every account it's another's.
+/// With administrator rights.
+pub(super) fn add_administrators_marker(root: HKEY, path: &str) -> Result<(), String> {
+    let key = Key::open(root, path, KEY_READ.0 | KEY_CREATE_SUB_KEY.0)
+        .ok_or_else(|| format!("{path} can't be opened"))?;
+    create_marker(&key, ADMINISTRATORS).map(drop)
 }
 
 /// Whether a marker isn't `me`'s: one whose owner can't be read is another's.
@@ -784,6 +803,10 @@ mod tests {
         assert!(!has_others(&[marker("off-1111111111111111", Some(ME))], ME));
         assert!(has_others(&[marker("off-1111111111111111", Some(OTHER))], ME));
         assert!(has_others(&[marker("off-1111111111111111", None)], ME));
+        // The administrators' stays, whatever an account chooses.
+        let theirs = [marker("off-1111111111111111", Some(ADMINISTRATORS))];
+        assert!(has_others(&theirs, ME) && plan(&theirs, ME, false).remove.is_empty());
+        assert!(!account_is_gone(ADMINISTRATORS));
     }
 
     #[test]
