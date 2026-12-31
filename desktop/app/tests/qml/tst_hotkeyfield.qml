@@ -45,6 +45,25 @@ Item {
             compare(field.problem, "")
         }
 
+        function test_a_mac_has_its_own_signs_for_the_keys() {
+            const field = make()
+            field.onMac = true
+            const input = findChild(field, "hotkeyInput")
+            compare(input.text, "⌥⌘S")
+            keyClick(Qt.Key_K, Qt.ControlModifier | Qt.AltModifier)
+            compare(field.value, "Ctrl+Alt+K", "saved as ever")
+            compare(input.text, "⌥⌘K")
+            keyClick(Qt.Key_B, Qt.ControlModifier)
+            verify(field.problem.indexOf("⌘B") >= 0 && field.problem.indexOf("Ctrl") < 0, field.problem)
+            compare(input.text, "⌥⌘K")
+            // Copied from the box and put in again.
+            keyClick(Qt.Key_A, Qt.ControlModifier)
+            keyClick(Qt.Key_X, Qt.ControlModifier)
+            compare(field.value, "")
+            keyClick(Qt.Key_V, Qt.ControlModifier)
+            compare(field.value, "Ctrl+Alt+K")
+        }
+
         function test_a_shortcut_with_no_keys_says_so() {
             const field = make()
             const none = findChild(field, "hotkeyNone")

@@ -99,6 +99,11 @@ TestCase {
         compare(Format.macKeys("Ctrl+K"), "⌘K")
         compare(Format.macKeys("Ctrl+Shift+Z"), "⇧⌘Z")
         compare(Format.macKeys("Alt+Up"), "⌥Up")
+        compare(Format.macKeys("Ctrl+Alt+Win+B"), "⌃⌥⌘B")
+        compare(Format.macKeys(""), "")
+        // And read again, as pasted from one box to another.
+        compare(Format.parseKeys("⌥⇧⌘B").text, "Ctrl+Alt+Shift+B")
+        compare(Format.parseKeys("⌘B").typing, true)
     }
 
     function test_mac_keys_in_a_translated_text() {
