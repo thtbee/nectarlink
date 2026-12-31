@@ -75,6 +75,7 @@ pub mod wifi;
 pub mod wifi_share;
 pub mod window_capture;
 pub mod wol;
+mod x11_clipboard;
 
 use std::{fs, io::Read, process::Command};
 
