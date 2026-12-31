@@ -103,6 +103,10 @@ impl MirrorRuns {
     /// What this device asked for is over, up to `run`. False when something newer isn't.
     pub(crate) fn stop_asked(&mut self, peer: &DeviceId, session: u32, run: u64) -> bool {
         if self.asked_since(peer, session, Some(run)) {
+            // A no to the newer one mustn't bring this back.
+            if let Some(newer) = self.asked.get_mut(&(*peer, session)) {
+                newer.before = newer.before.filter(|before| *before > run);
+            }
             return false;
         }
         self.asked.remove(&(*peer, session));
@@ -365,6 +369,24 @@ mod tests {
         let newest = runs.ask(&PEER, SCREEN);
         runs.not_taken(&PEER, SCREEN, shown);
         assert_eq!(runs.asked(&PEER, SCREEN), Some(newest));
+    }
+
+    #[test]
+    fn a_no_to_the_newest_doesnt_bring_back_what_was_stopped() {
+        let mut runs = MirrorRuns::default();
+        let sound = runs.ask(&PEER, SCREEN);
+        let screen = runs.ask(&PEER, SCREEN);
+        assert!(!runs.stop_asked(&PEER, SCREEN, sound));
+        runs.not_taken(&PEER, SCREEN, screen);
+        assert_eq!(runs.asked(&PEER, SCREEN), None);
+        assert!(!runs.waits_for(&PEER, SCREEN, Some(sound)));
+        // A stop of one from before that says nothing about the one that's still on.
+        let first = runs.ask(&PEER, SCREEN);
+        let on = runs.ask(&PEER, SCREEN);
+        let refused = runs.ask(&PEER, SCREEN);
+        assert!(!runs.stop_asked(&PEER, SCREEN, first));
+        runs.not_taken(&PEER, SCREEN, refused);
+        assert_eq!(runs.asked(&PEER, SCREEN), Some(on));
     }
 
     #[test]
