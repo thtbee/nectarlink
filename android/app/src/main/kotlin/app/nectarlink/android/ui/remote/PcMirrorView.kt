@@ -106,6 +106,7 @@ import app.nectarlink.android.audio.PcSoundMute
 import app.nectarlink.android.audio.PcSoundMutedChip
 import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.core.Core
+import app.nectarlink.android.core.CoreMirror
 import app.nectarlink.android.core.InputDrops
 import app.nectarlink.android.ui.KeepScreenOn
 import app.nectarlink.android.ui.icons.NectarIconSize
@@ -217,9 +218,9 @@ internal fun PcMirrorView(
     val secureScreenState by core.pcMirrorSecureScreen.collectAsStateWithLifecycle()
     val held by core.pcMirrorHeld.collectAsStateWithLifecycle()
     val captureFailed = failedPc == pcId
-    val stoppedThere = held?.let { it.pcId == pcId && it.stopped } == true
+    val heldFor = held?.takeIf { it.pcId == pcId }?.why
     // Another source helps when the picked one is gone; the whole screen is worth asking for again.
-    val chooseAfterFailure = onChooseSource.takeIf { !stoppedThere && (viewOnly != null || selectedDisplay != null) }
+    val chooseAfterFailure = onChooseSource.takeIf { heldFor == null && (viewOnly != null || selectedDisplay != null) }
     val activeConfig = mirrorConfig?.takeIf { it.pcId == pcId }
     val effectiveCodec = activeConfig?.codec ?: "h264"
 
@@ -840,7 +841,15 @@ internal fun PcMirrorView(
             window = window,
             camera = camera,
             byPerson = byPerson,
-        ) ?: return@LaunchedEffect
+        )
+        if (request == null) {
+            // Not sent, as the PC still asks its user: a yes brings the picture here all the same.
+            if (core.pcMirrorHeld.value == CoreMirror.Held(pcId, CoreMirror.Why.ASKING)) {
+                asked = true
+                initialRequestFinished = true
+            }
+            return@LaunchedEffect
+        }
         asked = true
         if (initialRequest) {
             // Let the queued request clear the old video cache before starting the decoder.
@@ -1468,7 +1477,7 @@ internal fun PcMirrorView(
                     PcMirrorStatusCard(
                         pcName = pcName,
                         captureFailed = captureFailed,
-                        stopped = stoppedThere,
+                        held = heldFor,
                         pcOnline = watch != null || pcInfo.online,
                         onWake = if (pcInfo.canWake) ({ core.wake(pcId) }) else null,
                         secureScreen = secureScreen,

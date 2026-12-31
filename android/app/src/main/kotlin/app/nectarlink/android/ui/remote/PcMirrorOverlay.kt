@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
+import app.nectarlink.android.core.CoreMirror
 import app.nectarlink.android.ui.WaitingSpinner
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
@@ -66,8 +67,8 @@ import app.nectarlink.core.PenTool
 internal fun BoxScope.PcMirrorStatusCard(
     pcName: String,
     captureFailed: Boolean,
-    // The PC ended it, rather than it failing.
-    stopped: Boolean,
+    // The PC ended it or said no, rather than it failing, or asks its user now.
+    held: CoreMirror.Why?,
     // With the PC away there's nothing to connect to, so nothing spins.
     pcOnline: Boolean,
     // Wakes the PC, when it can be.
@@ -89,14 +90,24 @@ internal fun BoxScope.PcMirrorStatusCard(
             .padding(horizontal = 20.dp, vertical = 16.dp),
     ) {
         if (captureFailed) {
+            if (held == CoreMirror.Why.REFUSED) {
+                Text(
+                    text = stringResource(R.string.see_screen_paused),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+            }
             Text(
-                text = stringResource(
-                    if (stopped) R.string.settings_elevated_state_stopped
+                text = if (held == CoreMirror.Why.REFUSED) stringResource(R.string.see_screen_paused_text, pcName) else stringResource(
+                    if (held == CoreMirror.Why.STOPPED) R.string.settings_elevated_state_stopped
                     else if (chooseAfterFailure != null) R.string.pc_mirror_source_unavailable
                     else R.string.pc_mirror_capture_failed,
                 ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
             if (chooseAfterFailure != null) {
                 TextButton(onClick = {
@@ -138,9 +149,14 @@ internal fun BoxScope.PcMirrorStatusCard(
                 strokeWidth = 2.5.dp,
             )
             Text(
-                text = stringResource(R.string.pc_mirror_connecting, pcName),
+                text = stringResource(
+                    if (held == CoreMirror.Why.ASKING) R.string.see_screen_waiting else R.string.pc_mirror_connecting,
+                    pcName,
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
     }

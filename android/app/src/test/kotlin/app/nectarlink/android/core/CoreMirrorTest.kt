@@ -33,16 +33,19 @@ class CoreMirrorTest {
     private val captureFailed = MutableStateFlow<String?>(null)
     private val secureScreen = MutableStateFlow<Core.PcMirrorSecureScreenState?>(null)
     private val cleared = mutableListOf<String>()
-    private val mirror = CoreMirror(
+    private val mirror = mirror(answerMs = 60_000)
+
+    private fun mirror(answerMs: Long) = CoreMirror(
         host,
         lock = Any(),
         remoteOp = { remoteOps += it },
         captureFailed = captureFailed,
         secureScreen = secureScreen,
         clearVideo = { cleared += it },
+        answerMs = answerMs,
     )
 
-    private fun start(id: String = PC, byPerson: Boolean = true): Job? = mirror.startPcMirror(
+    private fun start(id: String = PC, byPerson: Boolean = true, on: CoreMirror = mirror): Job? = on.startPcMirror(
         id,
         maxSize = 1280,
         fps = 30,
@@ -58,11 +61,75 @@ class CoreMirrorTest {
 
     @Test
     fun onlyAnErrorNoPictureCanFollowIsAFailure() {
-        assertFalse(startMayStillCome(NectarlinkException.Denied(), camera = false))
-        assertTrue(startMayStillCome(NectarlinkException.Denied(), camera = true))
-        assertTrue(startMayStillCome(NectarlinkException.Offline(), camera = false))
-        assertFalse(startMayStillCome(NectarlinkException.Offline(), camera = true))
-        assertFalse(startMayStillCome(NectarlinkException.Unsupported(), camera = false))
+        fun may(e: NectarlinkException, camera: Boolean = false, watching: Boolean = false, window: Boolean = false) =
+            startMayStillCome(e, camera, watching, window)
+        // The PC asks its user about its screen, a window and its webcam, not about a player.
+        assertTrue(may(NectarlinkException.Denied()))
+        assertTrue(may(NectarlinkException.Denied(), window = true))
+        assertTrue(may(NectarlinkException.Denied(), camera = true))
+        assertFalse(may(NectarlinkException.Denied(), watching = true))
+        assertTrue(may(NectarlinkException.Offline()))
+        assertFalse(may(NectarlinkException.Offline(), camera = true))
+        assertFalse(may(NectarlinkException.Offline(), window = true))
+        assertFalse(may(NectarlinkException.Unsupported()))
+    }
+
+    @Test
+    fun whileThePcAsksNothingHasFailedAndNothingAsksAgain() {
+        host.startRun()
+        start()
+        mirror.awaitAnswer(PC)
+        assertEquals(CoreMirror.Held(PC, CoreMirror.Why.ASKING), mirror.held.value)
+        assertNull(captureFailed.value)
+        // The view comes back after a turn of the phone.
+        mirror.stopPcMirror(PC)
+        assertNull(start(byPerson = false))
+        assertNull(captureFailed.value)
+        // Allowed: the picture is there.
+        mirror.shows(PC)
+        assertNull(mirror.held.value)
+        // Nor is an answer waited for any more, or this would.
+        host.settle()
+        assertNull(captureFailed.value)
+    }
+
+    @Test
+    fun aNoShowsAlsoWhenItIsHereBeforeTheAnswerToTheRequest() {
+        host.startRun()
+        start()
+        host.settle()
+        mirror.refusedThere(PC)
+        mirror.awaitAnswer(PC)
+        assertEquals(CoreMirror.Held(PC, CoreMirror.Why.REFUSED), mirror.held.value)
+        assertEquals(PC, captureFailed.value)
+        // Not asked again by itself, only by somebody here.
+        assertNull(start(byPerson = false))
+        assertNotNull(start())
+        assertNull(mirror.held.value)
+        mirror.refusedThere("other")
+        assertNull("another PC's answer is about nothing here", mirror.held.value)
+    }
+
+    @Test
+    fun aPcThatNeverSaysHowItEndedCountsAsANo() {
+        val mirror = mirror(answerMs = 20)
+        host.startRun()
+        start(on = mirror)
+        mirror.awaitAnswer(PC)
+        host.settle()
+        assertEquals(CoreMirror.Held(PC, CoreMirror.Why.REFUSED), mirror.held.value)
+        assertEquals(PC, captureFailed.value)
+    }
+
+    @Test
+    fun aPcThatCannotShowItIsAFailureAndNoQuestion() {
+        host.startRun()
+        start()
+        mirror.awaitAnswer(PC)
+        mirror.failedThere(PC)
+        host.settle()
+        assertNull(mirror.held.value)
+        assertEquals(PC, captureFailed.value)
     }
 
     @Test
