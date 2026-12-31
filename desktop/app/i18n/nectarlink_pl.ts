@@ -32526,6 +32526,16 @@ Wymagania
         <extracomment>That notification&apos;s text. %1: a folder&apos;s path</extracomment>
         <translation>Pobrany wcześniej plik jest w %1.</translation>
     </message>
+    <message>
+        <source>%1 files on %2 are different ones now</source>
+        <extracomment>A notification&apos;s title. %1: how many, always more than one, %2: the phone. Another SD card has different files with the same names</extracomment>
+        <translation>Pliki na %2, które są teraz inne: %1</translation>
+    </message>
+    <message>
+        <source>The ones you downloaded before are in %1.</source>
+        <extracomment>That notification&apos;s text. %1: a folder&apos;s path</extracomment>
+        <translation>Pobrane wcześniej pliki są w %1.</translation>
+    </message>
 </context>
 <context>
     <name>StoredData</name>
