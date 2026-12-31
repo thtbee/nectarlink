@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.CancellationSignal
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +26,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,7 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,14 +73,13 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.AdminCodeAsk
 import app.nectarlink.android.core.AdminPrompt
 import app.nectarlink.android.core.Core
-import app.nectarlink.android.unlock.OwnerCheck
+import app.nectarlink.android.ui.pairing.KeepUncovered
+import app.nectarlink.android.ui.pairing.rememberAnswerReady
+import app.nectarlink.android.unlock.FingerCheck
 import app.nectarlink.android.usb.AdbState
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-/** How long Allow control waits after a prompt comes up, so a tap meant for what was there before can't land on it. */
-internal const val ALLOW_AFTER_MS = 1_000L
 
 /** Over everything in the app: the administrator prompt a PC shows, or the code that lets this phone answer them. */
 @Composable
@@ -90,12 +89,44 @@ internal fun AdminPromptHost(core: Core, pcName: (String) -> String) {
     prompt?.let { shown ->
         key(shown.pcId, shown.session) {
             val context = LocalContext.current
-            val title = stringResource(R.string.pc_secure_desktop_prompt_title, pcName(shown.pcId))
-            val allow = stringResource(R.string.pc_secure_desktop_allow)
-            val question = remember { CancellationSignal() }
+            val name = pcName(shown.pcId)
+            val title = stringResource(R.string.pc_secure_desktop_prompt_title, name)
+            val question = stringResource(R.string.pc_secure_desktop_finger_title, name)
+            val means = stringResource(R.string.pc_secure_desktop_finger_text)
+            val scope = rememberCoroutineScope()
+            val cancel = remember { CancellationSignal() }
             // The prompt went while the finger was asked for: the question goes with it.
-            DisposableEffect(Unit) { onDispose { question.cancel() } }
+            DisposableEffect(Unit) { onDispose { cancel.cancel() } }
             var asking by remember { mutableStateOf(false) }
+            var keyGone by remember { mutableStateOf(false) }
+            val sayYes = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !asking && prompts.takesAnswer(shown)) {
+                    asking = true
+                    scope.launch {
+                        val signer = withContext(Dispatchers.IO) { core.promptKeys.signer(shown.pcId) }
+                        if (signer == null) {
+                            asking = false
+                            keyGone = true
+                            return@launch
+                        }
+                        FingerCheck.ask(context, question, means, signer, cancel) { allowed ->
+                            scope.launch {
+                                // Good for this one signature: the next Yes needs the finger again.
+                                val signature = withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        allowed?.run {
+                                            update(shown.yesToSign.toByteArray())
+                                            sign()
+                                        }
+                                    }.getOrNull()
+                                }
+                                asking = false
+                                if (signature != null) prompts.yes(shown, signature)
+                            }
+                        }
+                    }
+                }
+            }
             Dialog(
                 onDismissRequest = { prompts.stop(shown) },
                 properties = DialogProperties(
@@ -106,23 +137,23 @@ internal fun AdminPromptHost(core: Core, pcName: (String) -> String) {
                     securePolicy = SecureFlagPolicy.SecureOn,
                 ),
             ) {
+                KeepUncovered()
                 AdminPromptView(
                     title = title,
                     picture = rememberPromptPicture(shown.picture),
                     live = shown.live,
-                    armed = shown.armed,
+                    answered = shown.answered,
                     asking = asking,
-                    onAllow = {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                            asking = true
-                            OwnerCheck.ask(context, title, allow, question) { owner ->
-                                asking = false
-                                if (owner != null) prompts.allow(shown, owner)
-                            }
-                        }
+                    // Android's own question says it, unless only the sensor waits.
+                    says = when {
+                        keyGone -> stringResource(R.string.pc_secure_desktop_key_gone, name)
+                        asking && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && FingerCheck.sensorOnly(context) ->
+                            stringResource(R.string.pc_secure_desktop_finger_touch, name)
+                        else -> null
                     },
+                    onYes = { sayYes() },
+                    onNo = { prompts.no(shown) },
                     onStop = { prompts.stop(shown) },
-                    onTap = { x, y -> prompts.tap(shown, x, y) },
                 )
             }
         }
@@ -131,7 +162,13 @@ internal fun AdminPromptHost(core: Core, pcName: (String) -> String) {
     val asks by prompts.codeAsks.collectAsStateWithLifecycle()
     val result by prompts.codeResult.collectAsStateWithLifecycle()
     val asked = asks.firstOrNull()
-    if (asked != null) {
+    if (asked != null && !asked.opened) {
+        AdminCodeOffer(
+            pcName = pcName(asked.pcId),
+            onOpen = { prompts.openCode(asked.pcId) },
+            onCancel = { prompts.cancelCode(asked.pcId) },
+        )
+    } else if (asked != null) {
         val context = LocalContext.current
         val debugging by remember { AdbState.debuggingChanges(context) }
             .collectAsStateWithLifecycle(initialValue = AdbState.debugging(context))
@@ -173,48 +210,51 @@ private fun rememberPromptPicture(picture: AdminPrompt.Picture?): ImageBitmap? {
 }
 
 /**
- * The prompt as the PC shows it: two fingers zoom and move it, and once [armed] a tap clicks there.
- * Allow control works once a picture is there and live, a moment after it all came up.
+ * The prompt as the PC shows it, to look at: two fingers zoom and move it. Yes and No are the
+ * phone's own buttons, so it's always clear which of the two a finger is asked for. Both wait for a
+ * live picture, and a moment after it all came up. [says] goes before the usual hint.
  */
 @Composable
 internal fun AdminPromptView(
     title: String,
     picture: ImageBitmap?,
     live: Boolean,
-    armed: Boolean,
+    answered: Boolean,
     asking: Boolean,
-    onAllow: () -> Unit,
+    says: String?,
+    onYes: () -> Unit,
+    onNo: () -> Unit,
     onStop: () -> Unit,
-    onTap: (Float, Float) -> Unit,
 ) {
-    var settled by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(ALLOW_AFTER_MS)
-        settled = true
-    }
+    val settled = rememberAnswerReady(Unit)
     val words: @Composable () -> Unit = {
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         Text(
-            stringResource(
-                when {
-                    picture == null -> R.string.pc_secure_desktop_waiting
-                    !live -> R.string.pc_secure_desktop_stale_hint
-                    armed -> R.string.pc_secure_desktop_tap_hint
-                    else -> R.string.pc_secure_desktop_unarmed_hint
-                },
-            ),
+            when {
+                picture == null -> stringResource(R.string.pc_secure_desktop_waiting)
+                answered -> stringResource(R.string.pc_secure_desktop_answered)
+                !live -> stringResource(R.string.pc_secure_desktop_stale_hint)
+                else -> says ?: stringResource(R.string.pc_secure_desktop_check_hint)
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
     }
     val buttons: @Composable () -> Unit = {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-            TextButton(onClick = onStop) { Text(stringResource(R.string.pc_secure_desktop_stop)) }
-            if (!armed) {
-                FilledTonalButton(onClick = onAllow, enabled = picture != null && live && settled && !asking) {
-                    Text(stringResource(R.string.pc_secure_desktop_allow))
+        val open = picture != null && live && settled && !answered
+        Column(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // No goes on working while the finger is asked for.
+                OutlinedButton(onClick = onNo, modifier = Modifier.weight(1f), enabled = open) {
+                    Text(stringResource(R.string.pc_secure_desktop_no))
                 }
+                FilledTonalButton(onClick = onYes, modifier = Modifier.weight(1f), enabled = open && !asking) {
+                    Text(stringResource(R.string.pc_secure_desktop_yes))
+                }
+            }
+            TextButton(onClick = onStop, modifier = Modifier.align(Alignment.End)) {
+                Text(stringResource(R.string.pc_secure_desktop_stop))
             }
         }
     }
@@ -222,7 +262,7 @@ internal fun AdminPromptView(
         BoxWithConstraints(Modifier.safeDrawingPadding().padding(16.dp)) {
             if (maxWidth > maxHeight) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    PromptPictureBox(picture, live, armed, title, onTap, Modifier.weight(1f).fillMaxHeight())
+                    PromptPictureBox(picture, live, title, Modifier.weight(1f).fillMaxHeight())
                     Column(Modifier.width(240.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Column(
                             Modifier.weight(1f).verticalScroll(rememberScrollState()),
@@ -234,7 +274,7 @@ internal fun AdminPromptView(
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     words()
-                    PromptPictureBox(picture, live, armed, title, onTap, Modifier.weight(1f).fillMaxWidth())
+                    PromptPictureBox(picture, live, title, Modifier.weight(1f).fillMaxWidth())
                     buttons()
                 }
             }
@@ -246,9 +286,7 @@ internal fun AdminPromptView(
 private fun PromptPictureBox(
     picture: ImageBitmap?,
     live: Boolean,
-    armed: Boolean,
     description: String,
-    onTap: (Float, Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (picture == null) {
@@ -258,19 +296,12 @@ private fun PromptPictureBox(
     val aspect = picture.width.toFloat() / picture.height
     var box by remember { mutableStateOf(Size.Zero) }
     var zoom by remember(box, aspect) { mutableStateOf(PromptPicture.start(box, aspect)) }
-    val takesTaps by rememberUpdatedState(armed && live)
-    val tapped by rememberUpdatedState(onTap)
     Canvas(
         modifier
             .testTag("admin-prompt-picture")
             .clipToBounds()
             .onSizeChanged { box = it.toSize() }
             .semantics { contentDescription = description }
-            .pointerInput(box, aspect) {
-                detectTapGestures { touch ->
-                    if (takesTaps) PromptPicture.spot(zoom, box, aspect, touch)?.let { tapped(it.x, it.y) }
-                }
-            }
             .pointerInput(box, aspect) {
                 detectTransformGestures { centroid, pan, spread, _ ->
                     zoom = PromptPicture.moved(zoom, box, aspect, centroid, pan, spread)
@@ -286,6 +317,24 @@ private fun PromptPictureBox(
             alpha = if (live) 1f else 0.4f,
         )
     }
+}
+
+/** A PC shows a code for this phone. Any paired PC can say so, so its owner opens the box for it first. */
+@Composable
+internal fun AdminCodeOffer(pcName: String, onOpen: () -> Unit, onCancel: () -> Unit) {
+    val ready = rememberAnswerReady(pcName)
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.pc_secure_desktop_enroll_title, pcName)) },
+        text = {
+            KeepUncovered()
+            Text(stringResource(R.string.pc_secure_desktop_enroll_offer, pcName))
+        },
+        confirmButton = {
+            TextButton(onClick = onOpen, enabled = ready) { Text(stringResource(R.string.pc_secure_desktop_enroll_open)) }
+        },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.action_not_now)) } },
+    )
 }
 
 /**
@@ -312,6 +361,7 @@ internal fun AdminCodeDialog(
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
         title = { Text(stringResource(R.string.pc_secure_desktop_enroll_title, pcName)) },
         text = {
+            KeepUncovered()
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     if (debugging) {

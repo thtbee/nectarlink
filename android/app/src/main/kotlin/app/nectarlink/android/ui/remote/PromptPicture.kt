@@ -9,7 +9,7 @@ import androidx.compose.ui.geometry.Size
 /** How far the picture is zoomed in, 1 for all of it, and how far its middle sits from the box's. */
 internal data class PromptZoom(val zoom: Float = 1f, val pan: Offset = Offset.Zero)
 
-/** Where the PC's picture lies in its box, and which spot of it a finger touches. */
+/** Where the PC's picture lies in its box. */
 internal object PromptPicture {
     private const val MOST = 6f
 
@@ -42,15 +42,5 @@ internal object PromptPicture {
         val roomX = ((size.width - box.width) / 2).coerceAtLeast(0f)
         val roomY = ((size.height - box.height) / 2).coerceAtLeast(0f)
         return PromptZoom(zoom, Offset(wanted.x.coerceIn(-roomX, roomX), wanted.y.coerceIn(-roomY, roomY)))
-    }
-
-    /** The spot of the picture under [touch], each from 0 to 1, or null beside it. */
-    fun spot(at: PromptZoom, box: Size, aspect: Float, touch: Offset): Offset? {
-        val place = place(at, box, aspect)
-        if (place.isEmpty || !place.contains(touch)) return null
-        return Offset(
-            ((touch.x - place.left) / place.width).coerceIn(0f, 1f),
-            ((touch.y - place.top) / place.height).coerceIn(0f, 1f),
-        )
     }
 }

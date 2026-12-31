@@ -155,7 +155,7 @@ class CoreStateEventsTest {
         Event.PcMirrorSecureScreen(PC, true, false),
         Event.PhoneScreenOver(PHONE, app.nectarlink.core.PhoneScreenEnd.STOPPED),
         Event.PhoneScreenTouchBlocked(PHONE),
-        Event.SecureDesktopActive(PC, ByteArray(16), 1920u, 1080u),
+        Event.SecureDesktopActive(PC, ByteArray(16), 1920u, 1080u, ByteArray(4)),
         Event.SecureDesktopFrame(PC, ByteArray(16), 1280u, 720u, ByteArray(4)),
         Event.SecureDesktopLive(PC, ByteArray(16), false),
         Event.SecureDesktopEnded(PC, ByteArray(16), "desktop_closed"),

@@ -1606,7 +1606,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 app.nectarlink.android.ui.remote.PcControlModePrefs.forget(context, event.id)
                 app.nectarlink.android.ui.remote.ScreenControlsPrefs.forget(context, event.id)
                 app.nectarlink.android.ui.remote.pages.PagesStore.forget(context, event.id)
-                adminPrompts.gone(event.id)
+                adminPrompts.unpaired(event.id)
                 timeline.chatMayWork(event.id)
                 // Paired again later, it asks again until chosen again.
                 PcAutoStart.set(context, event.id, false)
@@ -3097,11 +3097,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             PhoneStorage.capabilities(context) +
             // Unlock a Windows or Linux PC with a strong biometric.
             (if (app.nectarlink.android.unlock.UnlockKeys.supported(context)) {
-                // Answering a PC's administrator prompts asks for it too (OwnerCheck).
-                listOf(CapabilityIds.UNLOCK_KEY, CapabilityIds.UNLOCK_LINUX_KEY, CapabilityIds.INPUT_SECURE_DESKTOP)
+                listOf(CapabilityIds.UNLOCK_KEY, CapabilityIds.UNLOCK_LINUX_KEY)
             } else {
                 emptyList()
             }) +
+            // Answering a PC's administrator prompts: with a finger, never a face.
+            (if (app.nectarlink.android.unlock.FingerCheck.supported(context)) listOf(CapabilityIds.INPUT_SECURE_DESKTOP) else emptyList()) +
             // Wakes when a PC's Bluetooth beacon is near, or is being set up to: that PC broadcasts it then.
             (if (PcCompanion.wantsBeacon(PcCompanion.isAssociated(context), beaconSetupUntilMs, android.os.SystemClock.elapsedRealtime())) {
                 listOf(BEACON_WAKE)
@@ -3804,7 +3805,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     )
 
     /** Windows' administrator prompts of paired PCs, answered here ([AdminPrompts]). */
-    internal val adminPrompts = AdminPrompts(remoteOp = { op -> enqueueRemoteOp(op) })
+    internal val promptKeys = app.nectarlink.android.unlock.PromptKeys(context)
+    internal val adminPrompts = AdminPrompts(promptKeys, remoteOp = { op -> enqueueRemoteOp(op) })
 
     /**
      * Asks a paired PC to start streaming its desktop screen to this phone (`mirror.start`,

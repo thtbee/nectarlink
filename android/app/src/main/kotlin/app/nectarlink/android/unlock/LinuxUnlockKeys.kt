@@ -176,9 +176,10 @@ internal object LinuxUnlockKeys {
      * in the regular key storage: some keystores refuse StrongBox in other
      * ways than `StrongBoxUnavailableException`, or make the key and then
      * refuse it, the same as for a Windows PC's key (#578).
+     * [PromptKeys] makes its keys here too.
      */
     @RequiresApi(Build.VERSION_CODES.R)
-    private fun createKey(alias: String): Pair<Signature, ECPublicKey> {
+    internal fun createKey(alias: String): Pair<Signature, ECPublicKey> {
         val (made, strongBox) = UnlockKeys.strongBoxOrNot(
             make = { strongBox ->
                 val key = generateKey(alias, strongBox)
