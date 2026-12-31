@@ -206,6 +206,10 @@ pub const INPUT_MAGNIFIER: &str = "input.magnifier";
 /// typing follows this one's own keyboard language. Sent by pc/windows, pc/linux.
 pub const INPUT_POSITIONS: &str = "input.positions";
 
+/// Vibrates as a game on the PC asks its controller to (`remote.rumble`), while its Gamepad is
+/// open. Sent by phone/android.
+pub const INPUT_RUMBLE: &str = "input.rumble";
+
 /// Phone control of Windows' administrator prompts. Phone: has a strong fingerprint set up, which
 /// each Yes needs. PC: a phone was let in with the code. Sent by phone/android, pc/windows.
 pub const INPUT_SECURE_DESKTOP: &str = "input.secure_desktop";
@@ -700,6 +704,7 @@ pub const ALL: &[&str] = &[
     INPUT_INJECT,
     INPUT_MAGNIFIER,
     INPUT_POSITIONS,
+    INPUT_RUMBLE,
     INPUT_SECURE_DESKTOP,
     LINK_OPEN,
     LINK_REST,
