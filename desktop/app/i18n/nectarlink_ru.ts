@@ -31038,6 +31038,61 @@ What it needs
         <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
         <translation>Уведите мышь за этот край, чтобы управлять телефоном. Вернуться можно, уведя её обратно или нажав Control+Option+Esc. Нужен Elevated.</translation>
     </message>
+    <message>
+        <source>Answer administrator prompts from the phone</source>
+        <extracomment>Settings › Control, a switch per phone. Windows&apos; UAC prompt (Yes or No).</extracomment>
+        <translation>Отвечать на запросы администратора с телефона</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</source>
+        <translation>Смотрите запросы администратора Windows на этом телефоне и нажимайте там «Да» или «Нет». Каждый раз нужен ваш отпечаток или лицо.</translation>
+    </message>
+    <message>
+        <source>Turn on Remote mouse, keyboard and Deck first.</source>
+        <translation>Сначала включите «Удалённая мышь, клавиатура и Deck».</translation>
+    </message>
+    <message>
+        <source>Cancelled. Nothing changed.</source>
+        <extracomment>The user said no to Windows&apos; prompt or closed the code.</extracomment>
+        <translation>Отменено. Ничего не изменилось.</translation>
+    </message>
+    <message>
+        <source>Needs an administrator account that gets Yes or No prompts.</source>
+        <extracomment>Why the switch didn&apos;t turn on.</extracomment>
+        <translation>Нужна учётная запись администратора, у которой Windows спрашивает «Да» или «Нет».</translation>
+    </message>
+    <message>
+        <source>The code didn&apos;t match. Try again.</source>
+        <translation>Код не совпал. Попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>Connect the phone and open NectarLink on it, then try again.</source>
+        <translation>Подключите телефон, откройте на нём NectarLink и попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>This phone needs the newest NectarLink, Android 11 or later and a fingerprint that Android counts as strong.</source>
+        <translation>Этому телефону нужны новейший NectarLink, Android 11 или новее и отпечаток, который Android считает надёжным.</translation>
+    </message>
+    <message>
+        <source>Setup stopped because something else took over the screen. Try again.</source>
+        <translation>Настройка остановлена: экран заняло что-то другое. Попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>Unpaired phones can still answer administrator prompts</source>
+        <translation>Телефоны, с которыми сопряжение отменено, всё ещё могут отвечать на запросы администратора</translation>
+    </message>
+    <message>
+        <source>Windows asks for permission to remove them.</source>
+        <translation>Windows запросит разрешение, чтобы убрать их.</translation>
+    </message>
+    <message>
+        <source>Nothing was removed. Windows has to allow it.</source>
+        <translation>Ничего не убрано. Windows должен это разрешить.</translation>
+    </message>
+    <message>
+        <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
+        <translation>Этот телефон также может отвечать на запросы администратора этого ПК. Это тоже прекратится, и Windows запросит разрешение.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

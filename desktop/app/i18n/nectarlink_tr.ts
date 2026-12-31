@@ -30899,6 +30899,61 @@ Neler gerekir
         <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
         <translation>Telefonu kullanmak için fareyi o kenardan öteye götürün. Dönmek için geri götürün veya Control+Option+Esc&apos;ye basın. Elevated gerekir.</translation>
     </message>
+    <message>
+        <source>Answer administrator prompts from the phone</source>
+        <extracomment>Settings › Control, a switch per phone. Windows&apos; UAC prompt (Yes or No).</extracomment>
+        <translation>Yönetici isteklerini telefondan yanıtla</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</source>
+        <translation>Windows&apos;un yönetici isteklerini bu telefonda görün ve orada Evet veya Hayır&apos;a dokunun. Her seferinde parmak iziniz veya yüzünüz istenir.</translation>
+    </message>
+    <message>
+        <source>Turn on Remote mouse, keyboard and Deck first.</source>
+        <translation>Önce Uzaktan fare, klavye ve Deck&apos;i açın.</translation>
+    </message>
+    <message>
+        <source>Cancelled. Nothing changed.</source>
+        <extracomment>The user said no to Windows&apos; prompt or closed the code.</extracomment>
+        <translation>İptal edildi. Hiçbir şey değişmedi.</translation>
+    </message>
+    <message>
+        <source>Needs an administrator account that gets Yes or No prompts.</source>
+        <extracomment>Why the switch didn&apos;t turn on.</extracomment>
+        <translation>Evet veya Hayır istekleri alan bir yönetici hesabı gerekir.</translation>
+    </message>
+    <message>
+        <source>The code didn&apos;t match. Try again.</source>
+        <translation>Kod eşleşmedi. Yeniden deneyin.</translation>
+    </message>
+    <message>
+        <source>Connect the phone and open NectarLink on it, then try again.</source>
+        <translation>Telefonu bağlayıp üzerinde NectarLink&apos;i açın, ardından yeniden deneyin.</translation>
+    </message>
+    <message>
+        <source>This phone needs the newest NectarLink, Android 11 or later and a fingerprint that Android counts as strong.</source>
+        <translation>Bu telefona en yeni NectarLink, Android 11 veya üstü ve Android&apos;in güçlü saydığı bir parmak izi gerekir.</translation>
+    </message>
+    <message>
+        <source>Setup stopped because something else took over the screen. Try again.</source>
+        <translation>Ekranı başka bir şey aldığı için kurulum durdu. Yeniden deneyin.</translation>
+    </message>
+    <message>
+        <source>Unpaired phones can still answer administrator prompts</source>
+        <translation>Eşleştirmesi kaldırılan telefonlar yönetici isteklerini hâlâ yanıtlayabilir</translation>
+    </message>
+    <message>
+        <source>Windows asks for permission to remove them.</source>
+        <translation>Windows bunları kaldırmak için izin ister.</translation>
+    </message>
+    <message>
+        <source>Nothing was removed. Windows has to allow it.</source>
+        <translation>Hiçbir şey kaldırılmadı. Windows&apos;un izin vermesi gerekir.</translation>
+    </message>
+    <message>
+        <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
+        <translation>Bu telefon bu bilgisayarın yönetici isteklerini de yanıtlayabilir. Bu da sona erer ve Windows izin ister.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

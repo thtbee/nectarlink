@@ -30780,6 +30780,61 @@ What it needs
         <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
         <translation>حرّك الماوس متجاوزًا تلك الحافة لاستخدام الهاتف. أعِده، أو اضغط Control+Option+Esc، للرجوع. يحتاج إلى Elevated.</translation>
     </message>
+    <message>
+        <source>Answer administrator prompts from the phone</source>
+        <extracomment>Settings › Control, a switch per phone. Windows&apos; UAC prompt (Yes or No).</extracomment>
+        <translation>الرد على مطالبات المسؤول من الهاتف</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</source>
+        <translation>شاهد مطالبات المسؤول في Windows على هذا الهاتف واضغط هناك على نعم أو لا. يطلب بصمتك أو وجهك في كل مرة.</translation>
+    </message>
+    <message>
+        <source>Turn on Remote mouse, keyboard and Deck first.</source>
+        <translation>فعّل أولًا «الماوس ولوحة المفاتيح وDeck عن بُعد».</translation>
+    </message>
+    <message>
+        <source>Cancelled. Nothing changed.</source>
+        <extracomment>The user said no to Windows&apos; prompt or closed the code.</extracomment>
+        <translation>أُلغي. لم يتغير شيء.</translation>
+    </message>
+    <message>
+        <source>Needs an administrator account that gets Yes or No prompts.</source>
+        <extracomment>Why the switch didn&apos;t turn on.</extracomment>
+        <translation>يحتاج إلى حساب مسؤول تظهر له مطالبات نعم أو لا.</translation>
+    </message>
+    <message>
+        <source>The code didn&apos;t match. Try again.</source>
+        <translation>لم يتطابق الرمز. حاول مجددًا.</translation>
+    </message>
+    <message>
+        <source>Connect the phone and open NectarLink on it, then try again.</source>
+        <translation>صِل الهاتف وافتح NectarLink عليه، ثم حاول مجددًا.</translation>
+    </message>
+    <message>
+        <source>This phone needs the newest NectarLink, Android 11 or later and a fingerprint that Android counts as strong.</source>
+        <translation>يحتاج هذا الهاتف إلى أحدث إصدار من NectarLink وAndroid 11 أو أحدث وبصمة يعدّها Android قوية.</translation>
+    </message>
+    <message>
+        <source>Setup stopped because something else took over the screen. Try again.</source>
+        <translation>توقف الإعداد لأن شيئًا آخر استولى على الشاشة. حاول مجددًا.</translation>
+    </message>
+    <message>
+        <source>Unpaired phones can still answer administrator prompts</source>
+        <translation>ما زال بإمكان هواتف أُلغي إقرانها الرد على مطالبات المسؤول</translation>
+    </message>
+    <message>
+        <source>Windows asks for permission to remove them.</source>
+        <translation>يطلب Windows الإذن لإزالتها.</translation>
+    </message>
+    <message>
+        <source>Nothing was removed. Windows has to allow it.</source>
+        <translation>لم يُزل شيء. يجب أن يسمح Windows بذلك.</translation>
+    </message>
+    <message>
+        <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
+        <translation>يمكن لهذا الهاتف أيضًا الرد على مطالبات المسؤول على هذا الكمبيوتر. سينتهي ذلك أيضًا، ويطلب Windows الإذن.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

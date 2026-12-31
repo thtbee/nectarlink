@@ -30840,6 +30840,61 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
         <translation>その端の先へマウスを動かすと、スマートフォンを使えます。マウスを戻すか Control+Option+Esc で戻ります。Elevated が必要です。</translation>
     </message>
+    <message>
+        <source>Answer administrator prompts from the phone</source>
+        <extracomment>Settings › Control, a switch per phone. Windows&apos; UAC prompt (Yes or No).</extracomment>
+        <translation>スマートフォンから管理者の確認に応答</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</source>
+        <translation>Windows の管理者の確認をこのスマートフォンに表示し、［はい］か［いいえ］をタップできます。毎回、指紋か顔で確認します。</translation>
+    </message>
+    <message>
+        <source>Turn on Remote mouse, keyboard and Deck first.</source>
+        <translation>先に「リモートマウス、キーボード＆Deck」をオンにしてください。</translation>
+    </message>
+    <message>
+        <source>Cancelled. Nothing changed.</source>
+        <extracomment>The user said no to Windows&apos; prompt or closed the code.</extracomment>
+        <translation>キャンセルしました。何も変更されていません。</translation>
+    </message>
+    <message>
+        <source>Needs an administrator account that gets Yes or No prompts.</source>
+        <extracomment>Why the switch didn&apos;t turn on.</extracomment>
+        <translation>［はい］か［いいえ］で確認される管理者アカウントが必要です。</translation>
+    </message>
+    <message>
+        <source>The code didn&apos;t match. Try again.</source>
+        <translation>コードが一致しませんでした。もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>Connect the phone and open NectarLink on it, then try again.</source>
+        <translation>スマートフォンを接続して NectarLink を開いてから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>This phone needs the newest NectarLink, Android 11 or later and a fingerprint that Android counts as strong.</source>
+        <translation>このスマートフォンには、最新の NectarLink、Android 11 以降、Android が強力とみなす指紋が必要です。</translation>
+    </message>
+    <message>
+        <source>Setup stopped because something else took over the screen. Try again.</source>
+        <translation>別のものが画面を使ったため、設定を中止しました。もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>Unpaired phones can still answer administrator prompts</source>
+        <translation>ペアリングを解除したスマートフォンがまだ管理者の確認に応答できます</translation>
+    </message>
+    <message>
+        <source>Windows asks for permission to remove them.</source>
+        <translation>削除するには Windows の許可が必要です。</translation>
+    </message>
+    <message>
+        <source>Nothing was removed. Windows has to allow it.</source>
+        <translation>何も削除されていません。Windows の許可が必要です。</translation>
+    </message>
+    <message>
+        <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
+        <translation>このスマートフォンは、この PC の管理者の確認にも応答できます。それも終了し、Windows が許可を求めます。</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

@@ -30856,6 +30856,61 @@ Nó cần gì
         <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
         <translation>Đưa chuột vượt qua cạnh đó để dùng điện thoại. Đưa chuột trở lại, hoặc nhấn Control+Option+Esc, để quay về. Cần Elevated.</translation>
     </message>
+    <message>
+        <source>Answer administrator prompts from the phone</source>
+        <extracomment>Settings › Control, a switch per phone. Windows&apos; UAC prompt (Yes or No).</extracomment>
+        <translation>Trả lời yêu cầu quản trị viên từ điện thoại</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</source>
+        <translation>Xem yêu cầu quản trị viên của Windows trên điện thoại này và nhấn Có hoặc Không ở đó. Mỗi lần đều hỏi vân tay hoặc khuôn mặt của bạn.</translation>
+    </message>
+    <message>
+        <source>Turn on Remote mouse, keyboard and Deck first.</source>
+        <translation>Trước tiên hãy bật Chuột, bàn phím và Deck từ xa.</translation>
+    </message>
+    <message>
+        <source>Cancelled. Nothing changed.</source>
+        <extracomment>The user said no to Windows&apos; prompt or closed the code.</extracomment>
+        <translation>Đã hủy. Không có gì thay đổi.</translation>
+    </message>
+    <message>
+        <source>Needs an administrator account that gets Yes or No prompts.</source>
+        <extracomment>Why the switch didn&apos;t turn on.</extracomment>
+        <translation>Cần tài khoản quản trị viên nhận yêu cầu Có hoặc Không.</translation>
+    </message>
+    <message>
+        <source>The code didn&apos;t match. Try again.</source>
+        <translation>Mã không khớp. Hãy thử lại.</translation>
+    </message>
+    <message>
+        <source>Connect the phone and open NectarLink on it, then try again.</source>
+        <translation>Kết nối điện thoại và mở NectarLink trên đó, rồi thử lại.</translation>
+    </message>
+    <message>
+        <source>This phone needs the newest NectarLink, Android 11 or later and a fingerprint that Android counts as strong.</source>
+        <translation>Điện thoại này cần NectarLink mới nhất, Android 11 trở lên và vân tay được Android coi là mạnh.</translation>
+    </message>
+    <message>
+        <source>Setup stopped because something else took over the screen. Try again.</source>
+        <translation>Quá trình thiết lập đã dừng vì thứ khác chiếm màn hình. Hãy thử lại.</translation>
+    </message>
+    <message>
+        <source>Unpaired phones can still answer administrator prompts</source>
+        <translation>Điện thoại đã hủy ghép nối vẫn có thể trả lời yêu cầu quản trị viên</translation>
+    </message>
+    <message>
+        <source>Windows asks for permission to remove them.</source>
+        <translation>Windows sẽ xin phép để xóa chúng.</translation>
+    </message>
+    <message>
+        <source>Nothing was removed. Windows has to allow it.</source>
+        <translation>Chưa xóa gì. Windows phải cho phép việc này.</translation>
+    </message>
+    <message>
+        <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
+        <translation>Điện thoại này cũng có thể trả lời yêu cầu quản trị viên của PC này. Việc đó cũng kết thúc và Windows sẽ xin phép.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

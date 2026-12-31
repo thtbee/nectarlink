@@ -30903,6 +30903,61 @@ What it needs
         <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
         <translation>將滑鼠移過那側邊緣，即可使用手機。移回滑鼠或按 Control+Option+Esc 即可返回。需要 Elevated。</translation>
     </message>
+    <message>
+        <source>Answer administrator prompts from the phone</source>
+        <extracomment>Settings › Control, a switch per phone. Windows&apos; UAC prompt (Yes or No).</extracomment>
+        <translation>用手機回應系統管理員提示</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</source>
+        <translation>在這支手機上查看 Windows 的系統管理員提示，並在手機上輕觸「是」或「否」。每次都需要你的指紋或臉孔。</translation>
+    </message>
+    <message>
+        <source>Turn on Remote mouse, keyboard and Deck first.</source>
+        <translation>請先開啟「遠端滑鼠、鍵盤與 Deck」。</translation>
+    </message>
+    <message>
+        <source>Cancelled. Nothing changed.</source>
+        <extracomment>The user said no to Windows&apos; prompt or closed the code.</extracomment>
+        <translation>已取消，沒有任何變更。</translation>
+    </message>
+    <message>
+        <source>Needs an administrator account that gets Yes or No prompts.</source>
+        <extracomment>Why the switch didn&apos;t turn on.</extracomment>
+        <translation>需要會收到「是」或「否」提示的系統管理員帳戶。</translation>
+    </message>
+    <message>
+        <source>The code didn&apos;t match. Try again.</source>
+        <translation>代碼不符，請再試一次。</translation>
+    </message>
+    <message>
+        <source>Connect the phone and open NectarLink on it, then try again.</source>
+        <translation>連接手機並在手機上開啟 NectarLink，然後再試一次。</translation>
+    </message>
+    <message>
+        <source>This phone needs the newest NectarLink, Android 11 or later and a fingerprint that Android counts as strong.</source>
+        <translation>這支手機需要最新版 NectarLink、Android 11 以上版本，以及 Android 認定為高強度的指紋。</translation>
+    </message>
+    <message>
+        <source>Setup stopped because something else took over the screen. Try again.</source>
+        <translation>其他內容佔用了螢幕，設定已停止。請再試一次。</translation>
+    </message>
+    <message>
+        <source>Unpaired phones can still answer administrator prompts</source>
+        <translation>已解除配對的手機仍能回應系統管理員提示</translation>
+    </message>
+    <message>
+        <source>Windows asks for permission to remove them.</source>
+        <translation>移除時 Windows 會要求許可。</translation>
+    </message>
+    <message>
+        <source>Nothing was removed. Windows has to allow it.</source>
+        <translation>沒有移除任何項目。需要 Windows 允許。</translation>
+    </message>
+    <message>
+        <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
+        <translation>這支手機還能回應這台電腦的系統管理員提示。這也會一併結束，Windows 會要求許可。</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>
