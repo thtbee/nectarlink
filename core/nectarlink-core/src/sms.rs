@@ -678,8 +678,8 @@ fn piece_of(body: &str, text: &str) -> String {
         .windows(text.len().max(1))
         .position(|w| w.iter().copied().map(fold).eq(text.iter().copied()))
         .unwrap_or(0);
-    // A little of what comes before it, from the start of a word.
-    let mut start = found.saturating_sub(sms::PIECE_CHARS / 4).min(line.len() - sms::PIECE_CHARS);
+    // A little of what comes before it, from the start of a word: a row shows only its first words.
+    let mut start = found.saturating_sub(sms::PIECE_CHARS / 10).min(line.len() - sms::PIECE_CHARS);
     if start > 0 {
         start = (start..found).find(|i| line[*i - 1] == ' ').unwrap_or(start);
     }
