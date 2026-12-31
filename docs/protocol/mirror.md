@@ -34,6 +34,8 @@ windows of their own (§6).
 | `mirror.input.mouse` | phone | Takes the PC's mouse as a mouse (`mouse`, §4): Elevated through the shell helper, while the phone doesn't refuse its input |
 | `mirror.screen.pickup` | phone | Lights its own screen, turned off while mirroring, when it's touched (or a volume key is pressed), and says so with `mirror.notice` `screen_lit_here`: Elevated through the shell helper, where it can read the phone's touchscreen |
 | `mirror.app_continue` | phone | With `mirror.virtual_display`: an app window can go on with what its app has open on the phone, and gives it back (`continue_open`, §6; Elevated through the shell helper, Android 12+) |
+| `mirror.desktop` | phone | With `mirror.virtual_display`: shows its whole desktop in a window (§6; Elevated through the shell helper, Android 16+, where the phone has one) |
+| `mirror.resume` | phone | Shows a PC again what it saw until the connection was lost, without asking anyone (`no_prompt`, §2), offered while Elevated can share the screen or run app windows |
 | `mirror.app_profiles` | phone and PC | Distinguishes owned secondary Android profile apps (`user_id`, `profile_kind`, and `app_user`) |
 | `mirror.listen` | PC | Plays a mirrored phone's sound |
 | `mirror.volume` | PC or phone | Plays the phone's sound at its own volume, and shares that volume both ways (`mirror.volume`) |
@@ -113,6 +115,17 @@ means 0, so PCs and phones that predate sessions work as before.
   when the Elevated helper can't record) goes without it: it answers an
   error, or ends the sound stream before any sound. A phone from before it
   ignores it and may still ask.
+- `no_prompt` without `sound_only` (PC → phone, only to one that offers
+  `mirror.resume`): the connection was lost while the PC showed this, it's
+  back, and the PC asks by itself, with nobody there who clicked anything. The
+  phone asks nobody. It answers `ok` only if this PC saw the same thing until
+  the connection was lost, at most 60 seconds ago (the screen, or for an app
+  window the same `session`, `app` and `app_user`), nobody stopped it on the
+  phone since it began, and the PC needn't ask now. Otherwise it answers an
+  error, and only a `mirror.start` without `no_prompt`, from a click on the PC,
+  asks its user. An app that the unlocked phone has in front by then stays
+  there: the window ends with `mirror.stop`. The PC asks within 45 seconds of
+  losing the connection, and not once it was locked or the window was closed.
 - `audio` (phone → PC, viewing the PC's screen: `session` 0, no `watch`):
   Sound on phone. The PC sends its sound too, as Play on phone and Phone
   speaker send it, until the view stops. Sent only to a PC that offers
@@ -195,7 +208,15 @@ means 0, so PCs and phones that predate sessions work as before.
   sharing its screen, `pc_secure_screen` when Windows switches to its secure
   desktop (such as a UAC prompt or Ctrl+Alt+Del), `pc_locked` when the lock
   screen holds the secure desktop, and `pc_desktop_back` once the user's own
-  desktop returns. A phone offering `mirror.screen.pickup` sends, for
+  desktop returns. From 0.1.9 on a PC also tells a phone, for session 0, how the
+  question ended that it answered `DENIED` for: `pc_refused` when its user said
+  no to its screen or webcam, when nobody answered, and at once when it doesn't
+  ask because of an answer less than a minute ago. A yes is the video stream.
+  `pc_capture_failed` follows a `DENIED` that asked nobody. An older PC sends
+  neither, so a phone gives up by itself after about a minute.
+  `webcam_in_use` and `mic_in_use` say why the PC reset the phone's camera or
+  microphone stream: another phone is its [webcam](webcam.md) or
+  [microphone](mic.md). A phone offering `mirror.screen.pickup` sends, for
   session 0, `screen_lit_here` when its own screen, turned off for this
   mirroring (`screen_off`), lit because someone touched the phone or pressed a
   volume key, or went to sleep while dark (its power button) and so wakes lit;
@@ -474,8 +495,11 @@ t = "pointer.leave"          b = {}
   while the last one still works moves the link: the mouse stays, and its moves go on as
   `pointer.move`. A PC that lost the last one meanwhile sends `pointer.leave` first; the same PC may enter again. A PC whose own mouse is on another
   device, or on its way there, answers the same, so two PCs that reach for each
-  other never swap theirs, and a PC doesn't send its own mouse anywhere while
-  another one's is on it. Moves that software makes never count as a push. An
+  other never swap theirs, and a PC doesn't send its own mouse to a third device while
+  another one's is on it. To the PC whose mouse is on it, it may: since 0.1.9 a PC whose
+  mouse is on the very PC that sends `pointer.enter` brings it home first (`pointer.leave`)
+  and then lets the other in, so either mouse moves the one pointer. An older one answers
+  `POINTER_BUSY`, and both stay as they are. Moves that software makes never count as a push. An
   older PC reads the code as any failure and keeps its mouse. A PC from before
   this (0.1.7) lets a second mouse take over, and then answers the first one's
   `pointer.where` with `NOT_FOUND`: from a PC that means its mouse is gone, not that
@@ -711,6 +735,23 @@ window of its own, beside whatever the phone's screen shows:
   starting the app beside it. When the window closes, the app goes back to the
   phone, behind what the phone shows then. When there's nothing to take over,
   the app starts as without it. `BAD_MESSAGE` without `app`.
+- `app` `app.nectarlink.desktop` (only to a phone offering `mirror.desktop`;
+  the core refuses it to any other with `Unsupported`) stands for the phone's
+  own desktop: Samsung DeX, or Android's desktop mode. The phone makes a display
+  with its bars and home screen on it, has apps open there as windows, and
+  streams it like an app window. Everything about app windows holds for it:
+  sessions, `mirror.resize` (always with `dpi`), input and the end. The PC sends
+  a `mouse`, which such a phone always takes. `BAD_MESSAGE` with `app_user`,
+  `continue_open` or `notification_key`. When the desktop doesn't come up,
+  the phone's `mirror.stop` has one of these as its `reason`, for the PC to say in
+  its own language; any other means only that it didn't open:
+
+  | `reason` | What happened |
+  |---|---|
+  | `desktop_no_display` | Android refused the display |
+  | `desktop_no_windows` | Android keeps apps full screen on it |
+  | `desktop_no_home` | Nothing showed on it within 8 seconds |
+  | `desktop_locked` | The same, on a locked phone |
 - `mirror.open_notification` (PC → phone, only to a phone offering
   `mirror.notification_link`): the same for a window `session` that's
   already open. Not answered; ignored for a window that isn't open.

@@ -20,6 +20,9 @@ internal object ShareStops {
         stops[key] = (stops[key] ?: 0) + 1
     }
 
+    /** Both sights at once: this phone ended the connection to [pcId], or to every PC. */
+    fun stopAll(pcId: String? = null) = Sight.entries.forEach { stop(it, pcId) }
+
     @Synchronized
     fun count(pcId: String, sight: Sight): Int = (stops[pcId to sight] ?: 0) + (stops[null to sight] ?: 0)
 }

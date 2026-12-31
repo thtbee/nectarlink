@@ -179,6 +179,21 @@ Item {
 
         function box() { return findChild(page, "chatInput") }
 
+        // Letters such as those of Arabic and Persian reach below their line.
+        function test_the_box_has_room_below_the_line_in_arabic_and_persian() {
+            const input = box()
+            const scroll = input.parent.parent
+            input.text = "x"
+            compare(scroll.height, input.contentHeight)
+            for (const language of ["ar", "fa"]) {
+                Preferences.uiLanguage = language
+                verify(scroll.height >= input.contentHeight + 0.21 * input.font.pixelSize, language)
+                compare(scroll.contentHeight, scroll.height, "nothing to scroll")
+            }
+            Preferences.uiLanguage = "en"
+            input.text = ""
+        }
+
         function test_each_device_keeps_its_own_draft() {
             box().text = "for the first"
             page.deviceId = "phone-2"

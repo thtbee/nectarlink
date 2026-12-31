@@ -10,7 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use nectarlink_core::DeviceId;
+use nectarlink_core::{DeviceId, MIRROR_NOTICE_MIC_IN_USE, MIRROR_NOTICE_WEBCAM_IN_USE, MIRROR_SCREEN};
 
 use crate::{
     core_host,
@@ -48,8 +48,25 @@ fn parse(key: &str) -> Option<(Use, DeviceId)> {
     Some((what, phone.parse().ok()?))
 }
 
-/// Asks whether to go from the phone in use to `phone`, which was refused.
+/// Tells `phone` why its camera or microphone went off again: another phone is the one in
+/// use. A phone from before 0.1.9 doesn't know this and drops it.
+pub fn say_in_use(what: Use, phone: DeviceId) {
+    let Some(node) = core_host::node() else { return };
+    let code = match what {
+        Use::Webcam => MIRROR_NOTICE_WEBCAM_IN_USE,
+        Use::Microphone => MIRROR_NOTICE_MIC_IN_USE,
+    };
+    core_host::spawn(async move {
+        if let Err(e) = node.mirror_notice(phone, MIRROR_SCREEN, code).await {
+            tracing::debug!(peer = %phone.short(), error = %e, "couldn't tell a phone that another one is in use");
+        }
+    });
+}
+
+/// Asks whether to go from the phone in use to `phone`, which was refused, and tells that
+/// phone.
 pub fn offer(what: Use, phone: DeviceId) {
+    say_in_use(what, phone);
     static ASKED: Mutex<Option<HashMap<(Use, DeviceId), Instant>>> = Mutex::new(None);
     {
         let mut asked = ASKED.lock().unwrap_or_else(|e| e.into_inner());

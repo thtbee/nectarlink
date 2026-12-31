@@ -104,6 +104,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.android.asCoroutineDispatcher
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -470,6 +471,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
     private val accent = AccentMonitor(this.context, monitorHandler) { seed ->
         node?.let { scope.launch { runCatching { it.updateAccent(seed) } } }
+        scope.launch(Dispatchers.IO) { app.nectarlink.android.widget.Widgets.redraw(context) }
     }
     private val reconnect = ReconnectPolicy(this.context)
     private var lastNetwork: String? = null
@@ -625,6 +627,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     val pcMirrorConfig: StateFlow<PcMirrorConfigState?> = _pcMirrorConfig.asStateFlow()
     private val _pcMirrorCaptureFailed = MutableStateFlow<String?>(null)
     val pcMirrorCaptureFailed: StateFlow<String?> = _pcMirrorCaptureFailed.asStateFlow()
+    private val _padRumble = MutableSharedFlow<app.nectarlink.android.ui.remote.PadRumble>(
+        extraBufferCapacity = 8,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+
+    /** How a game on a PC wants this phone's controller there to vibrate; each one replaces the last. */
+    internal val padRumble: SharedFlow<app.nectarlink.android.ui.remote.PadRumble> = _padRumble.asSharedFlow()
+
     private val _pcMirrorSecureScreen = MutableStateFlow<PcMirrorSecureScreenState?>(null)
     val pcMirrorSecureScreen: StateFlow<PcMirrorSecureScreenState?> = _pcMirrorSecureScreen.asStateFlow()
 
@@ -902,8 +912,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 // One collector for everything the widgets show; a burst of changes
                 // makes one redraw 120 ms after the first (the first one draws at once).
                 var first = true
-                _state
-                    .map { widgetInputs(it) }
+                // The app's look is part of it: widgets can follow it (#1442).
+                combine(_state, app.nectarlink.android.widget.Widgets.appearance(context)) { state, look ->
+                    Triple(widgetInputs(state), look, state.activeMediaColor.takeIf { look.seed == "artwork" })
+                }
                     .distinctUntilChanged()
                     .collectLatest {
                         if (!first) delay(120L)
@@ -1047,6 +1059,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     waitingScrolls.settle()
                     waitingLaser.settle()
                     waitingOutputVolumes.settle()
+                    waitingBrightness.settle()
+                    backlights.forgetAll()
                     triedOutputs.clear()
                     triedMutes.clear()
                 }
@@ -1109,6 +1123,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     private suspend fun shutdownAndCloseNode(node: NectarlinkNode) {
+        // Ended here: nothing a PC saw comes back by itself (LostViews).
+        app.nectarlink.android.mirror.ShareStops.stopAll()
         try {
             node.shutdown()
         } finally {
@@ -1482,12 +1498,23 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 if (_pcMirrorSecureScreen.value?.pcId == event.id) {
                     _pcMirrorSecureScreen.value = null
                 }
-                _pcMirrorCaptureFailed.value = event.id
+                pcMirror.failedThere(event.id)
             }
+            is Event.PcMirrorRefused -> pcScreenRefused(event.id)
+            is Event.OtherPhoneInUse -> sayAnywhere(
+                context.getString(
+                    if (event.camera) R.string.webcam_other_phone else R.string.mic_other_phone,
+                    _state.value.distinctName(event.id),
+                ),
+            )
             // Core keeps them only while the list is open on this phone.
             is Event.PcOutputs -> if (event.id in openPcOutputs) {
                 _pcOutputs.update { it + (event.id to event.outputs) }
             }
+            is Event.PadRumble -> _padRumble.tryEmit(
+                app.nectarlink.android.ui.remote.PadRumble(event.id, event.strong.toInt(), event.weak.toInt()),
+            )
+            is Event.PcBacklights -> backlights.came(event.id, event.backlights)
             is Event.PhoneScreenOver -> _phoneScreenOver.tryEmit(event.id to event.why)
             is Event.PhoneScreenTouchBlocked -> _phoneScreenTouchBlocked.value = event.id
             is Event.PcMirrorSecureScreen -> {
@@ -1497,10 +1524,18 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     _pcMirrorSecureScreen.value = null
                 }
             }
+            is Event.SecureDesktopActive,
+            is Event.SecureDesktopFrame,
+            is Event.SecureDesktopLive,
+            is Event.SecureDesktopEnded,
+            is Event.SecureDesktopEnrollAsk,
+            is Event.SecureDesktopEnrollEnded,
+            -> adminPrompts.on(event)
             // A PC that's gone isn't playing for this phone anymore; it
             // sends what plays when it's back.
             is Event.LinkChanged -> {
                 if (event.link is Link.Offline) {
+                    backlights.forget(event.id)
                     app.nectarlink.android.banking.AssistOnDemand.typing(context, event.id, false)
                     app.nectarlink.android.banking.AssistOnDemand.pointer(context, event.id, false)
                     app.nectarlink.android.mirror.SoftKeyboardHider.onSessionEnded(event.id)
@@ -1529,6 +1564,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     if (_pcMirrorSecureScreen.value?.pcId == event.id) {
                         _pcMirrorSecureScreen.value = null
                     }
+                    adminPrompts.gone(event.id)
                 }
                 // Only a link that came up, or moved to another path, starts the work of a
                 // new connection: the round-trip time changes every few heartbeats on
@@ -1546,6 +1582,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     wakeTimers.remove(event.id)?.cancel()
                     taskTimers.remove(event.id)?.cancel()
                     followPcOutputsAgain(event.id)
+                    followPcBacklightsAgain(event.id)
                     // Maybe updated while away: it may take notes now.
                     timeline.chatMayWork(event.id)
                     transfers.retryWaitingRecordings(event.id)
@@ -1586,6 +1623,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.UpdateHint -> (context.applicationContext as? app.nectarlink.android.NectarlinkApplication)
                 ?.updater?.onHint(event.channel, event.version)
             is Event.DeviceRemoved -> {
+                backlights.forget(event.id)
                 app.nectarlink.android.banking.AssistOnDemand.typing(context, event.id, false)
                 app.nectarlink.android.banking.AssistOnDemand.pointer(context, event.id, false)
                 app.nectarlink.android.mirror.SoftKeyboardHider.onSessionEnded(event.id)
@@ -1598,6 +1636,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 app.nectarlink.android.ui.remote.PcControlModePrefs.forget(context, event.id)
                 app.nectarlink.android.ui.remote.ScreenControlsPrefs.forget(context, event.id)
                 app.nectarlink.android.ui.remote.pages.PagesStore.forget(context, event.id)
+                adminPrompts.unpaired(event.id)
                 timeline.chatMayWork(event.id)
                 // Paired again later, it asks again until chosen again.
                 PcAutoStart.set(context, event.id, false)
@@ -1642,6 +1681,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 context,
                 event.id,
                 _state.value.nameOf(event.id).orEmpty(),
+                event.noteId,
+                event.text,
+            )
+            is Event.ChatChanged -> app.nectarlink.android.chat.ChatNotifications.changed(
+                context,
+                event.id,
+                _state.value.nameOf(event.id).orEmpty(),
+                event.noteId,
                 event.text,
             )
             is Event.LocalSendChanged -> launchEvent("LocalSendChanged", Dispatchers.IO) { syncLocalSendState() }
@@ -3029,6 +3076,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             listOf(CapabilityIds.MIRROR_CAPTURE_PHONE, CapabilityIds.MIRROR_VIEW_PHONE) +
             // Shows a paired phone's or tablet's notifications.
             listOf(CapabilityIds.NOTIFY_SHOW) +
+            // Vibrates as a game on the PC asks this phone's Gamepad to (#741).
+            listOf(CapabilityIds.INPUT_RUMBLE) +
             // Sends its home-screen wallpaper to a PC that shows it, or says why it can't.
             listOf(app.nectarlink.android.wallpaper.PhoneWallpaper.CAPABILITY) +
             // Phone as microphone: asks for the permission when a PC first wants it.
@@ -3092,6 +3141,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } else {
                 emptyList()
             }) +
+            // Answering a PC's administrator prompts: with a finger, never a face.
+            (if (app.nectarlink.android.unlock.FingerCheck.supported(context)) listOf(CapabilityIds.INPUT_SECURE_DESKTOP) else emptyList()) +
             // Wakes when a PC's Bluetooth beacon is near, or is being set up to: that PC broadcasts it then.
             (if (PcCompanion.wantsBeacon(PcCompanion.isAssociated(context), beaconSetupUntilMs, android.os.SystemClock.elapsedRealtime())) {
                 listOf(BEACON_WAKE)
@@ -3132,6 +3183,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     (if (Elevated.supportsAppProfiles) listOf(CapabilityIds.MIRROR_APP_PROFILES) else emptyList()) +
                     // Goes on with what an app has open on the phone, and gives it back.
                     (if (Elevated.supportsAppContinue) listOf(CapabilityIds.MIRROR_APP_CONTINUE) else emptyList()) +
+                    // The phone's own desktop (DeX, Android's desktop mode), where it says it has one.
+                    (if (Elevated.supportsDesktop(context)) listOf(CapabilityIds.MIRROR_DESKTOP) else emptyList()) +
                     // A clicked notification's own screen in its app's window (#879): from
                     // Android 12, which says whether its intent starts an activity.
                     (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listOf(CapabilityIds.MIRROR_NOTIFICATION_LINK) else emptyList())
@@ -3163,6 +3216,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             (if (Elevated.supportsMultiTouch) listOf(CapabilityIds.MIRROR_TOUCH_MULTI) else emptyList()) +
             // The PC's mouse as a mouse in its mirror and app windows (#1856).
             (if (Elevated.supportsMouse) listOf(CapabilityIds.MIRROR_INPUT_MOUSE) else emptyList()) +
+            // What a PC saw until the connection was lost goes on without a question (#1877).
+            (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_SCREEN_MIRROR) || runsAppWindows()) {
+                listOf(CapabilityIds.MIRROR_RESUME)
+            } else {
+                emptyList()
+            }) +
             // The PC's mouse over the edge of its screen, with a pointer of the phone's own (#107).
             (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_POINTER_FLOW)) {
                 listOf(CapabilityIds.MIRROR_POINTER, CapabilityIds.MIRROR_POINTER_MOTION)
@@ -3328,6 +3387,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         PcUnlockRefusal.NOT_ENROLLED -> R.string.pc_unlock_not_enrolled
         PcUnlockRefusal.NOT_READY -> R.string.pc_unlock_not_ready
         PcUnlockRefusal.BUSY -> R.string.pc_unlock_busy
+        PcUnlockRefusal.TOO_OFTEN -> R.string.pc_unlock_too_often
     }
 
     /** Locks a PC, or puts it to sleep; says how it went. */
@@ -3395,7 +3455,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     }
 
     /** Turns a PC's screens off and leaves the rest running; says how it went. */
-    fun pcScreenOff(id: String) {
+    fun pcScreenOff(id: String, say: (String) -> Unit = { _messages.tryEmit(it) }) {
         scope.launch {
             startJob?.join()
             val node = node ?: return@launch
@@ -3406,7 +3466,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } catch (e: NectarlinkException) {
                 if (e is NectarlinkException.Denied) context.getString(R.string.pc_actions_off, name) else describe(e)
             }
-            _messages.tryEmit(message)
+            say(message)
         }
     }
 
@@ -3793,6 +3853,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         typingLost = { id -> _typingLost.tryEmit(id) },
     )
 
+    /** Windows' administrator prompts of paired PCs, answered here ([AdminPrompts]). */
+    internal val promptKeys = app.nectarlink.android.unlock.PromptKeys(context)
+    internal val adminPrompts = AdminPrompts(promptKeys, remoteOp = { op -> enqueueRemoteOp(op) })
+
     /**
      * Asks a paired PC to start streaming its desktop screen to this phone (`mirror.start`,
      * session 0), or with [watch], what that PC player plays, with its sound (Play on phone).
@@ -3819,6 +3883,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** [pcId] ended this phone's view of it. */
     internal fun pcScreenStopped(pcId: String) = pcMirror.stoppedThere(pcId)
+
+    /** The user of [pcId] said no to this phone, or didn't answer. */
+    internal fun pcScreenRefused(pcId: String) = pcMirror.refusedThere(pcId)
 
     /** Stops an active PC-to-phone screen mirror session (`mirror.stop`, session 0). */
     fun stopPcMirror(id: String) = pcMirror.stopPcMirror(id)
@@ -4179,6 +4246,54 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         false
     }
 
+    private val backlights = PcBacklightLists()
+
+    /**
+     * The screens whose brightness a PC can set, by PC: as it last said while [watchPcBacklights]
+     * was on, until it goes. No list yet is another thing than an empty one.
+     */
+    val pcBacklights: StateFlow<Map<String, List<app.nectarlink.core.PcBacklight>>> = backlights.lists
+
+    /** Of the levels of a screen that wait, only the last is sent. */
+    private val waitingBrightness = WaitingUpdates<Int>()
+
+    /**
+     * One place here shows PC [id]'s screens ([on]), or doesn't any more: the PC looks for changes
+     * and tells them only while one does. Each call with true is followed by one with false.
+     */
+    fun watchPcBacklights(id: String, on: Boolean) {
+        val changed = if (on) backlights.open(id) else backlights.close(id)
+        if (changed) enqueueRemoteOp { node -> askForPcBacklights(node, id, on) }
+    }
+
+    /** PC [id] has a new connection, and knows nothing of what was asked over the one before. */
+    private fun followPcBacklightsAgain(id: String) {
+        if (!backlights.isOpen(id)) return
+        // It can be closed before this has its turn.
+        enqueueRemoteOp { node -> if (backlights.isOpen(id)) askForPcBacklights(node, id, true) }
+    }
+
+    private suspend fun askForPcBacklights(node: NectarlinkNode, id: String, on: Boolean) {
+        try {
+            node.watchPcBacklights(id, on)
+        } catch (e: NectarlinkException) {
+            Log.d(TAG, "a PC's brightness isn't followed: ${e.javaClass.simpleName}")
+            // It won't tell of changes, so what it said before can be wrong.
+            if (on) backlights.forget(id)
+        }
+    }
+
+    /** Sets the brightness (`0..=100`) of [display], one of PC [id]'s [pcBacklights] (`pc.backlight.set`). */
+    fun setPcBrightness(id: String, display: String, brightness: Int) {
+        val key = "$id $display"
+        val place = waitingBrightness.add(key, brightness.coerceIn(0, 100)) ?: return
+        val queued = enqueueRemoteOp { node ->
+            val level = place.take()
+            sendPcOutput(id) { node.setPcBacklight(id, display, level.toUByte()) }
+        }
+        if (!queued) waitingBrightness.settle(key)
+    }
+
     // ---- Phone storage (File Explorer on PC) ----
 
     /**
@@ -4230,6 +4345,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** Stops reconnecting to a paired PC by itself ("Stop reconnecting"), or starts again. */
     fun setReconnect(pcId: String, on: Boolean) {
+        // Disconnected here: what that PC saw doesn't come back by itself with the next connection.
+        if (!on) app.nectarlink.android.mirror.ShareStops.stopAll(pcId)
         _state.update { it.reduce(Event.ReconnectChanged(pcId, on)) }
         onDialing { reviewDialing() }
         scope.launch(Dispatchers.IO) {
@@ -4403,6 +4520,17 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 transfers.reportQueueFull(e)
             } catch (e: NectarlinkException) {
                 _messages.tryEmit(describe(e))
+            }
+        }
+    }
+
+    /** A message in the app, or over whatever is on screen while the app isn't. */
+    private fun sayAnywhere(text: String) {
+        if (ConnectionService.isProcessInForeground()) {
+            _messages.tryEmit(text)
+        } else {
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                runCatching { android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_LONG).show() }
             }
         }
     }

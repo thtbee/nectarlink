@@ -205,6 +205,7 @@ impl WebcamSink for Sink {
     fn config(&self, config: WebcamConfig) {
         // Another phone took its place, or started at the same moment.
         if state(|s| another_phone_is_on(s, self.device)) {
+            second_phone::say_in_use(second_phone::Use::Webcam, self.device);
             spawn_remote_stop(Some(RemoteStop::Camera(self.device)));
             return;
         }
@@ -219,9 +220,9 @@ impl WebcamSink for Sink {
         if starting {
             torch_on_start(self.device);
         }
-        let (screen, local_stop) = state(|s| {
+        let (before, local_stop) = state(|s| {
             s.preferred_phone = Some(self.device);
-            let yielded = yield_to_camera(s);
+            let yielded = yield_to_camera(s, self.device);
             s.phase = Phase::Streaming {
                 source: Source::Camera,
                 device: Some(self.device),
@@ -235,7 +236,7 @@ impl WebcamSink for Sink {
         if let Some(sig) = local_stop {
             sig.stop();
         }
-        spawn_remote_stop(screen);
+        spawn_yielded(before);
         core_host::host().hub.changed(Changes::WEBCAM);
         let mut video = self.video.lock().unwrap_or_else(|e| e.into_inner());
         video

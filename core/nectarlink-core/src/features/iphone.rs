@@ -51,6 +51,7 @@ pub(super) const IPHONE_LATER: &[(&str, &[&str])] = &[
     ("input.gamepad", &[]),
     ("input.magnifier", &[]),
     ("input.hold", &[]),
+    ("device.pc_brightness", &[]),
     ("device.wifi_share", &[cap::WIFI_JOIN]),
     ("mirroring.view", &[cap::MIRROR_CAPTURE]),
     ("mirroring.view_from_phone", &[cap::MIRROR_CAPTURE]),

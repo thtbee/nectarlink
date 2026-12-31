@@ -26,7 +26,9 @@ NativeWindow {
     readonly property color ink: dark ? "#EDE6DD" : "#1F1B16"
     readonly property color muted: dark ? "#ABA195" : "#6B5E52"
     readonly property color honey: dark ? "#FFB95F" : "#8A5100"
-    readonly property color onHoney: dark ? "#2C1600" : "#FFFFFF"
+    // Not "onHoney": beside a property called honey, QML takes that for a
+    // signal's handler, and the color stays black.
+    readonly property color honeyInk: dark ? "#2C1600" : "#FFFFFF"
     readonly property color track: dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0.12, 0.10, 0.08, 0.08)
     readonly property color danger: dark ? "#F0A39C" : "#9E2B25"
     readonly property color panel: dark ? "#1C1B1D" : "#FFFFFF"
@@ -66,7 +68,26 @@ NativeWindow {
         minimumHeight = needed
         height = needed
     }
-    visible: true
+    // In the middle of the screen, also once it's taller. Not after the user moved it.
+    property bool placed: false
+    property int placedX: 0
+    property int placedY: 0
+    function center() {
+        if (placed && (Math.abs(x - placedX) > 2 || Math.abs(y - placedY) > 2))
+            return
+        // desktopAvailable* is all the screens together, so never more than this one.
+        const high = Math.min(Screen.height, Screen.desktopAvailableHeight)
+        placedX = Screen.virtualX + Math.max(0, Math.round((Screen.width - width) / 2))
+        placedY = Screen.virtualY + Math.max(0, Math.round((high - height) / 2))
+        x = placedX
+        y = placedY
+        placed = true
+    }
+    onHeightChanged: if (placed) center()
+    Component.onCompleted: {
+        center()
+        visible = true
+    }
     title: removing ? qsTr("Uninstall NectarLink") : qsTr("NectarLink Setup")
     color: bg
     backdrop: false
@@ -280,6 +301,7 @@ NativeWindow {
             Text {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
                 font.family: "Figtree"
                 font.pixelSize: 28
                 font.weight: Font.DemiBold
@@ -304,9 +326,15 @@ NativeWindow {
                 color: window.phase === "failed" ? window.danger : window.muted
                 text: window.phase === "failed" ? Setup.message
                     : window.phase === "working" ? Setup.step
+                    : window.removing && Setup.otherCopyStays
+                    ? qsTr("This PC has two copies of NectarLink. This uninstalls one of them. Your settings and pairings stay for the other.")
                     : window.removing
                     ? qsTr("This uninstalls NectarLink and deletes its settings and pairings on this PC. Files you received stay in %1.").arg(Setup.receivedFolder)
                       + (Setup.hasTextsBackup ? "\n\n" + qsTr("The backup of your phone's texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.") : "")
+                    : Setup.kind === "move" && Setup.onlyMe
+                    ? qsTr("Installs NectarLink only for you. Your settings and pairings stay. It's then removed for everyone else on this PC, so Windows asks for an administrator.")
+                    : Setup.kind === "move"
+                    ? qsTr("Installs NectarLink for everyone on this PC, in place of your own copy. Your settings and pairings stay.")
                     : Setup.kind === "update"
                     ? qsTr("Update from %1 to %2. Your settings and pairings stay.").arg(Setup.installedVersion).arg(Setup.version)
                     : Setup.kind === "reinstall"
@@ -350,6 +378,35 @@ NativeWindow {
                 text: Setup.message
             }
 
+            // For everyone, or only for this account, which needs no administrator (Windows; #901).
+            // What's installed already is updated as it is: the other kind is a link further down.
+            Item { width: 1; height: whoRow.visible ? 20 : 0 }
+            WhoChoices {
+                id: whoRow
+                visible: window.phase === "welcome" && !window.removing && Setup.canChooseWho && Setup.kind === "fresh"
+                anchors.horizontalCenter: parent.horizontalCenter
+                height: visible ? implicitHeight : 0
+                ink: window.ink
+                muted: window.muted
+                track: window.track
+                panel: window.panel
+                focusColor: window.honey
+            }
+            Text {
+                objectName: "onlyMeNote"
+                visible: window.phase === "welcome" && !window.removing && Setup.onlyMe
+                    && (Setup.kind === "fresh" || Setup.kind === "move")
+                width: parent.width
+                topPadding: 8
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                font.family: "Figtree"
+                font.pixelSize: 12
+                color: window.muted
+                text: (Setup.kind === "fresh" ? qsTr("Needs no administrator.") + " " : "")
+                    + qsTr("Unlock with phone, and the phone as a webcam in other apps, need NectarLink installed for everyone.")
+            }
+
             Item { width: 1; height: window.phase === "working" ? 0 : 30 }
             Row {
                 visible: window.phase !== "working"
@@ -363,7 +420,7 @@ NativeWindow {
                         : qsTr("Install")
                     // It deletes this PC's settings and pairings for good.
                     fill: window.removing ? window.danger : window.honey
-                    ink: window.removing ? window.bg : window.onHoney
+                    ink: window.removing ? window.bg : window.honeyInk
                     focusColor: window.honey
                     onClicked: window.primary()
                 }
@@ -415,7 +472,7 @@ NativeWindow {
                             visible: Setup.desktopShortcut
                             preferredRendererType: Shape.CurveRenderer
                             ShapePath {
-                                strokeColor: window.onHoney
+                                strokeColor: window.honeyInk
                                 strokeWidth: 2
                                 fillColor: "transparent"
                                 capStyle: ShapePath.RoundCap
@@ -485,6 +542,16 @@ NativeWindow {
                 text: Setup.dirNote
             }
 
+            Item { width: 1; height: otherWho.visible ? 12 : 0 }
+            TextLink {
+                id: otherWho
+                objectName: "otherWho"
+                visible: window.phase === "welcome" && !window.removing && Setup.canChooseWho && Setup.kind !== "fresh"
+                anchors.horizontalCenter: parent.horizontalCenter
+                color: window.muted
+                text: Setup.onlyMe ? qsTr("Install for everyone instead") : qsTr("Install only for me instead")
+                onOpened: Setup.chooseWho(!Setup.onlyMe)
+            }
             Item { width: 1; height: shortcutChoice.visible ? 14 : 18 }
             TextLink {
                 visible: window.phase === "welcome" && !window.removing
@@ -512,6 +579,7 @@ NativeWindow {
             Text {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
                 font.family: "Figtree"
                 font.pixelSize: 28
                 font.weight: Font.DemiBold
@@ -570,7 +638,7 @@ NativeWindow {
                 SetupButton {
                     text: window.removing ? qsTr("Close") : qsTr("Open NectarLink")
                     fill: window.removing ? window.ink : window.honey
-                    ink: window.removing ? window.bg : window.onHoney
+                    ink: window.removing ? window.bg : window.honeyInk
                     focusColor: window.honey
                     onClicked: window.primary()
                 }
@@ -628,12 +696,18 @@ NativeWindow {
                         font.pixelSize: 14
                         color: window.muted
                         textFormat: Text.StyledText
-                        text: qsTr("NectarLink goes into Program Files, or the folder you choose, for everyone on this PC. Setup also:")
+                        text: Setup.onlyMe
+                            ? qsTr("NectarLink goes into a folder of your own Windows account, only for you. Setup also:")
+                            + "<br>&#8226; " + qsTr("adds a Start menu shortcut, and a desktop one if you leave that ticked, and starts it with Windows (turn this off in Settings)")
+                            + "<br>&#8226; " + qsTr("adds it to the Windows Share sheet")
+                            + "<br><br>" + qsTr("Updates install without asking. Windows may ask whether your phone may connect: that needs an administrator once.")
+                            + "<br><br>" + qsTr("It checks for updates and sends a small daily count. You can turn both off in Settings. Everything else is sent only to your own devices.")
+                            : qsTr("NectarLink goes into Program Files, or the folder you choose, for everyone on this PC. Setup also:")
                             + "<br>&#8226; " + qsTr("allows it through Windows Firewall on private networks, so your phone can connect")
                             + "<br>&#8226; " + qsTr("adds a task that installs updates without an administrator prompt, where only administrators can change the folder")
                             + "<br>&#8226; " + qsTr("adds a Start menu shortcut, and a desktop one if you leave that ticked, and starts it with Windows (turn this off in Settings)")
                             + "<br>&#8226; " + qsTr("adds it to the Windows Share sheet")
-                            + "<br><br>" + qsTr("It checks GitHub for updates and sends a small daily count. You can turn both off in Settings. Everything else is sent only to your own devices.")
+                            + "<br><br>" + qsTr("It checks for updates and sends a small daily count. You can turn both off in Settings. Everything else is sent only to your own devices.")
                     }
                     TextLink {
                         id: privacyLink

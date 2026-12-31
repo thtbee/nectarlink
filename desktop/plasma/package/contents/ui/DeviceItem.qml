@@ -21,7 +21,7 @@ Item {
     // Whether the pointer is on it, and whether the keyboard is on a button of it.
     readonly property alias pointed: pointer.hovered
     readonly property bool reached: ring.visualFocus || clipboard.visualFocus || files.visualFocus
-        || clear.visualFocus || clearAll.visualFocus || keep.visualFocus
+        || clear.visualFocus || clearAll.visualFocus || keep.visualFocus || notificationReached
     readonly property bool clearable: Widget.clearable(device)
     // Clearing goes on the phone too, so it asks first, here. The ID it asks
     // about: this row can become another device's meanwhile.
@@ -30,6 +30,21 @@ Item {
     readonly property string question: i18nc("@info %1 is a device",
         "Clear all notifications from %1? They will also be cleared on the phone.", Widget.oneLine(device.name))
     readonly property string note: widget.notes[device.id] || ""
+
+    readonly property var notifications: Widget.notificationsOf(widget.notifications, device)
+    readonly property bool notificationReached: {
+        for (let i = 0; i < notes.count; i++) {
+            if (notes.itemAt(i) && notes.itemAt(i).reached)
+                return true
+        }
+        return false
+    }
+    // As high as it is without them.
+    readonly property real leastHeight: implicitHeight - (list.visible ? list.implicitHeight + column.spacing : 0)
+
+    onNotificationsChanged: Widget.sync(entries, notifications)
+
+    ListModel { id: entries }
 
     implicitWidth: Kirigami.Units.gridUnit * 16
     implicitHeight: column.implicitHeight + Kirigami.Units.largeSpacing * 2
@@ -182,6 +197,25 @@ Item {
                 text: i18nc("@action:button", "Cancel")
                 Accessible.description: item.question
                 onClicked: item.askedFor = ""
+            }
+        }
+
+        ColumnLayout {
+            id: list
+            visible: entries.count > 0
+            spacing: Kirigami.Units.smallSpacing
+
+            Repeater {
+                id: notes
+                model: entries
+
+                NotificationItem {
+                    required property var model
+                    Layout.fillWidth: true
+                    Layout.topMargin: Kirigami.Units.smallSpacing
+                    widget: item.widget
+                    entry: JSON.parse(model.entry)
+                }
             }
         }
     }

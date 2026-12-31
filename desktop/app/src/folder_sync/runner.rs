@@ -157,6 +157,20 @@ pub(super) struct Copied {
     pub(super) kept_both: bool,
 }
 
+/// Why a copy didn't go across.
+enum NotCopied {
+    /// What the synced folder is on isn't in the phone any more, such as an SD card: whatever's
+    /// sent there is taken whole and then refused.
+    StorageGone,
+    Failed(String),
+}
+
+impl From<String> for NotCopied {
+    fn from(reason: String) -> Self {
+        Self::Failed(reason)
+    }
+}
+
 /// Carries out one copy. `phone_listed` and `listed` are the file's size and
 /// date on the phone and on the PC when the pass looked. `None`: the file
 /// changed since, and nothing was done. `may_go_on`: whether a copy that was cut off may go
@@ -167,7 +181,7 @@ async fn copy(
     action: SyncAction,
     (phone_listed, listed): FileStates,
     may_go_on: impl Fn() -> bool,
-) -> Result<Option<Copied>, String> {
+) -> Result<Option<Copied>, NotCopied> {
     let Pass { node, peer, rule, pc_dir, .. } = *pass;
     let pc_ms = listed.map(|(_, ms)| ms);
     let pulled = |size: u64, phone_ms: i64, dest: &Path, kept_both: bool| {
@@ -180,7 +194,7 @@ async fn copy(
             let remote = join_phone_path(&rule.phone_folder, &phone_path);
             let fetched = fetch_phone_file(node, peer, remote, pc_dir, &pc_path, may_go_on).await?;
             let pc_dir = pc_dir.to_path_buf();
-            tokio::task::spawn_blocking(move || {
+            let put = tokio::task::spawn_blocking(move || {
                 let dest = match resolve_inside_pc_dir(&pc_dir, &pc_path) {
                     Ok(dest) => dest,
                     Err(e) => {
@@ -204,10 +218,9 @@ async fn copy(
                     return Ok(None);
                 }
                 keep_phone_date(&dest, fetched.phone_ms);
-                Ok(pulled(fetched.size, fetched.phone_ms, &dest, placed == Pulled::KeptBoth))
-            })
-            .await
-            .map_err(|e| e.to_string())?
+                Ok::<_, String>(pulled(fetched.size, fetched.phone_ms, &dest, placed == Pulled::KeptBoth))
+            });
+            Ok(put.await.map_err(|e| e.to_string())??)
         }
         SyncAction::PushToPhone { pc_path, phone_path } => {
             let src = pushable(pc_dir, &pc_path)?;
@@ -227,12 +240,12 @@ async fn copy(
                 }
                 None => None,
             };
-            if let Some((parent_rel, _)) = phone_path.rsplit_once('/') {
-                let remote_parent = join_phone_path(&rule.phone_folder, parent_rel);
-                let _ = node.storage_mkdir(peer, remote_parent).await;
+            let parent_rel = phone_path.rsplit_once('/').map_or("", |(parent, _)| parent);
+            if !phone_now.has_folder(parent_rel).await {
+                return Err(NotCopied::StorageGone);
             }
             let remote = join_phone_path(&rule.phone_folder, &phone_path);
-            push_file(node, peer, remote, &src, pc_ms, there).await
+            Ok(push_file(node, peer, remote, &src, pc_ms, there).await?)
         }
         SyncAction::ConflictRenamePhoneAndPush { pc_path, phone_path, conflict_rel_path } => {
             let src = pushable(pc_dir, &pc_path)?;
@@ -276,7 +289,7 @@ async fn copy(
                 Err(error) => {
                     // Refused if the PC's copy did land: then both are there.
                     let _ = node.storage_rename(peer, kept, remote, false).await;
-                    Err(error)
+                    Err(error.into())
                 }
             }
         }
@@ -312,7 +325,7 @@ async fn copy(
                 Ok((_, Settled::Changed)) => Ok(None),
                 Err(error) => {
                     safe_remove_part(pc_dir, &pc_path_for_cleanup, &fetched.part);
-                    Err(error)
+                    Err(error.into())
                 }
             }
         }
@@ -692,7 +705,16 @@ where
                     toast_shown = true;
                 }
             }
-            Err(error) => {
+            Err(NotCopied::StorageGone) => {
+                tracing::warn!(rule = %rule.id, "the phone doesn't have the synced folder's storage any more");
+                report.unreadable += 1;
+                if toast_shown {
+                    on_progress(total, total, false);
+                }
+                // Nothing is deleted either: what's missing there now says nothing.
+                return (report, Some(updated_baseline), Some(RuleNotes::stopped(phone_unreadable_text())));
+            }
+            Err(NotCopied::Failed(error)) => {
                 tracing::warn!(rule = %rule.id, %error, "can't copy a synced file");
                 backoff().failed(&rule.id, &key, states, Instant::now());
                 // Something else took the room while it came.

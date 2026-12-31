@@ -20,8 +20,10 @@ use crate::pointer_flow::{self, Answer, DragEvent, LagLog, Late, Pace};
 pub(crate) enum Out {
     Move(PointerMove),
     Input(MirrorInput),
-    /// A key or text for another PC (D432).
-    Remote(nectarlink_core::RemoteInput),
+    /// A key or text for the phone, pressed then.
+    Typed(MirrorInput, Instant),
+    /// A key or text for another PC (D432), pressed then.
+    Remote(nectarlink_core::RemoteInput, Instant),
     /// Asks where the pointer is now: [`Event::Where`] has the answer.
     Where,
     Leave,
@@ -184,6 +186,23 @@ impl WayThere {
     }
 }
 
+impl Out {
+    /// Whether it's something typed that waited here too long to be typed now: it would land
+    /// wherever the user is by then. Never what lets go of something held.
+    fn is_too_late(&self, now: Instant) -> bool {
+        use nectarlink_core::RemoteInput;
+        let typed = match self {
+            Out::Typed(MirrorInput::Text { .. } | MirrorInput::Key { .. }, typed) => typed,
+            Out::Remote(
+                RemoteInput::Text { .. } | RemoteInput::Key { .. } | RemoteInput::Press { .. },
+                typed,
+            ) => typed,
+            _ => return false,
+        };
+        now.saturating_duration_since(*typed) > nectarlink_core::TYPED_TOO_LATE
+    }
+}
+
 /// Sends to the phone in the order things happened, the moves merged to at most
 /// 250 a second ([`Pace`]). A failed send gives the mouse back, if it's still
 /// the `handoff` this sender is for.
@@ -191,6 +210,7 @@ pub(super) fn sender(device: DeviceId, handoff: u32) -> tokio::sync::mpsc::Unbou
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<Out>();
     crate::core_host::spawn(async move {
         let Some(node) = crate::core_host::node() else { return queue(Event::Lost(handoff)) };
+        let mut dropped = false;
         let mut held: Option<Out> = None;
         let mut pace = Pace::default();
         let mut wait: Option<tokio::task::JoinHandle<()>> = None;
@@ -226,6 +246,12 @@ pub(super) fn sender(device: DeviceId, handoff: u32) -> tokio::sync::mpsc::Unbou
                 }
             };
             let now = Instant::now();
+            if next.as_ref().is_some_and(|out| out.is_too_late(now)) {
+                if !std::mem::replace(&mut dropped, true) {
+                    tracing::info!("keys waited too long for the device the mouse is on: not typed");
+                }
+                continue;
+            }
             let (moves, then) = match next {
                 Some(Out::Move(moved)) => (pace.push(moved, now), None),
                 Some(other) => (Vec::from_iter(pace.flush(now)), Some(other)),
@@ -273,7 +299,8 @@ pub(super) fn sender(device: DeviceId, handoff: u32) -> tokio::sync::mpsc::Unbou
                         }
                         node.mirror_input(device, nectarlink_core::MIRROR_SCREEN, input).await
                     }
-                    Out::Remote(input) => node.remote_input(device, input).await,
+                    Out::Typed(input, typed) => node.mirror_typed(device, input, typed).await,
+                    Out::Remote(input, typed) => node.remote_typed(device, input, typed).await,
                     Out::Where => {
                         // Asked here, behind the moves it's about, and awaited
                         // elsewhere: the moves go on meanwhile.
@@ -358,6 +385,32 @@ mod tests {
         assert!(asks.is_last(one, given_up), "another device's visit says nothing of this one");
         let later = asks.next(one);
         assert!(!asks.is_last(one, given_up) && asks.is_last(one, later));
+    }
+
+    /// After a pause of the network nothing old is typed, and nothing stays held.
+    #[test]
+    fn only_what_was_typed_goes_out_of_date() {
+        use nectarlink_core::{RemoteInput, TouchGesture};
+        let pressed = Instant::now();
+        let (soon, late) = (pressed + Duration::from_millis(1_900), pressed + Duration::from_millis(2_100));
+        let typed = [
+            Out::Remote(RemoteInput::Text { text: "a".into() }, pressed),
+            Out::Remote(RemoteInput::Key { key: "enter".into(), mods: Vec::new() }, pressed),
+            Out::Remote(
+                RemoteInput::Press { at: 0x1E, mods: Vec::new(), altgr: false, caps: false },
+                pressed,
+            ),
+            Out::Typed(MirrorInput::Text { text: "a".into() }, pressed),
+            Out::Typed(MirrorInput::Key { key: "enter".into() }, pressed),
+        ];
+        assert!(typed.iter().all(|out| !out.is_too_late(soon) && out.is_too_late(late)));
+        let kept = [
+            // It lets go of Alt over there.
+            Out::Remote(RemoteInput::Gesture { gesture: TouchGesture::SwitcherDone }, pressed),
+            Out::Move(PointerMove { dx: 0, dy: 0, buttons: 0, wheel: 0 }),
+            Out::Leave,
+        ];
+        assert!(!kept.iter().any(|out| out.is_too_late(late)));
     }
 
     #[test]

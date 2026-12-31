@@ -21,6 +21,7 @@ import androidx.core.app.NotificationManagerCompat
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.notifications.ownGroup
 import app.nectarlink.core.PhoneScreenAsk
 import app.nectarlink.core.PhoneScreenLook
 import app.nectarlink.core.PhoneScreenQuestion
@@ -359,6 +360,7 @@ object PhoneScreenShare {
                     .setAuthenticationRequired(true).build(),
             )
             .addAction(0, context.getString(R.string.action_not_now), broadcast(context, ACTION_NOT_NOW, question.ask))
+            .setGroup(ownGroup(ASK_TAG))
             .build()
     }
 

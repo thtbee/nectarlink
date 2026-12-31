@@ -149,7 +149,11 @@ impl Node {
             self.shared.wallpaper_toggled(peer);
         }
         if toggle == crate::actions::POWER_TOGGLE || toggle == crate::deck::INPUT_TOGGLE {
-            crate::deck::outputs::permission_changed(&self.shared, &peer);
+            crate::deck::watched::permission_changed::<crate::deck::outputs::Outputs>(&self.shared, &peer);
+            crate::deck::watched::permission_changed::<crate::deck::backlights::Backlights>(
+                &self.shared,
+                &peer,
+            );
         }
         if (toggle == crate::actions::POWER_TOGGLE || toggle == crate::deck::INPUT_TOGGLE)
             && let Some(session) = self.shared.session(&peer)
@@ -228,6 +232,7 @@ impl Node {
         }
         if toggle == crate::remote::TOGGLE && !enabled {
             lock(&self.shared.pc_control_sessions).remove(&peer);
+            self.shared.platform.secure_desktop_peer_gone(&peer);
         }
         // Only the switch that counts for this kind of device: `pc_mirror`
         // left on for a PC says nothing about what it may see.

@@ -45,6 +45,9 @@ Item {
             return []
         try { return JSON.parse(Mirror.apps) } catch (e) { return [] }
     }
+    // The phone's own desktop in a window: turned on in Settings, and only where the phone has one.
+    readonly property bool canDesktop: Preferences.phoneDesktop && canOpen && AppController.capsRevision >= 0
+        && Mirror.offersDesktop(deviceId)
     readonly property var allApps: {
         if (Mirror.appsDevice !== deviceId)
             return []
@@ -478,6 +481,7 @@ Item {
             Rectangle {
                 width: parent.width - refresh.width - installApk.width - viewMenuButton.width - parent.spacing * 3
                     - (allChip.visible ? allChip.width + parent.spacing : 0)
+                    - (openDesktop.visible ? openDesktop.width + parent.spacing : 0)
                 height: parent.height
                 radius: Theme.graphite ? Theme.radiusSm : height / 2
                 color: Theme.graphite ? "transparent" : Theme.pageFill(Theme.surfaceContainerHighest)
@@ -522,6 +526,15 @@ Item {
                 Accessible.checkable: true
                 Accessible.checked: page.showAll
                 onClicked: page.showAll = !page.showAll
+            }
+            IconButton {
+                id: openDesktop
+                objectName: "openDesktop"
+                anchors.verticalCenter: parent.verticalCenter
+                visible: page.canDesktop
+                iconPath: Icons.desktop
+                label: qsTr("Open the desktop of %1").arg(page.deviceName)
+                onClicked: Mirror.startDesktop(page.deviceId)
             }
             IconButton {
                 id: installApk
@@ -704,6 +717,7 @@ Item {
 
                 Txt {
                     visible: head.groupsShown
+                    width: parent.width
                     role: "label"
                     muted: true
                     text: qsTr("Groups")
@@ -721,6 +735,7 @@ Item {
                 Divider { width: grid.width; visible: head.groupsShown && (page.pinned.length > 0 || page.recentShown.length > 0) }
                 Txt {
                     visible: head.rows && page.pinned.length > 0
+                    width: parent.width
                     role: "label"
                     muted: true
                     text: qsTr("Pinned")
@@ -733,6 +748,7 @@ Item {
                 Divider { width: grid.width; visible: head.rows && page.pinned.length > 0 && page.recentShown.length > 0 }
                 Txt {
                     visible: head.rows && page.recentShown.length > 0
+                    width: parent.width
                     role: "label"
                     muted: true
                     text: qsTr("Recent")
@@ -755,6 +771,7 @@ Item {
                 Divider { width: grid.width; visible: head.rows }
                 Txt {
                     objectName: "leadHeading"
+                    width: parent.width
                     topPadding: 4
                     role: "label"
                     muted: true

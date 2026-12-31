@@ -17,6 +17,8 @@ fn empty() -> State {
         keyboard_device: None,
         notices: HashMap::new(),
         end_reasons: HashMap::new(),
+        lost: HashSet::new(),
+        returning: HashMap::new(),
         apps: AppCache::default(),
         all_apps: AppCache::default(),
         app_icons: HashMap::new(),
@@ -191,4 +193,46 @@ fn only_the_screen_lit_notices_turn_the_screen_on() {
         assert!(screen_lit_notice(code).is_none(), "{code}");
     }
     assert_ne!(kept_off_notice(true), kept_off_notice(false));
+}
+
+#[test]
+fn a_mirroring_that_comes_back_keeps_the_screen_as_it_was() {
+    let phone = DeviceId([11; 32]);
+    let window = Window::screen(phone);
+    let mut s = empty();
+    s.screen_off.insert(phone);
+    open(&mut s, window, Phase::Showing);
+    // The phone went, and the window waits for it: turned off by hand, it stays off.
+    s.window_ended(&phone);
+    open(&mut s, window, Phase::Asking);
+    s.window_ended(&phone);
+    assert!(s.screen_off.contains(&phone));
+    open(&mut s, window, Phase::Ended(None));
+    s.window_ended(&phone);
+    assert!(!s.screen_off.contains(&phone), "it didn't come back");
+}
+
+#[test]
+fn an_app_clicked_while_its_window_waits_is_asked_for_by_hand() {
+    let phone = DeviceId([12; 32]);
+    let window = Window { device: phone, session: 4 };
+    let mut s = empty();
+    let waiting = |pkg: &str| Shown {
+        phase: Phase::Asking,
+        app: Some(pkg.into()),
+        pkg: Some(pkg.into()),
+        restarting: false,
+        pending_notification: None,
+    };
+    s.windows.insert(window, waiting("chat"));
+    s.returning.insert(window, back::Lost::now());
+    s.asked_by_hand(&phone, "maps");
+    assert!(s.returning.contains_key(&window), "another app");
+    s.asked_by_hand(&phone, "chat");
+    assert!(s.returning.is_empty());
+    assert_eq!(s.windows[&window].phase, Phase::Ended(None));
+    // One that opens after a click already goes on opening.
+    s.windows.insert(window, waiting("chat"));
+    s.asked_by_hand(&phone, "chat");
+    assert_eq!(s.windows[&window].phase, Phase::Asking);
 }

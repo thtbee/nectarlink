@@ -100,6 +100,8 @@ pub enum TrayEvent {
     TypeOtp,
     /// A shortcut for the phone beside the PC.
     Beside(Action),
+    /// The shortcut of the saved adb command with this number.
+    AdbCommand(u64),
     TakePhoto,
     ScanDocument,
     FindPhone,
@@ -174,7 +176,10 @@ const HOTKEY_LOCK_PHONE_ID: i32 = 107;
 const HOTKEY_BESIDE_LEFT_ID: i32 = 108;
 const HOTKEY_BESIDE_RIGHT_ID: i32 = 109;
 const HOTKEY_BESIDE_TOP_ID: i32 = 110;
-const HOTKEY_IDS: [i32; 10] = [
+const HOTKEY_STAY_ID: i32 = 111;
+/// The saved adb commands' shortcuts, from here on.
+const HOTKEY_ADB_ID: i32 = 200;
+const HOTKEY_IDS: [i32; 11] = [
     HOTKEY_PHOTO_ID,
     HOTKEY_SCAN_ID,
     HOTKEY_PALETTE_ID,
@@ -185,7 +190,13 @@ const HOTKEY_IDS: [i32; 10] = [
     HOTKEY_BESIDE_LEFT_ID,
     HOTKEY_BESIDE_RIGHT_ID,
     HOTKEY_BESIDE_TOP_ID,
+    HOTKEY_STAY_ID,
 ];
+
+/// Every ID a shortcut can have.
+fn hotkey_ids() -> impl Iterator<Item = i32> {
+    HOTKEY_IDS.into_iter().chain((HOTKEY_ADB_ID..).take(crate::adb_commands::MAX_SAVED))
+}
 const ICON_ID: u32 = 1;
 const CMD_OPEN: u32 = 1;
 const CMD_FIND_PHONE: u32 = 2;
@@ -222,6 +233,10 @@ static HOTKEY_SPECS: Mutex<(String, String, String, String)> =
 static OTP_HOTKEY: Mutex<String> = Mutex::new(String::new());
 /// The keys of the shortcuts for the phone beside the PC.
 static BESIDE_HOTKEYS: Mutex<Option<crate::beside_shortcuts::Keys>> = Mutex::new(None);
+/// The shortcuts of saved adb commands, the first with [`HOTKEY_ADB_ID`].
+static ADB_HOTKEYS: Mutex<Vec<crate::adb_commands::Shortcut>> = Mutex::new(Vec::new());
+/// The numbers of the commands they were registered for, in the same order.
+static ADB_REGISTERED: Mutex<Vec<u64>> = Mutex::new(Vec::new());
 
 thread_local! {
     static HANDLER: RefCell<Option<Handler>> = RefCell::new(None);
@@ -427,7 +442,7 @@ impl Drop for Tray {
             }
             let _ = KillTimer(Some(self.hwnd), TIMER_CLICK);
             let _ = KillTimer(Some(self.hwnd), TIMER_MIDDLE_LOOK);
-            for id in HOTKEY_IDS {
+            for id in hotkey_ids() {
                 let _ = UnregisterHotKey(Some(self.hwnd), id);
             }
             let hook = FG_HOOK.with(|h| h.replace(HWINEVENTHOOK::default()));
@@ -650,7 +665,12 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                 HOTKEY_BESIDE_LEFT_ID => emit(TrayEvent::Beside(Action::Left)),
                 HOTKEY_BESIDE_RIGHT_ID => emit(TrayEvent::Beside(Action::Right)),
                 HOTKEY_BESIDE_TOP_ID => emit(TrayEvent::Beside(Action::Top)),
-                _ => {}
+                HOTKEY_STAY_ID => emit(TrayEvent::Beside(Action::Stay)),
+                id => {
+                    if let Some(number) = hotkeys::adb_command_of(id) {
+                        emit(TrayEvent::AdbCommand(number));
+                    }
+                }
             }
             LRESULT(0)
         }

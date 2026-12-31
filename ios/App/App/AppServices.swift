@@ -596,6 +596,16 @@ final class AppServices {
             // Also with the app woken by its doorbell, or open somewhere else in it.
             guard !(UIApplication.shared.applicationState == .active && router.shows(.chat(pc))) else { return }
             model.notifier.post(id: Notifier.chatPrefix + id, title: Self.name(of: pc, in: model), body: text, opens: .chat(pc))
+        case .chatChanged(let pc, let id, let text):
+            let note = Notifier.chatPrefix + id
+            guard let text else { return model.notifier.withdraw(id: note) }
+            model.notifier.change(id: note, title: Self.name(of: pc, in: model), body: text, opens: .chat(pc))
+        case .otherPhoneInUse(let pc, let isCamera):
+            if isCamera {
+                Task { await WebcamCenter.shared.otherPhoneIsOn(pc) }
+            } else {
+                SoundCenter.shared.mic.otherPhoneIsOn(pc)
+            }
         default: break
         }
     }

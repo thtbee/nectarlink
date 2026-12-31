@@ -211,10 +211,12 @@ fn round_trips_and_defaults() {
         media_player_custom_order: vec!["Spotify.exe".into(), "AIMP".into()],
         sync_dnd: true,
         notification_media: "pause".into(),
+        own_popup_seconds: 60,
         enter_sends: true,
         enter_sends_asked: true,
         right_click_long_press: true,
         mirror_mouse: true,
+        phone_desktop: true,
         hide_mirror_toolbar: true,
         mirror_toolbar_bottom: true,
         mirror_toolbar_left: true,
@@ -322,6 +324,7 @@ fn round_trips_and_defaults() {
         beside_left_hotkey: "Ctrl+Alt+[".into(),
         beside_right_hotkey: "Ctrl+Alt+]".into(),
         beside_top_hotkey: "Ctrl+Alt+'".into(),
+        mouse_stays_hotkey: "Ctrl+Alt+L".into(),
         lock_phone_hotkey: "Ctrl+Alt+K".into(),
         mirror_back_hotkey: "Alt+B".into(),
         mirror_home_hotkey: "Alt+H".into(),
@@ -352,6 +355,7 @@ fn round_trips_and_defaults() {
             name: "Unlock".into(),
             command: "shell input text 4711".into(),
             commands: Vec::new(),
+            keys: "Ctrl+Alt+1".into(),
         }],
         bluetooth_link: true,
         notification_history_days: 7,
@@ -365,6 +369,7 @@ fn round_trips_and_defaults() {
         phone_beside_side: String::new(),
         phone_beside_last: "abc".into(),
         hide_cursor_on_phone: false,
+        mouse_stays_here: true,
         beside_options: std::collections::HashMap::from([(
             "abc".to_owned(),
             BesideDeviceOptions {
@@ -807,6 +812,19 @@ fn window_geometry_sanitization_and_persistence() {
 }
 
 #[test]
+fn own_pop_ups_stay_until_closed_unless_a_time_was_chosen() {
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(Settings::default().own_popup_seconds, 0);
+    fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+    assert_eq!(Settings::load(dir.path()).own_popup_seconds, 0, "files from before the setting");
+    fs::write(dir.path().join(FILE_NAME), r#"{ "ownPopupSeconds": 300 }"#).unwrap();
+    assert_eq!(Settings::load(dir.path()).own_popup_seconds, 0, "a time from a newer build");
+    let minute = Settings { own_popup_seconds: 60, ..Settings::default() };
+    minute.save(dir.path()).unwrap();
+    assert_eq!(Settings::load(dir.path()).own_popup_seconds, 60);
+}
+
+#[test]
 fn notification_media_defaults_to_nothing_and_round_trips() {
     let dir = tempfile::tempdir().unwrap();
     assert_eq!(Settings::default().notification_media, "nothing", "left alone unless chosen (#1090)");
@@ -938,6 +956,19 @@ fn nectar_island_show_and_small_default_round_trip_and_sanitize() {
     assert_eq!(normalize_island_show("always"), "always");
     assert_eq!(normalize_island_show("brief"), "brief");
     assert_eq!(normalize_island_show(""), "activity");
+}
+
+#[test]
+fn a_macs_keys_on_a_pc_are_as_on_the_mac_unless_picked() {
+    use crate::pointer_flow::PcKeys;
+    let read = |json: &str| {
+        let mut options: BesideDeviceOptions = serde_json::from_str(json).unwrap();
+        options.normalize();
+        options
+    };
+    assert_eq!(read("{}").pc_keys(), PcKeys::AsOnAMac);
+    assert_eq!(read(r#"{ "pcKeys": "amiga" }"#), BesideDeviceOptions::default());
+    assert_eq!(read(r#"{ "pcKeys": "pc" }"#).pc_keys(), PcKeys::AsOnAPc);
 }
 
 #[test]

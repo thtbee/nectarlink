@@ -575,7 +575,7 @@ Item {
             compare(page.currentDeviceName, "Pixel 9")
         }
 
-        // The long Bluetooth line ends in "…" in its column, never under Now playing.
+        // The long Bluetooth line is only its first word in its column, never under Now playing.
         function test_the_link_chip_stays_left_of_now_playing() {
             addPhone("bluetooth")
             const page = make()
@@ -587,20 +587,21 @@ Item {
             const player = find(device, "devicePlayer")
             verify(chip && info && divider && player)
             tryVerify(() => chip.width > 0)
-            compare(chip.text, "Bluetooth: notifications, texts and calls")
+            compare(chip.text, "Bluetooth")
+            compare(chip.description, "Bluetooth: notifications, texts and calls", "a screen reader hears all of it")
             compare(divider.width, 1, "Now playing sits beside the details")
             const right = chip.mapToItem(page, chip.width, 0).x
             verify(right <= info.mapToItem(page, info.width, 0).x + 0.5, "the chip stays in its column")
             verify(right < divider.mapToItem(page, 0, 0).x, "the chip ends before the line")
             verify(right < player.mapToItem(page, 0, 0).x, "the chip ends before Now playing")
-            verify(chip.width < chip.implicitWidth, "the long line is cut short: " + chip.width + " of " + chip.implicitWidth)
+            compare(chip.width, chip.implicitWidth, "nothing of it is cut")
         }
 
         function test_the_link_chip_names_how_the_phone_is_reached_data() {
             return [
                 { tag: "Wi-Fi", path: "lan", rttMs: 12, wifiBars: 3, cellBars: 2, text: "Wi‑Fi · 12 ms" },
                 { tag: "slow", path: "lan", rttMs: 1880, wifiBars: 3, cellBars: 2, text: "Wi‑Fi" },
-                { tag: "Bluetooth", path: "bluetooth", rttMs: 40, wifiBars: -1, cellBars: 3, text: "Bluetooth: notifications, texts and calls" },
+                { tag: "Bluetooth", path: "bluetooth", rttMs: 40, wifiBars: -1, cellBars: 3, text: "Bluetooth" },
                 { tag: "hotspot", path: "lan", rttMs: 12, wifiBars: -1, cellBars: 3, text: "Hotspot · 12 ms" },
                 { tag: "hotspot, no round trip yet", path: "lan", rttMs: 0, wifiBars: -1, cellBars: 3, text: "Hotspot" },
                 { tag: "away on mobile data", path: "relay", rttMs: 80, wifiBars: -1, cellBars: 3, text: "Away · 80 ms" },
@@ -618,7 +619,7 @@ Item {
             const chip = find(device, "linkChip")
             verify(chip)
             tryCompare(chip, "text", data.text)
-            compare(chip.Accessible.name, data.text, "a screen reader hears all of it")
+            compare(chip.Accessible.name, data.text)
             verify(chip.text.indexOf("5G") < 0, "the phone's mobile network isn't the link")
         }
 

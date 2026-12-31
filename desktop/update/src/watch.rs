@@ -258,6 +258,16 @@ mod windows_side {
         })
     }
 
+    /// What setup has Windows run once at the next sign-in, where there are no tasks: an update that
+    /// was cut off is finished, and a new version is watched.
+    pub const SIGN_IN_ARG: &str = "--sign-in";
+
+    pub fn sign_in() -> ExitCode {
+        // However it ended, the installed version is looked at next.
+        let _ = installed::finish_here();
+        run_at_sign_in()
+    }
+
     /// At sign-in: the app starts by itself, or not at all.
     pub fn run_at_sign_in() -> ExitCode {
         let (Some(dir), Some(data)) = (installed::own_folder(), data_dir()) else { return ExitCode::FAILURE };

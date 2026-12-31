@@ -2,7 +2,7 @@
 # Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Checks that desktop/app/build.rs lists every .qml file under desktop/app/qml,
 each once, and nothing else. Also that the QML tests give every
-waitForRendering() a limit.
+waitForRendering() a limit, and that no property's name is taken for a handler.
 
     python scripts/check-qml-files.py
 
@@ -10,7 +10,8 @@ build.rs names the app's QML files one by one (`QML` and `QML_SINGLETONS`), so a
 new file that isn't added there is left out of the app, and a listed file that
 was moved or deleted breaks the build. waitForRendering(item) waits 5 s when
 nothing is left to draw, without failing, so a test that forgets the limit is
-only slow. Exits 1 and prints each problem.
+only slow. A property `onHoney` beside one called `honey` keeps its type's
+default, black for a color: QML reads its binding as a handler. Exits 1 and prints each problem.
 """
 
 import os
@@ -22,6 +23,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = os.path.join(ROOT, "desktop", "app")
 LIST = re.compile(r"^const (QML\w*): &\[&str\]\s*=(.*?)\];", re.MULTILINE | re.DOTALL)
 STRING = re.compile(r'"([^"\\]*)"')
+PROPERTY = re.compile(r"^\s*(?:(?:readonly|required|default)\s+)*property\s+[\w<>.]+\s+(\w+)", re.MULTILINE)
 UNLIMITED_WAIT = re.compile(r"waitForRendering\((?:[^,()]|\([^()]*\))+\)")
 
 
@@ -69,6 +71,17 @@ def unlimited_waits():
     return found
 
 
+def handler_names(files):
+    """`file: property` of each onX that has a property x beside it."""
+    found = []
+    for path in files:
+        with open(os.path.join(APP, path), encoding="utf-8") as f:
+            names = set(PROPERTY.findall(f.read()))
+        found += [f"{path}: {name}" for name in sorted(names)
+                  if re.match(r"on[A-Z]", name) and name[2].lower() + name[3:] in names]
+    return found
+
+
 def main():
     with open(os.path.join(APP, "build.rs"), encoding="utf-8") as f:
         build_rs = f.read()
@@ -89,6 +102,12 @@ def main():
         print(f"  {wait}")
     if waits:
         print("Give these a limit, waitForRendering(item, 500): without one they wait 5 s when nothing is drawn.")
+        return 1
+    handlers = handler_names(files)
+    for handler in handlers:
+        print(f"  {handler}")
+    if handlers:
+        print("Give these properties another name: beside a property x, QML takes onX for a handler.")
         return 1
     print(f"desktop/app/build.rs lists all {len(files)} QML files.")
     return 0

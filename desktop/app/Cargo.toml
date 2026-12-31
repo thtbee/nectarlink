@@ -52,7 +52,8 @@ unicode-normalization.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 # A phone's Gamepad as an Xbox 360 controller, through the ViGEmBus driver.
-vigem-client = "0.1.4"
+# The feature brings what games ask of its motors.
+vigem-client = { version = "0.1.4", features = ["unstable_xtarget_notification"] }
 # For the COM callbacks that `windows::core::implement` generates.
 windows-collections.workspace = true
 windows-core.workspace = true
@@ -92,6 +93,8 @@ windows = { workspace = true, features = [
     "Win32_Devices_DeviceAndDriverInstallation",
     "Win32_Devices_Display",
     "Win32_Foundation",
+    # The Windows language for the elevated code screen (`win/secure_desktop_code.rs`).
+    "Win32_Globalization",
     "Win32_UI_Input_XboxController",
     "Win32_Graphics_Direct3D",
     "Win32_Graphics_Direct3D11",
@@ -117,6 +120,7 @@ windows = { workspace = true, features = [
     "Win32_System_DataExchange",
     "Win32_System_Diagnostics_Debug",
     "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Environment",
     "Win32_System_Memory",
     "Win32_System_Pipes",
     "Win32_System_Power",
@@ -128,10 +132,12 @@ windows = { workspace = true, features = [
     "Win32_System_SystemServices",
     "Win32_NetworkManagement_WiFi",
     "Win32_System_Threading",
+    "Win32_System_Rpc",
     "Win32_System_Time",
     "Win32_System_WinRT",
     "Win32_System_WinRT_Direct3D11",
     "Win32_System_WinRT_Graphics_Capture",
+    "Win32_System_Wmi",
     "Win32_UI_Accessibility",
     # The phone's stylus as a synthetic pen (`win/pen.rs`).
     "Win32_UI_Controls",
@@ -169,6 +175,8 @@ anyhow.workspace = true
 ring = "0.17"
 zbus.workspace = true
 wayland-client = "0.31"
+# The clipboard on GNOME, through XWayland (linux/x11_clipboard.rs).
+x11rb = { version = "0.14", default-features = false, features = ["xfixes"] }
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 
 [target.'cfg(windows)'.build-dependencies]
@@ -187,6 +195,8 @@ nectarlink-iphone-bt = { workspace = true, features = ["fake"] }
 nectarlink-iphone-texts = { workspace = true, features = ["fake"] }
 tempfile.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
+# A phone's key in the secure-desktop enrollment tests (already built for the core).
+iroh.workspace = true
 
 [lints]
 workspace = true

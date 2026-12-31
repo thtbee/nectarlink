@@ -169,6 +169,8 @@ pub(super) async fn datagrams(session: &Arc<Session>, shared: &Weak<Shared>) {
                             pcm,
                         });
                     }
+                } else if shared.secure_desktop.holds_input() {
+                    // As `State::refuses` does for messages.
                 } else if bytes.first() == Some(&nectarlink_protocol::pen::DATAGRAM_TAG) {
                     crate::pen::handle_datagram(&shared, session, &bytes);
                 } else if bytes.first() == Some(&nectarlink_protocol::pointer::DATAGRAM_TAG) {

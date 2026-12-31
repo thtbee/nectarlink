@@ -188,6 +188,10 @@ pub(super) struct RecordingPlatform {
     pub(super) pc_output_reads: std::sync::atomic::AtomicU32,
     pub(super) pc_output_changes: Mutex<Vec<OutputChange>>,
     pub(super) pc_outputs_watched: Mutex<Vec<bool>>,
+    pub(super) pc_backlights: Mutex<Vec<nectarlink_core::PcBacklight>>,
+    pub(super) pc_backlight_reads: std::sync::atomic::AtomicU32,
+    pub(super) pc_backlight_changes: Mutex<Vec<(String, u8)>>,
+    pub(super) pc_backlights_watched: Mutex<Vec<bool>>,
     pub(super) tasks: Mutex<Vec<nectarlink_core::TaskNotify>>,
     pub(super) storage: Mutex<Option<nectarlink_core::FolderStorage>>,
     /// Bytes a file read from `storage` says it has beyond what it holds, as
@@ -345,10 +349,16 @@ impl Platform for RecordingPlatform {
         let monitor =
             options.monitor.map(|m| format!(" as a {}x{} monitor", m.width, m.height)).unwrap_or_default();
         let goes_on = if options.continue_open { " going on" } else { "" };
-        self.mirror_asks
-            .lock()
-            .unwrap()
-            .push(format!("start {}{sound}{only}{app}{watch}{on}{from}{monitor}{goes_on}", options.max_size));
+        // The phone's app decides about this one; it has to know that nobody asked.
+        let back = if options.no_prompt && !options.sound_only && options.monitor.is_none() {
+            " by itself"
+        } else {
+            ""
+        };
+        self.mirror_asks.lock().unwrap().push(format!(
+            "start {}{sound}{only}{app}{watch}{on}{from}{monitor}{goes_on}{back}",
+            options.max_size
+        ));
         Ok(())
     }
     fn phone_screen_look(&self) -> nectarlink_core::PhoneScreenLook {
@@ -1374,6 +1384,24 @@ impl Platform for RecordingPlatform {
     fn watch_pc_outputs(&self, on: bool) {
         self.pc_outputs_watched.lock().unwrap().push(on);
     }
+    fn pc_backlights(&self) -> Vec<nectarlink_core::PcBacklight> {
+        self.pc_backlight_reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.pc_backlights.lock().unwrap().clone()
+    }
+    fn set_pc_backlight(
+        &self,
+        _from: &nectarlink_core::DeviceId,
+        id: &str,
+        brightness: u8,
+    ) -> Result<(), String> {
+        self.pc_backlight_changes.lock().unwrap().push((id.to_owned(), brightness));
+        let mut backlights = self.pc_backlights.lock().unwrap();
+        backlights.iter_mut().find(|d| d.id == id).ok_or("no such screen")?.brightness = brightness;
+        Ok(())
+    }
+    fn watch_pc_backlights(&self, on: bool) {
+        self.pc_backlights_watched.lock().unwrap().push(on);
+    }
     fn set_pc_radio(
         &self,
         _from: &nectarlink_core::DeviceId,
@@ -1808,6 +1836,7 @@ pub(super) fn note(key: &str, app: &str, title: &str, icon: bool) -> Notificatio
         silent: false,
         ongoing: false,
         sounded: false,
+        lock_screen: Default::default(),
         icon: icon.then(|| vec![0x89, b'P', b'N', b'G', 1, 2, 3]),
         image: None,
         live: None,

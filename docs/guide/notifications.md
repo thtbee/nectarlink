@@ -49,6 +49,21 @@ Notifications that report ongoing progress or live time stay pinned at the top o
 - **Ongoing Progress Bars**: Downloads, uploads, and system tasks update their percentage bar in place.
 - **Chronometers and Countdowns**: Active kitchen timers, stopwatches, and ongoing workout timers tick every second in the feed (and in `Nectar Island` when enabled).
 
+### Pop-ups That Stay
+
+For the apps you pick, NectarLink shows a pop-up of its own instead of the system's, and it stays for as long as you choose. It's off until you pick an app; every other app keeps the system's pop-ups.
+
+1. Open **Settings › Notifications › Pop-ups that stay**, click **Choose apps** and turn on the ones you don't want to miss. You can also right-click a notification in the feed and turn on **Pop-ups that stay** for its app.
+2. Under **How long they stay**, choose **15 seconds**, **1 minute** or **Until closed** (the default). The time runs only while a pop-up can be seen, and stands still while the pointer is on the pop-ups or you write a reply.
+
+- The pop-up has what the notification has: its action buttons, **Reply**, **Copy code** for a one-time code, its picture and its progress. Clicking it opens the notification, as with the system's. Closing it with the cross clears the notification on the phone too. When its time is up it just goes, and the notification stays in the feed.
+- Up to four show at a time, the newest first, in a corner of the main screen where the system doesn't show its own. More wait and are counted below, next to **Clear all**, which clears them all here and on the phone, with **Undo** in the feed.
+- They wait, unseen, while the PC is locked, while its Do Not Disturb (Focus assist on Windows 10) is on, while a game, film or presentation is full screen, and while pop-ups are paused. They show afterwards.
+- An app's rule, **Quiet while this PC is locked**, **Follow the phone's Do Not Disturb**, **Notification sound** and **Hide from screen sharing** apply to them as to the system's. Nothing of them shows on the lock screen. A notification that's silent on the phone goes to the system's list without a pop-up.
+- They never take the keyboard from what you're typing in. To go to them without a mouse, open the Command palette and run **Go to the pop-ups**: `Tab` moves between them, `Enter` opens, `Delete` clears and `Esc` goes back. Screen readers read each new one out.
+- On Linux they work on X11 and on Wayland desktops with layer-shell, such as KDE Plasma, Sway, Hyprland and Niri. GNOME on Wayland doesn't let an app place a window, so the system's are used there and Settings says so. On Wayland a full-screen window covers the pop-ups, and their time goes on meanwhile. NectarLink reads Do Not Disturb from KDE Plasma, GNOME, Xfce, dunst, mako (a mode called `do-not-disturb` or `dnd`) and SwayNotificationCenter; another notification program's isn't noticed.
+- They aren't on macOS, which doesn't tell NectarLink when Do Not Disturb is on. To make the system's stay there, change NectarLink's alert style in **System Settings › Notifications**.
+
 ### Notifications on a Mac
 
 On a Mac, phone notifications are Mac notifications, with the phone app's icon or the sender's picture beside them, and they follow Focus like any app's.
@@ -153,7 +168,7 @@ All notification settings live in **Settings › Notifications** (and **Settings
   - **Not when open on PC**: No pop-up and no sound while that app is also open on this PC, in the tray included, so you don't get each message twice. When it isn't open, its notifications pop up as with **Show**. They're in the feed and the history either way, and calls and one-time codes still come through. It's there for apps NectarLink can recognize on this kind of PC: WhatsApp, Telegram, Signal, Discord, Slack, Teams, Outlook, Thunderbird, Zoom, WeChat, QQ, LINE, KakaoTalk, Viber and Element. On Linux that leaves out WhatsApp, Outlook, LINE and KakaoTalk, and on a Mac KakaoTalk. NectarLink can't tell when you use an app's website in a browser, such as WhatsApp Web, so its notifications pop up then.
   - **Hide**: Completely blocks notifications from that app on your PC. The phone keeps them to itself: they aren't sent to this PC at all, nor are that app's chats.
   - Each app shows its icon from the last notification it sent, kept on the PC between runs, or its first letter until one arrives.
-  - To take an app off the list (one you uninstalled, say), right-click it, or press and hold on a touch screen, and choose **Remove from list**. From the keyboard, Tab to the app and press the Menu key or `Shift+F10`. Its rule goes with it. If it sends a notification again, it comes back as a new entry set to **Show**.
+  - To take an app off the list (one you uninstalled, say), right-click it, or press and hold on a touch screen, and choose **Remove from list**. From the keyboard, Tab to the app and press the Menu key or `Shift+F10`. Its rule goes with it. If it sends a notification again, it comes back as a new entry set to **Show**. Unpairing a phone takes the apps only that phone sent off the list by itself; one you set to anything but **Show** stays, so your choice also counts for your next phone.
 - **Copy one-time codes** (`Settings › Clipboard`, default: **Off**): Automatically copies detected verification codes from incoming notifications and SMS messages to the PC clipboard.
 - **Clear copied codes** (`Settings › Clipboard`, default: **On**): Takes an automatically copied code off the clipboard after 45 seconds, if nothing was copied since. On Linux this needs a Wayland desktop that lets apps use the clipboard in the background, such as KDE Plasma or Sway; elsewhere the code stays.
 - **Type latest code** (`Settings › Shortcuts and rules`, default: **Off**, Windows): A shortcut that types the newest code from the last 2 minutes into the focused field.

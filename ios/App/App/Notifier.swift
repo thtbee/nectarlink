@@ -80,13 +80,30 @@ final class Notifier: NSObject {
     }
 
     func post(id: String, title: String, body: String, opens target: Target) {
+        show(id: id, title: title, body: body, opens: target, sound: .default)
+    }
+
+    /// Follows what a notification that still shows is about, without a sound.
+    func change(id: String, title: String, body: String, opens target: Target) {
+        Task { if await Self.isShown(id) { show(id: id, title: title, body: body, opens: target, sound: nil) } }
+    }
+
+    private func show(id: String, title: String, body: String, opens target: Target, sound: UNNotificationSound?) {
         guard permission == .allowed else { return }
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
-        content.sound = .default
+        content.sound = sound
         content.userInfo = [Target.key: target.text]
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+    }
+
+    nonisolated private static func isShown(_ id: String) async -> Bool {
+        await withCheckedContinuation { done in
+            UNUserNotificationCenter.current().getDeliveredNotifications { shown in
+                done.resume(returning: shown.contains { $0.request.identifier == id })
+            }
+        }
     }
 
     func withdraw(id: String) {

@@ -465,6 +465,7 @@ fn merge_peer(conn: &Connection, stale: &DeviceId, winner: &DeviceId) -> rusqlit
     }
     // What unpairing removes of its settings too.
     conn.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(stale)])?;
+    conn.execute("DELETE FROM meta WHERE key = ?1", [sd_host_key_key(stale)])?;
     conn.execute("DELETE FROM meta WHERE key = ?1", [account_key(stale)])?;
     conn.execute("DELETE FROM meta WHERE key = ?1", [send_helper_key(stale)])?;
     conn.execute("DELETE FROM meta WHERE key = ?1", [own_send_helper_key(stale)])?;

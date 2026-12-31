@@ -65,36 +65,129 @@ impl Shared {
 
 /// Holds a lane of `peer`'s queue while something but its own worker takes from it (a visit).
 /// `None` while it's worked on.
-pub(super) fn hold_lane(
-    shared: &Arc<Shared>,
-    peer: DeviceId,
-    kind: crate::QueueKind,
-) -> Option<ActivePeerQueueGuard> {
-    use crate::store::QueueLane;
-    let lane = if kind.is_file_based() { QueueLane::Files } else { QueueLane::Messages };
-    lock(&shared.queue_active_peers).insert((peer, lane)).then(|| ActivePeerQueueGuard {
-        weak: Arc::downgrade(shared),
-        peer,
-        lane,
-    })
+pub(super) fn hold_lane(shared: &Arc<Shared>, peer: DeviceId, kind: crate::QueueKind) -> Option<LaneTurn> {
+    let lane = kind.lane();
+    lock(&shared.queue_active_peers)
+        .insert((peer, lane))
+        .then(|| LaneTurn::taken(Arc::downgrade(shared), peer, lane))
 }
 
-pub(super) struct ActivePeerQueueGuard {
+/// A worker's turn on one lane of a device's queue. A paused send gives it to the ones after it
+/// ([`Self::give`]) and takes it again when it goes on ([`Self::wait`]), so files still go one
+/// after another.
+pub(crate) struct LaneTurn {
     weak: Weak<Shared>,
     peer: DeviceId,
     lane: crate::store::QueueLane,
+    held: bool,
+    /// The paused send, which no other worker may take up ([`Shared::queue_aside`]).
+    aside: Option<String>,
 }
 
-impl Drop for ActivePeerQueueGuard {
+impl LaneTurn {
+    /// For a lane that was just put into [`Shared::queue_active_peers`].
+    fn taken(weak: Weak<Shared>, peer: DeviceId, lane: crate::store::QueueLane) -> Self {
+        Self { weak, peer, lane, held: true, aside: None }
+    }
+
+    /// Lets others go while the send `id` is paused.
+    pub(crate) fn give(&mut self, shared: &Shared, id: &str) {
+        if !std::mem::take(&mut self.held) {
+            return;
+        }
+        // First, or another worker could begin this one a second time.
+        lock(&shared.queue_aside).insert(id.to_owned());
+        self.aside = Some(id.to_owned());
+        lock(&shared.queue_active_peers).remove(&(self.peer, self.lane));
+        shared.queue_notify.notify_waiters();
+    }
+
+    /// Takes the turn again if nobody has it. Whether it's held.
+    pub(crate) fn take(&mut self, shared: &Shared) -> bool {
+        if !self.held && lock(&shared.queue_active_peers).insert((self.peer, self.lane)) {
+            self.held = true;
+            if let Some(id) = self.aside.take() {
+                lock(&shared.queue_aside).remove(&id);
+            }
+        }
+        self.held
+    }
+
+    /// Takes the turn again: at once, or right after the send that's on. `false` when something
+    /// has to be looked at first: a cancel, another pause, or the node's end.
+    pub(crate) async fn wait(
+        &mut self,
+        shared: &Arc<Shared>,
+        cancel: &CancellationToken,
+        pause_rx: &mut tokio::sync::watch::Receiver<bool>,
+    ) -> bool {
+        if self.take(shared) {
+            return true;
+        }
+        let _next = NextInLane::note(shared, (self.peer, self.lane));
+        loop {
+            let notified = shared.queue_notify.notified();
+            tokio::pin!(notified);
+            notified.as_mut().enable();
+            if self.take(shared) {
+                return true;
+            }
+            tokio::select! {
+                () = cancel.cancelled() => return false,
+                () = shared.cancel.cancelled() => return false,
+                Ok(()) = pause_rx.changed() => return false,
+                () = &mut notified => {}
+                // A worker that stops with nothing left to send doesn't say so.
+                () = tokio::time::sleep(Duration::from_secs(1)) => {}
+            }
+        }
+    }
+}
+
+impl Drop for LaneTurn {
     fn drop(&mut self) {
         if let Some(shared) = self.weak.upgrade() {
-            lock(&shared.queue_active_peers).remove(&(self.peer, self.lane));
+            if self.held {
+                lock(&shared.queue_active_peers).remove(&(self.peer, self.lane));
+            }
+            if let Some(id) = self.aside.take() {
+                lock(&shared.queue_aside).remove(&id);
+            }
             if shared.session(&self.peer).is_some()
                 && shared.store.has_active_queue_for_peer(&self.peer).unwrap_or(false)
             {
                 shared.queue_notify.notify_waiters();
             }
         }
+    }
+}
+
+/// A send that goes on and has the lane's next turn, for as long as this lives.
+struct NextInLane<'a> {
+    shared: &'a Shared,
+    lane: (DeviceId, crate::store::QueueLane),
+}
+
+impl<'a> NextInLane<'a> {
+    fn note(shared: &'a Shared, lane: (DeviceId, crate::store::QueueLane)) -> Self {
+        *lock(&shared.queue_going_on).entry(lane).or_default() += 1;
+        Self { shared, lane }
+    }
+}
+
+impl Drop for NextInLane<'_> {
+    fn drop(&mut self) {
+        {
+            let mut going_on = lock(&self.shared.queue_going_on);
+            if let Some(count) = going_on.get_mut(&self.lane) {
+                *count -= 1;
+                if *count == 0 {
+                    going_on.remove(&self.lane);
+                }
+            }
+        }
+        // If it didn't take the turn, the others go on.
+        self.shared.queue_notify.notify_waiters();
     }
 }
 
@@ -144,9 +237,12 @@ pub(super) fn run_queue_coordinator(weak: Weak<Shared>, cancel: CancellationToke
 
             let now_ms = crate::now_unix_ms();
             let _ = shared.expire_queue(now_ms);
-            if let Ok(lanes) = shared.store.lanes_with_waiting_items(now_ms) {
+            let aside = lock(&shared.queue_aside).clone();
+            if let Ok(lanes) = shared.store.lanes_with_waiting_items(now_ms, &aside) {
                 for (peer, lane) in lanes {
-                    if shared.session(&peer).is_some() {
+                    // One that was paused and goes on is next.
+                    let taken = lock(&shared.queue_going_on).contains_key(&(peer, lane));
+                    if !taken && shared.session(&peer).is_some() {
                         let should_spawn = lock(&shared.queue_active_peers).insert((peer, lane));
                         if should_spawn {
                             let peer_weak = weak.clone();
@@ -163,7 +259,8 @@ pub(super) fn run_queue_coordinator(weak: Weak<Shared>, cancel: CancellationToke
             // this loop when it stops. Counting its due retries here made this loop
             // spin every 50 ms for as long as the worker stayed busy.
             let busy_lanes = lock(&shared.queue_active_peers).clone();
-            let sleep_dur = match shared.store.next_queue_wake_ms(&online_peers, &busy_lanes).ok().flatten() {
+            let wake = shared.store.next_queue_wake_ms(&online_peers, &busy_lanes, &aside);
+            let sleep_dur = match wake.ok().flatten() {
                 Some(wake_ms) if wake_ms <= now_ms => Some(Duration::from_millis(50)),
                 Some(wake_ms) => Some(Duration::from_millis((wake_ms - now_ms) as u64)),
                 None => None,
@@ -232,13 +329,16 @@ async fn run_peer_queue(
     lane: crate::store::QueueLane,
     cancel: CancellationToken,
 ) {
-    let _guard = ActivePeerQueueGuard { weak: weak.clone(), peer, lane };
+    let mut turn = LaneTurn::taken(weak.clone(), peer, lane);
     let mut stalls = Stalls::default();
     loop {
         if cancel.is_cancelled() {
             return;
         }
         let Some(shared) = weak.upgrade() else { return };
+        if lock(&shared.queue_going_on).contains_key(&(peer, lane)) {
+            return;
+        }
         let notify = shared.queue_notify.clone();
         let notified = notify.notified();
         tokio::pin!(notified);
@@ -252,7 +352,8 @@ async fn run_peer_queue(
             return;
         };
 
-        let stalled = match shared.store.head_waiting_item_for_peer(&peer, lane, now_ms) {
+        let aside = lock(&shared.queue_aside).clone();
+        let stalled = match shared.store.head_waiting_item_for_peer(&peer, lane, now_ms, &aside) {
             Ok(Some(crate::store::QueueHead::Item(head))) => Ok(head),
             Ok(Some(crate::store::QueueHead::Unreadable { id, attempts })) => {
                 match shared.store.put_off_unreadable(&id, attempts, now_ms) {
@@ -334,7 +435,11 @@ async fn run_peer_queue(
             | crate::QueuePayload::HandoffDocument { .. }
             | crate::QueuePayload::Recording { .. } => {
                 drop(session);
-                transfer::deliver_queued_files(&shared, &item, &payload).await;
+                transfer::deliver_queued_files(&shared, &item, &payload, &mut turn).await;
+                // It ended while it was paused: another worker has the lane.
+                if !turn.held {
+                    return;
+                }
             }
             _ => {
                 deliver_queued_rpc(&shared, &session, &item, &payload, blob).await;

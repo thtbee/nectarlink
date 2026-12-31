@@ -9,7 +9,7 @@
 use crate::i18n::tr;
 use crate::local_contacts;
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     path::{Path, PathBuf},
     sync::{
         Mutex,

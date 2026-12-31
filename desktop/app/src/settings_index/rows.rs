@@ -98,6 +98,10 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("notifications", "Quiet while this PC is locked"),
     row("notifications", "Don't receive while this PC is locked"),
     row("notifications", "Notification sound").words(noop!("SettingsSearch", "mute, silent, ringtone")),
+    row("notifications", "Pop-ups that stay")
+        .key("own-popups")
+        .english("own pop-up, longer, until closed, popup time, duration"),
+    row("notifications", "How long they stay").on(PC).english("pop-up time, duration, until closed"),
     row("notifications", "Media during notification sounds").english("pause music, lower volume"),
     row("notifications", "Don't receive while your phone is away"),
     row("notifications", "Keep pop-ups paused after a restart"),
@@ -191,6 +195,7 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("screen", "Enter sends messages"),
     row("screen", "Right-click is a long press"),
     row("screen", "Real mouse in apps").english("hover, right-click, pointer"),
+    row("screen", "Phone's desktop in a window").with_device().english("Samsung DeX, desktop mode"),
     row("screen", "Toolbar in mirroring and app windows"),
     row("screen", "Toolbar layout"),
     row("screen", "Toolbar beside the picture"),
@@ -229,6 +234,9 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("sound", "Boost sound for phone speakers").words(noop!("SettingsSearch", "louder, volume")),
     row("sound", "Mute this PC while a phone plays its sound").on(PC),
     row("sound", "Phone sound buffer").words(noop!("SettingsSearch", "audio delay, latency, stutter")),
+    row("sound", "Microphone for other apps")
+        .on(WINDOWS)
+        .english("VB-CABLE, virtual microphone, input level"),
     row("sound", "Microphone volume").english("mic, louder"),
     row("sound", "Ring sound").words(noop!("SettingsSearch", "ringtone, find phone")),
     row("sound", "Show what's playing in Discord")
@@ -246,6 +254,10 @@ pub(super) const SETTINGS: &[Setting] = &[
         .words(noop!("SettingsSearch", "touchpad, remote control")),
     row("control", "Run Deck shell commands").on(PC).with_device().english("terminal, script"),
     row("control", "Phone controls").with_device(),
+    row("control", "Answer administrator prompts from the phone")
+        .on(WINDOWS)
+        .with_device()
+        .english("UAC, admin"),
     row("control", "Beside this PC").on(WINDOWS | MAC).with_device().words(noop!(
         "SettingsSearch",
         "share mouse, second screen, Universal Control, monitors, crossing zone"
@@ -255,8 +267,13 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("control", "Edge delay").on(WINDOWS | MAC).with_device(),
     row("control", "Keys on that Mac").on(WINDOWS).with_device(),
     row("control", "Drag with left button to scroll").on(WINDOWS | MAC).with_device(),
-    row("control", "Hide the PC pointer while it's on the phone").on(WINDOWS).with_device(),
-    row("control", "Hide this PC's pointer while it's on that PC").on(WINDOWS).with_device(),
+    row("control", "Keys on that PC").on(MAC).with_device(),
+    row("control", "Hide the PC pointer while it's on the phone").on(WINDOWS | MAC).with_device(),
+    row("control", "Hide this PC's pointer while it's on that PC").on(WINDOWS | MAC).with_device(),
+    row("control", "Keep the mouse on this PC")
+        .on(WINDOWS | MAC)
+        .with_device()
+        .english("local mode, lock mouse"),
     row("control", "Mouse and keyboard permission").on(MAC).english("Accessibility"),
     row("control", "OBS Studio").english("streaming, recording"),
     // ---- Lock, unlock and wake ----
@@ -347,6 +364,7 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("shortcuts", "Beside this PC: left").on(WINDOWS).with_device(),
     row("shortcuts", "Beside this PC: right").on(WINDOWS).with_device(),
     row("shortcuts", "Beside this PC: top").on(WINDOWS).with_device(),
+    row("shortcuts", "Keep the mouse on this PC").on(WINDOWS).with_device(),
     row("shortcuts", "In the phone's screen and app windows").english("Logitech, mouse buttons"),
     row("shortcuts", "Back on the phone"),
     row("shortcuts", "Home on the phone"),

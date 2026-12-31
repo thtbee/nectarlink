@@ -106,6 +106,7 @@ mod notification_store;
 mod notifications;
 mod obs;
 mod otp;
+mod own_popups;
 pub(crate) use nectarlink_desktop_logic::palette;
 mod paste;
 mod pc_audio_stream;
@@ -139,6 +140,10 @@ mod pointer_out {
     }
 
     pub(crate) fn bring_back() {}
+
+    pub(crate) fn is_on(_: nectarlink_core::DeviceId) -> bool {
+        false
+    }
 }
 // The arithmetic builds and is tested everywhere; Linux has no hooks for it yet.
 #[cfg_attr(target_os = "linux", allow(dead_code))]
@@ -263,7 +268,8 @@ fn run_setup_window(mode: setup::Mode) -> ExitCode {
         app.as_mut().set_application_version(&QString::from(env!("CARGO_PKG_VERSION")));
     }
     // Before any QML loads, so every string is right on the first pass.
-    let language = i18n::install("", "");
+    let (chosen, direction) = setup::chosen_language();
+    let language = i18n::install(&chosen, &direction);
     i18n::apply_text_rendering("auto", &language, "");
     bridge::native::ffi::load_bundled_fonts();
     for (size, rgba) in app_icons() {
@@ -419,8 +425,24 @@ fn main() -> ExitCode {
     #[cfg(windows)]
     platform::stack_overflow::install();
     #[cfg(windows)]
+    if let Some(code) = platform::mic_setup::handle_setup() {
+        // Its codes don't fit an `ExitCode`.
+        std::process::exit(code.cast_signed());
+    }
+    #[cfg(windows)]
     if std::env::args_os().skip(1).eq([std::ffi::OsString::from(platform::doctor::FIX_FIREWALL)]) {
         return if platform::doctor::allow_this_copy() { ExitCode::SUCCESS } else { ExitCode::FAILURE };
+    }
+    #[cfg(windows)]
+    if std::env::args_os().skip(1).eq([std::ffi::OsString::from(nectarlink_update::older::APP_ARG)]) {
+        return if setup::ask_older_for_setup() { ExitCode::SUCCESS } else { ExitCode::FAILURE };
+    }
+    #[cfg(windows)]
+    if let [arg, network] = std::env::args_os().skip(1).collect::<Vec<_>>().as_slice()
+        && arg == platform::doctor::SET_PRIVATE
+    {
+        let set = network.to_str().is_some_and(platform::doctor::set_network_private);
+        return if set { ExitCode::SUCCESS } else { ExitCode::FAILURE };
     }
     #[cfg(windows)]
     if let [arg, instance] = std::env::args_os().skip(1).collect::<Vec<_>>().as_slice()
@@ -510,7 +532,7 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     if let Some(installer) = options.setup.clone().filter(|p| !p.as_os_str().is_empty()) {
-        return run_setup_window(setup::Mode::Install { installer });
+        return run_setup_window(setup::Mode::Install { installer, everyone: options.setup_everyone });
     }
     if options.remove {
         let installed = options
@@ -522,6 +544,26 @@ fn main() -> ExitCode {
     }
     if options.update_service {
         return updater::run_service();
+    }
+    #[cfg(windows)]
+    if options.secure_desktop_broker {
+        return ExitCode::from(platform::secure_desktop_service::run_broker() as u8);
+    }
+    #[cfg(windows)]
+    if options.secure_desktop_helper {
+        return ExitCode::from(platform::secure_desktop_service::run_helper() as u8);
+    }
+    #[cfg(windows)]
+    if let Some((dev, pipe)) = &options.secure_desktop_enroll {
+        return ExitCode::from(platform::secure_desktop_service::run_enroll(dev, pipe) as u8);
+    }
+    #[cfg(windows)]
+    if let Some(dev) = &options.secure_desktop_disable {
+        return ExitCode::from(platform::secure_desktop_service::run_disable(dev) as u8);
+    }
+    #[cfg(windows)]
+    if options.secure_desktop_repair_task {
+        return ExitCode::from(platform::secure_desktop_service::run_repair_task() as u8);
     }
     if options.register_vcam {
         return match platform::vcam::register_hklm() {
@@ -873,6 +915,7 @@ fn main() -> ExitCode {
     );
     otp::set_type_shortcut(settings.type_otp_hotkey_on, &settings.type_otp_hotkey);
     platform::tray::set_beside_hotkeys(beside_shortcuts::Keys::of(&settings));
+    adb_commands::register_shortcuts();
     let updated_from = updater::note_running_version(&data_dir);
     nectarlink_core::whats_new::note_start(&data_dir, updated_from.is_some());
     // A new install has seen every new setting; an update shows them (#656).

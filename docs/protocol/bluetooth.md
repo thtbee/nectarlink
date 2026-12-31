@@ -42,7 +42,7 @@ endpoint.
 - While on Bluetooth, only light messages go either way. No data streams, no
   QUIC datagrams, and none of the `mirror.`, `photos.`, `storage.`,
   `webcam.`, `camera.`, `pointer.`, `mic.`, `stream.`, `files.`, `audio.`,
-  `elevated.` or `wallpaper.` messages, `media.watch`, `media.file`,
+  `elevated.`, `wallpaper.` or `sd.` messages, `media.watch`, `media.file`,
   `call.audio.*` (the sound check's `call.audio.test.*` too) or `sms.part`.
   A request for one is answered with `unsupported` and the link stays up.
 - Files, a copied picture and a camera request wait for a network path

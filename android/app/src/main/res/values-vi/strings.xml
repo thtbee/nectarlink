@@ -266,6 +266,7 @@
     </plurals>
 <string name="app_windows_text">Hiển thị trên %1$s. Chúng chạy trên điện thoại này.</string>
     <string name="app_window_ask_title">%1$s muốn mở %2$s</string>
+    <string name="app_window_ask_desktop">màn hình desktop của điện thoại này</string>
     <string name="app_window_no_answer">Điện thoại sẽ hỏi trước. Hãy nhấn Cho phép trong thông báo trên điện thoại, rồi mở lại ứng dụng.</string>
     <string name="app_window_cant_ask">Điện thoại không hỏi được. Hãy bật thông báo của NectarLink trên điện thoại hoặc mở NectarLink trên đó, rồi mở lại ứng dụng.</string>
     <string name="app_window_allowed_late">Đã cho phép. Hãy mở lại ứng dụng trên %1$s.</string>
@@ -468,6 +469,7 @@
 <string name="pc_unlock_not_enrolled">Mở khóa bằng điện thoại này chưa được thiết lập cho tài khoản trên %1$s. Hãy bật trong NectarLink trên PC.</string>
 <string name="pc_unlock_not_ready">Hiện không thể mở khóa %1$s từ đây. Hãy khởi động lại NectarLink trên PC, rồi thử lại.</string>
 <string name="pc_unlock_busy">%1$s đang được mở khóa. Hãy thử lại sau vài giây.</string>
+<string name="pc_unlock_too_often">%1$s đã được yêu cầu mở khóa quá nhiều lần. Hãy chờ 15 phút hoặc mở khóa trên PC.</string>
 <string name="action_sleep_pc">Ngủ</string>
 <string name="action_hibernate_pc">Ngủ đông</string>
 <string name="action_phone_sound_on_pc">Phát âm thanh điện thoại trên PC</string>
@@ -626,6 +628,20 @@
     <string name="gamepad_vibration">Rung</string>
     <string name="gamepad_partway">Bóp cò một phần</string>
     <string name="gamepad_partway_hint">Trượt xuống để bóp mạnh hơn</string>
+    <string name="gamepad_rumble">Rung theo trò chơi</string>
+    <string name="gamepad_rumble_hint">Rung khi trò chơi yêu cầu</string>
+    <string name="gamepad_visibility">Độ rõ</string>
+    <string name="gamepad_visibility_faint">Mờ</string>
+    <string name="gamepad_visibility_medium">Vừa</string>
+    <string name="gamepad_visibility_strong">Rõ</string>
+    <string name="gamepad_left_stick">Cần trái</string>
+    <string name="gamepad_right_stick">Cần phải</string>
+    <string name="gamepad_dpad">Phím điều hướng</string>
+    <string name="gamepad_customize_hint">Kéo một phần để di chuyển. Chạm để đổi kích thước hoặc ẩn.</string>
+    <string name="gamepad_move_left">Di chuyển sang trái</string>
+    <string name="gamepad_move_right">Di chuyển sang phải</string>
+    <string name="gamepad_save_changes">Lưu thay đổi?</string>
+    <string name="gamepad_discard">Bỏ</string>
     <string name="gamepad_leave">Thoát</string>
     <string name="gamepad_reconnects">Sẽ tự kết nối lại.</string>
     <string name="gamepad_intro">Ngón cái đặt trên cần, ngón trỏ ở phía trên. Chạm hai lần vào cần rồi giữ để nhấn.</string>
@@ -675,6 +691,30 @@
 <string name="pc_mirror_source_unavailable">Nguồn này không khả dụng. Hãy chọn lại nội dung muốn chia sẻ.</string>
 <string name="pc_mirror_secure_screen">Windows đang yêu cầu cấp quyền trên PC. Hãy trả lời tại đó rồi quyền điều khiển sẽ trở lại.</string>
 <string name="pc_mirror_pc_locked">PC đang bị khóa. Hãy mở khóa tại đó rồi quyền điều khiển sẽ trở lại.</string>
+<string name="pc_secure_desktop_prompt_title">Yêu cầu quản trị viên trên %1$s</string>
+    <string name="pc_secure_desktop_yes">Có</string>
+    <string name="pc_secure_desktop_no">Không</string>
+    <string name="pc_secure_desktop_check_hint">Kiểm tra xem đây có phải yêu cầu bạn đang chờ không, rồi trả lời.</string>
+    <string name="pc_secure_desktop_finger_title">Trả lời Có trên %1$s?</string>
+    <string name="pc_secure_desktop_finger_text">Ứng dụng trong hình sẽ được thay đổi với quyền quản trị viên. Chỉ áp dụng cho yêu cầu này.</string>
+    <string name="pc_secure_desktop_finger_touch">Chạm vào cảm biến vân tay để trả lời Có trên %1$s. Ứng dụng trong hình sẽ được thay đổi với quyền quản trị viên.</string>
+    <string name="pc_secure_desktop_answered">Đã gửi đến máy tính.</string>
+    <string name="pc_secure_desktop_key_gone">Điện thoại này không thể trả lời Có nữa vì vân tay trên máy đã thay đổi. Hãy tắt rồi bật lại tính năng này trên %1$s.</string>
+    <string name="pc_secure_desktop_enroll_offer">%1$s đang hiển thị mã để điện thoại này trả lời được yêu cầu quản trị viên. Chỉ tiếp tục nếu bạn vừa bật tính năng này ở đó.</string>
+    <string name="pc_secure_desktop_enroll_open">Nhập mã</string>
+<string name="pc_secure_desktop_waiting">Đang chờ hình ảnh từ máy tính.</string>
+<string name="pc_secure_desktop_stale_hint">Hình ảnh đã ngừng cập nhật. Điều khiển tạm dừng cho đến khi hình ảnh trở lại.</string>
+<string name="pc_secure_desktop_stop">Dừng</string>
+<string name="pc_secure_desktop_enroll_title">Trả lời yêu cầu quản trị viên trên %1$s</string>
+<string name="pc_secure_desktop_enroll_ask_body">Nhập mã hiển thị trên %1$s.</string>
+<string name="pc_secure_desktop_enroll_retry">Mã đó không khớp. Hãy nhập mã mới mà %1$s hiển thị.</string>
+<string name="pc_secure_desktop_enroll_field">Mã</string>
+    <string name="pc_secure_desktop_enroll_debugging">Trước tiên hãy tắt Gỡ lỗi USB và Gỡ lỗi không dây trên điện thoại này. Sau đó bạn có thể bật lại.</string>
+<string name="pc_secure_desktop_enroll_hint">Chỉ tiếp tục nếu bạn vừa bật tính năng này trên %1$s.</string>
+<string name="pc_secure_desktop_enroll_replaces">Điện thoại này đã trả lời yêu cầu quản trị viên trên một máy tính cùng tên. Tiếp tục sẽ thay thế điều đó. Chỉ tiếp tục nếu bạn vừa bật tính năng này trên %1$s.</string>
+<string name="pc_secure_desktop_enroll_done">Giờ điện thoại này có thể trả lời yêu cầu quản trị viên trên %1$s.</string>
+<string name="pc_secure_desktop_enroll_mismatch">Mã không khớp nên không có gì thay đổi. Hãy thử lại từ %1$s.</string>
+<string name="pc_secure_desktop_enroll_failed">Không có gì thay đổi. Hãy thử lại từ %1$s.</string>
 <string name="pc_mirror_fullscreen">Toàn màn hình</string>
 <string name="pc_mirror_zoom">Thu phóng</string>
 <string name="pc_mirror_exit_fullscreen">Thoát toàn màn hình</string>
@@ -865,6 +905,8 @@
 <string name="webcam_zoom_label">Thu phóng %1$.1f×</string>
 <string name="webcam_resolution_label">Độ phân giải</string>
 <string name="webcam_denied_text">Webcam đã bị tắt cho điện thoại này trên %1$s.</string>
+    <string name="webcam_other_phone">Một điện thoại khác đang là webcam trên %1$s. Bạn có thể chuyển ở đó.</string>
+    <string name="mic_other_phone">Một điện thoại khác đang là micrô trên %1$s. Bạn có thể chuyển ở đó.</string>
 <string name="webcam_offline_hint">Kết nối %1$s vào cùng mạng để phát trực tuyến.</string>
 <!-- Timeline -->
 <string name="timeline_title">Timeline</string>
@@ -1097,6 +1139,11 @@
 <string name="widget_unlock_pc_named">Mở khóa %1$s</string>
 <string name="widget_unlock_asking">Đang mở khóa %1$s… Xác nhận bằng vân tay khi được hỏi.</string>
 <string name="widget_unlock_offline">%1$s chưa kết nối nên không thể mở khóa lúc này.</string>
+    <string name="widget_settings_title">Tiện ích trên màn hình chính</string>
+    <string name="widget_settings_hint">Chọn màu và thao tác cho từng tiện ích.</string>
+    <string name="widget_look_app">Giống ứng dụng</string>
+    <string name="widget_actions_order">Theo thứ tự này, hiện nhiều nhất có thể trong kích thước tiện ích.</string>
+    <string name="widget_settings_empty">Chưa có tiện ích NectarLink nào. Chạm và giữ một chỗ trống trên màn hình chính, rồi chọn Tiện ích.</string>
 <!-- Companion Device Manager proximity wake -->
 <string name="companion_wake_title">Đánh thức khi PC ở gần</string>
 <string name="companion_wake_on">Đang bật</string>
@@ -1578,9 +1625,9 @@
 <string name="update_done_title">NectarLink đã được cập nhật lên %1$s</string>
 <string name="update_done_text">Chạm để mở. Các PC của bạn sẽ tự kết nối lại.</string>
 <string name="update_auto_title">Tự động cài đặt cập nhật</string>
-    <string name="update_auto_text">Từ GitHub, chạy nền qua Wi-Fi. Khi dùng dữ liệu di động, bạn sẽ nhận được thông báo.</string>
+    <string name="update_auto_text">Chạy nền qua Wi-Fi. Khi dùng dữ liệu di động, bạn sẽ nhận được thông báo.</string>
 <string name="update_check_auto_title">Tự động kiểm tra cập nhật</string>
-<string name="update_check_auto_text">Trên GitHub, mỗi ngày một lần, hoặc mỗi giờ một lần với Nightly.</string>
+<string name="update_check_auto_text">Mỗi ngày một lần, hoặc mỗi giờ một lần với Nightly.</string>
 <string name="update_nightly">Nightly %1$d</string>
 <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
 <string name="update_channel_title">Kênh cập nhật</string>
@@ -2167,6 +2214,10 @@
     <string name="home_moved_to_position">Đã chuyển tới vị trí %1$d</string>
     <string name="home_resized_to">Đã đổi kích cỡ thành %1$s</string>
     <string name="home_item_radios">Wi-Fi và Bluetooth</string>
+    <string name="home_item_brightness">Độ sáng</string>
+    <string name="pc_backlight_brightness">Độ sáng của %1$s</string>
+    <string name="pc_backlight_built_in">Màn hình tích hợp</string>
+    <string name="pc_backlight_external">Màn hình ngoài</string>
     <string name="home_item_not_on_pc">Không có trên PC này</string>
     <string name="home_item_needs_pc_setup">Cần thiết lập trên PC</string>
     <string name="home_item_turned_off">Đã tắt cho PC này</string>

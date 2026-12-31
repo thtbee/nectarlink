@@ -12,6 +12,7 @@ mod motion;
 mod owner;
 mod pace;
 mod paging;
+mod pc_keys;
 mod places;
 mod positions;
 mod smooth;

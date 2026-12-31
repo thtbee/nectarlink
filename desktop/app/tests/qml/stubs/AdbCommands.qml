@@ -64,6 +64,9 @@ QtObject {
     }
 
     function turn(on) { enabled = on }
+    function setKeys(id, keys) {
+        saved = JSON.stringify(JSON.parse(saved).map((s) => s.id === id ? Object.assign({}, s, { keys: keys }) : s))
+    }
     function watch(phone) {
         watched = phone
         if (phones.indexOf(phone) >= 0)

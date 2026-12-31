@@ -30,6 +30,22 @@ fn mp4_full_box(fourcc: &[u8; 4], version: u8, flags: u32, body: &[u8]) -> Vec<u
     out
 }
 
+/// The first fields of an `mvhd`, `mdhd` or `tkhd`, and the version that box has with them:
+/// when it was made and changed (not said), `between`, and `duration`. That one takes 64 bits
+/// once 32 don't hold it, which is after 13 hours at [`TIMESCALE`].
+pub(super) fn timed_fields(between: &[u32], duration: u64) -> (u8, Vec<u8>) {
+    let short = u32::try_from(duration).ok();
+    let mut out = vec![0u8; if short.is_some() { 8 } else { 16 }];
+    for value in between {
+        out.extend_from_slice(&value.to_be_bytes());
+    }
+    match short {
+        Some(duration) => out.extend_from_slice(&duration.to_be_bytes()),
+        None => out.extend_from_slice(&duration.to_be_bytes()),
+    }
+    (u8::from(short.is_none()), out)
+}
+
 /// How long each frame shows, in ticks. Each ends where the next one's own
 /// time falls, counted from the start: rounding every length by itself let the
 /// picture run ahead of the sound, a second in an hour.
@@ -172,7 +188,7 @@ fn build_moov(
     chunks: &[Chunk],
     audio: Option<(&EncodedAacTrack, u64)>,
 ) -> Vec<u8> {
-    let total_duration = sample_deltas.iter().copied().fold(0u32, u32::saturating_add);
+    let total_duration: u64 = sample_deltas.iter().map(|delta| u64::from(*delta)).sum();
     let next_track_id = if audio.is_some() { 3 } else { 2 };
     let mvhd = build_mvhd(total_duration, next_track_id);
     let trak = build_trak(
@@ -202,12 +218,8 @@ fn build_moov(
     mp4_box(b"moov", &body)
 }
 
-fn build_mvhd(duration: u32, next_track_id: u32) -> Vec<u8> {
-    let mut body = Vec::with_capacity(96);
-    body.extend_from_slice(&0u32.to_be_bytes()); // creation_time
-    body.extend_from_slice(&0u32.to_be_bytes()); // modification_time
-    body.extend_from_slice(&TIMESCALE.to_be_bytes());
-    body.extend_from_slice(&duration.to_be_bytes());
+fn build_mvhd(duration: u64, next_track_id: u32) -> Vec<u8> {
+    let (version, mut body) = timed_fields(&[TIMESCALE], duration);
     body.extend_from_slice(&0x0001_0000u32.to_be_bytes()); // rate 1.0
     body.extend_from_slice(&0x0100u16.to_be_bytes()); // volume 1.0
     body.extend_from_slice(&[0u8; 10]); // reserved
@@ -217,22 +229,16 @@ fn build_mvhd(duration: u32, next_track_id: u32) -> Vec<u8> {
     }
     body.extend_from_slice(&[0u8; 24]); // pre_defined
     body.extend_from_slice(&next_track_id.to_be_bytes()); // next_track_ID
-    mp4_full_box(b"mvhd", 0, 0, &body)
+    mp4_full_box(b"mvhd", version, 0, &body)
 }
 
 fn build_audio_trak(audio: &EncodedAacTrack, chunk_offset: u64) -> Vec<u8> {
     let num_frames = audio.frame_sizes.len() as u32;
-    let audio_samples = num_frames.saturating_mul(1024).max(1);
-    let mvhd_duration = ((u64::from(audio_samples) * u64::from(TIMESCALE))
-        / u64::from(audio.sample_rate.max(1)))
-    .max(1) as u32;
+    let audio_samples = (u64::from(num_frames) * 1024).max(1);
+    let mvhd_duration = (audio_samples * u64::from(TIMESCALE) / u64::from(audio.sample_rate.max(1))).max(1);
 
-    let mut tkhd_body = Vec::with_capacity(80);
-    tkhd_body.extend_from_slice(&0u32.to_be_bytes()); // creation_time
-    tkhd_body.extend_from_slice(&0u32.to_be_bytes()); // modification_time
-    tkhd_body.extend_from_slice(&2u32.to_be_bytes()); // track_ID = 2
-    tkhd_body.extend_from_slice(&0u32.to_be_bytes()); // reserved
-    tkhd_body.extend_from_slice(&mvhd_duration.to_be_bytes());
+    // Track 2.
+    let (tkhd_version, mut tkhd_body) = timed_fields(&[2, 0], mvhd_duration);
     tkhd_body.extend_from_slice(&[0u8; 8]); // reserved
     tkhd_body.extend_from_slice(&0u16.to_be_bytes()); // layer
     tkhd_body.extend_from_slice(&0u16.to_be_bytes()); // alternate_group
@@ -243,16 +249,12 @@ fn build_audio_trak(audio: &EncodedAacTrack, chunk_offset: u64) -> Vec<u8> {
     }
     tkhd_body.extend_from_slice(&0u32.to_be_bytes()); // width = 0
     tkhd_body.extend_from_slice(&0u32.to_be_bytes()); // height = 0
-    let tkhd = mp4_full_box(b"tkhd", 0, 0x0000_0003, &tkhd_body);
+    let tkhd = mp4_full_box(b"tkhd", tkhd_version, 0x0000_0003, &tkhd_body);
 
-    let mut mdhd_body = Vec::with_capacity(20);
-    mdhd_body.extend_from_slice(&0u32.to_be_bytes());
-    mdhd_body.extend_from_slice(&0u32.to_be_bytes());
-    mdhd_body.extend_from_slice(&audio.sample_rate.to_be_bytes());
-    mdhd_body.extend_from_slice(&audio_samples.to_be_bytes());
+    let (mdhd_version, mut mdhd_body) = timed_fields(&[audio.sample_rate], audio_samples);
     mdhd_body.extend_from_slice(&0x55C4u16.to_be_bytes()); // "und"
     mdhd_body.extend_from_slice(&0u16.to_be_bytes());
-    let mdhd = mp4_full_box(b"mdhd", 0, 0, &mdhd_body);
+    let mdhd = mp4_full_box(b"mdhd", mdhd_version, 0, &mdhd_body);
 
     let mut hdlr_body = Vec::with_capacity(32);
     hdlr_body.extend_from_slice(&0u32.to_be_bytes());
@@ -332,7 +334,7 @@ fn build_audio_trak(audio: &EncodedAacTrack, chunk_offset: u64) -> Vec<u8> {
 fn build_trak(
     width: u16,
     height: u16,
-    duration: u32,
+    duration: u64,
     sps: &[u8],
     pps: &[u8],
     sample_deltas: &[u32],
@@ -349,13 +351,9 @@ fn build_trak(
     mp4_box(b"trak", &body)
 }
 
-fn build_tkhd(width: u16, height: u16, duration: u32) -> Vec<u8> {
-    let mut body = Vec::with_capacity(80);
-    body.extend_from_slice(&0u32.to_be_bytes()); // creation_time
-    body.extend_from_slice(&0u32.to_be_bytes()); // modification_time
-    body.extend_from_slice(&1u32.to_be_bytes()); // track_ID
-    body.extend_from_slice(&0u32.to_be_bytes()); // reserved
-    body.extend_from_slice(&duration.to_be_bytes());
+fn build_tkhd(width: u16, height: u16, duration: u64) -> Vec<u8> {
+    // Track 1.
+    let (version, mut body) = timed_fields(&[1, 0], duration);
     body.extend_from_slice(&[0u8; 8]); // reserved
     body.extend_from_slice(&0u16.to_be_bytes()); // layer
     body.extend_from_slice(&0u16.to_be_bytes()); // alternate_group
@@ -366,14 +364,14 @@ fn build_tkhd(width: u16, height: u16, duration: u32) -> Vec<u8> {
     }
     body.extend_from_slice(&(u32::from(width) << 16).to_be_bytes());
     body.extend_from_slice(&(u32::from(height) << 16).to_be_bytes());
-    mp4_full_box(b"tkhd", 0, 0x0000_0003, &body)
+    mp4_full_box(b"tkhd", version, 0x0000_0003, &body)
 }
 
 #[allow(clippy::too_many_arguments)]
 fn build_mdia(
     width: u16,
     height: u16,
-    duration: u32,
+    duration: u64,
     sps: &[u8],
     pps: &[u8],
     sample_deltas: &[u32],
@@ -381,14 +379,10 @@ fn build_mdia(
     sample_sizes: &[u32],
     chunks: &[Chunk],
 ) -> Vec<u8> {
-    let mut mdhd_body = Vec::with_capacity(20);
-    mdhd_body.extend_from_slice(&0u32.to_be_bytes());
-    mdhd_body.extend_from_slice(&0u32.to_be_bytes());
-    mdhd_body.extend_from_slice(&TIMESCALE.to_be_bytes());
-    mdhd_body.extend_from_slice(&duration.to_be_bytes());
+    let (mdhd_version, mut mdhd_body) = timed_fields(&[TIMESCALE], duration);
     mdhd_body.extend_from_slice(&0x55C4u16.to_be_bytes()); // "und"
     mdhd_body.extend_from_slice(&0u16.to_be_bytes());
-    let mdhd = mp4_full_box(b"mdhd", 0, 0, &mdhd_body);
+    let mdhd = mp4_full_box(b"mdhd", mdhd_version, 0, &mdhd_body);
 
     let mut hdlr_body = Vec::with_capacity(32);
     hdlr_body.extend_from_slice(&0u32.to_be_bytes()); // pre_defined

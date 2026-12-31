@@ -25,9 +25,15 @@ PlasmaExtras.Representation {
         devices.length > 0 ? implicitHeaderHeight + list.implicitHeight + (media ? player.implicitHeight : 0)
                            : popup ? implicitHeaderHeight + message.implicitHeight + Kirigami.Units.gridUnit * 3 : Kirigami.Units.gridUnit * 17)
 
+    // On the desktop: the first device with what's turned on for it, and what
+    // plays. The others and the notifications can be scrolled to.
+    readonly property int least: devices.length > 0 && rows.count > 0 && rows.itemAt(0)
+        ? implicitHeaderHeight + rows.itemAt(0).item.leastHeight + (media ? player.implicitHeight : 0)
+        : Kirigami.Units.gridUnit * 10
+
     Layout.minimumWidth: Kirigami.Units.gridUnit * (popup ? 22 : 14)
     Layout.preferredWidth: Kirigami.Units.gridUnit * 22
-    Layout.minimumHeight: popup ? fitting : Kirigami.Units.gridUnit * 10
+    Layout.minimumHeight: popup ? fitting : least
     Layout.preferredHeight: fitting
     Layout.maximumHeight: popup ? fitting : -1
     collapseMarginsHint: true
@@ -110,6 +116,18 @@ PlasmaExtras.Representation {
                             device: view.devices[row.index] || ({ id: "", name: "", online: false })
                         }
                     }
+                }
+
+                PlasmaComponents.Label {
+                    Layout.fillWidth: true
+                    Layout.margins: Kirigami.Units.largeSpacing
+                    Layout.topMargin: 0
+                    visible: text !== ""
+                    text: view.widget.notificationsNote
+                    textFormat: Text.PlainText
+                    font: Kirigami.Theme.smallFont
+                    opacity: 0.75
+                    wrapMode: Text.Wrap
                 }
             }
         }

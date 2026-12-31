@@ -5,6 +5,7 @@ package app.nectarlink.android.ui.settings
 import app.nectarlink.android.notifications.PermissionAsks
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -121,6 +122,27 @@ class SettingsSearchTest {
             SettingsLink(SettingsPage.Device("studio"), SettingRow.DEV_USE_MESSAGES.key),
             settingsLinkFor(PermissionAsks.targetFor(ask)!!, PermissionAsks.rowFor(ask), "studio"),
         )
+    }
+
+    /** The PC's Files page asks for `storage`, whose switch is far down the page. */
+    @Test
+    fun aPcsAskForAnotherSwitchLandsOnItToo() {
+        val rows = rowsOn(SettingsPage.Device(STUDIO.id), GITHUB)
+        val asks = mapOf(
+            "storage" to SettingRow.DEV_STORAGE,
+            "mic" to SettingRow.DEV_MIC,
+            "wifi_share" to SettingRow.DEV_WIFI,
+            "clipboard_receive" to SettingRow.DEV_CLIP_ACCEPT,
+            "links" to SettingRow.DEV_LINKS,
+            "backup" to SettingRow.DEV_BACKUP,
+            "contacts_backup" to SettingRow.DEV_BACKUP_CONTACTS,
+            "unlock" to SettingRow.DEV_UNLOCK,
+        )
+        for ((toggle, row) in asks) {
+            assertEquals(row.key, PermissionAsks.rowFor("allow:$toggle"))
+            assertTrue(toggle, row in rows)
+        }
+        assertNull(PermissionAsks.rowFor("allow:something_new"))
     }
 
     @Test

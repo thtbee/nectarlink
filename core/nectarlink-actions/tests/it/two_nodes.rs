@@ -126,6 +126,9 @@ impl Host {
 }
 
 impl ActionHost for Host {
+    fn api_on(&self) -> bool {
+        true
+    }
     fn confirm(&self, request: ConfirmRequest, _expires_s: u64) -> BoxFuture<Decision> {
         self.asked.lock().unwrap().push(request);
         let delay = *self.confirm_delay.lock().unwrap();
@@ -435,6 +438,7 @@ async fn chat_actions_and_notification_writes_respect_hidden_apps_and_toggle() {
         silent: false,
         ongoing: false,
         sounded: false,
+        lock_screen: Default::default(),
         icon: None,
         image: None,
         live: None,
@@ -771,6 +775,38 @@ async fn files_go_unasked_only_from_folders_the_user_chose() {
     let key = file("Reports", "server.pem");
     assert_eq!(send(&[&key]).await.unwrap_err().code, Code::Denied);
     assert_eq!(asked(), 6);
+
+    // The local automation API is held to the same folders and has its own row in the log.
+    let device = phone.device_id().to_string();
+    let api = |action: &'static str, more: Value| {
+        let (gw, mut args) = (&gw, more);
+        args["device"] = json!(device);
+        async move { gw.api(action, args).await.map(|permit| (permit.files.clone(), permit.done(true))) }
+    };
+    let (files, ()) = api("files.send", json!({ "paths": [report] })).await.unwrap();
+    assert_eq!(files, [PathBuf::from(&report).canonicalize().unwrap()]);
+    assert_eq!(asked(), 6, "from a chosen folder");
+    assert_eq!(api("files.send", json!({ "paths": [key] })).await.unwrap_err().code, Code::Denied);
+    assert_eq!(api("files.send", json!({ "paths": [draft] })).await.unwrap_err().code, Code::ConfirmDenied);
+    *host.answer.lock().unwrap() = Decision::AllowAlways;
+    api("files.send", json!({ "paths": [draft] })).await.unwrap();
+    api("files.send", json!({ "paths": [plan] })).await.unwrap();
+    assert_eq!(asked(), 8, "its folder is chosen now");
+    {
+        let request = host.asked.lock().unwrap()[7].clone();
+        assert!(request.api && request.outside && request.can_remember);
+    }
+    // A link can be allowed for good here, a text never.
+    for _ in 0..2 {
+        api("link.open", json!({ "url": "https://example.org" })).await.unwrap();
+        api("sms.send", json!({ "to": ["+15550100"], "body": "hi\u{E0041}" })).await.unwrap();
+    }
+    assert_eq!(asked(), 11);
+    assert_eq!(host.asked.lock().unwrap()[10].action, "sms.send");
+    let rows = store.activity(Some(nectarlink_actions::store::API_CLIENT), 20).unwrap();
+    assert_eq!((rows[0].action.as_str(), rows[0].channel.as_str()), ("sms.send", "api"));
+    assert_eq!(rows.iter().filter(|row| row.decision == "confirm_denied").count(), 1);
+    assert_eq!(rows.len(), 9);
 
     pc.shutdown().await;
     phone.shutdown().await;

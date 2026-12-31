@@ -118,6 +118,11 @@ pub(super) fn default_tray_one_colour() -> bool {
     cfg!(target_os = "macos")
 }
 
+/// How long NectarLink's own pop-ups can stay. A time from a newer version: until closed.
+pub fn normalize_own_popup_seconds(seconds: i32) -> i32 {
+    if matches!(seconds, 15 | 60) { seconds } else { 0 }
+}
+
 pub fn normalize_notification_media(value: &str) -> String {
     CallMedia::parse_or(value, CallMedia::Nothing).key().to_owned()
 }
@@ -586,6 +591,8 @@ pub struct Settings {
     pub sync_dnd: bool,
     /// What PC media does briefly when a phone notification sounds (#1090).
     pub notification_media: String,
+    /// How long NectarLink's own pop-ups stay, in seconds; 0 until they're closed (#1732).
+    pub own_popup_seconds: i32,
     /// Wherever this PC types on the phone (mirroring and app windows, Type on
     /// phone, the phone beside it), Enter sends and Shift+Enter or Ctrl+Enter
     /// makes a new line.
@@ -603,6 +610,10 @@ pub struct Settings {
     /// the phone takes one (Elevated).
     #[serde(default)]
     pub mirror_mouse: bool,
+    /// Apps offers the desktop of a phone that shows it in a window (Samsung
+    /// DeX, Android's desktop mode; Elevated). Off until it's tried more.
+    #[serde(default)]
+    pub phone_desktop: bool,
     /// No floating toolbar in mirroring and app windows (D475): it sits over
     /// the app's own top corner. Ctrl+Shift+T in a window brings it back.
     #[serde(default)]
@@ -837,6 +848,9 @@ pub struct Settings {
     pub beside_right_hotkey: String,
     /// The same at the top (#1450).
     pub beside_top_hotkey: String,
+    /// Global hotkey that keeps the mouse on this PC, or lets it go over again (Windows).
+    #[serde(default)]
+    pub mouse_stays_hotkey: String,
     /// Global hotkey that locks the phone (#1633; Windows and Linux).
     pub lock_phone_hotkey: String,
     /// The keys for Back, Home, Recent apps and the notifications while a
@@ -964,6 +978,10 @@ pub struct Settings {
     /// Hide the PC's cursor while its mouse is on the phone (or PC) beside it (#1329).
     #[serde(default = "default_true", alias = "hide_cursor_on_phone")]
     pub hide_cursor_on_phone: bool,
+    /// The mouse goes over to no device beside this PC (Discussion #432). Stays until it's
+    /// turned off.
+    #[serde(default)]
+    pub mouse_stays_here: bool,
     /// Per-device crossing zone and behaviour options for Beside this PC (#1462).
     #[serde(default, skip_serializing_if = "std::collections::HashMap::is_empty", alias = "beside_options")]
     pub beside_options: std::collections::HashMap<String, BesideDeviceOptions>,
@@ -1240,10 +1258,12 @@ impl Default for Settings {
             media_player_custom_order: Vec::new(),
             sync_dnd: false,
             notification_media: CallMedia::Nothing.key().to_owned(),
+            own_popup_seconds: 0,
             enter_sends: false,
             enter_sends_asked: false,
             right_click_long_press: false,
             mirror_mouse: false,
+            phone_desktop: false,
             hide_mirror_toolbar: false,
             mirror_toolbar_bottom: false,
             mirror_toolbar_left: false,
@@ -1316,6 +1336,7 @@ impl Default for Settings {
             beside_left_hotkey: String::new(),
             beside_right_hotkey: String::new(),
             beside_top_hotkey: String::new(),
+            mouse_stays_hotkey: String::new(),
             lock_phone_hotkey: String::new(),
             mirror_back_hotkey: String::new(),
             mirror_home_hotkey: String::new(),
@@ -1355,6 +1376,7 @@ impl Default for Settings {
             phone_beside_side: String::new(),
             phone_beside_last: String::new(),
             hide_cursor_on_phone: true,
+            mouse_stays_here: false,
             beside_options: std::collections::HashMap::new(),
             folder_sync_rules: Vec::new(),
             folder_sync_interval_secs: default_folder_sync_interval_secs(),
@@ -1460,6 +1482,7 @@ impl Settings {
         }
         self.call_media = normalize_call_media(&self.call_media);
         self.notification_media = normalize_notification_media(&self.notification_media);
+        self.own_popup_seconds = normalize_own_popup_seconds(self.own_popup_seconds);
         self.pause_media_on_call = CallMedia::parse(&self.call_media) == CallMedia::Pause;
         self.tray_wheel = normalize_tray_wheel(&self.tray_wheel);
         self.tray_hover = normalize_tray_hover(&self.tray_hover);

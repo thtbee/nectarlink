@@ -518,6 +518,9 @@ private struct ScreenState: View {
                     String(localized: "remote.denied_title", defaultValue: "Allow this iPhone on \(pc.name)"),
                     String(localized: "screen.not_allowed", defaultValue: "It's asking now. Its screen shows here as soon as you allow it.")
                 ).accessibilityIdentifier("screen.not_allowed")
+            case .declined:
+                notice(String(localized: "problem.declined", defaultValue: "It was declined on \(pc.name)."), nil, Self.again, { screen.tryAgain() })
+                    .accessibilityIdentifier("screen.declined")
             case .failed where screen.source != .screen:
                 notice(String(localized: "screen.gone", defaultValue: "This can't be shown any more."), nil, ScreenWords.choose, choose)
                     .accessibilityIdentifier("screen.gone")

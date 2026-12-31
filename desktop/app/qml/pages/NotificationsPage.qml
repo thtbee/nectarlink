@@ -113,7 +113,12 @@ Item {
     // button here, about every phone.
     readonly property bool clearAsked: page.active && AppController.clearNotificationsAsked
     onClearAskedChanged: if (clearAsked) Qt.callLater(page.askToClearAll)
-    Component.onCompleted: if (clearAsked) Qt.callLater(page.askToClearAll)
+    Component.onCompleted: {
+        if (clearAsked)
+            Qt.callLater(page.askToClearAll)
+        if (replyAsked.length > 0)
+            Qt.callLater(page.openAskedReply)
+    }
 
     function askToClearAll() {
         if (!page.clearAsked)
@@ -124,6 +129,43 @@ Item {
         page.confirmClearAll = page.hasDismissible
         if (page.confirmClearAll)
             Qt.callLater(() => cancelClearButton.forceActiveFocus(Qt.TabFocusReason))
+    }
+
+    // Reply in a desktop widget: that notification, with its reply field ready.
+    readonly property string replyAsked: page.active ? AppController.replyAsked : ""
+    onReplyAskedChanged: if (replyAsked.length > 0) Qt.callLater(page.openAskedReply)
+
+    function openAskedReply() {
+        if (page.replyAsked.length === 0)
+            return
+        const at = page.replyAsked.indexOf("|")
+        replyOpens.device = page.replyAsked.slice(0, at)
+        replyOpens.key = page.replyAsked.slice(at + 1)
+        replyOpens.looks = 0
+        AppController.replyAsked = ""
+        page.deviceFilter = ""
+        searchInput.text = ""
+        replyOpens.restart()
+    }
+
+    // The list comes back whole a moment after its filters go. One that's gone
+    // from the phone by now isn't waited for long.
+    Timer {
+        id: replyOpens
+        property string device: ""
+        property string key: ""
+        property int looks: 0
+        interval: 50
+        onTriggered: {
+            const row = NotificationList.rowOf(device, key)
+            if (row >= 0)
+                notificationList.positionViewAtIndex(row, ListView.Contain)
+            const item = row >= 0 ? notificationList.itemAt(row) : null
+            if (item)
+                item.focusReply()
+            else if (++looks < 20)
+                restart()
+        }
     }
 
     onDeviceFilterChanged: {

@@ -75,6 +75,20 @@
     <string name="gamepad_vibration">Getaran</string>
     <string name="gamepad_partway">Tekan pemicu sebagian</string>
     <string name="gamepad_partway_hint">Geser ke bawah untuk menekan lebih kuat</string>
+    <string name="gamepad_rumble">Getaran game</string>
+    <string name="gamepad_rumble_hint">Bergetar mengikuti game</string>
+    <string name="gamepad_visibility">Kejelasan</string>
+    <string name="gamepad_visibility_faint">Samar</string>
+    <string name="gamepad_visibility_medium">Sedang</string>
+    <string name="gamepad_visibility_strong">Jelas</string>
+    <string name="gamepad_left_stick">Stik kiri</string>
+    <string name="gamepad_right_stick">Stik kanan</string>
+    <string name="gamepad_dpad">D-pad</string>
+    <string name="gamepad_customize_hint">Seret bagian untuk memindahkannya. Ketuk untuk mengubah ukuran atau menyembunyikannya.</string>
+    <string name="gamepad_move_left">Pindahkan ke kiri</string>
+    <string name="gamepad_move_right">Pindahkan ke kanan</string>
+    <string name="gamepad_save_changes">Simpan perubahan?</string>
+    <string name="gamepad_discard">Buang</string>
     <string name="gamepad_leave">Keluar</string>
     <string name="gamepad_reconnects">Akan tersambung kembali sendiri.</string>
     <string name="gamepad_intro">Ibu jari di stik, telunjuk di atas. Ketuk stik dua kali lalu tahan untuk mengeklik.</string>
@@ -339,9 +353,9 @@
     <string name="update_done_title">NectarLink diperbarui ke %1$s</string>
     <string name="update_done_text">Ketuk untuk membukanya. PC Anda tersambung kembali dengan sendirinya.</string>
     <string name="update_auto_title">Instal pembaruan otomatis</string>
-    <string name="update_auto_text">Dari GitHub, di latar belakang lewat Wi-Fi. Saat memakai data seluler, Anda diberi tahu lewat notifikasi.</string>
+    <string name="update_auto_text">Di latar belakang lewat Wi-Fi. Saat memakai data seluler, Anda diberi tahu lewat notifikasi.</string>
     <string name="update_check_auto_title">Periksa pembaruan otomatis</string>
-    <string name="update_check_auto_text">Di GitHub, sekali sehari, atau setiap jam di Nightly.</string>
+    <string name="update_check_auto_text">Sekali sehari, atau setiap jam di Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Kanal pembaruan</string>
@@ -613,6 +627,7 @@
     <string name="pc_unlock_not_enrolled">Buka kunci dengan ponsel ini belum disiapkan untuk akun di %1$s. Aktifkan di NectarLink di PC.</string>
     <string name="pc_unlock_not_ready">%1$s tidak dapat dibuka kuncinya dari sini saat ini. Mulai ulang NectarLink di PC, lalu coba lagi.</string>
     <string name="pc_unlock_busy">%1$s sedang dibuka kuncinya. Coba lagi dalam beberapa detik.</string>
+    <string name="pc_unlock_too_often">%1$s terlalu sering diminta membuka kunci. Tunggu 15 menit, atau buka kuncinya di PC.</string>
     <string name="pc_restart_requested">Permintaan mulai ulang dikirim untuk %1$s.</string>
     <string name="pc_screen_off_done">Layar %1$s mati.</string>
     <string name="pc_locked">%1$s terkunci.</string>
@@ -1607,6 +1622,7 @@
     </plurals>
     <string name="app_windows_text">Ditampilkan di %1$s. Berjalan di ponsel ini.</string>
     <string name="app_window_ask_title">%1$s ingin membuka %2$s</string>
+    <string name="app_window_ask_desktop">desktop ponsel ini</string>
     <string name="app_window_no_answer">Ponsel bertanya dulu. Ketuk Izinkan di notifikasinya, lalu buka aplikasinya lagi.</string>
     <string name="app_window_cant_ask">Ponsel tidak bisa bertanya. Aktifkan notifikasi NectarLink di sana, atau buka NectarLink di ponsel, lalu buka aplikasinya lagi.</string>
     <string name="app_window_allowed_late">Diizinkan. Buka lagi aplikasinya di %1$s.</string>
@@ -1840,6 +1856,8 @@
     <string name="webcam_zoom_label">Zoom %1$.1f×</string>
     <string name="webcam_resolution_label">Resolusi</string>
     <string name="webcam_denied_text">Webcam dimatikan untuk ponsel ini di %1$s.</string>
+    <string name="webcam_other_phone">Ponsel lain adalah webcam di %1$s. Anda bisa beralih di sana.</string>
+    <string name="mic_other_phone">Ponsel lain adalah mikrofon di %1$s. Anda bisa beralih di sana.</string>
     <string name="webcam_offline_hint">Hubungkan %1$s ke jaringan yang sama untuk menyiarkan.</string>
     <string name="webcam_stream_spec">%1$d × %2$d · %3$d fps</string>
     <string name="webcam_stream_camera_spec">%1$d × %2$d · %3$s</string>
@@ -1891,6 +1909,11 @@
     <string name="widget_unlock_pc_named">Buka kunci %1$s</string>
     <string name="widget_unlock_asking">Membuka kunci %1$s… Konfirmasi dengan sidik jari Anda saat diminta.</string>
     <string name="widget_unlock_offline">%1$s tidak terhubung, jadi tidak bisa dibuka kuncinya sekarang.</string>
+    <string name="widget_settings_title">Widget layar utama</string>
+    <string name="widget_settings_hint">Pilih warna dan aksi untuk setiap widget.</string>
+    <string name="widget_look_app">Sama seperti aplikasi</string>
+    <string name="widget_actions_order">Dengan urutan ini, sebanyak yang muat di widget.</string>
+    <string name="widget_settings_empty">Belum ada widget NectarLink. Sentuh lama area kosong di layar utama, lalu pilih Widget.</string>
 
     <!-- Send queue -->
     <string name="send_queue_title_count">Menunggu dikirim · %1$d</string>
@@ -2148,6 +2171,10 @@
     <string name="home_moved_to_position">Dipindah ke posisi %1$d</string>
     <string name="home_resized_to">Ukuran diubah ke %1$s</string>
     <string name="home_item_radios">Wi-Fi dan Bluetooth</string>
+    <string name="home_item_brightness">Kecerahan</string>
+    <string name="pc_backlight_brightness">Kecerahan %1$s</string>
+    <string name="pc_backlight_built_in">Layar bawaan</string>
+    <string name="pc_backlight_external">Layar eksternal</string>
     <string name="home_item_not_on_pc">Tidak ada di PC ini</string>
     <string name="home_item_needs_pc_setup">Perlu diatur di PC</string>
     <string name="home_item_turned_off">Dimatikan untuk PC ini</string>
@@ -2163,6 +2190,30 @@
     <string name="pc_mirror_source_unavailable">Sumber ini tidak tersedia. Pilih lagi yang ingin dibagikan.</string>
     <string name="pc_mirror_secure_screen">Windows meminta izin di PC. Jawab di sana, lalu kontrol akan kembali.</string>
     <string name="pc_mirror_pc_locked">PC terkunci. Buka kunci di sana, lalu kontrol akan kembali.</string>
+    <string name="pc_secure_desktop_prompt_title">Permintaan admin di %1$s</string>
+    <string name="pc_secure_desktop_yes">Ya</string>
+    <string name="pc_secure_desktop_no">Tidak</string>
+    <string name="pc_secure_desktop_check_hint">Pastikan ini permintaan yang Anda harapkan, lalu jawab.</string>
+    <string name="pc_secure_desktop_finger_title">Jawab Ya di %1$s?</string>
+    <string name="pc_secure_desktop_finger_text">Aplikasi di gambar akan diizinkan membuat perubahan sebagai administrator. Hanya berlaku untuk permintaan ini.</string>
+    <string name="pc_secure_desktop_finger_touch">Sentuh sensor sidik jari untuk menjawab Ya di %1$s. Aplikasi di gambar akan diizinkan membuat perubahan sebagai administrator.</string>
+    <string name="pc_secure_desktop_answered">Dikirim ke PC.</string>
+    <string name="pc_secure_desktop_key_gone">Ponsel ini tidak bisa lagi menjawab Ya karena sidik jarinya berubah. Matikan lalu nyalakan lagi ini di %1$s.</string>
+    <string name="pc_secure_desktop_enroll_offer">%1$s menampilkan kode agar ponsel ini bisa menjawab permintaan administratornya. Lanjutkan hanya jika Anda baru saja mengaktifkannya di sana.</string>
+    <string name="pc_secure_desktop_enroll_open">Masukkan kode</string>
+    <string name="pc_secure_desktop_waiting">Menunggu gambar dari PC.</string>
+    <string name="pc_secure_desktop_stale_hint">Gambar berhenti diperbarui. Kontrol dijeda sampai gambar kembali.</string>
+    <string name="pc_secure_desktop_stop">Hentikan</string>
+    <string name="pc_secure_desktop_enroll_title">Jawab permintaan admin di %1$s</string>
+    <string name="pc_secure_desktop_enroll_ask_body">Ketik kode yang ditampilkan %1$s.</string>
+    <string name="pc_secure_desktop_enroll_retry">Kode itu tidak cocok. Ketik kode baru yang ditampilkan %1$s.</string>
+    <string name="pc_secure_desktop_enroll_field">Kode</string>
+    <string name="pc_secure_desktop_enroll_debugging">Matikan dulu USB debugging dan Wireless debugging di ponsel ini. Setelah itu Anda bisa mengaktifkannya lagi.</string>
+    <string name="pc_secure_desktop_enroll_hint">Lanjutkan hanya jika Anda baru saja mengaktifkannya di %1$s.</string>
+    <string name="pc_secure_desktop_enroll_replaces">Ponsel ini sudah menjawab permintaan admin di PC dengan nama ini. Melanjutkan akan menggantinya. Lanjutkan hanya jika Anda baru saja mengaktifkannya di %1$s.</string>
+    <string name="pc_secure_desktop_enroll_done">Ponsel ini sekarang dapat menjawab permintaan admin di %1$s.</string>
+    <string name="pc_secure_desktop_enroll_mismatch">Kode tidak cocok, jadi tidak ada yang berubah. Coba lagi dari %1$s.</string>
+    <string name="pc_secure_desktop_enroll_failed">Tidak ada yang berubah. Coba lagi dari %1$s.</string>
     <string name="pc_mirror_zoom">Perbesar</string>
     <string name="pc_mirror_choose_source">Pilih yang ingin dibagikan</string>
     <string name="pc_mirror_entire_screen">Seluruh layar</string>

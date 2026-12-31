@@ -175,6 +175,35 @@ fn an_app_window_nobody_answered_for_says_what_to_do() {
     assert!(reason.contains("Telefon") && !reason.contains("Tap Allow"), "{reason}");
 }
 
+/// A phone's desktop that doesn't come up says which part didn't, in this PC's words.
+#[test]
+fn a_desktop_that_doesnt_come_up_says_why() {
+    use super::{Phase, Shown, Window, on_event, state};
+    use nectarlink_core::{DeviceId, MIRROR_DESKTOP_APP, NodeEvent};
+    let (device, session) = (DeviceId([0xa8; 32]), 32);
+    let window = Window { device, session };
+    let shown = Shown {
+        phase: Phase::Asking,
+        app: Some("Desktop".into()),
+        pkg: Some(MIRROR_DESKTOP_APP.into()),
+        restarting: false,
+        pending_notification: None,
+    };
+    state(|s| s.windows.insert(window, shown));
+    let said = |reason: &str| {
+        on_event(&NodeEvent::MirrorEnded { device, session, reason: reason.into() });
+        state(|s| s.end_reasons.remove(&window)).unwrap()
+    };
+    // The words the phone sends (`DesktopMode.kt`).
+    let codes = ["desktop_no_windows", "desktop_no_home", "desktop_no_display", "desktop_locked"];
+    let texts: std::collections::HashSet<String> = codes.iter().map(|code| said(code)).collect();
+    assert_eq!(texts.len(), codes.len(), "each its own: {texts:?}");
+    assert!(texts.iter().all(|text| !text.contains("desktop_")), "{texts:?}");
+    // One from a newer phone.
+    assert!(said("desktop_other").contains("didn't open"));
+    state(|s| s.windows.remove(&window));
+}
+
 /// The cable was pulled and Elevated can't start without it: that's why the
 /// window ended, not the app. (#1877)
 #[test]

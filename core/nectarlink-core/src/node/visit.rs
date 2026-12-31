@@ -417,7 +417,7 @@ async fn hand_over(shared: &Arc<Shared>, visit: &Arc<Session>, handing: &Handing
     // Removed, or sent another way, since the visit began.
     let Ok(Some((item, ..))) = shared.store.get_queue_item(id) else { return true };
     // The queue's own worker is on it: its app was opened this moment.
-    let Some(_lane) = hold_lane(shared, visit.peer, item.kind) else { return true };
+    let Some(mut lane) = hold_lane(shared, visit.peer, item.kind) else { return true };
     let Ok(Some((item, payload, blob, _))) = shared.store.get_queue_item(id) else { return true };
     if item.status != QueueStatus::Waiting {
         return true;
@@ -429,7 +429,7 @@ async fn hand_over(shared: &Arc<Shared>, visit: &Arc<Session>, handing: &Handing
         | crate::QueuePayload::Recording { .. } => {
             drop(unanswered);
             *lock(&handing.transfer) = Some(item.id.clone());
-            transfer::deliver_queued_files(shared, &item, &payload).await;
+            transfer::deliver_queued_files(shared, &item, &payload, &mut lane).await;
             *lock(&handing.transfer) = None;
         }
         _ => deliver_queued_rpc(shared, visit, &item, &payload, blob).await,

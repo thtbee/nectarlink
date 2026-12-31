@@ -91,6 +91,7 @@ fn note(key: &str) -> Notification {
         image: None,
         live: None,
         conversation: None,
+        lock_screen: Default::default(),
     }
 }
 

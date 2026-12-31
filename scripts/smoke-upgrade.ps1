@@ -387,7 +387,17 @@ Start-Process $exe -ArgumentList '--quit', '--data-dir', $data -Wait
 Check 'the old version quits' ($running.WaitForExit(15000))
 
 Write-Host "Updating to $newVersion with what's unpacked"
+# As after the administrator prompt, which leaves it to setup to close the app. A version from
+# before 0.1.8 is asked by the new one, as the user whose desktop this is.
+$asked = $null
+if ($keepsNoNote -and (Get-Process explorer -ErrorAction SilentlyContinue)) {
+    $asked = Start-Process $exe -ArgumentList '--minimized' -PassThru
+    $null = $asked.Handle
+    Start-Sleep 8
+    Check "$oldVersion runs in its usual folder" (-not $asked.HasExited)
+}
 $update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
+if ($asked) { Check "$oldVersion was asked to quit, not ended" ($asked.HasExited -and $asked.ExitCode -eq 0) }
 Check 'setup finished' ($update.ExitCode -eq 0)
 Check "$newVersion replaced it" ((DisplayVersion) -eq $newVersion -and (Get-FileHash $exe).Hash -ne $oldAppHash)
 $scheduler = New-Object -ComObject Schedule.Service
@@ -430,12 +440,18 @@ function CutOff {
     Set-ItemProperty 'HKLM:\Software\Nectarlink' -Name UpdatingTo -Value $newVersion
     Set-ItemProperty 'HKLM:\Software\Nectarlink' -Name UpdatingAdminOnly -Value 1 -Type DWord
 }
-function CheckWhole($what) {
-    $after = @(InstalledFiles | Where-Object { $_ -notlike '*.dll.*.old *' })
+# Right after setup the updater that made way is still there: the task that waits beside setup runs
+# it, and no program can delete its own file. It has to be gone after the next start.
+function CheckWhole($what, [switch]$AfterSetup) {
+    $after = @(InstalledFiles | Where-Object { $_ -notlike '*.dll.*.old *' -and
+        -not ($AfterSetup -and $_ -like 'updater\nectarlink-updater.old *') })
     $changed = @(Compare-Object $whole $after | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" })
     Check "$what$(if ($changed) { ": $($changed -join ', ')" })" ($changed.Count -eq 0)
     $left = @(UpdateLeftovers | Where-Object { $_ -notlike '*.dll.*.old' })
     Check "it leaves nothing behind$(if ($left) { " ($($left -join ', '))" })" ($left.Count -eq 0)
+}
+function WaitForUpdaters {
+    WaitFor 'no updater runs any more' 60 { -not (Get-Process 'nectarlink-updater*' -ErrorAction SilentlyContinue) }
 }
 $whole = @(InstalledFiles | Where-Object { $_ -notlike '*.dll.*.old *' })
 CutOff
@@ -463,7 +479,8 @@ $update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
 Check 'setup runs again after that' ($update.ExitCode -eq 0)
 Check 'automatic updates the user turned off stay off' ((AutoUpdates) -ceq 'off' -and -not (AutoUpdatesHeld))
 Remove-Item $autoFile
-CheckWhole 'setup finishes it too'
+CheckWhole 'setup finishes it too' -AfterSetup
+WaitForUpdaters
 
 # Cut off once every file is in its place: that version is the one recorded.
 Set-ItemProperty $uninstallKey -Name DisplayVersion -Value '0.0.1'
@@ -489,7 +506,11 @@ $update.WaitForExit()
 Check "$newVersion is the version recorded all the same" ((DisplayVersion) -eq $newVersion)
 $update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
 Check 'setup runs again after that too' ($update.ExitCode -eq 0)
-CheckWhole 'and leaves a whole version'
+CheckWhole 'and leaves a whole version' -AfterSetup
+WaitForUpdaters
+# What the task does at the next start.
+Start-Process $finish -ArgumentList '--finish' -Wait -WindowStyle Hidden
+CheckWhole 'which has nothing set aside after the next start'
 
 # A virus scanner takes the new app away once it's unpacked: the old one mustn't stay with the
 # new version's other files.

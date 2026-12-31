@@ -50,6 +50,8 @@ class WriteFeed(unittest.TestCase):
         expected = "https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-android.apk"
         for repository in ("thtbee/nectarlink", "some-organisation/nectarlink"):
             self.assertEqual([file["url"] for file in self.files(repository)], [expected], repository)
+            notes = "https://github.com/thtbee/nectarlink/releases/tag/v0.1.8"
+            self.assertEqual(self.feed(repository)["notes"], notes, repository)
 
     def test_every_file_has_to_be_there_as_it_was_built(self):
         self.files("thtbee/nectarlink", state="uploaded", digest="sha256:" + "a" * 64)
@@ -62,14 +64,9 @@ class WriteFeed(unittest.TestCase):
         oldest = (HERE / "oldest-ok.txt").read_text(encoding="utf-8").strip()
         self.assertEqual(self.feed("thtbee/nectarlink")["oldest_ok"], oldest)
 
-    def test_the_apps_take_them(self):
-        root = HERE.parents[1]
-        for source in (
-            "desktop/update/src/feed.rs",
-            "android/app/src/github/kotlin/app/nectarlink/android/update/AppUpdater.kt",
-        ):
-            text = (root / source).read_text(encoding="utf-8")
-            self.assertIn(f'RELEASE_DOWNLOADS{": &str" if source.endswith(".rs") else ""} = "{write_feed.APPS_DOWNLOADS}"', text)
+    def test_the_desktop_app_names_them(self):
+        text = (HERE.parents[1] / "desktop/update/src/feed.rs").read_text(encoding="utf-8")
+        self.assertIn(f'RELEASE_DOWNLOADS: &str = "{write_feed.APPS_DOWNLOADS}"', text)
 
 
 if __name__ == "__main__":

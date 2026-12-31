@@ -28,7 +28,8 @@ Window {
     signal chosen(string key)
 
     transientParent: ownerWindow
-    flags: Qt.Popup | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
+    // Windows' own shadow for a popup is square, and showed past the card's round corners.
+    flags: Qt.Popup | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.NoDropShadowWindowHint
     color: "transparent"
     visible: opened
     // Fixed design text size like IslandWindow / MediaFlyoutWindow (#733).

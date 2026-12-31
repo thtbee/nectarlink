@@ -557,6 +557,8 @@ Item {
             }
             Flickable {
                 id: inputScroll
+                // Room for what reaches below the last line.
+                readonly property real below: Theme.belowLine(input.font.pixelSize)
                 opacity: page.canWrite ? 1 : 0.7
                 anchors.left: attachButton.right
                 anchors.leftMargin: 6
@@ -566,8 +568,8 @@ Item {
                 // A single line sits in the middle of the box.
                 anchors.topMargin: Math.max(11, (composer.height - input.contentHeight) / 2)
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: Math.max(11, (composer.height - input.contentHeight) / 2)
-                contentHeight: input.contentHeight
+                anchors.bottomMargin: Math.max(11, (composer.height - input.contentHeight) / 2) - below
+                contentHeight: input.contentHeight + below
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 FieldArea {
@@ -593,8 +595,8 @@ Item {
                     onCursorRectangleChanged: {
                         if (cursorRectangle.y < inputScroll.contentY)
                             inputScroll.contentY = cursorRectangle.y
-                        else if (cursorRectangle.y + cursorRectangle.height > inputScroll.contentY + inputScroll.height)
-                            inputScroll.contentY = cursorRectangle.y + cursorRectangle.height - inputScroll.height
+                        else if (cursorRectangle.y + cursorRectangle.height + inputScroll.below > inputScroll.contentY + inputScroll.height)
+                            inputScroll.contentY = cursorRectangle.y + cursorRectangle.height + inputScroll.below - inputScroll.height
                     }
                     hint: page.reason.length > 0 ? page.reason : qsTr("Note to %1").arg(page.name)
                 }

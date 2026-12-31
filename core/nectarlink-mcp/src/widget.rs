@@ -28,26 +28,31 @@ use crate::{
 
 /// Longer than the app holds an answer back for a change (20 seconds).
 const TIMEOUT: Duration = Duration::from_secs(30);
+/// A file from a folder the user hasn't chosen waits for their answer in NectarLink, up to 45
+/// seconds. With the hello before it, it stays under the minute the KDE widget gives a command.
+const SEND_TIMEOUT: Duration = Duration::from_secs(48);
 const MAX_RESPONSE: u64 = 1024 * 1024;
 /// How long to wait after an error before the app is asked again.
 const RETRY: Duration = Duration::from_secs(5);
 
 /// A button to press.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Default)]
 pub struct Press<'a> {
     pub action: &'a str,
     pub device: Option<&'a str>,
     pub player: Option<&'a str>,
+    /// A notification, by its `key`.
+    pub key: Option<&'a str>,
 }
 
 impl Press<'_> {
     fn body(&self) -> Value {
         let mut body = json!({ "action": self.action });
-        if let Some(device) = self.device {
-            body["device"] = json!(device);
-        }
-        if let Some(player) = self.player {
-            body["player"] = json!(player);
+        let given = [("device", self.device), ("player", self.player), ("key", self.key)];
+        for (name, value) in given {
+            if let Some(value) = value {
+                body[name] = json!(value);
+            }
         }
         body
     }
@@ -98,9 +103,9 @@ pub async fn send_files(device: Option<&str>, files: &[PathBuf]) -> Result<i32> 
 }
 
 /// `nectarlink-agent widget`: prints what there is, or with `since` waits for
-/// something else first.
-pub async fn show(since: Option<&str>) -> Result<i32> {
-    let reply = read(since).await;
+/// something else first. `notifications`: the phones' notifications too.
+pub async fn show(since: Option<&str>, notifications: bool) -> Result<i32> {
+    let reply = read(since, notifications).await;
     if since.is_some() && !is_ok(&reply) {
         // A widget that runs this again each time it ends would never rest
         // while NectarLink is closed.
@@ -112,11 +117,11 @@ pub async fn show(since: Option<&str>) -> Result<i32> {
 
 /// `nectarlink-agent widget --follow`: a line now and one for each change,
 /// until stopped. Says once that NectarLink is closed, and goes on when it's back.
-pub async fn follow() -> Result<i32> {
+pub async fn follow(notifications: bool) -> Result<i32> {
     let mut last: Option<Value> = None;
     loop {
         let since = last.as_ref().and_then(revision);
-        let reply = read(since.as_deref()).await;
+        let reply = read(since.as_deref(), notifications).await;
         if is_new(last.as_ref(), &reply) {
             print(&reply, false)?;
         }
@@ -147,11 +152,17 @@ fn exit_code(reply: &Value) -> i32 {
     }
 }
 
-async fn read(since: Option<&str>) -> Value {
+async fn read(since: Option<&str>, notifications: bool) -> Value {
+    ask("GET", &address(since, notifications), None).await
+}
+
+fn address(since: Option<&str>, notifications: bool) -> String {
     // Only a revision the app gave can go in the address.
     let since = since.filter(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric()));
-    let path = since.map_or_else(|| "/v1/widget".to_owned(), |s| format!("/v1/widget?since={s}"));
-    ask("GET", &path, None).await
+    let since = since.map(|s| format!("since={s}"));
+    let wanted = since.into_iter().chain(notifications.then(|| "notifications=1".to_owned()));
+    let query = wanted.collect::<Vec<_>>().join("&");
+    if query.is_empty() { "/v1/widget".to_owned() } else { format!("/v1/widget?{query}") }
 }
 
 async fn ask(method: &str, path: &str, body: Option<&Value>) -> Value {
@@ -173,7 +184,8 @@ async fn call(port: u16, token: &str, method: &str, path: &str, body: Option<&Va
         let code = answer.get("error").and_then(Value::as_str).filter(|code| busy.contains(code));
         return error(code.unwrap_or("app_closed"));
     }
-    within(TIMEOUT, send(port, Some(token), method, path, body)).await
+    let limit = if path == "/v1/send" { SEND_TIMEOUT } else { TIMEOUT };
+    within(limit, send(port, Some(token), method, path, body)).await
 }
 
 async fn within(limit: Duration, reply: impl Future<Output = io::Result<Value>>) -> Value {
@@ -258,10 +270,21 @@ mod tests {
 
     #[test]
     fn a_button_names_only_what_it_was_given() {
-        let press = Press { action: "pause", device: None, player: Some("music") };
+        let press = Press { action: "pause", player: Some("music"), ..Press::default() };
         assert_eq!(press.body(), json!({ "action": "pause", "player": "music" }));
-        let ring = Press { action: "ring", device: Some("a\"b"), player: None };
+        let ring = Press { action: "ring", device: Some("a\"b"), ..Press::default() };
         assert_eq!(ring.body(), json!({ "action": "ring", "device": "a\"b" }));
+        let dismiss = Press { action: "dismiss", device: Some("a"), key: Some("0|k"), ..Press::default() };
+        assert_eq!(dismiss.body(), json!({ "action": "dismiss", "device": "a", "key": "0|k" }));
+    }
+
+    #[test]
+    fn an_address_asks_for_what_is_wanted() {
+        assert_eq!(address(None, false), "/v1/widget");
+        assert_eq!(address(Some("5f0c"), false), "/v1/widget?since=5f0c");
+        assert_eq!(address(None, true), "/v1/widget?notifications=1");
+        assert_eq!(address(Some("5f0c"), true), "/v1/widget?since=5f0c&notifications=1");
+        assert_eq!(address(Some("a&b=c"), false), "/v1/widget");
     }
 
     #[test]

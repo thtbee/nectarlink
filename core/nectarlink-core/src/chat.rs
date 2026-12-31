@@ -107,12 +107,14 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             // Only a note that device wrote, in the chat with it.
             if edit.is_valid() && shared.store.edit_chat_note(&peer, &ref_id(&edit.id), true, &edit.text)? {
                 shared.emit(NodeEvent::TimelineChanged);
+                shared.emit(NodeEvent::ChatChanged { device: peer, id: edit.id, text: Some(edit.text) });
             }
         }
         types::CHAT_DELETE => {
             let delete: ChatDelete = env.body()?;
             if delete.is_valid() && shared.store.delete_chat_note(&peer, &ref_id(&delete.id))? {
                 shared.emit(NodeEvent::TimelineChanged);
+                shared.emit(NodeEvent::ChatChanged { device: peer, id: delete.id, text: None });
             }
         }
         _ => return Ok(false),

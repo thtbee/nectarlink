@@ -66,6 +66,25 @@ SettingsSection {
                     }
                 }
             }
+            Divider { width: parent.width; visible: onlyMeRow.visible }
+            // Installed without an administrator (#901): some of it needs one after all.
+            ListRow {
+                id: onlyMeRow
+                objectName: "onlyMeRow"
+                width: parent.width
+                visible: Updater.onlyMe
+                iconPath: StrokeIcons.settingsLock
+                title: qsTranslate("SettingsPage", "Installed only for you")
+                description: qsTranslate("SettingsPage", "Unlock with phone, and the phone as a webcam in other apps, need NectarLink installed for everyone.")
+                Button {
+                    objectName: "forEveryoneButton"
+                    text: qsTranslate("SettingsPage", "Install for everyone…")
+                    variant: "tonal"
+                    size: "sm"
+                    enabled: !Updater.updateBusy
+                    onClicked: Updater.installForEveryone()
+                }
+            }
             Divider { width: parent.width; visible: lastUpdateRow.visible }
             ListRow {
                 id: lastUpdateRow

@@ -197,7 +197,7 @@ object Reports {
 
     /** The version that fixes the crash card's crash, if a newer one does. Blocking. */
     fun knownFix(): String? {
-        val (status, body) = request(knownCrashesUrl())
+        val (status, body) = request(knownCrashesUrl(), follow = true)
         return if (status.toInt() == 200) crashCardFixedIn(body) else null
     }
 
@@ -328,17 +328,19 @@ object Reports {
         maxBytes: Int = MAX_ANSWER,
     ): Pair<UShort, ByteArray> = service.call(path) { url -> request(url, body, proof, maxBytes) }
 
+    /** [follow]: the repository may have another address by now. Never off https (HttpURLConnection keeps to the protocol). */
     private fun request(
         url: String,
         body: String? = null,
         proof: String? = null,
         maxBytes: Int = MAX_ANSWER,
+        follow: Boolean = false,
     ): Pair<UShort, ByteArray> {
         if (!url.startsWith("https://")) throw IOException("only https")
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 8_000
             readTimeout = 15_000
-            instanceFollowRedirects = false
+            instanceFollowRedirects = follow
             setRequestProperty("User-Agent", "Nectarlink/${BuildConfig.VERSION_NAME} (Android)")
             setRequestProperty("Accept", "application/json")
         }

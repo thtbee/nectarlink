@@ -116,7 +116,8 @@ fn run(woken: &Receiver<()>, wake: Sender<()>) {
         }
         let devices_changed = uses.devices_changed();
         if CHANGED.swap(false, Ordering::AcqRel) || devices_changed {
-            output = recorded_output(outputs());
+            let selection = outputs();
+            output = recorded_output(&selection.devices, selection.output);
             #[cfg(target_os = "linux")]
             keep_source(output.as_deref());
         }
@@ -167,7 +168,7 @@ fn look(in_use: bool, changed: bool) {
 
 /// The output the phone's microphone plays into, if apps can record from it.
 /// Never speakers: their sound card's own microphone has nothing to do with them.
-fn recorded_output((devices, output): (Vec<AudioOutputDevice>, Option<String>)) -> Option<String> {
+fn recorded_output(devices: &[AudioOutputDevice], output: Option<String>) -> Option<String> {
     let output = output?;
     devices.iter().any(|d| d.id == output && is_cable(&d.name)).then_some(output)
 }
@@ -291,10 +292,10 @@ mod tests {
                 device("cable", "CABLE Input (VB-Audio Virtual Cable)"),
             ]
         };
-        assert_eq!(recorded_output((devices(), Some("cable".into()))).as_deref(), Some("cable"));
-        assert_eq!(recorded_output((devices(), Some("spk".into()))), None);
+        assert_eq!(recorded_output(&devices(), Some("cable".into())).as_deref(), Some("cable"));
+        assert_eq!(recorded_output(&devices(), Some("spk".into())), None);
         // Unplugged or removed since.
-        assert_eq!(recorded_output((devices(), Some("gone".into()))), None);
-        assert_eq!(recorded_output((devices(), None)), None);
+        assert_eq!(recorded_output(&devices(), Some("gone".into())), None);
+        assert_eq!(recorded_output(&devices(), None), None);
     }
 }

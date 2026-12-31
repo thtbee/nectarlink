@@ -4,7 +4,7 @@
 //! half on Windows:
 //!
 //! - registers the credential provider (`nectarlink_credprov.dll`, next to the
-//!   app in Program Files) when the user turns it on, with one administrator
+//!   app) when the user turns it on, with one administrator
 //!   prompt, and removes it when it's off;
 //! - serves the unlock pipe the provider asks on: only SYSTEM can open it, only
 //!   LogonUI in this session is answered, and only while the session is locked;
@@ -108,6 +108,8 @@ pub use pipe::*;
 pub use session::*;
 pub use setup::*;
 
+use crate::platform::unlock_users;
+
 const CLASSES: &str = r"SOFTWARE\Classes\CLSID";
 const PROVIDERS: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\Credential Providers";
 /// `WTS_SESSIONSTATE_LOCK` in `WTSINFOEX_LEVEL1_W::SessionFlags`.
@@ -166,7 +168,7 @@ pub(crate) fn request_from_phone(phone: DeviceId) -> Result<(), FromPhoneRefusal
     let mut starts = PHONE_STARTS.lock().unwrap_or_else(|e| e.into_inner());
     if locked_out || !may_start(&mut starts, now) {
         tracing::info!(locked_out, "unlock: a phone asks too often");
-        return Err(FromPhoneRefusal::NotReady);
+        return Err(FromPhoneRefusal::TooOften);
     }
     *request = Some((phone, now + Duration::from_secs(10)));
     Ok(())

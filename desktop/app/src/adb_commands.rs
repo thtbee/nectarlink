@@ -98,6 +98,33 @@ pub struct SavedAdbCommand {
     /// A list's commands, in order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub commands: Vec<String>,
+    /// The keys that run it from any app, as Settings writes them (`"Ctrl+Alt+1"`). Empty
+    /// for none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub keys: String,
+}
+
+/// A saved command with keys of its own, for the tray to register.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Shortcut {
+    /// Its ID's number: what the tray says was pressed.
+    pub number: u64,
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    pub name: String,
+    pub keys: String,
+}
+
+/// How a saved command's ID starts; a number follows.
+const ID: &str = "adb-";
+
+/// The ID with this `number`, as a saved command has it.
+pub fn id_of(number: u64) -> String {
+    format!("{ID}{number:016x}")
+}
+
+/// The number in a saved command's `id`.
+pub fn number_of(id: &str) -> Option<u64> {
+    u64::from_str_radix(id.strip_prefix(ID)?, 16).ok()
 }
 
 impl SavedAdbCommand {
@@ -145,6 +172,8 @@ enum By {
     Page,
     /// A rule in Settings › Shortcuts and rules.
     Rule,
+    /// Its own keys, wherever the user is: they're told when it ends.
+    Shortcut,
 }
 
 /// How the last command ended.
@@ -398,6 +427,7 @@ pub fn set_enabled(on: bool) {
         }
         lock(&HISTORY).clear();
     }
+    register_shortcuts();
     changed();
 }
 
@@ -443,19 +473,15 @@ fn keep(
     let name = name.chars().filter(|c| !c.is_control()).take(MAX_NAME).collect();
     let command = if commands.len() == 1 { commands.remove(0) } else { String::new() };
     if let Some(old) = saved.iter_mut().find(|old| old.id == id) {
-        // Its ID stays: a rule may name it.
-        *old = SavedAdbCommand { id: id.to_owned(), name, command, commands };
+        // Its ID stays: a rule may name it. So do its keys.
+        let keys = std::mem::take(&mut old.keys);
+        *old = SavedAdbCommand { id: id.to_owned(), name, command, commands, keys };
         return Ok(saved);
     }
     if saved.len() >= MAX_SAVED {
         return Err(tr!("AdbCommands", "%1 commands are saved already. Remove one first.", MAX_SAVED));
     }
-    saved.push(SavedAdbCommand {
-        id: format!("adb-{:016x}", rand::random::<u64>()),
-        name,
-        command,
-        commands,
-    });
+    saved.push(SavedAdbCommand { id: id_of(rand::random()), name, command, commands, keys: String::new() });
     Ok(saved)
 }
 
@@ -468,7 +494,57 @@ pub fn remove(id: &str) {
 fn keep_saved(saved: Vec<SavedAdbCommand>) {
     settings::set_adb_saved_commands(saved.clone());
     save_settings(move |s| s.adb_saved_commands = saved);
+    register_shortcuts();
     changed();
+}
+
+// ---- Their own keys (#1878) ----
+
+/// Gives the saved command `id` these keys, or none for "".
+pub fn set_keys(id: &str, keys: &str) {
+    let mut saved = settings::adb_saved_commands();
+    let Some(command) = saved.iter_mut().find(|command| command.id == id) else { return };
+    keys.trim().clone_into(&mut command.keys);
+    keep_saved(saved);
+}
+
+/// The saved commands with keys, none while adb commands are off.
+fn shortcuts(enabled: bool, saved: &[SavedAdbCommand]) -> Vec<Shortcut> {
+    let of = |command: &SavedAdbCommand| {
+        let number = number_of(&command.id).filter(|_| enabled && !command.keys.is_empty())?;
+        Some(Shortcut { number, name: command.name.clone(), keys: command.keys.clone() })
+    };
+    saved.iter().filter_map(of).collect()
+}
+
+/// Has the tray listen for their keys as they are now.
+pub fn register_shortcuts() {
+    crate::platform::tray::set_adb_hotkeys(shortcuts(enabled(), &settings::adb_saved_commands()));
+}
+
+/// The keys of the saved command with this `number` were pressed: it runs on the phone the
+/// app shows, or says why it can't.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+pub fn run_by_shortcut(number: u64) {
+    let saved = settings::adb_saved_commands();
+    // Taken away, or turned off, since the keys were registered.
+    if !shortcuts(enabled(), &saved).iter().any(|shortcut| shortcut.number == number) {
+        return;
+    }
+    let Some(saved) = saved.into_iter().find(|command| number_of(&command.id) == Some(number)) else {
+        return;
+    };
+    let job = saved.job();
+    let word = job.as_ref().ok().and_then(|job| job.commands[0].1.args.first().cloned()).unwrap_or_default();
+    let phone = crate::beside_shortcuts::phone_shown();
+    let started = match phone {
+        Some(phone) => job.and_then(|job| start(phone, job, By::Shortcut, false, None)),
+        None => Err(crate::bridge::app::describe(&nectarlink_core::Error::Offline)),
+    };
+    if let Err(why) = started {
+        let key = phone.map(|phone| phone.to_string()).unwrap_or_default();
+        toast::show(notification(key, tr!("AdbCommands", "adb %1 didn't run", word), why));
+    }
 }
 
 // ---- Running ----
@@ -587,7 +663,13 @@ fn ended(phone: DeviceId, run: &Arc<Run>, last: Last, held: Option<Job>) {
     changed();
     if current {
         stop_saving(&phone);
-        if run.by == By::Page && !IN_FRONT.load(Ordering::Acquire) && !ENDING.load(Ordering::Acquire) {
+        let in_front = IN_FRONT.load(Ordering::Acquire);
+        let seen = match run.by {
+            By::Page => in_front,
+            By::Rule => true,
+            By::Shortcut => in_front && lock(&WATCHED).1 == Some(phone),
+        };
+        if !seen && !ENDING.load(Ordering::Acquire) {
             tell(phone, run, &last, took);
         }
     }
@@ -600,9 +682,13 @@ fn tell(phone: DeviceId, run: &Run, last: &Last, took: Duration) {
         return;
     }
     let Some((title, body)) = notice(&run.word, run.step(), last, took, &name_of(phone)) else { return };
-    toast::show(Toast {
+    toast::show(notification(phone.to_string(), title, body));
+}
+
+fn notification(key: String, title: String, body: String) -> Toast {
+    Toast {
         device: TOAST_GROUP.into(),
-        key: phone.to_string(),
+        key,
         title,
         body,
         attribution: "NectarLink".into(),
@@ -614,7 +700,7 @@ fn tell(phone: DeviceId, run: &Run, last: &Last, took: Duration) {
         progress: None,
         call: false,
         persistent: false,
-    });
+    }
 }
 
 /// The notification's title and text; none for a command the user stopped. `step`: how far a
@@ -1753,6 +1839,7 @@ mod tests {
             name: "My secret".into(),
             command: "shell settings put secure token 1234".into(),
             commands: vec!["shell input text 1234".into()],
+            keys: String::new(),
         };
         let shown = format!("{saved:?}");
         assert!(shown.contains("adb-1"));
@@ -1822,6 +1909,23 @@ mod tests {
         let full = vec![changed[0].clone(); MAX_SAVED];
         assert!(keep(full.clone(), "", "One more", two.clone()).is_err());
         assert!(keep(full, &id, "Changed", two).is_ok(), "one that's there can still change");
+    }
+
+    #[test]
+    fn only_a_saved_command_with_keys_is_a_shortcut_and_it_keeps_them() {
+        let list = keep(Vec::new(), "", "Update", vec!["push a /sdcard".into(), "reboot".into()]).unwrap();
+        let mut saved = keep(list, "", "", vec!["devices".into()]).unwrap();
+        assert!(shortcuts(true, &saved).is_empty(), "none until it's given some");
+        saved[0].keys = "Ctrl+Alt+1".into();
+        let [shortcut] = &shortcuts(true, &saved)[..] else { panic!("one") };
+        assert_eq!((id_of(shortcut.number), shortcut.name.as_str()), (saved[0].id.clone(), "Update"));
+        assert!(shortcuts(false, &saved).is_empty(), "nor while adb commands are off");
+        // Changed on the page, it's still the same shortcut.
+        let id = saved[0].id.clone();
+        let saved = keep(saved, &id, "Restart", vec!["reboot".into()]).unwrap();
+        assert_eq!((saved[0].keys.as_str(), saved[0].command.as_str()), ("Ctrl+Alt+1", "reboot"));
+        // An ID this version doesn't make has no number, and does nothing.
+        assert_eq!((number_of("adb-1"), number_of("x"), number_of("adb-z")), (Some(1), None, None));
     }
 
     #[test]

@@ -28,7 +28,7 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use nectarlink_core::{DeviceId, LinkState, NodeEvent, StorageEntry};
+use nectarlink_core::{DeviceId, LinkState, NodeEvent, StorageEntry, StorageFolder, StorageSpace};
 
 use crate::core_host;
 use crate::state::{Changes, CoreStatus};
@@ -82,6 +82,8 @@ struct MountedDevice {
     /// When the mount stopped working on its own: it failed to start, or
     /// something else unmounted it.
     died_at: Mutex<Option<Instant>>,
+    /// It never started: the system didn't mount it.
+    refused: AtomicBool,
 }
 
 impl MountedDevice {
@@ -149,6 +151,49 @@ fn get_mounted_device(device: &DeviceId) -> Option<Arc<MountedDevice>> {
 
 pub fn mounted_path_for(device: &DeviceId) -> Option<PathBuf> {
     get_mounted_device(device).filter(|m| !m.is_dead()).map(|m| m.mount_path.clone())
+}
+
+/// Whether this system has what mounting a phone takes.
+fn has_fuse() -> bool {
+    Path::new("/dev/fuse").exists() && find_fusermount_binary().is_some()
+}
+
+/// What to do so that phones can be mounted, when one should be and the system has no FUSE.
+pub fn needs_fuse() -> Option<String> {
+    let failed = mounts().values().any(|m| m.is_dead());
+    (failed && !has_fuse()).then(crate::platform::doctor::fuse_hint)
+}
+
+/// Mounts `device` again if its mount ended, as after fuse3 was installed, and waits for that a
+/// moment. Whether it's there, or on its way. Not to be called on the window's thread.
+pub fn mount_again(device: DeviceId) -> bool {
+    const LOOKS: u32 = 30;
+    let ended = || get_mounted_device(&device).is_some_and(|m| m.is_dead());
+    if !ended() {
+        return true;
+    }
+    // The user waits for it now.
+    if let Some(mounted) = get_mounted_device(&device)
+        && let Some(long_ago) = Instant::now().checked_sub(MOUNT_RETRY_AFTER)
+    {
+        *lock(&mounted.died_at) = Some(long_ago);
+    }
+    sync();
+    // Going for a while: one that fails does so within that.
+    let mut well = 0;
+    for _ in 0..LOOKS {
+        std::thread::sleep(Duration::from_millis(100));
+        well = if ended() { 0 } else { well + 1 };
+        if well == 4 {
+            return true;
+        }
+    }
+    false
+}
+
+/// Whether the folder of a phone that has one couldn't be mounted at the last try.
+pub fn refused_to_mount() -> bool {
+    mounts().values().any(|m| m.refused.load(Ordering::Acquire))
 }
 
 pub fn start() {
@@ -296,6 +341,7 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
             cache_stale: AtomicBool::new(false),
             worker: Mutex::new(None),
             died_at: Mutex::new(None),
+            refused: AtomicBool::new(false),
         });
         let worker_mount = Arc::clone(&mounted);
         if let Ok(handle) = std::thread::Builder::new()

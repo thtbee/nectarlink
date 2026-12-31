@@ -173,6 +173,8 @@ pub mod qobject {
         #[qproperty(bool, settings_layout_offer, cxx_name = "settingsLayoutOffer")]
         /// Quiet phone notification pop-ups on the PC while the phone is in Do Not Disturb.
         #[qproperty(QString, notification_media, cxx_name = "notificationMedia")]
+        /// How long NectarLink's own pop-ups stay: 15 or 60 seconds, or 0 until closed.
+        #[qproperty(i32, own_popup_seconds, cxx_name = "ownPopupSeconds")]
         #[qproperty(bool, sync_dnd)]
         /// Wherever this PC types on the phone, Enter sends and Shift+Enter or
         /// Ctrl+Enter makes a new line.
@@ -185,6 +187,8 @@ pub mod qobject {
         /// In mirroring and app windows, the mouse is a mouse to the phone's
         /// apps instead of a finger, where the phone takes one (#1856).
         #[qproperty(bool, mirror_mouse)]
+        /// Apps offers the desktop of a phone that shows it in a window.
+        #[qproperty(bool, phone_desktop)]
         /// No floating toolbar in mirroring and app windows.
         #[qproperty(bool, hide_mirror_toolbar)]
         /// Where that toolbar sits: dragged to a corner of the window.
@@ -279,6 +283,8 @@ pub mod qobject {
         #[qproperty(bool, phones_folder_is_default)]
         /// The folder chosen for them can't be used, so they're in `~/Nectarlink` for now.
         #[qproperty(bool, phones_folder_unavailable)]
+        /// What's missing on this PC for a phone to show there, if something is.
+        #[qproperty(QString, phones_folder_needs)]
         /// Timeline retention in days (`0` means keep up to 5,000 entries regardless of age).
         #[qproperty(i32, timeline_retention_days)]
         /// Chat notes on this PC are deleted after this many days (`0`: off,
@@ -308,6 +314,7 @@ pub mod qobject {
         #[qproperty(QString, beside_left_hotkey, cxx_name = "besideLeftHotkey")]
         #[qproperty(QString, beside_right_hotkey, cxx_name = "besideRightHotkey")]
         #[qproperty(QString, beside_top_hotkey, cxx_name = "besideTopHotkey")]
+        #[qproperty(QString, mouse_stays_hotkey, cxx_name = "mouseStaysHotkey")]
         #[qproperty(QString, lock_phone_hotkey, cxx_name = "lockPhoneHotkey")]
         /// The keys for the phone's own buttons in a mirroring or app window
         /// that has the keyboard (#1857), empty until set. Never global.
@@ -402,6 +409,8 @@ pub mod qobject {
         #[qproperty(QString, beside_places, cxx_name = "besidePlaces")]
         /// Hide the PC's cursor while its mouse is on the device beside it (#1329).
         #[qproperty(bool, hide_cursor_on_phone, cxx_name = "hideCursorOnPhone")]
+        /// The mouse goes over to no device beside this PC.
+        #[qproperty(bool, mouse_stays_here, cxx_name = "mouseStaysHere")]
         /// Per-device options for Beside this PC (#1462), as JSON object keyed by device ID.
         #[qproperty(QString, beside_options, cxx_name = "besideOptions")]
         /// Stay connected over mobile data (LTE/5G) or relay when away from Wi-Fi.
@@ -1035,10 +1044,12 @@ pub struct PreferencesRust {
     settings_layout_offer_done: bool,
     sync_dnd: bool,
     notification_media: QString,
+    own_popup_seconds: i32,
     enter_sends: bool,
     enter_sends_asked: bool,
     right_click_long_press: bool,
     mirror_mouse: bool,
+    phone_desktop: bool,
     hide_mirror_toolbar: bool,
     mirror_toolbar_bottom: bool,
     mirror_toolbar_left: bool,
@@ -1095,6 +1106,7 @@ pub struct PreferencesRust {
     phones_pick: u64,
     phones_folder_is_default: bool,
     phones_folder_unavailable: bool,
+    phones_folder_needs: QString,
     timeline_retention_days: i32,
     chat_retention_days: i32,
     start_empty: QString,
@@ -1110,6 +1122,7 @@ pub struct PreferencesRust {
     beside_left_hotkey: QString,
     beside_right_hotkey: QString,
     beside_top_hotkey: QString,
+    mouse_stays_hotkey: QString,
     lock_phone_hotkey: QString,
     mirror_back_hotkey: QString,
     mirror_home_hotkey: QString,
@@ -1160,6 +1173,7 @@ pub struct PreferencesRust {
     forward_pc_notifications_to_phone: bool,
     beside_places: QString,
     hide_cursor_on_phone: bool,
+    mouse_stays_here: bool,
     beside_options: QString,
     away_mode: bool,
     network_interface: QString,
@@ -1253,7 +1267,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
         // Asking Windows takes a moment: not on this thread.
         let qt = self.qt_thread();
         nectarlink_core::threads::spawn("update-channel-shared", move || {
-            let shared = crate::updater::task_installs();
+            let shared = !crate::updater::only_me() && crate::updater::task_installs();
             let _ = qt.queue(move |p| p.set_update_channel_shared(shared));
         });
     }
@@ -1285,6 +1299,20 @@ pub fn toggle_beside(side: &'static str) {
     let qt = PREFERENCES.lock().unwrap_or_else(|e| e.into_inner()).clone();
     if let Some(qt) = qt {
         let _ = qt.queue(move |p| p.toggle_beside_on(side));
+    }
+}
+
+/// Keeps the mouse on this PC, or lets it go over again, and says which, from any thread.
+#[cfg(windows)]
+pub fn toggle_mouse_stays() {
+    let qt = PREFERENCES.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    if let Some(qt) = qt {
+        let _ = qt.queue(|p| {
+            let stays = !*p.mouse_stays_here();
+            // Its handler does and saves it.
+            p.set_mouse_stays_here(stays);
+            crate::beside_shortcuts::tell_whether_it_stays(stays);
+        });
     }
 }
 
@@ -2162,15 +2190,17 @@ impl qobject::Preferences {
     /// Shows where the phones' folders are now.
     fn show_phones_folder(mut self: Pin<&mut Self>) {
         #[cfg(target_os = "linux")]
-        let (dir, unavailable) = (
+        let (dir, unavailable, needs) = (
             crate::platform::storage::phones_folder().unwrap_or_default(),
             crate::platform::storage::phones_folder_passed_over(),
+            crate::platform::storage::needs_fuse().unwrap_or_default(),
         );
         #[cfg(not(target_os = "linux"))]
-        let (dir, unavailable) = (PathBuf::new(), false);
+        let (dir, unavailable, needs) = (PathBuf::new(), false, String::new());
         self.as_mut().set_phones_folder(QString::from(&dir.to_string_lossy().into_owned()));
         self.as_mut().set_phones_folder_is_default(crate::settings::phones_folder().is_none());
         self.as_mut().set_phones_folder_unavailable(unavailable);
+        self.as_mut().set_phones_folder_needs(QString::from(&needs));
     }
 
     pub fn reset_recordings_folder(mut self: Pin<&mut Self>) {
@@ -2691,10 +2721,12 @@ impl qobject::Preferences {
             notification_media: crate::settings::normalize_notification_media(&String::from(
                 &p.notification_media,
             )),
+            own_popup_seconds: crate::settings::normalize_own_popup_seconds(p.own_popup_seconds),
             enter_sends: p.enter_sends,
             enter_sends_asked: p.enter_sends_asked,
             right_click_long_press: p.right_click_long_press,
             mirror_mouse: p.mirror_mouse,
+            phone_desktop: p.phone_desktop,
             hide_mirror_toolbar: p.hide_mirror_toolbar,
             mirror_toolbar_bottom: p.mirror_toolbar_bottom,
             mirror_toolbar_left: p.mirror_toolbar_left,
@@ -2776,6 +2808,7 @@ impl qobject::Preferences {
             beside_left_hotkey: String::from(&p.beside_left_hotkey),
             beside_right_hotkey: String::from(&p.beside_right_hotkey),
             beside_top_hotkey: String::from(&p.beside_top_hotkey),
+            mouse_stays_hotkey: String::from(&p.mouse_stays_hotkey),
             lock_phone_hotkey: String::from(&p.lock_phone_hotkey),
             mirror_back_hotkey: String::from(&p.mirror_back_hotkey),
             mirror_home_hotkey: String::from(&p.mirror_home_hotkey),
@@ -2850,6 +2883,7 @@ impl qobject::Preferences {
             phone_beside_side,
             phone_beside_last: crate::settings::phone_beside_last(),
             hide_cursor_on_phone: p.hide_cursor_on_phone,
+            mouse_stays_here: p.mouse_stays_here,
             beside_options: crate::settings::beside_options_all(),
             away_mode: p.away_mode,
             network_interface: p.network_interface.to_string(),

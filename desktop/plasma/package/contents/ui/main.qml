@@ -16,6 +16,16 @@ PlasmoidItem {
     readonly property var media: agent.status ? agent.status.media : null
     readonly property var shown: Widget.shownDevice(devices, Plasmoid.configuration.device)
 
+    // The phones' notifications: null while NectarLink's settings keep them back,
+    // undefined while they aren't asked for or NectarLink is too old to have them.
+    readonly property var notifications: Plasmoid.configuration.showNotifications && agent.status
+        ? agent.status.notifications : undefined
+    // Why there are none, in words, or "".
+    readonly property string notificationsNote: !Plasmoid.configuration.showNotifications || !agent.status ? ""
+        : !Widget.hasNotifications(agent.status) ? i18n("Notifications need NectarLink 0.1.9 or newer.")
+        : notifications === null ? i18n("To see notifications here, turn on Notifications and messages in NectarLink's Settings, under Connection.")
+        : ""
+
     // What stands in for the devices when there are none to show.
     readonly property var problem: describeProblem(agent.error, agent.status)
     // What came of something, by device ID, for a moment.
@@ -29,7 +39,8 @@ PlasmoidItem {
     hideOnWindowDeactivate: !dragging
 
     switchWidth: Kirigami.Units.gridUnit * 14
-    switchHeight: Kirigami.Units.gridUnit * 8
+    // On the desktop it can be as low as what it shows (FullView's `least`).
+    switchHeight: Kirigami.Units.gridUnit * (Plasmoid.formFactor === PlasmaCore.Types.Planar ? 4 : 8)
 
     Plasmoid.icon: "nectarlink"
     toolTipMainText: shown ? Widget.oneLine(shown.name) : Plasmoid.title
@@ -191,6 +202,24 @@ PlasmoidItem {
         })
     }
 
+    function dismiss(entry) {
+        agent.run(["widget", "dismiss", "--device", entry.deviceId, "--key", entry.key], reply => {
+            if (reply.ok !== true && reply.error !== "no_notification")
+                say({ id: entry.deviceId }, i18n("That didn't work. Look in NectarLink."))
+        })
+    }
+
+    // It's written and sent in NectarLink's window.
+    function reply(entry) {
+        agent.run(["widget", "reply", "--device", entry.deviceId, "--key", entry.key], answer => {
+            if (answer.ok === true)
+                expanded = false
+            else
+                say({ id: entry.deviceId }, answer.error === "no_notification" ? i18n("That notification is gone from the phone.")
+                    : i18n("That didn't work. Look in NectarLink."))
+        })
+    }
+
     function pressMedia(action, media) {
         const on = media.device ? ["--device", media.device] : []
         agent.run(["widget", action, "--player", media.player].concat(on), () => {})
@@ -215,6 +244,10 @@ PlasmoidItem {
                 say(device, i18n("Update NectarLink to send files from here."))
             else if (reply.error === "too_large")
                 say(device, i18n("That's too much at once."))
+            else if (["waiting_for_user", "not_answered", "timeout"].indexOf(reply.error) >= 0)
+                say(device, i18n("NectarLink asks you first. Allow it in its window, then send it again."))
+            else if (reply.error === "denied_by_user")
+                say(device, i18n("Not sent: you said no in NectarLink."))
             else
                 say(device, i18n("NectarLink couldn't send that."))
         })
@@ -227,6 +260,7 @@ PlasmoidItem {
         // Not on another activity's desktop, where nobody sees it.
         active: root.Window.window !== null && root.Window.window.visible
         eager: root.expanded
+        notifications: Plasmoid.configuration.showNotifications
     }
 
     KQuickControlsAddons.Clipboard { id: clipboard }

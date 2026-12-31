@@ -209,6 +209,37 @@ mod tests {
         let many = PcOutputs { outputs: (0..40).map(|i| output(&i.to_string(), None)).collect() };
         assert_eq!(many.sanitized().outputs.len(), deck::MAX_OUTPUT_DEVICES);
 
+        let set = PcBacklightSet { id: "{panel}".into(), brightness: 30 };
+        assert!(set.is_valid());
+        let env = Envelope::new(types::PC_BACKLIGHT_SET, &set).unwrap();
+        assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<PcBacklightSet>().unwrap(), set);
+        assert!(!format!("{set:?}").contains("panel"), "the screen's ID stays out of logs");
+        assert!(PcBacklightSet { brightness: 0, ..set.clone() }.is_valid());
+        assert!(!PcBacklightSet { brightness: 101, ..set.clone() }.is_valid());
+        for bad in [String::new(), "a\nb".into(), "x".repeat(deck::MAX_DEVICE_ID_BYTES + 1)] {
+            assert!(!PcBacklightSet { id: bad, ..set.clone() }.is_valid());
+        }
+        let backlight = |id: &str, name: &str, brightness: u8| PcBacklight {
+            id: id.into(),
+            name: name.into(),
+            built_in: false,
+            brightness,
+        };
+        let list = PcBacklights {
+            backlights: vec![
+                backlight("a", "Dell", 200),
+                backlight("a", "Dell", 1),
+                backlight(" ", "Dell", 1),
+                backlight("b", " ", 5),
+            ],
+        };
+        let env = Envelope::new(types::PC_BACKLIGHTS, &list).unwrap();
+        let clean = Envelope::from_cbor(&env.to_cbor()).unwrap().body::<PcBacklights>().unwrap().sanitized();
+        assert_eq!(clean.backlights, vec![backlight("a", "Dell", 100), backlight("b", "", 5)]);
+        assert!(!format!("{clean:?}").contains("Dell"));
+        let many = PcBacklights { backlights: (0..40).map(|i| backlight(&i.to_string(), "", 1)).collect() };
+        assert_eq!(many.sanitized().backlights.len(), deck::MAX_BACKLIGHTS);
+
         // Press validation.
         let press = DeckPress { tile: "play_pause".into() };
         assert!(press.is_valid());

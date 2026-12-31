@@ -31,7 +31,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use nectarlink_update::second_place;
+use nectarlink_update::own_place;
 use sha2::{Digest, Sha256};
 
 use crate::{core_host, platform::http, state::Changes, version};
@@ -655,7 +655,7 @@ fn fetch_tools() -> Result<PathBuf, String> {
 /// The entries of a zip archive `want` picks, by name, inflated and checked
 /// against their CRC-32. Only what platform-tools uses is read: stored or
 /// deflated entries, no ZIP64, no encryption.
-fn unzip(zip: &[u8], want: impl Fn(&str) -> bool) -> Result<Vec<(String, Vec<u8>)>, String> {
+pub(crate) fn unzip(zip: &[u8], want: impl Fn(&str) -> bool) -> Result<Vec<(String, Vec<u8>)>, String> {
     let u16_at = |at: usize| zip.get(at..at + 2).map(|b| u16::from_le_bytes([b[0], b[1]]));
     let u32_at = |at: usize| zip.get(at..at + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
     let damaged = || "the archive is damaged".to_owned();
@@ -765,14 +765,14 @@ fn phone_app(serial: &str) -> Result<(String, PathBuf), Problem> {
     }
     let total = file.size;
     let mut last = Instant::now();
-    let wanted = second_place::Wanted {
+    let wanted = own_place::Wanted {
         version: &version,
         name: &file.name,
         url: &file.url,
         sha256: &file.sha256,
         size: file.size,
     };
-    second_place::download(&wanted, &path, MAX_APK, http::HTTP, &|| true, |done, of| {
+    own_place::download(&wanted, &path, MAX_APK, http::HTTP, &|| true, |done, of| {
         if last.elapsed() > Duration::from_millis(120) {
             last = Instant::now();
             let total = if total > 0 { total } else { of };
@@ -780,8 +780,8 @@ fn phone_app(serial: &str) -> Result<(String, PathBuf), Problem> {
         }
     })
     .map_err(|e| match e {
-        second_place::Failed::Damaged => Problem::Damaged,
-        second_place::Failed::Network(e) | second_place::Failed::Disk(e) => Problem::Download(e),
+        own_place::Failed::Damaged => Problem::Damaged,
+        own_place::Failed::Network(e) | own_place::Failed::Disk(e) => Problem::Download(e),
     })?;
     Ok((version, path))
 }

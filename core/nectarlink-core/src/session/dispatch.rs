@@ -4,6 +4,7 @@ use super::*;
 
 pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &Weak<Shared>) {
     let slots = Slots::new();
+    let mut pace = Pace::new();
     let mut recv = tokio::io::BufReader::with_capacity(16 * 1024, recv);
     let mut frame = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
     loop {
@@ -30,6 +31,7 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
             Err(e) => {
                 session.traffic.received("malformed", received_len);
                 tracing::warn!(peer = %session.peer.short(), error = %e, "dropping malformed message");
+                pace.next().await;
                 continue;
             }
         };
@@ -45,6 +47,10 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
                 tracing::debug!(peer = %session.peer.short(), t = %late.t, "an answer came too late");
             }
             continue;
+        }
+        // What runs beside the stream has its slots.
+        if !is_live(&env.t) && !is_background_rpc(&env.t) {
+            pace.next().await;
         }
         let Some(shared) = shared.upgrade() else { return };
         if session.on_bluetooth() && !crate::bluetooth::allows(&env.t) {
@@ -72,6 +78,16 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
             }
             continue;
         }
+        // While this phone answers a PC's administrator prompt, or takes the
+        // code for that, nobody drives it from elsewhere.
+        if shared.secure_desktop.refuses(&env) {
+            crate::input_drops::dropped(&session.peer, "screen", "secure_desktop");
+            if env.id.is_some() {
+                let reply = Envelope::error(ErrorCode::Denied, "answering an administrator prompt");
+                let _ = session.send(reply.reply_to(env.id)).await;
+            }
+            continue;
+        }
         // The opted-in platform schedules capture without waiting for permission.
         let ordered_start = env.t == types::MIRROR_START
             && shared.platform.ordered_pc_mirror_control()
@@ -84,12 +100,18 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
             // An opt-out must reach the phone even when unrelated background requests are full.
             let forget_all =
                 env.t == types::LINUX_UNLOCK_FORGET && matches!(env.body(), Ok(LinuxUnlockForget::All));
-            let Some(permit) = slots.take(&env.t, forget_all) else {
+            // Beside a slot, room in memory. The opt-out's one slot needs none.
+            let permit = slots.take(&env.t, forget_all).and_then(|slot| {
+                let memory = if forget_all { None } else { Some(shared.message_memory.take(&env)?) };
+                Some((slot, memory))
+            });
+            let Some(permit) = permit else {
                 tracing::warn!(peer = %session.peer.short(), t = %env.t, "too many requests at once");
                 if env.id.is_some() {
                     let reply = Envelope::error(ErrorCode::Busy, "too many requests at once");
                     let _ = session.send(reply.reply_to(env.id)).await;
                 }
+                pace.next().await;
                 continue;
             };
             if matches!(env.t.as_str(), types::LINUX_UNLOCK_ENROLL | types::LINUX_UNLOCK_SIGN) {
@@ -360,6 +382,7 @@ pub(super) async fn handle(
         t if t.starts_with("remote.") && crate::remote::handle(shared, session, &env).await? => {}
         t if t.starts_with("doorbell.") && crate::doorbell::handle(shared, session, &env).await? => {}
         types::BRIDGE_STATE => shared.bridge_told(&peer, env.body()?),
+        t if t.starts_with("sd.") && crate::secure_desktop::handle(shared, session, &env).await? => {}
         t if t.starts_with("phone.toggle") && crate::toggles::handle(shared, session, &env).await? => {}
         t if t.starts_with("wifi.") && crate::wifi_share::handle(shared, session, &env).await? => {}
         t if t.starts_with("wallpaper.") && crate::wallpaper::handle(shared, session, &env).await? => {}
@@ -367,6 +390,7 @@ pub(super) async fn handle(
             && crate::proximity::handle(shared, session, &env).await? => {}
         t if (t.starts_with("deck.")
             || t.starts_with("pc.output")
+            || t.starts_with("pc.backlight")
             || t == types::PC_AUDIO_SET
             || t == types::PC_RADIO_SET)
             && crate::deck::handle(shared, session, &env).await? => {}

@@ -350,8 +350,8 @@ pub fn set_flow_follow_clipboard(on: bool) {
 
 /// "Hide the PC pointer while it's on the phone": the cursor held on the PC
 /// while its mouse is on the phone beside it (#107) isn't shown (#1329).
-/// Only Windows has the phone beside it so far.
-#[cfg_attr(not(windows), allow(dead_code))]
+/// A Mac keeps it at the edge of the display, all but out of sight.
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 pub fn hide_cursor_on_phone() -> bool {
     read_runtime(|s| s.hide_cursor_on_phone)
 }
@@ -480,6 +480,38 @@ pub fn beside_drag_to_scroll(device: &nectarlink_core::DeviceId) -> bool {
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn beside_mac_keys(device: &nectarlink_core::DeviceId) -> crate::pointer_flow::MacKeys {
     beside_options_for(&device.to_string()).mac_keys()
+}
+
+/// What this Mac's Command, Control and Option are on the PC `device`.
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
+pub fn beside_pc_keys(device: &nectarlink_core::DeviceId) -> crate::pointer_flow::PcKeys {
+    beside_options_for(&device.to_string()).pc_keys()
+}
+
+/// The keys that turn that on and off, or empty.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn mouse_stays_keys() -> String {
+    read_runtime(|s| s.mouse_stays_hotkey.clone())
+}
+
+pub fn set_mouse_stays_keys(keys: &str) {
+    change_runtime(|s| keys.clone_into(&mut s.mouse_stays_hotkey));
+}
+
+/// "Keep the mouse on this PC": it goes over to no device until it's off again.
+pub fn mouse_stays_here() -> bool {
+    read_runtime(|s| s.mouse_stays_here)
+}
+
+pub fn set_mouse_stays_here(on: bool) {
+    let was = mouse_stays_here();
+    change_runtime(|s| s.mouse_stays_here = on);
+    #[cfg(any(windows, target_os = "macos"))]
+    if was != on {
+        crate::pointer_out::stay_here_changed(on);
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    let _ = was;
 }
 
 pub fn normalize_beside_options(
@@ -1370,6 +1402,8 @@ impl Settings {
         set_extra_monitor_follows(self.extra_monitor_follows);
         set_flow_follow_clipboard(self.flow_follow_clipboard);
         set_hide_cursor_on_phone(self.hide_cursor_on_phone);
+        set_mouse_stays_here(self.mouse_stays_here);
+        set_mouse_stays_keys(&self.mouse_stays_hotkey);
         set_beside_options_all(self.beside_options.clone());
         change_runtime(|s| s.phone_beside_last.clone_from(&self.phone_beside_last));
         change_runtime(|s| s.beside_left_out.clone_from(&self.beside_left_out));

@@ -102,6 +102,10 @@ can't say, and from phones before 0.1.9. The PC then counts it as not the same
 storage, and leaves a file the user keeps on the PC where it is. It does so for
 any storage but `internal`: a failing card can leave files out of its list.
 
+`space` (`{ free: uint, total: uint }`, in bytes, on the first page) says how much
+room that storage has. It's absent when the phone can't say, and from phones before
+0.1.9. A mount on Linux shows it as its free space.
+
 Errors: `NOT_FOUND` if `path` does not exist or is not a directory; `DENIED` if
 `storage` is off or permission is not granted; `BAD_MESSAGE` if `path` is malformed.
 

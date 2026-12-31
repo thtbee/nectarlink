@@ -673,19 +673,37 @@
     </message>
 </context>
 <context>
+    <name>AdbShortcutRows</name>
+    <message>
+        <location filename="../qml/components/AdbShortcutRows.qml" line="23"/>
+        <source>Saved adb commands</source>
+        <translation>دستورهای adb ذخیره‌شده</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AdbShortcutRows.qml" line="24"/>
+        <source>Run one from any app, on the phone NectarLink shows. A notification says when it&apos;s done.</source>
+        <translation>یکی را از هر برنامه‌ای روی گوشی‌ای که NectarLink نشان می‌دهد اجرا کنید. وقتی تمام شود یک اعلان خبر می‌دهد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AdbShortcutRows.qml" line="34"/>
+        <source>Shortcut for %1</source>
+        <translation>میانبر %1</translation>
+    </message>
+</context>
+<context>
     <name>AgentConfirmSheet</name>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="49"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="51"/>
         <source>%1 wants to: %2</source>
         <translation>‏%1 می‌خواهد: %2</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="56"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="58"/>
         <source>On %1</source>
         <translation>روی %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="84"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="86"/>
         <source>Getting the pictures from the phone…</source>
         <translation>در حال گرفتن تصویرها از گوشی…</translation>
     </message>
@@ -694,52 +712,67 @@
         <translation type="vanished">بدون تصویر برای نمایش: %1. اگر مطمئن نیستید کدام‌ها هستند، رد کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="135"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="137"/>
         <source>No picture to show: %1. Deny it if you aren&apos;t sure which they are.</source>
         <translation>تصویری برای نشان دادن نیست: %1. اگر مطمئن نیستید کدام‌ها هستند، رد کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="188"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="190"/>
         <source>Scroll to read all of it before you allow it.</source>
         <translation>پیش از اجازه دادن، پایین بروید و همه‌اش را بخوانید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="197"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="199"/>
+        <source>Tools may not send from this folder. If you always allow it, agents and tools can send what&apos;s in it without asking.</source>
+        <translation>ابزارها اجازه ندارند از این پوشه بفرستند. اگر همیشه اجازه بدهید، عامل‌ها و ابزارها می‌توانند محتوای آن را بدون پرسیدن بفرستند.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="201"/>
         <source>Agents may not send from this folder. If you always allow it, every agent that may send files can send what&apos;s in it without asking.</source>
         <translation>عامل‌ها اجازه ندارند از این پوشه بفرستند. اگر همیشه اجازه بدهید، هر عاملی که اجازه ارسال فایل دارد می‌تواند محتوای آن را بدون پرسیدن بفرستد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="198"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="202"/>
         <source>Agents may not send from there without asking.</source>
         <translation>عامل‌ها اجازه ندارند از آنجا بدون پرسیدن بفرستند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="205"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="211"/>
+        <source>This request came from a script or tool that uses the local automation API. Only allow it if you expected it.</source>
+        <translation>این درخواست از اسکریپت یا ابزاری آمده که از API خودکارسازی محلی استفاده می‌کند. فقط اگر انتظارش را داشتید اجازه بدهید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="212"/>
         <source>This request came from an AI agent, not from you. Only allow it if you asked for it.</source>
         <translation>این درخواست از یک عامل هوش مصنوعی آمده، نه از شما. فقط اگر خودتان خواسته‌اید اجازه بدهید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="213"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="220"/>
         <source>Deny</source>
         <translation>رد کردن</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="220"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="228"/>
         <source>Always allow for this agent</source>
         <translation>همیشه برای این عامل مجاز باشد</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="220"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="227"/>
         <source>Always from this folder</source>
         <translation>همیشه از این پوشه</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="226"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="228"/>
+        <source>Always allow for tools</source>
+        <translation>همیشه برای ابزارها مجاز باشد</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="234"/>
         <source>Allow once</source>
         <translation>یک بار اجازه بده</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentConfirmSheet.qml" line="226"/>
+        <location filename="../qml/components/AgentConfirmSheet.qml" line="234"/>
         <source>Send once</source>
         <translation>یک بار بفرست</translation>
     </message>
@@ -865,6 +898,11 @@
     </message>
     <message>
         <location filename="../qml/components/AgentWords.qml" line="36"/>
+        <source>Type on the phone</source>
+        <translation>تایپ روی گوشی</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentWords.qml" line="37"/>
         <source>Accept incoming files</source>
         <translation>قبول فایل‌های ورودی</translation>
     </message>
@@ -872,28 +910,28 @@
 <context>
     <name>AgentLimits</name>
     <message>
-        <location filename="../qml/components/AgentLimits.qml" line="32"/>
-        <location filename="../qml/components/AgentLimits.qml" line="47"/>
+        <location filename="../qml/components/AgentLimits.qml" line="35"/>
+        <location filename="../qml/components/AgentLimits.qml" line="50"/>
         <source>Only chosen devices</source>
         <translation>فقط دستگاه‌های انتخاب‌شده</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentLimits.qml" line="40"/>
+        <location filename="../qml/components/AgentLimits.qml" line="43"/>
         <source>Devices you pair later stay out until you choose them here.</source>
         <translation>دستگاه‌هایی که بعداً جفت می‌کنید تا اینجا انتخابشان نکنید بیرون می‌مانند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentLimits.qml" line="41"/>
+        <location filename="../qml/components/AgentLimits.qml" line="44"/>
         <source>This agent may use every paired device.</source>
         <translation>این عامل می‌تواند از همه دستگاه‌های جفت‌شده استفاده کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentLimits.qml" line="79"/>
+        <location filename="../qml/components/AgentLimits.qml" line="82"/>
         <source>Always allowed</source>
         <translation>همیشه مجاز</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentLimits.qml" line="98"/>
+        <location filename="../qml/components/AgentLimits.qml" line="101"/>
         <source>Ask again</source>
         <translation>دوباره بپرس</translation>
     </message>
@@ -901,187 +939,187 @@
 <context>
     <name>AgentWords</name>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="45"/>
+        <location filename="../qml/components/AgentWords.qml" line="46"/>
         <source>To</source>
         <translation>به</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="46"/>
+        <location filename="../qml/components/AgentWords.qml" line="47"/>
         <source>To the group</source>
         <translation>به گروه</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="47"/>
+        <location filename="../qml/components/AgentWords.qml" line="48"/>
         <source>From</source>
         <translation>از</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="48"/>
+        <location filename="../qml/components/AgentWords.qml" line="49"/>
         <source>App</source>
         <translation>برنامه</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="49"/>
+        <location filename="../qml/components/AgentWords.qml" line="50"/>
         <source>Message</source>
         <translation>پیام</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="50"/>
+        <location filename="../qml/components/AgentWords.qml" line="51"/>
         <source>Notification</source>
         <translation>اعلان</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="51"/>
+        <location filename="../qml/components/AgentWords.qml" line="52"/>
         <source>Button</source>
         <translation>دکمه</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="52"/>
+        <location filename="../qml/components/AgentWords.qml" line="53"/>
         <source>Call</source>
         <translation>تماس</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="53"/>
+        <location filename="../qml/components/AgentWords.qml" line="54"/>
         <source>What it does</source>
         <translation>کاری که می‌کند</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="54"/>
+        <location filename="../qml/components/AgentWords.qml" line="55"/>
         <source>Opens</source>
         <translation>باز می‌کند</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="55"/>
+        <location filename="../qml/components/AgentWords.qml" line="56"/>
         <source>Replaces</source>
         <translation>جایگزین می‌کند</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="56"/>
+        <location filename="../qml/components/AgentWords.qml" line="57"/>
         <source>Address</source>
         <translation>آدرس</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="57"/>
+        <location filename="../qml/components/AgentWords.qml" line="58"/>
         <source>File</source>
         <translation>فایل</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="58"/>
+        <location filename="../qml/components/AgentWords.qml" line="59"/>
         <source>Files</source>
         <translation>فایل‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="59"/>
+        <location filename="../qml/components/AgentWords.qml" line="60"/>
         <source>Folder</source>
         <translation>پوشه</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="60"/>
+        <location filename="../qml/components/AgentWords.qml" line="61"/>
         <source>Names</source>
         <translation>نام‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="61"/>
+        <location filename="../qml/components/AgentWords.qml" line="62"/>
         <source>File or folder</source>
         <translation>فایل یا پوشه</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="62"/>
+        <location filename="../qml/components/AgentWords.qml" line="63"/>
         <source>Files and folders</source>
         <translation>فایل‌ها و پوشه‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="63"/>
+        <location filename="../qml/components/AgentWords.qml" line="64"/>
         <source>Photos</source>
         <translation>عکس‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="64"/>
+        <location filename="../qml/components/AgentWords.qml" line="65"/>
         <source>Picture</source>
         <translation>تصویر</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="65"/>
+        <location filename="../qml/components/AgentWords.qml" line="66"/>
         <source>Text</source>
         <translation>متن</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="66"/>
+        <location filename="../qml/components/AgentWords.qml" line="67"/>
         <source>Setting</source>
         <translation>تنظیم</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="67"/>
+        <location filename="../qml/components/AgentWords.qml" line="68"/>
         <source>Set to</source>
         <translation>مقدار جدید</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="68"/>
+        <location filename="../qml/components/AgentWords.qml" line="69"/>
         <source>SIM</source>
         <translation>سیم‌کارت</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="69"/>
+        <location filename="../qml/components/AgentWords.qml" line="70"/>
         <source>Key</source>
         <translation>کلید</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="77"/>
+        <location filename="../qml/components/AgentWords.qml" line="78"/>
         <source>The phone&apos;s whole screen</source>
         <translation>کل صفحه گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="79"/>
+        <location filename="../qml/components/AgentWords.qml" line="80"/>
         <source>When the device is connected again</source>
         <translation>وقتی دستگاه دوباره وصل شد</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="81"/>
+        <location filename="../qml/components/AgentWords.qml" line="82"/>
         <source>Everything in this folder</source>
         <translation>همه محتوای این پوشه</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="83"/>
+        <location filename="../qml/components/AgentWords.qml" line="84"/>
         <source>An unknown device nearby</source>
         <translation>یک دستگاه ناشناس در نزدیکی</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="85"/>
+        <location filename="../qml/components/AgentWords.qml" line="86"/>
         <source>The file with that name, for good</source>
         <translation>فایلی با همین نام، برای همیشه</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="87"/>
+        <location filename="../qml/components/AgentWords.qml" line="88"/>
         <source>On</source>
         <translation>روشن</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="89"/>
+        <location filename="../qml/components/AgentWords.qml" line="90"/>
         <source>Off</source>
         <translation>خاموش</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="92"/>
+        <location filename="../qml/components/AgentWords.qml" line="93"/>
         <source>Locks it</source>
         <translation>قفلش می‌کند</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="93"/>
+        <location filename="../qml/components/AgentWords.qml" line="94"/>
         <source>Puts it to sleep</source>
         <translation>به حالت خواب می‌برد</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="94"/>
+        <location filename="../qml/components/AgentWords.qml" line="95"/>
         <source>Hibernates it</source>
         <translation>به خواب زمستانی می‌برد</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="95"/>
+        <location filename="../qml/components/AgentWords.qml" line="96"/>
         <source>Shuts it down</source>
         <translation>خاموشش می‌کند</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentWords.qml" line="96"/>
+        <location filename="../qml/components/AgentWords.qml" line="97"/>
         <source>Moves them to the phone&apos;s trash</source>
         <translation>آن‌ها را به سطل زباله گوشی می‌برد</translation>
     </message>
@@ -1186,144 +1224,154 @@
 <context>
     <name>AgentsSection</name>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="29"/>
+        <location filename="../qml/components/AgentsSection.qml" line="33"/>
         <source>Devices</source>
         <translation>دستگاه‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="30"/>
+        <location filename="../qml/components/AgentsSection.qml" line="34"/>
         <source>Notifications</source>
         <translation>اعلان‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="31"/>
+        <location filename="../qml/components/AgentsSection.qml" line="35"/>
         <source>One-time codes and private notifications</source>
         <translation>کدهای یک‌بارمصرف و اعلان‌های خصوصی</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="32"/>
+        <location filename="../qml/components/AgentsSection.qml" line="36"/>
         <source>Messages</source>
         <translation>پیام‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="33"/>
+        <location filename="../qml/components/AgentsSection.qml" line="37"/>
         <source>Calls</source>
         <translation>تماس‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="34"/>
+        <location filename="../qml/components/AgentsSection.qml" line="38"/>
         <source>Contacts</source>
         <translation>مخاطبین</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="35"/>
+        <location filename="../qml/components/AgentsSection.qml" line="39"/>
         <source>Clipboard</source>
         <translation>کلیپ‌بورد</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="36"/>
+        <location filename="../qml/components/AgentsSection.qml" line="40"/>
         <source>Files and Timeline</source>
         <translation>فایل‌ها و Timeline</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="37"/>
+        <location filename="../qml/components/AgentsSection.qml" line="41"/>
         <source>Media</source>
         <translation>رسانه</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="38"/>
+        <location filename="../qml/components/AgentsSection.qml" line="42"/>
         <source>Photos</source>
         <translation>عکس‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="39"/>
+        <location filename="../qml/components/AgentsSection.qml" line="43"/>
         <source>Phone storage</source>
         <translation>حافظه گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="40"/>
+        <location filename="../qml/components/AgentsSection.qml" line="44"/>
         <source>Phone quick settings</source>
         <translation>تنظیمات سریع گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="41"/>
+        <location filename="../qml/components/AgentsSection.qml" line="45"/>
         <source>Phone app windows</source>
         <translation>پنجره برنامه‌های گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="42"/>
+        <location filename="../qml/components/AgentsSection.qml" line="46"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="43"/>
+        <location filename="../qml/components/AgentsSection.qml" line="47"/>
         <source>Lock, sleep, shut down and wake PCs</source>
         <translation>قفل، خواب، خاموش و بیدار کردن کامپیوترها</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="108"/>
-        <location filename="../qml/components/AgentsSection.qml" line="203"/>
+        <location filename="../qml/components/AgentsSection.qml" line="112"/>
+        <location filename="../qml/components/AgentsSection.qml" line="207"/>
         <source>Everyday</source>
         <translation>روزمره</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="108"/>
-        <location filename="../qml/components/AgentsSection.qml" line="202"/>
+        <location filename="../qml/components/AgentsSection.qml" line="112"/>
+        <location filename="../qml/components/AgentsSection.qml" line="206"/>
         <source>Read only</source>
         <translation>فقط خواندن</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="108"/>
+        <location filename="../qml/components/AgentsSection.qml" line="112"/>
         <source>Custom</source>
         <translation>دلخواه</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="112"/>
+        <location filename="../qml/components/AgentsSection.qml" line="116"/>
         <source>done</source>
         <translation>انجام شد</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="113"/>
+        <location filename="../qml/components/AgentsSection.qml" line="117"/>
         <source>denied by you</source>
         <translation>شما رد کردید</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="114"/>
+        <location filename="../qml/components/AgentsSection.qml" line="118"/>
         <source>not approved in time</source>
         <translation>به‌موقع تأیید نشد</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="115"/>
+        <location filename="../qml/components/AgentsSection.qml" line="119"/>
         <source>waiting for you</source>
         <translation>منتظر شما</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="139"/>
+        <location filename="../qml/components/AgentsSection.qml" line="143"/>
         <source>Each agent gets only the permissions you give it. Sensitive actions always ask you first.</source>
         <translation>هر عامل فقط مجوزهایی را دارد که به آن می‌دهید. برای کارهای حساس همیشه اول از شما می‌پرسد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="175"/>
+        <location filename="../qml/components/AgentsSection.qml" line="179"/>
         <source>Name it, choose what it may do, then paste one prompt into it.</source>
         <translation>اسمی برایش بگذارید، انتخاب کنید چه کارهایی بکند و بعد یک متن راهنما در آن بچسبانید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="214"/>
+        <location filename="../qml/components/AgentsSection.qml" line="218"/>
         <source>Reads everything except the clipboard and one-time codes. Can send messages, files and notifications, control media, copy photos, open phone apps on this PC and change quick settings. Always asks before it texts, replies, calls or deletes.</source>
         <translation>همه‌چیز را می‌خواند، به‌جز کلیپ‌بورد و کدهای یک‌بارمصرف. می‌تواند پیام، فایل و اعلان بفرستد، رسانه را کنترل کند، عکس کپی کند، برنامه‌های گوشی را روی این کامپیوتر باز کند و تنظیمات سریع را عوض کند. قبل از پیامک، پاسخ، تماس یا حذف همیشه می‌پرسد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="262"/>
+        <location filename="../qml/components/AgentsSection.qml" line="266"/>
         <source>Paste this into your agent. It sets itself up.</source>
         <translation>این را در عاملتان بچسبانید. خودش راه می‌افتد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="439"/>
+        <location filename="../qml/components/AgentsSection.qml" line="398"/>
+        <source>requests that ask you are paused</source>
+        <translation>درخواست‌هایی که از شما می‌پرسند متوقف شده‌اند</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentsSection.qml" line="399"/>
+        <source>Scripts and tools on this PC</source>
+        <translation>اسکریپت‌ها و ابزارهای این رایانه</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/AgentsSection.qml" line="448"/>
         <source>A device&apos;s own permissions still apply. Sensitive actions always ask you.</source>
         <translation>مجوزهای خود دستگاه همچنان برقرارند. برای کارهای حساس همیشه از شما می‌پرسد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="497"/>
+        <location filename="../qml/components/AgentsSection.qml" line="507"/>
         <source>None yet. NectarLink asks before an agent sends any file, except from folders you add here.</source>
         <translation>هنوز هیچ‌کدام. NectarLink قبل از اینکه عاملی فایلی بفرستد می‌پرسد، مگر از پوشه‌هایی که اینجا اضافه می‌کنید.</translation>
     </message>
@@ -1332,53 +1380,53 @@
         <translation type="vanished">دیر اجازه داده شد</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="116"/>
+        <location filename="../qml/components/AgentsSection.qml" line="120"/>
         <source>allowed later</source>
         <translation>بعداً اجازه داده شد</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="117"/>
+        <location filename="../qml/components/AgentsSection.qml" line="121"/>
         <source>not permitted</source>
         <translation>مجاز نیست</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="118"/>
+        <location filename="../qml/components/AgentsSection.qml" line="122"/>
         <source>blocked, read-only</source>
         <translation>مسدود، فقط خواندن</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="119"/>
+        <location filename="../qml/components/AgentsSection.qml" line="123"/>
         <source>off for that device</source>
         <translation>برای آن دستگاه خاموش است</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="120"/>
+        <location filename="../qml/components/AgentsSection.qml" line="124"/>
         <source>too many requests</source>
         <translation>درخواست‌ها زیاد بود</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="121"/>
+        <location filename="../qml/components/AgentsSection.qml" line="125"/>
         <source>refused</source>
         <translation>پذیرفته نشد</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="122"/>
+        <location filename="../qml/components/AgentsSection.qml" line="126"/>
         <source>stopped, took too long</source>
         <translation>متوقف شد، خیلی طول کشید</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="123"/>
+        <location filename="../qml/components/AgentsSection.qml" line="127"/>
         <source>not for that device</source>
         <translation>نه برای آن دستگاه</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="124"/>
+        <location filename="../qml/components/AgentsSection.qml" line="128"/>
         <source>failed</source>
         <translation>ناموفق</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="137"/>
-        <location filename="../qml/components/AgentsSection.qml" line="142"/>
+        <location filename="../qml/components/AgentsSection.qml" line="141"/>
+        <location filename="../qml/components/AgentsSection.qml" line="146"/>
         <source>Let AI agents use NectarLink</source>
         <translation>اجازه استفاده عامل‌های هوش مصنوعی از NectarLink</translation>
     </message>
@@ -1387,23 +1435,23 @@
         <translation type="vanished">روشن. عامل‌ها فقط مجوزهایی را دارند که به هرکدام می‌دهید و برای کارهای حساس همیشه اول از شما می‌پرسند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="140"/>
+        <location filename="../qml/components/AgentsSection.qml" line="144"/>
         <source>AI assistants on this PC can read and act through NectarLink, with your approval.</source>
         <translation>دستیارهای هوش مصنوعی این کامپیوتر می‌توانند با تأیید شما از راه NectarLink بخوانند و کار انجام بدهند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="152"/>
-        <location filename="../qml/components/AgentsSection.qml" line="155"/>
+        <location filename="../qml/components/AgentsSection.qml" line="156"/>
+        <location filename="../qml/components/AgentsSection.qml" line="159"/>
         <source>Read-only for every agent</source>
         <translation>فقط خواندن برای همه عامل‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="153"/>
+        <location filename="../qml/components/AgentsSection.qml" line="157"/>
         <source>Agents can look, but can&apos;t send, change or delete anything.</source>
         <translation>عامل‌ها می‌توانند ببینند، ولی نمی‌توانند چیزی بفرستند، عوض کنند یا حذف کنند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="169"/>
+        <location filename="../qml/components/AgentsSection.qml" line="173"/>
         <source>Add an agent</source>
         <translation>افزودن عامل</translation>
     </message>
@@ -1412,13 +1460,13 @@
         <translation type="vanished">با هر دستیاری که روی این کامپیوتر اجرا می‌شود کار می‌کند. برایش نام بگذارید، انتخاب کنید چه کارهایی بکند و بعد یک متن را در آن بچسبانید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="187"/>
-        <location filename="../qml/components/AgentsSection.qml" line="223"/>
+        <location filename="../qml/components/AgentsSection.qml" line="191"/>
+        <location filename="../qml/components/AgentsSection.qml" line="227"/>
         <source>My agent</source>
         <translation>عامل من</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="196"/>
+        <location filename="../qml/components/AgentsSection.qml" line="200"/>
         <source>Agent name</source>
         <translation>نام عامل</translation>
     </message>
@@ -1427,17 +1475,17 @@
         <translation type="vanished">همه‌چیز را می‌خواند، به‌جز کلیپ‌بورد و کدهای یک‌بارمصرف. می‌تواند پیام، فایل و اعلان بفرستد، رسانه را کنترل کند، عکس کپی کند، برنامه‌های گوشی را روی این کامپیوتر باز کند و تنظیمات سریع گوشی را عوض کند. برای فرستادن پیامک، پاسخ دادن، تماس یا حذف همیشه اول از شما می‌پرسد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="215"/>
+        <location filename="../qml/components/AgentsSection.qml" line="219"/>
         <source>Reads devices, notifications, messages, calls, contacts, photos, files and media. Can&apos;t change anything. The clipboard and one-time codes stay private.</source>
         <translation>دستگاه‌ها، اعلان‌ها، پیام‌ها، تماس‌ها، مخاطبین، عکس‌ها، فایل‌ها و رسانه را می‌خواند. نمی‌تواند چیزی را عوض کند. کلیپ‌بورد و کدهای یک‌بارمصرف خصوصی می‌مانند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="221"/>
+        <location filename="../qml/components/AgentsSection.qml" line="225"/>
         <source>Create</source>
         <translation>ساختن</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="255"/>
+        <location filename="../qml/components/AgentsSection.qml" line="259"/>
         <source>Connect %1</source>
         <translation>وصل کردن %1</translation>
     </message>
@@ -1446,112 +1494,112 @@
         <translation type="vanished">این را در عاملتان بچسبانید. خودش را راه‌اندازی می‌کند و بررسی می‌کند که کار می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="291"/>
+        <location filename="../qml/components/AgentsSection.qml" line="295"/>
         <source>Copy prompt</source>
         <translation>کپی متن</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="306"/>
+        <location filename="../qml/components/AgentsSection.qml" line="310"/>
         <source>Connected</source>
         <translation>وصل</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="306"/>
+        <location filename="../qml/components/AgentsSection.qml" line="310"/>
         <source>Waiting for the agent…</source>
         <translation>در انتظار عامل…</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="314"/>
+        <location filename="../qml/components/AgentsSection.qml" line="318"/>
         <source>Set up by hand</source>
         <translation>راه‌اندازی دستی</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="323"/>
+        <location filename="../qml/components/AgentsSection.qml" line="327"/>
         <source>MCP</source>
         <translation>MCP</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="324"/>
+        <location filename="../qml/components/AgentsSection.qml" line="328"/>
         <source>Command line</source>
         <translation>خط فرمان</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="325"/>
+        <location filename="../qml/components/AgentsSection.qml" line="329"/>
         <source>HTTP</source>
         <translation>HTTP</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="336"/>
+        <location filename="../qml/components/AgentsSection.qml" line="340"/>
         <source>Run commands like these. The first lists everything the agent may do.</source>
         <translation>دستورهایی مثل این‌ها را اجرا کنید. اولی همه کارهایی را که عامل اجازه دارد فهرست می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="338"/>
+        <location filename="../qml/components/AgentsSection.qml" line="342"/>
         <source>For your own scripts. Read the token from that file each time; never paste it anywhere.</source>
         <translation>برای اسکریپت‌های خودتان. هر بار توکن را از آن فایل بخوانید؛ هیچ‌وقت جایی نچسبانیدش.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="339"/>
+        <location filename="../qml/components/AgentsSection.qml" line="343"/>
         <source>Add this to the agent&apos;s MCP settings.</source>
         <translation>این را به تنظیمات MCP عامل اضافه کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="360"/>
+        <location filename="../qml/components/AgentsSection.qml" line="364"/>
         <source>Copy</source>
         <translation>کپی</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="367"/>
+        <location filename="../qml/components/AgentsSection.qml" line="371"/>
         <source>Done</source>
         <translation>تمام</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="379"/>
+        <location filename="../qml/components/AgentsSection.qml" line="384"/>
         <source>Agents</source>
         <translation>عامل‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="392"/>
+        <location filename="../qml/components/AgentsSection.qml" line="397"/>
         <source>paused</source>
         <translation>متوقف</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="394"/>
+        <location filename="../qml/components/AgentsSection.qml" line="400"/>
         <source>chosen devices only</source>
         <translation>فقط دستگاه‌های انتخاب‌شده</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="396"/>
+        <location filename="../qml/components/AgentsSection.qml" line="402"/>
         <source>last used %1</source>
         <translation>آخرین استفاده %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="397"/>
+        <location filename="../qml/components/AgentsSection.qml" line="403"/>
         <source>not connected yet</source>
         <translation>هنوز وصل نشده</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="403"/>
+        <location filename="../qml/components/AgentsSection.qml" line="410"/>
         <source>Connect</source>
         <translation>وصل کردن</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="409"/>
+        <location filename="../qml/components/AgentsSection.qml" line="417"/>
         <source>Permissions</source>
         <translation>مجوزها</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="415"/>
+        <location filename="../qml/components/AgentsSection.qml" line="423"/>
         <source>Resume</source>
         <translation>ادامه</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="415"/>
+        <location filename="../qml/components/AgentsSection.qml" line="423"/>
         <source>Pause</source>
         <translation>مکث</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="421"/>
+        <location filename="../qml/components/AgentsSection.qml" line="430"/>
         <source>Remove</source>
         <translation>حذف</translation>
     </message>
@@ -1560,29 +1608,29 @@
         <translation type="vanished">هر بخش فقط می‌تواند مجوزهای خود دستگاه را محدودتر کند. کارهای حساس همچنان هر بار از شما می‌پرسند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="461"/>
-        <location filename="../qml/components/AgentsSection.qml" line="462"/>
+        <location filename="../qml/components/AgentsSection.qml" line="470"/>
+        <location filename="../qml/components/AgentsSection.qml" line="471"/>
         <source>Off</source>
         <translation>خاموش</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="461"/>
-        <location filename="../qml/components/AgentsSection.qml" line="462"/>
+        <location filename="../qml/components/AgentsSection.qml" line="470"/>
+        <location filename="../qml/components/AgentsSection.qml" line="471"/>
         <source>Read</source>
         <translation>خواندن</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="461"/>
+        <location filename="../qml/components/AgentsSection.qml" line="470"/>
         <source>Read and act</source>
         <translation>خواندن و انجام کار</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="494"/>
+        <location filename="../qml/components/AgentsSection.qml" line="504"/>
         <source>Folders agents can send files from</source>
         <translation>پوشه‌هایی که عامل‌ها می‌توانند از آن‌ها فایل بفرستند</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="496"/>
+        <location filename="../qml/components/AgentsSection.qml" line="506"/>
         <source>Every agent that may send files can send what&apos;s in these without asking. For any other file, NectarLink asks you first.</source>
         <translation>هر عاملی که اجازه ارسال فایل دارد می‌تواند محتوای این پوشه‌ها را بدون پرسیدن بفرستد. برای هر فایل دیگری، NectarLink اول از شما می‌پرسد.</translation>
     </message>
@@ -1591,32 +1639,32 @@
         <translation type="vanished">هنوز هیچ‌کدام. پیش از اینکه عاملی فایلی از این کامپیوتر بفرستد، NectarLink از شما می‌پرسد. پوشه‌ای اضافه کنید تا عامل‌ها بتوانند محتوایش را بدون پرسیدن بفرستند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="501"/>
+        <location filename="../qml/components/AgentsSection.qml" line="511"/>
         <source>Add folder</source>
         <translation>افزودن پوشه</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="544"/>
+        <location filename="../qml/components/AgentsSection.qml" line="554"/>
         <source>Activity</source>
         <translation>فعالیت</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="550"/>
+        <location filename="../qml/components/AgentsSection.qml" line="560"/>
         <source>Clear</source>
         <translation>پاک کردن</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="556"/>
+        <location filename="../qml/components/AgentsSection.qml" line="566"/>
         <source>All agents</source>
         <translation>همه عامل‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="564"/>
+        <location filename="../qml/components/AgentsSection.qml" line="574"/>
         <source>Nothing yet.</source>
         <translation>هنوز چیزی نیست.</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="585"/>
+        <location filename="../qml/components/AgentsSection.qml" line="595"/>
         <source>Show more</source>
         <translation>نمایش بیشتر</translation>
     </message>
@@ -1704,193 +1752,203 @@
     </message>
     <message>
         <location filename="rust_strings.h" line="96"/>
+        <source>Downloading setup…</source>
+        <translation>در حال دانلود برنامه نصب…</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="97"/>
         <source>Downloading the update · %1 of %2</source>
         <translation>در حال دانلود به‌روزرسانی · %1 از %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="97"/>
+        <location filename="rust_strings.h" line="98"/>
         <source>Downloading the update…</source>
         <translation>در حال دانلود به‌روزرسانی…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="98"/>
+        <location filename="rust_strings.h" line="99"/>
         <source>File</source>
         <translation>فایل</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="99"/>
+        <location filename="rust_strings.h" line="100"/>
         <source>Find phone</source>
         <translation>پیدا کردن گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="101"/>
+        <location filename="rust_strings.h" line="102"/>
         <source>Hide from Island</source>
         <translation>پنهان کردن از Island</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="102"/>
+        <location filename="rust_strings.h" line="103"/>
         <source>Installing. NectarLink reopens by itself.</source>
         <translation>در حال نصب. NectarLink خودش دوباره باز می‌شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="104"/>
+        <location filename="rust_strings.h" line="105"/>
         <source>Mobile signal %1/4</source>
         <translation>سیگنال موبایل %L1/۴</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="105"/>
+        <location filename="rust_strings.h" line="106"/>
         <source>My phone&apos;s colors</source>
         <translation>رنگ‌های گوشی من</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="106"/>
+        <location filename="rust_strings.h" line="107"/>
         <source>My phone&apos;s colors (%1)</source>
         <translation>رنگ‌های گوشی من (%1)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="107"/>
+        <location filename="rust_strings.h" line="108"/>
         <source>NectarLink · %1</source>
         <translation>NectarLink · %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="108"/>
+        <location filename="rust_strings.h" line="109"/>
         <source>NectarLink · %1 devices connected</source>
         <translation>‏NectarLink · %L1 دستگاه وصل است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="109"/>
+        <location filename="rust_strings.h" line="110"/>
         <source>NectarLink · 1 device connected</source>
         <translation>‏NectarLink · ۱ دستگاه وصل است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="110"/>
+        <location filename="rust_strings.h" line="111"/>
         <source>NectarLink · no devices paired</source>
         <translation>‏NectarLink · دستگاهی جفت نیست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="111"/>
+        <location filename="rust_strings.h" line="112"/>
         <source>NectarLink · not connected</source>
         <translation>‏NectarLink · وصل نیست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="112"/>
+        <location filename="rust_strings.h" line="113"/>
         <source>NectarLink · sharing the screen with %1</source>
         <translation>‏NectarLink · اشتراک صفحه با %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="113"/>
+        <location filename="rust_strings.h" line="114"/>
         <source>NectarLink · sharing the webcam with %1</source>
         <translation>‏NectarLink · اشتراک وب‌کم با %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="114"/>
+        <location filename="rust_strings.h" line="115"/>
         <source>No paired phone is connected.</source>
         <translation>هیچ گوشی جفت‌شده‌ای وصل نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="115"/>
+        <location filename="rust_strings.h" line="116"/>
         <source>No phone is paired yet.</source>
         <translation>هنوز گوشی‌ای جفت نشده.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="116"/>
+        <location filename="rust_strings.h" line="117"/>
         <source>Now playing</source>
         <translation>در حال پخش</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="117"/>
+        <location filename="rust_strings.h" line="118"/>
         <source>Open NectarLink</source>
         <translation>باز کردن NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="118"/>
+        <location filename="rust_strings.h" line="119"/>
         <source>Open copied link on phone</source>
         <translation>باز کردن لینک کپی‌شده روی گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="119"/>
+        <location filename="rust_strings.h" line="120"/>
         <source>Pause phone notifications</source>
         <translation>توقف موقت اعلان‌های گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="120"/>
+        <location filename="rust_strings.h" line="121"/>
         <source>Phone</source>
         <translation>گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1087"/>
-        <location filename="rust_strings.h" line="121"/>
+        <location filename="../qml/IslandWindow.qml" line="1091"/>
+        <location filename="rust_strings.h" line="122"/>
         <source>Quit NectarLink</source>
         <translation>خروج از NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="122"/>
+        <location filename="rust_strings.h" line="123"/>
         <source>Resume phone notifications</source>
         <translation>ادامه اعلان‌های گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="123"/>
+        <location filename="rust_strings.h" line="124"/>
         <source>Scan document with phone</source>
         <translation>اسکن سند با گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="124"/>
+        <location filename="rust_strings.h" line="125"/>
         <source>Send cancelled</source>
         <translation>ارسال لغو شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="125"/>
+        <location filename="rust_strings.h" line="126"/>
         <source>Sending to %1…</source>
         <translation>در حال ارسال به %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="126"/>
+        <location filename="rust_strings.h" line="127"/>
         <source>Sent text to %1.</source>
         <translation>متن به %1 ارسال شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="127"/>
+        <location filename="rust_strings.h" line="128"/>
+        <source>Setup couldn&apos;t be opened. Try again.</source>
+        <translation>برنامه نصب باز نشد. دوباره امتحان کنید.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="129"/>
         <source>Show Nectar Island</source>
         <translation>نمایش Nectar Island</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="129"/>
+        <location filename="rust_strings.h" line="131"/>
         <source>Some history couldn&apos;t be cleared. Try again.</source>
         <translation>بخشی از تاریخچه پاک نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="130"/>
+        <location filename="rust_strings.h" line="132"/>
         <source>Some messages couldn&apos;t be cleared. Try again.</source>
         <translation>بعضی پیام‌ها پاک نشدند. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="136"/>
+        <location filename="rust_strings.h" line="138"/>
         <source>That file isn&apos;t there any more.</source>
         <translation>آن فایل دیگر آنجا نیست.</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenStatus.qml" line="108"/>
-        <location filename="rust_strings.h" line="131"/>
+        <location filename="rust_strings.h" line="133"/>
         <source>Stop sharing</source>
         <translation>توقف اشتراک‌گذاری</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="132"/>
+        <location filename="rust_strings.h" line="134"/>
         <source>Stop sharing the screen</source>
         <translation>توقف اشتراک صفحه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="133"/>
+        <location filename="rust_strings.h" line="135"/>
         <source>Stop sharing the webcam</source>
         <translation>توقف اشتراک وب‌کم</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="134"/>
+        <location filename="rust_strings.h" line="136"/>
         <source>Switch</source>
         <translation>عوض کردن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="135"/>
+        <location filename="rust_strings.h" line="137"/>
         <source>Take photo with phone</source>
         <translation>گرفتن عکس با گوشی</translation>
     </message>
@@ -1899,63 +1957,63 @@
         <translation type="vanished">آن فایل دیگر در جای ذخیره‌شده‌اش نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="137"/>
+        <location filename="rust_strings.h" line="139"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>عکس در کلیپ‌بورد کپی نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="138"/>
+        <location filename="rust_strings.h" line="140"/>
         <source>The received file history couldn&apos;t be cleared. Try again.</source>
         <translation>تاریخچه فایل‌های دریافتی پاک نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="139"/>
+        <location filename="rust_strings.h" line="141"/>
         <source>The update couldn&apos;t be installed. Try again.</source>
         <translation>به‌روزرسانی نصب نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="140"/>
+        <location filename="rust_strings.h" line="142"/>
         <source>This PC</source>
         <translation>این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="141"/>
+        <location filename="rust_strings.h" line="143"/>
         <source>Toggle Shelf</source>
         <translation>نمایش یا پنهان کردن Shelf</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="143"/>
+        <location filename="rust_strings.h" line="145"/>
         <source>Undo</source>
         <translation>برگرداندن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="144"/>
+        <location filename="rust_strings.h" line="146"/>
         <source>Wi-Fi %1/4</source>
         <translation>وای‌فای %L1/۴</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="145"/>
+        <location filename="rust_strings.h" line="147"/>
         <source>Your phone</source>
         <translation>گوشی شما</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="146"/>
+        <location filename="rust_strings.h" line="148"/>
         <source>your phone</source>
         <translation>گوشی شما</translation>
     </message>
     <message>
         <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="52"/>
-        <location filename="rust_strings.h" line="103"/>
+        <location filename="rust_strings.h" line="104"/>
         <source>It can use the mouse and keyboard too.</source>
         <translation>از ماوس و کیبورد هم می‌تواند استفاده کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="100"/>
+        <location filename="rust_strings.h" line="101"/>
         <source>Going back. NectarLink reopens by itself.</source>
         <translation>در حال برگشت. NectarLink خودش دوباره باز می‌شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="142"/>
+        <location filename="rust_strings.h" line="144"/>
         <source>Trying the new version…</source>
         <translation>در حال امتحان نسخه جدید…</translation>
     </message>
@@ -1965,7 +2023,7 @@
         <translation>پاک کردن اعلان‌های گوشی…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="128"/>
+        <location filename="rust_strings.h" line="130"/>
         <source>Some files keep their copy here for now: the phone isn&apos;t connected, or a program has them open.</source>
         <translation>نسخهٔ بعضی فایل‌ها فعلاً اینجا می‌ماند: گوشی وصل نیست یا برنامه‌ای آن‌ها را باز کرده است.</translation>
     </message>
@@ -2006,157 +2064,157 @@
 <context>
     <name>Apps</name>
     <message>
-        <location filename="rust_strings.h" line="147"/>
+        <location filename="rust_strings.h" line="149"/>
         <source>Added %1 to your app menu.</source>
         <translation>‏%1 به منوی برنامه‌هایتان اضافه شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="148"/>
+        <location filename="rust_strings.h" line="150"/>
         <source>Added %1 to your desktop.</source>
         <translation>‏%1 به دسکتاپ اضافه شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="149"/>
+        <location filename="rust_strings.h" line="151"/>
         <source>Cleared %1&apos;s storage.</source>
         <translation>فضای ذخیره‌سازی %1 پاک شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="150"/>
+        <location filename="rust_strings.h" line="152"/>
         <source>Confirm on your phone to uninstall %1.</source>
         <translation>برای حذف نصب %1، روی گوشی تأیید کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="151"/>
+        <location filename="rust_strings.h" line="153"/>
         <source>Couldn&apos;t add a shortcut for %1.</source>
         <translation>میانبر %1 اضافه نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="152"/>
+        <location filename="rust_strings.h" line="154"/>
         <source>Couldn&apos;t clear %1&apos;s storage.</source>
         <translation>فضای ذخیره‌سازی %1 پاک نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="153"/>
+        <location filename="rust_strings.h" line="155"/>
         <source>Couldn&apos;t open %1&apos;s info.</source>
         <translation>اطلاعات %1 باز نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="154"/>
+        <location filename="rust_strings.h" line="156"/>
         <source>Couldn&apos;t remove %1.</source>
         <translation>‏%1 حذف نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="155"/>
+        <location filename="rust_strings.h" line="157"/>
         <source>Couldn&apos;t remove the shortcut for %1.</source>
         <translation>میانبر %1 حذف نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="156"/>
+        <location filename="rust_strings.h" line="158"/>
         <source>Couldn&apos;t restore %1.</source>
         <translation>‏%1 برگردانده نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="157"/>
+        <location filename="rust_strings.h" line="159"/>
         <source>Couldn&apos;t stop %1.</source>
         <translation>‏%1 متوقف نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="158"/>
+        <location filename="rust_strings.h" line="160"/>
         <source>Couldn&apos;t turn off %1.</source>
         <translation>‏%1 خاموش نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="159"/>
+        <location filename="rust_strings.h" line="161"/>
         <source>Couldn&apos;t turn on %1.</source>
         <translation>‏%1 روشن نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="160"/>
+        <location filename="rust_strings.h" line="162"/>
         <source>Couldn&apos;t uninstall %1.</source>
         <translation>‏%1 حذف نصب نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="161"/>
+        <location filename="rust_strings.h" line="163"/>
         <source>Not uninstalled yet. If you confirm on the phone, %1 goes.</source>
         <translation>هنوز حذف نصب نشده. اگر روی گوشی تأیید کنید، %1 می‌رود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="162"/>
+        <location filename="rust_strings.h" line="164"/>
         <source>Only .apk files install on a phone.</source>
         <translation>روی گوشی فقط فایل‌های ‎.apk نصب می‌شوند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="163"/>
+        <location filename="rust_strings.h" line="165"/>
         <source>Opened %1&apos;s info on %2.</source>
         <translation>اطلاعات %1 روی %2 باز شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="164"/>
+        <location filename="rust_strings.h" line="166"/>
         <source>Removed %1 from %2.</source>
         <translation>‏%1 از %2 حذف شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="165"/>
+        <location filename="rust_strings.h" line="167"/>
         <source>Removed %1 from your app menu.</source>
         <translation>‏%1 از منوی برنامه‌هایتان حذف شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="166"/>
+        <location filename="rust_strings.h" line="168"/>
         <source>Removed %1 from your desktop.</source>
         <translation>‏%1 از دسکتاپ حذف شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="167"/>
+        <location filename="rust_strings.h" line="169"/>
         <source>Restored %1.</source>
         <translation>‏%1 برگردانده شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="168"/>
+        <location filename="rust_strings.h" line="170"/>
         <source>Sent %1 apps to %2. Confirm each install on the phone.</source>
         <translation>%L1 برنامه به %2 فرستاده شد. نصب هرکدام را روی گوشی تأیید کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="169"/>
+        <location filename="rust_strings.h" line="171"/>
         <source>Sent %1 to %2. Confirm the install on the phone.</source>
         <translation>‏%1 به %2 فرستاده شد. نصب را روی گوشی تأیید کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="170"/>
+        <location filename="rust_strings.h" line="172"/>
         <source>Stopped %1.</source>
         <translation>‏%1 متوقف شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="171"/>
+        <location filename="rust_strings.h" line="173"/>
         <source>The phone needs %1.</source>
         <translation>گوشی به %1 نیاز دارد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="172"/>
+        <location filename="rust_strings.h" line="174"/>
         <source>To see all apps here, update NectarLink on the phone and start Elevated.</source>
         <translation>برای دیدن همه برنامه‌ها، NectarLink گوشی را به‌روز و Elevated را اجرا کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="173"/>
+        <location filename="rust_strings.h" line="175"/>
         <source>Turn on Manage apps from this PC on the phone first.</source>
         <translation>اول «مدیریت برنامه‌ها از این کامپیوتر» را روی گوشی روشن کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="174"/>
+        <location filename="rust_strings.h" line="176"/>
         <source>Turned off %1.</source>
         <translation>‏%1 خاموش شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="175"/>
+        <location filename="rust_strings.h" line="177"/>
         <source>Turned on %1.</source>
         <translation>‏%1 روشن شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="176"/>
+        <location filename="rust_strings.h" line="178"/>
         <source>Uninstalled %1.</source>
         <translation>‏%1 حذف نصب شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="177"/>
+        <location filename="rust_strings.h" line="179"/>
         <source>Uninstalled %1. Its data stays on %2.</source>
         <translation>‏%1 حذف نصب شد. داده‌هایش روی %2 می‌ماند.</translation>
     </message>
@@ -2164,12 +2222,12 @@
 <context>
     <name>AppsPage</name>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="268"/>
+        <location filename="../qml/pages/AppsPage.qml" line="271"/>
         <source>Opening apps in windows isn&apos;t supported on this phone.</source>
         <translation>باز کردن برنامه‌ها در پنجره روی این گوشی پشتیبانی نمی‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="270"/>
+        <location filename="../qml/pages/AppsPage.qml" line="273"/>
         <source>Opening apps in windows needs Android %1 or newer on the phone.</source>
         <translation>باز کردن برنامه‌ها در پنجره به اندروید %L1 یا جدیدتر روی گوشی نیاز دارد.</translation>
     </message>
@@ -2178,52 +2236,52 @@
         <translation type="vanished">برای باز کردن برنامه‌ها در پنجره، Elevated باید روی گوشی در حال اجرا باشد. در NectarLink گوشی راه‌اندازی‌اش کنید یا گوشی را با اشکال‌زدایی USB روشن به این کامپیوتر وصل کنید. با کابل، adb هم روی این کامپیوتر لازم است: در تنظیمات › نصب روی گوشی می‌توانید بگیریدش.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="275"/>
+        <location filename="../qml/pages/AppsPage.qml" line="278"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
         <translation>برای باز کردن برنامه‌های گوشی در اینجا، در NectarLink گوشی اشکال‌زدایی بی‌سیم را راه‌اندازی کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="395"/>
+        <location filename="../qml/pages/AppsPage.qml" line="398"/>
         <source>Show turned-off apps</source>
         <translation>نمایش برنامه‌های خاموش‌شده</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="396"/>
+        <location filename="../qml/pages/AppsPage.qml" line="399"/>
         <source>Show hidden apps (%1)</source>
         <translation>نمایش برنامه‌های پنهان (%L1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="396"/>
+        <location filename="../qml/pages/AppsPage.qml" line="399"/>
         <source>Show hidden apps</source>
         <translation>نمایش برنامه‌های پنهان</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="398"/>
+        <location filename="../qml/pages/AppsPage.qml" line="401"/>
         <source>Hide the same apps on all phones</source>
         <translation>پنهان کردن همین برنامه‌ها روی همه گوشی‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="399"/>
+        <location filename="../qml/pages/AppsPage.qml" line="402"/>
         <source>Pin the same apps on all phones</source>
         <translation>سنجاق کردن همین برنامه‌ها روی همه گوشی‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="434"/>
+        <location filename="../qml/pages/AppsPage.qml" line="437"/>
         <source>Install an app on %1</source>
         <translation>نصب برنامه روی %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="436"/>
+        <location filename="../qml/pages/AppsPage.qml" line="439"/>
         <source>Android apps (*.apk)</source>
         <translation>برنامه‌های اندروید (*.apk)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="447"/>
+        <location filename="../qml/pages/AppsPage.qml" line="450"/>
         <source>Phone apps</source>
         <translation>برنامه‌های گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="449"/>
+        <location filename="../qml/pages/AppsPage.qml" line="452"/>
         <source>Open %1&apos;s apps here</source>
         <translation>باز کردن برنامه‌های %1 در اینجا</translation>
     </message>
@@ -2232,17 +2290,17 @@
         <translation type="vanished">گوشی‌تان را جفت کنید تا برنامه‌هایش در پنجره‌هایی روی این کامپیوتر باز شوند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="503"/>
+        <location filename="../qml/pages/AppsPage.qml" line="507"/>
         <source>Search apps</source>
         <translation>جستجوی برنامه‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="507"/>
+        <location filename="../qml/pages/AppsPage.qml" line="511"/>
         <source>Search %1&apos;s apps</source>
         <translation>جستجوی برنامه‌های %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="520"/>
+        <location filename="../qml/pages/AppsPage.qml" line="524"/>
         <source>System apps</source>
         <translation>برنامه‌های سیستم</translation>
     </message>
@@ -2251,17 +2309,17 @@
         <translation type="vanished">همه برنامه‌های %1 را فهرست می‌کند، ازپیش‌نصب‌شده‌ها هم</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="530"/>
+        <location filename="../qml/pages/AppsPage.qml" line="543"/>
         <source>Install an app (.apk) on %1</source>
         <translation>نصب یک برنامه (‎.apk) روی %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="537"/>
+        <location filename="../qml/pages/AppsPage.qml" line="550"/>
         <source>Refresh</source>
         <translation>تازه‌سازی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="547"/>
+        <location filename="../qml/pages/AppsPage.qml" line="560"/>
         <source>More</source>
         <translation>بیشتر</translation>
     </message>
@@ -2270,212 +2328,217 @@
         <translation type="vanished">برای دیدن کارهایی که با یک برنامه می‌شود کرد، رویش راست‌کلیک کنید یا نگهش دارید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="644"/>
+        <location filename="../qml/pages/AppsPage.qml" line="657"/>
         <source>No apps match.</source>
         <translation>برنامه‌ای پیدا نشد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="645"/>
+        <location filename="../qml/pages/AppsPage.qml" line="658"/>
         <source>The phone listed no apps.</source>
         <translation>گوشی هیچ برنامه‌ای فهرست نکرد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="645"/>
+        <location filename="../qml/pages/AppsPage.qml" line="658"/>
         <source>No apps to open.</source>
         <translation>برنامه‌ای برای باز کردن نیست.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="646"/>
+        <location filename="../qml/pages/AppsPage.qml" line="659"/>
         <source>Getting the phone&apos;s apps…</source>
         <translation>در حال گرفتن برنامه‌های گوشی…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="653"/>
+        <location filename="../qml/pages/AppsPage.qml" line="666"/>
         <source>Try again</source>
         <translation>تلاش دوباره</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="726"/>
+        <location filename="../qml/pages/AppsPage.qml" line="741"/>
         <source>Pinned</source>
         <translation>سنجاق‌شده</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="738"/>
+        <location filename="../qml/pages/AppsPage.qml" line="754"/>
         <source>Recent</source>
         <translation>اخیر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="185"/>
+        <location filename="../qml/pages/AppsPage.qml" line="188"/>
         <source>All apps</source>
         <translation>همه برنامه‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="183"/>
+        <location filename="../qml/pages/AppsPage.qml" line="186"/>
         <source>Hidden</source>
         <comment>Apps page heading: the apps hidden from this page</comment>
         <translation>پنهان</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="184"/>
+        <location filename="../qml/pages/AppsPage.qml" line="187"/>
         <source>Turned off</source>
         <comment>Apps page heading: the apps turned off on the phone</comment>
         <translation>خاموش‌شده</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="273"/>
+        <location filename="../qml/pages/AppsPage.qml" line="276"/>
         <source>Opening apps in windows needs Elevated on the phone.</source>
         <translation>باز کردن برنامه‌ها در پنجره به Elevated روی گوشی نیاز دارد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="274"/>
+        <location filename="../qml/pages/AppsPage.qml" line="277"/>
         <source>To start it over a USB cable, this PC also needs adb.</source>
         <translation>برای شروع آن با کابل USB، این کامپیوتر به adb هم نیاز دارد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="403"/>
+        <location filename="../qml/pages/AppsPage.qml" line="406"/>
         <source>Phone screen on the desktop</source>
         <translation>صفحه گوشی روی دسکتاپ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="403"/>
+        <location filename="../qml/pages/AppsPage.qml" line="406"/>
         <source>Phone screen in the app menu</source>
         <translation>صفحه گوشی در منوی برنامه‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="451"/>
+        <location filename="../qml/pages/AppsPage.qml" line="454"/>
         <source>Pair your phone to open its apps here.</source>
         <translation>برای باز کردن برنامه‌های گوشی در اینجا، جفتش کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="521"/>
+        <location filename="../qml/pages/AppsPage.qml" line="525"/>
         <source>Every app on %1, preinstalled ones too</source>
         <translation>همه برنامه‌های %1، حتی پیش‌فرض‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="594"/>
+        <location filename="../qml/pages/AppsPage.qml" line="536"/>
+        <source>Open the desktop of %1</source>
+        <translation>باز کردن دسکتاپ %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/AppsPage.qml" line="607"/>
         <source>Right-click an app for more.</source>
         <translation>برای گزینه‌های بیشتر روی برنامه راست‌کلیک کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="880"/>
+        <location filename="../qml/pages/AppsPage.qml" line="897"/>
         <source>Drop to install on %1</source>
         <translation>رها کنید تا روی %1 نصب شود</translation>
     </message>
     <message>
         <location filename="../qml/components/AppGroupSheet.qml" line="166"/>
-        <location filename="../qml/pages/AppsPage.qml" line="1185"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1202"/>
         <source>%1 (Work)</source>
         <translation>‏%1 (کاری)</translation>
     </message>
     <message>
         <location filename="../qml/components/AppGroupSheet.qml" line="168"/>
-        <location filename="../qml/pages/AppsPage.qml" line="1186"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1203"/>
         <source>%1 (Clone)</source>
         <translation>‏%1 (نسخه دوم)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1191"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1208"/>
         <source>%1, hidden</source>
         <translation>‏%1، پنهان</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1193"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1210"/>
         <source>%1, turned off</source>
         <translation>‏%1، خاموش‌شده</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1196"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1213"/>
         <source>%1 (Work), open</source>
         <translation>‏%1 (کاری)، باز</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1197"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1214"/>
         <source>%1 (Clone), open</source>
         <translation>‏%1 (نسخه دوم)، باز</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1197"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1214"/>
         <source>%1, open</source>
         <translation>‏%1، باز</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1201"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1218"/>
         <source>Command+Shift+Left or Command+Shift+Right moves it.</source>
         <translation>با Command+Shift+Left یا Command+Shift+Right جابه‌جا می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1202"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1219"/>
         <source>Ctrl+Shift+Left or Ctrl+Shift+Right moves it.</source>
         <translation>با Ctrl+Shift+Left یا Ctrl+Shift+Right جابه‌جا می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1273"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1290"/>
         <source>Clone</source>
         <translation>نسخه دوم</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1309"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1326"/>
         <source>Hidden</source>
         <translation>پنهان</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1309"/>
-        <location filename="../qml/pages/AppsPage.qml" line="1360"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1326"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1377"/>
         <source>Off</source>
         <translation>خاموش</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1359"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1376"/>
         <source>Removed</source>
         <translation>حذف‌شده</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1359"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1376"/>
         <source>Data kept</source>
         <translation>داده‌ها مانده</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1360"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1377"/>
         <source>Preinstalled</source>
         <translation>ازپیش‌نصب‌شده</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1364"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1381"/>
         <source>%1, %2</source>
         <translation>‏%1، %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1461"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1478"/>
         <source>Turned off on %1.</source>
         <translation>روی %1 خاموش شد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1471"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1488"/>
         <source>Removed from %1.</source>
         <translation>از %1 حذف شد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1472"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1489"/>
         <source>Uninstalled, but its data is still on the phone.</source>
         <translation>حذف نصب شده، ولی داده‌هایش هنوز روی گوشی است.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1635"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1652"/>
         <source>Deletes its accounts, settings and files on the phone. This can&apos;t be undone.</source>
         <translation>حساب‌ها، تنظیمات و فایل‌هایش را روی گوشی حذف می‌کند. برگشتی ندارد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1654"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1671"/>
         <source>It won&apos;t run or show up until you turn it on again.</source>
         <translation>تا دوباره روشنش نکنید، نه اجرا می‌شود و نه دیده می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1717"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1734"/>
         <source>You can restore it from System apps.</source>
         <translation>می‌توانید از «برنامه‌های سیستم» برش گردانید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1726"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1743"/>
         <source>Its settings and files stay on the phone.</source>
         <translation>تنظیمات و فایل‌هایش روی گوشی می‌مانند.</translation>
     </message>
@@ -2492,102 +2555,102 @@
         <translation type="vanished">حذف نصب شده و داده‌هایش مانده است. دوباره نصبش کنید تا مثل قبل برگردد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1480"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1497"/>
         <source>Open in a window</source>
         <translation>باز کردن در پنجره</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1511"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1528"/>
         <source>Unpin on all phones</source>
         <translation>برداشتن سنجاق روی همه گوشی‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1511"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1528"/>
         <source>Pin on all phones</source>
         <translation>سنجاق کردن روی همه گوشی‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1512"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1529"/>
         <source>Unpin</source>
         <translation>برداشتن سنجاق</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1512"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1529"/>
         <source>Pin to the top</source>
         <translation>سنجاق کردن به بالا</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1543"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1560"/>
         <source>Move left</source>
         <translation>بردن به چپ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1551"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1568"/>
         <source>Move right</source>
         <translation>بردن به راست</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1563"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1580"/>
         <source>Show on all phones</source>
         <translation>نمایش روی همه گوشی‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1563"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1580"/>
         <source>Hide on all phones</source>
         <translation>پنهان کردن روی همه گوشی‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1564"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1581"/>
         <source>Show on this page</source>
         <translation>نمایش در این صفحه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1564"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1581"/>
         <source>Hide from this page</source>
         <translation>پنهان کردن از این صفحه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1579"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1596"/>
         <source>Remove from desktop</source>
         <translation>حذف از دسکتاپ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1579"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1596"/>
         <source>Remove from app menu</source>
         <translation>حذف از منوی برنامه‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1580"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1597"/>
         <source>Add to desktop</source>
         <translation>افزودن به دسکتاپ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1580"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1597"/>
         <source>Add to app menu</source>
         <translation>افزودن به منوی برنامه‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1597"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1614"/>
         <source>App info on the phone</source>
         <translation>اطلاعات برنامه روی گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1606"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1623"/>
         <source>Force stop</source>
         <translation>توقف اجباری</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1615"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1632"/>
         <source>Turn on</source>
         <translation>روشن کردن</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1625"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1642"/>
         <source>Clear all of %1&apos;s data</source>
         <translation>پاک کردن همه داده‌های %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1626"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1643"/>
         <source>Clear storage</source>
         <translation>پاک کردن فضای ذخیره‌سازی</translation>
     </message>
@@ -2596,12 +2659,12 @@
         <translation type="vanished">حساب‌ها، تنظیمات و فایل‌هایش روی گوشی از بین می‌روند. این کار برگشت ندارد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1644"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1661"/>
         <source>Turn off %1</source>
         <translation>خاموش کردن %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1645"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1662"/>
         <source>Turn off</source>
         <translation>خاموش کردن</translation>
     </message>
@@ -2610,27 +2673,27 @@
         <translation type="vanished">روی گوشی می‌ماند، ولی تا دوباره روشنش نکنید نه اجرا می‌شود و نه دیده می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1665"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1682"/>
         <source>Android and other apps may rely on %1.</source>
         <translation>شاید اندروید و برنامه‌های دیگر به %1 وابسته باشند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1678"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1695"/>
         <source>Uninstall it from %1</source>
         <translation>حذف نصب از %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1679"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1696"/>
         <source>Uninstall</source>
         <translation>حذف نصب</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1701"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1718"/>
         <source>Remove %1 from %2</source>
         <translation>حذف %1 از %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1702"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1719"/>
         <source>Remove</source>
         <translation>حذف</translation>
     </message>
@@ -2639,8 +2702,8 @@
         <translation type="vanished">اندروید یک نسخه نگه می‌دارد، پس می‌توانید از «برنامه‌های سیستم» برش گردانید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1725"/>
-        <location filename="../qml/pages/AppsPage.qml" line="1730"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1742"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1747"/>
         <source>Keep its data</source>
         <translation>نگه داشتن داده‌ها</translation>
     </message>
@@ -2649,43 +2712,43 @@
         <translation type="vanished">تنظیمات و فایل‌هایش برای وقتی که برگردد روی گوشی می‌مانند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1741"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1758"/>
         <source>Restore</source>
         <translation>برگرداندن</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="709"/>
+        <location filename="../qml/pages/AppsPage.qml" line="723"/>
         <source>Groups</source>
         <translation>گروه‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="407"/>
+        <location filename="../qml/pages/AppsPage.qml" line="410"/>
         <source>New app group…</source>
         <translation>گروه برنامهٔ جدید…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="898"/>
+        <location filename="../qml/pages/AppsPage.qml" line="915"/>
         <source>Open the group %1</source>
         <translation>باز کردن گروه %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="960"/>
+        <location filename="../qml/pages/AppsPage.qml" line="977"/>
         <source>Edit %1</source>
         <translation>ویرایش %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1491"/>
-        <location filename="../qml/pages/AppsPage.qml" line="1496"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1508"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1513"/>
         <source>Continue what&apos;s open on the phone</source>
         <translation>ادامهٔ آنچه روی گوشی باز است</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="1492"/>
+        <location filename="../qml/pages/AppsPage.qml" line="1509"/>
         <source>The app moves from the phone into the window. Close the window, and it&apos;s back on the phone.</source>
         <translation>برنامه از گوشی به پنجره می‌آید. پنجره را که ببندید، دوباره روی گوشی است.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/AppsPage.qml" line="448"/>
+        <location filename="../qml/pages/AppsPage.qml" line="451"/>
         <source>%1&apos;s apps stay on it</source>
         <translation>برنامه‌های %1 روی خودش می‌مانند</translation>
     </message>
@@ -2860,7 +2923,7 @@
 <context>
     <name>Automations</name>
     <message>
-        <location filename="rust_strings.h" line="178"/>
+        <location filename="rust_strings.h" line="180"/>
         <source>The rule &quot;%1&quot; ran a moment ago, so it didn&apos;t run again.</source>
         <translation>قانون «%1» همین الان اجرا شده بود، پس دوباره اجرا نشد.</translation>
     </message>
@@ -2868,7 +2931,7 @@
 <context>
     <name>Badge</name>
     <message>
-        <location filename="rust_strings.h" line="179"/>
+        <location filename="rust_strings.h" line="181"/>
         <source>Texts and missed calls waiting: %1</source>
         <translation>پیامک‌ها و تماس‌های بی‌پاسخ در انتظار: %L1</translation>
     </message>
@@ -2876,52 +2939,52 @@
 <context>
     <name>Battery</name>
     <message>
-        <location filename="rust_strings.h" line="180"/>
+        <location filename="rust_strings.h" line="182"/>
         <source>%1 has reached %2% charge</source>
         <translation>شارژ %1 به %L2٪ رسید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="181"/>
+        <location filename="rust_strings.h" line="183"/>
         <source>%1 is at %2%</source>
         <translation>شارژ %1 روی %L2٪ است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="182"/>
+        <location filename="rust_strings.h" line="184"/>
         <source>%1 is fully charged</source>
         <translation>‏%1 کامل شارژ شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="183"/>
+        <location filename="rust_strings.h" line="185"/>
         <source>%1 reached %2%</source>
         <translation>‏%1 به %L2٪ رسید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="184"/>
+        <location filename="rust_strings.h" line="186"/>
         <source>%1% left. Charge it soon.</source>
         <translation>%L1٪ مانده. زودتر شارژش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="185"/>
+        <location filename="rust_strings.h" line="187"/>
         <source>%1&apos;s battery is low</source>
         <translation>باتری %1 کم است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="186"/>
+        <location filename="rust_strings.h" line="188"/>
         <source>Plug it in soon.</source>
         <translation>زودتر به شارژ بزنیدش.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="187"/>
+        <location filename="rust_strings.h" line="189"/>
         <source>Unplug it to protect the battery.</source>
         <translation>برای حفظ سلامت باتری، از شارژ بکشیدش.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="188"/>
+        <location filename="rust_strings.h" line="190"/>
         <source>You can unplug it.</source>
         <translation>می‌توانید از شارژ بکشیدش.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="189"/>
+        <location filename="rust_strings.h" line="191"/>
         <source>Your phone</source>
         <translation>گوشی شما</translation>
     </message>
@@ -3433,122 +3496,122 @@
 <context>
     <name>Calls</name>
     <message>
-        <location filename="rust_strings.h" line="190"/>
+        <location filename="rust_strings.h" line="192"/>
         <source>%1 call on %2</source>
         <translation>تماس %1 روی %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="191"/>
+        <location filename="rust_strings.h" line="193"/>
         <source>%1 · on %2</source>
         <translation>‏%1 · روی %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="192"/>
+        <location filename="rust_strings.h" line="194"/>
         <source>Allow calls for this PC in NectarLink on the phone.</source>
         <translation>در NectarLink گوشی، تماس را برای این کامپیوتر مجاز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="193"/>
+        <location filename="rust_strings.h" line="195"/>
         <source>Answer</source>
         <translation>جواب دادن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="194"/>
+        <location filename="rust_strings.h" line="196"/>
         <source>Calling %1</source>
         <translation>در حال تماس با %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="195"/>
+        <location filename="rust_strings.h" line="197"/>
         <source>Calls are turned off for this phone.</source>
         <translation>تماس‌ها برای این گوشی خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="196"/>
+        <location filename="rust_strings.h" line="198"/>
         <source>Decline</source>
         <translation>رد کردن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="197"/>
+        <location filename="rust_strings.h" line="199"/>
         <source>Earpiece</source>
         <translation>گوشی مکالمه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="198"/>
+        <location filename="rust_strings.h" line="200"/>
         <source>End</source>
         <translation>پایان</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="199"/>
+        <location filename="rust_strings.h" line="201"/>
         <source>Missed call from %1</source>
         <translation>تماس بی‌پاسخ از %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="200"/>
+        <location filename="rust_strings.h" line="202"/>
         <source>Mute</source>
         <translation>بی‌صدا کردن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="201"/>
+        <location filename="rust_strings.h" line="203"/>
         <source>No microphone on this PC to talk with.</source>
         <translation>این کامپیوتر میکروفونی برای حرف زدن ندارد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="202"/>
+        <location filename="rust_strings.h" line="204"/>
         <source>On %1</source>
         <translation>روی %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="203"/>
+        <location filename="rust_strings.h" line="205"/>
         <source>On a call with %1</source>
         <translation>در حال تماس با %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="204"/>
+        <location filename="rust_strings.h" line="206"/>
         <source>Silence</source>
         <translation>بی‌صدا کردن زنگ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="205"/>
+        <location filename="rust_strings.h" line="207"/>
         <source>Speaker</source>
         <translation>بلندگو</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="206"/>
+        <location filename="rust_strings.h" line="208"/>
         <source>That call is over.</source>
         <translation>آن تماس تمام شده است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="207"/>
+        <location filename="rust_strings.h" line="209"/>
         <source>The PC&apos;s microphone couldn&apos;t be started. Try another in Settings › Calls › Microphone for calls.</source>
         <translation>میکروفون کامپیوتر راه نیفتاد. در تنظیمات › تماس‌ها › میکروفون تماس‌ها یکی دیگر را امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="208"/>
+        <location filename="rust_strings.h" line="210"/>
         <source>The PC&apos;s speakers couldn&apos;t be started.</source>
         <translation>بلندگوی کامپیوتر شروع نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="209"/>
+        <location filename="rust_strings.h" line="211"/>
         <source>The call&apos;s sound went back to the phone. Some phones don&apos;t let apps keep it.</source>
         <translation>صدای تماس به گوشی برگشت. بعضی گوشی‌ها نمی‌گذارند برنامه‌ها نگهش دارند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="210"/>
+        <location filename="rust_strings.h" line="212"/>
         <source>The phone couldn&apos;t hang up. End the call on the phone.</source>
         <translation>گوشی نتوانست تماس را قطع کند. روی گوشی قطعش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="211"/>
+        <location filename="rust_strings.h" line="213"/>
         <source>The phone couldn&apos;t move that app&apos;s sound here.</source>
         <translation>گوشی نتوانست صدای آن برنامه را به اینجا بیاورد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="212"/>
+        <location filename="rust_strings.h" line="214"/>
         <source>The phone couldn&apos;t place that call.</source>
         <translation>گوشی نتوانست آن تماس را بگیرد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="214"/>
+        <location filename="rust_strings.h" line="216"/>
         <source>The voice chat&apos;s sound went back to the phone.</source>
         <translation>صدای گفتگوی صوتی به گوشی برگشت.</translation>
     </message>
@@ -3557,7 +3620,7 @@
         <translation type="vanished">گوشی برای این کامپیوتر تماس نمی‌گیرد. در برنامه NectarLink گوشی به آن اجازه بدهید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="213"/>
+        <location filename="rust_strings.h" line="215"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>گوشی وصل نیست.</translation>
     </message>
@@ -3566,48 +3629,48 @@
         <translation type="vanished">صدای چت صوتی به گوشی برگشت: برنامه از چت خارج شد یا گوشی دیگر آن را نفرستاد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="215"/>
+        <location filename="rust_strings.h" line="217"/>
         <source>This phone doesn&apos;t let NectarLink reach its calls&apos; sound.</source>
         <translation>این گوشی نمی‌گذارد NectarLink به صدای تماس‌هایش برسد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="216"/>
+        <location filename="rust_strings.h" line="218"/>
         <source>Unknown caller</source>
         <translation>تماس‌گیرنده ناشناس</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="217"/>
+        <location filename="rust_strings.h" line="219"/>
         <source>Unmute</source>
         <translation>باصدا کردن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="218"/>
+        <location filename="rust_strings.h" line="220"/>
         <source>Windows keeps NectarLink off the microphone. Turn on Settings › Privacy &amp; security › Microphone › Let desktop apps access your microphone, then try again.</source>
         <translation>ویندوز نمی‌گذارد NectarLink به میکروفون برسد. در تنظیمات ویندوز، Privacy &amp; security › Microphone › Let desktop apps access your microphone را روشن کنید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="221"/>
+        <location filename="rust_strings.h" line="223"/>
         <source>macOS keeps NectarLink off the microphone. Turn on System Settings › Privacy &amp; Security › Microphone › NectarLink, then try again.</source>
         <translation>مک نمی‌گذارد NectarLink به میکروفون برسد. در System Settings › Privacy &amp; Security › Microphone گزینه NectarLink را روشن کنید و دوباره امتحان کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/CallCard.qml" line="439"/>
         <location filename="../qml/components/VoiceChatCard.qml" line="33"/>
-        <location filename="../qml/IslandWindow.qml" line="1910"/>
-        <location filename="rust_strings.h" line="220"/>
+        <location filename="../qml/IslandWindow.qml" line="1914"/>
+        <location filename="rust_strings.h" line="222"/>
         <source>Your headset isn&apos;t there. The sound is on the phone.</source>
         <translation>هدست شما وصل نیست. صدا روی گوشی است.</translation>
     </message>
     <message>
         <location filename="../qml/components/CallCard.qml" line="447"/>
         <location filename="../qml/components/VoiceChatCard.qml" line="45"/>
-        <location filename="../qml/IslandWindow.qml" line="982"/>
+        <location filename="../qml/IslandWindow.qml" line="986"/>
         <source>Play here</source>
         <translation>پخش در اینجا</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="93"/>
-        <location filename="rust_strings.h" line="219"/>
+        <location filename="rust_strings.h" line="221"/>
         <source>Your headset isn&apos;t there. Plug it in, or choose another speaker for calls.</source>
         <translation>هدست شما وصل نیست. آن را وصل کنید یا بلندگوی دیگری برای تماس‌ها انتخاب کنید.</translation>
     </message>
@@ -3647,7 +3710,7 @@
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="262"/>
         <location filename="../qml/pages/CallsPage.qml" line="271"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1173"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1175"/>
         <source>Contacts</source>
         <translation>مخاطبین</translation>
     </message>
@@ -3785,15 +3848,15 @@
     </message>
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="617"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1102"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1265"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1104"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1267"/>
         <source>Text %1</source>
         <translation>پیامک به %1</translation>
     </message>
     <message>
         <location filename="../qml/pages/CallsPage.qml" line="626"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1110"/>
-        <location filename="../qml/pages/CallsPage.qml" line="1274"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1112"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1276"/>
         <source>Call %1</source>
         <translation>تماس با %1</translation>
     </message>
@@ -3888,44 +3951,44 @@
         <translation>ورودی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/CallsPage.qml" line="1173"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1175"/>
         <source>Favorites</source>
         <translation>برگزیده‌ها</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/CallsPage.qml" line="1249"/>
+        <location filename="../qml/pages/CallsPage.qml" line="1251"/>
         <source>+%n more</source>
         <translation>
             <numerusform>+%Ln مورد دیگر</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="222"/>
+        <location filename="rust_strings.h" line="224"/>
         <source>%1 is connected over Bluetooth, but this PC can&apos;t play its call audio.</source>
         <translation>‏%1 با بلوتوث وصل است، ولی این کامپیوتر نمی‌تواند صدای تماسش را پخش کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="223"/>
+        <location filename="rust_strings.h" line="225"/>
         <source>Bluetooth connected (%1).</source>
         <translation>بلوتوث وصل است (%1).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="224"/>
+        <location filename="rust_strings.h" line="226"/>
         <source>Bluetooth paired with %1 (not currently connected).</source>
         <translation>بلوتوث با %1 جفت است (الان وصل نیست).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="225"/>
+        <location filename="rust_strings.h" line="227"/>
         <source>Call sound connected over Bluetooth (%1).</source>
         <translation>صدای تماس با بلوتوث وصل است (%1).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="226"/>
+        <location filename="rust_strings.h" line="228"/>
         <source>No phone is paired with this PC over Bluetooth.</source>
         <translation>هیچ گوشی‌ای با بلوتوث با این کامپیوتر جفت نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="227"/>
+        <location filename="rust_strings.h" line="229"/>
         <source>Pair your phone in this PC&apos;s Bluetooth settings to hear calls on this PC.</source>
         <translation>برای شنیدن تماس‌ها روی این کامپیوتر، گوشی را در تنظیمات بلوتوث کامپیوتر جفت کنید.</translation>
     </message>
@@ -4062,47 +4125,47 @@
 <context>
     <name>Chat</name>
     <message>
-        <location filename="rust_strings.h" line="228"/>
+        <location filename="rust_strings.h" line="230"/>
         <source>A note can have up to 8192 characters.</source>
         <translation>یادداشت حداکثر می‌تواند ۸۱۹۲ نویسه باشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="229"/>
+        <location filename="rust_strings.h" line="231"/>
         <source>Copy text</source>
         <translation>کپی متن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="230"/>
+        <location filename="rust_strings.h" line="232"/>
         <source>Couldn&apos;t clear chat.</source>
         <translation>چت پاک نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="231"/>
+        <location filename="rust_strings.h" line="233"/>
         <source>New note</source>
         <translation>یادداشت جدید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="232"/>
+        <location filename="rust_strings.h" line="234"/>
         <source>Saved %1.</source>
         <translation>‏%1 ذخیره شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="233"/>
+        <location filename="rust_strings.h" line="235"/>
         <source>That file was moved or deleted.</source>
         <translation>آن فایل جابه‌جا یا حذف شده است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="234"/>
+        <location filename="rust_strings.h" line="236"/>
         <source>That note was deleted.</source>
         <translation>آن یادداشت حذف شده است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="235"/>
+        <location filename="rust_strings.h" line="237"/>
         <source>The file couldn&apos;t be saved there. Choose another folder.</source>
         <translation>فایل آنجا ذخیره نشد. پوشه دیگری انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="236"/>
+        <location filename="rust_strings.h" line="238"/>
         <source>Update NectarLink on the device to chat.</source>
         <translation>برای چت، NectarLink را روی آن دستگاه به‌روز کنید.</translation>
     </message>
@@ -4208,13 +4271,13 @@
     <message>
         <location filename="../qml/components/ChatNote.qml" line="51"/>
         <location filename="../qml/components/ChatNote.qml" line="149"/>
-        <location filename="rust_strings.h" line="237"/>
+        <location filename="rust_strings.h" line="239"/>
         <source>Not sent</source>
         <translation>ارسال نشد</translation>
     </message>
     <message>
         <location filename="../qml/components/ChatNote.qml" line="51"/>
-        <location filename="rust_strings.h" line="238"/>
+        <location filename="rust_strings.h" line="240"/>
         <source>Waiting to send</source>
         <translation>در انتظار ارسال</translation>
     </message>
@@ -4269,7 +4332,7 @@
     </message>
     <message>
         <location filename="../qml/pages/ChatPage.qml" line="175"/>
-        <location filename="../qml/pages/ChatPage.qml" line="846"/>
+        <location filename="../qml/pages/ChatPage.qml" line="848"/>
         <source>Delete</source>
         <translation>حذف</translation>
     </message>
@@ -4315,7 +4378,7 @@
         <translation>یادداشت‌ها با وصل شدن %1 فرستاده می‌شوند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="764"/>
+        <location filename="../qml/pages/ChatPage.qml" line="766"/>
         <source>Deletes the notes on this PC. Files stay, and %1 keeps its copy.</source>
         <translation>یادداشت‌های این کامپیوتر را حذف می‌کند. فایل‌ها می‌مانند و %1 نسخه خودش را نگه می‌دارد.</translation>
     </message>
@@ -4329,7 +4392,7 @@
     </message>
     <message>
         <location filename="../qml/pages/ChatPage.qml" line="515"/>
-        <location filename="../qml/pages/ChatPage.qml" line="578"/>
+        <location filename="../qml/pages/ChatPage.qml" line="580"/>
         <source>Editing note</source>
         <translation>ویرایش یادداشت</translation>
     </message>
@@ -4344,39 +4407,39 @@
         <translation>ارسال فایل</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="578"/>
-        <location filename="../qml/pages/ChatPage.qml" line="599"/>
+        <location filename="../qml/pages/ChatPage.qml" line="580"/>
+        <location filename="../qml/pages/ChatPage.qml" line="601"/>
         <source>Note to %1</source>
         <translation>یادداشت برای %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="609"/>
+        <location filename="../qml/pages/ChatPage.qml" line="611"/>
         <source>Save</source>
         <translation>ذخیره</translation>
     </message>
     <message>
         <location filename="../qml/components/ChatPasteSheet.qml" line="133"/>
-        <location filename="../qml/pages/ChatPage.qml" line="609"/>
+        <location filename="../qml/pages/ChatPage.qml" line="611"/>
         <source>Send</source>
         <translation>ارسال</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="687"/>
+        <location filename="../qml/pages/ChatPage.qml" line="689"/>
         <source>Save picture as</source>
         <translation>ذخیره تصویر با نام</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="698"/>
+        <location filename="../qml/pages/ChatPage.qml" line="700"/>
         <source>Send files to %1</source>
         <translation>ارسال فایل به %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="739"/>
+        <location filename="../qml/pages/ChatPage.qml" line="741"/>
         <source>Drop to send to %1</source>
         <translation>رها کنید تا به %1 ارسال شود</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="756"/>
+        <location filename="../qml/pages/ChatPage.qml" line="758"/>
         <source>Clear chat with %1?</source>
         <translation>چت با %1 پاک شود؟</translation>
     </message>
@@ -4387,38 +4450,38 @@
     <message>
         <location filename="../qml/components/ChatPasteSheet.qml" line="127"/>
         <location filename="../qml/pages/ChatPage.qml" line="202"/>
-        <location filename="../qml/pages/ChatPage.qml" line="774"/>
-        <location filename="../qml/pages/ChatPage.qml" line="836"/>
+        <location filename="../qml/pages/ChatPage.qml" line="776"/>
+        <location filename="../qml/pages/ChatPage.qml" line="838"/>
         <source>Cancel</source>
         <translation>لغو</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="765"/>
+        <location filename="../qml/pages/ChatPage.qml" line="767"/>
         <source>Notes still waiting won&apos;t be sent.</source>
         <translation>یادداشت‌هایی که هنوز منتظرند فرستاده نمی‌شوند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="783"/>
+        <location filename="../qml/pages/ChatPage.qml" line="785"/>
         <source>Clear chat</source>
         <translation>پاک کردن چت</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="816"/>
+        <location filename="../qml/pages/ChatPage.qml" line="818"/>
         <source>Delete note?</source>
         <translation>یادداشت حذف شود؟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="824"/>
+        <location filename="../qml/pages/ChatPage.qml" line="826"/>
         <source>%1 doesn&apos;t have it yet, and won&apos;t get it.</source>
         <translation>هنوز به %1 نرسیده است و نخواهد رسید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="826"/>
+        <location filename="../qml/pages/ChatPage.qml" line="828"/>
         <source>It&apos;s deleted on this PC and on %1.</source>
         <translation>از این کامپیوتر و %1 حذف می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/ChatPage.qml" line="827"/>
+        <location filename="../qml/pages/ChatPage.qml" line="829"/>
         <source>It&apos;s deleted on this PC. %1 isn&apos;t connected, so it keeps its copy.</source>
         <translation>از این کامپیوتر حذف می‌شود. %1 وصل نیست، پس نسخه خودش را نگه می‌دارد.</translation>
     </message>
@@ -4439,72 +4502,72 @@
 <context>
     <name>Clipboard</name>
     <message>
-        <location filename="rust_strings.h" line="239"/>
+        <location filename="rust_strings.h" line="241"/>
         <source>Copied from %1</source>
         <translation>کپی‌شده از %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="240"/>
+        <location filename="rust_strings.h" line="242"/>
         <source>Copied from %1.</source>
         <translation>از %1 کپی شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="241"/>
+        <location filename="rust_strings.h" line="243"/>
         <source>Copied to clipboard</source>
         <translation>در کلیپ‌بورد کپی شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="242"/>
+        <location filename="rust_strings.h" line="244"/>
         <source>Not sent. It came from an excluded app.</source>
         <translation>فرستاده نشد. از برنامه‌ای مستثنا آمده بود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="243"/>
+        <location filename="rust_strings.h" line="245"/>
         <source>Not sent. Its app marked it private.</source>
         <translation>فرستاده نشد. برنامه‌اش آن را خصوصی علامت زده است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="244"/>
+        <location filename="rust_strings.h" line="246"/>
         <source>Nothing on the clipboard to send.</source>
         <translation>در کلیپ‌بورد چیزی برای فرستادن نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="245"/>
+        <location filename="rust_strings.h" line="247"/>
         <source>Sending copied files to %1…</source>
         <translation>در حال ارسال فایل‌های کپی‌شده به %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="246"/>
+        <location filename="rust_strings.h" line="248"/>
         <source>Sent to %1.</source>
         <translation>به %1 ارسال شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="247"/>
+        <location filename="rust_strings.h" line="249"/>
         <source>That clip couldn&apos;t be deleted. Try again.</source>
         <translation>این مورد حذف نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="248"/>
+        <location filename="rust_strings.h" line="250"/>
         <source>That clip is no longer in clipboard history.</source>
         <translation>آن مورد دیگر در تاریخچه کلیپ‌بورد نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="249"/>
+        <location filename="rust_strings.h" line="251"/>
         <source>That image can&apos;t be read.</source>
         <translation>این تصویر خوانده نمی‌شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="250"/>
+        <location filename="rust_strings.h" line="252"/>
         <source>That image is too large to send.</source>
         <translation>این تصویر برای ارسال خیلی بزرگ است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="251"/>
+        <location filename="rust_strings.h" line="253"/>
         <source>That&apos;s too much text to send at once.</source>
         <translation>متن طولانی‌تر از آن است که یک‌جا ارسال شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="252"/>
+        <location filename="rust_strings.h" line="254"/>
         <source>The clipboard is turned off for %1.</source>
         <translation>کلیپ‌بورد برای %1 خاموش است.</translation>
     </message>
@@ -4513,7 +4576,7 @@
         <translation type="vanished">متن، تصویر یا فایلی در کلیپ‌بورد نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="253"/>
+        <location filename="rust_strings.h" line="255"/>
         <source>Update NectarLink on %1 to send it images.</source>
         <translation>برای ارسال تصویر، NectarLink را روی %1 به‌روز کنید.</translation>
     </message>
@@ -4776,47 +4839,47 @@
         <translation>↑↓ برای حرکت · Enter برای اجرا · Esc برای بستن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="255"/>
+        <location filename="rust_strings.h" line="257"/>
         <source>%1 (offline)</source>
         <translation>‏%1 (آفلاین)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="256"/>
+        <location filename="rust_strings.h" line="258"/>
         <source>%1 · Clone</source>
         <translation>‏%1 · نسخه دوم</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="257"/>
+        <location filename="rust_strings.h" line="259"/>
         <source>%1 · Work</source>
         <translation>‏%1 · کاری</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="258"/>
+        <location filename="rust_strings.h" line="260"/>
         <source>A link, video or place you copied</source>
         <translation>لینک، ویدیو یا مکانی که کپی کرده‌اید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="259"/>
+        <location filename="rust_strings.h" line="261"/>
         <source>Actions</source>
         <translation>کارها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="260"/>
+        <location filename="rust_strings.h" line="262"/>
         <source>Also stops it in the background</source>
         <translation>در پس‌زمینه هم متوقفش می‌کند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="261"/>
+        <location filename="rust_strings.h" line="263"/>
         <source>Appearance, hotkeys, webcam, recordings, and permissions</source>
         <translation>ظاهر، کلیدهای میانبر، وب‌کم، ضبط‌ها و مجوزها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="262"/>
+        <location filename="rust_strings.h" line="264"/>
         <source>Bluetooth turned off</source>
         <translation>بلوتوث خاموش شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="263"/>
+        <location filename="rust_strings.h" line="265"/>
         <source>Bluetooth turned on</source>
         <translation>بلوتوث روشن شد</translation>
     </message>
@@ -4825,57 +4888,57 @@
         <translation type="vanished">برگرداندن Island که پنهان کرده‌اید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="264"/>
+        <location filename="rust_strings.h" line="266"/>
         <source>Browse every feature, live capability status, and where to find them</source>
         <translation>همه امکانات، وضعیت زنده هرکدام و جای پیدا کردنشان</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="265"/>
+        <location filename="rust_strings.h" line="267"/>
         <source>Browse phone storage in File Explorer</source>
         <translation>مرور حافظه گوشی در File Explorer</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="266"/>
+        <location filename="rust_strings.h" line="268"/>
         <source>Browse phone storage in Finder</source>
         <translation>مرور حافظه گوشی در Finder</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="267"/>
+        <location filename="rust_strings.h" line="269"/>
         <source>Browse phone storage in your file manager</source>
         <translation>مرور حافظه گوشی در مدیر فایل</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="268"/>
+        <location filename="rust_strings.h" line="270"/>
         <source>Call %1</source>
         <translation>تماس با %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="269"/>
+        <location filename="rust_strings.h" line="271"/>
         <source>Call history, contacts, and dialpad</source>
         <translation>سابقه تماس، مخاطبین و صفحه شماره‌گیری</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="270"/>
+        <location filename="rust_strings.h" line="272"/>
         <source>Calling %1 on %2…</source>
         <translation>در حال تماس با %1 روی %2…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="271"/>
+        <location filename="rust_strings.h" line="273"/>
         <source>Calls</source>
         <translation>تماس‌ها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="272"/>
+        <location filename="rust_strings.h" line="274"/>
         <source>Camera</source>
         <translation>دوربین</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="273"/>
+        <location filename="rust_strings.h" line="275"/>
         <source>Can&apos;t tell whether Wake-on-LAN is on for %1</source>
         <translation>معلوم نیست Wake-on-LAN برای %1 روشن است یا نه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="274"/>
+        <location filename="rust_strings.h" line="276"/>
         <source>Can&apos;t tell whether Wake-on-LAN is on for %1. Check Settings.</source>
         <translation>معلوم نیست Wake-on-LAN برای %1 روشن است یا نه. تنظیمات را بررسی کنید.</translation>
     </message>
@@ -4884,227 +4947,232 @@
         <translation type="vanished">با گوشی عکس بگیرید و در پنجره فعال بچسبانید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="275"/>
+        <location filename="rust_strings.h" line="277"/>
         <source>Check Wake-on-LAN status in Settings</source>
         <translation>بررسی وضعیت Wake-on-LAN در تنظیمات</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="276"/>
+        <location filename="rust_strings.h" line="278"/>
         <source>Clipboard</source>
         <translation>کلیپ‌بورد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="277"/>
+        <location filename="rust_strings.h" line="279"/>
         <source>Connected</source>
         <translation>وصل</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="278"/>
+        <location filename="rust_strings.h" line="280"/>
         <source>Connection Doctor</source>
         <translation>عیب‌یاب اتصال</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="279"/>
+        <location filename="rust_strings.h" line="281"/>
         <source>Continue copied video on phone</source>
         <translation>ادامه ویدیوی کپی‌شده روی گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="280"/>
+        <location filename="rust_strings.h" line="282"/>
         <source>Copied image</source>
         <translation>تصویر کپی‌شده</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="281"/>
+        <location filename="rust_strings.h" line="283"/>
         <source>Copied number</source>
         <translation>شماره کپی شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="282"/>
+        <location filename="rust_strings.h" line="284"/>
         <source>Copy: %1</source>
         <translation>کپی: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="283"/>
+        <location filename="rust_strings.h" line="285"/>
         <source>Current phone notifications, inline replies, and actions</source>
         <translation>اعلان‌های فعلی گوشی، پاسخ سریع و کارها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="284"/>
+        <location filename="rust_strings.h" line="286"/>
         <source>Customize Home</source>
         <translation>سفارشی کردن خانه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="285"/>
+        <location filename="rust_strings.h" line="287"/>
         <source>Device</source>
         <translation>دستگاه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="286"/>
+        <location filename="rust_strings.h" line="288"/>
         <source>Device status, quick toggles, transfers, and notifications</source>
         <translation>وضعیت دستگاه، کلیدهای سریع، انتقال‌ها و اعلان‌ها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="287"/>
+        <location filename="rust_strings.h" line="289"/>
         <source>Diagnose and fix firewall, discovery, or network issues</source>
         <translation>پیدا کردن و رفع مشکل فایروال، شناسایی دستگاه یا شبکه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="288"/>
+        <location filename="rust_strings.h" line="290"/>
         <source>Dial</source>
         <translation>شماره‌گیری</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="289"/>
+        <location filename="rust_strings.h" line="291"/>
         <source>Do Not Disturb turned off</source>
         <translation>«مزاحم نشوید» خاموش شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="290"/>
+        <location filename="rust_strings.h" line="292"/>
         <source>Do Not Disturb turned on</source>
         <translation>«مزاحم نشوید» روشن شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="291"/>
+        <location filename="rust_strings.h" line="293"/>
         <source>Features guide</source>
         <translation>راهنمای امکانات</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="292"/>
+        <location filename="rust_strings.h" line="294"/>
         <source>File</source>
         <translation>فایل</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="293"/>
+        <location filename="rust_strings.h" line="295"/>
         <source>Files and text, to any browser nearby</source>
         <translation>فایل و متن، به هر مرورگری در نزدیکی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="294"/>
+        <location filename="rust_strings.h" line="296"/>
         <source>Files, photos, clips, links and recordings that went between your devices</source>
         <translation>فایل‌ها، عکس‌ها، کپی‌ها، لینک‌ها و ضبط‌هایی که بین دستگاه‌هایتان رد و بدل شده</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="295"/>
+        <location filename="rust_strings.h" line="297"/>
         <source>Find %1</source>
         <translation>پیدا کردن %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="296"/>
+        <location filename="rust_strings.h" line="298"/>
         <source>Find phone</source>
         <translation>پیدا کردن گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="297"/>
+        <location filename="rust_strings.h" line="299"/>
         <source>Flashlight turned off</source>
         <translation>چراغ‌قوه خاموش شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="298"/>
+        <location filename="rust_strings.h" line="300"/>
         <source>Flashlight turned on</source>
         <translation>چراغ‌قوه روشن شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="299"/>
+        <location filename="rust_strings.h" line="301"/>
         <source>From %1</source>
         <translation>از %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="300"/>
+        <location filename="rust_strings.h" line="302"/>
         <source>Give %1 a network this PC knows</source>
         <translation>دادن شبکه‌ای که این کامپیوتر می‌شناسد به %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="301"/>
+        <location filename="rust_strings.h" line="303"/>
         <source>Go to Apps and Mirroring</source>
         <translation>رفتن به برنامه‌ها و آینه‌سازی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="302"/>
+        <location filename="rust_strings.h" line="304"/>
         <source>Go to Calls</source>
         <translation>رفتن به تماس‌ها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="303"/>
+        <location filename="rust_strings.h" line="305"/>
         <source>Go to Chat</source>
         <translation>رفتن به چت</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="304"/>
+        <location filename="rust_strings.h" line="306"/>
         <source>Go to Deck</source>
         <translation>رفتن به Deck</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="305"/>
+        <location filename="rust_strings.h" line="307"/>
         <source>Go to Features guide</source>
         <translation>رفتن به راهنمای امکانات</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="306"/>
+        <location filename="rust_strings.h" line="308"/>
         <source>Go to Home</source>
         <translation>رفتن به خانه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="307"/>
+        <location filename="rust_strings.h" line="309"/>
         <source>Go to Messages</source>
         <translation>رفتن به پیام‌ها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="308"/>
+        <location filename="rust_strings.h" line="310"/>
         <source>Go to Notifications</source>
         <translation>رفتن به اعلان‌ها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="309"/>
+        <location filename="rust_strings.h" line="311"/>
         <source>Go to Photos</source>
         <translation>رفتن به عکس‌ها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="310"/>
+        <location filename="rust_strings.h" line="312"/>
         <source>Go to Settings</source>
         <translation>رفتن به تنظیمات</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="311"/>
+        <location filename="rust_strings.h" line="313"/>
         <source>Go to Timeline</source>
         <translation>رفتن به Timeline</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="312"/>
+        <location filename="rust_strings.h" line="314"/>
         <source>Go to adb commands</source>
         <translation>رفتن به دستورهای adb</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="313"/>
+        <location filename="rust_strings.h" line="315"/>
+        <source>Go to the pop-ups</source>
+        <translation>رفتن به پنجره‌های بازشو</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="316"/>
         <source>Guide</source>
         <translation>راهنما</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="314"/>
+        <location filename="rust_strings.h" line="317"/>
         <source>Hand off document to phone</source>
         <translation>سپردن سند به گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="315"/>
+        <location filename="rust_strings.h" line="318"/>
         <source>Handoff</source>
         <translation>سپردن به دستگاه دیگر</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="316"/>
+        <location filename="rust_strings.h" line="319"/>
         <source>Handoff · Doc</source>
         <translation>سپردن · سند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="317"/>
+        <location filename="rust_strings.h" line="320"/>
         <source>Handoff · Map</source>
         <translation>سپردن · نقشه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="318"/>
+        <location filename="rust_strings.h" line="321"/>
         <source>Handoff · Video</source>
         <translation>سپردن · ویدیو</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="319"/>
+        <location filename="rust_strings.h" line="322"/>
         <source>Hide Shelf</source>
         <translation>پنهان کردن Shelf</translation>
     </message>
@@ -5117,32 +5185,32 @@
         <translation type="vanished">به صدا درآوردن گوشی با صدای کامل</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="320"/>
+        <location filename="rust_strings.h" line="323"/>
         <source>Messages</source>
         <translation>پیام‌ها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="321"/>
+        <location filename="rust_strings.h" line="324"/>
         <source>Mirror %1</source>
         <translation>نمایش صفحه %1 در اینجا</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="322"/>
+        <location filename="rust_strings.h" line="325"/>
         <source>Mirror Apps</source>
         <translation>باز کردن برنامه‌های گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="323"/>
+        <location filename="rust_strings.h" line="326"/>
         <source>Mirror phone screen</source>
         <translation>نمایش صفحه گوشی در اینجا</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="324"/>
+        <location filename="rust_strings.h" line="327"/>
         <source>Mirror your phone screen or open individual apps</source>
         <translation>صفحه گوشی را در اینجا ببینید یا برنامه‌ها را جداگانه باز کنید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="325"/>
+        <location filename="rust_strings.h" line="328"/>
         <source>Move, resize, hide or add the cards on Home</source>
         <translation>جابه‌جا کردن، تغییر اندازه، پنهان کردن یا افزودن کارت‌های خانه</translation>
     </message>
@@ -5151,67 +5219,67 @@
         <translation type="vanished">بی‌صدا کردن زنگ %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="326"/>
+        <location filename="rust_strings.h" line="329"/>
         <source>Navigation</source>
         <translation>رفتن به صفحه‌ها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="327"/>
+        <location filename="rust_strings.h" line="330"/>
         <source>New</source>
         <translation>جدید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="328"/>
+        <location filename="rust_strings.h" line="331"/>
         <source>No physical network adapter found for Wake-on-LAN.</source>
         <translation>کارت شبکه فیزیکی برای Wake-on-LAN پیدا نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="329"/>
+        <location filename="rust_strings.h" line="332"/>
         <source>Notes and files between your devices</source>
         <translation>یادداشت‌ها و فایل‌ها بین دستگاه‌هایتان</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="339"/>
+        <location filename="rust_strings.h" line="342"/>
         <source>Open voice recordings</source>
         <translation>باز کردن ضبط‌های صوتی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="342"/>
+        <location filename="rust_strings.h" line="345"/>
         <source>Pastes into the window you&apos;re in</source>
         <translation>در پنجره‌ای که در آن هستید می‌چسباند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="344"/>
+        <location filename="rust_strings.h" line="347"/>
         <source>Phones can wake this PC through %1.</source>
         <translation>گوشی‌ها می‌توانند این کامپیوتر را از راه %1 بیدار کنند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="352"/>
+        <location filename="rust_strings.h" line="355"/>
         <source>Reconnect and refresh</source>
         <translation>اتصال دوباره و تازه‌سازی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="362"/>
+        <location filename="rust_strings.h" line="365"/>
         <source>Rings at full volume</source>
         <translation>با بلندترین صدا زنگ می‌خورد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="370"/>
+        <location filename="rust_strings.h" line="373"/>
         <source>Share a Wi-Fi network</source>
         <translation>اشتراک‌گذاری یک شبکه وای‌فای</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="385"/>
+        <location filename="rust_strings.h" line="388"/>
         <source>That file isn&apos;t there any more.</source>
         <translation>آن فایل دیگر آنجا نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="386"/>
+        <location filename="rust_strings.h" line="389"/>
         <source>They still collect on Home.</source>
         <translation>همچنان در خانه جمع می‌شوند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="400"/>
+        <location filename="rust_strings.h" line="403"/>
         <source>Your tiles</source>
         <translation>کاشی‌های شما</translation>
     </message>
@@ -5220,22 +5288,22 @@
         <translation type="vanished">کنترل‌های «در حال پخش» و عوض کردن خروجی صدا</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="330"/>
+        <location filename="rust_strings.h" line="333"/>
         <source>Off</source>
         <translation>خاموش</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="331"/>
+        <location filename="rust_strings.h" line="334"/>
         <source>Offline</source>
         <translation>آفلاین</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="332"/>
+        <location filename="rust_strings.h" line="335"/>
         <source>On</source>
         <translation>روشن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="333"/>
+        <location filename="rust_strings.h" line="336"/>
         <source>Open %1</source>
         <translation>باز کردن %1</translation>
     </message>
@@ -5244,7 +5312,7 @@
         <translation type="vanished">باز کردن %1 از %2 در پنجره</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="334"/>
+        <location filename="rust_strings.h" line="337"/>
         <source>Open Shelf</source>
         <translation>باز کردن Shelf</translation>
     </message>
@@ -5253,22 +5321,22 @@
         <translation type="vanished">باز کردن گفتگو روی %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="335"/>
+        <location filename="rust_strings.h" line="338"/>
         <source>Open copied link on phone</source>
         <translation>باز کردن لینک کپی‌شده روی گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="336"/>
+        <location filename="rust_strings.h" line="339"/>
         <source>Open copied location in Maps on phone</source>
         <translation>باز کردن مکان کپی‌شده در نقشه گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="337"/>
+        <location filename="rust_strings.h" line="340"/>
         <source>Open last photo</source>
         <translation>باز کردن آخرین عکس</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="338"/>
+        <location filename="rust_strings.h" line="341"/>
         <source>Open last photo from %1</source>
         <translation>باز کردن آخرین عکس %1</translation>
     </message>
@@ -5289,27 +5357,27 @@
         <translation type="vanished">پوشه ضبط‌ها باز شد. در NectarLink روی %1 یک یادداشت صوتی ضبط کنید تا به اینجا بفرستد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="340"/>
+        <location filename="rust_strings.h" line="343"/>
         <source>Page</source>
         <translation>صفحه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="341"/>
+        <location filename="rust_strings.h" line="344"/>
         <source>Pair a new phone</source>
         <translation>جفت کردن گوشی جدید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="343"/>
+        <location filename="rust_strings.h" line="346"/>
         <source>Pause phone notifications</source>
         <translation>توقف موقت اعلان‌های گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="345"/>
+        <location filename="rust_strings.h" line="348"/>
         <source>Photo</source>
         <translation>عکس</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="346"/>
+        <location filename="rust_strings.h" line="349"/>
         <source>Pinned</source>
         <translation>سنجاق‌شده</translation>
     </message>
@@ -5322,12 +5390,12 @@
         <translation type="vanished">برقراری تماس روی %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="347"/>
+        <location filename="rust_strings.h" line="350"/>
         <source>Quick Toggles</source>
         <translation>کلیدهای سریع</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="348"/>
+        <location filename="rust_strings.h" line="351"/>
         <source>Quit NectarLink</source>
         <translation>خروج از NectarLink</translation>
     </message>
@@ -5336,17 +5404,17 @@
         <translation type="vanished">باز کردن دوباره راه‌اندازی گام‌به‌گام</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="349"/>
+        <location filename="rust_strings.h" line="352"/>
         <source>Ready on %1</source>
         <translation>آماده روی %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="350"/>
+        <location filename="rust_strings.h" line="353"/>
         <source>Recent Activity</source>
         <translation>فعالیت اخیر</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="351"/>
+        <location filename="rust_strings.h" line="354"/>
         <source>Recent photos, screenshots, and videos from your phone</source>
         <translation>عکس‌ها، اسکرین‌شات‌ها و ویدیوهای اخیر گوشی</translation>
     </message>
@@ -5359,47 +5427,47 @@
         <translation type="vanished">ضبط صدا</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="353"/>
+        <location filename="rust_strings.h" line="356"/>
         <source>Recording</source>
         <translation>ضبط</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="354"/>
+        <location filename="rust_strings.h" line="357"/>
         <source>Resume phone notifications</source>
         <translation>ادامه اعلان‌های گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="355"/>
+        <location filename="rust_strings.h" line="358"/>
         <source>Ringer set to silent</source>
         <translation>زنگ بی‌صدا شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="356"/>
+        <location filename="rust_strings.h" line="359"/>
         <source>Ringer set to sound</source>
         <translation>زنگ صدادار شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="357"/>
+        <location filename="rust_strings.h" line="360"/>
         <source>Ringer set to vibrate</source>
         <translation>زنگ روی لرزش رفت</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="358"/>
+        <location filename="rust_strings.h" line="361"/>
         <source>Ringer: Silent</source>
         <translation>زنگ: بی‌صدا</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="359"/>
+        <location filename="rust_strings.h" line="362"/>
         <source>Ringer: Sound</source>
         <translation>زنگ: صدادار</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="360"/>
+        <location filename="rust_strings.h" line="363"/>
         <source>Ringer: Vibrate</source>
         <translation>زنگ: لرزش</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="361"/>
+        <location filename="rust_strings.h" line="364"/>
         <source>Ringing %1…</source>
         <translation>در حال به صدا درآوردن %1…</translation>
     </message>
@@ -5408,7 +5476,7 @@
         <translation type="vanished">یک دستور adb یا یک دستور ذخیره‌شده را روی گوشی اجرا کنید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="363"/>
+        <location filename="rust_strings.h" line="366"/>
         <source>SMS, MMS, RCS, and chat conversations</source>
         <translation>گفتگوهای SMS، MMS، RCS و چت</translation>
     </message>
@@ -5417,12 +5485,12 @@
         <translation type="vanished">با گوشی سند اسکن کنید و در پنجره فعال بچسبانید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="364"/>
+        <location filename="rust_strings.h" line="367"/>
         <source>Scan document with phone</source>
         <translation>اسکن سند با گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="365"/>
+        <location filename="rust_strings.h" line="368"/>
         <source>Searchable guide to every feature, status badge, and shortcut</source>
         <translation>راهنمای قابل جستجوی همه امکانات، وضعیت‌ها و میانبرها</translation>
     </message>
@@ -5435,12 +5503,12 @@
         <translation type="vanished">فرستادن لینک، ویدیو با زمان پخش یا مکان نقشه از کلیپ‌بورد به گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="366"/>
+        <location filename="rust_strings.h" line="369"/>
         <source>Send clipboard</source>
         <translation>ارسال کلیپ‌بورد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="367"/>
+        <location filename="rust_strings.h" line="370"/>
         <source>Send clipboard to %1</source>
         <translation>ارسال کلیپ‌بورد به %1</translation>
     </message>
@@ -5465,17 +5533,17 @@
         <translation type="vanished">گذاشتن زنگ %1 روی لرزش</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="368"/>
+        <location filename="rust_strings.h" line="371"/>
         <source>Setup</source>
         <translation>راه‌اندازی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="369"/>
+        <location filename="rust_strings.h" line="372"/>
         <source>Setup walkthrough</source>
         <translation>راه‌اندازی گام‌به‌گام</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="371"/>
+        <location filename="rust_strings.h" line="374"/>
         <source>Share by QR code</source>
         <translation>اشتراک با کد QR</translation>
     </message>
@@ -5484,17 +5552,17 @@
         <translation type="vanished">اشتراک فایل با گوشی یا کامپیوتری در نزدیکی از راه مرورگرش</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="372"/>
+        <location filename="rust_strings.h" line="375"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="373"/>
+        <location filename="rust_strings.h" line="376"/>
         <source>Show Nectar Island</source>
         <translation>نمایش Nectar Island</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="374"/>
+        <location filename="rust_strings.h" line="377"/>
         <source>Show QR code and pairing code to link another phone</source>
         <translation>نمایش کد QR و کد جفت‌سازی برای وصل کردن گوشی دیگر</translation>
     </message>
@@ -5503,7 +5571,7 @@
         <translation type="vanished">نمایش دوباره پنجره‌های بازشو.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="375"/>
+        <location filename="rust_strings.h" line="378"/>
         <source>Slide-out edge panel with latest photo, screenshot, clipboard, and recent files</source>
         <translation>پنل کشویی لبه صفحه با آخرین عکس، اسکرین‌شات، کلیپ‌بورد و فایل‌های اخیر</translation>
     </message>
@@ -5512,12 +5580,12 @@
         <translation type="vanished">شروع یک گفتگوی پیامکی جدید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="376"/>
+        <location filename="rust_strings.h" line="379"/>
         <source>Starting phone webcam…</source>
         <translation>در حال شروع وب‌کم گوشی…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="377"/>
+        <location filename="rust_strings.h" line="380"/>
         <source>Stop phone webcam</source>
         <translation>توقف وب‌کم گوشی</translation>
     </message>
@@ -5530,12 +5598,12 @@
         <translation type="vanished">توقف روی این کامپیوتر تا وقتی دوباره بازش کنید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="378"/>
+        <location filename="rust_strings.h" line="381"/>
         <source>Stop typing on phone</source>
         <translation>پایان تایپ روی گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="379"/>
+        <location filename="rust_strings.h" line="382"/>
         <source>Stopped phone webcam.</source>
         <translation>وب‌کم گوشی متوقف شد.</translation>
     </message>
@@ -5556,27 +5624,27 @@
         <translation type="vanished">روشن یا خاموش کردن وای‌فای %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="380"/>
+        <location filename="rust_strings.h" line="383"/>
         <source>Switch to %1</source>
         <translation>رفتن به %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="381"/>
+        <location filename="rust_strings.h" line="384"/>
         <source>Sync now</source>
         <translation>همگام‌سازی الان</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="382"/>
+        <location filename="rust_strings.h" line="385"/>
         <source>Syncing devices…</source>
         <translation>در حال همگام‌سازی دستگاه‌ها…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="383"/>
+        <location filename="rust_strings.h" line="386"/>
         <source>Take photo with phone</source>
         <translation>گرفتن عکس با گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="384"/>
+        <location filename="rust_strings.h" line="387"/>
         <source>Text %1</source>
         <translation>پیامک به %1</translation>
     </message>
@@ -5585,27 +5653,27 @@
         <translation type="vanished">آن فایل دیگر در جای ذخیره‌شده‌اش نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="387"/>
+        <location filename="rust_strings.h" line="390"/>
         <source>To record, start a voice note in NectarLink on %1.</source>
         <translation>برای ضبط، در NectarLink روی %1 یک یادداشت صوتی شروع کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="388"/>
+        <location filename="rust_strings.h" line="391"/>
         <source>Toggle Bluetooth</source>
         <translation>روشن یا خاموش کردن بلوتوث</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="389"/>
+        <location filename="rust_strings.h" line="392"/>
         <source>Toggle Do Not Disturb</source>
         <translation>روشن یا خاموش کردن «مزاحم نشوید»</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="390"/>
+        <location filename="rust_strings.h" line="393"/>
         <source>Toggle Flashlight</source>
         <translation>روشن یا خاموش کردن چراغ‌قوه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="391"/>
+        <location filename="rust_strings.h" line="394"/>
         <source>Toggle Wi-Fi</source>
         <translation>روشن یا خاموش کردن وای‌فای</translation>
     </message>
@@ -5614,7 +5682,7 @@
         <translation type="vanished">روشن یا خاموش کردن چراغ‌قوه %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="392"/>
+        <location filename="rust_strings.h" line="395"/>
         <source>Type on phone with PC keyboard</source>
         <translation>تایپ روی گوشی با کیبورد کامپیوتر</translation>
     </message>
@@ -5623,27 +5691,27 @@
         <translation type="vanished">استفاده از دوربین %1 به‌عنوان NectarLink Webcam</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="393"/>
+        <location filename="rust_strings.h" line="396"/>
         <source>Use phone as webcam</source>
         <translation>استفاده از گوشی به‌عنوان وب‌کم</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="394"/>
+        <location filename="rust_strings.h" line="397"/>
         <source>Wake PC</source>
         <translation>بیدار کردن کامپیوتر</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="395"/>
+        <location filename="rust_strings.h" line="398"/>
         <source>Wake-on-LAN</source>
         <translation>Wake-on-LAN</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="396"/>
+        <location filename="rust_strings.h" line="399"/>
         <source>Wake-on-LAN is off on %1</source>
         <translation>‏Wake-on-LAN روی %1 خاموش است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="397"/>
+        <location filename="rust_strings.h" line="400"/>
         <source>Wake-on-LAN is off on %1. Check Settings.</source>
         <translation>‏Wake-on-LAN روی %1 خاموش است. تنظیمات را بررسی کنید.</translation>
     </message>
@@ -5652,17 +5720,17 @@
         <translation type="vanished">‏Wake-on-LAN روی %1 آماده است (گوشی‌ها می‌توانند این کامپیوتر را بیدار کنند).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="398"/>
+        <location filename="rust_strings.h" line="401"/>
         <source>Wi-Fi turned off</source>
         <translation>وای‌فای خاموش شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="399"/>
+        <location filename="rust_strings.h" line="402"/>
         <source>Wi-Fi turned on</source>
         <translation>وای‌فای روشن شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="254"/>
+        <location filename="rust_strings.h" line="256"/>
         <source>%1 (asleep)</source>
         <translation>‏%1 (در حالت خواب)</translation>
     </message>
@@ -5670,52 +5738,52 @@
 <context>
     <name>ContactsBackup</name>
     <message>
-        <location filename="rust_strings.h" line="401"/>
+        <location filename="rust_strings.h" line="404"/>
         <source>Contacts that couldn&apos;t be read: %1. The next backup tries them again.</source>
         <translation>مخاطبینی که خوانده نشدند: %L1. پشتیبان‌گیری بعدی دوباره امتحانشان می‌کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="402"/>
+        <location filename="rust_strings.h" line="405"/>
         <source>Contacts: %1</source>
         <translation>مخاطبین: %L1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="403"/>
+        <location filename="rust_strings.h" line="406"/>
         <source>Couldn&apos;t save the file in Documents. It tries again later.</source>
         <translation>فایل در پوشه اسناد ذخیره نشد. بعداً دوباره تلاش می‌کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="404"/>
+        <location filename="rust_strings.h" line="407"/>
         <source>Not backed up yet</source>
         <translation>هنوز پشتیبان گرفته نشده</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="405"/>
+        <location filename="rust_strings.h" line="408"/>
         <source>Off. Turn on Back up contacts for %1 above.</source>
         <translation>خاموش. بالاتر «پشتیبان‌گیری از مخاطبین» را برای %1 روشن کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="406"/>
+        <location filename="rust_strings.h" line="409"/>
         <source>Reading contacts, %1 so far</source>
         <translation>در حال خواندن مخاطبین، تا الان %L1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="407"/>
+        <location filename="rust_strings.h" line="410"/>
         <source>The last backup didn&apos;t finish. It tries again later.</source>
         <translation>آخرین پشتیبان‌گیری تمام نشد. بعداً دوباره تلاش می‌کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="408"/>
+        <location filename="rust_strings.h" line="411"/>
         <source>The phone doesn&apos;t let NectarLink read its contacts.</source>
         <translation>گوشی نمی‌گذارد NectarLink مخاطبینش را بخواند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="409"/>
+        <location filename="rust_strings.h" line="412"/>
         <source>There are no contacts on %1</source>
         <translation>مخاطبی روی %1 نیست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="410"/>
+        <location filename="rust_strings.h" line="413"/>
         <source>Waiting for %1</source>
         <translation>در انتظار %1</translation>
     </message>
@@ -5743,32 +5811,32 @@
         <translation type="vanished">‏%1 هنوز نمی‌تواند برای این کامپیوتر عکس بگیرد. NectarLink را روی آن به‌روز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="411"/>
+        <location filename="rust_strings.h" line="414"/>
         <source>%1 isn&apos;t connected.</source>
         <translation>‏%1 وصل نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="412"/>
+        <location filename="rust_strings.h" line="415"/>
         <source>Allow Photos access for %1 in Settings first.</source>
         <translation>اول در تنظیمات به %1 دسترسی عکس‌ها بدهید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="413"/>
+        <location filename="rust_strings.h" line="416"/>
         <source>Camera capture cancelled on %1.</source>
         <translation>گرفتن عکس روی %1 لغو شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="414"/>
+        <location filename="rust_strings.h" line="417"/>
         <source>Camera is busy on %1.</source>
         <translation>دوربین %1 مشغول است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="415"/>
+        <location filename="rust_strings.h" line="418"/>
         <source>Camera permission was denied on %1.</source>
         <translation>مجوز دوربین روی %1 داده نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="416"/>
+        <location filename="rust_strings.h" line="419"/>
         <source>Couldn&apos;t open the camera on %1.</source>
         <translation>دوربین روی %1 باز نشد.</translation>
     </message>
@@ -5777,92 +5845,92 @@
         <translation type="vanished">تصویر در کلیپ‌بوردتان است. در برنامه مقصد %1 را بزنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="417"/>
+        <location filename="rust_strings.h" line="420"/>
         <source>On your clipboard. Press %1 where you want it.</source>
         <translation>در کلیپ‌بورد است. هرجا می‌خواهید %1 را بزنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="418"/>
+        <location filename="rust_strings.h" line="421"/>
         <source>Opening camera on %1…</source>
         <translation>در حال باز کردن دوربین روی %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="419"/>
+        <location filename="rust_strings.h" line="422"/>
         <source>Opening document scanner on %1…</source>
         <translation>در حال باز کردن اسکنر سند روی %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="420"/>
+        <location filename="rust_strings.h" line="423"/>
         <source>Pair your phone first to take a photo or scan a document.</source>
         <translation>برای گرفتن عکس یا اسکن سند، اول گوشی‌تان را جفت کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="421"/>
+        <location filename="rust_strings.h" line="424"/>
         <source>Pasted into %1</source>
         <translation>در %1 چسبانده شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="422"/>
+        <location filename="rust_strings.h" line="425"/>
         <source>Pasted into the active window</source>
         <translation>در پنجره فعال چسبانده شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="423"/>
+        <location filename="rust_strings.h" line="426"/>
         <source>Photo from %1 copied to clipboard</source>
         <translation>عکس %1 در کلیپ‌بورد کپی شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="424"/>
+        <location filename="rust_strings.h" line="427"/>
         <source>Photo from %1 pasted into %2</source>
         <translation>عکس %1 در %2 چسبانده شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="425"/>
+        <location filename="rust_strings.h" line="428"/>
         <source>Photo ready on clipboard</source>
         <translation>عکس در کلیپ‌بورد آماده است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="426"/>
+        <location filename="rust_strings.h" line="429"/>
         <source>Scan a document on %1…</source>
         <translation>با %1 سندی را اسکن کنید…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="427"/>
+        <location filename="rust_strings.h" line="430"/>
         <source>Scanned document from %1 copied to clipboard</source>
         <translation>سند اسکن‌شده %1 در کلیپ‌بورد کپی شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="428"/>
+        <location filename="rust_strings.h" line="431"/>
         <source>Scanned document from %1 pasted into %2</source>
         <translation>سند اسکن‌شده %1 در %2 چسبانده شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="429"/>
+        <location filename="rust_strings.h" line="432"/>
         <source>Scanned document ready on clipboard</source>
         <translation>سند اسکن‌شده در کلیپ‌بورد آماده است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="430"/>
+        <location filename="rust_strings.h" line="433"/>
         <source>Take a photo on %1…</source>
         <translation>با %1 عکس بگیرید…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="431"/>
+        <location filename="rust_strings.h" line="434"/>
         <source>The picture couldn&apos;t be copied to the clipboard.</source>
         <translation>تصویر در کلیپ‌بورد کپی نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="432"/>
+        <location filename="rust_strings.h" line="435"/>
         <source>Update NectarLink on %1 to take photos for this PC.</source>
         <translation>برای عکس گرفتن برای این کامپیوتر، NectarLink را روی %1 به‌روز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="433"/>
+        <location filename="rust_strings.h" line="436"/>
         <source>your previous window</source>
         <translation>پنجره قبلی شما</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="434"/>
+        <location filename="rust_strings.h" line="437"/>
         <source>“%1” was closed. Open the window you want it in, then press %2.</source>
         <translation>‏«%1» بسته شد. پنجره‌ای را که می‌خواهید باز کنید و %2 را بزنید.</translation>
     </message>
@@ -5870,12 +5938,12 @@
 <context>
     <name>CoreHost</name>
     <message>
-        <location filename="rust_strings.h" line="435"/>
+        <location filename="rust_strings.h" line="438"/>
         <source>%2 is unpaired. Removed from what was waiting to send: %1.</source>
         <translation>جفت‌سازی %2 لغو شد. از صف ارسال حذف شد: %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="436"/>
+        <location filename="rust_strings.h" line="439"/>
         <source>This PC has a new key. Pair your phones again.</source>
         <translation>این کامپیوتر کلید جدیدی دارد. گوشی‌هایتان را دوباره جفت کنید.</translation>
     </message>
@@ -5887,37 +5955,37 @@
         <translation type="vanished">متوقف شده بود. گوشی‌هایتان خودشان دوباره وصل می‌شوند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="437"/>
+        <location filename="rust_strings.h" line="440"/>
         <source>NectarLink couldn&apos;t reopen. Quit it, then open it again.</source>
         <translation>‏NectarLink دوباره باز نشد. از آن خارج شوید و دوباره بازش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="438"/>
+        <location filename="rust_strings.h" line="441"/>
         <source>NectarLink reopened itself</source>
         <translation>‏NectarLink خودش دوباره باز شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="439"/>
+        <location filename="rust_strings.h" line="442"/>
         <source>NectarLink stopped</source>
         <translation>‏NectarLink متوقف شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="440"/>
+        <location filename="rust_strings.h" line="443"/>
         <source>Reopen</source>
         <translation>باز کردن دوباره</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="441"/>
+        <location filename="rust_strings.h" line="444"/>
         <source>Windows ran out of system resources. If it happens again, restart the PC.</source>
         <translation>منابع سیستم ویندوز تمام شد. اگر دوباره پیش آمد، کامپیوتر را ری‌استارت کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="442"/>
+        <location filename="rust_strings.h" line="445"/>
         <source>Windows ran out of system resources. Your phones can&apos;t connect until you reopen it.</source>
         <translation>منابع سیستم ویندوز تمام شد. تا NectarLink را دوباره باز نکنید، گوشی‌هایتان نمی‌توانند وصل شوند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="444"/>
+        <location filename="rust_strings.h" line="447"/>
         <source>Your phones reconnect on their own.</source>
         <translation>گوشی‌هایتان خودشان دوباره وصل می‌شوند.</translation>
     </message>
@@ -5926,7 +5994,7 @@
         <translation type="vanished">منابع سیستم ویندوز تمام شد. گوشی‌هایتان خودشان دوباره وصل می‌شوند. اگر باز هم پیش آمد، کامپیوتر را ری‌استارت کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="443"/>
+        <location filename="rust_strings.h" line="446"/>
         <source>Your phones can&apos;t connect until you reopen it.</source>
         <translation>تا دوباره بازش نکنید، گوشی‌هایتان نمی‌توانند وصل شوند.</translation>
     </message>
@@ -6057,77 +6125,77 @@
 <context>
     <name>Deck</name>
     <message>
-        <location filename="rust_strings.h" line="445"/>
+        <location filename="rust_strings.h" line="448"/>
         <source>%1 steps</source>
         <translation>%L1 مرحله</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="446"/>
+        <location filename="rust_strings.h" line="449"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="447"/>
+        <location filename="rust_strings.h" line="450"/>
         <source>%1: restart, shut down, macros and toggles can&apos;t be used here.</source>
         <translation>‏%1: ری‌استارت، خاموش کردن، ماکروها و کلیدهای دوحالته را اینجا نمی‌شود استفاده کرد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="448"/>
+        <location filename="rust_strings.h" line="451"/>
         <source>1 step</source>
         <translation>۱ مرحله</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="449"/>
+        <location filename="rust_strings.h" line="452"/>
         <source>A macro can have up to %1 steps.</source>
         <translation>ماکرو حداکثر می‌تواند %L1 مرحله داشته باشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="450"/>
+        <location filename="rust_strings.h" line="453"/>
         <source>A macro can wait 30 seconds in all.</source>
         <translation>ماکرو روی هم حداکثر ۳۰ ثانیه می‌تواند صبر کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="451"/>
+        <location filename="rust_strings.h" line="454"/>
         <source>Add the macro&apos;s steps.</source>
         <translation>مراحل ماکرو را اضافه کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="452"/>
+        <location filename="rust_strings.h" line="455"/>
         <source>Alt + Tab</source>
         <translation>Alt + Tab</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="453"/>
+        <location filename="rust_strings.h" line="456"/>
         <source>Application path must end with .exe or .lnk.</source>
         <translation>مسیر برنامه باید به ‎.exe یا ‎.lnk ختم شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="454"/>
+        <location filename="rust_strings.h" line="457"/>
         <source>Asks on the phone first</source>
         <translation>اول روی گوشی می‌پرسد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="455"/>
+        <location filename="rust_strings.h" line="458"/>
         <source>Can&apos;t open that picture.</source>
         <translation>آن تصویر باز نمی‌شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="456"/>
+        <location filename="rust_strings.h" line="459"/>
         <source>Can&apos;t read that picture. Try a PNG or JPEG.</source>
         <translation>آن تصویر خوانده نمی‌شود. PNG یا JPEG را امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="457"/>
+        <location filename="rust_strings.h" line="460"/>
         <source>Can&apos;t save the picture.</source>
         <translation>تصویر ذخیره نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="458"/>
+        <location filename="rust_strings.h" line="461"/>
         <source>Choose a key for the shortcut.</source>
         <translation>برای میانبر یک کلید انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="461"/>
+        <location filename="rust_strings.h" line="464"/>
         <source>Choose an application (.exe or .lnk) on this PC.</source>
         <translation>یک برنامه (‎.exe یا ‎.lnk) روی این کامپیوتر انتخاب کنید.</translation>
     </message>
@@ -6136,27 +6204,27 @@
         <translation type="vanished">انتخاب کنید با روشن کردن و خاموش کردنش چه کاری انجام شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="463"/>
+        <location filename="rust_strings.h" line="466"/>
         <source>Couldn&apos;t run the tile: %1</source>
         <translation>کاشی اجرا نشد: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="464"/>
+        <location filename="rust_strings.h" line="467"/>
         <source>Deck isn&apos;t ready yet.</source>
         <translation>‏Deck هنوز آماده نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="466"/>
+        <location filename="rust_strings.h" line="469"/>
         <source>Enter a command to run on this PC.</source>
         <translation>دستوری برای اجرا روی این کامپیوتر وارد کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="467"/>
+        <location filename="rust_strings.h" line="470"/>
         <source>Enter an application path (/usr/bin/..., .desktop, or .AppImage).</source>
         <translation>مسیر یک برنامه را وارد کنید (‎/usr/bin/...، ‎.desktop یا ‎.AppImage).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="468"/>
+        <location filename="rust_strings.h" line="471"/>
         <source>Enter an http:// or https:// web address.</source>
         <translation>یک آدرس وب با http://‎ یا https://‎ وارد کنید.</translation>
     </message>
@@ -6165,122 +6233,122 @@
         <translation type="vanished">متنی را که باید تایپ شود وارد کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="462"/>
+        <location filename="rust_strings.h" line="465"/>
         <source>Choose what turning it on and off does.</source>
         <translation>انتخاب کنید روشن و خاموش کردنش چه کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="469"/>
+        <location filename="rust_strings.h" line="472"/>
         <source>Enter the text to type.</source>
         <translation>متنی را که باید تایپ شود وارد کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="470"/>
+        <location filename="rust_strings.h" line="473"/>
         <source>Invalid action configuration.</source>
         <translation>تنظیم این کار معتبر نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="471"/>
+        <location filename="rust_strings.h" line="474"/>
         <source>Invalid tile properties.</source>
         <translation>ویژگی‌های کاشی معتبر نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="472"/>
+        <location filename="rust_strings.h" line="475"/>
         <source>Live</source>
         <translation>زنده</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="473"/>
+        <location filename="rust_strings.h" line="476"/>
         <source>Media key</source>
         <translation>کلید رسانه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="474"/>
+        <location filename="rust_strings.h" line="477"/>
         <source>Microphone</source>
         <translation>میکروفون</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="475"/>
+        <location filename="rust_strings.h" line="478"/>
         <source>Muted</source>
         <translation>بی‌صدا</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="476"/>
+        <location filename="rust_strings.h" line="479"/>
         <source>No mic</source>
         <translation>بدون میکروفون</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="477"/>
+        <location filename="rust_strings.h" line="480"/>
         <source>Off</source>
         <translation>خاموش</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="478"/>
+        <location filename="rust_strings.h" line="481"/>
         <source>On</source>
         <translation>روشن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="479"/>
+        <location filename="rust_strings.h" line="482"/>
         <source>On / off</source>
         <translation>روشن / خاموش</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="480"/>
+        <location filename="rust_strings.h" line="483"/>
         <source>Opens on the phone</source>
         <translation>روی گوشی باز می‌شود</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="481"/>
+        <location filename="rust_strings.h" line="484"/>
         <source>Page not found.</source>
         <translation>صفحه پیدا نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="482"/>
+        <location filename="rust_strings.h" line="485"/>
         <source>Paused</source>
         <translation>مکث شده</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="483"/>
+        <location filename="rust_strings.h" line="486"/>
         <source>Playing</source>
         <translation>در حال پخش</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="484"/>
+        <location filename="rust_strings.h" line="487"/>
         <source>Run the toggle from its tile.</source>
         <translation>کلید دوحالته را از کاشی خودش اجرا کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="485"/>
+        <location filename="rust_strings.h" line="488"/>
         <source>Screen magnifier</source>
         <translation>ذره‌بین صفحه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="486"/>
+        <location filename="rust_strings.h" line="489"/>
         <source>Speaker</source>
         <translation>بلندگو</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="487"/>
+        <location filename="rust_strings.h" line="490"/>
         <source>Step %1: %2</source>
         <translation>مرحله %L1: %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="488"/>
+        <location filename="rust_strings.h" line="491"/>
         <source>Step %1: restart, shut down and macros can&apos;t be steps.</source>
         <translation>مرحله %L1: ری‌استارت، خاموش کردن و ماکرو نمی‌توانند مرحله باشند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="489"/>
+        <location filename="rust_strings.h" line="492"/>
         <source>Step %1: wait at most 10 seconds.</source>
         <translation>مرحله %L1: حداکثر ۱۰ ثانیه صبر کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="490"/>
+        <location filename="rust_strings.h" line="493"/>
         <source>That picture has too much detail. Try a simpler one.</source>
         <translation>این تصویر جزئیات زیادی دارد. تصویر ساده‌تری امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="495"/>
+        <location filename="rust_strings.h" line="498"/>
         <source>This page is full (24 tiles).</source>
         <translation>این صفحه پر است (۲۴ کاشی).</translation>
     </message>
@@ -6289,17 +6357,17 @@
         <translation type="vanished">آن تصویر برای فرستادن به گوشی جزئیات زیادی دارد. تصویر ساده‌تری امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="491"/>
+        <location filename="rust_strings.h" line="494"/>
         <source>That picture is over 20 MB. Choose a smaller one.</source>
         <translation>آن تصویر از ۲۰ مگابایت بزرگ‌تر است. تصویر کوچک‌تری انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="492"/>
+        <location filename="rust_strings.h" line="495"/>
         <source>The picture is missing. Choose it again.</source>
         <translation>تصویر سر جایش نیست. دوباره انتخابش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="493"/>
+        <location filename="rust_strings.h" line="496"/>
         <source>The touchpad opens on the phone.</source>
         <translation>تاچ‌پد روی گوشی باز می‌شود.</translation>
     </message>
@@ -6308,57 +6376,57 @@
         <translation type="vanished">این صفحه همین حالا حداکثر تعداد کاشی (۲۴) را دارد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="496"/>
+        <location filename="rust_strings.h" line="499"/>
         <source>Tile not found.</source>
         <translation>کاشی پیدا نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="497"/>
+        <location filename="rust_strings.h" line="500"/>
         <source>Turning off</source>
         <translation>در حال خاموش شدن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="498"/>
+        <location filename="rust_strings.h" line="501"/>
         <source>Turning on</source>
         <translation>در حال روشن شدن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="499"/>
+        <location filename="rust_strings.h" line="502"/>
         <source>Turning the screens off isn&apos;t available on this PC.</source>
         <translation>خاموش کردن صفحه‌ها روی این کامپیوتر در دسترس نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="500"/>
+        <location filename="rust_strings.h" line="503"/>
         <source>Unknown action type: %1</source>
         <translation>نوع کار ناشناخته: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="501"/>
+        <location filename="rust_strings.h" line="504"/>
         <source>Use a single key (a-z, 0-9, f1-f12, enter, tab, space, escape, arrows, etc.).</source>
         <translation>از یک کلید تکی استفاده کنید (a-z، 0-9، f1-f12، enter، tab، space، escape، جهت‌ها و مانند آن).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="502"/>
+        <location filename="rust_strings.h" line="505"/>
         <source>Web address must start with http:// or https://.</source>
         <translation>آدرس وب باید با http://‎ یا https://‎ شروع شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="460"/>
+        <location filename="rust_strings.h" line="463"/>
         <source>Choose an app on this Mac.</source>
         <translation>یک برنامه روی این مک انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="465"/>
+        <location filename="rust_strings.h" line="468"/>
         <source>Enter a command to run on this Mac.</source>
         <translation>دستوری برای اجرا روی این مک وارد کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="459"/>
+        <location filename="rust_strings.h" line="462"/>
         <source>Choose an app group.</source>
         <translation>یک گروه برنامه انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="494"/>
+        <location filename="rust_strings.h" line="497"/>
         <source>This app group was deleted</source>
         <translation>این گروه برنامه حذف شده است</translation>
     </message>
@@ -7191,6 +7259,7 @@
 <context>
     <name>DesktopShortcutRows</name>
     <message>
+        <location filename="../qml/components/AdbShortcutRows.qml" line="56"/>
         <location filename="../qml/components/DesktopShortcutRows.qml" line="50"/>
         <location filename="../qml/components/HotkeyField.qml" line="151"/>
         <source>No key</source>
@@ -7308,17 +7377,17 @@
 <context>
     <name>DisconnectAlerts</name>
     <message>
-        <location filename="rust_strings.h" line="503"/>
+        <location filename="rust_strings.h" line="506"/>
         <source>%1 disconnected</source>
         <translation>اتصال %1 قطع شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="504"/>
+        <location filename="rust_strings.h" line="507"/>
         <source>Lost connection to this PC.</source>
         <translation>اتصال به این کامپیوتر قطع شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="505"/>
+        <location filename="rust_strings.h" line="508"/>
         <source>Your phone</source>
         <translation>گوشی شما</translation>
     </message>
@@ -7326,7 +7395,7 @@
 <context>
     <name>DiscordPresence</name>
     <message>
-        <location filename="rust_strings.h" line="506"/>
+        <location filename="rust_strings.h" line="509"/>
         <source>via NectarLink</source>
         <translation>با NectarLink</translation>
     </message>
@@ -7389,7 +7458,7 @@
         <translation type="vanished">در شبکه‌های عمومی، ویندوز نمی‌گذارد دستگاه‌های دیگر این کامپیوتر را پیدا کنند. اگر این شبکه خانه یا محل کارتان است، آن را روی «خصوصی» (Private) بگذارید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="507"/>
+        <location filename="rust_strings.h" line="510"/>
         <source>%1 Mbit/s up, %2 Mbit/s down</source>
         <translation>‏%1 مگابیت بر ثانیه ارسال، %2 مگابیت بر ثانیه دریافت</translation>
     </message>
@@ -7402,7 +7471,7 @@
         <translation type="vanished">‏%1 خودش را با آدرس %2 معرفی می‌کند که در محدوده‌های خصوصی مثل 192.168.x.x نیست. وقتی هر دو برنامه به‌روز باشند، NectarLink در چنین شبکه‌ای وصل می‌شود. تا آن موقع، «اتصال با اینترنت موبایل» را روی هر دو روشن کنید یا با کابل USB وصل شوید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="510"/>
+        <location filename="rust_strings.h" line="513"/>
         <source>%1 days ago</source>
         <translation>%L1 روز پیش</translation>
     </message>
@@ -7411,17 +7480,17 @@
         <translation type="vanished">این کامپیوتر دیگر در فهرست دستگاه‌های %1 نیست، برای همین این کامپیوتر هم دیگر به آن وصل نمی‌شود. دوباره جفتشان کنید یا %1 را از این کامپیوتر هم حذف کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="511"/>
+        <location filename="rust_strings.h" line="514"/>
         <source>%1 hours ago</source>
         <translation>%L1 ساعت پیش</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="513"/>
+        <location filename="rust_strings.h" line="516"/>
         <source>%1 is connected</source>
         <translation>‏%1 وصل است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="514"/>
+        <location filename="rust_strings.h" line="517"/>
         <source>%1 is connected over the internet, not directly</source>
         <translation>‏%1 از راه اینترنت وصل است، نه مستقیم</translation>
     </message>
@@ -7434,7 +7503,7 @@
         <translation type="vanished">‏%1 در همین وای‌فای است، ولی مودم اتصال مستقیم را می‌بندد (AP isolation)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="516"/>
+        <location filename="rust_strings.h" line="519"/>
         <source>%1 is on this network but stopped answering</source>
         <translation>‏%1 در همین شبکه است ولی دیگر جواب نمی‌دهد</translation>
     </message>
@@ -7443,7 +7512,7 @@
         <translation type="vanished">‏%1 در همین شبکه است، ولی این دو فقط از راه اینترنت به هم می‌رسند که کندتر است. VPN روی هرکدام، یا مودمی که دستگاه‌ها را از هم جدا نگه می‌دارد (مثل وای‌فای مهمان)، باعث این می‌شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="517"/>
+        <location filename="rust_strings.h" line="520"/>
         <source>%1 is set as a public network</source>
         <translation>‏%1 به‌عنوان شبکه عمومی تنظیم شده است</translation>
     </message>
@@ -7452,37 +7521,37 @@
         <translation type="vanished">‏%1 مودم این کامپیوتر است، پس تنظیمات مودم آن‌ها را جدا نکرده است. شبکه دیگری روی این کامپیوتر می‌تواند مزاحم باشد، مثل هات‌اسپاتی که این کامپیوتر پخش می‌کند. خاموشش کنید یا با کابل USB وصل شوید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="518"/>
+        <location filename="rust_strings.h" line="521"/>
         <source>%1 is turning this PC away</source>
         <translation>‏%1 این کامپیوتر را راه نمی‌دهد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="519"/>
+        <location filename="rust_strings.h" line="522"/>
         <source>%1 isn&apos;t connected</source>
         <translation>‏%1 وصل نیست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="520"/>
+        <location filename="rust_strings.h" line="523"/>
         <source>%1 minutes ago</source>
         <translation>%L1 دقیقه پیش</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="521"/>
+        <location filename="rust_strings.h" line="524"/>
         <source>%1 of %2 pings lost</source>
         <translation>%L1 پینگ از %L2 پینگ از دست رفت</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="522"/>
+        <location filename="rust_strings.h" line="525"/>
         <source>%1 · %2 ms</source>
         <translation>‏%1 · %2 میلی‌ثانیه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="523"/>
+        <location filename="rust_strings.h" line="526"/>
         <source>%1 · round trip %2 ms</source>
         <translation>‏%1 · رفت و برگشت %2 میلی‌ثانیه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="524"/>
+        <location filename="rust_strings.h" line="527"/>
         <source>A VPN is on: %1</source>
         <translation>یک VPN روشن است: %1</translation>
     </message>
@@ -7491,172 +7560,177 @@
         <translation type="vanished">یک قانون فایروال جلوی اتصال‌های ورودی NectarLink را می‌گیرد. اجازه‌اش بدهید تا گوشی‌تان بتواند وصل شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="525"/>
+        <location filename="rust_strings.h" line="528"/>
         <source>Allow NectarLink here again: it opens LocalSend&apos;s port (53317) too.</source>
         <translation>اینجا دوباره به NectarLink اجازه بدهید: پورت LocalSend (53317) را هم باز می‌کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="526"/>
+        <location filename="rust_strings.h" line="529"/>
         <source>Allow it, and your phone can connect.</source>
         <translation>اجازه بدهید تا گوشی‌تان بتواند وصل شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="527"/>
+        <location filename="rust_strings.h" line="530"/>
         <source>Android&apos;s USB tools aren&apos;t installed</source>
         <translation>ابزارهای USB اندروید نصب نیستند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="528"/>
+        <location filename="rust_strings.h" line="531"/>
         <source>Another network on this PC may be in the way, such as its own hotspot. Turn that off, or use a USB cable.</source>
         <translation>شاید شبکه دیگری روی این کامپیوتر مزاحم باشد، مثلاً هات‌اسپات خودش. خاموشش کنید یا از کابل USB استفاده کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="529"/>
+        <location filename="rust_strings.h" line="532"/>
         <source>Calls and alerts can&apos;t play sound yet</source>
         <translation>تماس‌ها و هشدارها هنوز نمی‌توانند صدا پخش کنند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="530"/>
+        <location filename="rust_strings.h" line="533"/>
         <source>Connect it to the same Wi-Fi or wired network as your phone.</source>
         <translation>آن را به همان وای‌فای یا شبکه سیمی گوشی وصل کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="531"/>
+        <location filename="rust_strings.h" line="534"/>
         <source>Connect your phone, then test again.</source>
         <translation>گوشی را وصل کنید و دوباره آزمایش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="532"/>
+        <location filename="rust_strings.h" line="535"/>
         <source>Connected to %1</source>
         <translation>وصل به %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="533"/>
+        <location filename="rust_strings.h" line="536"/>
         <source>Connected to a network</source>
         <translation>وصل به یک شبکه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="534"/>
+        <location filename="rust_strings.h" line="537"/>
         <source>Connecting to %1…</source>
         <translation>در حال اتصال به %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="535"/>
+        <location filename="rust_strings.h" line="538"/>
         <source>If your phone can&apos;t connect, try turning the VPN off.</source>
         <translation>اگر گوشی‌تان وصل نمی‌شود، VPN را خاموش کنید و ببینید درست می‌شود یا نه.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="540"/>
+        <location filename="rust_strings.h" line="543"/>
         <source>Install pulseaudio-utils or pipewire-bin.</source>
         <translation>‏pulseaudio-utils یا pipewire-bin را نصب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="541"/>
+        <location filename="rust_strings.h" line="544"/>
         <source>Install the AppIndicator extension (gnome-shell-extension-appindicator), then turn it on in Extensions.</source>
         <translation>افزونه AppIndicator (gnome-shell-extension-appindicator) را نصب و در «افزونه‌ها» روشن کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="544"/>
+        <location filename="rust_strings.h" line="547"/>
         <source>It was disconnected on this PC. Select Reconnect on Home.</source>
         <translation>اتصالش روی این کامپیوتر قطع شده است. در خانه «اتصال دوباره» را بزنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="545"/>
+        <location filename="rust_strings.h" line="548"/>
         <source>It works, but slower. A VPN or a guest Wi-Fi often causes this.</source>
         <translation>کار می‌کند، ولی کندتر. بیشتر وقت‌ها دلیلش VPN یا وای‌فای مهمان است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="547"/>
+        <location filename="rust_strings.h" line="550"/>
         <source>Its driver didn&apos;t work, so everything draws slower. Restart your PC to try again.</source>
         <translation>درایور آن کار نکرد و همه‌چیز کندتر نمایش داده می‌شود. برای امتحان دوباره، کامپیوتر را ری‌استارت کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="550"/>
+        <location filename="rust_strings.h" line="553"/>
         <source>Leave the guest Wi-Fi if you&apos;re on one, turn off AP isolation in the router, or use a USB cable.</source>
         <translation>اگر روی وای‌فای مهمان هستید از آن بیرون بیایید، جداسازی AP را در مودم خاموش کنید یا از کابل USB استفاده کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="555"/>
+        <location filename="rust_strings.h" line="558"/>
+        <source>NectarLink only opens the firewall to home networks, and this PC&apos;s address, %1, isn&apos;t on one. If you trust this network, open %2 port %3 for it in the firewall&apos;s settings.</source>
+        <translation>NectarLink فایروال را فقط برای شبکه‌های خانگی باز می‌کند و نشانی این کامپیوتر، %1، در هیچ‌کدام نیست. اگر به این شبکه اعتماد دارید، در تنظیمات فایروال پورت %3 از نوع %2 را برایش باز کنید.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="559"/>
         <source>NectarLink runs without your graphics card</source>
         <translation>‏NectarLink بدون کارت گرافیک اجرا می‌شود</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="556"/>
+        <location filename="rust_strings.h" line="560"/>
         <source>Needed to connect by USB cable.</source>
         <translation>برای وصل شدن با کابل USB لازم است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="557"/>
+        <location filename="rust_strings.h" line="561"/>
         <source>Needs the desktop portal (xdg-desktop-portal) or access to /dev/uinput.</source>
         <translation>به درگاه دسکتاپ (xdg-desktop-portal) یا دسترسی به ‎/dev/uinput نیاز دارد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="561"/>
+        <location filename="rust_strings.h" line="565"/>
         <source>Normal while it&apos;s away. If it&apos;s here, this is slower than it needs to be: put both on the same Wi-Fi, not a guest network, and turn off any VPN.</source>
         <translation>وقتی گوشی دور است عادی است. اگر همین‌جاست، کندتر از حد لازم است: هر دو را به یک وای‌فای وصل کنید، نه شبکه مهمان، و VPN را خاموش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="567"/>
+        <location filename="rust_strings.h" line="571"/>
         <source>On public networks, other devices can&apos;t find this PC. If it&apos;s your home or work network, set its firewall zone to Home or Trusted.</source>
         <translation>در شبکه‌های عمومی، دستگاه‌های دیگر این کامپیوتر را پیدا نمی‌کنند. اگر شبکه خانه یا محل کارتان است، ناحیه فایروالش را Home یا Trusted بگذارید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="568"/>
+        <location filename="rust_strings.h" line="572"/>
         <source>On the phone, open NectarLink and tap Reconnect for this PC.</source>
         <translation>روی گوشی، NectarLink را باز کنید و برای این کامپیوتر «اتصال دوباره» را بزنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="570"/>
+        <location filename="rust_strings.h" line="574"/>
         <source>Open NectarLink on the phone. If that helps, allow it to run in the background in the phone&apos;s battery settings.</source>
         <translation>‏NectarLink را روی گوشی باز کنید. اگر درست شد، در تنظیمات باتری گوشی اجازه بدهید در پس‌زمینه کار کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="571"/>
+        <location filename="rust_strings.h" line="575"/>
         <source>Open Settings → Apps → App management → NectarLink → Battery usage and turn on Allow background activity and Allow auto-launch.</source>
         <translation>تنظیمات ← برنامه‌ها ← مدیریت برنامه ← NectarLink ← مصرف باتری را باز کنید و «اجازه فعالیت در پس‌زمینه» و «اجازه راه‌اندازی خودکار» را روشن کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="572"/>
+        <location filename="rust_strings.h" line="576"/>
         <source>Open Settings → Apps → Manage apps → NectarLink, turn on Autostart, and set Battery saver to No restrictions.</source>
         <translation>تنظیمات ← برنامه‌ها ← مدیریت برنامه‌ها ← NectarLink را باز کنید، «شروع خودکار» را روشن کنید و ذخیره باتری را روی «بدون محدودیت» بگذارید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="573"/>
+        <location filename="rust_strings.h" line="577"/>
         <source>Open Settings → Apps → NectarLink → Battery and choose Unrestricted, then in Device care → Battery → Background usage limits make sure NectarLink is never put to sleep.</source>
         <translation>تنظیمات ← برنامه‌ها ← NectarLink ← باتری را باز کنید و «نامحدود» را انتخاب کنید، بعد در مراقبت از دستگاه ← باتری ← محدودیت‌های مصرف در پس‌زمینه مطمئن شوید NectarLink هیچ‌وقت به خواب نمی‌رود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="622"/>
+        <location filename="rust_strings.h" line="626"/>
         <source>Your phone may not connect until you allow it.</source>
         <translation>تا وقتی اجازه ندهید، شاید گوشی‌تان وصل نشود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="536"/>
+        <location filename="rust_strings.h" line="539"/>
         <source>Install %1 with your package manager for background clipboard sync and opening files or links.</source>
         <translation>برای همگام‌سازی کلیپ‌بورد در پس‌زمینه و باز کردن فایل‌ها یا لینک‌ها، %1 را با مدیر بسته‌تان نصب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="509"/>
+        <location filename="rust_strings.h" line="512"/>
         <source>%1 Open NectarLink on the phone, with both on the same network.</source>
         <translation>‏%1 وقتی هر دو در یک شبکه‌اند، NectarLink را روی گوشی باز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="515"/>
+        <location filename="rust_strings.h" line="518"/>
         <source>%1 is on this Wi-Fi, at an unusual address: %2</source>
         <translation>‏%1 روی همین وای‌فای است، ولی با آدرسی نامعمول: %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="537"/>
+        <location filename="rust_strings.h" line="540"/>
         <source>Install fuse3 to browse your phone&apos;s files in your file manager.</source>
         <translation>برای مرور فایل‌های گوشی در مدیر فایل، fuse3 را نصب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="538"/>
+        <location filename="rust_strings.h" line="541"/>
         <source>Install gstreamer1.0-pipewire and gstreamer1.0-tools, and the desktop portal (xdg-desktop-portal) if it&apos;s missing.</source>
         <translation>‏gstreamer1.0-pipewire و gstreamer1.0-tools را نصب کنید، و اگر پورتال دسکتاپ (xdg-desktop-portal) نیست، آن را هم.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="539"/>
+        <location filename="rust_strings.h" line="542"/>
         <source>Install pipewire-pulse (or pulseaudio-utils) for call audio and Find my PC.</source>
         <translation>برای صدای تماس و «پیدا کردن کامپیوتر»، pipewire-pulse (یا pulseaudio-utils) را نصب کنید.</translation>
     </message>
@@ -7669,62 +7743,62 @@
         <translation type="vanished">‏v4l2loopback-dkms را نصب و بعد ری‌استارت کنید تا برنامه‌ها بتوانند از گوشی به‌عنوان دوربین استفاده کنند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="542"/>
+        <location filename="rust_strings.h" line="545"/>
         <source>Install v4l2loopback-dkms, then set up the virtual camera add-on in Settings › Camera.</source>
         <translation>‏v4l2loopback-dkms را نصب کنید، بعد افزونه دوربین مجازی را در تنظیمات › دوربین راه بیندازید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="543"/>
+        <location filename="rust_strings.h" line="546"/>
         <source>It hasn&apos;t connected yet.</source>
         <translation>هنوز وصل نشده است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="548"/>
+        <location filename="rust_strings.h" line="551"/>
         <source>Keep %1 reachable in the background (%2)</source>
         <translation>در دسترس نگه داشتن %1 در پس‌زمینه (%2)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="549"/>
+        <location filename="rust_strings.h" line="552"/>
         <source>Last seen %1.</source>
         <translation>آخرین بار %1 دیده شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="551"/>
+        <location filename="rust_strings.h" line="554"/>
         <source>NectarLink can&apos;t show its icon in the top bar</source>
         <translation>‏NectarLink نمی‌تواند آیکونش را در نوار بالا نشان دهد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="552"/>
+        <location filename="rust_strings.h" line="555"/>
         <source>NectarLink is in the top bar</source>
         <translation>‏NectarLink در نوار بالا هست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="553"/>
+        <location filename="rust_strings.h" line="556"/>
         <source>NectarLink isn&apos;t allowed through Windows Firewall</source>
         <translation>فایروال ویندوز به NectarLink اجازه نداده است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="554"/>
+        <location filename="rust_strings.h" line="557"/>
         <source>NectarLink isn&apos;t allowed through the firewall</source>
         <translation>فایروال به NectarLink اجازه نداده است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="558"/>
+        <location filename="rust_strings.h" line="562"/>
         <source>No answer. The connection may have just dropped.</source>
         <translation>جوابی نیامد. شاید اتصال همین الان قطع شده باشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="559"/>
+        <location filename="rust_strings.h" line="563"/>
         <source>No phone is connected</source>
         <translation>هیچ گوشی‌ای وصل نیست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="562"/>
+        <location filename="rust_strings.h" line="566"/>
         <source>Not connected right now.</source>
         <translation>الان وصل نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="563"/>
+        <location filename="rust_strings.h" line="567"/>
         <source>Not reconnecting to %1</source>
         <translation>به %1 دوباره وصل نمی‌شود</translation>
     </message>
@@ -7753,7 +7827,7 @@
         <translation type="vanished">در سامسونگ: تنظیمات ← برنامه‌ها ← NectarLink ← باتری را باز کنید و «نامحدود» را انتخاب کنید، بعد در مراقبت از دستگاه ← باتری ← محدودیت‌های مصرف در پس‌زمینه مطمئن شوید NectarLink هیچ‌وقت به خواب نمی‌رود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="564"/>
+        <location filename="rust_strings.h" line="568"/>
         <source>On USB</source>
         <translation>با USB</translation>
     </message>
@@ -7766,62 +7840,62 @@
         <translation type="vanished">در شیائومی / HyperOS / MIUI: تنظیمات ← برنامه‌ها ← مدیریت برنامه‌ها ← NectarLink را باز کنید، «شروع خودکار» را روشن کنید و ذخیره باتری را روی «بدون محدودیت» بگذارید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="565"/>
+        <location filename="rust_strings.h" line="569"/>
         <source>On a USB network</source>
         <translation>روی شبکه USB</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="580"/>
+        <location filename="rust_strings.h" line="584"/>
         <source>Pair them again, or remove %1 here too.</source>
         <translation>دوباره جفتشان کنید یا %1 را از اینجا هم حذف کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="589"/>
+        <location filename="rust_strings.h" line="593"/>
         <source>Speed not tested over the internet, to save mobile data</source>
         <translation>برای صرفه‌جویی در اینترنت موبایل، سرعت از راه اینترنت آزمایش نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="590"/>
+        <location filename="rust_strings.h" line="594"/>
         <source>Speed not tested through a relay, to save mobile data</source>
         <translation>برای صرفه‌جویی در اینترنت موبایل، سرعت از راه رله آزمایش نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="592"/>
+        <location filename="rust_strings.h" line="596"/>
         <source>Start it if a phone on a cable doesn&apos;t show up.</source>
         <translation>اگر گوشی وصل به کابل دیده نمی‌شود، راهش بیندازید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="569"/>
+        <location filename="rust_strings.h" line="573"/>
         <source>On this network</source>
         <translation>در این شبکه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="574"/>
+        <location filename="rust_strings.h" line="578"/>
         <source>Open Settings → Apps → NectarLink → Battery and choose Unrestricted, then open Settings → Battery → Power Consumption Ranking → NectarLink and choose No Restrictions under Power Consumption Behavior Control.</source>
         <translation>تنظیمات ← برنامه‌ها ← NectarLink ← باتری را باز کنید و «نامحدود» را انتخاب کنید، بعد در تنظیمات ← باتری ← رتبه‌بندی مصرف برق ← NectarLink، زیر «کنترل رفتار مصرف برق» گزینه «بدون محدودیت» را بزنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="575"/>
+        <location filename="rust_strings.h" line="579"/>
         <source>Open Settings → Apps → See all apps → NectarLink → App battery usage, tap Allow background usage, and choose Unrestricted.</source>
         <translation>تنظیمات ← برنامه‌ها ← دیدن همه برنامه‌ها ← NectarLink ← مصرف باتری برنامه را باز کنید، روی «مجاز کردن مصرف در پس‌زمینه» بزنید و «نامحدود» را انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="576"/>
+        <location filename="rust_strings.h" line="580"/>
         <source>Open Settings → Battery → App launch, turn off Manage automatically for NectarLink, and keep Auto-launch, Secondary launch, and Run in background on.</source>
         <translation>تنظیمات ← باتری ← اجرای برنامه را باز کنید، «مدیریت خودکار» را برای NectarLink خاموش کنید و «اجرای خودکار»، «اجرای ثانویه» و «اجرا در پس‌زمینه» را روشن نگه دارید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="577"/>
+        <location filename="rust_strings.h" line="581"/>
         <source>Open Settings → Battery → Background power consumption management → NectarLink and choose Unrestricted, and allow Autostart.</source>
         <translation>تنظیمات ← باتری ← مدیریت مصرف باتری در پس‌زمینه ← NectarLink را باز کنید، «نامحدود» را انتخاب کنید و به «شروع خودکار» اجازه بدهید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="578"/>
+        <location filename="rust_strings.h" line="582"/>
         <source>Optional helper tools not found: %1</source>
         <translation>این ابزارهای کمکی اختیاری پیدا نشدند: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="579"/>
+        <location filename="rust_strings.h" line="583"/>
         <source>Over Bluetooth</source>
         <translation>با بلوتوث</translation>
     </message>
@@ -7830,22 +7904,22 @@
         <translation type="vanished">«گوشی به‌عنوان بلندگو» صدای این کامپیوتر را با parec یا pw-record ضبط می‌کند. pulseaudio-utils یا pipewire-bin را نصب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="581"/>
+        <location filename="rust_strings.h" line="585"/>
         <source>Phone as webcam is ready</source>
         <translation>«گوشی به‌عنوان وب‌کم» آماده است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="582"/>
+        <location filename="rust_strings.h" line="586"/>
         <source>Phone as webcam needs one more step</source>
         <translation>«گوشی به‌عنوان وب‌کم» یک مرحله دیگر لازم دارد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="583"/>
+        <location filename="rust_strings.h" line="587"/>
         <source>Phone storage can open in your file manager</source>
         <translation>حافظه گوشی در مدیر فایلتان باز می‌شود</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="584"/>
+        <location filename="rust_strings.h" line="588"/>
         <source>Phone storage needs one more step</source>
         <translation>حافظه گوشی یک مرحله دیگر لازم دارد</translation>
     </message>
@@ -7854,12 +7928,12 @@
         <translation type="vanished">گوشی‌هایی که با کابل USB وصل‌اند از راه adb متصل می‌شوند. NectarLink تقریباً هر دقیقه شروعش می‌کند؛ اگر گوشی‌ای با کابل دیده نمی‌شود، همین حالا شروعش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="585"/>
+        <location filename="rust_strings.h" line="589"/>
         <source>Ready for a USB cable</source>
         <translation>آماده برای کابل USB</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="586"/>
+        <location filename="rust_strings.h" line="590"/>
         <source>Showing this PC&apos;s screen needs one more step</source>
         <translation>نمایش صفحه این کامپیوتر یک مرحله دیگر لازم دارد</translation>
     </message>
@@ -7868,17 +7942,17 @@
         <translation type="vanished">وقتی ویندوز پرسید، کسی اجازه نداد. اجازه بدهید تا گوشی‌تان بتواند وصل شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="587"/>
+        <location filename="rust_strings.h" line="591"/>
         <source>Sound is ready</source>
         <translation>صدا آماده است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="588"/>
+        <location filename="rust_strings.h" line="592"/>
         <source>Speed not tested over Bluetooth</source>
         <translation>سرعت با بلوتوث آزمایش نمی‌شود</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="591"/>
+        <location filename="rust_strings.h" line="595"/>
         <source>Speed not tested: a test is already running</source>
         <translation>سرعت آزمایش نشد: یک آزمایش همین حالا در حال اجراست</translation>
     </message>
@@ -7891,7 +7965,7 @@
         <translation type="vanished">سرعت آزمایش نشد: اتصال از یک رله رد می‌شود و ممکن است از اینترنت موبایل مصرف کند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="593"/>
+        <location filename="rust_strings.h" line="597"/>
         <source>Testing the speed needs a newer NectarLink on %1</source>
         <translation>برای آزمایش سرعت، NectarLink روی %1 باید جدیدتر باشد</translation>
     </message>
@@ -7900,42 +7974,42 @@
         <translation type="vanished">وقتی دور است عادی است. اگر همین‌جا کنارتان است، کندتر از چیزی است که باید باشد: به همان وای‌فای این کامپیوتر وصلش کنید، نه شبکه مهمان، و VPN هر دو را خاموش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="594"/>
+        <location filename="rust_strings.h" line="598"/>
         <source>The firewall blocks NectarLink</source>
         <translation>فایروال جلوی NectarLink را گرفته است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="595"/>
+        <location filename="rust_strings.h" line="599"/>
         <source>The firewall blocks files from LocalSend devices</source>
         <translation>فایروال جلوی فایل‌های دستگاه‌های LocalSend را گرفته است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="596"/>
+        <location filename="rust_strings.h" line="600"/>
         <source>The firewall is off for this network</source>
         <translation>فایروال برای این شبکه خاموش است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="597"/>
+        <location filename="rust_strings.h" line="601"/>
         <source>The firewall lets LocalSend devices send to this PC</source>
         <translation>فایروال می‌گذارد دستگاه‌های LocalSend به این کامپیوتر بفرستند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="598"/>
+        <location filename="rust_strings.h" line="602"/>
         <source>The firewall lets your phone connect</source>
         <translation>فایروال می‌گذارد گوشی‌تان وصل شود</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="600"/>
+        <location filename="rust_strings.h" line="604"/>
         <source>The router keeps %1 and this PC apart</source>
         <translation>مودم %1 و این کامپیوتر را از هم جدا نگه می‌دارد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="601"/>
+        <location filename="rust_strings.h" line="605"/>
         <source>The speed test broke off. Try again.</source>
         <translation>آزمایش سرعت نیمه‌کاره ماند. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="602"/>
+        <location filename="rust_strings.h" line="606"/>
         <source>The test couldn&apos;t run. Try again.</source>
         <translation>آزمایش اجرا نشد. دوباره امتحان کنید.</translation>
     </message>
@@ -7944,7 +8018,7 @@
         <translation type="vanished">تاچ‌پد و کیبورد روی گوشی به پورتال دسکتاپ (xdg-desktop-portal) یا دسترسی به ‎/dev/uinput نیاز دارند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="603"/>
+        <location filename="rust_strings.h" line="607"/>
         <source>They need access to /dev/uinput, which the .deb, the .rpm and the one-command install set up. Restart your PC after installing one.</source>
         <translation>به دسترسی /dev/uinput نیاز دارند که بسته‌های ‎.deb و ‎.rpm و نصب تک‌دستوری آن را آماده می‌کنند. بعد از نصب، کامپیوتر را ری‌استارت کنید.</translation>
     </message>
@@ -7957,12 +8031,12 @@
         <translation type="vanished">این کامپیوتر قبلاً در همین شبکه به %1 وصل شده است، پس احتمالاً گوشی NectarLink را به خواب برده است. NectarLink را روی گوشی باز کنید. اگر با این کار برگشت، در تنظیمات باتری گوشی اجازه بدهید NectarLink در پس‌زمینه اجرا شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="604"/>
+        <location filename="rust_strings.h" line="608"/>
         <source>This PC is on %1&apos;s hotspot but can&apos;t reach it</source>
         <translation>این کامپیوتر به هات‌اسپات %1 وصل است ولی به خودش نمی‌رسد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="605"/>
+        <location filename="rust_strings.h" line="609"/>
         <source>This PC isn&apos;t on a network</source>
         <translation>این کامپیوتر به هیچ شبکه‌ای وصل نیست</translation>
     </message>
@@ -7971,12 +8045,12 @@
         <translation type="vanished">این کامپیوتر به %1 می‌رسد، ولی اتصال دوباره به این کامپیوتر روی آن خاموش است. روی گوشی، NectarLink را باز کنید و برای این کامپیوتر «اتصال دوباره» را بزنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="606"/>
+        <location filename="rust_strings.h" line="610"/>
         <source>This PC was removed on %1</source>
         <translation>این کامپیوتر از %1 حذف شده است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="607"/>
+        <location filename="rust_strings.h" line="611"/>
         <source>This network</source>
         <translation>این شبکه</translation>
     </message>
@@ -7985,17 +8059,17 @@
         <translation type="vanished">معمولاً چند ثانیه طول می‌کشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="608"/>
+        <location filename="rust_strings.h" line="612"/>
         <source>Turn it on in Settings › Connection, then restart NectarLink.</source>
         <translation>در تنظیمات › اتصال روشنش کنید و بعد NectarLink را ببندید و باز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="611"/>
+        <location filename="rust_strings.h" line="615"/>
         <source>Update NectarLink on both. Until then, turn on Connect over mobile data on both, or use a USB cable.</source>
         <translation>‏NectarLink را روی هر دو به‌روز کنید. تا آن موقع، «اتصال با اینترنت موبایل» را روی هر دو روشن کنید یا از کابل USB استفاده کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="612"/>
+        <location filename="rust_strings.h" line="616"/>
         <source>Use USB debugging is off</source>
         <translation>«استفاده از اشکال‌زدایی USB» خاموش است</translation>
     </message>
@@ -8004,47 +8078,47 @@
         <translation type="vanished">‏VPN معمولاً نمی‌گذارد دستگاه‌های شبکه به این کامپیوتر برسند. اگر گوشی‌تان وصل نمی‌شود، خاموشش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="613"/>
+        <location filename="rust_strings.h" line="617"/>
         <source>While away</source>
         <translation>از راه دور</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="614"/>
+        <location filename="rust_strings.h" line="618"/>
         <source>Windows Firewall blocks NectarLink</source>
         <translation>فایروال ویندوز جلوی NectarLink را گرفته است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="615"/>
+        <location filename="rust_strings.h" line="619"/>
         <source>Windows Firewall is off for this network</source>
         <translation>فایروال ویندوز برای این شبکه خاموش است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="616"/>
+        <location filename="rust_strings.h" line="620"/>
         <source>Windows Firewall lets your phone connect</source>
         <translation>فایروال ویندوز می‌گذارد گوشی‌تان وصل شود</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="617"/>
+        <location filename="rust_strings.h" line="621"/>
         <source>Your phone can control this PC</source>
         <translation>گوشی‌تان می‌تواند این کامپیوتر را کنترل کند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="618"/>
+        <location filename="rust_strings.h" line="622"/>
         <source>Your phone can play this PC&apos;s sound</source>
         <translation>گوشی‌تان می‌تواند صدای این کامپیوتر را پخش کند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="619"/>
+        <location filename="rust_strings.h" line="623"/>
         <source>Your phone can show this PC&apos;s screen</source>
         <translation>گوشی‌تان می‌تواند صفحه این کامپیوتر را نشان دهد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="620"/>
+        <location filename="rust_strings.h" line="624"/>
         <source>Your phone can&apos;t control this PC yet</source>
         <translation>گوشی‌تان هنوز نمی‌تواند این کامپیوتر را کنترل کند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="621"/>
+        <location filename="rust_strings.h" line="625"/>
         <source>Your phone can&apos;t play this PC&apos;s sound yet</source>
         <translation>گوشی‌تان هنوز نمی‌تواند صدای این کامپیوتر را پخش کند</translation>
     </message>
@@ -8053,17 +8127,17 @@
         <translation type="vanished">شاید گوشی‌تان نتواند وصل شود. یک بار اینجا اجازه بدهید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="623"/>
+        <location filename="rust_strings.h" line="627"/>
         <source>Your phone&apos;s gamepad and pen don&apos;t work here yet</source>
         <translation>دسته بازی و قلم گوشی‌تان هنوز اینجا کار نمی‌کنند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="624"/>
+        <location filename="rust_strings.h" line="628"/>
         <source>Your phone&apos;s gamepad and pen work here</source>
         <translation>دسته بازی و قلم گوشی‌تان اینجا کار می‌کنند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="625"/>
+        <location filename="rust_strings.h" line="629"/>
         <source>a minute ago</source>
         <translation>یک دقیقه پیش</translation>
     </message>
@@ -8072,63 +8146,68 @@
         <translation type="vanished">‏adb در حال اجراست، پس گوشی‌ای که اشکال‌زدایی USB آن روشن باشد با کابل وصل می‌شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="626"/>
+        <location filename="rust_strings.h" line="630"/>
         <source>adb isn&apos;t running</source>
         <translation>‏adb در حال اجرا نیست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="627"/>
+        <location filename="rust_strings.h" line="631"/>
         <source>an hour ago</source>
         <translation>یک ساعت پیش</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="628"/>
+        <location filename="rust_strings.h" line="633"/>
         <source>just now</source>
         <translation>همین الان</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="269"/>
-        <location filename="rust_strings.h" line="566"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="278"/>
+        <location filename="rust_strings.h" line="570"/>
         <source>On public networks, other devices can&apos;t find this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>در شبکه‌های عمومی، دستگاه‌های دیگر این کامپیوتر را پیدا نمی‌کنند. اگر شبکه خانه یا محل کارتان است، آن را «خصوصی» کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="560"/>
+        <location filename="rust_strings.h" line="564"/>
         <source>No phone on a cable right now. If one is plugged in, turn on USB debugging on it, or try another cable.</source>
         <translation>الان گوشی‌ای با کابل وصل نیست. اگر وصل کرده‌اید، اشکال‌زدایی USB را در آن روشن کنید یا کابل دیگری امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="599"/>
+        <location filename="rust_strings.h" line="603"/>
         <source>The phone on the USB cable isn&apos;t ready yet</source>
         <translation>گوشی وصل به کابل USB هنوز آماده نیست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="610"/>
+        <location filename="rust_strings.h" line="614"/>
         <source>Unlock it and tap Allow when it asks about USB debugging. If it doesn&apos;t ask, unplug it and plug it in again.</source>
         <translation>قفلش را باز کنید و وقتی دربارهٔ اشکال‌زدایی USB پرسید، «مجاز» را بزنید. اگر نپرسید، کابل را بکشید و دوباره وصل کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="629"/>
+        <location filename="rust_strings.h" line="632"/>
+        <source>fuse3 is installed, but Linux didn&apos;t let it open your phone&apos;s folder. That&apos;s usual in a container.</source>
+        <translation>fuse3 نصب است، اما لینوکس اجازه نداد پوشه گوشی‌تان را باز کند. در کانتینر این معمول است.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="634"/>
         <source>macOS doesn&apos;t let NectarLink find devices on your network</source>
         <translation>مک نمی‌گذارد NectarLink دستگاه‌های شبکه‌تان را پیدا کند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="609"/>
+        <location filename="rust_strings.h" line="613"/>
         <source>Turn on System Settings › Privacy &amp; Security › Local Network › NectarLink.</source>
         <translation>در System Settings › Privacy &amp; Security › Local Network گزینه NectarLink را روشن کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="508"/>
+        <location filename="rust_strings.h" line="511"/>
         <source>%1 Open NectarLink on it and keep both on the same network.</source>
         <translation>‏%1 ‏NectarLink را روی آن باز کنید و هر دو را در یک شبکه نگه دارید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="512"/>
+        <location filename="rust_strings.h" line="515"/>
         <source>%1 is asleep, which is normal</source>
         <translation>‏%1 در حالت خواب است و این عادی است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="546"/>
+        <location filename="rust_strings.h" line="549"/>
         <source>It&apos;s only connected while NectarLink is open on it. What you send waits until then.</source>
         <translation>فقط وقتی NectarLink روی آن باز است وصل می‌ماند. چیزی که می‌فرستید تا آن موقع منتظر می‌ماند.</translation>
     </message>
@@ -8141,55 +8220,56 @@
         <translation>اجازه دادن</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="28"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="289"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="29"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="319"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="328"/>
         <source>Open settings</source>
         <translation>باز کردن تنظیمات</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="29"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="30"/>
         <source>Reconnect</source>
         <translation>اتصال دوباره</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="30"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="31"/>
         <source>Start adb</source>
         <translation>شروع adb</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="31"/>
-        <location filename="../qml/pages/AppsPage.qml" line="453"/>
-        <location filename="../qml/pages/AppsPage.qml" line="609"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="32"/>
+        <location filename="../qml/pages/AppsPage.qml" line="456"/>
+        <location filename="../qml/pages/AppsPage.qml" line="622"/>
         <source>Set up USB</source>
         <translation>راه‌اندازی USB</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="49"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="50"/>
         <source>Connection Doctor</source>
         <translation>عیب‌یاب اتصال</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="66"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="67"/>
         <source>Checking network and firewall…</source>
         <translation>در حال بررسی شبکه و فایروال…</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="68"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="69"/>
         <source>Everything looks right.</source>
         <translation>همه‌چیز درست به نظر می‌رسد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="70"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="71"/>
         <source>Your phone can reach this PC. A few features need you:</source>
         <translation>گوشی‌تان به این کامپیوتر می‌رسد. چند امکان هنوز به شما نیاز دارند:</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="71"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="72"/>
         <source>What keeps your phone from connecting:</source>
         <translation>چیزهایی که نمی‌گذارند گوشی‌تان وصل شود:</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="200"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="201"/>
         <source>Measures the connection to your phone.</source>
         <translation>اتصال به گوشی‌تان را اندازه می‌گیرد.</translation>
     </message>
@@ -8202,17 +8282,17 @@
         <translation type="vanished">چیزهایی که نمی‌گذارند گوشی‌تان به این کامپیوتر برسد:</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="153"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="154"/>
         <source>Firewall settings</source>
         <translation>تنظیمات فایروال</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="195"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="196"/>
         <source>Round trip and speed</source>
         <translation>رفت و برگشت و سرعت</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="199"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="200"/>
         <source>Measuring. This takes a few seconds.</source>
         <translation>در حال اندازه‌گیری. چند ثانیه طول می‌کشد.</translation>
     </message>
@@ -8221,22 +8301,22 @@
         <translation type="vanished">اتصال به گوشی را همان‌طور که الان وصل است اندازه می‌گیرد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="214"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="215"/>
         <source>Test the connection</source>
         <translation>آزمایش اتصال</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="268"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="269"/>
         <source>Report a problem</source>
         <translation>گزارش مشکل</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="276"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="277"/>
         <source>Check again</source>
         <translation>بررسی دوباره</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="280"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="281"/>
         <source>Done</source>
         <translation>تمام</translation>
     </message>
@@ -8244,17 +8324,17 @@
 <context>
     <name>Doorbell</name>
     <message>
-        <location filename="rust_strings.h" line="630"/>
+        <location filename="rust_strings.h" line="635"/>
         <source>%1 isn&apos;t in Bluetooth range. Open NectarLink on it.</source>
         <translation>‏%1 در محدوده بلوتوث نیست. NectarLink را روی آن باز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="631"/>
+        <location filename="rust_strings.h" line="636"/>
         <source>%1 was called but didn&apos;t answer. Open NectarLink on it.</source>
         <translation>‏%1 صدا زده شد ولی جواب نداد. NectarLink را روی آن باز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="632"/>
+        <location filename="rust_strings.h" line="637"/>
         <source>The iPhone</source>
         <translation>‏iPhone</translation>
     </message>
@@ -8337,12 +8417,12 @@
         <translation type="vanished">%L1 مورد در صف ارسال است و حداکثر %L2 مورد جا می‌شود. پیش از ارسال بیشتر، صبر کنید یا چندتا را لغو کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="635"/>
+        <location filename="rust_strings.h" line="640"/>
         <source>Another mouse is there right now.</source>
         <translation>الان ماوس دیگری آنجاست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="636"/>
+        <location filename="rust_strings.h" line="641"/>
         <source>Something went wrong: %1</source>
         <translation>مشکلی پیش آمد: %1</translation>
     </message>
@@ -8351,7 +8431,7 @@
         <translation type="vanished">آن دستگاه چیزی را که می‌فرستید رمزنگاری نمی‌کند. اگر باز هم می‌خواهید بفرستید، از کارت LocalSend در خانه استفاده کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="638"/>
+        <location filename="rust_strings.h" line="643"/>
         <source>That device isn&apos;t paired anymore.</source>
         <translation>آن دستگاه دیگر جفت نیست.</translation>
     </message>
@@ -8360,62 +8440,62 @@
         <translation type="vanished">این کار وای‌فای یا کابل می‌خواهد. بلوتوث اعلان‌ها، پیامک‌ها، تماس‌ها، متن کلیپ‌بورد و تنظیمات سریع را می‌برد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="634"/>
+        <location filename="rust_strings.h" line="639"/>
         <source>%1 items are already waiting, and %2 is the most. Cancel some, or wait.</source>
         <translation>‏%L1 مورد از قبل منتظرند و حداکثر %L2 تاست. چندتا را لغو کنید یا صبر کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="637"/>
+        <location filename="rust_strings.h" line="642"/>
         <source>That device doesn&apos;t encrypt what you send. To send anyway, use the LocalSend card on Home.</source>
         <translation>آن دستگاه چیزی را که می‌فرستید رمزگذاری نمی‌کند. اگر باز هم می‌خواهید بفرستید، از کارت LocalSend در خانه استفاده کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="640"/>
+        <location filename="rust_strings.h" line="645"/>
         <source>That&apos;s too much to keep until the device is back. %1 is the most, and %2 is already waiting.</source>
         <translation>برای نگه داشتن تا برگشتن دستگاه زیاد است. حداکثر %1 است و %2 از قبل منتظر است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="641"/>
+        <location filename="rust_strings.h" line="646"/>
         <source>That&apos;s too much to keep until the device is back. %1 is the most.</source>
         <translation>برای نگه داشتن تا برگشتن دستگاه زیاد است. حداکثر %1 است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="642"/>
+        <location filename="rust_strings.h" line="647"/>
         <source>The device declined.</source>
         <translation>دستگاه قبول نکرد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="643"/>
+        <location filename="rust_strings.h" line="648"/>
         <source>The device didn&apos;t answer in time.</source>
         <translation>دستگاه به‌موقع جواب نداد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="644"/>
+        <location filename="rust_strings.h" line="649"/>
         <source>The device isn&apos;t connected right now.</source>
         <translation>دستگاه الان وصل نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="645"/>
+        <location filename="rust_strings.h" line="650"/>
         <source>The device&apos;s app doesn&apos;t support that yet.</source>
         <translation>برنامه آن دستگاه هنوز این را پشتیبانی نمی‌کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="646"/>
+        <location filename="rust_strings.h" line="651"/>
         <source>The phone asks first. On it, turn off Ask before sharing my screen for this PC, or mirror its screen, then try again.</source>
         <translation>گوشی اول می‌پرسد. روی گوشی «پرسیدن پیش از اشتراک صفحه» را برای این کامپیوتر خاموش کنید، یا صفحه‌اش را اینجا نمایش دهید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="647"/>
+        <location filename="rust_strings.h" line="652"/>
         <source>The phone is away from this PC. Bring it closer and try again.</source>
         <translation>گوشی از این کامپیوتر دور است. نزدیک‌ترش بیاورید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="648"/>
+        <location filename="rust_strings.h" line="653"/>
         <source>There isn&apos;t enough free space on the device.</source>
         <translation>فضای خالی کافی روی دستگاه نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="649"/>
+        <location filename="rust_strings.h" line="654"/>
         <source>This picture is %1. Only pictures up to %2 can wait for an offline device.</source>
         <translation>این تصویر %1 است. برای دستگاه آفلاین فقط تصویری تا %2 می‌تواند منتظر بماند.</translation>
     </message>
@@ -8429,12 +8509,12 @@
     </message>
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="167"/>
-        <location filename="rust_strings.h" line="639"/>
+        <location filename="rust_strings.h" line="644"/>
         <source>That needs Wi-Fi or a cable, not just Bluetooth.</source>
         <translation>این کار وای‌فای یا کابل می‌خواهد، بلوتوث تنها کافی نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="633"/>
+        <location filename="rust_strings.h" line="638"/>
         <source>%1 is asleep. Open NectarLink on it and try again.</source>
         <translation>‏%1 در حالت خواب است. NectarLink را روی آن باز کنید و دوباره امتحان کنید.</translation>
     </message>
@@ -9404,77 +9484,77 @@
         <translation type="vanished">‏%1 و %2 روی این کامپیوتر یک پوشه مشترک خواهند داشت و فایل‌هایشان قاطی می‌شود. به هرکدام پوشه جدایی بدهید یا برای هر دو «گوشی به کامپیوتر» را انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="650"/>
+        <location filename="rust_strings.h" line="655"/>
         <source>%1 and %2 would share a folder on this PC. Give each its own, or use Phone to PC for both.</source>
         <translation>‏%1 و %2 یک پوشه مشترک روی این کامپیوتر خواهند داشت. به هرکدام پوشه خودش را بدهید یا برای هر دو از «گوشی به کامپیوتر» استفاده کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="651"/>
+        <location filename="rust_strings.h" line="656"/>
         <source>%1 files went missing at once, so none were deleted on the other side.</source>
         <translation>%L1 فایل یک‌باره ناپدید شد، برای همین هیچ‌کدام در طرف دیگر حذف نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="652"/>
+        <location filename="rust_strings.h" line="657"/>
         <source>%1 of %2 files</source>
         <translation>%L1 فایل از %L2 فایل</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="653"/>
+        <location filename="rust_strings.h" line="658"/>
         <source>Couldn&apos;t open the synced folder on this PC. Check that its drive is connected.</source>
         <translation>پوشه همگام روی این کامپیوتر باز نشد. بررسی کنید درایوش وصل باشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="654"/>
+        <location filename="rust_strings.h" line="659"/>
         <source>Couldn&apos;t read the folder on the phone. Check that it&apos;s connected.</source>
         <translation>پوشه روی گوشی خوانده نشد. بررسی کنید گوشی وصل باشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="655"/>
+        <location filename="rust_strings.h" line="660"/>
         <source>Files changed on both sides: %1. The other version is beside each, with “conflict” in its name.</source>
         <translation>فایل‌هایی که در هر دو طرف تغییر کرده‌اند: %L1. نسخه دیگر کنار هرکدام است و در نامش «conflict» دارد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="656"/>
+        <location filename="rust_strings.h" line="661"/>
         <source>Files deleted on the phone that stay on this PC, as the Recycle Bin can&apos;t take them: %1.</source>
         <translation>فایل‌هایی که روی گوشی حذف شده‌اند ولی روی این کامپیوتر می‌مانند چون سطل بازیافت جایشان نمی‌دهد: %L1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="657"/>
+        <location filename="rust_strings.h" line="662"/>
         <source>Files synced: %1.</source>
         <translation>فایل‌های همگام‌شده: %L1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="658"/>
+        <location filename="rust_strings.h" line="663"/>
         <source>Files synced: %1. Changed on both sides, both kept: %2.</source>
         <translation>فایل‌های همگام‌شده: %L1. در هر دو طرف عوض شده و هر دو نگه داشته شده: %L2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="666"/>
+        <location filename="rust_strings.h" line="671"/>
         <source>Its phone isn&apos;t paired any more. Edit it to choose another phone.</source>
         <translation>گوشی‌اش دیگر جفت نیست. ویرایشش کنید و گوشی دیگری انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="667"/>
+        <location filename="rust_strings.h" line="672"/>
         <source>Not synced, more than 3 folders deep: %1.</source>
         <translation>همگام نشد، بیشتر از ۳ پوشه تودرتو: %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="668"/>
+        <location filename="rust_strings.h" line="673"/>
         <source>Paused: it shares a folder on the phone with %1. Use Phone to PC for both, or turn one off.</source>
         <translation>متوقف: روی گوشی با %1 پوشه مشترک دارد. برای هر دو از «گوشی به کامپیوتر» استفاده کنید یا یکی را خاموش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="669"/>
+        <location filename="rust_strings.h" line="674"/>
         <source>Paused: it shares a folder on this PC with %1. Give each its own, or use Phone to PC for both.</source>
         <translation>متوقف: روی این کامپیوتر با %1 پوشه مشترک دارد. به هرکدام پوشه خودش را بدهید یا برای هر دو از «گوشی به کامپیوتر» استفاده کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="675"/>
+        <location filename="rust_strings.h" line="680"/>
         <source>Two folders on this PC would sync with %1 on the phone. Use Phone to PC for both, or keep one.</source>
         <translation>دو پوشه روی این کامپیوتر با %1 روی گوشی همگام می‌شوند. برای هر دو از «گوشی به کامپیوتر» استفاده کنید یا یکی را نگه دارید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="676"/>
+        <location filename="rust_strings.h" line="681"/>
         <source>Waiting for Wi-Fi, because Sync on Wi-Fi only is on.</source>
         <translation>در انتظار وای‌فای، چون «همگام‌سازی فقط با وای‌فای» روشن است.</translation>
     </message>
@@ -9483,22 +9563,22 @@
         <translation type="vanished">فایل‌های همگام‌شده: %L1. در هر دو طرف تغییر کرده بودند و هر دو نسخه ماند: %L2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="659"/>
+        <location filename="rust_strings.h" line="664"/>
         <source>Files synced: %1. Folders that couldn&apos;t be synced: %2. Settings › Files says why.</source>
         <translation>فایل‌های همگام‌شده: %L1. پوشه‌هایی که همگام نشدند: %L2. دلیلش در تنظیمات › فایل‌ها آمده است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="660"/>
+        <location filename="rust_strings.h" line="665"/>
         <source>Files that couldn&apos;t be copied: %1 of %2.</source>
         <translation>فایل‌هایی که کپی نشدند: %L1 از %L2.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="661"/>
+        <location filename="rust_strings.h" line="666"/>
         <source>Files waiting for room on this PC: %1.</source>
         <translation>فایل‌هایی که منتظر جا روی این کامپیوترند: %L1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="662"/>
+        <location filename="rust_strings.h" line="667"/>
         <source>Folders are up to date.</source>
         <translation>پوشه‌ها به‌روزند.</translation>
     </message>
@@ -9507,17 +9587,17 @@
         <translation type="vanished">پوشه‌هایی که همگام نمی‌شوند چون بیشتر از ۳ لایه تودرتو هستند: %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="663"/>
+        <location filename="rust_strings.h" line="668"/>
         <source>Folders that couldn&apos;t be read: %1. Their files are left alone, and deletions wait.</source>
         <translation>پوشه‌هایی که خوانده نشدند: %L1. به فایل‌هایشان دست زده نمی‌شود و حذف‌ها منتظر می‌مانند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="664"/>
+        <location filename="rust_strings.h" line="669"/>
         <source>Invalid ignore pattern on line %1.</source>
         <translation>الگوی نادیده گرفتن در خط %L1 معتبر نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="665"/>
+        <location filename="rust_strings.h" line="670"/>
         <source>Items on the phone with a name this PC can&apos;t store: %1.</source>
         <translation>مواردی روی گوشی با نامی که این کامپیوتر نمی‌تواند ذخیره کند: %L1.</translation>
     </message>
@@ -9530,22 +9610,22 @@
         <translation type="vanished">متوقف: روی این کامپیوتر با %1 پوشه مشترک دارد و فایل‌هایشان قاطی می‌شود. به هرکدام پوشه جدایی بدهید یا برای هر دو «گوشی به کامپیوتر» را انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="670"/>
+        <location filename="rust_strings.h" line="675"/>
         <source>Paused: these folders are synced twice. Remove one of the two.</source>
         <translation>متوقف: این پوشه‌ها دو بار همگام می‌شوند. یکی را حذف کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="671"/>
+        <location filename="rust_strings.h" line="676"/>
         <source>Synced folders that are paused: %1. Settings › Files says why.</source>
         <translation>پوشه‌های همگامی که متوقف‌اند: %L1. دلیلش در تنظیمات › فایل‌ها آمده است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="672"/>
+        <location filename="rust_strings.h" line="677"/>
         <source>Syncing with %1</source>
         <translation>در حال همگام‌سازی با %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="673"/>
+        <location filename="rust_strings.h" line="678"/>
         <source>The phone hasn&apos;t let this PC into its files yet. Allow it on the phone.</source>
         <translation>گوشی هنوز این کامپیوتر را به فایل‌هایش راه نداده است. روی گوشی اجازه بدهید.</translation>
     </message>
@@ -9558,7 +9638,7 @@
         <translation type="vanished">روی این کامپیوتر برای فایل‌های گوشی جای کافی نیست: %1. وقتی جا باز شود می‌آیند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="674"/>
+        <location filename="rust_strings.h" line="679"/>
         <source>These folders are synced already.</source>
         <translation>این پوشه‌ها همین حالا همگام می‌شوند.</translation>
     </message>
@@ -9637,57 +9717,57 @@
 ۵. انتخاب کنید کدام امکانات با آن گوشی مشترک باشد و فقط مجوزهایی از اندروید را بدهید که می‌خواهید استفاده کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="680"/>
+        <location filename="rust_strings.h" line="685"/>
         <source>Android permissions and why each is optional</source>
         <translation>مجوزهای اندروید و اینکه چرا هرکدام اختیاری است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="681"/>
+        <location filename="rust_strings.h" line="686"/>
         <source>Automations</source>
         <translation>خودکارسازی‌ها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="682"/>
+        <location filename="rust_strings.h" line="687"/>
         <source>Calls</source>
         <translation>تماس‌ها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="685"/>
+        <location filename="rust_strings.h" line="690"/>
         <source>Clipboard</source>
         <translation>کلیپ‌بورد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="687"/>
+        <location filename="rust_strings.h" line="692"/>
         <source>Command palette</source>
         <translation>پالت فرمان</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="688"/>
+        <location filename="rust_strings.h" line="693"/>
         <source>Connection Doctor</source>
         <translation>عیب‌یاب اتصال</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="689"/>
+        <location filename="rust_strings.h" line="694"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="690"/>
+        <location filename="rust_strings.h" line="695"/>
         <source>Elevated and Assist</source>
         <translation>‏Elevated و Assist</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="693"/>
+        <location filename="rust_strings.h" line="698"/>
         <source>Features guide</source>
         <translation>راهنمای امکانات</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="694"/>
+        <location filename="rust_strings.h" line="699"/>
         <source>Features reference</source>
         <translation>مرجع امکانات</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="696"/>
+        <location filename="rust_strings.h" line="701"/>
         <source>Handoff</source>
         <translation>سپردن به دستگاه دیگر</translation>
     </message>
@@ -9706,12 +9786,12 @@
 ۴. با کابل USB و اشکال‌زدایی USB روشن هم می‌توانید وصل شوید؛ NectarLink خودش یک تونل محلی می‌سازد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="698"/>
+        <location filename="rust_strings.h" line="703"/>
         <source>Install and first-time setup</source>
         <translation>نصب و راه‌اندازی اول</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="701"/>
+        <location filename="rust_strings.h" line="706"/>
         <source>Local HTTP API</source>
         <translation>‏HTTP API محلی</translation>
     </message>
@@ -9742,12 +9822,12 @@ Sensitive capabilities such as Share PC folders, Remote input, and Reverse PC sc
 امکانات حساس مثل اشتراک پوشه‌های کامپیوتر، ورودی از راه دور و نمایش صفحه کامپیوتر روی گوشی برای هر دستگاه جفت‌شده خاموش‌اند تا وقتی خودتان روشنشان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="703"/>
+        <location filename="rust_strings.h" line="708"/>
         <source>LocalSend</source>
         <translation>LocalSend</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="706"/>
+        <location filename="rust_strings.h" line="711"/>
         <source>Messages</source>
         <translation>پیام‌ها</translation>
     </message>
@@ -9774,7 +9854,7 @@ Assist (Android Accessibility Service)
 - برای تایپ، کادر متنی را که در آن می‌نویسید می‌خواند و دکمه ارسال را پیدا می‌کند. فقط به کاری که روی کامپیوتر می‌کنید عمل می‌کند و محتوای صفحه‌تان را نه جمع می‌کند و نه به اشتراک می‌گذارد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="708"/>
+        <location filename="rust_strings.h" line="713"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
     </message>
@@ -9819,52 +9899,52 @@ Power levels on Android
 - دوربین و میکروفون: فقط وقتی گوشی وب‌کم است، برای کامپیوتر عکس می‌گیرید یا یادداشت صوتی ضبط می‌کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="710"/>
+        <location filename="rust_strings.h" line="715"/>
         <source>NectarLink overview</source>
         <translation>معرفی NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="711"/>
+        <location filename="rust_strings.h" line="716"/>
         <source>Notifications</source>
         <translation>اعلان‌ها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="714"/>
+        <location filename="rust_strings.h" line="719"/>
         <source>Phone as speaker</source>
         <translation>گوشی به‌عنوان بلندگو</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="715"/>
+        <location filename="rust_strings.h" line="720"/>
         <source>Phone as webcam</source>
         <translation>گوشی به‌عنوان وب‌کم</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="716"/>
+        <location filename="rust_strings.h" line="721"/>
         <source>Phone controls</source>
         <translation>کنترل‌های گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="717"/>
+        <location filename="rust_strings.h" line="722"/>
         <source>Photos</source>
         <translation>عکس‌ها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="719"/>
+        <location filename="rust_strings.h" line="724"/>
         <source>Privacy and security</source>
         <translation>حریم خصوصی و امنیت</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="721"/>
+        <location filename="rust_strings.h" line="726"/>
         <source>Remote input</source>
         <translation>ورودی از راه دور</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="724"/>
+        <location filename="rust_strings.h" line="729"/>
         <source>Screen mirroring</source>
         <translation>آینه‌سازی صفحه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="741"/>
+        <location filename="rust_strings.h" line="746"/>
         <source>Turns your phone into a grid of tiles that do things on this PC: shortcuts, apps, media keys, text and macros. You can also change its volume and sound output there.
 
 Where to find it
@@ -9881,12 +9961,12 @@ What it needs
 - یک گوشی وصل.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="725"/>
+        <location filename="rust_strings.h" line="730"/>
         <source>Send files</source>
         <translation>ارسال فایل</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="677"/>
+        <location filename="rust_strings.h" line="682"/>
         <source>1. Install NectarLink on your PC (Windows, Mac or Linux) and your Android phone (Android 8.0 or newer).
 2. Connect both to the same Wi-Fi, or plug the phone into the PC with a USB cable.
 3. On the PC, click + (Pair a new device) at the bottom of the left rail.
@@ -9899,7 +9979,7 @@ What it needs
 ۵. انتخاب کنید چه چیزی را با آن گوشی به اشتراک بگذارید و فقط مجوزهای اندرویدی را بدهید که لازم دارید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="678"/>
+        <location filename="rust_strings.h" line="683"/>
         <source>A local HTTP/JSON API on 127.0.0.1 (port 53320 by default), so scripts, command-line tools and Stream Deck plugins can use NectarLink. It asks for a bearer token.
 
 Where to find it
@@ -9916,7 +9996,7 @@ What it needs
 ‏- «API خودکارسازی محلی» روشن باشد، و توکن فایل api-token.json.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="679"/>
+        <location filename="rust_strings.h" line="684"/>
         <source>Allow only what you want to use:
 
 - Notification access: phone notifications, replies, and chats from notifications on your PC.
@@ -9933,7 +10013,7 @@ What it needs
 - دوربین و میکروفون: فقط وقتی گوشی وب‌کم است، برای کامپیوتر عکس می‌گیرد یا یادداشت صوتی ضبط می‌کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="683"/>
+        <location filename="rust_strings.h" line="688"/>
         <source>Changes the phone&apos;s Do Not Disturb, ringer, flashlight, volume, brightness, Wi-Fi and Bluetooth, and makes it ring.
 
 Where to find it
@@ -9954,7 +10034,7 @@ What it needs
 - وای‌فای و بلوتوث در نسخه‌های جدیدتر اندروید به Elevated نیاز دارند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="684"/>
+        <location filename="rust_strings.h" line="689"/>
         <source>Checks the firewall, the network and whether your phone can be reached, and fixes what it can.
 
 Where to find it
@@ -9967,7 +10047,7 @@ Where to find it
 - پالت فرمان › عیب‌یاب اتصال.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="686"/>
+        <location filename="rust_strings.h" line="691"/>
         <source>Clipboard history, photos and files. On Windows, it opens from the left or right screen edge.
 
 Where to find it
@@ -9986,12 +10066,12 @@ What it needs
 - مجوز عکس‌ها روی گوشی برای آخرین عکس و اسکرین‌شات.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="691"/>
+        <location filename="rust_strings.h" line="696"/>
         <source>Every feature has a card in the Features guide. It shows whether the feature is ready, and Show me opens its control.</source>
         <translation>هر امکان در راهنمای امکانات یک کارت دارد. کارت نشان می‌دهد آن امکان آماده است یا نه، و «نشانم بده» کنترلش را باز می‌کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="692"/>
+        <location filename="rust_strings.h" line="697"/>
         <source>Exchanges files with nearby devices that run LocalSend v2, without pairing.
 
 Where to find it
@@ -10010,7 +10090,7 @@ What it needs
 - روشن بودن «LocalSend در شبکه محلی» و اینکه هر دو دستگاه در یک شبکه باشند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="695"/>
+        <location filename="rust_strings.h" line="700"/>
         <source>Finds actions, settings, contacts, conversations, phone apps, phone controls, clips and pages from the keyboard.
 
 Where to find it
@@ -10023,7 +10103,7 @@ Where to find it
 - «فرمان‌ها» در نوار بالا.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="697"/>
+        <location filename="rust_strings.h" line="702"/>
         <source>If your phone and PC don&apos;t see each other:
 
 1. Open Connection Doctor from Settings › Connection or the command palette, and click Allow if the firewall blocks NectarLink.
@@ -10038,7 +10118,7 @@ Where to find it
 ۴. یا با کابل USB و اشکال‌زدایی USB روشن وصلشان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="699"/>
+        <location filename="rust_strings.h" line="704"/>
         <source>Keeps folders on your phone and your PC the same, one way or both ways, and lets your phone open PC folders you share.
 
 Where to find it
@@ -10057,7 +10137,7 @@ What it needs
 - دسترسی به فایل‌ها و رسانه روی گوشی، و دست‌کم یک پوشه همگام.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="700"/>
+        <location filename="rust_strings.h" line="705"/>
         <source>Lets your phone wake this PC from sleep, or when it&apos;s off, over your network with Wake-on-LAN.
 
 Where to find it
@@ -10076,7 +10156,7 @@ What it needs
 - کارت شبکه‌ای که Wake-on-LAN آن در Device Manager ویندوز و BIOS/UEFI روشن باشد. کابل شبکه از همه بهتر است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="702"/>
+        <location filename="rust_strings.h" line="707"/>
         <source>Local by default
 Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you&apos;re away. Update checks contact GitHub Releases. Turn them off in Settings › Updates › Check for updates.
 
@@ -10103,7 +10183,7 @@ You choose for each device
 «دیدن پوشه‌های این کامپیوتر»، «ماوس، کیبورد و Deck از راه دور» و «اشتراک صفحه کامپیوتر با گوشی» برای هر دستگاه خاموش‌اند تا وقتی خودتان روشنشان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="704"/>
+        <location filename="rust_strings.h" line="709"/>
         <source>Makes your phone a touchpad, keyboard, presentation clicker and laser pointer for your PC.
 
 Where to find it
@@ -10122,7 +10202,7 @@ What it needs
 - روشن بودن «ماوس، کیبورد و Deck از راه دور» برای گوشی، یا اجازه شما وقتی کامپیوتر می‌پرسد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="705"/>
+        <location filename="rust_strings.h" line="710"/>
         <source>Makes your phone&apos;s front or rear camera a webcam for Zoom, Teams, Meet, Discord and OBS, at up to 4K.
 
 Where to find it
@@ -10143,7 +10223,7 @@ What it needs
 - برای اینکه برنامه‌های دیگر آن را ببینند: افزونه دوربین مجازی در تنظیمات › دوربین.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="707"/>
+        <location filename="rust_strings.h" line="712"/>
         <source>Most features work with regular Android permissions. Two optional extras do more:
 
 Elevated (Wireless debugging or root)
@@ -10166,7 +10246,7 @@ Assist (Android Accessibility service)
 - برای تایپ، کادر متنی را که در آن می‌نویسید می‌خواند و دکمه ارسال را پیدا می‌کند. فقط به کاری که روی کامپیوتر می‌کنید عمل می‌کند و محتوای صفحه‌تان را نه جمع می‌کند و نه به اشتراک می‌گذارد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="709"/>
+        <location filename="rust_strings.h" line="714"/>
         <source>NectarLink links your Android phone and your PC directly, over your network or a USB cable.
 
 How it works
@@ -10191,7 +10271,7 @@ Power levels on Android
 ‏- Assist (اختیاری): بعد از روشن کردنش، از سرویس دسترس‌پذیری اندروید استفاده می‌کند تا ماوس و کیبورد کامپیوتر بتوانند گوشی را کنترل کنند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="712"/>
+        <location filename="rust_strings.h" line="717"/>
         <source>One searchable list of the files, photos, clips, links, chat notes and voice recordings that went between your devices.
 
 Where to find it
@@ -10210,7 +10290,7 @@ What it needs
 - هیچ‌چیز. مدت نگهداری را در تنظیمات › حافظه و حریم خصوصی انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="713"/>
+        <location filename="rust_strings.h" line="718"/>
         <source>Opens web links, videos at the same moment, places and documents from this PC on your phone.
 
 Where to find it
@@ -10227,7 +10307,7 @@ What it needs
 - یک گوشی جفت‌شده. هرچه وقتی آفلاین است بفرستید منتظر می‌ماند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="718"/>
+        <location filename="rust_strings.h" line="723"/>
         <source>Plays this PC&apos;s sound on your phone, through its speaker or headphones.
 
 Where to find it
@@ -10246,7 +10326,7 @@ What it needs
 - گوشی با وای‌فای یا USB وصل باشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="720"/>
+        <location filename="rust_strings.h" line="725"/>
         <source>Reads and sends SMS and MMS, and replies to chats from apps such as WhatsApp, Signal and Telegram.
 
 Where to find it
@@ -10267,7 +10347,7 @@ What it needs
 - دسترسی اعلان‌ها روی گوشی برای چت برنامه‌های دیگر.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="722"/>
+        <location filename="rust_strings.h" line="727"/>
         <source>Runs rules, such as locking your PC when your phone disconnects or moves away, or pausing media when a call comes in.
 
 Where to find it
@@ -10284,7 +10364,7 @@ What it needs
 - دست‌کم یک قانون روشن.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="723"/>
+        <location filename="rust_strings.h" line="728"/>
         <source>Saves voice notes you record on your phone on this PC, as M4A, MP3, WAV or FLAC.
 
 Where to find it
@@ -10303,7 +10383,7 @@ What it needs
 - مجوز میکروفون روی گوشی.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="726"/>
+        <location filename="rust_strings.h" line="731"/>
         <source>Sends files, folders, links and text between your phone and PC. What you send while the phone is away goes when it&apos;s back.
 
 Where to find it
@@ -10322,17 +10402,17 @@ What it needs
 - روشن بودن «فایل‌ها» برای گوشی.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="727"/>
+        <location filename="rust_strings.h" line="732"/>
         <source>Share PC folders</source>
         <translation>اشتراک پوشه‌های کامپیوتر</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="728"/>
+        <location filename="rust_strings.h" line="733"/>
         <source>Share PC screen</source>
         <translation>اشتراک صفحه کامپیوتر</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="729"/>
+        <location filename="rust_strings.h" line="734"/>
         <source>Shares copied text, images and small files between your PC and phone. Keeps an encrypted history for as long as you choose in Settings › Clipboard. You can pin clips, and links, phone numbers, addresses and tracking codes get buttons.
 
 Where to find it
@@ -10353,12 +10433,12 @@ What it needs
 - از گوشی به کامپیوتر در پس‌زمینه، در اندروید ۱۰ به بالا Elevated می‌خواهد. بدون آن، روی کاشی «ارسال کلیپ‌بورد» یا همین دکمه در برنامه بزنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="730"/>
+        <location filename="rust_strings.h" line="735"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="731"/>
+        <location filename="rust_strings.h" line="736"/>
         <source>Shows calls on your PC with Answer, Silence and Decline, plus call history, contacts and a dialpad.
 
 Where to find it
@@ -10379,7 +10459,7 @@ What it needs
 ‏- Elevated و اندروید ۱۲ به بالا برای بی‌صدا کردن، بلندگو، نگه داشتن و صفحه شماره‌گیری. در گوشی‌هایی که اجازه می‌دهند، با اندروید ۱۳ به بالا، صدای تماس می‌تواند به این کامپیوتر بیاید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="732"/>
+        <location filename="rust_strings.h" line="737"/>
         <source>Shows calls, transfers, media and, if you like, notifications in a small pill on your screen.
 
 Where to find it
@@ -10396,7 +10476,7 @@ What it needs
 - روشن بودن Nectar Island در تنظیمات › عمومی، همان‌جا که انتخاب می‌کنید چه نشان بدهد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="733"/>
+        <location filename="rust_strings.h" line="738"/>
         <source>Shows this PC&apos;s screen on your phone, which can also be a touchpad or laser pointer.
 
 Where to find it
@@ -10415,7 +10495,7 @@ What it needs
 - روشن بودن «اشتراک صفحه کامپیوتر با گوشی» برای گوشی، یا اجازه شما وقتی کامپیوتر می‌پرسد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="734"/>
+        <location filename="rust_strings.h" line="739"/>
         <source>Shows your phone&apos;s notifications on Home and as pop-ups on your PC. Reply, use their buttons, dismiss one or many, and undo that.
 
 Where to find it
@@ -10438,7 +10518,7 @@ What it needs
 - روشن بودن «اعلان‌ها» برای گوشی روی کامپیوتر.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="735"/>
+        <location filename="rust_strings.h" line="740"/>
         <source>Shows your phone&apos;s recent photos and screenshots without copying them all first. Open them in full size, copy or save them, or drag them into other apps.
 
 Where to find it
@@ -10457,7 +10537,7 @@ What it needs
 - مجوز عکس و رسانه روی گوشی.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="736"/>
+        <location filename="rust_strings.h" line="741"/>
         <source>Shows your phone&apos;s screen in a window on this PC, or opens single phone apps in their own windows.
 
 Where to find it
@@ -10482,12 +10562,12 @@ What it needs
 ‏- Assist یا Elevated برای کلیک، اسکرول و تایپ در پنجره.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="737"/>
+        <location filename="rust_strings.h" line="742"/>
         <source>Take photo with phone</source>
         <translation>گرفتن عکس با گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="738"/>
+        <location filename="rust_strings.h" line="743"/>
         <source>Takes a photo or scans a document with your phone, copies it to this PC&apos;s clipboard and pastes it into the window you&apos;re in.
 
 Where to find it
@@ -10504,22 +10584,22 @@ What it needs
 - مجوز دوربین روی گوشی.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="739"/>
+        <location filename="rust_strings.h" line="744"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="740"/>
+        <location filename="rust_strings.h" line="745"/>
         <source>Troubleshooting and Connection Doctor</source>
         <translation>رفع مشکل و عیب‌یاب اتصال</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="742"/>
+        <location filename="rust_strings.h" line="747"/>
         <source>Type on phone</source>
         <translation>تایپ روی گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="743"/>
+        <location filename="rust_strings.h" line="748"/>
         <source>Types on your phone with your PC&apos;s keyboard, without mirroring the screen.
 
 Where to find it
@@ -10538,12 +10618,12 @@ What it needs
 ‏- Assist یا Elevated روی گوشی.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="744"/>
+        <location filename="rust_strings.h" line="749"/>
         <source>Voice recorder</source>
         <translation>ضبط صدا</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="745"/>
+        <location filename="rust_strings.h" line="750"/>
         <source>Wake PC</source>
         <translation>بیدار کردن کامپیوتر</translation>
     </message>
@@ -11095,52 +11175,52 @@ What it needs
 <context>
     <name>Hdc</name>
     <message>
-        <location filename="rust_strings.h" line="746"/>
+        <location filename="rust_strings.h" line="751"/>
         <source>Choose the phone first.</source>
         <translation>اول گوشی را انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="747"/>
+        <location filename="rust_strings.h" line="752"/>
         <source>Couldn&apos;t find that program. Pick the hdc program again.</source>
         <translation>آن برنامه پیدا نشد. برنامه hdc را دوباره انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="748"/>
+        <location filename="rust_strings.h" line="753"/>
         <source>Couldn&apos;t run the hdc program.</source>
         <translation>برنامه hdc اجرا نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="749"/>
+        <location filename="rust_strings.h" line="754"/>
         <source>HDC couldn&apos;t reach the phone.</source>
         <translation>‏HDC به گوشی نرسید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="750"/>
+        <location filename="rust_strings.h" line="755"/>
         <source>HDC didn&apos;t answer in time.</source>
         <translation>‏HDC به‌موقع جواب نداد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="751"/>
+        <location filename="rust_strings.h" line="756"/>
         <source>Pick an hdc program on this PC, not on a network share.</source>
         <translation>برنامه hdc را از همین کامپیوتر انتخاب کنید، نه از یک پوشه شبکه.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="752"/>
+        <location filename="rust_strings.h" line="757"/>
         <source>Pick the hdc program first.</source>
         <translation>اول برنامه hdc را انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="753"/>
+        <location filename="rust_strings.h" line="758"/>
         <source>That isn&apos;t the hdc program. Pick hdc from Huawei&apos;s command-line tools.</source>
         <translation>این برنامه hdc نیست. hdc را از ابزارهای خط فرمان هواوی انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="754"/>
+        <location filename="rust_strings.h" line="759"/>
         <source>Type the address as the phone shows it, like 192.168.1.20:5555.</source>
         <translation>آدرس را همان‌طور که گوشی نشان می‌دهد بنویسید، مثل 192.168.1.20:5555.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="755"/>
+        <location filename="rust_strings.h" line="760"/>
         <source>Worked</source>
         <translation>کار کرد</translation>
     </message>
@@ -12198,7 +12278,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeDeviceCard.qml" line="29"/>
-        <location filename="../qml/pages/HomePage.qml" line="1130"/>
+        <location filename="../qml/pages/HomePage.qml" line="1141"/>
         <source>Removed on %1. Pair again or remove it.</source>
         <translation>از %1 حذف شده است. دوباره جفتش کنید یا حذفش کنید.</translation>
     </message>
@@ -12209,74 +12289,74 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeDeviceCard.qml" line="36"/>
-        <location filename="../qml/pages/HomePage.qml" line="1146"/>
+        <location filename="../qml/pages/HomePage.qml" line="1157"/>
         <source>Reconnect</source>
         <translation>اتصال دوباره</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeDeviceCard.qml" line="156"/>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="293"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="316"/>
         <source>Disconnect</source>
         <translation>قطع اتصال</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeDeviceCard.qml" line="156"/>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="367"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="390"/>
         <source>Stop reconnecting</source>
         <translation>توقف اتصال دوباره</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="255"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="264"/>
         <source>Change nickname</source>
         <translation>تغییر نام مستعار</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="255"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="264"/>
         <source>Set nickname</source>
         <translation>انتخاب نام مستعار</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="269"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="278"/>
         <source>Android %1</source>
         <translation>اندروید %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="285"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="307"/>
         <source>Connected through the phone&apos;s USB tethering</source>
         <translation>وصل با اشتراک اینترنت USB گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="382"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="405"/>
         <source>Battery</source>
         <translation>باتری</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="384"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="407"/>
         <source>Mobile signal</source>
         <translation>سیگنال موبایل</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="385"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="408"/>
         <source>%1 · %2 of 4 bars</source>
         <translation>‏%1 · %L2 خط از ۴</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="385"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="408"/>
         <source>Cellular</source>
         <translation>شبکه موبایل</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="387"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="410"/>
         <source>Wi‑Fi signal</source>
         <translation>سیگنال وای‌فای</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="387"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="410"/>
         <source>%1 of 4 bars</source>
         <translation>%L1 خط از ۴</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="389"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="412"/>
         <source>Paired</source>
         <translation>جفت شد</translation>
     </message>
@@ -12359,19 +12439,19 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeLocalSendCard.qml" line="19"/>
-        <location filename="../qml/pages/HomePage.qml" line="1323"/>
+        <location filename="../qml/pages/HomePage.qml" line="1334"/>
         <source>LocalSend nearby · %1</source>
         <translation>‏LocalSend در نزدیکی · %1</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLocalSendCard.qml" line="20"/>
-        <location filename="../qml/pages/HomePage.qml" line="1324"/>
+        <location filename="../qml/pages/HomePage.qml" line="1335"/>
         <source>LocalSend nearby</source>
         <translation>‏LocalSend در نزدیکی</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLocalSendCard.qml" line="26"/>
-        <location filename="../qml/pages/HomePage.qml" line="1333"/>
+        <location filename="../qml/pages/HomePage.qml" line="1344"/>
         <source>Refresh</source>
         <translation>تازه‌سازی</translation>
     </message>
@@ -12411,7 +12491,7 @@ What it needs
     <message>
         <location filename="../qml/components/HomeLocalSendPeers.qml" line="96"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="27"/>
-        <location filename="../qml/pages/HomePage.qml" line="1176"/>
+        <location filename="../qml/pages/HomePage.qml" line="1187"/>
         <source>Send files</source>
         <translation>ارسال فایل</translation>
     </message>
@@ -12435,6 +12515,7 @@ What it needs
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="329"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="110"/>
         <location filename="../qml/components/HomeUnencryptedSheet.qml" line="35"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="82"/>
         <location filename="../qml/components/PcScreenStatus.qml" line="99"/>
         <location filename="../qml/components/ShelfClearSheet.qml" line="42"/>
         <location filename="../qml/components/ShelfEditSheet.qml" line="59"/>
@@ -12607,7 +12688,7 @@ What it needs
     <message>
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="106"/>
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="112"/>
-        <location filename="../qml/pages/HomePage.qml" line="610"/>
+        <location filename="../qml/pages/HomePage.qml" line="615"/>
         <source>Wi‑Fi</source>
         <translation>وای‌فای</translation>
     </message>
@@ -12624,7 +12705,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="107"/>
-        <location filename="../qml/pages/HomePage.qml" line="609"/>
+        <location filename="../qml/pages/HomePage.qml" line="614"/>
         <source>Hotspot</source>
         <translation>هات‌اسپات</translation>
     </message>
@@ -12640,6 +12721,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomePhoneControlsCard.qml" line="113"/>
+        <location filename="../qml/pages/HomePage.qml" line="621"/>
         <source>Bluetooth</source>
         <translation>بلوتوث</translation>
     </message>
@@ -12660,8 +12742,8 @@ What it needs
         <location filename="../qml/components/HomeToggleSlider.qml" line="70"/>
         <location filename="../qml/components/HomeToggleSlider.qml" line="82"/>
         <location filename="../qml/components/NowPlayingExpandedControls.qml" line="136"/>
-        <location filename="../qml/pages/HomePage.qml" line="616"/>
-        <location filename="../qml/pages/HomePage.qml" line="1135"/>
+        <location filename="../qml/pages/HomePage.qml" line="627"/>
+        <location filename="../qml/pages/HomePage.qml" line="1146"/>
         <source>%1%</source>
         <translation>%L1٪</translation>
     </message>
@@ -12707,18 +12789,18 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="28"/>
-        <location filename="../qml/pages/HomePage.qml" line="1188"/>
+        <location filename="../qml/pages/HomePage.qml" line="1199"/>
         <source>Send clipboard</source>
         <translation>ارسال کلیپ‌بورد</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="29"/>
-        <location filename="../qml/pages/HomePage.qml" line="1207"/>
+        <location filename="../qml/pages/HomePage.qml" line="1218"/>
         <source>Stop ringing</source>
         <translation>قطع صدا</translation>
     </message>
     <message>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="333"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="356"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="29"/>
         <source>Find phone</source>
         <translation>پیدا کردن گوشی</translation>
@@ -12742,7 +12824,7 @@ What it needs
     <message>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="33"/>
         <location filename="../qml/components/HomeQuickActionsCard.qml" line="108"/>
-        <location filename="../qml/pages/HomePage.qml" line="1182"/>
+        <location filename="../qml/pages/HomePage.qml" line="1193"/>
         <source>Send a folder</source>
         <translation>ارسال پوشه</translation>
     </message>
@@ -12805,14 +12887,14 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeStandaloneTransfersCard.qml" line="22"/>
-        <location filename="../qml/pages/HomePage.qml" line="1273"/>
+        <location filename="../qml/pages/HomePage.qml" line="1284"/>
         <source>Transfers</source>
         <translation>انتقال‌ها</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeStandaloneTransfersCard.qml" line="31"/>
         <location filename="../qml/components/HomeTransfersCard.qml" line="27"/>
-        <location filename="../qml/pages/HomePage.qml" line="1290"/>
+        <location filename="../qml/pages/HomePage.qml" line="1301"/>
         <source>Clear finished</source>
         <translation>پاک کردن تمام‌شده‌ها</translation>
     </message>
@@ -12841,7 +12923,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeTransfersCard.qml" line="19"/>
-        <location filename="../qml/pages/HomePage.qml" line="1282"/>
+        <location filename="../qml/pages/HomePage.qml" line="1293"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
@@ -12934,7 +13016,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeWebcamCard.qml" line="100"/>
-        <location filename="../qml/pages/HomePage.qml" line="762"/>
+        <location filename="../qml/pages/HomePage.qml" line="773"/>
         <source>Open in a window</source>
         <translation>باز کردن در پنجره</translation>
     </message>
@@ -12984,249 +13066,250 @@ What it needs
         <translation>ارسال فایل با LocalSend</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="217"/>
+        <location filename="../qml/pages/HomePage.qml" line="220"/>
         <source>never</source>
         <translation>هیچ‌وقت</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="219"/>
+        <location filename="../qml/pages/HomePage.qml" line="222"/>
         <source>just now</source>
         <translation>همین الان</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="220"/>
+        <location filename="../qml/pages/HomePage.qml" line="223"/>
         <source>%n min ago</source>
         <translation>
             <numerusform>%Ln دقیقه پیش</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="222"/>
+        <location filename="../qml/pages/HomePage.qml" line="225"/>
         <source>%n h ago</source>
         <translation>
             <numerusform>%Ln ساعت پیش</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="230"/>
+        <location filename="../qml/pages/HomePage.qml" line="233"/>
         <source>~%n min to full</source>
         <translation>
             <numerusform>حدود %Ln دقیقه تا پر شدن</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="233"/>
+        <location filename="../qml/pages/HomePage.qml" line="236"/>
         <source>~%1h %2m to full</source>
         <translation>حدود %L1 ساعت و %L2 دقیقه تا پر شدن</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="233"/>
+        <location filename="../qml/pages/HomePage.qml" line="236"/>
         <source>~%1h to full</source>
         <translation>حدود %L1 ساعت تا پر شدن</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="498"/>
+        <location filename="../qml/pages/HomePage.qml" line="501"/>
         <source>Drop to send to %1</source>
         <translation>رها کنید تا به %1 ارسال شود</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="505"/>
+        <location filename="../qml/pages/HomePage.qml" line="508"/>
         <source>Hold Shift while dropping a document to open it on arrival</source>
         <translation>هنگام رها کردن سند Shift را نگه دارید تا همین که رسید باز شود</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="594"/>
-        <location filename="../qml/pages/HomePage.qml" line="1129"/>
+        <location filename="../qml/pages/HomePage.qml" line="598"/>
+        <location filename="../qml/pages/HomePage.qml" line="1140"/>
         <source>Not reconnecting</source>
         <translation>دوباره وصل نمی‌شود</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="596"/>
-        <location filename="../qml/pages/HomePage.qml" line="1131"/>
+        <location filename="../qml/pages/HomePage.qml" line="600"/>
+        <location filename="../qml/pages/HomePage.qml" line="1142"/>
         <source>Offline · %1</source>
         <translation>آفلاین · %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="597"/>
-        <location filename="../qml/pages/HomePage.qml" line="1132"/>
+        <location filename="../qml/pages/HomePage.qml" line="601"/>
+        <location filename="../qml/pages/HomePage.qml" line="620"/>
+        <location filename="../qml/pages/HomePage.qml" line="1143"/>
         <source>Offline</source>
         <translation>آفلاین</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="601"/>
-        <location filename="../qml/pages/HomePage.qml" line="1127"/>
+        <location filename="../qml/pages/HomePage.qml" line="606"/>
+        <location filename="../qml/pages/HomePage.qml" line="1138"/>
         <source>Away · %1 ms</source>
         <translation>از راه دور · %L1 میلی‌ثانیه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="601"/>
-        <location filename="../qml/pages/HomePage.qml" line="1127"/>
+        <location filename="../qml/pages/HomePage.qml" line="606"/>
+        <location filename="../qml/pages/HomePage.qml" line="1138"/>
         <source>Away</source>
         <translation>از راه دور</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="602"/>
+        <location filename="../qml/pages/HomePage.qml" line="607"/>
         <source>Bluetooth: notifications, texts and calls</source>
         <translation>بلوتوث: اعلان‌ها، پیامک‌ها و تماس‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="603"/>
+        <location filename="../qml/pages/HomePage.qml" line="608"/>
         <source>USB network · %1 ms</source>
         <translation>شبکه USB · %L1 میلی‌ثانیه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="603"/>
+        <location filename="../qml/pages/HomePage.qml" line="608"/>
         <source>USB network</source>
         <translation>شبکه USB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="604"/>
+        <location filename="../qml/pages/HomePage.qml" line="609"/>
         <source>USB · %1 ms</source>
         <translation>‏USB · %L1 میلی‌ثانیه</translation>
     </message>
     <message>
         <location filename="../qml/pages/AdbPage.qml" line="396"/>
-        <location filename="../qml/pages/HomePage.qml" line="604"/>
+        <location filename="../qml/pages/HomePage.qml" line="609"/>
         <source>USB</source>
         <translation>USB</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="609"/>
+        <location filename="../qml/pages/HomePage.qml" line="614"/>
         <source> · %1 ms</source>
         <translation> · %L1 میلی‌ثانیه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="610"/>
+        <location filename="../qml/pages/HomePage.qml" line="615"/>
         <source>Wi‑Fi · %1 ms</source>
         <translation>وای‌فای · %L1 میلی‌ثانیه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="618"/>
+        <location filename="../qml/pages/HomePage.qml" line="629"/>
         <source>%1% · %2</source>
         <translation>‏%L1٪ · %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="618"/>
-        <location filename="../qml/pages/HomePage.qml" line="1134"/>
+        <location filename="../qml/pages/HomePage.qml" line="629"/>
+        <location filename="../qml/pages/HomePage.qml" line="1145"/>
         <source>%1% · charging</source>
         <translation>%L1٪ · در حال شارژ</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="644"/>
-        <location filename="../qml/pages/HomePage.qml" line="1231"/>
+        <location filename="../qml/pages/HomePage.qml" line="655"/>
+        <location filename="../qml/pages/HomePage.qml" line="1242"/>
         <source>Send to %1</source>
         <translation>ارسال به %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="658"/>
+        <location filename="../qml/pages/HomePage.qml" line="669"/>
         <source>Hand off and open on %1</source>
         <translation>سپردن و باز کردن روی %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="681"/>
-        <location filename="../qml/pages/HomePage.qml" line="1237"/>
+        <location filename="../qml/pages/HomePage.qml" line="692"/>
+        <location filename="../qml/pages/HomePage.qml" line="1248"/>
         <source>Send a folder to %1</source>
         <translation>ارسال پوشه به %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="703"/>
-        <location filename="../qml/pages/HomePage.qml" line="751"/>
+        <location filename="../qml/pages/HomePage.qml" line="714"/>
+        <location filename="../qml/pages/HomePage.qml" line="762"/>
         <source>Phone screen</source>
         <translation>صفحه گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="704"/>
+        <location filename="../qml/pages/HomePage.qml" line="715"/>
         <source>Window: %1</source>
         <translation>پنجره: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="705"/>
+        <location filename="../qml/pages/HomePage.qml" line="716"/>
         <source>A window on this PC</source>
         <translation>یک پنجره روی این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="706"/>
+        <location filename="../qml/pages/HomePage.qml" line="717"/>
         <source>Video: %1</source>
         <translation>ویدیو: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="707"/>
+        <location filename="../qml/pages/HomePage.qml" line="718"/>
         <source>A video file</source>
         <translation>یک فایل ویدیو</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="708"/>
-        <location filename="../qml/pages/HomePage.qml" line="748"/>
+        <location filename="../qml/pages/HomePage.qml" line="719"/>
+        <location filename="../qml/pages/HomePage.qml" line="759"/>
         <source>Phone camera</source>
         <translation>دوربین گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="753"/>
+        <location filename="../qml/pages/HomePage.qml" line="764"/>
         <source>A window on this PC…</source>
         <translation>یک پنجره روی این کامپیوتر…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="758"/>
+        <location filename="../qml/pages/HomePage.qml" line="769"/>
         <source>Choose a video file…</source>
         <translation>انتخاب فایل ویدیو…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="763"/>
+        <location filename="../qml/pages/HomePage.qml" line="774"/>
         <source>Webcam settings</source>
         <translation>تنظیمات وب‌کم</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="770"/>
+        <location filename="../qml/pages/HomePage.qml" line="781"/>
         <source>No open windows found</source>
         <translation>پنجره بازی پیدا نشد</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="813"/>
+        <location filename="../qml/pages/HomePage.qml" line="824"/>
         <source>Choose a video file</source>
         <translation>انتخاب فایل ویدیو</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="816"/>
+        <location filename="../qml/pages/HomePage.qml" line="827"/>
         <source>Videos (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</source>
         <translation>ویدیوها (*.mp4 *.m4v *.mov *.mkv *.webm *.avi *.wmv)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="817"/>
+        <location filename="../qml/pages/HomePage.qml" line="828"/>
         <source>All files (*)</source>
         <translation>همه فایل‌ها (*)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1128"/>
+        <location filename="../qml/pages/HomePage.qml" line="1139"/>
         <source>Connected · %1 ms</source>
         <translation>وصل · %L1 میلی‌ثانیه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1128"/>
+        <location filename="../qml/pages/HomePage.qml" line="1139"/>
         <source>Connected</source>
         <translation>وصل</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1165"/>
+        <location filename="../qml/pages/HomePage.qml" line="1176"/>
         <source>See its screen</source>
         <translation>دیدن صفحه‌اش</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1198"/>
+        <location filename="../qml/pages/HomePage.qml" line="1209"/>
         <source>Open a link</source>
         <translation>باز کردن لینک</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1207"/>
+        <location filename="../qml/pages/HomePage.qml" line="1218"/>
         <source>Ring PC</source>
         <translation>به صدا درآوردن کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1223"/>
+        <location filename="../qml/pages/HomePage.qml" line="1234"/>
         <source>The clipboard syncs with %1.</source>
         <translation>کلیپ‌بورد با %1 همگام می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="1224"/>
+        <location filename="../qml/pages/HomePage.qml" line="1235"/>
         <source>Sync clipboard is off.</source>
         <translation>همگام‌سازی کلیپ‌بورد خاموش است.</translation>
     </message>
@@ -13240,7 +13323,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/HomeDeviceCard.qml" line="136"/>
-        <location filename="../qml/components/HomeDeviceCard.qml" line="324"/>
+        <location filename="../qml/components/HomeDeviceCard.qml" line="347"/>
         <source>Wake</source>
         <translation>بیدار کردن</translation>
     </message>
@@ -13250,7 +13333,7 @@ What it needs
         <translation>بعد از راه‌اندازی بلوتوث، از راه آن می‌رسند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="595"/>
+        <location filename="../qml/pages/HomePage.qml" line="599"/>
         <source>Asleep</source>
         <translation>در حالت خواب</translation>
     </message>
@@ -13281,32 +13364,32 @@ What it needs
 <context>
     <name>Hotspot</name>
     <message>
-        <location filename="rust_strings.h" line="756"/>
+        <location filename="rust_strings.h" line="761"/>
         <source>%1&apos;s hotspot didn&apos;t show up. Check that it&apos;s on, then pick %2 in Windows&apos; Wi-Fi list.</source>
         <translation>هات‌اسپات %1 پیدا نشد. ببینید روشن باشد و بعد %2 را در فهرست وای‌فای ویندوز انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="757"/>
+        <location filename="rust_strings.h" line="762"/>
         <source>%1&apos;s hotspot didn&apos;t show up. Check that it&apos;s on, then pick %2 in this PC&apos;s Wi-Fi list.</source>
         <translation>هات‌اسپات %1 پیدا نشد. ببینید روشن باشد و بعد %2 را در فهرست وای‌فای این کامپیوتر انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="758"/>
+        <location filename="rust_strings.h" line="763"/>
         <source>Connected to %1&apos;s hotspot.</source>
         <translation>به هات‌اسپات %1 وصل شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="759"/>
+        <location filename="rust_strings.h" line="764"/>
         <source>Couldn&apos;t join %1&apos;s hotspot. Pick %2 in Windows&apos; Wi-Fi list.</source>
         <translation>وصل شدن به هات‌اسپات %1 ممکن نشد. %2 را در فهرست وای‌فای ویندوز انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="760"/>
+        <location filename="rust_strings.h" line="765"/>
         <source>Couldn&apos;t join %1&apos;s hotspot. Pick %2 in this PC&apos;s Wi-Fi list.</source>
         <translation>وصل شدن به هات‌اسپات %1 ممکن نشد. %2 را در فهرست وای‌فای این کامپیوتر انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="761"/>
+        <location filename="rust_strings.h" line="766"/>
         <source>Couldn&apos;t join %1&apos;s hotspot. To see Wi-Fi networks, NectarLink needs Windows&apos; location permission. Allow it, or pick %2 in Windows&apos; Wi-Fi list.</source>
         <translation>وصل شدن به هات‌اسپات %1 ممکن نشد. NectarLink برای دیدن شبکه‌های وای‌فای به مجوز مکان ویندوز نیاز دارد. اجازه بدهید یا %2 را در فهرست وای‌فای ویندوز انتخاب کنید.</translation>
     </message>
@@ -13315,7 +13398,7 @@ What it needs
         <translation type="vanished">وصل شدن به هات‌اسپات %1 ممکن نشد. ویندوز شبکه‌های وای‌فای اطراف را فقط وقتی به NectarLink نشان می‌دهد که برنامه‌ها اجازه استفاده از مکانتان را داشته باشند. اجازه بدهید یا %2 را در فهرست وای‌فای ویندوز انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="762"/>
+        <location filename="rust_strings.h" line="767"/>
         <source>Location settings</source>
         <translation>تنظیمات مکان</translation>
     </message>
@@ -13845,70 +13928,70 @@ What it needs
     <message>
         <location filename="../qml/components/IslandCompactView.qml" line="216"/>
         <location filename="../qml/components/IslandExpandedView.qml" line="377"/>
-        <location filename="../qml/IslandWindow.qml" line="891"/>
+        <location filename="../qml/IslandWindow.qml" line="895"/>
         <source>Pause</source>
         <translation>مکث</translation>
     </message>
     <message>
         <location filename="../qml/components/IslandCompactView.qml" line="216"/>
         <location filename="../qml/components/IslandExpandedView.qml" line="377"/>
-        <location filename="../qml/IslandWindow.qml" line="891"/>
+        <location filename="../qml/IslandWindow.qml" line="895"/>
         <source>Play</source>
         <translation>پخش</translation>
     </message>
     <message>
         <location filename="../qml/components/IslandCompactView.qml" line="255"/>
         <location filename="../qml/components/IslandExpandedView.qml" line="416"/>
-        <location filename="../qml/IslandWindow.qml" line="898"/>
+        <location filename="../qml/IslandWindow.qml" line="902"/>
         <source>Next track</source>
         <translation>آهنگ بعدی</translation>
     </message>
     <message>
         <location filename="../qml/components/IslandExpandedView.qml" line="206"/>
-        <location filename="../qml/IslandWindow.qml" line="945"/>
+        <location filename="../qml/IslandWindow.qml" line="949"/>
         <source>Answer call</source>
         <translation>جواب دادن به تماس</translation>
     </message>
     <message>
         <location filename="../qml/components/IslandExpandedView.qml" line="231"/>
-        <location filename="../qml/IslandWindow.qml" line="952"/>
+        <location filename="../qml/IslandWindow.qml" line="956"/>
         <source>Silence</source>
         <translation>بی‌صدا کردن زنگ</translation>
     </message>
     <message>
         <location filename="../qml/components/IslandExpandedView.qml" line="254"/>
-        <location filename="../qml/IslandWindow.qml" line="968"/>
+        <location filename="../qml/IslandWindow.qml" line="972"/>
         <source>Unmute microphone</source>
         <translation>باصدا کردن میکروفون</translation>
     </message>
     <message>
         <location filename="../qml/components/IslandExpandedView.qml" line="254"/>
-        <location filename="../qml/IslandWindow.qml" line="968"/>
+        <location filename="../qml/IslandWindow.qml" line="972"/>
         <source>Mute microphone</source>
         <translation>قطع میکروفون</translation>
     </message>
     <message>
         <location filename="../qml/components/IslandExpandedView.qml" line="279"/>
-        <location filename="../qml/IslandWindow.qml" line="975"/>
+        <location filename="../qml/IslandWindow.qml" line="979"/>
         <source>Back to phone</source>
         <translation>برگشت به گوشی</translation>
     </message>
     <message>
         <location filename="../qml/components/IslandExpandedView.qml" line="279"/>
-        <location filename="../qml/IslandWindow.qml" line="975"/>
-        <location filename="../qml/IslandWindow.qml" line="1916"/>
+        <location filename="../qml/IslandWindow.qml" line="979"/>
+        <location filename="../qml/IslandWindow.qml" line="1920"/>
         <source>On PC</source>
         <translation>روی کامپیوتر</translation>
     </message>
     <message>
         <location filename="../qml/components/IslandExpandedView.qml" line="303"/>
-        <location filename="../qml/IslandWindow.qml" line="959"/>
+        <location filename="../qml/IslandWindow.qml" line="963"/>
         <source>Decline call</source>
         <translation>رد کردن تماس</translation>
     </message>
     <message>
         <location filename="../qml/components/IslandExpandedView.qml" line="303"/>
-        <location filename="../qml/IslandWindow.qml" line="989"/>
+        <location filename="../qml/IslandWindow.qml" line="993"/>
         <source>End call</source>
         <translation>پایان تماس</translation>
     </message>
@@ -13939,214 +14022,214 @@ What it needs
         <translation>Nectar Island</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="779"/>
+        <location filename="../qml/IslandWindow.qml" line="783"/>
         <source>%1 KB/s</source>
         <translation>%L1 کیلوبایت بر ثانیه</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="780"/>
+        <location filename="../qml/IslandWindow.qml" line="784"/>
         <source>%1 MB/s</source>
         <translation>‏%1 مگابایت بر ثانیه</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="904"/>
+        <location filename="../qml/IslandWindow.qml" line="908"/>
         <source>Open Now playing</source>
         <translation>باز کردن «در حال پخش»</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="911"/>
+        <location filename="../qml/IslandWindow.qml" line="915"/>
         <source>Phone as speaker</source>
         <translation>گوشی به‌عنوان بلندگو</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="924"/>
+        <location filename="../qml/IslandWindow.qml" line="928"/>
         <source>Phone sound on this PC</source>
         <translation>صدای گوشی روی این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="934"/>
+        <location filename="../qml/IslandWindow.qml" line="938"/>
         <source>Hide until the next song</source>
         <translation>پنهان تا آهنگ بعدی</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1000"/>
+        <location filename="../qml/IslandWindow.qml" line="1004"/>
         <source>Hide during this call</source>
         <translation>پنهان در طول این تماس</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1010"/>
-        <location filename="../qml/IslandWindow.qml" line="1046"/>
+        <location filename="../qml/IslandWindow.qml" line="1014"/>
+        <location filename="../qml/IslandWindow.qml" line="1050"/>
         <source>Open</source>
         <translation>باز کردن</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1015"/>
+        <location filename="../qml/IslandWindow.qml" line="1019"/>
         <source>Show in folder</source>
         <translation>نمایش در پوشه</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1022"/>
-        <location filename="../qml/IslandWindow.qml" line="1036"/>
+        <location filename="../qml/IslandWindow.qml" line="1026"/>
+        <location filename="../qml/IslandWindow.qml" line="1040"/>
         <source>Hide</source>
         <translation>پنهان کردن</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1029"/>
+        <location filename="../qml/IslandWindow.qml" line="1033"/>
         <source>Cancel transfer</source>
         <translation>لغو انتقال</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1051"/>
+        <location filename="../qml/IslandWindow.qml" line="1055"/>
         <source>Dismiss</source>
         <translation>بستن</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1058"/>
+        <location filename="../qml/IslandWindow.qml" line="1062"/>
         <source>Open NectarLink</source>
         <translation>باز کردن NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1065"/>
+        <location filename="../qml/IslandWindow.qml" line="1069"/>
         <source>Resume phone notifications</source>
         <translation>ادامه اعلان‌های گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1066"/>
+        <location filename="../qml/IslandWindow.qml" line="1070"/>
         <source>Pause phone notifications</source>
         <translation>توقف موقت اعلان‌های گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1076"/>
+        <location filename="../qml/IslandWindow.qml" line="1080"/>
         <source>Hide for 1 hour</source>
         <translation>پنهان تا ۱ ساعت</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1082"/>
+        <location filename="../qml/IslandWindow.qml" line="1086"/>
         <source>Island settings…</source>
         <translation>تنظیمات Island…</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1865"/>
+        <location filename="../qml/IslandWindow.qml" line="1869"/>
         <source>Phone call</source>
         <translation>تماس تلفنی</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1868"/>
+        <location filename="../qml/IslandWindow.qml" line="1872"/>
         <source>Transfer failed</source>
         <translation>انتقال ناموفق بود</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1868"/>
+        <location filename="../qml/IslandWindow.qml" line="1872"/>
         <source>Transfer complete</source>
         <translation>انتقال تمام شد</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1871"/>
+        <location filename="../qml/IslandWindow.qml" line="1875"/>
         <source>Transferring 1 file…</source>
         <translation>در حال انتقال ۱ فایل…</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1872"/>
+        <location filename="../qml/IslandWindow.qml" line="1876"/>
         <source>Transferring %n files…</source>
         <translation>
             <numerusform>در حال انتقال %Ln فایل…</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1875"/>
+        <location filename="../qml/IslandWindow.qml" line="1879"/>
         <source>Now playing</source>
         <translation>در حال پخش</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1881"/>
+        <location filename="../qml/IslandWindow.qml" line="1885"/>
         <source>1 phone notification</source>
         <translation>۱ اعلان گوشی</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1882"/>
+        <location filename="../qml/IslandWindow.qml" line="1886"/>
         <source>%n phone notifications</source>
         <translation>
             <numerusform>%Ln اعلان گوشی</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1884"/>
-        <location filename="../qml/IslandWindow.qml" line="1927"/>
-        <location filename="../qml/IslandWindow.qml" line="1936"/>
+        <location filename="../qml/IslandWindow.qml" line="1888"/>
+        <location filename="../qml/IslandWindow.qml" line="1931"/>
+        <location filename="../qml/IslandWindow.qml" line="1940"/>
         <source>%n waiting</source>
         <translation>
             <numerusform>%Ln در انتظار</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1887"/>
+        <location filename="../qml/IslandWindow.qml" line="1891"/>
         <source>No phone paired</source>
         <translation>گوشی‌ای جفت نیست</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1889"/>
+        <location filename="../qml/IslandWindow.qml" line="1893"/>
         <source>%1%</source>
         <translation>%L1٪</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1908"/>
+        <location filename="../qml/IslandWindow.qml" line="1912"/>
         <source>Incoming call</source>
         <translation>تماس ورودی</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1914"/>
+        <location filename="../qml/IslandWindow.qml" line="1918"/>
         <source>On hold</source>
         <translation>در حالت نگه‌داشته</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1916"/>
+        <location filename="../qml/IslandWindow.qml" line="1920"/>
         <source>On phone</source>
         <translation>روی گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1917"/>
+        <location filename="../qml/IslandWindow.qml" line="1921"/>
         <source>Mic off</source>
         <translation>میکروفون خاموش</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1917"/>
+        <location filename="../qml/IslandWindow.qml" line="1921"/>
         <source>Mic on</source>
         <translation>میکروفون روشن</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1931"/>
+        <location filename="../qml/IslandWindow.qml" line="1935"/>
         <source>This PC</source>
         <translation>این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1931"/>
+        <location filename="../qml/IslandWindow.qml" line="1935"/>
         <source>Phone</source>
         <translation>گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1941"/>
+        <location filename="../qml/IslandWindow.qml" line="1945"/>
         <source>Click to view in NectarLink</source>
         <translation>برای دیدن در NectarLink کلیک کنید</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/IslandWindow.qml" line="1943"/>
+        <location filename="../qml/IslandWindow.qml" line="1947"/>
         <source>%1 · %n notifications</source>
         <translation>
             <numerusform>‏%1 · %Ln اعلان</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1949"/>
+        <location filename="../qml/IslandWindow.qml" line="1953"/>
         <source>Will send when %1 is back</source>
         <translation>وقتی %1 برگردد ارسال می‌شود</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1950"/>
+        <location filename="../qml/IslandWindow.qml" line="1954"/>
         <source>Will send when connected</source>
         <translation>وقتی وصل شود ارسال می‌شود</translation>
     </message>
     <message>
-        <location filename="../qml/IslandWindow.qml" line="1952"/>
+        <location filename="../qml/IslandWindow.qml" line="1956"/>
         <source>Live calls, transfers and media</source>
         <translation>تماس‌ها، انتقال‌ها و رسانه زنده</translation>
     </message>
@@ -14162,17 +14245,17 @@ What it needs
         <translation type="vanished">انتخاب فایل برای ارسال به گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="763"/>
+        <location filename="rust_strings.h" line="768"/>
         <source>Connect your Android phone and Linux PC</source>
         <translation>گوشی اندروید و کامپیوتر لینوکستان را به هم وصل کنید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="764"/>
+        <location filename="rust_strings.h" line="769"/>
         <source>Connect your phone and PC</source>
         <translation>گوشی و کامپیوترتان را به هم وصل کنید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="765"/>
+        <location filename="rust_strings.h" line="770"/>
         <source>Find phone</source>
         <translation>پیدا کردن گوشی</translation>
     </message>
@@ -14181,12 +14264,12 @@ What it needs
         <translation type="vanished">گوشی جفت‌شده‌تان را به صدا درآورید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="766"/>
+        <location filename="rust_strings.h" line="771"/>
         <source>Make your phone ring, even on silent</source>
         <translation>گوشی‌تان را به صدا درآورید، حتی در حالت بی‌صدا</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="767"/>
+        <location filename="rust_strings.h" line="772"/>
         <source>Open Timeline</source>
         <translation>باز کردن Timeline</translation>
     </message>
@@ -14203,22 +14286,22 @@ What it needs
         <translation type="vanished">باز کردن Timeline مشترک بین دستگاه‌هایتان</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="768"/>
+        <location filename="rust_strings.h" line="773"/>
         <source>Send clipboard</source>
         <translation>ارسال کلیپ‌بورد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="769"/>
+        <location filename="rust_strings.h" line="774"/>
         <source>Send clipboard to phone</source>
         <translation>ارسال کلیپ‌بورد به گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="770"/>
+        <location filename="rust_strings.h" line="775"/>
         <source>Send files</source>
         <translation>ارسال فایل</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="771"/>
+        <location filename="rust_strings.h" line="776"/>
         <source>Send files to phone</source>
         <translation>ارسال فایل به گوشی</translation>
     </message>
@@ -14235,7 +14318,7 @@ What it needs
         <translation type="vanished">با دوربین گوشی عکس بگیرید و اینجا بچسبانید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="772"/>
+        <location filename="rust_strings.h" line="777"/>
         <source>Take photo with phone</source>
         <translation>گرفتن عکس با گوشی</translation>
     </message>
@@ -14284,187 +14367,187 @@ What it needs
 <context>
     <name>Keymap</name>
     <message>
-        <location filename="rust_strings.h" line="773"/>
+        <location filename="rust_strings.h" line="778"/>
         <source>Back button</source>
         <translation>دکمه برگشت</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="774"/>
+        <location filename="rust_strings.h" line="779"/>
         <source>Backspace</source>
         <translation>Backspace</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="775"/>
+        <location filename="rust_strings.h" line="780"/>
         <source>Caps Lock</source>
         <translation>Caps Lock</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="776"/>
+        <location filename="rust_strings.h" line="781"/>
         <source>Couldn&apos;t make a new key mapping.</source>
         <translation>نگاشت کلید جدید ساخته نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="777"/>
+        <location filename="rust_strings.h" line="782"/>
         <source>Couldn&apos;t save the key mapping.</source>
         <translation>نگاشت کلید ذخیره نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="778"/>
+        <location filename="rust_strings.h" line="783"/>
         <source>Delete</source>
         <translation>حذف</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="779"/>
+        <location filename="rust_strings.h" line="784"/>
         <source>Down</source>
         <translation>پایین</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="780"/>
+        <location filename="rust_strings.h" line="785"/>
         <source>End</source>
         <translation>End</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="781"/>
+        <location filename="rust_strings.h" line="786"/>
         <source>Enter</source>
         <translation>Enter</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="782"/>
+        <location filename="rust_strings.h" line="787"/>
         <source>Esc</source>
         <translation>Esc</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="783"/>
+        <location filename="rust_strings.h" line="788"/>
         <source>Forward button</source>
         <translation>دکمه جلو</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="784"/>
+        <location filename="rust_strings.h" line="789"/>
         <source>Home</source>
         <translation>Home</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="785"/>
+        <location filename="rust_strings.h" line="790"/>
         <source>Insert</source>
         <translation>Insert</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="786"/>
+        <location filename="rust_strings.h" line="791"/>
         <source>Key mapping saved.</source>
         <translation>نگاشت کلید ذخیره شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="787"/>
+        <location filename="rust_strings.h" line="792"/>
         <source>Left</source>
         <translation>چپ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="788"/>
+        <location filename="rust_strings.h" line="793"/>
         <source>Left Alt</source>
         <translation>‏Alt چپ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="789"/>
+        <location filename="rust_strings.h" line="794"/>
         <source>Left Cmd</source>
         <translation>‏Cmd چپ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="790"/>
+        <location filename="rust_strings.h" line="795"/>
         <source>Left Ctrl</source>
         <translation>‏Ctrl چپ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="791"/>
+        <location filename="rust_strings.h" line="796"/>
         <source>Left Shift</source>
         <translation>‏Shift چپ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="792"/>
+        <location filename="rust_strings.h" line="797"/>
         <source>Left Win</source>
         <translation>‏Win چپ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="793"/>
+        <location filename="rust_strings.h" line="798"/>
         <source>Left click</source>
         <translation>چپ‌کلیک</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="794"/>
+        <location filename="rust_strings.h" line="799"/>
         <source>Middle click</source>
         <translation>کلیک وسط</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="795"/>
+        <location filename="rust_strings.h" line="800"/>
         <source>Num %1</source>
         <translation>Num %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="796"/>
+        <location filename="rust_strings.h" line="801"/>
         <source>Num Enter</source>
         <translation>Num Enter</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="797"/>
+        <location filename="rust_strings.h" line="802"/>
         <source>Page Down</source>
         <translation>Page Down</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="798"/>
+        <location filename="rust_strings.h" line="803"/>
         <source>Page Up</source>
         <translation>Page Up</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="799"/>
+        <location filename="rust_strings.h" line="804"/>
         <source>Right</source>
         <translation>راست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="800"/>
+        <location filename="rust_strings.h" line="805"/>
         <source>Right Alt</source>
         <translation>‏Alt راست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="801"/>
+        <location filename="rust_strings.h" line="806"/>
         <source>Right Cmd</source>
         <translation>‏Cmd راست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="802"/>
+        <location filename="rust_strings.h" line="807"/>
         <source>Right Ctrl</source>
         <translation>‏Ctrl راست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="803"/>
+        <location filename="rust_strings.h" line="808"/>
         <source>Right Shift</source>
         <translation>‏Shift راست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="804"/>
+        <location filename="rust_strings.h" line="809"/>
         <source>Right Win</source>
         <translation>‏Win راست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="805"/>
+        <location filename="rust_strings.h" line="810"/>
         <source>Right click</source>
         <translation>راست‌کلیک</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="806"/>
+        <location filename="rust_strings.h" line="811"/>
         <source>Space</source>
         <translation>Space</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="807"/>
+        <location filename="rust_strings.h" line="812"/>
         <source>Tab</source>
         <translation>Tab</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="808"/>
+        <location filename="rust_strings.h" line="813"/>
         <source>This isn&apos;t a key mapping NectarLink can read.</source>
         <translation>این نگاشت کلیدی نیست که NectarLink بتواند بخواند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="809"/>
+        <location filename="rust_strings.h" line="814"/>
         <source>Up</source>
         <translation>بالا</translation>
     </message>
@@ -14585,12 +14668,12 @@ What it needs
 <context>
     <name>Keyring</name>
     <message>
-        <location filename="rust_strings.h" line="810"/>
+        <location filename="rust_strings.h" line="815"/>
         <source>NectarLink can&apos;t read this PC&apos;s key at the moment. It keeps trying.</source>
         <translation>‏NectarLink فعلاً نمی‌تواند کلید این کامپیوتر را بخواند و همچنان تلاش می‌کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="811"/>
+        <location filename="rust_strings.h" line="816"/>
         <source>NectarLink is waiting for your keyring</source>
         <translation>‏NectarLink منتظر دسته‌کلید شماست</translation>
     </message>
@@ -14603,32 +14686,37 @@ What it needs
         <translation type="vanished">کلید NectarLink این کامپیوتر در دسته‌کلید شماست که در حال اجرا نیست. آن را اجرا کنید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="812"/>
+        <location filename="rust_strings.h" line="817"/>
         <source>This couldn&apos;t be turned off. Try again.</source>
         <translation>خاموش نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="813"/>
+        <location filename="rust_strings.h" line="818"/>
         <source>Unlock your keyring to go on. This PC&apos;s NectarLink key is in it.</source>
         <translation>برای ادامه قفل دسته‌کلیدتان را باز کنید. کلید NectarLink این کامپیوتر در آن است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="814"/>
+        <location filename="rust_strings.h" line="819"/>
+        <source>You have no wallet or keyring yet. Make one in KWalletManager or Passwords and Keys, then turn this on again.</source>
+        <translation>هنوز کیف پول یا دسته‌کلیدی ندارید. یکی در KWalletManager یا «گذرواژه‌ها و کلیدها» بسازید و دوباره این را روشن کنید.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="820"/>
         <source>Your keyring didn&apos;t keep the key, so nothing changed.</source>
         <translation>دسته‌کلید شما کلید را نگه نداشت، پس چیزی تغییر نکرد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="815"/>
+        <location filename="rust_strings.h" line="821"/>
         <source>Your keyring doesn&apos;t have this PC&apos;s NectarLink key. If you use another keyring app too, open it and try again.</source>
         <translation>کلید NectarLink این کامپیوتر در دسته‌کلید شما نیست. اگر از برنامهٔ دسته‌کلید دیگری هم استفاده می‌کنید، آن را باز کنید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="816"/>
+        <location filename="rust_strings.h" line="822"/>
         <source>Your keyring is still locked, so nothing changed.</source>
         <translation>دسته‌کلید شما هنوز قفل است، پس چیزی تغییر نکرد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="817"/>
+        <location filename="rust_strings.h" line="823"/>
         <source>Your keyring isn&apos;t running. Start it, then try again.</source>
         <translation>دسته‌کلیدتان اجرا نمی‌شود. راهش بیندازید و دوباره امتحان کنید.</translation>
     </message>
@@ -14636,17 +14724,17 @@ What it needs
 <context>
     <name>Links</name>
     <message>
-        <location filename="rust_strings.h" line="818"/>
+        <location filename="rust_strings.h" line="824"/>
         <source>%1: tap the notification on your phone to continue watching.</source>
         <translation>‏%1: برای ادامه تماشا، روی اعلان گوشی بزنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="819"/>
+        <location filename="rust_strings.h" line="825"/>
         <source>%1: tap the notification on your phone to open in Maps.</source>
         <translation>‏%1: برای باز شدن در نقشه، روی اعلان گوشی بزنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="820"/>
+        <location filename="rust_strings.h" line="826"/>
         <source>Copy a link or address first</source>
         <translation>اول یک لینک یا آدرس کپی کنید</translation>
     </message>
@@ -14659,52 +14747,52 @@ What it needs
         <translation type="vanished">یک لینک وب، لینک ویدیو یا آدرس پستی کپی کنید و دوباره این را بزنید تا روی گوشی باز شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="821"/>
+        <location filename="rust_strings.h" line="827"/>
         <source>Copy a web link or street address, then choose this again.</source>
         <translation>یک لینک یا نشانی کپی کنید و دوباره همین را انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="822"/>
+        <location filename="rust_strings.h" line="828"/>
         <source>Couldn&apos;t send it</source>
         <translation>ارسال نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="823"/>
+        <location filename="rust_strings.h" line="829"/>
         <source>It opened in the browser there.</source>
         <translation>در مرورگر آنجا باز شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="824"/>
+        <location filename="rust_strings.h" line="830"/>
         <source>No phone to open it on</source>
         <translation>گوشی‌ای برای باز کردنش نیست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="825"/>
+        <location filename="rust_strings.h" line="831"/>
         <source>Pair a phone first, or turn on opening links on your phone.</source>
         <translation>اول گوشی‌ای جفت کنید یا باز کردن لینک را روی گوشی روشن کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="826"/>
+        <location filename="rust_strings.h" line="832"/>
         <source>Sent to %1</source>
         <translation>به %1 ارسال شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="827"/>
+        <location filename="rust_strings.h" line="833"/>
         <source>Tap the notification on your phone to open it.</source>
         <translation>برای باز کردن، روی اعلان گوشی بزنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="828"/>
+        <location filename="rust_strings.h" line="834"/>
         <source>That&apos;s not a link or address</source>
         <translation>این لینک یا آدرس نیست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="829"/>
+        <location filename="rust_strings.h" line="835"/>
         <source>Then choose this again.</source>
         <translation>بعد دوباره همین را انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="830"/>
+        <location filename="rust_strings.h" line="836"/>
         <source>Update NectarLink on %1.</source>
         <translation>‏NectarLink را روی %1 به‌روز کنید.</translation>
     </message>
@@ -14745,6 +14833,11 @@ What it needs
         <location filename="../qml/components/LockChip.qml" line="24"/>
         <source>Add-on</source>
         <translation>افزونه</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/LockChip.qml" line="24"/>
+        <source>Not set up there</source>
+        <translation>آنجا تنظیم نشده</translation>
     </message>
     <message>
         <location filename="../qml/components/LockChip.qml" line="25"/>
@@ -14797,27 +14890,32 @@ What it needs
         <translation>در دسترس نیست</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="62"/>
+        <location filename="../qml/components/LockChip.qml" line="65"/>
         <source>On your phone, open NectarLink › Settings › Power and permissions and tap Allow under Assist.</source>
         <translation>روی گوشی، NectarLink › تنظیمات › سطح دسترسی و مجوزها را باز کنید و زیر Assist روی «اجازه دادن» بزنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="64"/>
+        <location filename="../qml/components/LockChip.qml" line="67"/>
         <source>On the phone, set up Elevated in NectarLink › Settings › Power and permissions. Or plug it into this PC with USB debugging on. That needs adb: Settings › Install on a phone.</source>
         <translation>روی گوشی، Elevated را در NectarLink › تنظیمات › سطح دسترسی و مجوزها راه بیندازید. یا با اشکال‌زدایی USB روشن به این کامپیوتر وصلش کنید. برای این کار adb لازم است: تنظیمات › نصب روی گوشی.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="74"/>
+        <location filename="../qml/components/LockChip.qml" line="77"/>
+        <source>That PC lacks something it needs to show its screen. Open Settings › Connection Doctor there to see what, then restart NectarLink on it.</source>
+        <translation>آن رایانه چیزی را که برای نمایش صفحه‌اش لازم است ندارد. آنجا تنظیمات › عیب‌یاب اتصال را باز کنید تا ببینید چیست، سپس NectarLink را در آن دوباره راه‌اندازی کنید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/LockChip.qml" line="79"/>
         <source>Set up the virtual camera in Settings › Camera.</source>
         <translation>دوربین مجازی را در تنظیمات › دوربین راه بیندازید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="78"/>
+        <location filename="../qml/components/LockChip.qml" line="83"/>
         <source>It&apos;s off for this device. Turn it on in Settings.</source>
         <translation>برای این دستگاه خاموش است. در تنظیمات روشنش کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="80"/>
+        <location filename="../qml/components/LockChip.qml" line="85"/>
         <source>Ask the phone to allow it in Settings › Permissions.</source>
         <translation>در تنظیمات › مجوزها از گوشی بخواهید اجازه بدهد.</translation>
     </message>
@@ -14826,23 +14924,23 @@ What it needs
         <translation type="vanished">به Elevated نیاز دارد: در NectarLink › تنظیمات › سطح دسترسی و مجوزها › Elevated راه‌اندازی‌اش کنید یا گوشی را با USB و اشکال‌زدایی USB مجاز وصل کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="67"/>
+        <location filename="../qml/components/LockChip.qml" line="70"/>
         <source>On your phone, open NectarLink and allow Notification access.</source>
         <translation>روی گوشی، NectarLink را باز کنید و دسترسی اعلان‌ها را بدهید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="69"/>
+        <location filename="../qml/components/LockChip.qml" line="72"/>
         <source>On your phone, open NectarLink and allow Do Not Disturb access.</source>
         <translation>روی گوشی، NectarLink را باز کنید و دسترسی «مزاحم نشوید» را بدهید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="71"/>
+        <location filename="../qml/components/LockChip.qml" line="74"/>
         <source>On your phone, open NectarLink and allow Modify system settings.</source>
         <translation>روی گوشی، NectarLink را باز کنید و «تغییر تنظیمات سیستم» را مجاز کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/EmptyState.qml" line="73"/>
-        <location filename="../qml/components/LockChip.qml" line="72"/>
+        <location filename="../qml/components/LockChip.qml" line="75"/>
         <source>Open NectarLink on your phone and allow this in Settings.</source>
         <translation>‏NectarLink را روی گوشی باز کنید و این را در تنظیمات مجاز کنید.</translation>
     </message>
@@ -14851,7 +14949,7 @@ What it needs
         <translation type="vanished">برای راه‌اندازی افزونه دوربین مجازی NectarLink، تنظیمات › دوربین را باز کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="76"/>
+        <location filename="../qml/components/LockChip.qml" line="81"/>
         <source>Open Settings › Connection and turn on Connect over mobile data.</source>
         <translation>تنظیمات › اتصال را باز کنید و «اتصال با اینترنت موبایل» را روشن کنید.</translation>
     </message>
@@ -14869,7 +14967,7 @@ What it needs
         <translation>راه‌اندازی بلوتوث</translation>
     </message>
     <message>
-        <location filename="../qml/components/LockChip.qml" line="82"/>
+        <location filename="../qml/components/LockChip.qml" line="87"/>
         <source>An iPhone gives this to a PC over Bluetooth, with no app open. It takes about five minutes to set up.</source>
         <translation>‏iPhone این را با بلوتوث به کامپیوتر می‌دهد، بدون باز بودن برنامه‌ای. راه‌اندازی‌اش حدود پنج دقیقه طول می‌کشد.</translation>
     </message>
@@ -15075,37 +15173,39 @@ What it needs
         <translation>تنظیمات</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="206"/>
+        <location filename="../qml/components/MainTopBar.qml" line="211"/>
         <source>Sharing webcam with %1</source>
         <translation>اشتراک وب‌کم با %1</translation>
     </message>
     <message>
         <location filename="../qml/components/MainTopBar.qml" line="207"/>
+        <location filename="../qml/components/MainTopBar.qml" line="212"/>
         <source>Sharing webcam</source>
         <translation>اشتراک وب‌کم</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="209"/>
+        <location filename="../qml/components/MainTopBar.qml" line="214"/>
         <source>Sharing screen with %1</source>
         <translation>اشتراک صفحه با %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="210"/>
+        <location filename="../qml/components/MainTopBar.qml" line="207"/>
+        <location filename="../qml/components/MainTopBar.qml" line="215"/>
         <source>Sharing screen</source>
         <translation>اشتراک صفحه</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="288"/>
+        <location filename="../qml/components/MainTopBar.qml" line="296"/>
         <source>Stop</source>
         <translation>توقف</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="290"/>
+        <location filename="../qml/components/MainTopBar.qml" line="298"/>
         <source>Stop sharing this PC&apos;s webcam</source>
         <translation>توقف اشتراک وب‌کم این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/components/MainTopBar.qml" line="291"/>
+        <location filename="../qml/components/MainTopBar.qml" line="299"/>
         <source>Stop sharing this PC&apos;s screen</source>
         <translation>توقف اشتراک صفحه این کامپیوتر</translation>
     </message>
@@ -15178,22 +15278,22 @@ What it needs
 <context>
     <name>Media</name>
     <message>
-        <location filename="rust_strings.h" line="831"/>
+        <location filename="rust_strings.h" line="837"/>
         <source>%1 on %2</source>
         <translation>‏%1 روی %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="832"/>
+        <location filename="rust_strings.h" line="838"/>
         <source>Media is turned off for that device.</source>
         <translation>رسانه برای آن دستگاه خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="833"/>
+        <location filename="rust_strings.h" line="839"/>
         <source>That player can&apos;t do that.</source>
         <translation>آن پخش‌کننده نمی‌تواند این کار را بکند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="834"/>
+        <location filename="rust_strings.h" line="840"/>
         <source>That player isn&apos;t playing anymore.</source>
         <translation>آن پخش‌کننده دیگر پخش نمی‌کند.</translation>
     </message>
@@ -15230,91 +15330,91 @@ What it needs
 <context>
     <name>MediaHandoffToggles</name>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="39"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="41"/>
         <source>Connect %1 to use its microphone.</source>
         <translation>برای استفاده از میکروفون %1، وصلش کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="45"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="47"/>
         <source>Phone as microphone is off for %1 in Settings › Sound and media.</source>
         <translation>«گوشی به‌عنوان میکروفون» برای %1 در تنظیمات › صدا و رسانه خاموش است.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="46"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="48"/>
         <source>%1&apos;s microphone can&apos;t be used on this PC.</source>
         <translation>میکروفون %1 را نمی‌شود در این کامپیوتر استفاده کرد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="50"/>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="94"/>
-        <location filename="../qml/components/MirrorStatusOverlay.qml" line="65"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="52"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="97"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="70"/>
         <source>Tap the notification on %1</source>
         <translation>روی اعلان در %1 بزنید</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="51"/>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="101"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="53"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="105"/>
         <source>Allow it on %1</source>
         <translation>در %1 اجازه بدهید</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="65"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="68"/>
         <source>Speaker</source>
         <translation>بلندگو</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="65"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="68"/>
         <source>Video</source>
         <translation>ویدیو</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="67"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="70"/>
         <source>Mic</source>
         <extracomment>Phone as microphone, under a small icon: as short as it can be.</extracomment>
         <translation>میکروفون</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="67"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="70"/>
         <source>Phone sound</source>
         <translation>صدای گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="70"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="73"/>
         <source>Phone as speaker</source>
         <translation>گوشی به‌عنوان بلندگو</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="70"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="73"/>
         <source>Play on phone</source>
         <translation>پخش روی گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="71"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="74"/>
         <source>Phone sound on this PC</source>
         <translation>صدای گوشی روی این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="83"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="86"/>
         <source>Play a video on this PC first</source>
         <translation>اول ویدیویی را روی این کامپیوتر پخش کنید</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="91"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="94"/>
         <source>Streaming PC audio</source>
         <translation>در حال پخش صدای کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="93"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="96"/>
         <source>Watching on %1</source>
         <translation>در حال تماشا روی %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="97"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="101"/>
         <source>Using %1&apos;s microphone</source>
         <translation>در حال استفاده از میکروفون %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="100"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="104"/>
         <source>Playing %1&apos;s sound</source>
         <translation>در حال پخش صدای %1</translation>
     </message>
@@ -15322,62 +15422,62 @@ What it needs
 <context>
     <name>MediaTray</name>
     <message>
-        <location filename="rust_strings.h" line="835"/>
+        <location filename="rust_strings.h" line="841"/>
         <source>%1 on %2</source>
         <translation>‏%1 روی %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="836"/>
+        <location filename="rust_strings.h" line="842"/>
         <source>%1 on this PC</source>
         <translation>‏%1 روی این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="837"/>
+        <location filename="rust_strings.h" line="843"/>
         <source>%1 on your phone</source>
         <translation>‏%1 روی گوشی‌تان</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="838"/>
+        <location filename="rust_strings.h" line="844"/>
         <source>A player</source>
         <translation>یک پخش‌کننده</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="839"/>
+        <location filename="rust_strings.h" line="845"/>
         <source>NectarLink media</source>
         <translation>رسانه NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="840"/>
+        <location filename="rust_strings.h" line="846"/>
         <source>Next</source>
         <translation>بعدی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="841"/>
+        <location filename="rust_strings.h" line="847"/>
         <source>Nothing playing</source>
         <translation>چیزی پخش نمی‌شود</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="842"/>
+        <location filename="rust_strings.h" line="848"/>
         <source>Open Now playing</source>
         <translation>باز کردن «در حال پخش»</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="843"/>
+        <location filename="rust_strings.h" line="849"/>
         <source>Pause</source>
         <translation>مکث</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="844"/>
+        <location filename="rust_strings.h" line="850"/>
         <source>Paused</source>
         <translation>مکث شده</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="845"/>
+        <location filename="rust_strings.h" line="851"/>
         <source>Play</source>
         <translation>پخش</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="846"/>
+        <location filename="rust_strings.h" line="852"/>
         <source>Previous</source>
         <translation>قبلی</translation>
     </message>
@@ -15469,17 +15569,17 @@ What it needs
 <context>
     <name>Messages</name>
     <message>
-        <location filename="rust_strings.h" line="847"/>
+        <location filename="rust_strings.h" line="853"/>
         <source>All</source>
         <translation>همه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="848"/>
+        <location filename="rust_strings.h" line="854"/>
         <source>Allow texts for this PC in NectarLink on the phone.</source>
         <translation>در NectarLink گوشی، پیامک را برای این کامپیوتر مجاز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="849"/>
+        <location filename="rust_strings.h" line="855"/>
         <source>Attachment is %1 (MMS supports up to 900 KB)</source>
         <translation>حجم پیوست %1 است (MMS تا ۹۰۰ کیلوبایت را می‌پذیرد)</translation>
     </message>
@@ -15500,67 +15600,67 @@ What it needs
         <translation type="vanished">از گوشی حذف نشد: پیام‌ها آنجا برای این کامپیوتر خاموش است. فقط از این کامپیوتر حذف شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="850"/>
+        <location filename="rust_strings.h" line="856"/>
         <source>Couldn&apos;t send that reply. The notification is gone from your phone, or shows another chat now.</source>
         <translation>آن پاسخ فرستاده نشد. اعلانش از گوشی رفته یا حالا چت دیگری را نشان می‌دهد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="851"/>
+        <location filename="rust_strings.h" line="857"/>
         <source>Deleted on this PC only. Messages are off for this PC on the phone.</source>
         <translation>فقط از این کامپیوتر حذف شد. پیام‌ها روی گوشی برای این کامپیوتر خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="852"/>
+        <location filename="rust_strings.h" line="858"/>
         <source>Deleted on this PC only. The phone doesn&apos;t allow it.</source>
         <translation>فقط از این کامپیوتر حذف شد. گوشی اجازه‌اش را نمی‌دهد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="853"/>
+        <location filename="rust_strings.h" line="859"/>
         <source>Deleted on this PC only. The phone isn&apos;t connected.</source>
         <translation>فقط از این کامپیوتر حذف شد. گوشی وصل نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="854"/>
+        <location filename="rust_strings.h" line="860"/>
         <source>Deleted on this PC only. The phone refused.</source>
         <translation>فقط از این کامپیوتر حذف شد. گوشی قبول نکرد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="855"/>
+        <location filename="rust_strings.h" line="861"/>
         <source>Messages are turned off for this phone.</source>
         <translation>پیام‌ها برای این گوشی خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="856"/>
+        <location filename="rust_strings.h" line="862"/>
         <source>No phone can send texts from this PC right now.</source>
         <translation>الان هیچ گوشی‌ای نمی‌تواند از این کامپیوتر پیامک بفرستد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="857"/>
+        <location filename="rust_strings.h" line="863"/>
         <source>Not sent. The SIM this was for isn&apos;t in the phone any more. Send again to use another.</source>
         <translation>فرستاده نشد. سیم‌کارتی که این پیام برایش بود دیگر در گوشی نیست. برای استفاده از سیم‌کارت دیگر، دوباره بفرستید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="858"/>
+        <location filename="rust_strings.h" line="864"/>
         <source>Not sent. The conversation is still loading. Try again in a moment.</source>
         <translation>فرستاده نشد. گفتگو هنوز بارگذاری می‌شود. کمی بعد دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="859"/>
+        <location filename="rust_strings.h" line="865"/>
         <source>Notifications are turned off for this phone.</source>
         <translation>اعلان‌ها برای این گوشی خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="860"/>
+        <location filename="rust_strings.h" line="866"/>
         <source>Only image or voice-note audio files can be attached.</source>
         <translation>فقط تصویر یا فایل یادداشت صوتی را می‌شود پیوست کرد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="861"/>
+        <location filename="rust_strings.h" line="867"/>
         <source>Picture saved.</source>
         <translation>تصویر ذخیره شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="869"/>
+        <location filename="rust_strings.h" line="875"/>
         <source>Too large to send. The limit is 900 KB.</source>
         <translation>برای فرستادن خیلی بزرگ است. حداکثر ۹۰۰ کیلوبایت.</translation>
     </message>
@@ -15569,12 +15669,12 @@ What it needs
         <translation type="vanished">آن پیوست یا پیام خیلی بزرگ است (MMS تا ۹۰۰ کیلوبایت را می‌پذیرد).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="862"/>
+        <location filename="rust_strings.h" line="868"/>
         <source>The phone couldn&apos;t send it.</source>
         <translation>گوشی نتوانست آن را بفرستد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="863"/>
+        <location filename="rust_strings.h" line="869"/>
         <source>The phone didn&apos;t answer. Check there if your text went out before you send it again.</source>
         <translation>گوشی جواب نداد. پیش از ارسال دوباره، روی گوشی ببینید پیامکتان رفته است یا نه.</translation>
     </message>
@@ -15583,17 +15683,17 @@ What it needs
         <translation type="vanished">گوشی برای این کامپیوتر پیامک نمی‌فرستد. در برنامه NectarLink گوشی به آن اجازه بدهید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="864"/>
+        <location filename="rust_strings.h" line="870"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>گوشی وصل نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="865"/>
+        <location filename="rust_strings.h" line="871"/>
         <source>The picture couldn&apos;t be saved.</source>
         <translation>تصویر ذخیره نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="866"/>
+        <location filename="rust_strings.h" line="872"/>
         <source>The share sheet couldn&apos;t be opened.</source>
         <translation>منوی اشتراک‌گذاری باز نشد.</translation>
     </message>
@@ -15602,12 +15702,12 @@ What it needs
         <translation type="vanished">پیامک فرستاده نشد: این گفتگو هنوز بارگذاری نشده است. چند لحظه دیگر دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="867"/>
+        <location filename="rust_strings.h" line="873"/>
         <source>To reply to a group, update NectarLink on the phone.</source>
         <translation>برای پاسخ به گروه، NectarLink گوشی را به‌روز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="868"/>
+        <location filename="rust_strings.h" line="874"/>
         <source>To text a group, update NectarLink on the phone.</source>
         <translation>برای پیامک به گروه، NectarLink گوشی را به‌روز کنید.</translation>
     </message>
@@ -15800,13 +15900,13 @@ What it needs
         <translation>ارسال با %1. عوض کردن سیم‌کارت</translation>
     </message>
     <message>
-        <location filename="../qml/components/MessagesComposer.qml" line="129"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="133"/>
         <source>Reply in %1</source>
         <translation>پاسخ در %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MessagesComposer.qml" line="130"/>
-        <location filename="../qml/components/MessagesComposer.qml" line="168"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="134"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="172"/>
         <source>Text message</source>
         <translation>پیامک</translation>
     </message>
@@ -15815,42 +15915,42 @@ What it needs
         <translation type="vanished">تا وقتی اعلان روی گوشی فعال است می‌توانید پاسخ بدهید</translation>
     </message>
     <message>
-        <location filename="../qml/components/MessagesComposer.qml" line="159"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="163"/>
         <source>Its notification is gone, so you can&apos;t reply</source>
         <translation>اعلانش رفته است، پس نمی‌توانید جواب بدهید</translation>
     </message>
     <message>
-        <location filename="../qml/components/MessagesComposer.qml" line="161"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="165"/>
         <source>Reply in %1…</source>
         <translation>پاسخ در %1…</translation>
     </message>
     <message>
-        <location filename="../qml/components/MessagesComposer.qml" line="163"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="167"/>
         <source>Update NectarLink on the phone to reply to a group</source>
         <translation>برای پاسخ به گروه، NectarLink گوشی را به‌روز کنید</translation>
     </message>
     <message>
-        <location filename="../qml/components/MessagesComposer.qml" line="165"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="169"/>
         <source>Add a caption (optional)…</source>
         <translation>افزودن توضیح (اختیاری)…</translation>
     </message>
     <message>
-        <location filename="../qml/components/MessagesComposer.qml" line="167"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="171"/>
         <source>Group text (MMS)</source>
         <translation>پیامک گروهی (MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/components/MessagesComposer.qml" line="180"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="184"/>
         <source>Send</source>
         <translation>ارسال</translation>
     </message>
     <message>
-        <location filename="../qml/components/MessagesComposer.qml" line="200"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="204"/>
         <source>%1 characters · 1 text</source>
         <translation>%L1 نویسه · ۱ پیامک</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/MessagesComposer.qml" line="201"/>
+        <location filename="../qml/components/MessagesComposer.qml" line="205"/>
         <source>%1 characters · %n texts</source>
         <translation>
             <numerusform>%L1 نویسه · %Ln پیامک</numerusform>
@@ -16294,117 +16394,117 @@ What it needs
         <translation type="vanished">‏%1 نتوانست برای اشتراک صفحه‌اش بپرسد. ببینید NectarLink روی گوشی بتواند اعلان نشان بدهد، یا NectarLink را آنجا باز کنید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="872"/>
+        <location filename="rust_strings.h" line="878"/>
         <source>%1 couldn&apos;t show its screen.</source>
         <translation>‏%1 نتوانست صفحه‌اش را نشان دهد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="873"/>
+        <location filename="rust_strings.h" line="879"/>
         <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
         <translation>‏%1 از این کامپیوتر دور است. برای نمایش صفحه‌اش نزدیک‌ترش بیاورید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="874"/>
+        <location filename="rust_strings.h" line="880"/>
         <source>%1&apos;s screen</source>
         <translation>صفحه %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="875"/>
+        <location filename="rust_strings.h" line="881"/>
         <source>Controlling through HDC</source>
         <translation>در حال کنترل با HDC</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="876"/>
+        <location filename="rust_strings.h" line="882"/>
         <source>Couldn&apos;t copy screenshot</source>
         <translation>اسکرین‌شات کپی نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="877"/>
+        <location filename="rust_strings.h" line="883"/>
         <source>Couldn&apos;t read the phone&apos;s screen size through HDC.</source>
         <translation>اندازه صفحه گوشی با HDC خوانده نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="878"/>
+        <location filename="rust_strings.h" line="884"/>
         <source>Couldn&apos;t save screenshot</source>
         <translation>اسکرین‌شات ذخیره نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="879"/>
+        <location filename="rust_strings.h" line="885"/>
         <source>Couldn&apos;t start recording</source>
         <translation>ضبط شروع نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="880"/>
+        <location filename="rust_strings.h" line="886"/>
         <source>Couldn&apos;t start recording.</source>
         <translation>ضبط شروع نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="881"/>
+        <location filename="rust_strings.h" line="888"/>
         <source>Enter can&apos;t press Send while Assist is off. On your phone, open NectarLink › Settings › Power and permissions and tap Allow under Assist.</source>
         <translation>وقتی Assist خاموش است، Enter نمی‌تواند دکمهٔ ارسال را بزند. روی گوشی، NectarLink › تنظیمات › سطح دسترسی و مجوزها را باز کنید و زیر Assist روی «اجازه دادن» بزنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="882"/>
+        <location filename="rust_strings.h" line="889"/>
         <source>HDC can&apos;t see %1. Check the cable or the wireless address in Settings.</source>
         <translation>‏HDC گوشی %1 را نمی‌بیند. کابل یا آدرس بی‌سیم را در تنظیمات بررسی کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="883"/>
+        <location filename="rust_strings.h" line="890"/>
         <source>HDC didn&apos;t take that: %1</source>
         <translation>‏HDC این را قبول نکرد: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="884"/>
+        <location filename="rust_strings.h" line="891"/>
         <source>If %1 asks, choose a new virtual screen there.</source>
         <translation>اگر %1 پرسید، همان‌جا یک صفحهٔ مجازی جدید انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="885"/>
+        <location filename="rust_strings.h" line="892"/>
         <source>Keeping phone awake while mirroring</source>
         <translation>گوشی هنگام آینه‌سازی بیدار می‌ماند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="886"/>
+        <location filename="rust_strings.h" line="893"/>
         <source>Lowering the picture so this PC keeps up</source>
         <translation>کیفیت تصویر کم شد تا این کامپیوتر عقب نماند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="887"/>
+        <location filename="rust_strings.h" line="894"/>
         <source>Mirror recording</source>
         <translation>ضبط صفحه گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="888"/>
+        <location filename="rust_strings.h" line="895"/>
         <source>Mirror screenshot</source>
         <translation>اسکرین‌شات صفحه گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="889"/>
+        <location filename="rust_strings.h" line="896"/>
         <source>Mirroring is turned off for this phone.</source>
         <translation>آینه‌سازی برای این گوشی خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="890"/>
+        <location filename="rust_strings.h" line="897"/>
         <source>Mirroring stopped because %1 moved away.</source>
         <translation>آینه‌سازی متوقف شد چون %1 دور شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="892"/>
+        <location filename="rust_strings.h" line="899"/>
         <source>No answer from %1. Click Try again, then tap Allow in the notification on the phone.</source>
         <translation>‏%1 پاسخ نداد. روی «تلاش دوباره» کلیک کنید، بعد در اعلان گوشی «اجازه دادن» را بزنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="894"/>
+        <location filename="rust_strings.h" line="901"/>
         <source>Nothing was recorded, because no video arrived.</source>
         <translation>چیزی ضبط نشد، چون ویدیویی نرسید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="895"/>
+        <location filename="rust_strings.h" line="902"/>
         <source>On your phone, turn on Assist in NectarLink&apos;s settings</source>
         <translation>روی گوشی، Assist را در تنظیمات NectarLink روشن کنید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="896"/>
+        <location filename="rust_strings.h" line="903"/>
         <source>Open</source>
         <translation>باز کردن</translation>
     </message>
@@ -16421,181 +16521,212 @@ What it needs
         <translation type="vanished">صفحه گوشی خاموش است، همان‌طور که در تنظیمات این گوشی خواسته‌اید. برای روشن کردنش گوشی را لمس کنید یا دکمه صدا را بزنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="871"/>
+        <location filename="rust_strings.h" line="877"/>
         <source>%1 couldn&apos;t ask to share its screen. Allow NectarLink&apos;s notifications on the phone, or open NectarLink there, then try again.</source>
         <translation>‏%1 نتوانست برای اشتراک صفحه‌اش بپرسد. اعلان‌های NectarLink را روی گوشی مجاز کنید یا NectarLink را آنجا باز کنید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="897"/>
+        <location filename="rust_strings.h" line="887"/>
+        <source>Desktop</source>
+        <translation>دسکتاپ</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="904"/>
         <source>Phone screen off until you close the mirror.</source>
         <translation>تا وقتی آینه را نبندید، صفحه گوشی خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="898"/>
+        <location filename="rust_strings.h" line="905"/>
         <source>Phone screen off. The toolbar turns it back on.</source>
         <translation>صفحه گوشی خاموش است. از نوار ابزار دوباره روشن می‌شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="899"/>
+        <location filename="rust_strings.h" line="906"/>
         <source>Phone screen off. Touch the phone to light it.</source>
         <translation>صفحه گوشی خاموش است. برای روشن شدن، گوشی را لمس کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="900"/>
+        <location filename="rust_strings.h" line="907"/>
         <source>Phone screen on for a call or an alarm.</source>
         <translation>صفحه گوشی برای تماس یا هشدار روشن شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="901"/>
+        <location filename="rust_strings.h" line="908"/>
         <source>Phone screen on: it was picked up.</source>
         <translation>صفحه گوشی روشن شد: گوشی را برداشتند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="902"/>
+        <location filename="rust_strings.h" line="909"/>
         <source>Phone screen turned back on</source>
         <translation>صفحه گوشی دوباره روشن شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="903"/>
+        <location filename="rust_strings.h" line="910"/>
         <source>Phone screen turned off</source>
         <translation>صفحه گوشی خاموش شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="904"/>
+        <location filename="rust_strings.h" line="911"/>
         <source>Phone sleep timeout restored</source>
         <translation>زمان خاموش شدن صفحه گوشی به حالت قبل برگشت</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="905"/>
+        <location filename="rust_strings.h" line="912"/>
         <source>Recording from %1 in %2 files, saved in Downloads/Nectarlink</source>
         <translation>ضبط %1 در %L2 فایل، در Downloads/Nectarlink ذخیره شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="906"/>
+        <location filename="rust_strings.h" line="913"/>
         <source>Recording from %1 in %2 files, saved in Downloads\Nectarlink</source>
         <translation>ضبط %1 در %L2 فایل، در Downloads\Nectarlink ذخیره شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="907"/>
+        <location filename="rust_strings.h" line="914"/>
         <source>Recording from %1, saved in Downloads/Nectarlink</source>
         <translation>ضبط %1، در Downloads/Nectarlink ذخیره شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="908"/>
+        <location filename="rust_strings.h" line="915"/>
         <source>Recording from %1, saved in Downloads\Nectarlink</source>
         <translation>ضبط %1، در Downloads\Nectarlink ذخیره شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="909"/>
+        <location filename="rust_strings.h" line="916"/>
         <source>Recording started</source>
         <translation>ضبط شروع شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="910"/>
+        <location filename="rust_strings.h" line="917"/>
         <source>Saved %1</source>
         <translation>‏%1 ذخیره شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="911"/>
+        <location filename="rust_strings.h" line="918"/>
         <source>Saved %1 to Downloads/Nectarlink.</source>
         <translation>‏%1 در Downloads/Nectarlink ذخیره شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="912"/>
+        <location filename="rust_strings.h" line="919"/>
         <source>Saved %1 to Downloads\Nectarlink.</source>
         <translation>‏%1 در Downloads\Nectarlink ذخیره شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="913"/>
+        <location filename="rust_strings.h" line="920"/>
         <source>Saved the recording in %1 files to Downloads/Nectarlink.</source>
         <translation>ضبط در %L1 فایل در Downloads/Nectarlink ذخیره شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="914"/>
+        <location filename="rust_strings.h" line="921"/>
         <source>Saved the recording in %1 files to Downloads\Nectarlink.</source>
         <translation>ضبط در %L1 فایل در Downloads\Nectarlink ذخیره شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="915"/>
+        <location filename="rust_strings.h" line="922"/>
         <source>Screenshot copied to clipboard</source>
         <translation>اسکرین‌شات در کلیپ‌بورد کپی شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="916"/>
+        <location filename="rust_strings.h" line="923"/>
         <source>Screenshot copied to clipboard.</source>
         <translation>اسکرین‌شات در کلیپ‌بورد کپی شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="917"/>
+        <location filename="rust_strings.h" line="924"/>
         <source>Screenshot from %1, saved in Downloads/Nectarlink</source>
         <translation>اسکرین‌شات %1، در Downloads/Nectarlink ذخیره شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="918"/>
+        <location filename="rust_strings.h" line="925"/>
         <source>Screenshot from %1, saved in Downloads\Nectarlink</source>
         <translation>اسکرین‌شات %1، در Downloads\Nectarlink ذخیره شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="919"/>
+        <location filename="rust_strings.h" line="926"/>
         <source>Sending %1 files…</source>
         <translation>در حال ارسال %L1 فایل…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="920"/>
+        <location filename="rust_strings.h" line="927"/>
         <source>Sending %1…</source>
         <translation>در حال ارسال %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="921"/>
+        <location filename="rust_strings.h" line="928"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
         <translation>برای باز کردن برنامه‌های گوشی در اینجا، در NectarLink گوشی اشکال‌زدایی بی‌سیم را راه‌اندازی کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="922"/>
+        <location filename="rust_strings.h" line="929"/>
         <source>Show in folder</source>
         <translation>نمایش در پوشه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="923"/>
+        <location filename="rust_strings.h" line="930"/>
         <source>Showing the phone&apos;s video needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>نمایش ویدیوی گوشی به Media Feature Pack ویندوز نیاز دارد. آن را در تنظیمات ویندوز، System › Optional features اضافه کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="924"/>
+        <location filename="rust_strings.h" line="931"/>
         <source>The app didn&apos;t open on the phone. Try again, or check Wireless debugging in NectarLink there.</source>
         <translation>برنامه روی گوشی باز نشد. دوباره امتحان کنید یا اشکال‌زدایی بی‌سیم را در NectarLink گوشی بررسی کنید.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="933"/>
+        <source>The desktop didn&apos;t open on the phone. Try again, or check Wireless debugging in NectarLink there.</source>
+        <translation>دسکتاپ روی گوشی باز نشد. دوباره امتحان کنید یا اشکال‌زدایی بی‌سیم را در NectarLink گوشی بررسی کنید.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="941"/>
+        <source>The phone showed no desktop in this window. Nothing on the phone was changed.</source>
+        <translation>گوشی در این پنجره دسکتاپی نشان نداد. چیزی روی گوشی تغییر نکرد.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="953"/>
+        <source>This phone doesn&apos;t open apps as windows on a desktop here. Nothing on the phone was changed.</source>
+        <translation>این گوشی اینجا برنامه‌ها را به‌صورت پنجره روی دسکتاپ باز نمی‌کند. چیزی روی گوشی تغییر نکرد.</translation>
     </message>
     <message>
         <source>The app didn&apos;t open on the phone. Try again, or open NectarLink on the phone to check Wireless debugging.</source>
         <translation type="vanished">برنامه روی گوشی باز نشد. دوباره امتحان کنید یا NectarLink را روی گوشی باز کنید و اشکال‌زدایی بی‌سیم را بررسی کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="925"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="66"/>
+        <location filename="rust_strings.h" line="932"/>
         <source>The connection to %1 was lost.</source>
         <translation>اتصال به %1 قطع شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="926"/>
+        <location filename="rust_strings.h" line="934"/>
         <source>The drive is almost full, so the recording stopped.</source>
         <translation>درایو تقریباً پر است، برای همین ضبط متوقف شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="927"/>
+        <location filename="rust_strings.h" line="935"/>
         <source>The phone asks first. Tap Allow in its notification there, then open the app again.</source>
         <translation>گوشی اول می‌پرسد. در اعلان روی گوشی «اجازه دادن» را بزنید، بعد دوباره برنامه را باز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="928"/>
+        <location filename="rust_strings.h" line="936"/>
         <source>The phone couldn&apos;t start the app: %1</source>
         <translation>گوشی نتوانست برنامه را شروع کند: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="929"/>
+        <location filename="rust_strings.h" line="937"/>
+        <source>The phone didn&apos;t allow a desktop in a window. Nothing on the phone was changed.</source>
+        <translation>گوشی اجازهٔ دسکتاپ در پنجره را نداد. چیزی روی گوشی تغییر نکرد.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="938"/>
         <source>The phone ignores taps from this PC. In its Developer options, turn on USB debugging (Security settings).</source>
         <translation>گوشی لمس‌های این کامپیوتر را نادیده می‌گیرد. در «گزینه‌های توسعه‌دهندگان» آن، «اشکال‌زدایی USB (تنظیمات امنیتی)» را روشن کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="930"/>
+        <location filename="rust_strings.h" line="939"/>
+        <source>The phone is locked. Unlock it, then open its desktop again.</source>
+        <translation>گوشی قفل است. قفلش را باز کنید و دوباره دسکتاپ آن را باز کنید.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="940"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>گوشی وصل نیست.</translation>
     </message>
@@ -16604,52 +16735,52 @@ What it needs
         <translation type="vanished">ضبط کامل نشد و شاید پخش نشود. آنچه ضبط شده در %1 است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="931"/>
+        <location filename="rust_strings.h" line="942"/>
         <source>The recording couldn&apos;t be saved.</source>
         <translation>ضبط ذخیره نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="932"/>
+        <location filename="rust_strings.h" line="943"/>
         <source>The recording stopped, because its file can&apos;t be written.</source>
         <translation>ضبط متوقف شد، چون نمی‌شود در فایلش نوشت.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="933"/>
+        <location filename="rust_strings.h" line="944"/>
         <source>The recording wasn&apos;t finished and may not play. It&apos;s in %1.</source>
         <translation>ضبط تمام نشد و شاید پخش نشود. در %1 است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="934"/>
+        <location filename="rust_strings.h" line="945"/>
         <source>The screenshot couldn&apos;t be copied to the clipboard.</source>
         <translation>اسکرین‌شات در کلیپ‌بورد کپی نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="935"/>
+        <location filename="rust_strings.h" line="946"/>
         <source>The screenshot couldn&apos;t be saved.</source>
         <translation>اسکرین‌شات ذخیره نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="936"/>
+        <location filename="rust_strings.h" line="947"/>
         <source>The sound couldn&apos;t be put in the recording. It&apos;s in %1.</source>
         <translation>صدا در فایل ضبط‌شده قرار نگرفت. صدا در %1 است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="937"/>
+        <location filename="rust_strings.h" line="948"/>
         <source>This PC can&apos;t decode %1 video.</source>
         <translation>این کامپیوتر نمی‌تواند ویدیوی %1 را رمزگشایی کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="938"/>
+        <location filename="rust_strings.h" line="949"/>
         <source>This PC can&apos;t decode the phone&apos;s video.</source>
         <translation>این کامپیوتر نمی‌تواند ویدیوی گوشی را رمزگشایی کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="939"/>
+        <location filename="rust_strings.h" line="950"/>
         <source>This PC keeps up again: sharper picture</source>
         <translation>این کامپیوتر دوباره می‌رسد: تصویر واضح‌تر شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="941"/>
+        <location filename="rust_strings.h" line="952"/>
         <source>This phone can&apos;t mirror at that quality, so it&apos;s using Balanced</source>
         <translation>این گوشی با آن کیفیت آینه نمی‌شود، برای همین از «متعادل» استفاده می‌کند</translation>
     </message>
@@ -16658,52 +16789,52 @@ What it needs
         <translation type="vanished">برنامه این گوشی هنوز صفحه‌اش را به اشتراک نمی‌گذارد. NectarLink گوشی را به‌روز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="942"/>
+        <location filename="rust_strings.h" line="954"/>
         <source>Turning the phone to landscape</source>
         <translation>در حال چرخاندن گوشی به حالت افقی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="943"/>
+        <location filename="rust_strings.h" line="955"/>
         <source>Turning the phone to portrait</source>
         <translation>در حال چرخاندن گوشی به حالت عمودی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="944"/>
+        <location filename="rust_strings.h" line="956"/>
         <source>Update NectarLink on %1 to see its screen.</source>
         <translation>برای دیدن صفحه‌اش، NectarLink را روی %1 به‌روز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="945"/>
+        <location filename="rust_strings.h" line="957"/>
         <source>Update NectarLink on the phone to see its screen.</source>
         <translation>برای دیدن صفحه گوشی، NectarLink آن را به‌روز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="946"/>
+        <location filename="rust_strings.h" line="958"/>
         <source>Wait for the screen to appear first</source>
         <translation>اول صبر کنید صفحه دیده شود</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="947"/>
+        <location filename="rust_strings.h" line="959"/>
         <source>Wait for the screen to appear first.</source>
         <translation>اول صبر کنید صفحه دیده شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="940"/>
+        <location filename="rust_strings.h" line="951"/>
         <source>This app group isn&apos;t there any more.</source>
         <translation>این گروه برنامه دیگر وجود ندارد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="893"/>
+        <location filename="rust_strings.h" line="900"/>
         <source>None of this group&apos;s apps can open on the phone now.</source>
         <translation>هیچ‌کدام از برنامه‌های این گروه الان روی گوشی باز نمی‌شوند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="870"/>
+        <location filename="rust_strings.h" line="876"/>
         <source>%1 can&apos;t share its screen yet. That needs iOS 27 or later and an up-to-date NectarLink.</source>
         <translation>‏%1 هنوز نمی‌تواند صفحه‌اش را به اشتراک بگذارد. برای این کار iOS 27 یا جدیدتر و NectarLink به‌روز لازم است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="891"/>
+        <location filename="rust_strings.h" line="898"/>
         <source>NectarLink isn&apos;t open on %1. Open it there and share the screen again.</source>
         <translation>‏NectarLink روی %1 باز نیست. آنجا بازش کنید و صفحه را دوباره به اشتراک بگذارید.</translation>
     </message>
@@ -16711,32 +16842,32 @@ What it needs
 <context>
     <name>MirrorDrag</name>
     <message>
-        <location filename="rust_strings.h" line="948"/>
+        <location filename="rust_strings.h" line="960"/>
         <source>That file couldn&apos;t be kept on this PC.</source>
         <translation>آن فایل روی این کامپیوتر نگه داشته نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="949"/>
+        <location filename="rust_strings.h" line="961"/>
         <source>That file is gone from the phone.</source>
         <translation>آن فایل دیگر روی گوشی نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="950"/>
+        <location filename="rust_strings.h" line="962"/>
         <source>The phone couldn&apos;t send that file.</source>
         <translation>گوشی نتوانست آن فایل را بفرستد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="951"/>
+        <location filename="rust_strings.h" line="963"/>
         <source>The phone doesn&apos;t share that with this PC. Allow it in NectarLink on the phone.</source>
         <translation>گوشی آن را با این کامپیوتر به اشتراک نمی‌گذارد. در NectarLink گوشی اجازه بدهید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="952"/>
+        <location filename="rust_strings.h" line="964"/>
         <source>The phone is away from this PC.</source>
         <translation>گوشی از این کامپیوتر دور است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="953"/>
+        <location filename="rust_strings.h" line="965"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>گوشی وصل نیست.</translation>
     </message>
@@ -16968,62 +17099,62 @@ What it needs
         <translation>گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/MirrorStatusOverlay.qml" line="52"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="56"/>
         <source>Opening %1</source>
         <translation>در حال باز کردن %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/MirrorStatusOverlay.qml" line="52"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="56"/>
         <location filename="../qml/components/PhoneFilesListArea.qml" line="346"/>
         <source>Allow it on your phone</source>
         <translation>روی گوشی اجازه بدهید</translation>
     </message>
     <message>
-        <location filename="../qml/components/MirrorStatusOverlay.qml" line="53"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="57"/>
         <source>%1 closed</source>
         <translation>‏%1 بسته شد</translation>
     </message>
     <message>
-        <location filename="../qml/components/MirrorStatusOverlay.qml" line="53"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="57"/>
         <source>Mirroring stopped</source>
         <translation>آینه‌سازی متوقف شد</translation>
     </message>
     <message>
-        <location filename="../qml/components/MirrorStatusOverlay.qml" line="54"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="58"/>
         <location filename="../qml/components/PcScreenStatus.qml" line="52"/>
         <location filename="../qml/components/PcScreenStatus.qml" line="56"/>
         <source>Starting…</source>
         <translation>در حال شروع…</translation>
     </message>
     <message>
-        <location filename="../qml/components/MirrorStatusOverlay.qml" line="66"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="71"/>
         <source>Tap the notification on %1, then choose to share the entire screen.</source>
         <translation>روی اعلان در %1 بزنید و اشتراک کل صفحه را انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MirrorStatusOverlay.qml" line="68"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="73"/>
         <source>The app closed on %1.</source>
         <translation>برنامه روی %1 بسته شد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MirrorStatusOverlay.qml" line="69"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="74"/>
         <source>The phone stopped sharing its screen.</source>
         <translation>گوشی دیگر صفحه‌اش را به اشتراک نمی‌گذارد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MirrorStatusOverlay.qml" line="76"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="89"/>
         <source>Open again</source>
         <translation>باز کردن دوباره</translation>
     </message>
     <message>
-        <location filename="../qml/components/MirrorStatusOverlay.qml" line="76"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="89"/>
         <location filename="../qml/components/PcScreenStatus.qml" line="116"/>
         <source>Try again</source>
         <translation>تلاش دوباره</translation>
     </message>
     <message>
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="107"/>
-        <location filename="../qml/MirrorWindow.qml" line="1574"/>
+        <location filename="../qml/MirrorWindow.qml" line="1578"/>
         <source>Key mapping</source>
         <translation>نگاشت کلید</translation>
     </message>
@@ -17031,7 +17162,7 @@ What it needs
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="108"/>
         <location filename="../qml/components/PcScreenBar.qml" line="211"/>
         <location filename="../qml/components/PcScreenMenu.qml" line="62"/>
-        <location filename="../qml/MirrorWindow.qml" line="1694"/>
+        <location filename="../qml/MirrorWindow.qml" line="1698"/>
         <source>More</source>
         <translation>بیشتر</translation>
     </message>
@@ -17107,143 +17238,143 @@ What it needs
         <translation>نوار ابزار کنار تصویر</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="107"/>
+        <location filename="../qml/MirrorWindow.qml" line="110"/>
         <source>Key mapping off</source>
         <translation>نگاشت کلید خاموش</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="113"/>
+        <location filename="../qml/MirrorWindow.qml" line="116"/>
         <source>Make a profile first: New profile, in the key mapping menu.</source>
         <translation>اول یک نمایه بسازید: «نمایه جدید» در منوی نگاشت کلید.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="117"/>
-        <location filename="../qml/MirrorWindow.qml" line="550"/>
+        <location filename="../qml/MirrorWindow.qml" line="120"/>
+        <location filename="../qml/MirrorWindow.qml" line="554"/>
         <source>This mapping is for landscape</source>
         <translation>این نگاشت برای حالت افقی است</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="118"/>
-        <location filename="../qml/MirrorWindow.qml" line="551"/>
+        <location filename="../qml/MirrorWindow.qml" line="121"/>
+        <location filename="../qml/MirrorWindow.qml" line="555"/>
         <source>This mapping is for portrait</source>
         <translation>این نگاشت برای حالت عمودی است</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="129"/>
+        <location filename="../qml/MirrorWindow.qml" line="132"/>
         <source>Key mapping on: %1</source>
         <translation>نگاشت کلید روشن: %1</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="132"/>
-        <location filename="../qml/MirrorWindow.qml" line="133"/>
+        <location filename="../qml/MirrorWindow.qml" line="135"/>
+        <location filename="../qml/MirrorWindow.qml" line="136"/>
         <source>Game</source>
         <translation>بازی</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="154"/>
+        <location filename="../qml/MirrorWindow.qml" line="157"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="155"/>
+        <location filename="../qml/MirrorWindow.qml" line="158"/>
         <location filename="../qml/PcScreenWindow.qml" line="53"/>
         <source>%1 · NectarLink</source>
         <translation>%1 · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="155"/>
+        <location filename="../qml/MirrorWindow.qml" line="158"/>
         <source>Phone screen · NectarLink</source>
         <translation>صفحه گوشی · NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="156"/>
+        <location filename="../qml/MirrorWindow.qml" line="159"/>
         <location filename="../qml/PcScreenWindow.qml" line="54"/>
         <source>Recording</source>
         <translation>در حال ضبط</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="157"/>
+        <location filename="../qml/MirrorWindow.qml" line="160"/>
         <source>Phone screen off</source>
         <translation>صفحه گوشی خاموش است</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1173"/>
+        <location filename="../qml/MirrorWindow.qml" line="1177"/>
         <source>Import a key mapping</source>
         <translation>وارد کردن نگاشت کلید</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1175"/>
-        <location filename="../qml/MirrorWindow.qml" line="1184"/>
+        <location filename="../qml/MirrorWindow.qml" line="1179"/>
+        <location filename="../qml/MirrorWindow.qml" line="1188"/>
         <source>Key mappings (*.json)</source>
         <translation>نگاشت‌های کلید (*.json)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1181"/>
+        <location filename="../qml/MirrorWindow.qml" line="1185"/>
         <source>Export the key mapping</source>
         <translation>خروجی گرفتن از نگاشت کلید</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1281"/>
+        <location filename="../qml/MirrorWindow.qml" line="1285"/>
         <source>Toolbar hidden. Ctrl+Shift+T shows it again.</source>
         <translation>نوار ابزار پنهان شد. Ctrl+Shift+T دوباره نشانش می‌دهد.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1425"/>
+        <location filename="../qml/MirrorWindow.qml" line="1429"/>
         <source>Drag to move the toolbar to another corner</source>
         <translation>برای بردن نوار ابزار به گوشه‌ای دیگر بکشید</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1517"/>
+        <location filename="../qml/MirrorWindow.qml" line="1521"/>
         <source>Copy screenshot (Ctrl+Shift+C)</source>
         <translation>کپی اسکرین‌شات (Ctrl+Shift+C)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1528"/>
+        <location filename="../qml/MirrorWindow.qml" line="1532"/>
         <source>Save screenshot (Ctrl+S)</source>
         <translation>ذخیره اسکرین‌شات (Ctrl+S)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1540"/>
+        <location filename="../qml/MirrorWindow.qml" line="1544"/>
         <source>Drag files to your PC</source>
         <translation>کشیدن فایل به کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1548"/>
+        <location filename="../qml/MirrorWindow.qml" line="1552"/>
         <source>Stop recording (Ctrl+R)</source>
         <translation>توقف ضبط (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1548"/>
+        <location filename="../qml/MirrorWindow.qml" line="1552"/>
         <source>Record video (Ctrl+R)</source>
         <translation>ضبط ویدیو (Ctrl+R)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1587"/>
+        <location filename="../qml/MirrorWindow.qml" line="1591"/>
         <source>Show the picture as it is</source>
         <translation>نمایش تصویر همان‌طور که هست</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1587"/>
+        <location filename="../qml/MirrorWindow.qml" line="1591"/>
         <source>Dark picture: swap light and dark</source>
         <translation>تصویر تیره: جابه‌جا کردن روشن و تیره</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1598"/>
+        <location filename="../qml/MirrorWindow.qml" line="1602"/>
         <source>Flex mode</source>
         <translation>حالت انعطاف‌پذیر</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1610"/>
+        <location filename="../qml/MirrorWindow.qml" line="1614"/>
         <source>Phone stays awake while mirroring (turn off)</source>
         <translation>گوشی هنگام آینه‌سازی بیدار می‌ماند (خاموش کردن)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1611"/>
+        <location filename="../qml/MirrorWindow.qml" line="1615"/>
         <source>Keep phone awake while mirroring</source>
         <translation>بیدار نگه داشتن گوشی هنگام آینه‌سازی</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1625"/>
+        <location filename="../qml/MirrorWindow.qml" line="1629"/>
         <source>Turn phone screen back on for now</source>
         <translation>فعلاً روشن کردن دوباره صفحه گوشی</translation>
     </message>
@@ -17252,73 +17383,73 @@ What it needs
         <translation type="vanished">فعلاً صفحه گوشی را دوباره روشن کن. «خاموش نگه داشتن صفحه گوشی» در تنظیمات این گوشی روشن است.</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1626"/>
+        <location filename="../qml/MirrorWindow.qml" line="1630"/>
         <source>Turn phone screen back on</source>
         <translation>روشن کردن دوباره صفحه گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1627"/>
+        <location filename="../qml/MirrorWindow.qml" line="1631"/>
         <source>Turn phone screen off while this mirror is open</source>
         <translation>خاموش کردن صفحه گوشی تا وقتی این آینه باز است</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1637"/>
+        <location filename="../qml/MirrorWindow.qml" line="1641"/>
         <source>Turn the phone to portrait</source>
         <translation>چرخاندن گوشی به حالت عمودی</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1637"/>
+        <location filename="../qml/MirrorWindow.qml" line="1641"/>
         <source>Turn the phone to landscape</source>
         <translation>چرخاندن گوشی به حالت افقی</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1647"/>
+        <location filename="../qml/MirrorWindow.qml" line="1651"/>
         <source>Lock phone</source>
         <translation>قفل کردن گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1658"/>
+        <location filename="../qml/MirrorWindow.qml" line="1662"/>
         <source>Don&apos;t keep on top</source>
         <translation>دیگر همیشه رو نباشد</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenMenu.qml" line="118"/>
-        <location filename="../qml/MirrorWindow.qml" line="1658"/>
+        <location filename="../qml/MirrorWindow.qml" line="1662"/>
         <source>Keep on top</source>
         <translation>همیشه رو بماند</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="201"/>
         <location filename="../qml/components/PhotosVideoControls.qml" line="199"/>
-        <location filename="../qml/MirrorWindow.qml" line="1665"/>
+        <location filename="../qml/MirrorWindow.qml" line="1669"/>
         <source>Exit fullscreen (F11)</source>
         <translation>خروج از تمام‌صفحه (F11)</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="202"/>
         <location filename="../qml/components/PhotosVideoControls.qml" line="200"/>
-        <location filename="../qml/MirrorWindow.qml" line="1665"/>
+        <location filename="../qml/MirrorWindow.qml" line="1669"/>
         <source>Enter fullscreen (F11)</source>
         <translation>تمام‌صفحه (F11)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1676"/>
-        <location filename="../qml/MirrorWindow.qml" line="1756"/>
+        <location filename="../qml/MirrorWindow.qml" line="1680"/>
+        <location filename="../qml/MirrorWindow.qml" line="1760"/>
         <source>Play the phone&apos;s sound here</source>
         <translation>پخش صدای گوشی در اینجا</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1676"/>
+        <location filename="../qml/MirrorWindow.qml" line="1680"/>
         <source>Play the sound on the phone</source>
         <translation>پخش صدا روی گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="1685"/>
+        <location filename="../qml/MirrorWindow.qml" line="1689"/>
         <source>Hide the toolbar (Ctrl+Shift+T)</source>
         <translation>پنهان کردن نوار ابزار (Ctrl+Shift+T)</translation>
     </message>
     <message>
-        <location filename="../qml/MirrorWindow.qml" line="83"/>
+        <location filename="../qml/MirrorWindow.qml" line="86"/>
         <source>Works in the phone&apos;s screen, not in an app&apos;s window.</source>
         <translation>در صفحهٔ گوشی کار می‌کند، نه در پنجرهٔ یک برنامه.</translation>
     </message>
@@ -17328,7 +17459,7 @@ What it needs
         <translation>صفحه iPhone را می‌توانید اینجا ببینید، ولی نمی‌توانید کنترلش کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MirrorStatusOverlay.qml" line="63"/>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="68"/>
         <source>In NectarLink on %1, choose to share the screen.</source>
         <translation>در NectarLink روی %1، اشتراک‌گذاری صفحه را انتخاب کنید.</translation>
     </message>
@@ -17336,7 +17467,7 @@ What it needs
 <context>
     <name>Mp4</name>
     <message>
-        <location filename="rust_strings.h" line="954"/>
+        <location filename="rust_strings.h" line="966"/>
         <source>No video frames were recorded yet.</source>
         <translation>هنوز فریمی از ویدیو ضبط نشده.</translation>
     </message>
@@ -17400,67 +17531,73 @@ What it needs
 <context>
     <name>NotificationAppSheet</name>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="33"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="37"/>
         <source>%1 notifications</source>
         <translation>اعلان‌های %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="80"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="84"/>
         <source>Copy text</source>
         <translation>کپی متن</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="88"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="92"/>
         <source>Copy title and text</source>
         <translation>کپی عنوان و متن</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="97"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="101"/>
         <source>Show</source>
         <translation>نمایش</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="98"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="102"/>
         <source>No pop-ups</source>
         <translation>بدون پنجره بازشو</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="100"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="104"/>
         <source>Not when open on PC</source>
         <translation>نه وقتی روی کامپیوتر باز است</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="101"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="105"/>
         <source>Hide</source>
         <translation>پنهان کردن</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="114"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="118"/>
         <source>Hidden on this PC.</source>
         <translation>روی این کامپیوتر پنهان است.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="116"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="120"/>
         <source>Shown in feed without pop-ups.</source>
         <translation>در فهرست دیده می‌شود، بدون پنجره بازشو.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="118"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="122"/>
         <source>No pop-ups while %1 is open on this PC.</source>
         <translation>تا وقتی %1 روی این کامپیوتر باز است، بدون پنجره بازشو.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="120"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="124"/>
+        <source>Shown in feed and as NectarLink&apos;s own pop-ups.</source>
+        <translation>در فهرست و پنجره‌های بازشوی خود NectarLink دیده می‌شود.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="126"/>
         <source>Shown in feed and as Windows pop-ups.</source>
         <translation>در فهرست و پنجره‌های بازشوی ویندوز دیده می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="121"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="127"/>
         <source>Shown in feed and as desktop pop-ups.</source>
         <translation>در فهرست و پنجره‌های بازشوی دسکتاپ دیده می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationAppSheet.qml" line="125"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="142"/>
+        <location filename="../qml/components/OwnPopupAppsSheet.qml" line="102"/>
         <source>Done</source>
         <translation>تمام</translation>
     </message>
@@ -17518,82 +17655,87 @@ What it needs
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="592"/>
+        <location filename="../qml/components/NotificationItem.qml" line="599"/>
         <source>Open the picture</source>
         <translation>باز کردن تصویر</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="632"/>
+        <location filename="../qml/components/NotificationItem.qml" line="639"/>
         <source>Sending: %1</source>
         <translation>در حال ارسال: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="632"/>
+        <location filename="../qml/components/NotificationItem.qml" line="639"/>
         <source>You: %1</source>
         <translation>شما: %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="653"/>
+        <location filename="../qml/components/NotificationItem.qml" line="660"/>
         <source>Copy code</source>
         <translation>کپی کد</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="661"/>
+        <location filename="../qml/components/NotificationItem.qml" line="668"/>
+        <location filename="../qml/components/OwnPopupCard.qml" line="234"/>
         <source>Reply</source>
         <translation>پاسخ</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="699"/>
-        <location filename="../qml/components/NotificationItem.qml" line="701"/>
+        <location filename="../qml/components/NotificationItem.qml" line="706"/>
+        <location filename="../qml/components/NotificationItem.qml" line="708"/>
+        <location filename="../qml/components/OwnPopupCard.qml" line="276"/>
         <source>Reply to %1</source>
         <translation>پاسخ به %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="709"/>
+        <location filename="../qml/components/NotificationItem.qml" line="716"/>
+        <location filename="../qml/components/OwnPopupCard.qml" line="295"/>
         <source>Send</source>
         <translation>ارسال</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="722"/>
+        <location filename="../qml/components/NotificationItem.qml" line="729"/>
         <source>This notification changed. Your reply goes to %1 now.</source>
         <translation>این اعلان عوض شد. پاسختان حالا به %1 می‌رود.</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="742"/>
+        <location filename="../qml/components/NotificationItem.qml" line="749"/>
         <source>Show less</source>
         <translation>نمایش کمتر</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/NotificationItem.qml" line="743"/>
+        <location filename="../qml/components/NotificationItem.qml" line="750"/>
+        <location filename="../qml/components/OwnPopupsWindow.qml" line="285"/>
         <source>+%n more</source>
         <translation>
             <numerusform>+%Ln مورد دیگر</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="753"/>
+        <location filename="../qml/components/NotificationItem.qml" line="760"/>
         <source>Clear %1</source>
         <translation>پاک کردن %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="771"/>
+        <location filename="../qml/components/NotificationItem.qml" line="778"/>
         <source>Copy text</source>
         <translation>کپی متن</translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="780"/>
+        <location filename="../qml/components/NotificationItem.qml" line="787"/>
         <source>Options for %1</source>
         <translation>گزینه‌های %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/NotificationItem.qml" line="793"/>
+        <location filename="../qml/components/NotificationItem.qml" line="800"/>
         <source>Dismiss %n notifications from %1</source>
         <translation>
             <numerusform>بستن %Ln اعلان از %1</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/NotificationItem.qml" line="794"/>
+        <location filename="../qml/components/NotificationItem.qml" line="801"/>
+        <location filename="../qml/components/OwnPopupCard.qml" line="140"/>
         <source>Dismiss</source>
         <translation>بستن</translation>
     </message>
@@ -17614,72 +17756,72 @@ What it needs
 <context>
     <name>Notifications</name>
     <message>
-        <location filename="rust_strings.h" line="955"/>
+        <location filename="rust_strings.h" line="967"/>
         <source>Code copied</source>
         <translation>کد کپی شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="956"/>
+        <location filename="rust_strings.h" line="968"/>
         <source>Copied</source>
         <translation>کپی شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="957"/>
+        <location filename="rust_strings.h" line="969"/>
         <source>Copy code</source>
         <translation>کپی کد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="958"/>
+        <location filename="rust_strings.h" line="970"/>
         <source>Dismiss</source>
         <translation>بستن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="959"/>
+        <location filename="rust_strings.h" line="971"/>
         <source>Dismissed %1 from %2</source>
         <translation>‏%1 از %2 بسته شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="960"/>
+        <location filename="rust_strings.h" line="972"/>
         <source>Dismissed %1 notifications</source>
         <translation>%L1 اعلان بسته شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="961"/>
+        <location filename="rust_strings.h" line="973"/>
         <source>Dismissed from %1</source>
         <translation>از %1 بسته شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="962"/>
+        <location filename="rust_strings.h" line="974"/>
         <source>Let go of the shortcut&apos;s keys to type the code.</source>
         <translation>برای نوشته شدن کد، کلیدهای میانبر را رها کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="963"/>
+        <location filename="rust_strings.h" line="975"/>
         <source>No code from the last 2 minutes.</source>
         <translation>در ۲ دقیقه گذشته کدی نیامده.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="964"/>
+        <location filename="rust_strings.h" line="976"/>
         <source>Notification dismissed</source>
         <translation>اعلان بسته شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="965"/>
+        <location filename="rust_strings.h" line="977"/>
         <source>Open</source>
         <translation>باز کردن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="966"/>
+        <location filename="rust_strings.h" line="978"/>
         <source>Reply</source>
         <translation>پاسخ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="967"/>
+        <location filename="rust_strings.h" line="979"/>
         <source>Send</source>
         <translation>ارسال</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="968"/>
+        <location filename="rust_strings.h" line="980"/>
         <source>That notification is gone from the phone.</source>
         <translation>آن اعلان دیگر روی گوشی نیست.</translation>
     </message>
@@ -17688,129 +17830,130 @@ What it needs
     <name>NotificationsPage</name>
     <message>
         <location filename="../qml/pages/NotificationsPage.qml" line="34"/>
-        <location filename="../qml/pages/NotificationsPage.qml" line="309"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="351"/>
         <source>All phones</source>
         <translation>همه گوشی‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="219"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="261"/>
         <source>Resume pop-ups</source>
         <translation>ادامه پنجره‌های بازشو</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="219"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="261"/>
         <source>Pause pop-ups</source>
         <translation>توقف پنجره‌های بازشو</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="232"/>
-        <location filename="../qml/pages/NotificationsPage.qml" line="386"/>
+        <location filename="../qml/components/OwnPopupsWindow.qml" line="292"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="274"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="428"/>
         <source>Clear all</source>
         <translation>پاک کردن همه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="233"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="275"/>
         <source>Clear all notifications</source>
         <translation>پاک کردن همه اعلان‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="269"/>
-        <location filename="../qml/pages/NotificationsPage.qml" line="281"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="311"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="323"/>
         <source>Search notifications</source>
         <translation>جستجوی اعلان‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="292"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="334"/>
         <source>Clear search</source>
         <translation>پاک کردن جستجو</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="361"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="403"/>
         <source>Clear all notifications from %1? They will also be cleared on the phone.</source>
         <translation>همه اعلان‌های %1 پاک شوند؟ از گوشی هم پاک می‌شوند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="363"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="405"/>
         <source>Clear all notifications? They will also be cleared on your phones.</source>
         <translation>همه اعلان‌ها پاک شوند؟ از گوشی‌هایتان هم پاک می‌شوند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="364"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="406"/>
         <source>Clear all notifications? They will also be cleared on your phone.</source>
         <translation>همه اعلان‌ها پاک شوند؟ از گوشی هم پاک می‌شوند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="376"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="418"/>
         <source>Cancel</source>
         <translation>لغو</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="377"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="419"/>
         <source>Cancel clearing notifications</source>
         <translation>لغو پاک کردن اعلان‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="387"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="429"/>
         <source>Confirm clear all notifications</source>
         <translation>تأیید پاک کردن همه اعلان‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="429"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="471"/>
         <source>Windows notifications are off.</source>
         <translation>اعلان‌های ویندوز خاموش است.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="430"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="472"/>
         <source>Desktop notifications are off. Turn them on in your system&apos;s notification settings.</source>
         <translation>اعلان‌های دسکتاپ خاموش است. در تنظیمات اعلان سیستم روشنشان کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="437"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="479"/>
         <source>Turn on</source>
         <translation>روشن کردن</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="439"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="481"/>
         <source>Open the Mac&apos;s notification settings</source>
         <translation>باز کردن تنظیمات اعلان مک</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="440"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="482"/>
         <source>Turn on Windows notifications</source>
         <translation>روشن کردن اعلان‌های ویندوز</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="464"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="506"/>
         <source>No matching notifications</source>
         <translation>اعلانی پیدا نشد</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="468"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="510"/>
         <source>Notification access is off</source>
         <translation>دسترسی اعلان‌ها خاموش است</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="470"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="512"/>
         <source>Notifications are turned off</source>
         <translation>اعلان‌ها خاموش است</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="471"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="513"/>
         <source>No notifications yet</source>
         <translation>هنوز اعلانی نیست</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="476"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="518"/>
         <source>Pair a phone to see them here.</source>
         <translation>برای دیدنشان در اینجا، یک گوشی جفت کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="480"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="522"/>
         <source>Turn on Notification access in NectarLink on your phone.</source>
         <translation>دسترسی اعلان‌ها را در NectarLink گوشی‌تان روشن کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="485"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="527"/>
         <source>Connect your phone to see them here.</source>
         <translation>برای دیدنشان در اینجا، گوشی‌تان را وصل کنید.</translation>
     </message>
@@ -17827,7 +17970,7 @@ What it needs
         <translation type="vanished">برای دیدن هشدارها در اینجا، دسترسی اعلان‌ها را در NectarLink گوشی روشن کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="482"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="524"/>
         <source>Turn on Notifications for this phone in Settings.</source>
         <translation>«اعلان‌ها» را برای این گوشی در تنظیمات روشن کنید.</translation>
     </message>
@@ -17844,54 +17987,54 @@ What it needs
         <translation type="vanished">برای دیدن اعلان‌ها در اینجا، گوشی‌تان را وصل کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="503"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="545"/>
         <source>Clear filters</source>
         <translation>پاک کردن فیلترها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="504"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="546"/>
         <source>Clear search and phone filters</source>
         <translation>پاک کردن جستجو و فیلتر گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="518"/>
-        <location filename="../qml/pages/NotificationsPage.qml" line="519"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="560"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="561"/>
         <source>Pair a phone</source>
         <translation>جفت کردن گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="531"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="573"/>
         <source>How to turn on</source>
         <translation>چطور روشن کنم</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="532"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="574"/>
         <source>Open notification access guide</source>
         <translation>باز کردن راهنمای دسترسی اعلان‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="544"/>
-        <location filename="../qml/pages/NotificationsPage.qml" line="545"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="586"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="587"/>
         <source>Open device settings</source>
         <translation>باز کردن تنظیمات دستگاه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="600"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="642"/>
         <source>Notifications</source>
         <translation>اعلان‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="466"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="508"/>
         <source>Your iPhone&apos;s notifications, here too</source>
         <translation>اعلان‌های iPhone، اینجا هم</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="474"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="516"/>
         <source>NectarLink can&apos;t show an iPhone&apos;s notifications on this PC yet.</source>
         <translation>‏NectarLink هنوز نمی‌تواند اعلان‌های iPhone را روی این کامپیوتر نشان بدهد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/NotificationsPage.qml" line="478"/>
+        <location filename="../qml/pages/NotificationsPage.qml" line="520"/>
         <source>They come over Bluetooth, with no app open on the iPhone. This is a preview.</source>
         <translation>با بلوتوث می‌رسند، بدون باز بودن برنامه‌ای روی iPhone. این امکان آزمایشی است.</translation>
     </message>
@@ -17901,7 +18044,7 @@ What it needs
     <message>
         <location filename="../qml/components/NowPlaying.qml" line="142"/>
         <location filename="../qml/components/NowPlayingChips.qml" line="45"/>
-        <location filename="../qml/components/NowPlayingHeader.qml" line="211"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="213"/>
         <location filename="../qml/components/NowPlayingOtherPlayers.qml" line="55"/>
         <source>Now playing</source>
         <translation>در حال پخش</translation>
@@ -18018,48 +18161,48 @@ What it needs
         <translation>کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingHeader.qml" line="242"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="244"/>
         <source>Play on %1</source>
         <translation>پخش روی %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingHeader.qml" line="256"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="258"/>
         <source>Artwork color sync is on (click to turn off)</source>
         <translation>هماهنگی رنگ با کاور روشن است (برای خاموش کردن کلیک کنید)</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingHeader.qml" line="257"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="259"/>
         <source>Sync app colors and blur to playing artwork</source>
         <translation>هماهنگ کردن رنگ و محوی برنامه با کاور در حال پخش</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingHeader.qml" line="271"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="273"/>
         <source>Show one player</source>
         <translation>نمایش یک پخش‌کننده</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingHeader.qml" line="271"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="273"/>
         <source>Show all players</source>
         <translation>نمایش همه پخش‌کننده‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingHeader.qml" line="284"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="286"/>
         <source>Hide volume</source>
         <translation>پنهان کردن صدا</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingHeader.qml" line="284"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="286"/>
         <source>Show volume</source>
         <translation>نمایش صدا</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingHeader.qml" line="285"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="287"/>
         <location filename="../qml/components/NowPlayingTrack.qml" line="43"/>
         <source>Compact player</source>
         <translation>پخش‌کننده جمع‌وجور</translation>
     </message>
     <message>
-        <location filename="../qml/components/NowPlayingHeader.qml" line="285"/>
+        <location filename="../qml/components/NowPlayingHeader.qml" line="287"/>
         <location filename="../qml/components/NowPlayingTrack.qml" line="43"/>
         <source>More controls</source>
         <translation>کنترل‌های بیشتر</translation>
@@ -18134,72 +18277,72 @@ What it needs
 <context>
     <name>Obs</name>
     <message>
-        <location filename="rust_strings.h" line="969"/>
+        <location filename="rust_strings.h" line="981"/>
         <source>OBS asks for a password. Add it in Settings › Control › OBS Studio.</source>
         <translation>‏OBS رمز می‌خواهد. آن را در تنظیمات › کنترل › OBS Studio اضافه کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="970"/>
+        <location filename="rust_strings.h" line="982"/>
         <source>OBS closed the connection.</source>
         <translation>‏OBS اتصال را بست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="971"/>
+        <location filename="rust_strings.h" line="983"/>
         <source>OBS didn&apos;t accept the connection.</source>
         <translation>‏OBS اتصال را قبول نکرد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="972"/>
+        <location filename="rust_strings.h" line="984"/>
         <source>OBS didn&apos;t answer in time.</source>
         <translation>‏OBS به‌موقع جواب نداد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="973"/>
+        <location filename="rust_strings.h" line="985"/>
         <source>OBS isn&apos;t reachable on port %1. Turn on its WebSocket server.</source>
         <translation>‏OBS روی پورت %1 در دسترس نیست. سرور WebSocket آن را روشن کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="974"/>
+        <location filename="rust_strings.h" line="986"/>
         <source>OBS refused the connection.</source>
         <translation>‏OBS اتصال را رد کرد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="975"/>
+        <location filename="rust_strings.h" line="987"/>
         <source>OBS rejected the password. Check it in Settings › Control › OBS Studio.</source>
         <translation>‏OBS رمز را قبول نکرد. آن را در تنظیمات › کنترل › OBS Studio بررسی کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="976"/>
+        <location filename="rust_strings.h" line="988"/>
         <source>OBS sent an oversized message.</source>
         <translation>‏OBS پیامی بیش از حد بزرگ فرستاد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="977"/>
+        <location filename="rust_strings.h" line="989"/>
         <source>OBS sent an unexpected greeting.</source>
         <translation>‏OBS پیام آغازین نامنتظره‌ای فرستاد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="978"/>
+        <location filename="rust_strings.h" line="990"/>
         <source>OBS sent an unreadable login challenge.</source>
         <translation>چالش ورود OBS خوانده نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="979"/>
+        <location filename="rust_strings.h" line="991"/>
         <source>OBS sent unreadable data.</source>
         <translation>داده‌ای که OBS فرستاد خوانده نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="980"/>
+        <location filename="rust_strings.h" line="992"/>
         <source>OBS: %1</source>
         <translation>OBS: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="981"/>
+        <location filename="rust_strings.h" line="993"/>
         <source>The service on that port isn&apos;t OBS.</source>
         <translation>سرویس آن پورت OBS نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="982"/>
+        <location filename="rust_strings.h" line="994"/>
         <source>the request failed</source>
         <translation>درخواست ناموفق بود</translation>
     </message>
@@ -18238,67 +18381,98 @@ What it needs
     </message>
 </context>
 <context>
+    <name>OwnPopupAppsSheet</name>
+    <message>
+        <location filename="../qml/components/OwnPopupAppsSheet.qml" line="34"/>
+        <source>They wait while the PC is locked or on Do Not Disturb, and while an app is full screen.</source>
+        <translation>وقتی کامپیوتر قفل است یا «مزاحم نشوید» آن روشن است، و وقتی برنامه‌ای تمام‌صفحه است، منتظر می‌مانند.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/OwnPopupAppsSheet.qml" line="35"/>
+        <source>An app is listed here once it has sent a notification.</source>
+        <translation>هر برنامه پس از فرستادن یک اعلان اینجا می‌آید.</translation>
+    </message>
+</context>
+<context>
+    <name>OwnPopupsWindow</name>
+    <message>
+        <location filename="../qml/components/OwnPopupsWindow.qml" line="19"/>
+        <source>NectarLink pop-ups</source>
+        <translation>پنجره‌های بازشوی NectarLink</translation>
+    </message>
+</context>
+<context>
     <name>PairingPanel</name>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="182"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="188"/>
         <source>Check the code</source>
         <translation>کد را بررسی کنید</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="183"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="189"/>
         <source>Paired</source>
         <translation>جفت شد</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="184"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="190"/>
         <source>Pairing didn&apos;t work</source>
         <translation>جفت‌سازی انجام نشد</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="185"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="239"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="310"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="191"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="245"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="349"/>
         <source>Pair nearby</source>
         <translation>جفت کردن دستگاه نزدیک</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="185"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="231"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="191"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="237"/>
         <source>Scan with your phone</source>
         <translation>با گوشی اسکن کنید</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="254"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="260"/>
         <source>%1 wants to pair</source>
         <translation>‏%1 می‌خواهد جفت شود</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="254"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="260"/>
         <source>Another device</source>
         <translation>یک دستگاه دیگر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="255"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="261"/>
         <source>Ignore</source>
         <translation>نادیده گرفتن</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="256"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="262"/>
         <source>Compare codes</source>
         <translation>مقایسه کدها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="344"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="277"/>
+        <source>Set %1 to Private? That&apos;s for every app on this PC, and only right at home or at work. Windows asks for an administrator.</source>
+        <translation>%1 روی «خصوصی» تنظیم شود؟ این برای همه برنامه‌های این کامپیوتر است و فقط در خانه یا محل کار درست است. ویندوز اجازه مدیر را می‌خواهد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="307"/>
+        <source>Set to Private</source>
+        <translation>تنظیم روی «خصوصی»</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/PairingPanel.qml" line="383"/>
         <source>During setup on your phone, pick this PC under “Nearby PCs”. After setup, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.</source>
         <translation>هنگام راه‌اندازی در گوشی، این کامپیوتر را زیر «کامپیوترهای نزدیک» انتخاب کنید. پس از راه‌اندازی، روی «جفت کردن کامپیوتر» و بعد «به‌جایش دستگاه نزدیک را جفت کنید» بزنید. برای کامپیوتر، این صفحه را روی آن هم باز کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="425"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="464"/>
         <source>Does %1 show the same code? If not, don&apos;t pair. Someone else may be trying to connect.</source>
         <translation>‏%1 همین کد را نشان می‌دهد؟ اگر نه، جفت نکنید. شاید کس دیگری می‌خواهد وصل شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="486"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="525"/>
         <source>%1 is paired.</source>
         <translation>‏%1 جفت شد.</translation>
     </message>
@@ -18307,22 +18481,22 @@ What it needs
         <translation type="vanished">شاید فایروال این کامپیوتر نگذارد گوشی‌تان وصل شود. به NectarLink اجازه بدهید و کد را اسکن کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="270"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="279"/>
         <source>This PC isn&apos;t on a network. Connect it to the same Wi-Fi or router as your phone.</source>
         <translation>این کامپیوتر به شبکه‌ای وصل نیست. آن را به همان وای‌فای یا مودم گوشی وصل کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="271"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="280"/>
         <source>Phone can&apos;t connect? A VPN is on (%1). Turn it off while you pair.</source>
         <translation>گوشی وصل نمی‌شود؟ یک VPN روشن است (%1). موقع جفت کردن خاموشش کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="281"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="290"/>
         <source>Allow</source>
         <translation>اجازه دادن</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="145"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="151"/>
         <source>Pairing QR code</source>
         <translation>کد QR جفت‌سازی</translation>
     </message>
@@ -18359,17 +18533,17 @@ What it needs
         <translation type="vanished">این کد QR را اسکن کنید</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="118"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="124"/>
         <source>Open NectarLink on your phone and scan this code.</source>
         <translation>‏NectarLink را روی گوشی باز کنید و این کد را اسکن کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="118"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="124"/>
         <source>Keep both on the same network.</source>
         <translation>هر دو باید در یک شبکه باشند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="268"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="275"/>
         <source>This PC&apos;s firewall may block your phone.</source>
         <translation>شاید فایروال این کامپیوتر جلوی گوشی‌تان را بگیرد.</translation>
     </message>
@@ -18379,27 +18553,27 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/AdbConnectPanel.qml" line="124"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="375"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="414"/>
         <source>Pair</source>
         <translation>جفت کردن</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="385"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="424"/>
         <source>Looking for devices…</source>
         <translation>در حال جستجوی دستگاه‌ها…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="392"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="431"/>
         <source>Show the QR code</source>
         <translation>نمایش کد QR</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="407"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="446"/>
         <source>Connecting to %1…</source>
         <translation>در حال اتصال به %1…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="408"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="447"/>
         <source>Waiting for %1…</source>
         <translation>در انتظار %1…</translation>
     </message>
@@ -18408,27 +18582,27 @@ What it needs
         <translation type="vanished">مطمئن شوید %1 هم همین کد را روی صفحه‌اش نشان می‌دهد. این کار نمی‌گذارد کس دیگری این وسط جفت شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="426"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="465"/>
         <source>your phone</source>
         <translation>گوشی شما</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="437"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="476"/>
         <source>It says it&apos;s a PC. Once paired, it can send files and links here and share the clipboard.</source>
         <translation>خودش را کامپیوتر معرفی می‌کند. بعد از جفت شدن می‌تواند فایل و لینک به اینجا بفرستد و کلیپ‌بورد را به اشتراک بگذارد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="438"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="477"/>
         <source>It says it&apos;s a phone or tablet. Once paired, it can send files and links here, share the clipboard, and control this PC&apos;s media, volume and power.</source>
         <translation>خودش را گوشی یا تبلت معرفی می‌کند. بعد از جفت شدن می‌تواند فایل و لینک به اینجا بفرستد، کلیپ‌بورد را به اشتراک بگذارد و رسانه، صدا و خاموش و روشن کردن این کامپیوتر را کنترل کند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="452"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="491"/>
         <source>They don&apos;t match</source>
         <translation>یکی نیستند</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="461"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="500"/>
         <source>Codes match</source>
         <translation>کدها یکی هستند</translation>
     </message>
@@ -18445,47 +18619,48 @@ What it needs
         <translation type="vanished">‏%1 با این کامپیوتر جفت شد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="489"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="528"/>
         <source>Pairing was cancelled or the codes didn&apos;t match, so nothing was paired. Try again.</source>
         <translation>جفت‌سازی لغو شد یا کدها یکی نبودند، برای همین چیزی جفت نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="490"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="529"/>
         <source>Pairing was declined on one of the devices.</source>
         <translation>جفت‌سازی روی یکی از دستگاه‌ها رد شد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="491"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="530"/>
         <source>Pairing was cancelled on the other device.</source>
         <translation>جفت‌سازی روی دستگاه دیگر لغو شد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="492"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="531"/>
         <source>Couldn&apos;t reach the phone. Make sure both devices are on the same network.</source>
         <translation>دسترسی به گوشی ممکن نشد. مطمئن شوید هر دو دستگاه در یک شبکه‌اند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="493"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="532"/>
         <source>The other device isn&apos;t ready to pair. Open its pairing screen, then try again.</source>
         <translation>دستگاه دیگر آماده جفت شدن نیست. صفحه جفت‌سازی‌اش را باز کنید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="494"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="533"/>
         <source>The code expired.</source>
         <translation>کد منقضی شده است.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="495"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="534"/>
         <source>Something went wrong. Try again.</source>
         <translation>مشکلی پیش آمد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="502"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="541"/>
         <source>Try again</source>
         <translation>تلاش دوباره</translation>
     </message>
     <message>
-        <location filename="../qml/pages/PairingPanel.qml" line="196"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="202"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="298"/>
         <source>Cancel</source>
         <translation>لغو</translation>
     </message>
@@ -18505,17 +18680,17 @@ What it needs
         <translation type="vanished">«گوشی به‌عنوان بلندگو» خاموش شد: صدای این کامپیوتر ضبط نشد. ببینید PipeWire یا PulseAudio در حال اجرا باشد و دوباره روشنش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="983"/>
+        <location filename="rust_strings.h" line="995"/>
         <source>Media is off for %1. Turn it on in Settings, then try again.</source>
         <translation>رسانه برای %1 خاموش است. در تنظیمات روشنش کنید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="984"/>
+        <location filename="rust_strings.h" line="996"/>
         <source>Phone as speaker turned off. Check that PipeWire or PulseAudio is running, then turn it on again.</source>
         <translation>‏«گوشی به‌عنوان بلندگو» خاموش شد. ببینید PipeWire یا PulseAudio اجراست و دوباره روشنش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="985"/>
+        <location filename="rust_strings.h" line="997"/>
         <source>Phone as speaker turned off. Install pulseaudio-utils or pipewire-bin, then turn it on again.</source>
         <translation>‏«گوشی به‌عنوان بلندگو» خاموش شد. pulseaudio-utils یا pipewire-bin را نصب و دوباره روشنش کنید.</translation>
     </message>
@@ -18523,7 +18698,7 @@ What it needs
 <context>
     <name>PcMirror</name>
     <message>
-        <location filename="rust_strings.h" line="986"/>
+        <location filename="rust_strings.h" line="998"/>
         <source>Can&apos;t find the player&apos;s window. Play the video on this PC again, then turn on Play on phone.</source>
         <translation>پنجره پخش‌کننده پیدا نشد. ویدیو را دوباره روی این کامپیوتر پخش کنید و «پخش روی گوشی» را روشن کنید.</translation>
     </message>
@@ -18548,7 +18723,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/PcScreenBar.qml" line="195"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="45"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="54"/>
         <source>Copy screenshot</source>
         <translation>کپی اسکرین‌شات</translation>
     </message>
@@ -18643,6 +18818,7 @@ What it needs
         <translation>مانیتور آنجا نیست</translation>
     </message>
     <message>
+        <location filename="../qml/components/MirrorStatusOverlay.qml" line="55"/>
         <location filename="../qml/components/PcScreenStatus.qml" line="54"/>
         <source>Waiting for %1</source>
         <translation>در انتظار %1</translation>
@@ -18669,12 +18845,12 @@ What it needs
         <translation>‏Esc از تمام‌صفحه خارج می‌شود</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="987"/>
+        <location filename="rust_strings.h" line="999"/>
         <source>%1 is looking at this PC. The monitor comes back once that&apos;s over.</source>
         <translation>‏%1 دارد این کامپیوتر را می‌بیند. وقتی تمام شود، مانیتور برمی‌گردد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="988"/>
+        <location filename="rust_strings.h" line="1000"/>
         <source>The monitor on %1 is off for now</source>
         <translation>مانیتور روی %1 فعلاً خاموش است</translation>
     </message>
@@ -18682,7 +18858,7 @@ What it needs
 <context>
     <name>PcStorage</name>
     <message>
-        <location filename="rust_strings.h" line="989"/>
+        <location filename="rust_strings.h" line="1001"/>
         <source>%1 can&apos;t see this PC&apos;s folders yet. Turn on “See this PC&apos;s folders” for it in Settings › Files.</source>
         <translation>‏%1 هنوز نمی‌تواند پوشه‌های این کامپیوتر را ببیند. در تنظیمات › فایل‌ها، «دیدن پوشه‌های این کامپیوتر» را برایش روشن کنید.</translation>
     </message>
@@ -18893,8 +19069,8 @@ What it needs
         <translation>برای Zoom، Teams و Meet ثبت شده است.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PermissionsSection.qml" line="288"/>
-        <location filename="../qml/components/PermissionsSection.qml" line="323"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="290"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="336"/>
         <source>Needs NectarLink in Program Files, its default folder. Reinstall it there; your settings and pairings stay.</source>
         <translation>باید NectarLink در Program Files، پوشه پیش‌فرضش، باشد. آنجا دوباره نصبش کنید؛ تنظیمات و جفت‌سازی‌هایتان می‌مانند.</translation>
     </message>
@@ -18903,27 +19079,27 @@ What it needs
         <translation type="vanished">باید NectarLink در پوشه پیش‌فرضش، Program Files، باشد. برای استفاده، آنجا دوباره نصبش کنید؛ تنظیمات و جفت‌سازی‌هایتان می‌مانند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PermissionsSection.qml" line="289"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="291"/>
         <source>One-time setup (admin required) for Zoom, Teams and Meet.</source>
         <translation>راه‌اندازی یک‌باره (با دسترسی مدیر) برای Zoom، Teams و Meet.</translation>
     </message>
     <message>
-        <location filename="../qml/components/PermissionsSection.qml" line="302"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="313"/>
         <source>Set up</source>
         <translation>راه‌اندازی</translation>
     </message>
     <message>
-        <location filename="../qml/components/PermissionsSection.qml" line="310"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="321"/>
         <source>Ready</source>
         <translation>آماده</translation>
     </message>
     <message>
-        <location filename="../qml/components/PermissionsSection.qml" line="322"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="333"/>
         <source>Unlock this PC with the phone</source>
         <translation>باز کردن قفل این کامپیوتر با گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/PermissionsSection.qml" line="354"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="375"/>
         <source>Nothing to set up on this PC.</source>
         <translation>روی این کامپیوتر چیزی برای راه‌اندازی نیست.</translation>
     </message>
@@ -18931,37 +19107,37 @@ What it needs
 <context>
     <name>PhoneFiles</name>
     <message>
-        <location filename="rust_strings.h" line="990"/>
+        <location filename="rust_strings.h" line="1002"/>
         <source>%1 could run a program on this PC, so it doesn&apos;t open from here. Save it to the PC first if you trust it.</source>
         <translation>‏%1 می‌تواند روی این کامپیوتر برنامه اجرا کند، برای همین از اینجا باز نمی‌شود. اگر به آن اعتماد دارید، اول روی کامپیوتر ذخیره‌اش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="991"/>
+        <location filename="rust_strings.h" line="1003"/>
         <source>%1 couldn&apos;t be brought over.</source>
         <translation>‏%1 به اینجا آورده نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="992"/>
+        <location filename="rust_strings.h" line="1004"/>
         <source>%1 couldn&apos;t be deleted.</source>
         <translation>‏%1 حذف نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="993"/>
+        <location filename="rust_strings.h" line="1005"/>
         <source>%1 couldn&apos;t be moved.</source>
         <translation>‏%1 جابه‌جا نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="994"/>
+        <location filename="rust_strings.h" line="1006"/>
         <source>%1 couldn&apos;t be sent.</source>
         <translation>‏%1 ارسال نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="995"/>
+        <location filename="rust_strings.h" line="1007"/>
         <source>%1 doesn&apos;t open from here. If you trust it, save it to the PC first.</source>
         <translation>‏%1 از اینجا باز نمی‌شود. اگر به آن اعتماد دارید، اول روی کامپیوتر ذخیره‌اش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="996"/>
+        <location filename="rust_strings.h" line="1008"/>
         <source>%1 is too large to open from here. Save it to the PC instead.</source>
         <translation>‏%1 برای باز شدن از اینجا خیلی بزرگ است. روی کامپیوتر ذخیره‌اش کنید.</translation>
     </message>
@@ -18970,152 +19146,152 @@ What it needs
         <translation type="vanished">‏%1 از نوع فایل‌هایی نیست که از اینجا باز شوند. اگر به آن اعتماد دارید، اول روی کامپیوتر ذخیره‌اش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="997"/>
+        <location filename="rust_strings.h" line="1009"/>
         <source>A name can&apos;t have / or \ in it, or be . or ..</source>
         <translation>نام نمی‌تواند / یا \ داشته باشد یا . یا .. باشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="998"/>
+        <location filename="rust_strings.h" line="1010"/>
         <source>Deleted %1 items.</source>
         <translation>%L1 مورد حذف شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="999"/>
+        <location filename="rust_strings.h" line="1011"/>
         <source>Deleted %1.</source>
         <translation>‏%1 حذف شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1000"/>
+        <location filename="rust_strings.h" line="1012"/>
         <source>Deleted 1 item.</source>
         <translation>۱ مورد حذف شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1001"/>
+        <location filename="rust_strings.h" line="1013"/>
         <source>Moved %1 items to %2.</source>
         <translation>%L1 مورد به %2 رفت.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1002"/>
+        <location filename="rust_strings.h" line="1014"/>
         <source>Moved %1 items to the phone&apos;s trash and deleted %2.</source>
         <translation>%L1 مورد به سطل زباله گوشی رفت و %L2 مورد حذف شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1003"/>
+        <location filename="rust_strings.h" line="1015"/>
         <source>Moved %1 items to the phone&apos;s trash.</source>
         <translation>%L1 مورد به سطل زباله گوشی رفت.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1004"/>
+        <location filename="rust_strings.h" line="1016"/>
         <source>Moved %1 to %2.</source>
         <translation>‏%1 به %2 رفت.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1005"/>
+        <location filename="rust_strings.h" line="1017"/>
         <source>Moved %1 to the phone&apos;s trash.</source>
         <translation>‏%1 به سطل زباله گوشی رفت.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1006"/>
+        <location filename="rust_strings.h" line="1018"/>
         <source>Moved 1 item to %1.</source>
         <translation>۱ مورد به %1 رفت.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1007"/>
+        <location filename="rust_strings.h" line="1019"/>
         <source>Moved 1 item to the phone&apos;s trash.</source>
         <translation>۱ مورد به سطل زباله گوشی رفت.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1008"/>
+        <location filename="rust_strings.h" line="1020"/>
         <source>New folder</source>
         <translation>پوشه جدید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1009"/>
+        <location filename="rust_strings.h" line="1021"/>
         <source>Not enough room on this PC. They need %1. Free up some space, then drag again.</source>
         <translation>روی این کامپیوتر جای کافی نیست. %1 لازم است. کمی جا باز کنید و دوباره بکشید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1010"/>
+        <location filename="rust_strings.h" line="1022"/>
         <source>Nothing could be brought over to drag.</source>
         <translation>چیزی برای کشیدن آورده نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1011"/>
+        <location filename="rust_strings.h" line="1023"/>
         <source>Nothing was saved.</source>
         <translation>چیزی ذخیره نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1012"/>
+        <location filename="rust_strings.h" line="1024"/>
         <source>Nothing was sent.</source>
         <translation>چیزی ارسال نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1013"/>
+        <location filename="rust_strings.h" line="1025"/>
         <source>Saved %1 files to %2.</source>
         <translation>%L1 فایل در %2 ذخیره شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1014"/>
+        <location filename="rust_strings.h" line="1026"/>
         <source>Saved %1 to %2.</source>
         <translation>‏%1 در %2 ذخیره شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1015"/>
+        <location filename="rust_strings.h" line="1027"/>
         <source>Saved 1 file to %1.</source>
         <translation>۱ فایل در %1 ذخیره شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1016"/>
+        <location filename="rust_strings.h" line="1028"/>
         <source>Sent %1 files to the phone.</source>
         <translation>%L1 فایل به گوشی ارسال شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1017"/>
+        <location filename="rust_strings.h" line="1029"/>
         <source>Sent %1 to the phone.</source>
         <translation>‏%1 به گوشی ارسال شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1018"/>
+        <location filename="rust_strings.h" line="1030"/>
         <source>Sent 1 file to the phone.</source>
         <translation>۱ فایل به گوشی ارسال شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1019"/>
+        <location filename="rust_strings.h" line="1031"/>
         <source>Some were left out: one Save takes up to %1 files, %2 folders deep.</source>
         <translation>بعضی جا ماندند: هر بار ذخیره حداکثر %L1 فایل و تا عمق %L2 پوشه را می‌گیرد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1020"/>
+        <location filename="rust_strings.h" line="1032"/>
         <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
         <translation>بعضی جا ماندند: هر بار کشیدن حداکثر %L1 فایل و تا عمق %L2 پوشه را می‌گیرد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1021"/>
+        <location filename="rust_strings.h" line="1033"/>
         <source>That isn&apos;t a path on the phone. Try one like /DCIM/Camera.</source>
         <translation>این مسیری روی گوشی نیست. چیزی مثل ‎/DCIM/Camera را امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1022"/>
+        <location filename="rust_strings.h" line="1034"/>
         <source>That&apos;s gone from the phone.</source>
         <translation>دیگر روی گوشی نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1023"/>
+        <location filename="rust_strings.h" line="1035"/>
         <source>The phone couldn&apos;t do that.</source>
         <translation>گوشی نتوانست این کار را بکند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1024"/>
+        <location filename="rust_strings.h" line="1036"/>
         <source>The phone doesn&apos;t let this PC change its files.</source>
         <translation>گوشی نمی‌گذارد این کامپیوتر فایل‌هایش را تغییر بدهد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1025"/>
+        <location filename="rust_strings.h" line="1037"/>
         <source>The phone doesn&apos;t share its files with this PC.</source>
         <translation>گوشی فایل‌هایش را با این کامپیوتر به اشتراک نمی‌گذارد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1026"/>
+        <location filename="rust_strings.h" line="1038"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>گوشی وصل نیست.</translation>
     </message>
@@ -19124,22 +19300,22 @@ What it needs
         <translation type="vanished">این کامپیوتر جای کافی برای آوردن و کشیدنشان ندارد: %1 لازم است. کمی جا باز کنید و دوباره بکشید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1027"/>
+        <location filename="rust_strings.h" line="1039"/>
         <source>There&apos;s already something called %1 here.</source>
         <translation>چیزی با نام %1 از قبل اینجا هست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1028"/>
+        <location filename="rust_strings.h" line="1040"/>
         <source>There&apos;s no folder at %1 on the phone.</source>
         <translation>پوشه‌ای در %1 روی گوشی نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1029"/>
+        <location filename="rust_strings.h" line="1041"/>
         <source>This PC couldn&apos;t write the file.</source>
         <translation>این کامپیوتر نتوانست فایل را بنویسد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1030"/>
+        <location filename="rust_strings.h" line="1042"/>
         <source>Type a name.</source>
         <translation>یک نام بنویسید.</translation>
     </message>
@@ -19781,32 +19957,32 @@ What it needs
 <context>
     <name>PhoneInstall</name>
     <message>
-        <location filename="rust_strings.h" line="1031"/>
+        <location filename="rust_strings.h" line="1043"/>
         <source>Android said: %1</source>
         <translation>اندروید گفت: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1032"/>
+        <location filename="rust_strings.h" line="1044"/>
         <source>Another build of NectarLink is on this phone</source>
         <translation>نسخه دیگری از NectarLink روی این گوشی هست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1033"/>
+        <location filename="rust_strings.h" line="1045"/>
         <source>Check this PC&apos;s internet connection and try again. (%1)</source>
         <translation>اتصال اینترنت این کامپیوتر را بررسی کنید و دوباره امتحان کنید. (%1)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1034"/>
+        <location filename="rust_strings.h" line="1046"/>
         <source>Couldn&apos;t download the phone app</source>
         <translation>برنامه گوشی دانلود نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1035"/>
+        <location filename="rust_strings.h" line="1047"/>
         <source>Free up some storage on the phone, then try again.</source>
         <translation>کمی جا روی گوشی باز کنید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1036"/>
+        <location filename="rust_strings.h" line="1048"/>
         <source>In Developer options, turn on Install via USB, then try again. On Xiaomi, Redmi and POCO phones it may ask you to sign in to a Xiaomi account first.</source>
         <translation>در «گزینه‌های توسعه‌دهندگان»، «نصب از طریق USB» را روشن کنید و دوباره امتحان کنید. گوشی‌های شیائومی، ردمی و پوکو شاید اول بخواهند وارد حساب شیائومی شوید.</translation>
     </message>
@@ -19819,67 +19995,67 @@ What it needs
         <translation type="vanished">امضای آن فرق دارد (نسخه آزمایشی یا از فروشگاهی دیگر)، برای همین اندروید به‌روزش نمی‌کند. با جایگزینی، آن نسخه با همه داده‌هایش، از جمله کامپیوترهای جفت‌شده، حذف و این یکی نصب می‌شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1037"/>
+        <location filename="rust_strings.h" line="1049"/>
         <source>It was signed differently (a test build, or one from another store), so Android can&apos;t update it. Replacing it deletes it with its data, including its paired PCs, then installs this one.</source>
         <translation>امضایش فرق دارد (نسخه آزمایشی یا از فروشگاهی دیگر)، پس اندروید نمی‌تواند به‌روزش کند. جایگزین کردن، آن را با داده‌هایش، از جمله کامپیوترهای جفت‌شده، حذف می‌کند و بعد این یکی را نصب می‌کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1038"/>
+        <location filename="rust_strings.h" line="1050"/>
         <source>Keep it plugged in and unlocked until the install is done, then try again.</source>
         <translation>تا پایان نصب، گوشی را وصل و قفلش را باز نگه دارید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1039"/>
+        <location filename="rust_strings.h" line="1051"/>
         <source>NectarLink needs Android 8.0 or newer.</source>
         <translation>‏NectarLink به اندروید ۸ یا جدیدتر نیاز دارد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1040"/>
+        <location filename="rust_strings.h" line="1052"/>
         <source>Open NectarLink on the phone to pair it.</source>
         <translation>برای جفت کردن، NectarLink را روی گوشی باز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1041"/>
+        <location filename="rust_strings.h" line="1053"/>
         <source>The download was damaged</source>
         <translation>دانلود خراب بود</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1042"/>
+        <location filename="rust_strings.h" line="1054"/>
         <source>The download was damaged, so it wasn&apos;t installed. Try again.</source>
         <translation>فایل دانلودشده خراب بود، برای همین نصب نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1043"/>
+        <location filename="rust_strings.h" line="1055"/>
         <source>The install was stopped on the phone</source>
         <translation>نصب روی گوشی متوقف شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1044"/>
+        <location filename="rust_strings.h" line="1056"/>
         <source>The phone already has a newer version</source>
         <translation>گوشی همین حالا نسخه جدیدتری دارد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1045"/>
+        <location filename="rust_strings.h" line="1057"/>
         <source>The phone asked whether to allow it and the answer was no, or Google Play Protect stopped it. Try again and allow it on the phone. If Play Protect stops it, turn off Verify apps over USB in Developer options for the install.</source>
         <translation>گوشی اجازه خواست و جواب نه بود، یا Google Play Protect جلویش را گرفت. دوباره امتحان کنید و روی گوشی اجازه بدهید. اگر Play Protect جلویش را می‌گیرد، برای نصب «تأیید برنامه‌ها ازطریق USB» را در «گزینه‌های توسعه‌دهندگان» خاموش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1046"/>
+        <location filename="rust_strings.h" line="1058"/>
         <source>The phone blocks installs over USB</source>
         <translation>گوشی نصب با USB را بسته است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1047"/>
+        <location filename="rust_strings.h" line="1059"/>
         <source>The phone didn&apos;t install it</source>
         <translation>گوشی آن را نصب نکرد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1048"/>
+        <location filename="rust_strings.h" line="1060"/>
         <source>The phone is out of space</source>
         <translation>گوشی جا ندارد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1049"/>
+        <location filename="rust_strings.h" line="1061"/>
         <source>The phone stopped answering</source>
         <translation>گوشی دیگر جواب نداد</translation>
     </message>
@@ -19888,7 +20064,7 @@ What it needs
         <translation type="vanished">چیزی برای نصب نیست. برای جفت کردن، NectarLink را روی گوشی باز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1050"/>
+        <location filename="rust_strings.h" line="1062"/>
         <source>This phone&apos;s Android is too old</source>
         <translation>اندروید این گوشی خیلی قدیمی است</translation>
     </message>
@@ -19995,24 +20171,24 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="287"/>
-        <location filename="rust_strings.h" line="1052"/>
+        <location filename="rust_strings.h" line="1064"/>
         <source>Linux needs Android&apos;s USB rules to reach %1. Install your distribution&apos;s android-udev-rules package (on Debian and Ubuntu: android-sdk-platform-tools-common), then plug the phone in again.</source>
         <translation>لینوکس برای رسیدن به %1 به قوانین USB اندروید نیاز دارد. بسته android-udev-rules توزیعتان را نصب کنید (در Debian و Ubuntu: android-sdk-platform-tools-common) و گوشی را دوباره وصل کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="288"/>
-        <location filename="rust_strings.h" line="1051"/>
+        <location filename="rust_strings.h" line="1063"/>
         <source>%1 isn&apos;t answering. Unplug it and plug it back in.</source>
         <translation>‏%1 جواب نمی‌دهد. کابل را بکشید و دوباره وصل کنید.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="301"/>
-        <location filename="rust_strings.h" line="1053"/>
+        <location filename="rust_strings.h" line="1065"/>
         <source>Windows sees the phone but has no driver for its USB debugging. Install your phone maker&apos;s USB driver, then plug the phone in again.</source>
         <translation>ویندوز گوشی را می‌بیند ولی درایور اشکال‌زدایی USB آن را ندارد. درایور USB سازنده گوشی را نصب کنید و گوشی را دوباره وصل کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/DoctorSheet.qml" line="32"/>
+        <location filename="../qml/components/DoctorSheet.qml" line="33"/>
         <location filename="../qml/components/PhoneInstallPane.qml" line="302"/>
         <source>Find the driver</source>
         <translation>پیدا کردن درایور</translation>
@@ -20077,14 +20253,22 @@ What it needs
         <translation>نصب NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/components/PhoneInstallPane.qml" line="347"/>
         <source>NectarLink %1 comes from its own releases on GitHub and is checked before it&apos;s sent to the phone.</source>
-        <translation>‏NectarLink %1 از انتشارهای خودش در GitHub می‌آید و پیش از ارسال به گوشی بررسی می‌شود.</translation>
+        <translation type="vanished">‏NectarLink %1 از انتشارهای خودش در GitHub می‌آید و پیش از ارسال به گوشی بررسی می‌شود.</translation>
+    </message>
+    <message>
+        <source>NectarLink comes from its own releases on GitHub and is checked before it&apos;s sent to the phone.</source>
+        <translation type="vanished">‏NectarLink از انتشارهای خودش در GitHub می‌آید و پیش از ارسال به گوشی بررسی می‌شود.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PhoneInstallPane.qml" line="347"/>
+        <source>NectarLink %1 comes from its own releases and is checked before it&apos;s sent to the phone.</source>
+        <translation>‏NectarLink %1 از انتشارهای خودش می‌آید و پیش از ارسال به گوشی بررسی می‌شود.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="348"/>
-        <source>NectarLink comes from its own releases on GitHub and is checked before it&apos;s sent to the phone.</source>
-        <translation>‏NectarLink از انتشارهای خودش در GitHub می‌آید و پیش از ارسال به گوشی بررسی می‌شود.</translation>
+        <source>NectarLink comes from its own releases and is checked before it&apos;s sent to the phone.</source>
+        <translation>‏NectarLink از انتشارهای خودش می‌آید و پیش از ارسال به گوشی بررسی می‌شود.</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="629"/>
@@ -20191,19 +20375,19 @@ What it needs
 <context>
     <name>PhoneMic</name>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
-        <location filename="rust_strings.h" line="1056"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="45"/>
+        <location filename="rust_strings.h" line="1068"/>
         <source>Update NectarLink on %1 to use its microphone.</source>
         <translation>برای استفاده از میکروفون %1، NectarLink را روی آن به‌روز کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="44"/>
-        <location filename="rust_strings.h" line="1055"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="46"/>
+        <location filename="rust_strings.h" line="1067"/>
         <source>The microphone is turned off for this PC on %1.</source>
         <translation>میکروفون روی %1 برای این کامپیوتر خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1054"/>
+        <location filename="rust_strings.h" line="1066"/>
         <source>Tap Start on %1 to use its microphone.</source>
         <translation>برای استفاده از میکروفون %1، روی آن «شروع» را بزنید.</translation>
     </message>
@@ -20211,27 +20395,27 @@ What it needs
 <context>
     <name>PhonePicker</name>
     <message>
-        <location filename="rust_strings.h" line="1057"/>
+        <location filename="rust_strings.h" line="1069"/>
         <source>That file can&apos;t be attached.</source>
         <translation>آن فایل را نمی‌شود پیوست کرد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1058"/>
+        <location filename="rust_strings.h" line="1070"/>
         <source>That file is gone from the phone.</source>
         <translation>آن فایل دیگر روی گوشی نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1059"/>
+        <location filename="rust_strings.h" line="1071"/>
         <source>That file is too large to attach.</source>
         <translation>آن فایل برای پیوست خیلی بزرگ است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1060"/>
+        <location filename="rust_strings.h" line="1072"/>
         <source>The phone couldn&apos;t send that file.</source>
         <translation>گوشی نتوانست آن فایل را بفرستد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1061"/>
+        <location filename="rust_strings.h" line="1073"/>
         <source>The phone doesn&apos;t share that with this PC. Allow it in NectarLink on the phone.</source>
         <translation>گوشی این را با این کامپیوتر به اشتراک نمی‌گذارد. در NectarLink گوشی اجازه بدهید.</translation>
     </message>
@@ -20240,7 +20424,7 @@ What it needs
         <translation type="vanished">گوشی آن را با این کامپیوتر به اشتراک نمی‌گذارد. در برنامه NectarLink گوشی اجازه بدهید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1062"/>
+        <location filename="rust_strings.h" line="1074"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>گوشی وصل نیست.</translation>
     </message>
@@ -20557,27 +20741,27 @@ What it needs
         <translation type="vanished">‏%1 نتوانست برای اشتراک صدایش بپرسد. اگر Elevated روی گوشی در حال اجراست دوباره شروعش کنید، یا ببینید NectarLink آنجا بتواند اعلان نشان بدهد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1063"/>
+        <location filename="rust_strings.h" line="1075"/>
         <source>%1 couldn&apos;t ask to share its sound. Restart Elevated there, or allow NectarLink&apos;s notifications.</source>
         <translation>‏%1 نتوانست برای اشتراک صدایش بپرسد. Elevated را آنجا دوباره راه بیندازید یا اعلان‌های NectarLink را مجاز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1064"/>
+        <location filename="rust_strings.h" line="1076"/>
         <source>%1 didn&apos;t start sharing its sound. Try again.</source>
         <translation>‏%1 اشتراک صدایش را شروع نکرد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1065"/>
+        <location filename="rust_strings.h" line="1077"/>
         <source>Install pulseaudio-utils or pipewire-bin to hear the phone here, then try again.</source>
         <translation>برای شنیدن صدای گوشی در اینجا، pulseaudio-utils یا pipewire-bin را نصب و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1066"/>
+        <location filename="rust_strings.h" line="1078"/>
         <source>Mirroring is turned off for this phone.</source>
         <translation>آینه‌سازی برای این گوشی خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1067"/>
+        <location filename="rust_strings.h" line="1079"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>گوشی وصل نیست.</translation>
     </message>
@@ -20586,12 +20770,12 @@ What it needs
         <translation type="vanished">صدای گوشی روی این کامپیوتر پخش نمی‌شود: به pacat، pw-play یا aplay نیاز دارد. pulseaudio-utils یا pipewire-bin را نصب کنید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1068"/>
+        <location filename="rust_strings.h" line="1080"/>
         <source>The phone&apos;s sound can&apos;t play on this PC: its speakers couldn&apos;t be started.</source>
         <translation>صدای گوشی روی این کامپیوتر پخش نمی‌شود: بلندگویش شروع نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1069"/>
+        <location filename="rust_strings.h" line="1081"/>
         <source>Update NectarLink on %1 to play its sound here.</source>
         <translation>برای پخش صدای %1 در اینجا، NectarLink را روی آن به‌روز کنید.</translation>
     </message>
@@ -20599,72 +20783,72 @@ What it needs
 <context>
     <name>PhotoBackup</name>
     <message>
-        <location filename="rust_strings.h" line="1070"/>
+        <location filename="rust_strings.h" line="1082"/>
         <source>Can&apos;t write to the backup folder.</source>
         <translation>در پوشه پشتیبان نمی‌شود نوشت.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1071"/>
+        <location filename="rust_strings.h" line="1083"/>
         <source>Copying, %1 left</source>
         <translation>در حال کپی، %1 مانده</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1072"/>
+        <location filename="rust_strings.h" line="1084"/>
         <source>Looking for new photos…</source>
         <translation>در حال جستجوی عکس‌های جدید…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1073"/>
+        <location filename="rust_strings.h" line="1085"/>
         <source>Off</source>
         <translation>خاموش</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1074"/>
+        <location filename="rust_strings.h" line="1086"/>
         <source>Photo backup couldn&apos;t save some items</source>
         <translation>پشتیبان‌گیری عکس نتوانست بعضی موارد را ذخیره کند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1075"/>
+        <location filename="rust_strings.h" line="1087"/>
         <source>Photos are turned off for this PC on %1.</source>
         <translation>عکس‌ها روی %1 برای این کامپیوتر خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1076"/>
+        <location filename="rust_strings.h" line="1088"/>
         <source>The backup folder&apos;s drive is full.</source>
         <translation>درایو پوشه پشتیبان پر است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1077"/>
+        <location filename="rust_strings.h" line="1089"/>
         <source>The backup stopped. It tries again in a few minutes.</source>
         <translation>پشتیبان‌گیری متوقف شد. چند دقیقه دیگر دوباره تلاش می‌کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1078"/>
+        <location filename="rust_strings.h" line="1090"/>
         <source>They&apos;re still on %1. The backup tries them again later.</source>
         <translation>هنوز روی %1 هستند. پشتیبان‌گیری بعداً دوباره امتحانشان می‌کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1079"/>
+        <location filename="rust_strings.h" line="1091"/>
         <source>Up to date</source>
         <translation>به‌روز</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1080"/>
+        <location filename="rust_strings.h" line="1092"/>
         <source>Up to date, %1 backed up</source>
         <translation>به‌روز، %1 پشتیبان گرفته شده</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1081"/>
+        <location filename="rust_strings.h" line="1093"/>
         <source>Update NectarLink on %1 to back up its photos.</source>
         <translation>برای پشتیبان‌گیری از عکس‌های %1، NectarLink را روی آن به‌روز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1082"/>
+        <location filename="rust_strings.h" line="1094"/>
         <source>Waiting for %1</source>
         <translation>در انتظار %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1083"/>
+        <location filename="rust_strings.h" line="1095"/>
         <source>Waiting for Wi-Fi</source>
         <translation>در انتظار وای‌فای</translation>
     </message>
@@ -20672,27 +20856,27 @@ What it needs
 <context>
     <name>Photos</name>
     <message>
-        <location filename="rust_strings.h" line="1084"/>
+        <location filename="rust_strings.h" line="1096"/>
         <source>%1 saved · %2 failed to save · %3 not fetched</source>
         <translation>%L1 ذخیره شد · %L2 ذخیره نشد · %L3 گرفته نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1085"/>
+        <location filename="rust_strings.h" line="1097"/>
         <source>Bringing the photo over. Drag it again in a moment.</source>
         <translation>در حال آوردن عکس. چند لحظه دیگر دوباره بکشیدش.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1086"/>
+        <location filename="rust_strings.h" line="1098"/>
         <source>Confirm on your phone to move them to the trash.</source>
         <translation>برای رفتنشان به سطل زباله، روی گوشی تأیید کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1087"/>
+        <location filename="rust_strings.h" line="1099"/>
         <source>Copied to clipboard.</source>
         <translation>در کلیپ‌بورد کپی شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1088"/>
+        <location filename="rust_strings.h" line="1100"/>
         <source>Copy</source>
         <translation>کپی</translation>
     </message>
@@ -20701,7 +20885,7 @@ What it needs
         <translation type="vanished">همه موارد انتخاب‌شده دانلود نشدند. نسخه‌های اصلی گوشی ماندند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1092"/>
+        <location filename="rust_strings.h" line="1104"/>
         <source>Couldn&apos;t open the share window. Try Save instead.</source>
         <translation>پنجره اشتراک‌گذاری باز نشد. به‌جایش «ذخیره» را امتحان کنید.</translation>
     </message>
@@ -20714,147 +20898,147 @@ What it needs
         <translation type="vanished">در کلیپ‌بورد گذاشته نشد. نسخه‌های اصلی گوشی ماندند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1089"/>
+        <location filename="rust_strings.h" line="1101"/>
         <source>Couldn&apos;t copy them to the clipboard.</source>
         <translation>در کلیپ‌بورد کپی نشدند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1090"/>
+        <location filename="rust_strings.h" line="1102"/>
         <source>Couldn&apos;t copy them. They&apos;re in Downloads.</source>
         <translation>کپی نشدند. در پوشه دانلودها هستند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1091"/>
+        <location filename="rust_strings.h" line="1103"/>
         <source>Couldn&apos;t download all selected items.</source>
         <translation>همه موارد انتخاب‌شده دانلود نشدند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1093"/>
+        <location filename="rust_strings.h" line="1105"/>
         <source>Deleted %1 of %2.</source>
         <translation>%L1 از %L2 مورد حذف شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1094"/>
+        <location filename="rust_strings.h" line="1106"/>
         <source>From %1</source>
         <translation>از %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1095"/>
+        <location filename="rust_strings.h" line="1107"/>
         <source>Move stopped after saving %1 of %2 items. The phone originals were kept.</source>
         <translation>انتقال بعد از ذخیره %L1 از %L2 مورد متوقف شد. نسخه‌های اصلی گوشی ماندند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1096"/>
+        <location filename="rust_strings.h" line="1108"/>
         <source>Moved %1 items to %2.</source>
         <translation>%L1 مورد به %2 رفت.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1097"/>
+        <location filename="rust_strings.h" line="1109"/>
         <source>Moved 1 item to %1.</source>
         <translation>۱ مورد به %1 رفت.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1098"/>
+        <location filename="rust_strings.h" line="1110"/>
         <source>New photo</source>
         <translation>عکس جدید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1099"/>
+        <location filename="rust_strings.h" line="1111"/>
         <source>New screenshot</source>
         <translation>اسکرین‌شات جدید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1100"/>
+        <location filename="rust_strings.h" line="1112"/>
         <source>No recent photos found on the phone.</source>
         <translation>عکس اخیری روی گوشی پیدا نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1101"/>
+        <location filename="rust_strings.h" line="1113"/>
         <source>Opening latest photo…</source>
         <translation>در حال باز کردن آخرین عکس…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1102"/>
+        <location filename="rust_strings.h" line="1114"/>
         <source>Save</source>
         <translation>ذخیره</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1103"/>
+        <location filename="rust_strings.h" line="1115"/>
         <source>Saved %1 items to %2.</source>
         <translation>%L1 مورد در %2 ذخیره شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1104"/>
+        <location filename="rust_strings.h" line="1116"/>
         <source>Saved 1 item to %1.</source>
         <translation>۱ مورد در %1 ذخیره شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1105"/>
+        <location filename="rust_strings.h" line="1117"/>
         <source>Saved to %1. Check the phone&apos;s trash to confirm which originals were moved.</source>
         <translation>در %1 ذخیره شد. سطل زباله گوشی را ببینید تا معلوم شود کدام نسخه‌های اصلی رفته‌اند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1106"/>
+        <location filename="rust_strings.h" line="1118"/>
         <source>Saved to %1. Confirm on your phone to move the originals to the trash.</source>
         <translation>در %1 ذخیره شد. برای رفتن نسخه‌های اصلی به سطل زباله، روی گوشی تأیید کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1107"/>
+        <location filename="rust_strings.h" line="1119"/>
         <source>Saved to %1. Moved %2 of %3 originals to the phone&apos;s trash.</source>
         <translation>در %1 ذخیره شد. %L2 از %L3 نسخه اصلی به سطل زباله گوشی رفت.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1108"/>
+        <location filename="rust_strings.h" line="1120"/>
         <source>Select at most %1 items at once.</source>
         <translation>هر بار حداکثر %L1 مورد انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1109"/>
+        <location filename="rust_strings.h" line="1121"/>
         <source>Select at most %1 items to share at once.</source>
         <translation>برای اشتراک‌گذاری، هر بار حداکثر %L1 مورد انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1110"/>
+        <location filename="rust_strings.h" line="1122"/>
         <source>That isn&apos;t a photo or video, so it&apos;s shown in its folder.</source>
         <translation>این عکس یا ویدیو نیست، برای همین در پوشه‌اش نشان داده می‌شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1111"/>
+        <location filename="rust_strings.h" line="1123"/>
         <source>That photo isn&apos;t on the phone anymore.</source>
         <translation>آن عکس دیگر روی گوشی نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1113"/>
+        <location filename="rust_strings.h" line="1125"/>
         <source>The phone doesn&apos;t share photos or files with this PC.</source>
         <translation>گوشی عکس یا فایل با این کامپیوتر به اشتراک نمی‌گذارد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1114"/>
+        <location filename="rust_strings.h" line="1126"/>
         <source>The phone isn&apos;t connected right now.</source>
         <translation>گوشی الان وصل نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1116"/>
+        <location filename="rust_strings.h" line="1128"/>
         <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
         <translation>گوشی آن‌ها را نگه داشت، چون نسخه‌ها مکان گرفته‌شدنشان را از دست می‌دادند. NectarLink را روی گوشی به‌روز کنید و بازش کنید. اگر در تنظیمات آن کنار عکس‌ها «اجازه دادن» دیده می‌شود، روی آن بزنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1115"/>
+        <location filename="rust_strings.h" line="1127"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>گوشی آن‌ها را نگه داشت. حذف از کامپیوتر به «دسترسی به همه فایل‌ها» روی گوشی (اندروید ۱۱ یا جدیدتر) نیاز دارد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1117"/>
+        <location filename="rust_strings.h" line="1129"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>عکس در کلیپ‌بورد کپی نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1118"/>
+        <location filename="rust_strings.h" line="1130"/>
         <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
         <translation>عکس کپی نشد. در %1 است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1119"/>
+        <location filename="rust_strings.h" line="1131"/>
         <source>Update NectarLink on the phone to move originals. You can still save a copy.</source>
         <translation>برای انتقال نسخه‌های اصلی، NectarLink گوشی را به‌روز کنید. همچنان می‌توانید یک کپی ذخیره کنید.</translation>
     </message>
@@ -20863,7 +21047,7 @@ What it needs
         <translation type="vanished">چیزی که آمد عکس یا ویدیو نیست، برای همین باز نشد. در پوشه‌اش نشان داده می‌شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1112"/>
+        <location filename="rust_strings.h" line="1124"/>
         <source>The iPhone kept them.</source>
         <translation>‏iPhone نگهشان داشت.</translation>
     </message>
@@ -21549,32 +21733,32 @@ What it needs
 <context>
     <name>PlayOnPhone</name>
     <message>
-        <location filename="rust_strings.h" line="1120"/>
+        <location filename="rust_strings.h" line="1132"/>
         <source>Connect your phone to play on it.</source>
         <translation>برای پخش روی گوشی، وصلش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1121"/>
+        <location filename="rust_strings.h" line="1133"/>
         <source>Media is turned off for %1.</source>
         <translation>رسانه برای %1 خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1122"/>
+        <location filename="rust_strings.h" line="1134"/>
         <source>Opening in %1 on %2. Tap the notification there.</source>
         <translation>در حال باز شدن در %1 روی %2. آنجا روی اعلان بزنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1123"/>
+        <location filename="rust_strings.h" line="1135"/>
         <source>Sent to %1. Tap the notification there.</source>
         <translation>به %1 ارسال شد. آنجا روی اعلان بزنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1124"/>
+        <location filename="rust_strings.h" line="1136"/>
         <source>Tap the notification on %1 to watch.</source>
         <translation>برای تماشا، روی اعلان در %1 بزنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1125"/>
+        <location filename="rust_strings.h" line="1137"/>
         <source>Update NectarLink on %1 to play on it.</source>
         <translation>برای پخش روی %1، NectarLink را روی آن به‌روز کنید.</translation>
     </message>
@@ -21582,52 +21766,52 @@ What it needs
 <context>
     <name>Prefs</name>
     <message>
-        <location filename="rust_strings.h" line="1126"/>
+        <location filename="rust_strings.h" line="1138"/>
         <source>Choose a folder on one of this PC&apos;s drives.</source>
         <translation>پوشه‌ای روی یکی از درایوهای این کامپیوتر انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1127"/>
+        <location filename="rust_strings.h" line="1139"/>
         <source>Connected to OBS.</source>
         <translation>به OBS وصل شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1128"/>
+        <location filename="rust_strings.h" line="1140"/>
         <source>Couldn&apos;t change this. Your system didn&apos;t allow it.</source>
         <translation>این عوض نشد. سیستمتان اجازه نداد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1129"/>
+        <location filename="rust_strings.h" line="1141"/>
         <source>Couldn&apos;t read this file.</source>
         <translation>این فایل خوانده نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1130"/>
+        <location filename="rust_strings.h" line="1142"/>
         <source>Couldn&apos;t save the password.</source>
         <translation>رمز ذخیره نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1131"/>
+        <location filename="rust_strings.h" line="1143"/>
         <source>Couldn&apos;t save the settings.</source>
         <translation>تنظیمات ذخیره نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1132"/>
+        <location filename="rust_strings.h" line="1144"/>
         <source>Files can&apos;t be saved in that folder. Choose another one.</source>
         <translation>در آن پوشه نمی‌شود فایل ذخیره کرد. یکی دیگر انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1133"/>
+        <location filename="rust_strings.h" line="1145"/>
         <source>Move NectarLink to the Applications folder first.</source>
         <translation>اول NectarLink را به پوشه Applications ببرید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1134"/>
+        <location filename="rust_strings.h" line="1146"/>
         <source>Settings imported.</source>
         <translation>تنظیمات وارد شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1135"/>
+        <location filename="rust_strings.h" line="1147"/>
         <source>Settings saved to a file.</source>
         <translation>تنظیمات در فایل ذخیره شد.</translation>
     </message>
@@ -21636,17 +21820,17 @@ What it needs
         <translation type="vanished">این پوشه‌ای روی این کامپیوتر نیست. پوشه‌ای روی یکی از درایوهایش انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1136"/>
+        <location filename="rust_strings.h" line="1148"/>
         <source>These are a phone&apos;s settings. Export a file from a PC instead.</source>
         <translation>این‌ها تنظیمات یک گوشی است. به‌جای آن، از یک کامپیوتر فایل خروجی بگیرید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1137"/>
+        <location filename="rust_strings.h" line="1149"/>
         <source>These settings are from a newer NectarLink. Update NectarLink to import them.</source>
         <translation>این تنظیمات از NectarLink جدیدتری است. برای وارد کردنشان، NectarLink را به‌روز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1138"/>
+        <location filename="rust_strings.h" line="1150"/>
         <source>This isn&apos;t a NectarLink settings file.</source>
         <translation>این فایل تنظیمات NectarLink نیست.</translation>
     </message>
@@ -22057,37 +22241,37 @@ What it needs
 <context>
     <name>Recordings</name>
     <message>
-        <location filename="rust_strings.h" line="1139"/>
+        <location filename="rust_strings.h" line="1151"/>
         <source>%1 markers</source>
         <translation>%L1 نشانه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1140"/>
+        <location filename="rust_strings.h" line="1152"/>
         <source>%1 · %2 markers</source>
         <translation>‏%1 · %L2 نشانه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1141"/>
+        <location filename="rust_strings.h" line="1153"/>
         <source>%1 · 1 marker</source>
         <translation>‏%1 · ۱ نشانه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1142"/>
+        <location filename="rust_strings.h" line="1154"/>
         <source>1 marker</source>
         <translation>۱ نشانه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1143"/>
+        <location filename="rust_strings.h" line="1155"/>
         <source>Open</source>
         <translation>باز کردن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1144"/>
+        <location filename="rust_strings.h" line="1156"/>
         <source>Recording from %1 saved</source>
         <translation>ضبط %1 ذخیره شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1145"/>
+        <location filename="rust_strings.h" line="1157"/>
         <source>Show in folder</source>
         <translation>نمایش در پوشه</translation>
     </message>
@@ -22302,7 +22486,7 @@ What it needs
 <context>
     <name>Remote</name>
     <message>
-        <location filename="rust_strings.h" line="1146"/>
+        <location filename="rust_strings.h" line="1158"/>
         <source>Another device can&apos;t control this window</source>
         <translation>دستگاه دیگر نمی‌تواند این پنجره را کنترل کند</translation>
     </message>
@@ -22311,32 +22495,32 @@ What it needs
         <translation type="vanished">اجازه به NectarLink در Accessibility</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1147"/>
+        <location filename="rust_strings.h" line="1159"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. In System Settings › Privacy &amp; Security › System &amp; App Protection Override, add NectarLink with + and choose Override System Protections.</source>
         <translation>دستگاه دیگری خواست از ماوس یا کیبورد این مک استفاده کند. در System Settings › Privacy &amp; Security › System &amp; App Protection Override، NectarLink را با + اضافه کنید و Override System Protections را انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1148"/>
+        <location filename="rust_strings.h" line="1160"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. Turn on NectarLink in System Settings › Privacy &amp; Security › Accessibility.</source>
         <translation>دستگاه دیگری خواست از ماوس یا کیبورد این مک استفاده کند. NectarLink را در System Settings › Privacy &amp; Security › Accessibility روشن کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1149"/>
+        <location filename="rust_strings.h" line="1161"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. Turn on NectarLink in System Settings › Privacy &amp; Security › Device Control and Data Access.</source>
         <translation>دستگاه دیگری خواست از ماوس یا کیبورد این مک استفاده کند. NectarLink را در System Settings › Privacy &amp; Security › Device Control and Data Access روشن کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1150"/>
+        <location filename="rust_strings.h" line="1162"/>
         <source>Let NectarLink use this Mac&apos;s mouse and keyboard</source>
         <translation>بگذارید NectarLink از ماوس و کیبورد این مک استفاده کند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1151"/>
+        <location filename="rust_strings.h" line="1163"/>
         <source>Open System Settings</source>
         <translation>باز کردن System Settings</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1152"/>
+        <location filename="rust_strings.h" line="1164"/>
         <source>The program in front runs as administrator, so Windows only takes this PC&apos;s own mouse and keyboard there.</source>
         <translation>برنامهٔ جلو با دسترسی مدیر اجرا می‌شود، برای همین ویندوز آنجا فقط ماوس و کیبورد خود این کامپیوتر را می‌پذیرد.</translation>
     </message>
@@ -22344,72 +22528,72 @@ What it needs
 <context>
     <name>ReportRequests</name>
     <message>
-        <location filename="rust_strings.h" line="1153"/>
+        <location filename="rust_strings.h" line="1165"/>
         <source>%1 asks for this PC&apos;s log</source>
         <translation>‏%1 گزارش فعالیت این کامپیوتر را می‌خواهد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1154"/>
+        <location filename="rust_strings.h" line="1166"/>
         <source>Check the connection, then send it again from Your reports.</source>
         <translation>اتصال را بررسی کنید و از «گزارش‌های شما» دوباره بفرستید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1155"/>
+        <location filename="rust_strings.h" line="1167"/>
         <source>Don&apos;t share</source>
         <translation>نه، نفرست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1156"/>
+        <location filename="rust_strings.h" line="1168"/>
         <source>For a problem report you&apos;re making. The log has no names, messages, files, numbers or addresses. You see the whole report before it&apos;s sent.</source>
         <translation>برای گزارش مشکلی که دارید می‌نویسید. در آن هیچ نام، پیام، فایل، شماره یا آدرسی نیست. کل گزارش را پیش از ارسال می‌بینید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1157"/>
+        <location filename="rust_strings.h" line="1169"/>
         <source>Reply</source>
         <translation>پاسخ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1158"/>
+        <location filename="rust_strings.h" line="1170"/>
         <source>Report #%1. Open it to read it.</source>
         <translation>گزارش شماره %1. برای خواندن بازش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1159"/>
+        <location filename="rust_strings.h" line="1171"/>
         <source>Share</source>
         <translation>اشتراک‌گذاری</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1160"/>
+        <location filename="rust_strings.h" line="1172"/>
         <source>That&apos;s the most replies for today. Try again tomorrow.</source>
         <translation>امروز به سقف پاسخ‌ها رسیده‌اید. فردا دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1161"/>
+        <location filename="rust_strings.h" line="1173"/>
         <source>There&apos;s a reply to your report</source>
         <translation>گزارشتان جواب گرفت</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1162"/>
+        <location filename="rust_strings.h" line="1174"/>
         <source>This report can&apos;t take replies any more.</source>
         <translation>این گزارش دیگر پاسخ نمی‌گیرد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1163"/>
+        <location filename="rust_strings.h" line="1175"/>
         <source>You</source>
         <translation>شما</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1164"/>
+        <location filename="rust_strings.h" line="1176"/>
         <source>Your phone</source>
         <translation>گوشی شما</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1165"/>
+        <location filename="rust_strings.h" line="1177"/>
         <source>Your reply wasn&apos;t sent</source>
         <translation>پاسختان ارسال نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1166"/>
+        <location filename="rust_strings.h" line="1178"/>
         <source>Your report was closed</source>
         <translation>گزارشتان بسته شد</translation>
     </message>
@@ -22643,157 +22827,157 @@ What it needs
 <context>
     <name>SendTo</name>
     <message>
-        <location filename="rust_strings.h" line="1167"/>
+        <location filename="rust_strings.h" line="1179"/>
         <source>%1 doesn&apos;t accept files from this PC.</source>
         <translation>‏%1 از این کامپیوتر فایل قبول نمی‌کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1168"/>
+        <location filename="rust_strings.h" line="1180"/>
         <source>%1 files</source>
         <translation>%L1 فایل</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1171"/>
+        <location filename="rust_strings.h" line="1183"/>
         <source>%1 is offline. Will send when it&apos;s back.</source>
         <translation>‏%1 آفلاین است. وقتی برگردد ارسال می‌شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1172"/>
+        <location filename="rust_strings.h" line="1184"/>
         <source>%1 is out of space.</source>
         <translation>‏%1 جا ندارد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1173"/>
+        <location filename="rust_strings.h" line="1185"/>
         <source>%1 of %2</source>
         <translation>‏%1 از %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1174"/>
+        <location filename="rust_strings.h" line="1186"/>
         <source>Cancel</source>
         <translation>لغو</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1175"/>
+        <location filename="rust_strings.h" line="1187"/>
         <source>Copied to the clipboard there.</source>
         <translation>در کلیپ‌بورد آنجا کپی شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1176"/>
+        <location filename="rust_strings.h" line="1188"/>
         <source>Copied to your phone&apos;s clipboard.</source>
         <translation>در کلیپ‌بورد گوشی کپی شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1177"/>
+        <location filename="rust_strings.h" line="1189"/>
         <source>Couldn&apos;t reach %1.</source>
         <translation>دسترسی به %1 ممکن نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1178"/>
+        <location filename="rust_strings.h" line="1190"/>
         <source>Couldn&apos;t send</source>
         <translation>ارسال نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1179"/>
+        <location filename="rust_strings.h" line="1191"/>
         <source>Couldn&apos;t send %1</source>
         <translation>‏%1 ارسال نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1180"/>
+        <location filename="rust_strings.h" line="1192"/>
         <source>Couldn&apos;t send to %1</source>
         <translation>به %1 ارسال نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1181"/>
+        <location filename="rust_strings.h" line="1193"/>
         <source>Couldn&apos;t share with %1</source>
         <translation>با %1 به اشتراک گذاشته نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1182"/>
+        <location filename="rust_strings.h" line="1194"/>
         <source>Files are turned off for this device. Turn them on in NectarLink.</source>
         <translation>فایل‌ها برای این دستگاه خاموش است. در NectarLink روشنش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1183"/>
+        <location filename="rust_strings.h" line="1195"/>
         <source>No phone paired</source>
         <translation>گوشی‌ای جفت نیست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1184"/>
+        <location filename="rust_strings.h" line="1196"/>
         <source>Pair your phone in NectarLink to share with it.</source>
         <translation>برای اشتراک‌گذاری با گوشی، آن را در NectarLink جفت کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1185"/>
+        <location filename="rust_strings.h" line="1197"/>
         <source>Paused</source>
         <translation>مکث شده</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1186"/>
+        <location filename="rust_strings.h" line="1198"/>
         <source>Preparing…</source>
         <translation>در حال آماده‌سازی…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1187"/>
+        <location filename="rust_strings.h" line="1199"/>
         <source>Send to %1 with NectarLink</source>
         <translation>ارسال به %1 با NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1188"/>
+        <location filename="rust_strings.h" line="1200"/>
         <source>Send with NectarLink</source>
         <translation>ارسال با NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1189"/>
+        <location filename="rust_strings.h" line="1201"/>
         <source>Sending to %1…</source>
         <translation>در حال ارسال به %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1190"/>
+        <location filename="rust_strings.h" line="1202"/>
         <source>Sent to %1</source>
         <translation>به %1 ارسال شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1191"/>
+        <location filename="rust_strings.h" line="1203"/>
         <source>That device isn&apos;t paired with this PC anymore.</source>
         <translation>آن دستگاه دیگر با این کامپیوتر جفت نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1192"/>
+        <location filename="rust_strings.h" line="1204"/>
         <source>That&apos;s too many files to send at once.</source>
         <translation>این فایل‌ها بیشتر از آن‌اند که یک‌جا ارسال شوند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1193"/>
+        <location filename="rust_strings.h" line="1205"/>
         <source>The file arrived damaged. Send it again.</source>
         <translation>فایل خراب رسید. دوباره بفرستیدش.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1194"/>
+        <location filename="rust_strings.h" line="1206"/>
         <source>The transfer didn&apos;t go through.</source>
         <translation>انتقال انجام نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1195"/>
+        <location filename="rust_strings.h" line="1207"/>
         <source>There&apos;s nothing to send in there.</source>
         <translation>چیزی برای ارسال در آن نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1196"/>
+        <location filename="rust_strings.h" line="1208"/>
         <source>Those files can&apos;t be read.</source>
         <translation>آن فایل‌ها خوانده نمی‌شوند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1197"/>
+        <location filename="rust_strings.h" line="1209"/>
         <source>Waiting for %1…</source>
         <translation>در انتظار %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1169"/>
+        <location filename="rust_strings.h" line="1181"/>
         <source>%1 is asleep. Sends when you open NectarLink on it.</source>
         <translation>‏%1 در حالت خواب است. وقتی NectarLink را روی آن باز کنید فرستاده می‌شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1170"/>
+        <location filename="rust_strings.h" line="1182"/>
         <source>%1 is asleep. Waking it to send.</source>
         <translation>‏%1 در حالت خواب است. برای ارسال دارد بیدار می‌شود.</translation>
     </message>
@@ -23080,8 +23264,8 @@ What it needs
     <message>
         <location filename="../qml/components/ClipboardAccessCard.qml" line="43"/>
         <location filename="../qml/components/MonitorsSheet.qml" line="382"/>
-        <location filename="../qml/components/PermissionsSection.qml" line="342"/>
-        <location filename="../qml/components/SettingsControlSection.qml" line="92"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="363"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="131"/>
         <source>Allow…</source>
         <translation>اجازه دادن…</translation>
     </message>
@@ -23089,15 +23273,16 @@ What it needs
         <location filename="../qml/components/ConfirmSheet.qml" line="43"/>
         <location filename="../qml/components/MonitorsSheet.qml" line="674"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1080"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2448"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3117"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3174"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2505"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3234"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3329"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3388"/>
         <source>Cancel</source>
         <translation>لغو</translation>
     </message>
     <message>
         <location filename="../qml/components/ConfirmSheet.qml" line="48"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="234"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="248"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="148"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="206"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="270"/>
@@ -23110,37 +23295,37 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/DesktopShortcutRows.qml" line="18"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="25"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="98"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="32"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="107"/>
         <location filename="../qml/pages/SettingsPage.qml" line="474"/>
         <source>Command palette</source>
         <translation>پالت فرمان</translation>
     </message>
     <message>
         <location filename="../qml/components/DesktopShortcutRows.qml" line="18"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="99"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="108"/>
         <source>Open from any app.</source>
         <translation>باز کردن از هر برنامه.</translation>
     </message>
     <message>
         <location filename="../qml/components/DesktopShortcutRows.qml" line="19"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="288"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="26"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="135"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="33"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="144"/>
         <location filename="../qml/pages/SettingsPage.qml" line="474"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
         <location filename="../qml/components/DesktopShortcutRows.qml" line="19"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="136"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="145"/>
         <source>Toggle screen-edge shelf.</source>
         <translation>باز و بسته کردن Shelf لبه صفحه.</translation>
     </message>
     <message>
         <location filename="../qml/components/DesktopShortcutRows.qml" line="20"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="27"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="171"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="34"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="180"/>
         <source>Take photo</source>
         <translation>گرفتن عکس</translation>
     </message>
@@ -23151,8 +23336,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/DesktopShortcutRows.qml" line="21"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="28"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="208"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="35"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="217"/>
         <source>Scan document</source>
         <translation>اسکن سند</translation>
     </message>
@@ -23163,28 +23348,28 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/DesktopShortcutRows.qml" line="24"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="30"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="274"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="37"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="283"/>
         <source>Lock phone</source>
         <translation>قفل کردن گوشی</translation>
     </message>
     <message>
         <location filename="../qml/components/DesktopShortcutRows.qml" line="24"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="275"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="284"/>
         <source>Works from any app.</source>
         <translation>از هر برنامه‌ای کار می‌کند.</translation>
     </message>
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="329"/>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="71"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="228"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="74"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="229"/>
         <location filename="../qml/pages/SettingsPage.qml" line="205"/>
         <source>Phone as microphone</source>
         <translation>گوشی به‌عنوان میکروفون</translation>
     </message>
     <message>
         <location filename="../qml/components/HotkeyField.qml" line="81"/>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="232"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="233"/>
         <source>Reset</source>
         <translation>بازنشانی</translation>
     </message>
@@ -23212,21 +23397,28 @@ What it needs
         <location filename="../qml/components/MonitorsSheet.qml" line="725"/>
         <location filename="../qml/components/PcScreenCopyHint.qml" line="65"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1080"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2523"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2633"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2813"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2951"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2996"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3036"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3059"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3090"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2580"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2695"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2875"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3013"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3058"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3098"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3121"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3234"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3289"/>
         <source>Close</source>
         <translation>بستن</translation>
     </message>
     <message>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="52"/>
-        <location filename="../qml/components/MediaHandoffToggles.qml" line="98"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="235"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="35"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="232"/>
+        <source>VB-CABLE isn&apos;t available, so apps can&apos;t hear the phone.</source>
+        <translation>VB-CABLE در دسترس نیست، برای همین برنامه‌ها صدای گوشی را نمی‌شنوند.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="54"/>
+        <location filename="../qml/components/MediaHandoffToggles.qml" line="102"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="240"/>
         <source>Tap Start on %1.</source>
         <translation>روی %1 «شروع» را بزنید.</translation>
     </message>
@@ -23239,7 +23431,7 @@ What it needs
     <message>
         <location filename="../qml/components/PhoneFilesListArea.qml" line="356"/>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="177"/>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="150"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="199"/>
         <source>Ask on phone</source>
         <translation>درخواست از گوشی</translation>
     </message>
@@ -23335,8 +23527,8 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="107"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2699"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2753"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2761"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2815"/>
         <source>Font</source>
         <translation>فونت</translation>
     </message>
@@ -23365,7 +23557,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="144"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="99"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="100"/>
         <source>Automatic</source>
         <translation>خودکار</translation>
     </message>
@@ -23416,7 +23608,7 @@ What it needs
         <location filename="../qml/components/SettingsClipboardSection.qml" line="413"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="232"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="310"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1715"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1717"/>
         <source>Off</source>
         <translation>خاموش</translation>
     </message>
@@ -23687,8 +23879,8 @@ What it needs
         <location filename="../qml/components/SettingsCallsSection.qml" line="60"/>
         <location filename="../qml/components/SettingsCallsSection.qml" line="90"/>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="175"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2498"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2963"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2555"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3025"/>
         <source>System default</source>
         <translation>پیش‌فرض سیستم</translation>
     </message>
@@ -23723,13 +23915,13 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="84"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2972"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3034"/>
         <source>Speaker for calls</source>
         <translation>بلندگوی تماس‌ها</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="88"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2965"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3027"/>
         <source>Windows&apos; device for calls</source>
         <translation>دستگاه ویندوز برای تماس‌ها</translation>
     </message>
@@ -23753,6 +23945,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="118"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3248"/>
         <source>Test</source>
         <translation>آزمایش</translation>
     </message>
@@ -23778,9 +23971,10 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="74"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="144"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="158"/>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="195"/>
-        <location filename="../qml/components/UnlockExtra.qml" line="217"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="321"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="229"/>
         <source>Set up</source>
         <translation>راه‌اندازی</translation>
     </message>
@@ -23804,35 +23998,36 @@ What it needs
         <translation type="vanished">به NectarLink امضاشده با Apple Developer ID نیاز دارد که این پیش‌نمایش هنوز ندارد. مک فقط از برنامه امضاشده دوربین اضافه می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="107"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="109"/>
         <source>One-time setup for Zoom, Teams and Meet. macOS asks you to approve it.</source>
         <translation>راه‌اندازی یک‌باره برای Zoom، Teams و Meet. مک از شما می‌خواهد تأییدش کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="108"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="110"/>
         <source>One-time setup (admin required) for Zoom, Teams and Meet.</source>
         <translation>راه‌اندازی یک‌باره (با دسترسی مدیر) برای Zoom، Teams و Meet.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="127"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="129"/>
         <location filename="../qml/components/SettingsLockWakeSection.qml" line="68"/>
         <source>Ready</source>
         <translation>آماده</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="135"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="137"/>
         <source>Open System Settings</source>
         <translation>باز کردن System Settings</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="144"/>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="321"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="457"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="158"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="57"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="322"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="492"/>
         <source>Remove</source>
         <translation>حذف</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="156"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="170"/>
         <source>Source</source>
         <translation>منبع</translation>
     </message>
@@ -23846,71 +24041,73 @@ What it needs
         <translation>افزونه دوربین مجازی را راه بیندازید تا برنامه‌ها وب‌کم را ببینند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="103"/>
-        <location filename="../qml/components/UnlockExtra.qml" line="77"/>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="36"/>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="72"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="105"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="79"/>
         <source>Needs NectarLink in Program Files, its default folder. Reinstall it there; your settings and pairings stay.</source>
         <translation>باید NectarLink در Program Files، پوشه پیش‌فرضش، باشد. آنجا دوباره نصبش کنید؛ تنظیمات و جفت‌سازی‌هایتان می‌مانند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="105"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="107"/>
         <source>Not in this preview yet. macOS only adds a camera from a signed app.</source>
         <translation>هنوز در این پیش‌نمایش نیست. macOS فقط از برنامه امضاشده دوربین اضافه می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="160"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="205"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="174"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="219"/>
         <location filename="../qml/pages/SettingsPage.qml" line="88"/>
         <source>Camera</source>
         <translation>دوربین</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="161"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="175"/>
         <source>Phone screen</source>
         <translation>صفحه گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="162"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="222"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="176"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="236"/>
         <source>Video file</source>
         <translation>فایل ویدیو</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="163"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="177"/>
         <source>PC window</source>
         <translation>پنجره کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="180"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="194"/>
         <source>Phone</source>
         <translation>گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="208"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="222"/>
         <source>Back</source>
         <translation>پشت</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="209"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="223"/>
         <source>Front</source>
         <translation>جلو</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="225"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="239"/>
         <source>No video chosen</source>
         <translation>ویدیویی انتخاب نشده</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="243"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="257"/>
         <source>Change</source>
         <translation>تغییر</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="243"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="257"/>
         <source>Choose video</source>
         <translation>انتخاب ویدیو</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="257"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="271"/>
         <source>Window</source>
         <translation>پنجره</translation>
     </message>
@@ -23919,30 +24116,31 @@ What it needs
         <translation type="vanished">یک پنجره باز را برای پخش انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="295"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="309"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3247"/>
         <source>Refresh</source>
         <translation>تازه‌سازی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="318"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="332"/>
         <source>No open windows found</source>
         <translation>پنجره بازی پیدا نشد</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="327"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="329"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="341"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="343"/>
         <source>Mirror image</source>
         <translation>تصویر آینه‌ای</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="338"/>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="202"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="352"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="225"/>
         <source>Resolution</source>
         <translation>وضوح</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="356"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="358"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="370"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="372"/>
         <source>Flashlight on with the back camera</source>
         <translation>چراغ‌قوه روشن با دوربین پشت</translation>
     </message>
@@ -23951,50 +24149,50 @@ What it needs
         <translation type="vanished">وقتی وب‌کم با دوربین پشت شروع شود، چراغ‌قوه گوشی را روشن می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="372"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="376"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="386"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="390"/>
         <source>Start when an app opens the camera</source>
         <translation>شروع وقتی برنامه‌ای دوربین را باز کند</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="373"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="387"/>
         <source>Stops when the last app closes it. The phone asks first, unless you let this PC start its camera without asking.</source>
         <translation>وقتی آخرین برنامه آن را ببندد متوقف می‌شود. گوشی اول می‌پرسد، مگر اینکه به این کامپیوتر اجازه داده باشید دوربینش را بدون پرسیدن شروع کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="403"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="407"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="410"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="417"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="421"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="424"/>
         <source>Preview · %1</source>
         <translation>پیش‌نمایش · %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="404"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="418"/>
         <source>Choose a video file to stream as a webcam</source>
         <translation>یک فایل ویدیو برای پخش به‌عنوان وب‌کم انتخاب کنید</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="408"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="422"/>
         <source>Choose a window to stream as a webcam</source>
         <translation>یک پنجره برای پخش به‌عنوان وب‌کم انتخاب کنید</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="411"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="425"/>
         <source>Pair a phone to use its camera as a webcam</source>
         <translation>برای استفاده از دوربین گوشی به‌عنوان وب‌کم، گوشی‌ای جفت کنید</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="423"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="437"/>
         <source>Stop webcam</source>
         <translation>توقف وب‌کم</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="424"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="438"/>
         <source>Start webcam</source>
         <translation>شروع وب‌کم</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="473"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="487"/>
         <source>Take photo and Scan document shortcuts are in</source>
         <translation>میانبرهای «گرفتن عکس» و «اسکن سند» در این بخش است:</translation>
     </message>
@@ -24235,6 +24433,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="325"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="117"/>
         <source>15 seconds</source>
         <translation>۱۵ ثانیه</translation>
     </message>
@@ -24245,6 +24444,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="327"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="118"/>
         <source>1 minute</source>
         <translation>۱ دقیقه</translation>
     </message>
@@ -24428,7 +24628,7 @@ What it needs
         <location filename="../qml/components/MonitorsSheet.qml" line="702"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="370"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="500"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1716"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1718"/>
         <source>Left</source>
         <translation>چپ</translation>
     </message>
@@ -24436,7 +24636,7 @@ What it needs
         <location filename="../qml/components/MonitorsSheet.qml" line="704"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="371"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="502"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1717"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1719"/>
         <source>Right</source>
         <translation>راست</translation>
     </message>
@@ -24449,7 +24649,7 @@ What it needs
         <location filename="../qml/components/MonitorsSheet.qml" line="702"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="382"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="481"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1718"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1720"/>
         <source>Top</source>
         <translation>بالا</translation>
     </message>
@@ -24463,7 +24663,7 @@ What it needs
         <location filename="../qml/components/MonitorsSheet.qml" line="704"/>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="384"/>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="482"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1718"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1720"/>
         <source>Bottom</source>
         <translation>پایین</translation>
     </message>
@@ -24540,9 +24740,9 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="394"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="287"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="295"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1742"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="387"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="395"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1744"/>
         <source>%1%</source>
         <translation>%L1٪</translation>
     </message>
@@ -24698,7 +24898,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="170"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2491"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2548"/>
         <source>Network interface</source>
         <translation>کارت شبکه</translation>
     </message>
@@ -24747,12 +24947,14 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="193"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="321"/>
         <source>Manage</source>
         <translation>مدیریت</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="202"/>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="250"/>
+        <location filename="rust_strings.h" line="1210"/>
         <source>Local automation API</source>
         <translation>‏API خودکارسازی محلی</translation>
     </message>
@@ -24768,8 +24970,12 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="206"/>
+        <source>Tools that use it can act on your phones and this PC. NectarLink asks you before a text, a call, a Deck tile, or a file from a folder you haven&apos;t chosen under AI agents.</source>
+        <translation>ابزارهایی که از آن استفاده می‌کنند می‌توانند روی گوشی‌های شما و این رایانه کار انجام دهند. NectarLink پیش از پیامک، تماس، کاشی Deck یا فایلی از پوشه‌ای که در بخش عامل‌های هوش مصنوعی انتخاب نکرده‌اید از شما می‌پرسد.</translation>
+    </message>
+    <message>
         <source>Tools that use it can send texts, place calls, send files and press Deck tiles without asking you.</source>
-        <translation>ابزارهایی که از آن استفاده می‌کنند می‌توانند بدون پرسیدن از شما پیامک بفرستند، تماس بگیرند، فایل بفرستند و کاشی‌های Deck را بزنند.</translation>
+        <translation type="vanished">ابزارهایی که از آن استفاده می‌کنند می‌توانند بدون پرسیدن از شما پیامک بفرستند، تماس بگیرند، فایل بفرستند و کاشی‌های Deck را بزنند.</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="211"/>
@@ -24837,95 +25043,114 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="376"/>
-        <location filename="../qml/components/PermissionsSection.qml" line="334"/>
-        <location filename="../qml/components/SettingsControlSection.qml" line="61"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="355"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="100"/>
         <source>Mouse and keyboard permission</source>
         <translation>مجوز ماوس و کیبورد</translation>
     </message>
     <message>
-        <location filename="../qml/components/PermissionsSection.qml" line="336"/>
-        <location filename="../qml/components/SettingsControlSection.qml" line="63"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="288"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="335"/>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="70"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="103"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="78"/>
+        <source>Needs NectarLink installed for everyone on this PC. Your settings and pairings stay.</source>
+        <translation>باید NectarLink برای همه کاربران این کامپیوتر نصب شده باشد. تنظیمات و جفت‌سازی‌هایتان می‌مانند.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PermissionsSection.qml" line="304"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="342"/>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="85"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="147"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="81"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="101"/>
+        <source>Install for everyone…</source>
+        <translation>نصب برای همه…</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PermissionsSection.qml" line="357"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="102"/>
         <source>Allowed. Other devices can move this Mac&apos;s pointer and type here.</source>
         <translation>مجاز. دستگاه‌های دیگر می‌توانند نشانگر این مک را حرکت بدهند و اینجا تایپ کنند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsControlSection.qml" line="65"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="104"/>
         <source>Needed so another PC or phone can move this Mac&apos;s pointer and type here. In System Settings › Privacy &amp; Security › System &amp; App Protection Override, add NectarLink with + and choose Override System Protections.</source>
         <translation>لازم است تا کامپیوتر یا گوشی دیگری بتواند نشانگر این مک را حرکت بدهد و اینجا تایپ کند. در System Settings › Privacy &amp; Security › System &amp; App Protection Override، NectarLink را با + اضافه کنید و Override System Protections را انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsControlSection.qml" line="67"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="106"/>
         <source>Needed so another PC or phone can move this Mac&apos;s pointer and type here. Turn on NectarLink in System Settings › Privacy &amp; Security › Device Control and Data Access.</source>
         <translation>لازم است تا کامپیوتر یا گوشی دیگری بتواند نشانگر این مک را حرکت بدهد و اینجا تایپ کند. NectarLink را در System Settings › Privacy &amp; Security › Device Control and Data Access روشن کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsControlSection.qml" line="68"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="107"/>
         <source>Needed so another PC or phone can move this Mac&apos;s pointer and type here. Turn on NectarLink in System Settings › Privacy &amp; Security › Accessibility.</source>
         <translation>لازم است تا کامپیوتر یا گوشی دیگری بتواند نشانگر این مک را حرکت بدهد و اینجا تایپ کند. NectarLink را در System Settings › Privacy &amp; Security › Accessibility روشن کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsControlSection.qml" line="83"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="122"/>
         <source>Allowed</source>
         <translation>مجاز</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsControlSection.qml" line="116"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="155"/>
         <source>OBS Studio</source>
         <translation>OBS Studio</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsControlSection.qml" line="117"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="156"/>
         <source>For Deck tiles that run obs: commands. Turn on OBS&apos;s WebSocket server in Tools › WebSocket Server Settings.</source>
         <translation>برای کاشی‌های Deck که دستورهای obs:‎ را اجرا می‌کنند. سرور WebSocket را در OBS از Tools › WebSocket Server Settings روشن کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsControlSection.qml" line="125"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="164"/>
         <source>Port</source>
         <translation>پورت</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsControlSection.qml" line="146"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="185"/>
         <source>OBS WebSocket port</source>
         <translation>پورت WebSocket در OBS</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsControlSection.qml" line="153"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="192"/>
         <source>Password</source>
         <translation>رمز</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsControlSection.qml" line="172"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="211"/>
         <source>OBS WebSocket password</source>
         <translation>رمز WebSocket در OBS</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsControlSection.qml" line="179"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="218"/>
         <source>Saved</source>
         <translation>ذخیره شد</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsControlSection.qml" line="179"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="218"/>
         <source>None</source>
         <translation>هیچ‌کدام</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsControlSection.qml" line="191"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="230"/>
         <source>The port is a number from 1024 to 65535.</source>
         <translation>پورت عددی از ۱۰۲۴ تا ۶۵۵۳۵ است.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsControlSection.qml" line="198"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2451"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="237"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2508"/>
         <source>Save</source>
         <translation>ذخیره</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsControlSection.qml" line="205"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="244"/>
         <source>Test connection</source>
         <translation>آزمایش اتصال</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsControlSection.qml" line="217"/>
+        <location filename="../qml/components/SettingsControlSection.qml" line="256"/>
         <source>Remove password</source>
         <translation>حذف رمز</translation>
     </message>
@@ -24962,7 +25187,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="129"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3120"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3332"/>
         <source>Unpair</source>
         <translation>لغو جفت‌سازی</translation>
     </message>
@@ -25171,14 +25396,14 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="113"/>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="152"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="153"/>
         <source>Reset to default</source>
         <translation>برگشت به پیش‌فرض</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsFilesSection.qml" line="120"/>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="159"/>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="238"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="160"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="239"/>
         <location filename="../qml/components/SettingsPhotosSection.qml" line="108"/>
         <source>Choose folder</source>
         <translation>انتخاب پوشه</translation>
@@ -25189,8 +25414,8 @@ What it needs
         <translation>انتخاب جای ذخیره فایل‌های دریافتی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="169"/>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="171"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="170"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="172"/>
         <location filename="../qml/pages/SettingsPage.qml" line="952"/>
         <source>Open files shared from the phone</source>
         <translation>باز کردن فایل‌های ارسالی از گوشی</translation>
@@ -25200,8 +25425,8 @@ What it needs
         <translation type="vanished">عکس یا سند ارسالی را همین که برسد باز می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="180"/>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="183"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="181"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="184"/>
         <source>Copy received files</source>
         <translation>کپی فایل‌های دریافتی</translation>
     </message>
@@ -25210,30 +25435,30 @@ What it needs
         <translation type="vanished">فایل‌های رسیده را هرجا با Ctrl+V بچسبانید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="192"/>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="195"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="193"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="196"/>
         <source>LocalSend on local network</source>
         <translation>‏LocalSend در شبکه محلی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="193"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="194"/>
         <source>Share with nearby LocalSend devices without pairing.</source>
         <translation>بدون جفت‌سازی با دستگاه‌های LocalSend نزدیک به اشتراک بگذارید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="207"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="208"/>
         <source>Saved from the phone</source>
         <translation>ذخیره‌شده از گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="213"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="214"/>
         <location filename="../qml/pages/SettingsPage.qml" line="167"/>
         <location filename="../qml/pages/SettingsPage.qml" line="473"/>
         <source>Voice recordings</source>
         <translation>ضبط‌های صوتی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="254"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="255"/>
         <location filename="../qml/pages/SettingsPage.qml" line="472"/>
         <source>Synced folders</source>
         <translation>پوشه‌های همگام</translation>
@@ -25248,84 +25473,84 @@ What it needs
         <translation>فایل‌ها را به لبه صفحه بکشید و همان‌جا رها کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="181"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="182"/>
         <source>Paste them anywhere with Ctrl+V.</source>
         <translation>با Ctrl+V هرجا خواستید بچسبانیدشان.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="255"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="256"/>
         <source>Keeps folders on the phone and this PC the same, one way or both ways.</source>
         <translation>پوشه‌های گوشی و این کامپیوتر را یک‌طرفه یا دوطرفه یکسان نگه می‌دارد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="262"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="263"/>
         <source>Sync now</source>
         <translation>همگام‌سازی الان</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="269"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="270"/>
         <source>Add folder</source>
         <translation>افزودن پوشه</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="294"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="295"/>
         <source>Two-way sync · conflict copies kept · deletions go across</source>
         <translation>همگام‌سازی دوطرفه · نسخه‌های متفاوت می‌مانند · حذف‌ها به طرف دیگر می‌رود</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="295"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="296"/>
         <source>Two-way sync · conflict copies kept</source>
         <translation>همگام‌سازی دوطرفه · نسخه‌های متفاوت می‌مانند</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="296"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="297"/>
         <source>One-way · PC to phone</source>
         <translation>یک‌طرفه · کامپیوتر به گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="297"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="298"/>
         <source>One-way · phone to PC · removes files deleted on the phone</source>
         <translation>یک‌طرفه · گوشی به کامپیوتر · فایل‌های حذف‌شده گوشی را برمی‌دارد</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="298"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="299"/>
         <source>One-way · phone to PC</source>
         <translation>یک‌طرفه · گوشی به کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="302"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="303"/>
         <source>1 ignore pattern</source>
         <translation>۱ الگوی نادیده گرفتن</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/components/SettingsFilesSection.qml" line="302"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="303"/>
         <source>%n ignore patterns</source>
         <translation>
             <numerusform>%Ln الگوی نادیده گرفتن</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="303"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="304"/>
         <source>dotfiles included</source>
         <translation>همراه فایل‌های نقطه‌دار</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="313"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="314"/>
         <source>Edit</source>
         <translation>ویرایش</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="339"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="340"/>
         <source>Check synced folders every</source>
         <translation>بررسی پوشه‌های همگام هر</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="340"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="341"/>
         <source>Shorter uses more of the phone&apos;s battery.</source>
         <translation>هرچه کوتاه‌تر، مصرف باتری گوشی بیشتر.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="364"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="365"/>
         <source>Folder sync and photo backup don&apos;t use the phone&apos;s mobile data.</source>
         <translation>همگام‌سازی پوشه و پشتیبان عکس از اینترنت موبایل گوشی استفاده نمی‌کنند.</translation>
     </message>
@@ -25334,38 +25559,38 @@ What it needs
         <translation type="vanished">این کامپیوتر وقتی وصل است هر چند وقت پوشه‌های همگام را بررسی کند. وقتی چیزی عوض نشود، فاصله‌های کوتاه‌تر تا هر ۱۰ دقیقه کند می‌شوند تا باتری گوشی کمتر مصرف شود. ۵ ثانیه باتری بیشتری از گوشی می‌برد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="344"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="345"/>
         <source>5 s</source>
         <translation>۵ ثانیه</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="345"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="346"/>
         <source>15 s</source>
         <translation>۱۵ ثانیه</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="346"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="347"/>
         <source>30 s</source>
         <translation>۳۰ ثانیه</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="347"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="348"/>
         <source>1 min</source>
         <translation>۱ دقیقه</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="348"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="349"/>
         <source>5 min</source>
         <translation>۵ دقیقه</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="349"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="350"/>
         <source>15 min</source>
         <translation>۱۵ دقیقه</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="363"/>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="366"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="364"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="367"/>
         <source>Sync on Wi-Fi only</source>
         <translation>همگام‌سازی فقط با وای‌فای</translation>
     </message>
@@ -25374,19 +25599,19 @@ What it needs
         <translation type="vanished">وقتی گوشی دور است، همگام‌سازی پوشه و پشتیبان‌گیری عکس صبر می‌کنند تا از اینترنت موبایلش مصرف نکنند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="377"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="378"/>
         <source>This PC&apos;s folders on your phones</source>
         <translation>پوشه‌های این کامپیوتر روی گوشی‌هایتان</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="381"/>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="384"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="382"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="385"/>
         <location filename="../qml/pages/SettingsPage.qml" line="953"/>
         <source>Your PC in your pocket</source>
         <translation>کامپیوترتان در جیبتان</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="382"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="383"/>
         <source>Let your devices look at and download from Downloads, Documents, Desktop and Pictures. Turn on “See this PC&apos;s folders” for each one.</source>
         <translation>بگذارید دستگاه‌هایتان «دانلودها»، «اسناد»، «دسکتاپ» و «تصاویر» را ببینند و از آن‌ها دانلود کنند. «دیدن پوشه‌های این کامپیوتر» را برای هرکدام روشن کنید.</translation>
     </message>
@@ -25603,7 +25828,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsGeneralSection.qml" line="251"/>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="94"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="143"/>
         <source>Nothing</source>
         <translation>هیچ کاری</translation>
     </message>
@@ -25832,7 +26057,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsHelpSection.qml" line="34"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="254"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="260"/>
         <source>Start</source>
         <translation>شروع</translation>
     </message>
@@ -25856,7 +26081,7 @@ What it needs
         <location filename="../qml/components/SettingsHelpSection.qml" line="136"/>
         <location filename="../qml/components/SettingsPhotosSection.qml" line="101"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="282"/>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="115"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="134"/>
         <source>Open</source>
         <translation>باز کردن</translation>
     </message>
@@ -26123,13 +26348,13 @@ What it needs
         <translation>«کپی کدهای یک‌بارمصرف» در این بخش است:</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="39"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="40"/>
         <source>From your phones</source>
         <translation>از گوشی‌هایتان</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="43"/>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="46"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="44"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="47"/>
         <source>Quiet while this PC is locked</source>
         <translation>ساکت وقتی این کامپیوتر قفل است</translation>
     </message>
@@ -26138,8 +26363,8 @@ What it needs
         <translation type="vanished">تا وقتی قفل است پنجره بازشو نمی‌آید. اعلان‌ها همچنان در خانه جمع می‌شوند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="55"/>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="58"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="56"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="59"/>
         <source>Don&apos;t receive while this PC is locked</source>
         <translation>دریافت نشود وقتی این کامپیوتر قفل است</translation>
     </message>
@@ -26148,8 +26373,8 @@ What it needs
         <translation type="vanished">گوشی تا وقتی قفل را باز نکنید چیزی نمی‌فرستد. بعد، خانه چیزهایی را که هنوز روی گوشی هستند نشان می‌دهد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="68"/>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="71"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="69"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="72"/>
         <source>Notification sound</source>
         <translation>صدای اعلان</translation>
     </message>
@@ -26158,12 +26383,12 @@ What it needs
         <translation type="vanished">وقتی اعلانی باز می‌شود صدا پخش کند. تماس‌ها همچنان زنگ می‌خورند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="85"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="134"/>
         <source>Media during notification sounds</source>
         <translation>رسانه هنگام صدای اعلان</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="86"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="135"/>
         <source>On a Mac, NectarLink can lower the volume but can&apos;t pause playback.</source>
         <translation>در مک، NectarLink می‌تواند صدا را کم کند ولی نمی‌تواند پخش را مکث کند.</translation>
     </message>
@@ -26172,53 +26397,53 @@ What it needs
         <translation type="vanished">وقتی اعلانی روی گوشی صدا می‌دهد، رسانه اینجا لحظه‌ای مکث یا کم‌صدا می‌شود. به اندروید ۱۰ یا جدیدتر نیاز دارد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="88"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="137"/>
         <source>Pause media for notifications</source>
         <translation>مکث رسانه برای اعلان‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="92"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="141"/>
         <source>Pause</source>
         <translation>مکث</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="93"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="142"/>
         <source>Lower the volume</source>
         <translation>کم کردن صدا</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="139"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="188"/>
         <source>Don&apos;t receive while your phone is away</source>
         <translation>دریافت نشود وقتی گوشی دور است</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="141"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="190"/>
         <source>Set on %1: On</source>
         <translation>روی %1 تنظیم شده: روشن</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="141"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="190"/>
         <source>Set on %1: Off</source>
         <translation>روی %1 تنظیم شده: خاموش</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="142"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="191"/>
         <source>Change this in NectarLink on %1</source>
         <translation>این را در NectarLink روی %1 تغییر بدهید</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="143"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="192"/>
         <source>Signal from %1 now: %2 dBm</source>
         <translation>سیگنال %1 الان: %2 dBm</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="144"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="193"/>
         <source>This PC can&apos;t send a Bluetooth signal, so your phone can only check that it&apos;s on the same network.</source>
         <translation>این کامپیوتر نمی‌تواند سیگنال بلوتوث بفرستد، پس گوشی فقط می‌تواند بررسی کند که در همان شبکه است.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="160"/>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="164"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="209"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="213"/>
         <source>Keep pop-ups paused after a restart</source>
         <translation>توقف پنجره‌های بازشو بعد از ری‌استارت هم بماند</translation>
     </message>
@@ -26227,19 +26452,19 @@ What it needs
         <translation type="vanished">«توقف پنجره‌های بازشو» در خانه تا وقتی خودتان ادامه‌اش ندهید روشن می‌ماند، حتی اگر NectarLink یا کامپیوتر ری‌استارت شود.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="173"/>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="176"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="222"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="225"/>
         <source>Follow the phone&apos;s Do Not Disturb</source>
         <translation>پیروی از «مزاحم نشوید» گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="174"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="223"/>
         <source>No pop-ups while the phone&apos;s Do Not Disturb is on.</source>
         <translation>تا وقتی «مزاحم نشوید» گوشی روشن است، پنجره بازشو نمی‌آید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="185"/>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="188"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="234"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="237"/>
         <source>Open texts and calls here</source>
         <translation>باز کردن پیامک‌ها و تماس‌ها در اینجا</translation>
     </message>
@@ -26248,7 +26473,7 @@ What it needs
         <translation type="vanished">با کلیک روی پیامک یا تماس در فهرست اعلان‌ها، گفتگویش در «پیام‌ها» یا «تماس‌ها» باز می‌شود، نه برنامه گوشی در پنجره.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="198"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="247"/>
         <source>Badge counts</source>
         <translation>شمارش روی نشان</translation>
     </message>
@@ -26257,18 +26482,18 @@ What it needs
         <translation type="vanished">عدد کنار «اعلان‌ها» در نوار کناری. باز کردن اعلان‌ها یا یک اعلان، دیدن حساب می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="203"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="252"/>
         <source>New since you looked</source>
         <translation>تازه‌ها از آخرین باری که دیدید</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="204"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="253"/>
         <source>Everything on the phone</source>
         <translation>همه اعلان‌های گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="214"/>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="221"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="263"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="270"/>
         <source>Badge on the app icon</source>
         <translation>نشان روی آیکون برنامه</translation>
     </message>
@@ -26285,115 +26510,145 @@ What it needs
         <translation type="vanished">اگر دسکتاپ داشته باشد، روی آیکون اجراکننده و آیکون کنار ساعت نشان می‌دهد چند پیامک و تماس بی‌پاسخ منتظرند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="44"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="45"/>
         <source>Notifications still collect on Home.</source>
         <translation>اعلان‌ها همچنان در خانه جمع می‌شوند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="56"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="57"/>
         <source>After you unlock, Home shows what&apos;s still on the phone.</source>
         <translation>بعد از باز کردن قفل، خانه چیزهایی را که هنوز روی گوشی است نشان می‌دهد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="69"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="70"/>
         <source>Calls ring either way.</source>
         <translation>تماس‌ها در هر حال زنگ می‌خورند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="87"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="91"/>
+        <source>For the apps you pick, NectarLink shows a pop-up of its own instead of the system&apos;s.</source>
+        <translation>برای برنامه‌هایی که انتخاب می‌کنید، NectarLink به‌جای پنجره بازشوی سیستم، پنجره خودش را نشان می‌دهد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="94"/>
+        <source>This desktop doesn&apos;t let an app keep a pop-up in its place, so every app uses the system&apos;s.</source>
+        <translation>این دسکتاپ نمی‌گذارد برنامه‌ای پنجره بازشو را سر جایش نگه دارد، پس همه برنامه‌ها از پنجره‌های سیستم استفاده می‌کنند.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="96"/>
+        <source>macOS doesn&apos;t tell NectarLink when Do Not Disturb is on, so every app uses the system&apos;s. To make those stay, change NectarLink&apos;s alert style in System Settings › Notifications.</source>
+        <translation>مک به NectarLink نمی‌گوید «مزاحم نشوید» کی روشن است، پس همه برنامه‌ها از اعلان‌های سیستم استفاده می‌کنند. برای ماندن آن‌ها، سبک هشدار NectarLink را در System Settings › Notifications عوض کنید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="104"/>
+        <source>Choose apps</source>
+        <translation>انتخاب برنامه‌ها</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="113"/>
+        <source>How long they stay</source>
+        <translation>مدت ماندن</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="119"/>
+        <source>Until closed</source>
+        <translation>تا بسته شوند</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="136"/>
         <source>What music and videos here do when a notification sounds on your phone. Needs Android 10 or later.</source>
         <translation>وقتی اعلانی روی گوشی صدا می‌دهد، موسیقی و ویدیو اینجا چه کند. به اندروید ۱۰ یا بالاتر نیاز دارد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="162"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="211"/>
         <source>Pause pop-ups on Home stays on until you turn it off.</source>
         <translation>‏«توقف پنجره‌های بازشو» در خانه تا وقتی خاموشش نکنید روشن می‌ماند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="186"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="235"/>
         <source>Clicking one in Notifications opens Messages or Calls, not the phone&apos;s app.</source>
         <translation>با کلیک روی یکی از آن‌ها در «اعلان‌ها»، «پیام‌ها» یا «تماس‌ها» باز می‌شود، نه برنامه گوشی.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="200"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="249"/>
         <source>The number on Notifications in the sidebar.</source>
         <translation>عدد روی «اعلان‌ها» در نوار کناری.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="216"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="265"/>
         <source>A mark on the taskbar button and tray icon when texts or missed calls are waiting.</source>
         <translation>نشانی روی دکمه نوار وظیفه و آیکون کنار ساعت، وقتی پیامک یا تماس بی‌پاسخی منتظر است.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="218"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="267"/>
         <source>How many texts and missed calls are waiting, on the Dock and menu bar icons.</source>
         <translation>تعداد پیامک‌ها و تماس‌های بی‌پاسخ منتظر، روی آیکون‌های Dock و نوار منو.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="219"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="268"/>
         <source>How many texts and missed calls are waiting, on the launcher and tray icons where your desktop shows it.</source>
         <translation>تعداد پیامک‌ها و تماس‌های بی‌پاسخ منتظر، روی آیکون اجراکننده و کنار ساعت، اگر دسکتاپتان نشانش بدهد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="232"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="281"/>
         <source>Quiet hours</source>
         <translation>ساعت‌های سکوت</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="233"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="282"/>
         <source>Set in Windows when Do Not Disturb turns on by itself.</source>
         <translation>در ویندوز تعیین کنید «مزاحم نشوید» کی خودش روشن شود.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="237"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="286"/>
         <source>Set a schedule</source>
         <translation>تعیین برنامه زمانی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="271"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="320"/>
         <source>To your phones</source>
         <translation>به گوشی‌هایتان</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="275"/>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="281"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="324"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="330"/>
         <source>Forward PC notifications</source>
         <translation>فرستادن اعلان‌های کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="278"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="327"/>
         <source>Show other apps&apos; notifications from this PC on your phones.</source>
         <translation>اعلان‌های برنامه‌های دیگر این کامپیوتر را روی گوشی‌هایتان نشان می‌دهد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="279"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="328"/>
         <source>Send your automations&apos; alerts to the phone. Other apps&apos; alerts are Linux only for now.</source>
         <translation>هشدارهای خودکارسازی‌هایتان را به گوشی می‌فرستد. هشدارهای برنامه‌های دیگر فعلاً فقط در لینوکس فرستاده می‌شوند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="294"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="343"/>
         <source>Phone battery</source>
         <translation>باتری گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="298"/>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="302"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="347"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="351"/>
         <location filename="../qml/pages/SettingsPage.qml" line="475"/>
         <source>Battery alerts</source>
         <translation>هشدار باتری</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="300"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="349"/>
         <source>Notify when phone battery is low or full, even when a phone&apos;s notifications are off.</source>
         <translation>وقتی باتری گوشی کم یا پر است خبر می‌دهد، حتی اگر اعلان‌های آن گوشی خاموش باشد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="320"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="369"/>
         <source>Low battery at</source>
         <translation>باتری کم در</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="334"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="383"/>
         <source>A phone with its own limits uses those.</source>
         <translation>گوشی‌ای که حد خودش را دارد از همان استفاده می‌کند.</translation>
     </message>
@@ -26402,7 +26657,7 @@ What it needs
         <translation type="vanished">وقتی باتری گوشی به این حد برسد یک بار هشدار می‌دهد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="333"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="382"/>
         <source>Full charge target</source>
         <translation>حد شارژ کامل</translation>
     </message>
@@ -26411,23 +26666,23 @@ What it needs
         <translation type="vanished">وقتی گوشی در حال شارژ به این حد برسد یک بار هشدار می‌دهد. گوشی‌ای که حد خودش را دارد از همان استفاده می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="348"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="397"/>
         <source>Phone connection</source>
         <translation>اتصال گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="355"/>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="359"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="404"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="408"/>
         <source>Disconnect alerts</source>
         <translation>هشدار قطع اتصال</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="356"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="405"/>
         <source>Notify when a connected phone disconnects and doesn&apos;t come right back.</source>
         <translation>وقتی گوشی وصل‌شده‌ای قطع شود و زود برنگردد خبر می‌دهد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsNotificationsSection.qml" line="368"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="417"/>
         <source>Notification history is in</source>
         <translation>تاریخچه اعلان‌ها در این بخش است:</translation>
     </message>
@@ -26552,7 +26807,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="67"/>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="224"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="247"/>
         <source>Frame rate</source>
         <translation>نرخ فریم</translation>
     </message>
@@ -26583,17 +26838,28 @@ What it needs
         <translation>برای منوها و انتخاب. Esc برگشت است. Shift+کلیک در هر حال لمس طولانی است.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="160"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="152"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="156"/>
+        <source>Phone&apos;s desktop in a window</source>
+        <translation>دسکتاپ گوشی در یک پنجره</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="154"/>
+        <source>A button on Apps opens the phone&apos;s own desktop, such as Samsung DeX, with its apps as windows. Still a trial: it may not come up on every phone.</source>
+        <translation>دکمه‌ای در صفحهٔ برنامه‌ها دسکتاپ خود گوشی، مانند Samsung DeX، را با برنامه‌ها به‌صورت پنجره باز می‌کند. هنوز آزمایشی است و شاید روی هر گوشی باز نشود.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="183"/>
         <source>Side bar shows every button. The other two keep some behind More.</source>
         <translation>‏«نوار کناری» همه دکمه‌ها را نشان می‌دهد. دو تای دیگر بعضی را پشت «بیشتر» می‌گذارند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="179"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="202"/>
         <source>So it never covers the app. The window grows to make room.</source>
         <translation>تا هیچ‌وقت روی برنامه را نپوشاند. پنجره برایش بزرگ‌تر می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="203"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="226"/>
         <source>Applies the next time you share.</source>
         <translation>از دفعه بعد که به اشتراک بگذارید اثر می‌کند.</translation>
     </message>
@@ -26612,19 +26878,19 @@ What it needs
         <translation type="vanished">در آینه‌سازی و پنجره برنامه‌ها، راست‌کلیک انگشت را پایین نگه می‌دارد، برای منوها و انتخاب. Esc برگشت است. Shift+کلیک در هر حال لمس طولانی است.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="144"/>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="147"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="46"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="167"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="170"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="55"/>
         <source>Toolbar in mirroring and app windows</source>
         <translation>نوار ابزار در آینه‌سازی و پنجره برنامه‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="145"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="168"/>
         <source>Shows when the pointer is near the top of the window. Off, Ctrl+Shift+T in a window shows it again.</source>
         <translation>وقتی نشانگر نزدیک بالای پنجره باشد دیده می‌شود. اگر خاموش باشد، Ctrl+Shift+T در پنجره دوباره نشانش می‌دهد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="158"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="181"/>
         <source>Toolbar layout</source>
         <translation>چیدمان نوار ابزار</translation>
     </message>
@@ -26633,24 +26899,24 @@ What it needs
         <translation type="vanished">«نوار بالا» و «جمع‌وجور» دکمه‌های پرکاربرد را در یک ردیف و بقیه را پشت «بیشتر» می‌گذارند. «نوار کناری» همه را در لبه چپ یا راست پنجره نشان می‌دهد. با راست‌کلیک روی نوار ابزار هم عوض می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="164"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="187"/>
         <source>Top bar</source>
         <translation>نوار بالا</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="165"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="188"/>
         <source>Side bar</source>
         <translation>نوار کناری</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="166"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="116"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="189"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="117"/>
         <source>Compact</source>
         <translation>جمع‌وجور</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="177"/>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="181"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="200"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="204"/>
         <source>Toolbar beside the picture</source>
         <translation>نوار ابزار کنار تصویر</translation>
     </message>
@@ -26659,7 +26925,7 @@ What it needs
         <translation type="vanished">باریکه‌ای از پنجره کنار تصویر گوشی را به نوار ابزار می‌دهد تا هیچ‌وقت روی برنامه نیفتد. پنجره برای جا دادنش بزرگ‌تر می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="197"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="220"/>
         <source>This PC&apos;s screen on your phones</source>
         <translation>صفحه این کامپیوتر روی گوشی‌هایتان</translation>
     </message>
@@ -26668,39 +26934,39 @@ What it needs
         <translation type="vanished">برای پخش بعدی، از تنظیم گوشی استفاده کنید یا کیفیت را اینجا تعیین کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="207"/>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="228"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="230"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="251"/>
         <source>Follow phone</source>
         <translation>مطابق گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="29"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="232"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="253"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="36"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="241"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="262"/>
         <source>Type latest code</source>
         <translation>تایپ آخرین کد</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="31"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="286"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="38"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="295"/>
         <source>Mouse to the phone and back</source>
         <translation>رفت و برگشت ماوس به گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="32"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="298"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="39"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="307"/>
         <source>Beside this PC: left</source>
         <translation>کنار این کامپیوتر: چپ</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="33"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="309"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="40"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="318"/>
         <source>Beside this PC: right</source>
         <translation>کنار این کامپیوتر: راست</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="34"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="320"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="41"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="329"/>
         <source>Beside this PC: top</source>
         <translation>کنار این کامپیوتر: بالا</translation>
     </message>
@@ -26709,32 +26975,32 @@ What it needs
         <translation type="vanished">میانبرهای سراسری در مک در دسترس نیستند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="106"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="115"/>
         <source>Command palette shortcut</source>
         <translation>میانبر پالت فرمان</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="143"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="152"/>
         <source>Shelf shortcut</source>
         <translation>میانبر Shelf</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="172"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="181"/>
         <source>Capture and paste photo.</source>
         <translation>گرفتن و چسباندن عکس.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="179"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="188"/>
         <source>Take photo shortcut</source>
         <translation>میانبر گرفتن عکس</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="209"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="218"/>
         <source>Scan and paste document.</source>
         <translation>اسکن و چسباندن سند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="216"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="225"/>
         <source>Scan document shortcut</source>
         <translation>میانبر اسکن سند</translation>
     </message>
@@ -26743,57 +27009,67 @@ What it needs
         <translation type="vanished">جدیدترین کد یک‌بارمصرف ۲ دقیقه گذشته را در کادری که در آن هستید تایپ می‌کند. از کلیپ‌بورد استفاده نمی‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="71"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="80"/>
         <source>No global shortcuts on macOS yet.</source>
         <translation>هنوز در macOS میانبر سراسری نیست.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="234"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="243"/>
         <source>Types the newest one-time code from the last 2 minutes where you&apos;re typing. The clipboard isn&apos;t used.</source>
         <translation>جدیدترین کد یک‌بارمصرف ۲ دقیقه اخیر را همان‌جا که تایپ می‌کنید می‌نویسد. از کلیپ‌بورد استفاده نمی‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="235"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="244"/>
         <source>Typing a code with a shortcut works on Windows for now.</source>
         <translation>تایپ کد با میانبر فعلاً فقط در ویندوز کار می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="247"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="256"/>
         <source>Type latest code shortcut</source>
         <translation>میانبر تایپ آخرین کد</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="277"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="286"/>
         <source>Lock phone shortcut</source>
         <translation>میانبر قفل کردن گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="287"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="296"/>
         <source>Goes straight to the device it was on last, without the screen edge.</source>
         <translation>مستقیم به آخرین دستگاهی که رویش بود می‌رود، بدون لبه صفحه.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="299"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="308"/>
         <source>Turns the devices on the left on or off.</source>
         <translation>دستگاه‌های سمت چپ را روشن یا خاموش می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="310"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="319"/>
         <source>Turns the devices on the right on or off.</source>
         <translation>دستگاه‌های سمت راست را روشن یا خاموش می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="321"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="330"/>
         <source>Turns the devices at the top on or off.</source>
         <translation>دستگاه‌های بالا را روشن یا خاموش می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="389"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="342"/>
+        <source>Press it again to let the mouse go over.</source>
+        <translation>دوباره آن را بزنید تا ماوس بتواند برود.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="344"/>
+        <source>Keep the mouse on this PC shortcut</source>
+        <translation>میانبر نگه داشتن ماوس روی این کامپیوتر</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="424"/>
         <source>Automations</source>
         <translation>خودکارسازی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="447"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="482"/>
         <source>This desktop doesn&apos;t tell whether someone is at the PC, so this rule can&apos;t lock it. Use Lock PC on disconnect.</source>
         <translation>این دسکتاپ نمی‌گوید کسی پای کامپیوتر هست یا نه، پس این قانون نمی‌تواند قفلش کند. از «قفل کردن کامپیوتر با قطع اتصال» استفاده کنید.</translation>
     </message>
@@ -26802,7 +27078,7 @@ What it needs
         <translation type="vanished">مستقیم به گوشی کنار این کامپیوتر می‌رود، بدون لبه صفحه.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="289"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="298"/>
         <source>Mouse to the phone and back shortcut</source>
         <translation>میانبر رفت و برگشت ماوس به گوشی</translation>
     </message>
@@ -26811,7 +27087,7 @@ What it needs
         <translation type="vanished">لبه چپ را روشن یا خاموش می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="301"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="310"/>
         <source>Beside this PC: left shortcut</source>
         <translation>میانبر «کنار این کامپیوتر: چپ»</translation>
     </message>
@@ -26820,7 +27096,7 @@ What it needs
         <translation type="vanished">لبه راست را روشن یا خاموش می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="312"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="321"/>
         <source>Beside this PC: right shortcut</source>
         <translation>میانبر «کنار این کامپیوتر: راست»</translation>
     </message>
@@ -26829,7 +27105,7 @@ What it needs
         <translation type="vanished">لبه بالا را روشن یا خاموش می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="323"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="332"/>
         <source>Beside this PC: top shortcut</source>
         <translation>میانبر «کنار این کامپیوتر: بالا»</translation>
     </message>
@@ -26838,27 +27114,27 @@ What it needs
         <translation type="vanished">قوانین خودکار</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="390"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="425"/>
         <source>Run actions when your phone connects, disconnects, moves away, or rings.</source>
         <translation>وقتی گوشی وصل، قطع یا دور می‌شود یا زنگ می‌خورد، کاری انجام می‌دهد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="399"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="434"/>
         <source>Lock PC on disconnect</source>
         <translation>قفل کردن کامپیوتر با قطع اتصال</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="406"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="441"/>
         <source>Lock PC when phone moves away</source>
         <translation>قفل کردن کامپیوتر وقتی گوشی دور می‌شود</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="414"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="449"/>
         <source>Pause media on ring</source>
         <translation>مکث رسانه با زنگ گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="443"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="478"/>
         <source>adb commands are off in Connection, so this rule does nothing.</source>
         <translation>دستورهای adb در «اتصال» خاموش است، پس این قانون کاری نمی‌کند.</translation>
     </message>
@@ -26867,7 +27143,7 @@ What it needs
         <translation type="vanished">این محیط دسکتاپ نمی‌گوید کسی با کامپیوتر کار می‌کند یا نه، پس این قانون نمی‌تواند قفلش کند. به‌جایش از «قفل کردن کامپیوتر با قطع اتصال» استفاده کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="46"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="47"/>
         <source>Now playing time</source>
         <translation>زمان «در حال پخش»</translation>
     </message>
@@ -26876,23 +27152,23 @@ What it needs
         <translation type="vanished">زمان سمت دیگر «در حال پخش» در خانه چه چیزی را نشان بدهد. با کلیک روی خودش هم عوض می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="51"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="52"/>
         <source>Remaining</source>
         <translation>باقی‌مانده</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="52"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="53"/>
         <source>Total</source>
         <translation>کل</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="53"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="54"/>
         <source>Both</source>
         <translation>هر دو</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="64"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="68"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="65"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="69"/>
         <source>Play one at a time</source>
         <translation>هر بار فقط یکی پخش شود</translation>
     </message>
@@ -26901,8 +27177,8 @@ What it needs
         <translation type="vanished">با زدن «پخش» در NectarLink، هرچه روی این کامپیوتر و گوشی‌هایتان پخش می‌شود مکث می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="78"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="82"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="79"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="83"/>
         <source>Plain Now playing</source>
         <translation>«در حال پخش» ساده</translation>
     </message>
@@ -26911,7 +27187,7 @@ What it needs
         <translation type="vanished">«در حال پخش» در خانه و پنجره کنار ساعت به‌جای رنگ کاور از رنگ‌های برنامه استفاده می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="94"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="95"/>
         <source>Player order</source>
         <translation>ترتیب پخش‌کننده‌ها</translation>
     </message>
@@ -26920,17 +27196,17 @@ What it needs
         <translation type="vanished">ترتیب دکمه‌های پخش‌کننده‌های این کامپیوتر در «در حال پخش». با «دلخواه»، برای جابه‌جایی دکمه را همان‌جا بکشید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="100"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="101"/>
         <source>A to Z</source>
         <translation>الفبایی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="101"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="102"/>
         <source>Custom</source>
         <translation>دلخواه</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="112"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="113"/>
         <source>Now playing layout</source>
         <translation>چیدمان «در حال پخش»</translation>
     </message>
@@ -26939,18 +27215,18 @@ What it needs
         <translation type="vanished">«در حال پخش» در خانه و پنجره کنار ساعت با کدام کنترل‌ها باز شود.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="117"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="118"/>
         <source>Controls</source>
         <translation>کنترل‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="118"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="119"/>
         <source>Full</source>
         <translation>کامل</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="148"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="151"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="149"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="152"/>
         <source>Active player at bottom</source>
         <translation>پخش‌کننده فعال در پایین</translation>
     </message>
@@ -26959,8 +27235,8 @@ What it needs
         <translation type="vanished">در فهرست همه پخش‌کننده‌ها، پخش‌کننده فعال را پایین بقیه می‌گذارد تا دکمه‌هایش به نوار وظیفه پایین نزدیک‌تر باشند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="161"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="164"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="162"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="165"/>
         <source>Show Open app button</source>
         <translation>نمایش دکمه «باز کردن برنامه»</translation>
     </message>
@@ -26969,8 +27245,8 @@ What it needs
         <translation type="vanished">دکمه باز کردن برنامه را بالای «در حال پخش» نگه می‌دارد. با کلیک روی کاور یا عنوان هم برنامه باز می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="175"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="177"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="176"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="178"/>
         <location filename="../qml/pages/SettingsPage.qml" line="471"/>
         <source>Stream PC audio to phone</source>
         <translation>پخش صدای کامپیوتر روی گوشی</translation>
@@ -26980,8 +27256,8 @@ What it needs
         <translation type="vanished">صدای کامپیوتر را از گوشی بشنوید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="193"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="198"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="194"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="199"/>
         <source>Mute this PC while a phone plays its sound</source>
         <translation>بی‌صدا کردن این کامپیوتر وقتی گوشی صدایش را پخش می‌کند</translation>
     </message>
@@ -26994,7 +27270,7 @@ What it needs
         <translation type="vanished">با «پخش روی گوشی» یا «صدا روی گوشی». صدا همچنان به گوشی می‌رود و وقتی تمام شود بلندگوی این کامپیوتر برمی‌گردد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="208"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="209"/>
         <source>Phone sound buffer</source>
         <translation>بافر صدای گوشی</translation>
     </message>
@@ -27003,114 +27279,220 @@ What it needs
         <translation type="vanished">اگر صدای گوشی روی این کامپیوتر با وای‌فای شلوغ قطع و وصل می‌شود، بافر بزرگ‌تر آن را روان می‌کند، با کمی تأخیر بیشتر.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="48"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="49"/>
         <source>The time on the right of Now playing.</source>
         <translation>زمانی که سمت راست «در حال پخش» است.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="66"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="67"/>
         <source>Play in NectarLink pauses everything else on this PC and your phones.</source>
         <translation>پخش در NectarLink هر چیز دیگری را روی این کامپیوتر و گوشی‌هایتان متوقف می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="80"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="81"/>
         <source>Uses the app&apos;s colors instead of the artwork&apos;s.</source>
         <translation>به‌جای رنگ‌های کاور از رنگ‌های برنامه استفاده می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="96"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="97"/>
         <source>This PC&apos;s players in Now playing. With Custom, drag them into order there.</source>
         <translation>پخش‌کننده‌های این کامپیوتر در «در حال پخش». با «دلخواه»، همان‌جا بکشید و مرتبشان کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="113"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="114"/>
         <source>How many controls Now playing opens with.</source>
         <translation>‏«در حال پخش» با چند دکمه باز شود.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="149"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="150"/>
         <source>In the list of all players, so its buttons are closer to the taskbar.</source>
         <translation>در فهرست همه پخش‌کننده‌ها، تا دکمه‌هایش به نوار وظیفه نزدیک‌تر باشند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="162"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="163"/>
         <source>Clicking the cover or title opens the app either way.</source>
         <translation>کلیک روی کاور یا عنوان در هر حال برنامه را باز می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="195"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="196"/>
         <source>For Stream PC audio to phone, Play on phone and Sound on phone. The speakers come back when it stops.</source>
         <translation>برای «پخش صدای کامپیوتر روی گوشی»، «پخش روی گوشی» و «صدا روی گوشی». وقتی تمام شود بلندگوها برمی‌گردند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="196"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="197"/>
         <source>For Play on phone and Sound on phone. The speakers come back when it stops.</source>
         <translation>برای «پخش روی گوشی» و «صدا روی گوشی». وقتی تمام شود بلندگوها برمی‌گردند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="209"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="210"/>
         <source>Raise it if the phone&apos;s sound skips. Adds a little delay.</source>
         <translation>اگر صدای گوشی قطع و وصل می‌شود بیشترش کنید. کمی تأخیر اضافه می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="212"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="213"/>
         <source>Low</source>
         <translation>کم</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="213"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="214"/>
         <source>Medium</source>
         <translation>متوسط</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="214"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="215"/>
         <source>High</source>
         <translation>زیاد</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="232"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="234"/>
+        <source>Listen on %1 or set up a microphone for other apps.</source>
+        <translation>از %1 گوش دهید یا میکروفونی برای برنامه‌های دیگر راه‌اندازی کنید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="237"/>
         <source>Live from %1, playing into %2.</source>
         <translation>زنده از %1، در حال پخش در %2.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="233"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="238"/>
         <source>Live from %1, playing into %2. Other apps can pick it as a microphone once a virtual audio cable such as VB-CABLE is installed.</source>
         <translation>زنده از %1، در حال پخش در %2. اگر یک کابل صوتی مجازی مثل VB-CABLE نصب شود، برنامه‌های دیگر می‌توانند آن را به‌عنوان میکروفون انتخاب کنند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="237"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="242"/>
         <source>Plays into %1, so apps can pick its other end as a microphone.</source>
         <translation>در %1 پخش می‌شود تا برنامه‌ها سر دیگرش را به‌عنوان میکروفون انتخاب کنند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="238"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="243"/>
         <source>Plays into %1. To use it as a microphone in other apps, install a virtual audio cable such as VB-CABLE.</source>
         <translation>در %1 پخش می‌شود. برای استفاده به‌عنوان میکروفون در برنامه‌های دیگر، یک کابل صوتی مجازی مثل VB-CABLE نصب کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="244"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="250"/>
         <source>Output</source>
         <translation>خروجی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="254"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="319"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="260"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="419"/>
         <source>Stop</source>
         <translation>توقف</translation>
     </message>
     <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="272"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3146"/>
+        <source>Microphone for other apps</source>
+        <translation>میکروفون برای برنامه‌های دیگر</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="278"/>
+        <source>Still going. Windows may be waiting for your answer.</source>
+        <translation>هنوز ادامه دارد. شاید Windows منتظر پاسخ شما باشد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="279"/>
+        <source>Removing VB-CABLE…</source>
+        <translation>در حال حذف VB-CABLE…</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="280"/>
+        <source>Setting up…</source>
+        <translation>در حال راه‌اندازی…</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="281"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3160"/>
+        <source>Select %1 as the microphone in your app.</source>
+        <translation>در برنامه، %1 را به‌عنوان میکروفون انتخاب کنید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="282"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3161"/>
+        <source>Use %1</source>
+        <translation>استفاده از %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="283"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3159"/>
+        <source>Check VB-CABLE in Windows sound settings.</source>
+        <translation>در تنظیمات صدای ویندوز، VB-CABLE را بررسی کنید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="284"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="302"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3158"/>
+        <source>Restart Windows to finish setup.</source>
+        <translation>برای تکمیل راه‌اندازی، ویندوز را دوباره راه‌اندازی کنید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="285"/>
+        <source>Install VB-CABLE from VB-Audio&apos;s website, then restart Windows.</source>
+        <translation>VB-CABLE را از وب‌سایت VB-Audio نصب کنید، سپس Windows را دوباره راه‌اندازی کنید.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="286"/>
+        <source>One-time setup for Zoom, Teams and Meet. Windows asks you to approve it.</source>
+        <translation>راه‌اندازی یک‌باره برای Zoom و Teams و Meet. ویندوز از شما تأیید می‌خواهد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="288"/>
+        <source>Restart Windows to finish removing VB-CABLE.</source>
+        <translation>برای تکمیل حذف VB-CABLE ویندوز را دوباره راه‌اندازی کنید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="290"/>
+        <source>Couldn&apos;t confirm removal. Check VB-CABLE in Windows&apos; installed apps.</source>
+        <translation>حذف تأیید نشد. VB-CABLE را در برنامه‌های نصب‌شدهٔ ویندوز بررسی کنید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="292"/>
+        <source>VB-CABLE&apos;s setup didn&apos;t work. Try again, or install it yourself from VB-Audio&apos;s website.</source>
+        <translation>راه‌اندازی VB-CABLE انجام نشد. دوباره امتحان کنید یا خودتان آن را از وب‌سایت VB-Audio نصب کنید.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/SettingsSoundSection.qml" line="294"/>
+        <source>Couldn&apos;t download VB-CABLE. Check your internet connection, or install it yourself from VB-Audio&apos;s website.</source>
+        <translation>VB-CABLE دانلود نشد. اتصال اینترنت را بررسی کنید یا خودتان آن را از وب‌سایت VB-Audio نصب کنید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="296"/>
+        <source>VB-Audio changed the VB-CABLE package, so NectarLink didn&apos;t install it. Install it yourself from VB-Audio&apos;s website.</source>
+        <translation>VB-Audio بستهٔ VB-CABLE را تغییر داده، برای همین NectarLink آن را نصب نکرد. خودتان آن را از وب‌سایت VB-Audio نصب کنید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="298"/>
+        <source>VB-CABLE&apos;s setup is still open. Answer Windows if it asks something, then restart it.</source>
+        <translation>راه‌اندازی VB-CABLE هنوز باز است. اگر Windows چیزی پرسید پاسخ دهید، سپس آن را دوباره راه‌اندازی کنید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="300"/>
+        <source>Windows kept the current name. You can change it in Sound settings.</source>
+        <translation>ویندوز نام کنونی را نگه داشت. می‌توانید آن را در تنظیمات صدا تغییر دهید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="312"/>
+        <source>VB-Audio&apos;s website</source>
+        <translation>وب‌سایت VB-Audio</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="337"/>
+        <source>Input level</source>
+        <translation>سطح ورودی</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="386"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="394"/>
         <source>Microphone volume</source>
         <translation>صدای میکروفون</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="305"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="405"/>
         <source>Ring sound</source>
         <translation>صدای زنگ</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="308"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="408"/>
         <source>Plays when a phone rings this PC.</source>
         <translation>وقتی گوشی این کامپیوتر را به صدا درمی‌آورد پخش می‌شود.</translation>
     </message>
@@ -27119,37 +27501,37 @@ What it needs
         <translation type="vanished">وقتی گوشی این کامپیوتر را به صدا درمی‌آورد، صدای پیش‌فرض پخش می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="310"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="410"/>
         <source>Can&apos;t find %1, so the default sound plays.</source>
         <translation>‏%1 پیدا نشد، برای همین صدای پیش‌فرض پخش می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="311"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="411"/>
         <source>Plays %1 when a phone rings this PC.</source>
         <translation>وقتی گوشی این کامپیوتر را به صدا درمی‌آورد، %1 پخش می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="319"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="419"/>
         <source>Play</source>
         <translation>پخش</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="320"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="420"/>
         <source>Stop the ring sound</source>
         <translation>توقف صدای زنگ</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="320"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="420"/>
         <source>Play the ring sound</source>
         <translation>پخش صدای زنگ</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="335"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="435"/>
         <source>Use default</source>
         <translation>استفاده از پیش‌فرض</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="345"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="445"/>
         <source>Choose file</source>
         <translation>انتخاب فایل</translation>
     </message>
@@ -27590,23 +27972,33 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsUpdatesSection.qml" line="63"/>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="126"/>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="131"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="145"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="150"/>
         <source>Check for updates</source>
         <translation>بررسی به‌روزرسانی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="113"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="77"/>
+        <source>Installed only for you</source>
+        <translation>فقط برای شما نصب شده</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="78"/>
+        <source>Unlock with phone, and the phone as a webcam in other apps, need NectarLink installed for everyone.</source>
+        <translation>باز کردن قفل با گوشی و استفاده از گوشی به‌عنوان وب‌کم در برنامه‌های دیگر، نیاز دارند که NectarLink برای همه نصب شده باشد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="132"/>
         <source>What&apos;s new</source>
         <translation>تازه‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="142"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="161"/>
         <source>The newest fixes and features, sometimes with new bugs. If you go back to Stable, this PC waits for a newer release.</source>
         <translation>جدیدترین اصلاح‌ها و امکانات، گاهی با اشکال‌های تازه. اگر به Stable برگردید، این کامپیوتر منتظر نسخه‌ای جدیدتر می‌ماند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="164"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="183"/>
         <source>Another account on this PC turned this off.</source>
         <translation>حساب دیگری روی این کامپیوتر این را خاموش کرده است.</translation>
     </message>
@@ -27615,17 +28007,17 @@ What it needs
         <translation type="vanished">چیزهایی که از آخرین به‌روزرسانی عوض شده‌اند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="128"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="147"/>
         <source>Looks for a new build every hour, and tells your phone.</source>
         <translation>هر ساعت دنبال نسخه جدید می‌گردد و به گوشی خبر می‌دهد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="129"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="148"/>
         <source>Looks for a new release twice a day, and tells your phone.</source>
         <translation>روزی دو بار دنبال نسخه جدید می‌گردد و به گوشی خبر می‌دهد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="140"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="159"/>
         <source>Update channel</source>
         <translation>کانال به‌روزرسانی</translation>
     </message>
@@ -27634,28 +28026,28 @@ What it needs
         <translation type="vanished">هرازگاهی یک نسخه جدید، با آخرین اصلاح‌ها و امکانات و گاهی اشکال‌های جدید. اگر به Stable برگردید، این کامپیوتر نسخه‌اش را نگه می‌دارد تا انتشار بعدی جدیدتر باشد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="143"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="162"/>
         <source>Releases, tested and less often.</source>
         <translation>نسخه‌های اصلی، آزموده و با فاصله بیشتر.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="145"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="164"/>
         <source>It&apos;s the same for everyone who uses NectarLink on this PC.</source>
         <translation>برای همه کسانی که در این کامپیوتر از NectarLink استفاده می‌کنند یکی است.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="149"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="168"/>
         <source>Stable</source>
         <translation>Stable</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="150"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="169"/>
         <source>Nightly</source>
         <translation>Nightly</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="162"/>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="167"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="181"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="186"/>
         <source>Install updates automatically</source>
         <translation>نصب خودکار به‌روزرسانی‌ها</translation>
     </message>
@@ -27664,7 +28056,7 @@ What it needs
         <translation type="vanished">حساب دیگری در این کامپیوتر این را برای همه خاموش کرده است.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="165"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="184"/>
         <source>When nobody is using the PC and nothing is in progress.</source>
         <translation>وقتی کسی با کامپیوتر کار نمی‌کند و چیزی در جریان نیست.</translation>
     </message>
@@ -27685,57 +28077,57 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="71"/>
-        <location filename="../qml/components/UnlockExtra.qml" line="96"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="108"/>
         <source>Unlock this PC with the phone</source>
         <translation>باز کردن قفل این کامپیوتر با گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="151"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="163"/>
         <source>Done. On the lock screen, pick Unlock with phone, then confirm on the phone.</source>
         <translation>تمام شد. در صفحه قفل «باز کردن قفل با گوشی» را انتخاب کنید و روی گوشی تأیید کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="152"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="164"/>
         <source>Windows didn&apos;t accept that. Use your account password, not your PIN.</source>
         <translation>‏Windows ورودی شما را نپذیرفت. به‌جای پین، رمز عبور حسابتان را وارد کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="153"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="165"/>
         <source>Not confirmed on the phone.</source>
         <translation>روی گوشی تأیید نشد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="154"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="166"/>
         <source>The phone isn&apos;t connected on this network.</source>
         <translation>گوشی در این شبکه وصل نیست.</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="155"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="167"/>
         <source>Turn on Unlock this PC with your fingerprint for this PC on the phone too.</source>
         <translation>روی گوشی هم «باز کردن قفل این کامپیوتر با اثر انگشت» را برای این کامپیوتر روشن کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="156"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="168"/>
         <source>The phone can&apos;t do this: it needs Android 11 or later and a fingerprint that Android counts as strong.</source>
         <translation>گوشی نمی‌تواند این کار را بکند: به اندروید ۱۱ یا جدیدتر و اثر انگشتی که اندروید قوی بداند نیاز دارد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="157"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="169"/>
         <source>Couldn&apos;t set it up. Try again.</source>
         <translation>راه‌اندازی نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="159"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="171"/>
         <source>Windows didn&apos;t allow it. Turn it off and on to try again.</source>
         <translation>ویندوز اجازه نداد. برای تلاش دوباره، خاموش و روشنش کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="160"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="172"/>
         <source>Windows only loads this from Program Files. Reinstall NectarLink there, then turn this off and on.</source>
         <translation>ویندوز این را فقط از Program Files بارگذاری می‌کند. NectarLink را آنجا دوباره نصب کنید و بعد این را خاموش و روشن کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="177"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="189"/>
         <source>Type the password of your Microsoft account or of this PC&apos;s Windows account, not your PIN. Accounts without a password can&apos;t use this. It&apos;s kept encrypted, and only your phone has the key.</source>
         <translation>رمز عبور حساب Microsoft یا حساب ویندوز این کامپیوتر را بنویسید، نه پین را. حساب‌های بدون رمز عبور نمی‌توانند از این استفاده کنند. رمزگذاری‌شده نگه داشته می‌شود و فقط گوشی شما کلیدش را دارد.</translation>
     </message>
@@ -27744,7 +28136,7 @@ What it needs
         <translation type="vanished">ویندوز این را فقط از NectarLink داخل Program Files بار می‌کند. در پوشه پیش‌فرضش دوباره نصبش کنید و بعد این را خاموش و روشن کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="176"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="188"/>
         <source>Set up for this Windows account. Type the password again here if you change it.</source>
         <translation>برای این حساب ویندوز راه‌اندازی شده. اگر رمزتان را عوض کردید، دوباره اینجا بنویسیدش.</translation>
     </message>
@@ -27753,18 +28145,18 @@ What it needs
         <translation type="vanished">رمز عبور حساب Microsoft یا حساب محلی Windows را وارد کنید. پین Windows Hello و حساب‌های بدون رمز عبور پشتیبانی نمی‌شوند. رمز عبور به‌صورت رمزگذاری‌شده ذخیره می‌شود و فقط گوشی شما کلید آن را دارد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="200"/>
-        <location filename="../qml/components/UnlockExtra.qml" line="209"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="212"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="221"/>
         <source>Account password</source>
         <translation>رمز عبور حساب</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="217"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="229"/>
         <source>Confirm on the phone…</source>
         <translation>روی گوشی تأیید کنید…</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="217"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="229"/>
         <source>Update</source>
         <translation>به‌روزرسانی</translation>
     </message>
@@ -28157,62 +28549,148 @@ What it needs
         <translation>از حسگر اثر انگشت گوشی استفاده می‌کند. مدیر سیستم یک بار تأییدش می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1761"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1763"/>
         <source>How long to push against the edge.</source>
         <translation>چه مدت باید به لبه فشار داد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1763"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1765"/>
         <source>Longer over a maximized window or the taskbar, so you can reach what&apos;s there.</source>
         <translation>روی پنجره بزرگ‌شده یا نوار وظیفه طولانی‌تر است تا به چیزهای آنجا برسید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1865"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1870"/>
+        <source>Keys on that PC</source>
+        <translation>کلیدها روی آن کامپیوتر</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1872"/>
+        <source>In the same places as on a PC&apos;s keyboard: Control is Ctrl, Option is Win and Command is Alt.</source>
+        <translation>در همان جاهای صفحه‌کلید کامپیوتر: Control همان Ctrl، Option همان Win و Command همان Alt است.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1873"/>
+        <source>Command is Ctrl, Control is Win and Option is Alt, so Command+C copies there too.</source>
+        <translation>‏Command همان Ctrl، Control همان Win و Option همان Alt است، پس Command+C آنجا هم کپی می‌کند.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1878"/>
+        <source>As on a PC</source>
+        <translation>مانند کامپیوتر</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1895"/>
         <source>Dragging scrolls like a finger instead of like a mouse.</source>
         <translation>کشیدن مثل انگشت اسکرول می‌کند، نه مثل ماوس.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1936"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1914"/>
+        <source>On a Mac it waits at the right edge of the screen, almost out of sight.</source>
+        <translation>روی Mac در لبه راست صفحه می‌ماند و تقریباً دیده نمی‌شود.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1944"/>
+        <source>It goes over to no device until you turn this off. Another PC&apos;s mouse can still come over here.</source>
+        <translation>تا این را خاموش نکنید به هیچ دستگاهی نمی‌رود. ماوس کامپیوتر دیگر همچنان می‌تواند به اینجا بیاید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="1993"/>
         <source>You can switch back any time in Appearance.</source>
         <translation>هر وقت خواستید از «ظاهر» برگردید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2271"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2328"/>
         <source>Each phone folder gets a folder of its own inside the one you chose.</source>
         <translation>هر پوشه گوشی، داخل پوشه‌ای که انتخاب کرده‌اید پوشه خودش را می‌گیرد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2323"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2380"/>
         <source>Copies new and changed files from the PC to the phone. Nothing is deleted.</source>
         <translation>فایل‌های جدید و تغییرکرده را از کامپیوتر به گوشی کپی می‌کند. چیزی حذف نمی‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2325"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2382"/>
         <source>Copies changes both ways. If a file changed on both sides, both versions are kept.</source>
         <translation>تغییرها را دوطرفه کپی می‌کند. اگر فایلی در هر دو طرف عوض شده باشد، هر دو نسخه می‌ماند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2326"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2383"/>
         <source>Copies new and changed files from the phone to the PC.</source>
         <translation>فایل‌های جدید و تغییرکرده را از گوشی به کامپیوتر کپی می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2334"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2391"/>
         <source>A file you delete on one side is deleted on the other. The PC uses the Recycle Bin, and keeps the file if its drive has none. The phone moves photos and videos to its trash if it has one. Other files are gone for good.</source>
         <translation>فایلی که در یک طرف حذف کنید، در طرف دیگر هم حذف می‌شود. کامپیوتر از سطل بازیافت استفاده می‌کند و اگر درایو سطل نداشته باشد فایل را نگه می‌دارد. گوشی عکس‌ها و ویدیوها را اگر سطل زباله داشته باشد به آن می‌برد. بقیه فایل‌ها برای همیشه از بین می‌روند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2349"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2406"/>
         <source>One pattern per line, as in .gitignore, like build/ or *.tmp. Ignored files don&apos;t sync and are never deleted.</source>
         <translation>در هر خط یک الگو، مثل ‎.gitignore، برای نمونه build/‎ یا ‎*.tmp. فایل‌های نادیده‌گرفته‌شده همگام نمی‌شوند و هیچ‌وقت حذف نمی‌شوند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2426"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2483"/>
         <source>Files and folders that start with a dot, like .env.</source>
         <translation>فایل‌ها و پوشه‌هایی که با نقطه شروع می‌شوند، مثل ‎.env.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3169"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3146"/>
+        <source>Remove VB-CABLE?</source>
+        <translation>VB-CABLE حذف شود؟</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3155"/>
+        <source>This removes the virtual microphone for all apps on this PC. Windows will ask for administrator approval. Restart your PC after removal.</source>
+        <translation>میکروفون مجازی برای همهٔ برنامه‌های این رایانه حذف می‌شود. ویندوز تأیید مدیر سیستم را درخواست می‌کند. پس از حذف، رایانه را دوباره راه‌اندازی کنید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3157"/>
+        <source>Download and install VB-CABLE to use your phone in other apps. Windows asks for administrator approval. Restart your PC after installation.</source>
+        <translation>برای استفاده از گوشی در برنامه‌های دیگر، VB-CABLE را دانلود و نصب کنید. ویندوز تأیید مدیر را درخواست می‌کند. پس از نصب، رایانه را دوباره راه‌اندازی کنید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3168"/>
+        <source>Its microphone is then called NectarLink Microphone.</source>
+        <translation>پس از آن نام میکروفونش NectarLink Microphone است.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3177"/>
+        <source>VB-CABLE is donationware by VB-Audio, and all donations are welcome. Using it at work needs a license from VB-Audio.</source>
+        <translation>VB-CABLE نرم‌افزاری از VB-Audio است که با کمک مالی اداره می‌شود و هر کمکی پذیرفته است. استفاده از آن در محل کار به مجوز VB-Audio نیاز دارد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3192"/>
+        <source>Sound settings</source>
+        <translation>تنظیمات صدا</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3201"/>
+        <source>Installed apps</source>
+        <translation>برنامه‌های نصب‌شده</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3212"/>
+        <source>Rename to %1</source>
+        <translation>تغییر نام به %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3222"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3245"/>
+        <source>Remove VB-CABLE</source>
+        <translation>حذف VB-CABLE</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3246"/>
+        <source>Install VB-CABLE</source>
+        <translation>نصب VB-CABLE</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3248"/>
+        <source>Use microphone</source>
+        <translation>استفاده از میکروفون</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3383"/>
         <source>Deletes clipboard history with pinned clips, Timeline, chat notes, notification history, cached messages, photo thumbnails and transfer history on this PC, and copied items and links waiting to be sent. Chats from apps can&apos;t be read again. Paired devices, settings and downloaded files stay.</source>
         <translation>تاریخچه کلیپ‌بورد همراه با سنجاق‌شده‌ها، Timeline، یادداشت‌های چت، تاریخچه اعلان‌ها، حافظه موقت پیام‌ها، تصویرهای کوچک عکس‌ها و تاریخچه انتقال این کامپیوتر، و کپی‌ها و لینک‌هایی را که منتظر ارسال‌اند حذف می‌کند. چت‌های برنامه‌ها را دیگر نمی‌شود خواند. دستگاه‌های جفت‌شده، تنظیمات و فایل‌های دانلودشده می‌مانند.</translation>
     </message>
@@ -28700,43 +29178,43 @@ What it needs
         <translation>تنظیمی با «%1» پیدا نشد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1602"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1605"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1604"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1607"/>
         <source>Keep phone screen off</source>
         <translation>خاموش نگه داشتن صفحه گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1603"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1605"/>
         <source>Mirroring and app windows start with this phone&apos;s screen off. Needs Elevated.</source>
         <translation>آینه‌سازی و پنجره برنامه‌ها با صفحه خاموش این گوشی شروع می‌شوند. به Elevated نیاز دارد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1695"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1697"/>
         <source>Beside this PC</source>
         <translation>کنار این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1699"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1701"/>
         <source>Update NectarLink on that PC to use this edge.</source>
         <translation>برای استفاده از این لبه، NectarLink را روی آن کامپیوتر به‌روز کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1700"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1702"/>
         <source>Update NectarLink on this phone to use this edge.</source>
         <translation>برای استفاده از این لبه، NectarLink را روی این گوشی به‌روز کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1704"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1706"/>
         <source>Move the mouse over that edge to use that PC. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time.</source>
         <translation>برای کار با آن کامپیوتر، ماوس را از آن لبه رد کنید. برای برگشتن، ماوس را برگردانید یا Ctrl+Alt+Esc را بزنید. آن کامپیوتر بار اول می‌پرسد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1707"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1709"/>
         <source>Move the mouse over that edge to use the phone. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.</source>
         <translation>برای کار با گوشی، ماوس را از آن لبه رد کنید. برای برگشتن، ماوس را برگردانید یا Ctrl+Alt+Esc را بزنید. به Elevated نیاز دارد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1725"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1727"/>
         <source>Arrange…</source>
         <translation>چیدمان…</translation>
     </message>
@@ -28782,18 +29260,18 @@ What it needs
         <translation>وسط</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1739"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1741"/>
         <source>Zone height</source>
         <translation>ارتفاع ناحیه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1739"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1741"/>
         <source>Zone width</source>
         <translation>عرض ناحیه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1760"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1789"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1762"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1791"/>
         <source>Edge delay</source>
         <translation>تأخیر لبه</translation>
     </message>
@@ -28810,56 +29288,57 @@ What it needs
         <translation type="vanished">روی پنجره بزرگ‌شده کمی بیشتر، تا بتوانید به زبانه‌ها و دکمه‌هایش برسید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1772"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1791"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1774"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1793"/>
         <source>Instant</source>
         <translation>فوری</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="138"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1773"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1792"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="139"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1775"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1794"/>
         <source>%1 s</source>
         <translation>‏%1 ثانیه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1809"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1811"/>
         <source>Keys on that Mac</source>
         <translation>کلیدها روی آن Mac</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1811"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1813"/>
         <source>In the same places as on a Mac&apos;s keyboard: Ctrl is Control, Win is Option and Alt is Command.</source>
         <translation>در همان جاهای صفحه‌کلید Mac: Ctrl همان Control، Win همان Option و Alt همان Command است.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1813"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1815"/>
         <source>Pick what each key is there.</source>
         <translation>انتخاب کنید هر کلید آنجا چه باشد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1814"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1816"/>
         <source>Ctrl is Command, Win is Control and Alt is Option, so Ctrl+C copies there too.</source>
         <translation>‏Ctrl همان Command، Win همان Control و Alt همان Option است، پس Ctrl+C آنجا هم کپی می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1818"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1820"/>
         <source>As on Windows</source>
         <translation>مانند Windows</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1819"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1821"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1877"/>
         <source>As on a Mac</source>
         <translation>مانند Mac</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1820"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1822"/>
         <source>Your own</source>
         <translation>دلخواه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1864"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1868"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1894"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1898"/>
         <source>Drag with left button to scroll</source>
         <translation>کشیدن با دکمه چپ برای اسکرول</translation>
     </message>
@@ -28868,14 +29347,14 @@ What it needs
         <translation type="vanished">دکمه چپ را نگه دارید و روی گوشی بکشید تا مثل کشیدن انگشت اسکرول شود، نه کشیدن با ماوس.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1885"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1889"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1918"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1922"/>
         <source>Hide this PC&apos;s pointer while it&apos;s on that PC</source>
         <translation>پنهان کردن نشانگر این کامپیوتر وقتی روی آن کامپیوتر است</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1886"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="1890"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1919"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1923"/>
         <source>Hide the PC pointer while it&apos;s on the phone</source>
         <translation>پنهان کردن نشانگر کامپیوتر وقتی روی گوشی است</translation>
     </message>
@@ -28888,7 +29367,7 @@ What it needs
         <translation type="vanished">از همان لبه‌ای که برمی‌گردید، در همان ارتفاع، دوباره دیده می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1927"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1984"/>
         <source>Try Settings on one page?</source>
         <translation>تنظیمات را در یک صفحه امتحان می‌کنید؟</translation>
     </message>
@@ -28897,103 +29376,103 @@ What it needs
         <translation type="vanished">همه بخش‌ها در یک صفحه، و هرکدام همان‌جا باز می‌شود. هر وقت بخواهید می‌توانید در «ظاهر» برگردید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1943"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2000"/>
         <source>Not now</source>
         <translation>الان نه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1950"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2007"/>
         <source>Try</source>
         <translation>امتحان</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1989"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2046"/>
         <source>Build output</source>
         <translation>خروجی ساخت</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1990"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2047"/>
         <source>Temp and caches</source>
         <translation>فایل‌های موقت</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1991"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2048"/>
         <source>OS junk</source>
         <translation>فایل‌های اضافی سیستم</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1992"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2049"/>
         <source>Version control</source>
         <translation>کنترل نسخه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2139"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2196"/>
         <source>Edit synced folder</source>
         <translation>ویرایش پوشه همگام</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2139"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2196"/>
         <source>Sync folders</source>
         <translation>همگام‌سازی پوشه‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2148"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2205"/>
         <source>The phone asks once to let this PC in. NectarLink there also needs All files access, or this folder under Selected folders only.</source>
         <translation>گوشی یک بار می‌پرسد که این کامپیوتر را راه بدهد. NectarLink آنجا «دسترسی به همه فایل‌ها»، یا این پوشه زیر «فقط پوشه‌های انتخاب‌شده»، را هم لازم دارد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2153"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2210"/>
         <source>Sync with</source>
         <translation>همگام‌سازی با</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2153"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2210"/>
         <source>Pair a phone to sync this folder with.</source>
         <translation>برای همگام‌سازی این پوشه، گوشی‌ای جفت کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2174"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2231"/>
         <source>Folder on the phone</source>
         <translation>پوشه روی گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2208"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2265"/>
         <source>Another folder on the phone</source>
         <translation>پوشه دیگری روی گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2222"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2279"/>
         <source>Another folder, like WhatsApp/Media</source>
         <translation>پوشه‌ای دیگر، مثل WhatsApp/Media</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2232"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2289"/>
         <source>Hide the phone&apos;s folders</source>
         <translation>پنهان کردن پوشه‌های گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2232"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2289"/>
         <source>Browse the phone&apos;s folders</source>
         <translation>مرور پوشه‌های گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2246"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2303"/>
         <source>Folder on this PC</source>
         <translation>پوشه روی این کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2253"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2310"/>
         <source>A folder of its own for each, in Pictures, Music, Videos or Documents</source>
         <translation>برای هرکدام پوشه‌ای جدا، در تصاویر، موسیقی، ویدیوها یا اسناد</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2263"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2320"/>
         <source>Choose…</source>
         <translation>انتخاب…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2270"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2274"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2327"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2331"/>
         <source>Keep each folder&apos;s name</source>
         <translation>نگه داشتن نام هر پوشه</translation>
     </message>
@@ -29002,17 +29481,17 @@ What it needs
         <translation type="vanished">هر پوشه گوشی به‌جای اینکه مستقیم در پوشه انتخابی‌تان بریزد، در پوشه‌ای با نام خودش می‌رود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2307"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2364"/>
         <source>Phone to PC</source>
         <translation>گوشی به کامپیوتر</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2308"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2365"/>
         <source>PC to phone</source>
         <translation>کامپیوتر به گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2309"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2366"/>
         <source>Both ways</source>
         <translation>دوطرفه</translation>
     </message>
@@ -29029,14 +29508,14 @@ What it needs
         <translation type="vanished">فایل‌های جدید و تغییرکرده گوشی به کامپیوتر کپی می‌شوند. چیزی از کامپیوتر به گوشی نمی‌رود.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2332"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2337"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2389"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2394"/>
         <source>Also remove deleted files</source>
         <translation>فایل‌های حذف‌شده هم برداشته شوند</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2332"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2337"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2389"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2394"/>
         <source>Also remove from the PC</source>
         <translation>از کامپیوتر هم برداشته شوند</translation>
     </message>
@@ -29045,13 +29524,13 @@ What it needs
         <translation type="vanished">فایل همگامی که در یک طرف حذف کنید از طرف دیگر هم می‌رود. در کامپیوتر به سطل بازیافت می‌رود، یا اگر درایوش سطل ندارد می‌ماند. در گوشی، عکس‌ها و ویدیوها اگر اندروید سطل زباله داشته باشد به آن می‌روند و بقیه فایل‌ها برای همیشه حذف می‌شوند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2335"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2392"/>
         <source>A synced file you delete on the phone goes to the PC&apos;s Recycle Bin. It stays if its drive has none.</source>
         <translation>فایل همگامی که روی گوشی حذف کنید به سطل بازیافت کامپیوتر می‌رود. اگر درایوش سطل ندارد می‌ماند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2343"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2399"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2400"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2456"/>
         <source>Ignore patterns</source>
         <translation>الگوهای نادیده گرفتن</translation>
     </message>
@@ -29060,8 +29539,8 @@ What it needs
         <translation type="vanished">در هر خط یک الگو به سبک gitignore، نسبت به این پوشه (مثلاً build/‎، ‎*.tmp، ‎!keep.me). فایل‌های نادیده‌گرفته دیگر همگام نمی‌شوند و هیچ‌وقت حذف نمی‌شوند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2425"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2429"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2482"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2486"/>
         <source>Include dotfiles</source>
         <translation>همراه فایل‌های نقطه‌دار</translation>
     </message>
@@ -29070,140 +29549,140 @@ What it needs
         <translation type="vanished">فایل‌ها و پوشه‌هایی را که نامشان با نقطه شروع می‌شود همگام می‌کند، مثل ‎.env یا ‎.config. اگر خاموش باشد، هنوز می‌توانید با الگوهای ! در بالا فایل‌های نقطه‌دار مشخصی را بیاورید (مثلاً ‎!.env).</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/SettingsPage.qml" line="2452"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2509"/>
         <source>Add %n folders</source>
         <translation>
             <numerusform>افزودن %Ln پوشه</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2453"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2510"/>
         <source>Add</source>
         <translation>افزودن</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2497"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2554"/>
         <source>%1 · Direct (without a VPN)</source>
         <translation>‏%1 · مستقیم (بدون VPN)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2521"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2578"/>
         <source>Couldn&apos;t use this network interface.</source>
         <translation>از این کارت شبکه نشد استفاده کرد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2574"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2636"/>
         <source>Phone&apos;s hotspot network</source>
         <translation>شبکه هات‌اسپات گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2583"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2645"/>
         <source>Wi-Fi networks this PC has joined before. Your system keeps their passwords; NectarLink never sees them.</source>
         <translation>شبکه‌های وای‌فایی که این کامپیوتر قبلاً به آن‌ها وصل شده. رمزشان را سیستم نگه می‌دارد؛ NectarLink هیچ‌وقت آن‌ها را نمی‌بیند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2584"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2646"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from your system Wi-Fi list first.</source>
         <translation>این کامپیوتر هنوز هیچ شبکه وای‌فایی ذخیره نکرده. اول یک بار از فهرست وای‌فای سیستم به هات‌اسپات گوشی وصل شوید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2586"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2648"/>
         <source>Wi-Fi networks this PC has joined before. Windows keeps their passwords; NectarLink never sees them.</source>
         <translation>شبکه‌های وای‌فایی که این کامپیوتر قبلاً به آن‌ها وصل شده. رمزشان را ویندوز نگه می‌دارد؛ NectarLink هیچ‌وقت آن‌ها را نمی‌بیند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2587"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2649"/>
         <source>This PC hasn&apos;t saved any Wi-Fi networks yet. Join the phone&apos;s hotspot once from Windows&apos; Wi-Fi list first.</source>
         <translation>این کامپیوتر هنوز هیچ شبکه وای‌فایی ذخیره نکرده. اول یک بار از فهرست وای‌فای ویندوز به هات‌اسپات گوشی وصل شوید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2624"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2686"/>
         <source>Don&apos;t join</source>
         <translation>وصل نشود</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2724"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="2734"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2786"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2796"/>
         <source>Search fonts</source>
         <translation>جستجوی فونت</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2802"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2864"/>
         <source>No fonts match.</source>
         <translation>فونتی پیدا نشد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2809"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2871"/>
         <source>Only fonts with the letters for %1 are listed.</source>
         <translation>فقط فونت‌هایی که حروف %1 را دارند در فهرست هستند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2867"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2929"/>
         <source>Log</source>
         <translation>گزارش فعالیت</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2884"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2946"/>
         <source>Show only lines with</source>
         <translation>فقط خط‌هایی که دارند</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2889"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2951"/>
         <source>Only lines with…</source>
         <translation>فقط خط‌های دارای…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2896"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2958"/>
         <source>Show new lines</source>
         <translation>نمایش خط‌های جدید</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2927"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="2989"/>
         <source>Nothing logged that matches.</source>
         <translation>چیزی با این مشخصات ثبت نشده.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2942"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3004"/>
         <source>Open folder</source>
         <translation>باز کردن پوشه</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2948"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3010"/>
         <source>Copy</source>
         <translation>کپی</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="2977"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3039"/>
         <source>If the one you choose isn&apos;t there, the call stays on your phone.</source>
         <translation>اگر دستگاهی که انتخاب می‌کنید وصل نباشد، تماس روی گوشی شما می‌ماند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3012"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3074"/>
         <source>Talk on calls through</source>
         <translation>حرف زدن در تماس با</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3031"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3093"/>
         <source>No microphone found on this PC.</source>
         <translation>میکروفونی روی این کامپیوتر پیدا نشد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3073"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3272"/>
         <source>Play the phone&apos;s microphone into</source>
         <translation>پخش میکروفون گوشی در</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3106"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3309"/>
         <source>Unpair %1?</source>
         <translation>جفت‌سازی %1 لغو شود؟</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3112"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3315"/>
         <source>Both devices forget each other. You can pair them again any time.</source>
         <translation>هر دو دستگاه همدیگر را فراموش می‌کنند. هر وقت بخواهید می‌توانید دوباره جفتشان کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3160"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3374"/>
         <source>Clear all local history and caches?</source>
         <translation>همه تاریخچه‌ها و حافظه‌های موقت این کامپیوتر پاک شود؟</translation>
     </message>
@@ -29216,39 +29695,39 @@ What it needs
         <translation type="vanished">تاریخچه کلیپ‌بورد، Timeline، تاریخچه اعلان‌ها، پیام‌های نگه‌داشته‌شده، تصاویر بندانگشتی و تاریخچه انتقال‌های این کامپیوتر را حذف می‌کند. دستگاه‌های جفت‌شده، تنظیمات و فایل‌های دانلودشده می‌مانند.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="3178"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3392"/>
         <source>Clear everything</source>
         <translation>پاک کردن همه‌چیز</translation>
     </message>
     <message>
-        <location filename="../qml/components/AgentsSection.qml" line="526"/>
-        <location filename="../qml/pages/SettingsPage.qml" line="3201"/>
+        <location filename="../qml/components/AgentsSection.qml" line="536"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="3415"/>
         <source>Remove from list</source>
         <translation>حذف از فهرست</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="75"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="94"/>
         <source>Last update</source>
         <translation>آخرین به‌روزرسانی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="85"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="104"/>
         <source>Download page</source>
         <translation>صفحهٔ دانلود</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="97"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="116"/>
         <location filename="../qml/pages/WelcomePage.qml" line="120"/>
         <source>Go back to %1</source>
         <translation>برگشت به %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="98"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="117"/>
         <source>If this version causes trouble. Until %1.</source>
         <translation>اگر این نسخه مشکل داشت. تا %1.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="102"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="121"/>
         <source>Go back</source>
         <translation>برگشت</translation>
     </message>
@@ -29280,57 +29759,65 @@ What it needs
         <translation>روی %1 هنوز انگشت است: به Elevated و NectarLink 0.1.9 نیاز دارد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="339"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="374"/>
         <source>In the phone&apos;s screen and app windows</source>
         <translation>در صفحهٔ گوشی و پنجره‌های برنامه</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="341"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="376"/>
         <source>These work while one of those windows has the keyboard. To use a mouse button, give it the same keys in the mouse&apos;s own software.</source>
         <translation>وقتی یکی از این پنجره‌ها صفحه‌کلید را در اختیار دارد کار می‌کنند. برای استفاده از دکمهٔ ماوس، همین کلیدها را در نرم‌افزار ماوس به آن بدهید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="363"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="372"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="398"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="407"/>
         <source>In the phone&apos;s screen only.</source>
         <translation>فقط در صفحهٔ گوشی.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="35"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="346"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="43"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="381"/>
         <source>Back on the phone</source>
         <translation>برگشت روی گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="36"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="354"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="42"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="341"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1943"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1947"/>
+        <source>Keep the mouse on this PC</source>
+        <translation>نگه داشتن ماوس روی این کامپیوتر</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="44"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="389"/>
         <source>Home on the phone</source>
         <translation>صفحهٔ اصلی روی گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="37"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="362"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="45"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="397"/>
         <source>Recent apps on the phone</source>
         <translation>برنامه‌های اخیر روی گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="38"/>
-        <location filename="../qml/components/SettingsShortcutsSection.qml" line="371"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="46"/>
+        <location filename="../qml/components/SettingsShortcutsSection.qml" line="406"/>
         <source>Notifications on the phone</source>
         <translation>اعلان‌ها روی گوشی</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="132"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="133"/>
         <source>Skip by</source>
         <translation>مقدار پرش</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="135"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="136"/>
         <source>How far the skip buttons in Now playing go, and skips from the tray icons.</source>
         <translation>دکمه‌های پرش در «در حال پخش» و آیکون‌های کنار ساعت چقدر می‌پرند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="134"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="135"/>
         <source>How far the skip buttons in Now playing go.</source>
         <translation>دکمه‌های پرش در «در حال پخش» چقدر می‌پرند.</translation>
     </message>
@@ -29373,56 +29860,135 @@ What it needs
         <translation>نمایش پوشه‌های گوشی‌ها در</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="140"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="141"/>
         <source>The folder you chose isn&apos;t available, so the phones&apos; folders are in %1 for now.</source>
         <translation>پوشه‌ای که انتخاب کرده‌اید در دسترس نیست، برای همین فعلاً پوشه‌های گوشی‌ها در %1 هستند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="142"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="143"/>
         <source>%1. If search tools keep reading the phone, choose a folder outside your home folder.</source>
         <translation>%1. اگر ابزارهای جستجو مدام گوشی را می‌خوانند، پوشه‌ای بیرون از پوشهٔ خانه انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsFilesSection.qml" line="160"/>
+        <location filename="../qml/components/SettingsFilesSection.qml" line="161"/>
         <source>Choose where the phones&apos; folders are shown</source>
         <translation>انتخاب جای نمایش پوشه‌های گوشی‌ها</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="247"/>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="252"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="270"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="275"/>
         <source>Turn off the extra monitor when it isn&apos;t used</source>
         <translation>خاموش کردن مانیتور اضافی وقتی استفاده نمی‌شود</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsScreenSection.qml" line="248"/>
+        <location filename="../qml/components/SettingsScreenSection.qml" line="271"/>
         <source>Windows turns off a virtual monitor of this PC 30 seconds after another PC stops showing it. It&apos;s back in its place when that PC shows it again.</source>
         <translation>ویندوز مانیتور مجازی این رایانه را ۳۰ ثانیه پس از آنکه رایانهٔ دیگر نمایش آن را متوقف کند خاموش می‌کند. وقتی آن رایانه دوباره نمایشش دهد، به جای خود برمی‌گردد.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="267"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="276"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="367"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="376"/>
         <source>Start when an app opens the microphone</source>
         <translation>شروع وقتی برنامه‌ای میکروفون را باز کند</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="268"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="368"/>
         <source>Stops when the last app closes it. The phone asks first, unless you let this PC start its microphone without asking.</source>
         <translation>وقتی آخرین برنامه آن را ببندد متوقف می‌شود. گوشی اول می‌پرسد، مگر اینکه به این کامپیوتر اجازه داده باشید میکروفونش را بدون پرسیدن شروع کند.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="272"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="372"/>
         <source>Choose a virtual audio cable or microphone under Output first.</source>
         <translation>اول یک کابل صوتی یا میکروفون مجازی را در «خروجی» انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1703"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1705"/>
         <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
         <translation>برای کار با آن کامپیوتر، ماوس را از آن لبه رد کنید. برای برگشتن، ماوس را برگردانید یا Control+Option+Esc را بزنید. آن کامپیوتر بار اول می‌پرسد.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/SettingsPage.qml" line="1706"/>
+        <location filename="../qml/pages/SettingsPage.qml" line="1708"/>
         <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
         <translation>برای کار با گوشی، ماوس را از آن لبه رد کنید. برای برگشتن، ماوس را برگردانید یا Control+Option+Esc را بزنید. به Elevated نیاز دارد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="68"/>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="92"/>
+        <source>Answer administrator prompts from the phone</source>
+        <translation>پاسخ به درخواست‌های مدیر از گوشی</translation>
+    </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</source>
+        <translation type="vanished">درخواست‌های مدیر ویندوز را در این گوشی ببینید و همان‌جا روی «بله» یا «نه» بزنید. هر بار اثر انگشت یا چهره شما را می‌خواهد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="74"/>
+        <source>Turn on Remote mouse, keyboard and Deck first.</source>
+        <translation>اول «ماوس، کیبورد و Deck از راه دور» را روشن کنید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="34"/>
+        <source>Cancelled. Nothing changed.</source>
+        <translation>لغو شد. چیزی تغییر نکرد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="38"/>
+        <source>Needs an administrator account that gets Yes or No prompts.</source>
+        <translation>به حساب مدیری نیاز دارد که پرسش بله یا نه می‌گیرد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="40"/>
+        <source>The code didn&apos;t match. Try again.</source>
+        <translation>کد مطابقت نداشت. دوباره امتحان کنید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="42"/>
+        <source>Connect the phone and open NectarLink on it, then try again.</source>
+        <translation>گوشی را وصل کنید و NectarLink را در آن باز کنید، بعد دوباره امتحان کنید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="44"/>
+        <source>This phone needs the newest NectarLink, Android 11 or later and a fingerprint that Android counts as strong.</source>
+        <translation>این گوشی به جدیدترین NectarLink، اندروید ۱۱ یا بالاتر و اثر انگشتی نیاز دارد که اندروید آن را قوی بداند.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="46"/>
+        <source>Setup stopped because something else took over the screen. Try again.</source>
+        <translation>راه‌اندازی متوقف شد چون چیز دیگری صفحه را گرفت. دوباره امتحان کنید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsControlSection.qml" line="49"/>
+        <source>Unpaired phones can still answer administrator prompts</source>
+        <translation>گوشی‌هایی که جفت‌شدنشان لغو شده هنوز می‌توانند به درخواست‌های مدیر پاسخ دهند</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsControlSection.qml" line="52"/>
+        <source>Windows asks for permission to remove them.</source>
+        <translation>ویندوز برای حذف آن‌ها اجازه می‌خواهد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsControlSection.qml" line="51"/>
+        <source>Nothing was removed. Windows has to allow it.</source>
+        <translation>چیزی حذف نشد. ویندوز باید اجازه بدهد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/SettingsPage.qml" line="3324"/>
+        <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
+        <translation>این گوشی به درخواست‌های مدیر این کامپیوتر هم می‌تواند پاسخ دهد. آن هم تمام می‌شود و ویندوز اجازه می‌خواهد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="75"/>
+        <source>See Windows&apos; administrator prompts on this phone and answer Yes or No there. Each Yes needs your fingerprint. The phone also sees the PC&apos;s screen behind the prompt, even with screen sharing off.</source>
+        <translation>درخواست‌های مدیر ویندوز را در این گوشی ببینید و همان‌جا «بله» یا «نه» بگویید. هر «بله» اثر انگشت شما را می‌خواهد. گوشی صفحهٔ کامپیوتر پشت درخواست را هم می‌بیند، حتی وقتی اشتراک‌گذاری صفحه خاموش است.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="132"/>
+        <location filename="../qml/components/NotificationAppSheet.qml" line="135"/>
+        <location filename="../qml/components/OwnPopupAppsSheet.qml" line="27"/>
+        <location filename="../qml/components/OwnPopupAppsSheet.qml" line="55"/>
+        <location filename="../qml/components/SettingsNotificationsSection.qml" line="90"/>
+        <source>Pop-ups that stay</source>
+        <translation>پنجره‌های بازشوی ماندگار</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="187"/>
@@ -29460,237 +30026,237 @@ What it needs
 <context>
     <name>SettingsSearch</name>
     <message>
-        <location filename="rust_strings.h" line="1198"/>
+        <location filename="rust_strings.h" line="1211"/>
         <source>DND, silent, focus</source>
         <translation>مزاحم نشوید، بی‌صدا، سایلنت، تمرکز</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1199"/>
+        <location filename="rust_strings.h" line="1212"/>
         <source>Wake-on-LAN, WoL, turn on PC</source>
         <translation>Wake-on-LAN، WoL، روشن کردن کامپیوتر</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1200"/>
+        <location filename="rust_strings.h" line="1213"/>
         <source>Wi-Fi, internet, firewall, can&apos;t connect</source>
         <translation>وای‌فای، اینترنت، شبکه، فایروال، وصل نمی‌شود</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1201"/>
+        <location filename="rust_strings.h" line="1214"/>
         <source>accent color, wallpaper color</source>
         <translation>رنگ اصلی، رنگ پس‌زمینه، رنگ والپیپر</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1202"/>
+        <location filename="rust_strings.h" line="1215"/>
         <source>add phone, connect phone, QR code, new device</source>
         <translation>افزودن گوشی، وصل کردن گوشی، کد QR، گوشی جدید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1203"/>
+        <location filename="rust_strings.h" line="1216"/>
         <source>address book, phone book</source>
         <translation>دفترچه تلفن، شماره‌ها، تماس‌ها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1204"/>
+        <location filename="rust_strings.h" line="1217"/>
         <source>animations, effects</source>
         <translation>انیمیشن، جلوه‌ها، افکت</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1205"/>
+        <location filename="rust_strings.h" line="1218"/>
         <source>audio delay, latency, stutter</source>
         <translation>تأخیر صدا، قطع و وصل صدا، لگ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1206"/>
+        <location filename="rust_strings.h" line="1219"/>
         <source>audio, music, speakers, volume</source>
         <translation>موسیقی، آهنگ، بلندگو، بلندی صدا</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1207"/>
+        <location filename="rust_strings.h" line="1220"/>
         <source>automation, routines, when phone leaves</source>
         <translation>اتوماسیون، خودکارسازی، روال</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1208"/>
+        <location filename="rust_strings.h" line="1221"/>
         <source>autostart, startup, boot</source>
         <translation>اجرای خودکار، استارتاپ، روشن شدن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1209"/>
+        <location filename="rust_strings.h" line="1222"/>
         <source>bug, feedback, not working</source>
         <translation>خطا، باگ، بازخورد، کار نمی‌کند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1210"/>
+        <location filename="rust_strings.h" line="1223"/>
         <source>call audio, headset, speakerphone</source>
         <translation>صدای تماس، هدست، اسپیکر</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1211"/>
+        <location filename="rust_strings.h" line="1224"/>
         <source>camera upload, sync photos</source>
         <translation>آپلود عکس، همگام‌سازی عکس، بکاپ عکس</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1212"/>
+        <location filename="rust_strings.h" line="1225"/>
         <source>cast, scrcpy, phone screen</source>
         <translation>صفحه گوشی، انتقال تصویر، کست، scrcpy</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1213"/>
+        <location filename="rust_strings.h" line="1226"/>
         <source>changelog, release notes</source>
         <translation>تغییرات، یادداشت‌های نسخه، چه خبر</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1214"/>
+        <location filename="rust_strings.h" line="1227"/>
         <source>charging, low battery, full battery</source>
         <translation>شارژ، باتری کم، باتری پر</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1215"/>
+        <location filename="rust_strings.h" line="1228"/>
         <source>clear cache, delete everything, reset</source>
         <translation>پاک کردن کش، حذف همه، بازنشانی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1216"/>
+        <location filename="rust_strings.h" line="1229"/>
         <source>clear cache, free up space</source>
         <translation>پاک کردن کش، آزاد کردن فضا</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1217"/>
+        <location filename="rust_strings.h" line="1230"/>
         <source>copy and paste</source>
         <translation>کپی و پیست، کپی، چسباندن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1218"/>
+        <location filename="rust_strings.h" line="1231"/>
         <source>dark mode, light mode, dark theme, night mode</source>
         <translation>حالت تاریک، حالت تیره، حالت شب، تم تیره، حالت روشن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1219"/>
+        <location filename="rust_strings.h" line="1232"/>
         <source>disk space, data, delete</source>
         <translation>فضای دیسک، داده‌ها، حذف</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1220"/>
+        <location filename="rust_strings.h" line="1233"/>
         <source>donate, sponsor</source>
         <translation>اهدا، کمک مالی، دونیت</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1221"/>
+        <location filename="rust_strings.h" line="1234"/>
         <source>download folder, save location</source>
         <translation>پوشه دانلود، محل ذخیره، دانلودها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1222"/>
+        <location filename="rust_strings.h" line="1235"/>
         <source>drive, browse phone storage</source>
         <translation>درایو، حافظه گوشی، فایل‌های گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1223"/>
+        <location filename="rust_strings.h" line="1236"/>
         <source>export, import, backup, restore, move to another PC</source>
         <translation>خروجی گرفتن، وارد کردن، پشتیبان‌گیری، بازیابی، انتقال به کامپیوتر دیگر</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1224"/>
+        <location filename="rust_strings.h" line="1237"/>
         <source>fingerprint, sign in, password</source>
         <translation>اثر انگشت، ورود، رمز عبور</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1225"/>
+        <location filename="rust_strings.h" line="1238"/>
         <source>fingerprint, sign in, sleep, Wake-on-LAN</source>
         <translation>اثر انگشت، ورود، خواب، Wake-on-LAN</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1226"/>
+        <location filename="rust_strings.h" line="1239"/>
         <source>font size, bigger text, larger</source>
         <translation>اندازه فونت، اندازه قلم، بزرگ کردن نوشته</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1227"/>
+        <location filename="rust_strings.h" line="1240"/>
         <source>hide page, reorder pages, menu</source>
         <translation>پنهان کردن صفحه، ترتیب صفحه‌ها، منو</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1228"/>
+        <location filename="rust_strings.h" line="1241"/>
         <source>hotkeys, keyboard shortcuts, key bindings, automation</source>
         <translation>کلیدهای میانبر، شورتکات، کلیدهای ترکیبی، اتوماسیون</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1229"/>
+        <location filename="rust_strings.h" line="1242"/>
         <source>louder, volume</source>
         <translation>بلندتر، بلندی صدا، زیاد کردن صدا</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1230"/>
+        <location filename="rust_strings.h" line="1243"/>
         <source>mark as read, unread</source>
         <translation>علامت خوانده شده، خوانده نشده</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1231"/>
+        <location filename="rust_strings.h" line="1244"/>
         <source>minimize to tray, run in background</source>
         <translation>کوچک کردن کنار ساعت، اجرا در پس‌زمینه، سینی سیستم</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1232"/>
+        <location filename="rust_strings.h" line="1245"/>
         <source>mirroring, cast, screen share</source>
         <translation>آینه‌سازی، انتقال تصویر، اشتراک صفحه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1233"/>
+        <location filename="rust_strings.h" line="1246"/>
         <source>mobile data, save data</source>
         <translation>دیتای موبایل، مصرف اینترنت، صرفه‌جویی داده</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1234"/>
+        <location filename="rust_strings.h" line="1247"/>
         <source>mouse, keyboard, remote control, touchpad</source>
         <translation>ماوس، کیبورد، کنترل از راه دور، تاچ‌پد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1235"/>
+        <location filename="rust_strings.h" line="1248"/>
         <source>mute, silent, ringtone</source>
         <translation>بی‌صدا، سایلنت، زنگ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1236"/>
+        <location filename="rust_strings.h" line="1249"/>
         <source>phone as speaker, headphones</source>
         <translation>گوشی به‌جای اسپیکر، هدفون</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1237"/>
+        <location filename="rust_strings.h" line="1250"/>
         <source>pictures, gallery, camera roll</source>
         <translation>تصاویر، گالری، آلبوم</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1238"/>
+        <location filename="rust_strings.h" line="1251"/>
         <source>pop-ups, banners, alerts</source>
         <translation>پاپ‌آپ، نوتیفیکیشن، هشدارها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1239"/>
+        <location filename="rust_strings.h" line="1252"/>
         <source>remote, internet, LTE, 5G</source>
         <translation>از راه دور، بیرون از خانه، دیتا، 5G</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1240"/>
+        <location filename="rust_strings.h" line="1253"/>
         <source>rename computer, device name</source>
         <translation>تغییر نام کامپیوتر، نام دستگاه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1241"/>
+        <location filename="rust_strings.h" line="1254"/>
         <source>resolution, bitrate, blurry</source>
         <translation>وضوح تصویر، بیت‌ریت، تار</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1242"/>
+        <location filename="rust_strings.h" line="1255"/>
         <source>right-click menu, context menu</source>
         <translation>کلیک راست، منوی راست‌کلیک</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1243"/>
+        <location filename="rust_strings.h" line="1256"/>
         <source>ringtone, find phone</source>
         <translation>پیدا کردن گوشی، آهنگ زنگ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1244"/>
+        <location filename="rust_strings.h" line="1257"/>
         <source>share mouse, second screen, Universal Control, monitors, crossing zone</source>
         <translation>اشتراک ماوس، نمایشگر دوم، Universal Control، نمایشگرها، ناحیه عبور</translation>
     </message>
@@ -29699,52 +30265,52 @@ What it needs
         <translation type="vanished">اشتراک ماوس، نمایشگر دوم، Universal Control</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1245"/>
+        <location filename="rust_strings.h" line="1258"/>
         <source>skin, style, look</source>
         <translation>پوسته، ظاهر، سبک</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1246"/>
+        <location filename="rust_strings.h" line="1259"/>
         <source>telemetry, analytics, tracking, usage data</source>
         <translation>تله‌متری، آمار استفاده، ردیابی، تحلیل</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1247"/>
+        <location filename="rust_strings.h" line="1260"/>
         <source>tethering, mobile hotspot, share internet</source>
         <translation>اشتراک اینترنت، تترینگ، نقطه اتصال</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1248"/>
+        <location filename="rust_strings.h" line="1261"/>
         <source>touchpad, remote control</source>
         <translation>تاچ‌پد، کنترل از راه دور</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1249"/>
+        <location filename="rust_strings.h" line="1262"/>
         <source>transfers, share files, downloads</source>
         <translation>انتقال فایل، اشتراک فایل، دانلودها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1250"/>
+        <location filename="rust_strings.h" line="1263"/>
         <source>translation, change language</source>
         <translation>ترجمه، تغییر زبان، فارسی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1251"/>
+        <location filename="rust_strings.h" line="1264"/>
         <source>troubleshoot, firewall, can&apos;t connect, VPN</source>
         <translation>رفع مشکل، فایروال، وصل نمی‌شود، VPN</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1252"/>
+        <location filename="rust_strings.h" line="1265"/>
         <source>unpair, remove phone, forget device, disconnect</source>
         <translation>لغو جفت‌سازی، حذف گوشی، فراموش کردن دستگاه، قطع اتصال</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1253"/>
+        <location filename="rust_strings.h" line="1266"/>
         <source>webcam, video calls, Zoom, Teams</source>
         <translation>وب‌کم، تماس تصویری، Zoom، Teams</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1254"/>
+        <location filename="rust_strings.h" line="1267"/>
         <source>zoom, scale, bigger, DPI</source>
         <translation>زوم، مقیاس، بزرگ‌تر، DPI</translation>
     </message>
@@ -29752,112 +30318,117 @@ What it needs
 <context>
     <name>Setup</name>
     <message>
-        <location filename="rust_strings.h" line="1255"/>
+        <location filename="rust_strings.h" line="1268"/>
         <source>Adding shortcuts</source>
         <translation>در حال افزودن میانبرها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1256"/>
+        <location filename="rust_strings.h" line="1269"/>
         <source>Allowing through Windows Firewall</source>
         <translation>در حال گرفتن اجازه از فایروال ویندوز</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1257"/>
+        <location filename="rust_strings.h" line="1270"/>
         <source>Choose a folder on a drive inside this PC, not a USB or network drive.</source>
         <translation>پوشه‌ای روی یکی از درایوهای داخل این کامپیوتر انتخاب کنید، نه درایو USB یا شبکه.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1258"/>
+        <location filename="rust_strings.h" line="1271"/>
         <source>Choose a folder on one of this PC&apos;s drives.</source>
         <translation>پوشه‌ای روی یکی از درایوهای این کامپیوتر انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1259"/>
+        <location filename="rust_strings.h" line="1272"/>
         <source>Closing NectarLink</source>
         <translation>در حال بستن NectarLink</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1260"/>
+        <location filename="rust_strings.h" line="1273"/>
         <source>Copying files</source>
         <translation>در حال کپی فایل‌ها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1261"/>
+        <location filename="rust_strings.h" line="1274"/>
         <source>Couldn&apos;t start setup: %1</source>
         <translation>نصب شروع نشد: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1262"/>
+        <location filename="rust_strings.h" line="1275"/>
+        <source>NectarLink needs %1 MB of free space on drive %2, which has %3 MB. Free up some space and try again.</source>
+        <translation>NectarLink به %1 مگابایت فضای خالی در درایو %2 نیاز دارد، ولی %3 مگابایت خالی است. کمی فضا خالی کنید و دوباره امتحان کنید.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1276"/>
         <source>Not enough space on the disk.</source>
         <translation>جای کافی روی دیسک نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1263"/>
+        <location filename="rust_strings.h" line="1277"/>
         <source>Removing files</source>
         <translation>در حال حذف فایل‌ها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1264"/>
+        <location filename="rust_strings.h" line="1278"/>
         <source>Setting up updates</source>
         <translation>در حال آماده کردن به‌روزرسانی‌ها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1265"/>
+        <location filename="rust_strings.h" line="1279"/>
         <source>Setup can&apos;t use that folder. Choose another one.</source>
         <translation>نصب در آن پوشه ممکن نیست. یکی دیگر انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1266"/>
+        <location filename="rust_strings.h" line="1280"/>
         <source>Setup is taking too long. Try again after restarting the PC.</source>
         <translation>نصب خیلی طول کشید. کامپیوتر را ری‌استارت و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1267"/>
+        <location filename="rust_strings.h" line="1281"/>
         <source>Setup needs your permission to install. Nothing was changed.</source>
         <translation>برای نصب، اجازه شما لازم است. چیزی عوض نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1268"/>
+        <location filename="rust_strings.h" line="1282"/>
         <source>Setup stopped with code %1.</source>
         <translation>نصب با کد %1 متوقف شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1269"/>
+        <location filename="rust_strings.h" line="1283"/>
         <source>That drive can&apos;t keep the app&apos;s files safe (it isn&apos;t NTFS). Choose another drive.</source>
         <translation>آن درایو نمی‌تواند فایل‌های برنامه را امن نگه دارد (NTFS نیست). درایو دیگری انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1270"/>
+        <location filename="rust_strings.h" line="1284"/>
         <source>That folder&apos;s path is too long. Choose one closer to the top of a drive.</source>
         <translation>مسیر آن پوشه خیلی طولانی است. پوشه‌ای نزدیک‌تر به ریشه درایو انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1271"/>
+        <location filename="rust_strings.h" line="1285"/>
         <source>The uninstaller is missing. Reinstall NectarLink, then uninstall it.</source>
         <translation>برنامه حذف نصب پیدا نشد. NectarLink را دوباره نصب و بعد حذف نصب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1272"/>
+        <location filename="rust_strings.h" line="1286"/>
         <source>There&apos;s a file named %1 there. Choose another place.</source>
         <translation>فایلی با نام %1 آنجا هست. جای دیگری انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1273"/>
+        <location filename="rust_strings.h" line="1287"/>
         <source>There&apos;s already a %1 folder there with files in it. Choose another place.</source>
         <translation>پوشه %1 از قبل آنجاست و فایل دارد. جای دیگری انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1274"/>
+        <location filename="rust_strings.h" line="1288"/>
         <source>Uninstalling needs your permission. Nothing was changed.</source>
         <translation>برای حذف نصب، اجازه شما لازم است. چیزی عوض نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1275"/>
+        <location filename="rust_strings.h" line="1289"/>
         <source>Updates here will ask for your permission each time.</source>
         <translation>به‌روزرسانی‌ها اینجا هر بار از شما اجازه می‌خواهند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1276"/>
+        <location filename="rust_strings.h" line="1290"/>
         <source>Waiting for permission</source>
         <translation>در انتظار اجازه</translation>
     </message>
@@ -29865,60 +30436,60 @@ What it needs
 <context>
     <name>SetupWindow</name>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="70"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="91"/>
         <source>Uninstall NectarLink</source>
         <translation>حذف نصب NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="70"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="91"/>
         <source>NectarLink Setup</source>
         <translation>نصب NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="86"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="107"/>
         <source>Install NectarLink in</source>
         <translation>نصب NectarLink در</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="178"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="374"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="571"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="580"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="199"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="431"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="639"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="648"/>
         <source>Close</source>
         <translation>بستن</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="259"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="280"/>
         <source>NectarLink</source>
         <translation>NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="288"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="310"/>
         <source>Couldn&apos;t uninstall NectarLink</source>
         <translation>‏NectarLink حذف نصب نشد</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="288"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="310"/>
         <source>Setup couldn&apos;t finish</source>
         <translation>نصب تمام نشد</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="290"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="312"/>
         <source>Uninstalling NectarLink</source>
         <translation>در حال حذف نصب NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="291"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="313"/>
         <source>Updating NectarLink</source>
         <translation>در حال به‌روزرسانی NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="292"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="314"/>
         <source>Installing NectarLink</source>
         <translation>در حال نصب NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="293"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="315"/>
         <source>Uninstall NectarLink?</source>
         <translation>‏NectarLink حذف نصب شود؟</translation>
     </message>
@@ -29931,12 +30502,12 @@ What it needs
         <translation type="vanished">به‌روزرسانی از %1 به %2. تنظیمات و جفت‌سازی‌هایتان همان‌طور می‌مانند.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="313"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="341"/>
         <source>Version %1 is already installed. Install it again to repair it.</source>
         <translation>نسخه %1 از قبل نصب است. برای تعمیر، دوباره نصبش کنید.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="315"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="343"/>
         <source>This PC has a newer version (%1). Installing %2 replaces it.</source>
         <translation>این کامپیوتر نسخه جدیدتری دارد (%1). با نصب %2 جایگزین می‌شود.</translation>
     </message>
@@ -29945,95 +30516,141 @@ What it needs
         <translation type="vanished">گوشی اندروید و کامپیوترتان، یکپارچه با هم.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="308"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="332"/>
         <source>This uninstalls NectarLink and deletes its settings and pairings on this PC. Files you received stay in %1.</source>
         <translation>با این کار NectarLink حذف نصب و تنظیمات و جفت‌سازی‌هایش از این کامپیوتر پاک می‌شود. فایل‌هایی که گرفته‌اید در %1 می‌مانند.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="311"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="335"/>
+        <source>Installs NectarLink only for you. Your settings and pairings stay. It&apos;s then removed for everyone else on this PC, so Windows asks for an administrator.</source>
+        <translation>NectarLink را فقط برای شما نصب می‌کند. تنظیمات و جفت‌سازی‌هایتان می‌مانند. سپس برای بقیه کاربران این کامپیوتر حذف می‌شود، پس ویندوز اجازه مدیر را می‌خواهد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/SetupWindow.qml" line="337"/>
+        <source>Installs NectarLink for everyone on this PC, in place of your own copy. Your settings and pairings stay.</source>
+        <translation>NectarLink را به‌جای نسخه خودتان، برای همه کاربران این کامپیوتر نصب می‌کند. تنظیمات و جفت‌سازی‌هایتان می‌مانند.</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/SetupWindow.qml" line="339"/>
         <source>Update from %1 to %2. Your settings and pairings stay.</source>
         <translation>به‌روزرسانی از %1 به %2. تنظیمات و جفت‌سازی‌هایتان می‌مانند.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="316"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="344"/>
         <source>Connects your Android phone and this PC.</source>
         <translation>گوشی اندروید و این کامپیوتر را به هم وصل می‌کند.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="359"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="406"/>
+        <source>Needs no administrator.</source>
+        <translation>به مدیر نیاز ندارد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/SetupWindow.qml" line="407"/>
+        <source>Unlock with phone, and the phone as a webcam in other apps, need NectarLink installed for everyone.</source>
+        <translation>باز کردن قفل با گوشی و استفاده از گوشی به‌عنوان وب‌کم در برنامه‌های دیگر، نیاز دارند که NectarLink برای همه نصب شده باشد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/SetupWindow.qml" line="416"/>
         <source>Try again</source>
         <translation>تلاش دوباره</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="360"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="417"/>
         <source>Uninstall</source>
         <translation>حذف نصب</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="361"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="418"/>
         <source>Update</source>
         <translation>به‌روزرسانی</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="362"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="419"/>
         <source>Reinstall</source>
         <translation>نصب دوباره</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="363"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="420"/>
         <source>Install</source>
         <translation>نصب</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="374"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="431"/>
         <source>Keep NectarLink</source>
         <translation>نگه داشتن NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="433"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="490"/>
         <source>Add a desktop shortcut</source>
         <translation>افزودن میانبر دسکتاپ</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="466"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="523"/>
         <source>Installs in %1</source>
         <translation>در %1 نصب می‌شود</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="471"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="528"/>
         <source>Change</source>
         <translation>تغییر</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="472"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="529"/>
         <source>Change the install folder</source>
         <translation>تغییر پوشه نصب</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="493"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="621"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="552"/>
+        <source>Install for everyone instead</source>
+        <translation>به‌جایش برای همه نصب شود</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/SetupWindow.qml" line="552"/>
+        <source>Install only for me instead</source>
+        <translation>به‌جایش فقط برای من نصب شود</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/SetupWindow.qml" line="560"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="689"/>
         <source>What this installs</source>
         <translation>چه چیزهایی نصب می‌شود</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="519"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="587"/>
         <source>NectarLink is uninstalled</source>
         <translation>‏NectarLink حذف نصب شد</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="519"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="587"/>
         <source>NectarLink is ready</source>
         <translation>‏NectarLink آماده است</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="531"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="599"/>
         <source>Your received files are still in %1.</source>
         <translation>فایل‌هایی که گرفته‌اید هنوز در %1 هستند.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="532"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="600"/>
         <source>Next, get the Android app: scan this code with your phone&apos;s camera.</source>
         <translation>حالا برنامه اندروید: این کد را با دوربین گوشی اسکن کنید.</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/SetupWindow.qml" line="700"/>
+        <source>NectarLink goes into a folder of your own Windows account, only for you. Setup also:</source>
+        <translation>‏NectarLink در پوشه‌ای از حساب ویندوز خودتان نصب می‌شود، فقط برای شما. نصب این کارها را هم می‌کند:</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/SetupWindow.qml" line="703"/>
+        <source>Updates install without asking. Windows may ask whether your phone may connect: that needs an administrator once.</source>
+        <translation>به‌روزرسانی‌ها بدون پرسش نصب می‌شوند. شاید ویندوز بپرسد که گوشی‌تان اجازه اتصال دارد یا نه: این کار یک بار به مدیر نیاز دارد.</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/SetupWindow.qml" line="704"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="710"/>
+        <source>It checks for updates and sends a small daily count. You can turn both off in Settings. Everything else is sent only to your own devices.</source>
+        <translation>به‌روزرسانی را بررسی می‌کند و یک آمار کوچک روزانه می‌فرستد. هر دو در تنظیمات خاموش می‌شوند. بقیه چیزها فقط به دستگاه‌های خودتان فرستاده می‌شود.</translation>
     </message>
     <message>
         <source>Your received files are still in %1. Thanks for giving it a try.</source>
@@ -30044,57 +30661,63 @@ What it needs
         <translation type="vanished">حالا برنامه اندروید را بگیرید. این کد را با دوربین گوشی اسکن کنید تا صفحه دانلودش باز شود.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="553"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="621"/>
         <source>QR code for the Android app download page</source>
         <translation>کد QR صفحه دانلود برنامه اندروید</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="562"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="630"/>
         <source>Open the Android app download page</source>
         <translation>باز کردن صفحه دانلود برنامه اندروید</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="571"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="639"/>
         <source>Open NectarLink</source>
         <translation>باز کردن NectarLink</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="631"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="705"/>
         <source>NectarLink goes into Program Files, or the folder you choose, for everyone on this PC. Setup also:</source>
         <translation>‏NectarLink برای همه کاربران این کامپیوتر در Program Files یا پوشه‌ای که انتخاب کنید نصب می‌شود. نصب این کارها را هم می‌کند:</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="632"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="706"/>
         <source>allows it through Windows Firewall on private networks, so your phone can connect</source>
         <translation>در فایروال ویندوز برای شبکه‌های خصوصی به آن اجازه می‌دهد تا گوشی‌تان بتواند وصل شود</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="633"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="707"/>
         <source>adds a task that installs updates without an administrator prompt, where only administrators can change the folder</source>
         <translation>وظیفه‌ای اضافه می‌کند که به‌روزرسانی‌ها را بدون پیام دسترسی مدیر نصب کند، جایی که فقط مدیرها می‌توانند پوشه را تغییر بدهند</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="634"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="701"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="708"/>
         <source>adds a Start menu shortcut, and a desktop one if you leave that ticked, and starts it with Windows (turn this off in Settings)</source>
         <translation>میانبر منوی Start، و اگر تیکش را نگه دارید میانبر دسکتاپ، اضافه می‌کند و آن را همراه ویندوز شروع می‌کند (در تنظیمات خاموش می‌شود)</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="635"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="330"/>
+        <source>This PC has two copies of NectarLink. This uninstalls one of them. Your settings and pairings stay for the other.</source>
+        <translation>این کامپیوتر دو نسخه از NectarLink دارد. با این کار یکی از آن‌ها حذف می‌شود. تنظیمات و جفت‌سازی‌هایتان برای دیگری می‌مانند.</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/SetupWindow.qml" line="702"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="709"/>
         <source>adds it to the Windows Share sheet</source>
         <translation>آن را به منوی اشتراک‌گذاری ویندوز اضافه می‌کند</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="636"/>
         <source>It checks GitHub for updates and sends a small daily count. You can turn both off in Settings. Everything else is sent only to your own devices.</source>
-        <translation>به‌روزرسانی را از GitHub بررسی می‌کند و یک آمار کوچک روزانه می‌فرستد. هر دو در تنظیمات خاموش می‌شوند. بقیه چیزها فقط به دستگاه‌های خودتان فرستاده می‌شود.</translation>
+        <translation type="vanished">به‌روزرسانی را از GitHub بررسی می‌کند و یک آمار کوچک روزانه می‌فرستد. هر دو در تنظیمات خاموش می‌شوند. بقیه چیزها فقط به دستگاه‌های خودتان فرستاده می‌شود.</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="642"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="716"/>
         <source>Privacy details</source>
         <translation>جزئیات حریم خصوصی</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="309"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="333"/>
         <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
         <translation>پشتیبان پیامک‌ها و تماس‌های گوشی‌تان هم پاک می‌شود. برای نگه داشتن آن، اول NectarLink را باز کنید و تنظیمات › پیام‌ها › ذخیره به‌صورت فایل را انتخاب کنید.</translation>
     </message>
@@ -30520,7 +31143,7 @@ What it needs
 <context>
     <name>Shortcuts</name>
     <message>
-        <location filename="rust_strings.h" line="1278"/>
+        <location filename="rust_strings.h" line="1292"/>
         <source>A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal.</source>
         <translation>یک کادر رمز عبور در این مک کیبورد را در اختیار دارد. اول از آن بیرون بیایید، یا Secure Keyboard Entry را در Terminal خاموش کنید.</translation>
     </message>
@@ -30529,76 +31152,96 @@ What it needs
         <translation type="vanished">«کنار این کامپیوتر» خاموش است. سمت گوشی را در تنظیمات › کنترل انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1277"/>
+        <location filename="rust_strings.h" line="1291"/>
         <source>%1 shows this PC&apos;s screen now, so the mouse can&apos;t go over to it.</source>
         <translation>‏%1 الان صفحه این کامپیوتر را نشان می‌دهد، برای همین ماوس نمی‌تواند به آن برود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1279"/>
+        <location filename="rust_strings.h" line="1293"/>
         <source>Another PC&apos;s mouse is on this PC. Bring it back first.</source>
         <translation>ماوس کامپیوتر دیگری روی این کامپیوتر است. اول آن را برگردانید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1280"/>
+        <location filename="rust_strings.h" line="1294"/>
         <source>Another mouse is there right now. Bring that one back first.</source>
         <translation>الان ماوس دیگری آنجاست. اول آن را برگردانید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1281"/>
+        <location filename="rust_strings.h" line="1295"/>
         <source>Lock phone</source>
         <translation>قفل کردن گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1282"/>
+        <location filename="rust_strings.h" line="1296"/>
         <source>No device is beside this PC. Put one there in Settings › Control.</source>
         <translation>هیچ دستگاهی کنار این کامپیوتر نیست. در تنظیمات › کنترل یکی را آنجا بگذارید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1283"/>
+        <location filename="rust_strings.h" line="1297"/>
         <source>Open Command Palette</source>
         <translation>باز کردن پالت فرمان</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1284"/>
+        <location filename="rust_strings.h" line="1298"/>
         <source>Open File Shelf</source>
         <translation>باز کردن Shelf فایل‌ها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1285"/>
+        <location filename="rust_strings.h" line="1299"/>
         <source>Scan document with phone</source>
         <translation>اسکن سند با گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1286"/>
+        <location filename="rust_strings.h" line="1300"/>
         <source>Take photo with phone</source>
         <translation>گرفتن عکس با گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1287"/>
+        <location filename="rust_strings.h" line="1301"/>
         <source>That device has no place at the monitors connected now. Put it at one in Settings › Control.</source>
         <translation>این دستگاه کنار مانیتورهایی که اکنون وصل‌اند جایی ندارد. در تنظیمات › کنترل آن را کنار یکی بگذارید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1288"/>
+        <location filename="rust_strings.h" line="1302"/>
+        <source>The mouse can go over again</source>
+        <translation>ماوس دوباره می‌تواند برود</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1303"/>
         <source>The mouse can&apos;t go over to %1 yet</source>
         <translation>ماوس هنوز نمی‌تواند به %1 برود</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1304"/>
+        <source>The mouse stays on this PC</source>
+        <translation>ماوس روی این کامپیوتر می‌ماند</translation>
     </message>
     <message>
         <source>The phone asks before it shares its screen. Mirror it first, then try again.</source>
         <translation type="vanished">گوشی پیش از اشتراک صفحه‌اش می‌پرسد. اول صفحه‌اش را اینجا نمایش دهید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1289"/>
+        <location filename="rust_strings.h" line="1305"/>
         <source>The phone can&apos;t take the mouse right now. Check that Elevated is on.</source>
         <translation>گوشی الان نمی‌تواند ماوس را بگیرد. بررسی کنید Elevated روشن باشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1290"/>
+        <location filename="rust_strings.h" line="1306"/>
+        <source>To let it go over again, press %1.</source>
+        <translation>برای اینکه دوباره بتواند برود، %1 را بزنید.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1307"/>
         <source>To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it.</source>
         <translation>برای قفل کردن گوشی از این کامپیوتر، Assist یا Elevated را رویش روشن کنید و به این کامپیوتر اجازه آینه‌سازی بدهید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1291"/>
+        <location filename="rust_strings.h" line="1308"/>
+        <source>Turn off Keep the mouse on this PC in Settings › Control to let it go over again.</source>
+        <translation>برای اینکه دوباره بتواند برود، «نگه داشتن ماوس روی این کامپیوتر» را در تنظیمات › کنترل خاموش کنید.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1309"/>
         <source>Update NectarLink on the other device to use the mouse there from this edge.</source>
         <translation>برای استفاده از ماوس آنجا از این لبه، NectarLink را روی دستگاه دیگر به‌روز کنید.</translation>
     </message>
@@ -30607,7 +31250,7 @@ What it needs
         <translation type="vanished">برای بردن ماوس از لبه بالا به دستگاه دیگر، NectarLink را روی آن به‌روز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1292"/>
+        <location filename="rust_strings.h" line="1310"/>
         <source>Update NectarLink on the phone to lock it from this PC.</source>
         <translation>برای قفل کردن گوشی از این کامپیوتر، NectarLink گوشی را به‌روز کنید.</translation>
     </message>
@@ -30643,172 +31286,172 @@ What it needs
 <context>
     <name>Storage</name>
     <message>
-        <location filename="rust_strings.h" line="1293"/>
+        <location filename="rust_strings.h" line="1311"/>
         <source>%1 changed on both devices</source>
         <translation>‏%1 روی هر دو دستگاه عوض شده</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1294"/>
+        <location filename="rust_strings.h" line="1312"/>
         <source>%1 couldn&apos;t be saved on %2</source>
         <translation>‏%1 روی %2 ذخیره نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1295"/>
+        <location filename="rust_strings.h" line="1313"/>
         <source>%1 files are waiting for %2</source>
         <translation>%L1 فایل در انتظار %2 است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1296"/>
+        <location filename="rust_strings.h" line="1314"/>
         <source>%1 files never reached %2</source>
         <translation>%L1 فایل هیچ‌وقت به %2 نرسید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1298"/>
+        <location filename="rust_strings.h" line="1316"/>
         <source>%1&apos;s files aren&apos;t shared with this PC</source>
         <translation>فایل‌های %1 با این کامپیوتر به اشتراک گذاشته نشده</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1299"/>
+        <location filename="rust_strings.h" line="1317"/>
         <source>%1&apos;s folders can&apos;t be changed from here</source>
         <translation>پوشه‌های %1 را از اینجا نمی‌شود تغییر داد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1300"/>
+        <location filename="rust_strings.h" line="1318"/>
         <source>1 file is waiting for %1</source>
         <translation>۱ فایل در انتظار %1 است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1301"/>
+        <location filename="rust_strings.h" line="1319"/>
         <source>1 file never reached %1</source>
         <translation>۱ فایل هیچ‌وقت به %1 نرسید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1303"/>
+        <location filename="rust_strings.h" line="1321"/>
         <source>Both versions are kept. The one from this PC is now “%1”.</source>
         <translation>هر دو نسخه می‌ماند. نسخه این کامپیوتر حالا «%1» نام دارد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1306"/>
+        <location filename="rust_strings.h" line="1324"/>
         <source>NectarLink sends what&apos;s waiting as soon as the phone can take it.</source>
         <translation>‏NectarLink همین که گوشی بتواند بگیرد، چیزهای منتظر را می‌فرستد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1308"/>
+        <location filename="rust_strings.h" line="1326"/>
         <source>On that PC, open Settings › Files. Turn on “Your PC in your pocket”, and “See this PC&apos;s folders” for this one.</source>
         <translation>روی آن کامپیوتر، تنظیمات › فایل‌ها را باز کنید. «کامپیوترتان در جیبتان» را روشن کنید و برای این یکی «دیدن پوشه‌های این کامپیوتر» را.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1309"/>
+        <location filename="rust_strings.h" line="1327"/>
         <source>On the phone, allow All files access for NectarLink.</source>
         <translation>روی گوشی، به NectarLink «دسترسی به همه فایل‌ها» را بدهید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1310"/>
+        <location filename="rust_strings.h" line="1328"/>
         <source>On the phone, turn on Browse this phone&apos;s storage for this PC in NectarLink.</source>
         <translation>روی گوشی، در NectarLink «مرور حافظه این گوشی» را برای این کامپیوتر روشن کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1311"/>
+        <location filename="rust_strings.h" line="1329"/>
         <source>Some files weren&apos;t copied. Make room on the phone, then copy them again.</source>
         <translation>بعضی فایل‌ها کپی نشدند. روی گوشی جا باز کنید و دوباره کپی‌شان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1312"/>
+        <location filename="rust_strings.h" line="1330"/>
         <source>Still on this PC, in %1.</source>
         <translation>هنوز روی این کامپیوتر است، در %1.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1315"/>
+        <location filename="rust_strings.h" line="1333"/>
         <source>The phone&apos;s folder isn&apos;t available</source>
         <translation>پوشه گوشی در دسترس نیست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1316"/>
+        <location filename="rust_strings.h" line="1334"/>
         <source>There&apos;s no room left on %1</source>
         <translation>روی %1 دیگر جایی نمانده است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1317"/>
+        <location filename="rust_strings.h" line="1335"/>
         <source>Unsaved file</source>
         <translation>فایل ذخیره‌نشده</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1320"/>
+        <location filename="rust_strings.h" line="1338"/>
         <source>What you wrote is in %1 on this PC.</source>
         <translation>چیزی که نوشته‌اید در %1 روی این کامپیوتر است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1321"/>
+        <location filename="rust_strings.h" line="1339"/>
         <source>You can open and copy its files. What you add or change stays on this PC.</source>
         <translation>می‌توانید فایل‌هایش را باز و کپی کنید. چیزی که اضافه یا عوض کنید روی این کامپیوتر می‌ماند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1322"/>
+        <location filename="rust_strings.h" line="1340"/>
         <source>Your version is saved. The phone&apos;s is now “%1”.</source>
         <translation>نسخه شما ذخیره شد. نسخه گوشی حالا «%1» نام دارد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1324"/>
+        <location filename="rust_strings.h" line="1342"/>
         <source>“%1” is still on %2</source>
         <translation>«%1» هنوز روی %2 است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1302"/>
+        <location filename="rust_strings.h" line="1320"/>
         <source>Another program deleted the folder without looking inside. To delete it with everything in it, delete it again.</source>
         <translation>برنامهٔ دیگری پوشه را بدون دیدن محتوایش حذف کرد. برای حذف آن با همهٔ محتوایش، دوباره حذفش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1304"/>
+        <location filename="rust_strings.h" line="1322"/>
         <source>Downloaded files from %1 stay</source>
         <translation>فایل‌های دانلودشده از %1 می‌مانند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1325"/>
+        <location filename="rust_strings.h" line="1343"/>
         <source>“%1” isn&apos;t on %2 any more</source>
         <translation>«%1» دیگر روی %2 نیست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1318"/>
+        <location filename="rust_strings.h" line="1336"/>
         <source>What was downloaded from it stays on this PC. If you don&apos;t need it, delete the folder here.</source>
         <translation>آنچه از آن دانلود شده روی این کامپیوتر می‌ماند. اگر لازمش ندارید، پوشه را اینجا حذف کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1307"/>
+        <location filename="rust_strings.h" line="1325"/>
         <source>No room to keep files from %1 on this PC</source>
         <translation>جایی برای نگه‌داشتن فایل‌های %1 روی این کامپیوتر نیست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1326"/>
+        <location filename="rust_strings.h" line="1344"/>
         <source>“Always keep on this device” leaves %1 GB free for Windows and goes on once there&apos;s more room. What&apos;s here stays.</source>
         <translation>«Always keep on this device» %1 گیگابایت برای Windows خالی می‌گذارد و وقتی جای بیشتری باشد ادامه می‌دهد. آنچه اینجاست می‌ماند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1305"/>
+        <location filename="rust_strings.h" line="1323"/>
         <source>Files in “%1” aren&apos;t on %2 any more</source>
         <translation>فایل‌هایی در «%1» دیگر روی %2 نیستند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1319"/>
+        <location filename="rust_strings.h" line="1337"/>
         <source>What you downloaded stays on this PC. Delete it here if you don&apos;t need it.</source>
         <translation>آنچه دانلود کرده‌اید روی این کامپیوتر می‌ماند. اگر لازمش ندارید، اینجا حذفش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1323"/>
+        <location filename="rust_strings.h" line="1341"/>
         <source>“%1” is another file on %2 now</source>
         <translation>«%1» حالا روی %2 فایل دیگری است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1313"/>
+        <location filename="rust_strings.h" line="1331"/>
         <source>The one you downloaded before is in %1.</source>
         <translation>فایلی که قبلاً دانلود کرده بودید در %1 است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1297"/>
+        <location filename="rust_strings.h" line="1315"/>
         <source>%1 files on %2 are different ones now</source>
         <translation>%1 فایل روی %2 حالا فایل‌های دیگری هستند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1314"/>
+        <location filename="rust_strings.h" line="1332"/>
         <source>The ones you downloaded before are in %1.</source>
         <translation>فایل‌هایی که قبلاً دانلود کرده بودید در %1 هستند.</translation>
     </message>
@@ -30816,72 +31459,72 @@ What it needs
 <context>
     <name>StoredData</name>
     <message>
-        <location filename="rust_strings.h" line="1329"/>
+        <location filename="rust_strings.h" line="1347"/>
         <source>Check your settings</source>
         <translation>تنظیماتتان را بررسی کنید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1332"/>
+        <location filename="rust_strings.h" line="1350"/>
         <source>NectarLink went back to its copy from the last update. Check your devices in Settings.</source>
         <translation>‏NectarLink به نسخه آخرین به‌روزرسانی برگشت. دستگاه‌هایتان را در تنظیمات بررسی کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1333"/>
+        <location filename="rust_strings.h" line="1351"/>
         <source>NectarLink&apos;s database was damaged</source>
         <translation>پایگاه داده NectarLink آسیب دیده بود</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1334"/>
+        <location filename="rust_strings.h" line="1352"/>
         <source>Please pair your devices again.</source>
         <translation>لطفاً دستگاه‌هایتان را دوباره جفت کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1335"/>
+        <location filename="rust_strings.h" line="1353"/>
         <source>Some history couldn&apos;t be cleared</source>
         <translation>بخشی از تاریخچه پاک نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1336"/>
+        <location filename="rust_strings.h" line="1354"/>
         <source>Some of them couldn&apos;t be read and were reset.</source>
         <translation>بعضی از آن‌ها خوانده نشدند و بازنشانی شدند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1337"/>
+        <location filename="rust_strings.h" line="1355"/>
         <source>The file was damaged, so NectarLink went back to its last copy.</source>
         <translation>فایل آسیب دیده بود، برای همین NectarLink به آخرین نسخه آن برگشت.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1338"/>
+        <location filename="rust_strings.h" line="1356"/>
         <source>The file was damaged, so they were reset, with clipboard sharing off.</source>
         <translation>فایل آسیب دیده بود، برای همین تنظیمات بازنشانی شد و اشتراک کلیپ‌بورد خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1339"/>
+        <location filename="rust_strings.h" line="1357"/>
         <source>You can clear it in Settings, under Storage and privacy.</source>
         <translation>می‌توانید آن را در تنظیمات، بخش حافظه و حریم خصوصی پاک کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1340"/>
+        <location filename="rust_strings.h" line="1358"/>
         <source>Your devices are still paired, but some history may be gone.</source>
         <translation>دستگاه‌هایتان هنوز جفت هستند، ولی شاید بخشی از تاریخچه از دست رفته باشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1327"/>
+        <location filename="rust_strings.h" line="1345"/>
         <source>A newer version changed your data, so this one can&apos;t read it. The next update brings it back.</source>
         <translation>نسخه‌ای جدیدتر داده‌های شما را تغییر داده است، بنابراین این نسخه نمی‌تواند آن‌ها را بخواند. به‌روزرسانی بعدی آن‌ها را برمی‌گرداند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1330"/>
+        <location filename="rust_strings.h" line="1348"/>
         <source>NectarLink can&apos;t open your data</source>
         <translation>‏NectarLink نمی‌تواند داده‌های شما را باز کند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1331"/>
+        <location filename="rust_strings.h" line="1349"/>
         <source>NectarLink uses its copy from before the update</source>
         <translation>‏NectarLink از کپی پیش از به‌روزرسانی استفاده می‌کند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1328"/>
+        <location filename="rust_strings.h" line="1346"/>
         <source>Changes since then are missing, and so are chats from your phone&apos;s apps. Unsent items are paused.</source>
         <translation>تغییرات پس از آن و گفتگوهای برنامه‌های گوشی شما موجود نیستند. موارد ارسال‌نشده متوقف شده‌اند.</translation>
     </message>
@@ -30889,102 +31532,102 @@ What it needs
 <context>
     <name>TextsBackup</name>
     <message>
-        <location filename="rust_strings.h" line="1341"/>
+        <location filename="rust_strings.h" line="1359"/>
         <source>%1 picture messages couldn&apos;t be read this time. The next backup tries them again.</source>
         <translation>%L1 پیام تصویری این بار خوانده نشد. پشتیبان‌گیری بعدی دوباره امتحانشان می‌کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1342"/>
+        <location filename="rust_strings.h" line="1360"/>
         <source>A phone no longer paired</source>
         <translation>گوشی‌ای که دیگر جفت نیست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1343"/>
+        <location filename="rust_strings.h" line="1361"/>
         <source>Backing up call history, %1 looked at</source>
         <translation>پشتیبان‌گیری از سابقه تماس، %L1 مورد بررسی شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1344"/>
+        <location filename="rust_strings.h" line="1362"/>
         <source>Backing up picture messages, %1 looked at</source>
         <translation>پشتیبان‌گیری از پیام‌های تصویری، %L1 مورد بررسی شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1345"/>
+        <location filename="rust_strings.h" line="1363"/>
         <source>Backing up texts, %1 looked at</source>
         <translation>پشتیبان‌گیری از پیامک‌ها، %L1 مورد بررسی شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1346"/>
+        <location filename="rust_strings.h" line="1364"/>
         <source>Call history was left out: the phone doesn&apos;t let NectarLink read it, or Calls is off for it.</source>
         <translation>سابقه تماس کنار گذاشته شد: گوشی نمی‌گذارد NectarLink بخواندش، یا «تماس‌ها» برایش خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1347"/>
+        <location filename="rust_strings.h" line="1365"/>
         <source>Couldn&apos;t delete the backup. Try again.</source>
         <translation>پشتیبان حذف نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1348"/>
+        <location filename="rust_strings.h" line="1366"/>
         <source>Couldn&apos;t save the file there. Try another folder.</source>
         <translation>فایل آنجا ذخیره نشد. پوشه دیگری را امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1349"/>
+        <location filename="rust_strings.h" line="1367"/>
         <source>No longer paired. The backup stays on this PC until you delete it.</source>
         <translation>دیگر جفت نیست. پشتیبان تا وقتی حذفش کنید روی این کامپیوتر می‌ماند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1350"/>
+        <location filename="rust_strings.h" line="1368"/>
         <source>Not backed up yet</source>
         <translation>هنوز پشتیبان گرفته نشده</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1351"/>
+        <location filename="rust_strings.h" line="1369"/>
         <source>Off. Turn on Back up texts and calls for %1 above.</source>
         <translation>خاموش. بالاتر «پشتیبان‌گیری از پیامک‌ها و تماس‌ها» را برای %1 روشن کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1352"/>
+        <location filename="rust_strings.h" line="1370"/>
         <source>Part of the backup couldn&apos;t be read, so the file wasn&apos;t saved.</source>
         <translation>بخشی از پشتیبان خوانده نشد، برای همین فایل ذخیره نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1353"/>
+        <location filename="rust_strings.h" line="1371"/>
         <source>Part of the last backup didn&apos;t finish. It tries again later.</source>
         <translation>بخشی از آخرین پشتیبان‌گیری تمام نشد. بعداً دوباره تلاش می‌کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1354"/>
+        <location filename="rust_strings.h" line="1372"/>
         <source>Saved to %1</source>
         <translation>در %1 ذخیره شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1355"/>
+        <location filename="rust_strings.h" line="1373"/>
         <source>Saving the file…</source>
         <translation>در حال ذخیره فایل…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1356"/>
+        <location filename="rust_strings.h" line="1374"/>
         <source>Texts were left out: the phone doesn&apos;t let NectarLink read them, or Messages is off for it.</source>
         <translation>پیامک‌ها کنار گذاشته شدند: گوشی نمی‌گذارد NectarLink بخواندشان، یا «پیام‌ها» برایش خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1357"/>
+        <location filename="rust_strings.h" line="1375"/>
         <source>Texts: %1 · Picture messages: %2 · Calls: %3</source>
         <translation>پیامک‌ها: %L1 · پیام‌های تصویری: %L2 · تماس‌ها: %L3</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1358"/>
+        <location filename="rust_strings.h" line="1376"/>
         <source>The last backup didn&apos;t finish. It tries again later.</source>
         <translation>آخرین پشتیبان‌گیری تمام نشد. بعداً دوباره تلاش می‌کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1359"/>
+        <location filename="rust_strings.h" line="1377"/>
         <source>This backup was made under another account or before the system&apos;s keys were reset, so this PC can&apos;t open it. Delete it to start a new one.</source>
         <translation>این پشتیبان با حساب دیگری یا پیش از بازنشانی کلیدهای سیستم ساخته شده، برای همین این کامپیوتر نمی‌تواند بازش کند. برای شروع پشتیبان جدید حذفش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1360"/>
+        <location filename="rust_strings.h" line="1378"/>
         <source>Waiting for %1</source>
         <translation>در انتظار %1</translation>
     </message>
@@ -30992,202 +31635,202 @@ What it needs
 <context>
     <name>Timeline</name>
     <message>
-        <location filename="rust_strings.h" line="1361"/>
+        <location filename="rust_strings.h" line="1379"/>
         <source>%1h %2m</source>
         <translation>%L1 ساعت و %L2 دقیقه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1362"/>
+        <location filename="rust_strings.h" line="1380"/>
         <source>%1m %2s</source>
         <translation>%L1 دقیقه و %L2 ثانیه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1363"/>
+        <location filename="rust_strings.h" line="1381"/>
         <source>%1s</source>
         <translation>%L1 ثانیه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1364"/>
+        <location filename="rust_strings.h" line="1382"/>
         <source>App window #%1</source>
         <translation>پنجره برنامه شماره %L1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1365"/>
+        <location filename="rust_strings.h" line="1383"/>
         <source>Clip (removed from clipboard history)</source>
         <translation>مورد کپی‌شده (از تاریخچه کلیپ‌بورد حذف شده)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1366"/>
+        <location filename="rust_strings.h" line="1384"/>
         <source>Copied image</source>
         <translation>تصویر کپی‌شده</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1367"/>
+        <location filename="rust_strings.h" line="1385"/>
         <source>Copied link to clipboard.</source>
         <translation>لینک در کلیپ‌بورد کپی شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1368"/>
+        <location filename="rust_strings.h" line="1386"/>
         <source>Copied to clipboard.</source>
         <translation>در کلیپ‌بورد کپی شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1369"/>
+        <location filename="rust_strings.h" line="1387"/>
         <source>Document</source>
         <translation>سند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1370"/>
+        <location filename="rust_strings.h" line="1388"/>
         <source>File</source>
         <translation>فایل</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1371"/>
+        <location filename="rust_strings.h" line="1389"/>
         <source>Files: %1</source>
         <translation>فایل‌ها: %L1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1372"/>
+        <location filename="rust_strings.h" line="1390"/>
         <source>Folder</source>
         <translation>پوشه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1373"/>
+        <location filename="rust_strings.h" line="1391"/>
         <source>From %1</source>
         <translation>از %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1374"/>
+        <location filename="rust_strings.h" line="1392"/>
         <source>In progress</source>
         <translation>در جریان</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1375"/>
+        <location filename="rust_strings.h" line="1393"/>
         <source>Markers: %1</source>
         <translation>نشانه‌ها: %L1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1376"/>
+        <location filename="rust_strings.h" line="1394"/>
         <source>No phone is paired yet.</source>
         <translation>هنوز گوشی‌ای جفت نشده.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1377"/>
+        <location filename="rust_strings.h" line="1395"/>
         <source>Only %1 of %2 files</source>
         <translation>فقط %L1 فایل از %L2 فایل</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1378"/>
+        <location filename="rust_strings.h" line="1396"/>
         <source>Opened from %1</source>
         <translation>باز شد از %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1379"/>
+        <location filename="rust_strings.h" line="1397"/>
         <source>Opened on %1</source>
         <translation>باز شد روی %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1380"/>
+        <location filename="rust_strings.h" line="1398"/>
         <source>Phone microphone</source>
         <translation>میکروفون گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1381"/>
+        <location filename="rust_strings.h" line="1399"/>
         <source>Phone webcam</source>
         <translation>وب‌کم گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1382"/>
+        <location filename="rust_strings.h" line="1400"/>
         <source>Photo</source>
         <translation>عکس</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1383"/>
+        <location filename="rust_strings.h" line="1401"/>
         <source>Recorded on %1</source>
         <translation>ضبط‌شده روی %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1384"/>
+        <location filename="rust_strings.h" line="1402"/>
         <source>Saved from %1</source>
         <translation>ذخیره‌شده از %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1385"/>
+        <location filename="rust_strings.h" line="1403"/>
         <source>Screen mirroring</source>
         <translation>آینه‌سازی صفحه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1386"/>
+        <location filename="rust_strings.h" line="1404"/>
         <source>Sending to %1…</source>
         <translation>در حال ارسال به %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1387"/>
+        <location filename="rust_strings.h" line="1405"/>
         <source>Sent clip to %1.</source>
         <translation>مورد کپی‌شده به %1 ارسال شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1388"/>
+        <location filename="rust_strings.h" line="1406"/>
         <source>Sent note to %1.</source>
         <translation>یادداشت به %1 ارسال شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1389"/>
+        <location filename="rust_strings.h" line="1407"/>
         <source>Sent to %1</source>
         <translation>به %1 ارسال شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1390"/>
+        <location filename="rust_strings.h" line="1408"/>
         <source>Session</source>
         <translation>نشست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1391"/>
+        <location filename="rust_strings.h" line="1409"/>
         <source>That clip is no longer in clipboard history.</source>
         <translation>آن مورد دیگر در تاریخچه کلیپ‌بورد نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1392"/>
+        <location filename="rust_strings.h" line="1410"/>
         <source>That entry couldn&apos;t be removed. Try again.</source>
         <translation>آن مورد حذف نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1393"/>
+        <location filename="rust_strings.h" line="1411"/>
         <source>That file was moved or deleted.</source>
         <translation>آن فایل جابه‌جا یا حذف شده است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1394"/>
+        <location filename="rust_strings.h" line="1412"/>
         <source>That isn&apos;t a web link.</source>
         <translation>این لینک وب نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1395"/>
+        <location filename="rust_strings.h" line="1413"/>
         <source>That photo was moved or deleted.</source>
         <translation>آن عکس جابه‌جا یا حذف شده است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1396"/>
+        <location filename="rust_strings.h" line="1414"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
         <translation>‏Timeline پاک نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1397"/>
+        <location filename="rust_strings.h" line="1415"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>عکس در کلیپ‌بورد کپی نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1398"/>
+        <location filename="rust_strings.h" line="1416"/>
         <source>Voice recording</source>
         <translation>ضبط صدا</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1399"/>
+        <location filename="rust_strings.h" line="1417"/>
         <source>With %1</source>
         <translation>با %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1400"/>
+        <location filename="rust_strings.h" line="1418"/>
         <source>device</source>
         <translation>دستگاه</translation>
     </message>
@@ -31346,6 +31989,7 @@ What it needs
 <context>
     <name>Toggle</name>
     <message>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="48"/>
         <location filename="../qml/components/Toggle.qml" line="247"/>
         <source>Couldn&apos;t change this. Try again.</source>
         <translation>این عوض نشد. دوباره امتحان کنید.</translation>
@@ -31508,31 +32152,31 @@ What it needs
     </message>
     <message>
         <location filename="../qml/Format.qml" line="69"/>
-        <location filename="rust_strings.h" line="1401"/>
+        <location filename="rust_strings.h" line="1419"/>
         <source>%1 B</source>
         <translation>%L1 بایت</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="70"/>
-        <location filename="rust_strings.h" line="1403"/>
+        <location filename="rust_strings.h" line="1421"/>
         <source>%1 KB</source>
         <translation>%L1 کیلوبایت</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="70"/>
-        <location filename="rust_strings.h" line="1404"/>
+        <location filename="rust_strings.h" line="1422"/>
         <source>%1 MB</source>
         <translation>%L1 مگابایت</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="71"/>
-        <location filename="rust_strings.h" line="1402"/>
+        <location filename="rust_strings.h" line="1420"/>
         <source>%1 GB</source>
         <translation>%L1 گیگابایت</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="71"/>
-        <location filename="rust_strings.h" line="1405"/>
+        <location filename="rust_strings.h" line="1423"/>
         <source>%1 TB</source>
         <translation>%L1 ترابایت</translation>
     </message>
@@ -31540,82 +32184,82 @@ What it needs
 <context>
     <name>Transfers</name>
     <message>
-        <location filename="rust_strings.h" line="1406"/>
+        <location filename="rust_strings.h" line="1424"/>
         <source>%1 (+%2 more)</source>
         <translation>‏%1 (و %L2 مورد دیگر)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1407"/>
+        <location filename="rust_strings.h" line="1425"/>
         <source>%1 and %2 more</source>
         <translation>‏%1 و %L2 مورد دیگر</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1408"/>
+        <location filename="rust_strings.h" line="1426"/>
         <source>%1 files</source>
         <translation>%L1 فایل</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1409"/>
+        <location filename="rust_strings.h" line="1427"/>
         <source>%1 items</source>
         <translation>%L1 مورد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1411"/>
+        <location filename="rust_strings.h" line="1429"/>
         <source>%1 wants to send %2</source>
         <translation>‏%1 می‌خواهد %2 را بفرستد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1412"/>
+        <location filename="rust_strings.h" line="1430"/>
         <source>1 file</source>
         <translation>۱ فایل</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1413"/>
+        <location filename="rust_strings.h" line="1431"/>
         <source>Accept</source>
         <translation>قبول</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1414"/>
+        <location filename="rust_strings.h" line="1432"/>
         <source>Camera request</source>
         <translation>درخواست دوربین</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1415"/>
+        <location filename="rust_strings.h" line="1433"/>
         <source>Clipboard text</source>
         <translation>متن کلیپ‌بورد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1416"/>
+        <location filename="rust_strings.h" line="1434"/>
         <source>Copied image</source>
         <translation>تصویر کپی‌شده</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1417"/>
+        <location filename="rust_strings.h" line="1435"/>
         <source>Couldn&apos;t read the file: %1</source>
         <translation>فایل خوانده نشد: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1418"/>
+        <location filename="rust_strings.h" line="1436"/>
         <source>Couldn&apos;t read the files</source>
         <translation>فایل‌ها خوانده نشدند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1419"/>
+        <location filename="rust_strings.h" line="1437"/>
         <source>Couldn&apos;t send</source>
         <translation>ارسال نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1420"/>
+        <location filename="rust_strings.h" line="1438"/>
         <source>Decline</source>
         <translation>رد کردن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1421"/>
+        <location filename="rust_strings.h" line="1439"/>
         <source>Device unreachable</source>
         <translation>دستگاه در دسترس نیست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1422"/>
+        <location filename="rust_strings.h" line="1440"/>
         <source>Document handoff</source>
         <translation>سپردن سند</translation>
     </message>
@@ -31624,202 +32268,202 @@ What it needs
         <translation type="vanished">منقضی شد (درخواست‌های دوربین بعد از ۲ دقیقه منقضی می‌شوند)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1423"/>
+        <location filename="rust_strings.h" line="1441"/>
         <source>Expired (after 2 minutes)</source>
         <translation>منقضی شد (بعد از ۲ دقیقه)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1425"/>
+        <location filename="rust_strings.h" line="1443"/>
         <source>Expired (waited more than 24 hours)</source>
         <translation>منقضی شد (بیشتر از ۲۴ ساعت منتظر ماند)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1426"/>
+        <location filename="rust_strings.h" line="1444"/>
         <source>Expired (waited more than 7 days)</source>
         <translation>منقضی شد (بیشتر از ۷ روز منتظر ماند)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1427"/>
+        <location filename="rust_strings.h" line="1445"/>
         <source>File sharing is disabled for this device</source>
         <translation>اشتراک فایل برای این دستگاه خاموش است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1428"/>
+        <location filename="rust_strings.h" line="1446"/>
         <source>File was deleted before sending: %1</source>
         <translation>فایل پیش از ارسال حذف شد: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1429"/>
+        <location filename="rust_strings.h" line="1447"/>
         <source>File was modified before sending: %1</source>
         <translation>فایل پیش از ارسال تغییر کرد: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1430"/>
+        <location filename="rust_strings.h" line="1448"/>
         <source>Files are turned off for that device.</source>
         <translation>فایل‌ها برای آن دستگاه خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1431"/>
+        <location filename="rust_strings.h" line="1449"/>
         <source>Folder · %1 files</source>
         <translation>پوشه · %L1 فایل</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1432"/>
+        <location filename="rust_strings.h" line="1450"/>
         <source>Folder · 1 file</source>
         <translation>پوشه · ۱ فایل</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1433"/>
+        <location filename="rust_strings.h" line="1451"/>
         <source>From %1, opened from %2</source>
         <translation>از %1، بازشده از %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1434"/>
+        <location filename="rust_strings.h" line="1452"/>
         <source>From %1, saved in %2</source>
         <translation>از %1، ذخیره‌شده در %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1435"/>
+        <location filename="rust_strings.h" line="1453"/>
         <source>Interrupted by shutdown</source>
         <translation>با خاموش شدن قطع شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1436"/>
+        <location filename="rust_strings.h" line="1454"/>
         <source>Nearby device</source>
         <translation>دستگاه نزدیک</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1437"/>
+        <location filename="rust_strings.h" line="1455"/>
         <source>NectarLink was closed before this was sent. Send it again.</source>
         <translation>‏NectarLink پیش از ارسال این بسته شد. دوباره بفرستید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1438"/>
+        <location filename="rust_strings.h" line="1456"/>
         <source>Not a paired device. Accept to save to %1.</source>
         <translation>دستگاه جفت‌شده نیست. برای ذخیره در %1 قبول کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1439"/>
+        <location filename="rust_strings.h" line="1457"/>
         <source>Not enough space on the other device</source>
         <translation>دستگاه دیگر جای کافی ندارد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1441"/>
+        <location filename="rust_strings.h" line="1459"/>
         <source>Not your paired %1: a device nearby uses the same name. Accept only if you expect this. It saves to %2.</source>
         <translation>این %1 جفت‌شده شما نیست: دستگاهی در نزدیکی همین نام را دارد. فقط اگر منتظرش بودید قبول کنید. در %2 ذخیره می‌شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1442"/>
+        <location filename="rust_strings.h" line="1460"/>
         <source>Open</source>
         <translation>باز کردن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1444"/>
+        <location filename="rust_strings.h" line="1462"/>
         <source>Scan document with phone</source>
         <translation>اسکن سند با گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1446"/>
+        <location filename="rust_strings.h" line="1464"/>
         <source>Show in folder</source>
         <translation>نمایش در پوشه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1447"/>
+        <location filename="rust_strings.h" line="1465"/>
         <source>Take photo with phone</source>
         <translation>گرفتن عکس با گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1448"/>
+        <location filename="rust_strings.h" line="1466"/>
         <source>Task finished</source>
         <translation>کار تمام شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1449"/>
+        <location filename="rust_strings.h" line="1467"/>
         <source>Task started</source>
         <translation>کار شروع شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1450"/>
+        <location filename="rust_strings.h" line="1468"/>
         <source>That&apos;s too many files to send at once.</source>
         <translation>این فایل‌ها بیشتر از آن‌اند که یک‌جا ارسال شوند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1451"/>
+        <location filename="rust_strings.h" line="1469"/>
         <source>The file arrived damaged. Send it again.</source>
         <translation>فایل خراب رسید. دوباره بفرستیدش.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1452"/>
+        <location filename="rust_strings.h" line="1470"/>
         <source>The file picker didn&apos;t open. You can drag files onto this window instead.</source>
         <translation>انتخابگر فایل باز نشد. می‌توانید فایل‌ها را روی همین پنجره بکشید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1453"/>
+        <location filename="rust_strings.h" line="1471"/>
         <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files.</source>
         <translation>پوشه انتخاب‌شده برای فایل‌های دریافتی در دسترس نیست، برای همین در %1 ذخیره می‌شوند. تنظیمات › فایل‌ها را بررسی کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1454"/>
+        <location filename="rust_strings.h" line="1472"/>
         <source>The other device refused it</source>
         <translation>دستگاه دیگر قبول نکرد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1455"/>
+        <location filename="rust_strings.h" line="1473"/>
         <source>The transfer didn&apos;t go through.</source>
         <translation>انتقال انجام نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1456"/>
+        <location filename="rust_strings.h" line="1474"/>
         <source>There&apos;s no space on this PC to keep a copy for later. Send it again.</source>
         <translation>روی این کامپیوتر جایی برای نگه‌داشتن نسخه‌ای برای بعد نیست. دوباره بفرستید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1457"/>
+        <location filename="rust_strings.h" line="1475"/>
         <source>There&apos;s nothing to send in there.</source>
         <translation>چیزی برای ارسال در آن نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1458"/>
+        <location filename="rust_strings.h" line="1476"/>
         <source>These files are already on their way. Cancel stops them all.</source>
         <translation>این فایل‌ها در راه‌اند. لغو، همه را متوقف می‌کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1459"/>
+        <location filename="rust_strings.h" line="1477"/>
         <source>Voice recording</source>
         <translation>ضبط صدا</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1460"/>
+        <location filename="rust_strings.h" line="1478"/>
         <source>Voice recording · %1 markers</source>
         <translation>ضبط صدا · %L1 نشانه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1461"/>
+        <location filename="rust_strings.h" line="1479"/>
         <source>Voice recording · 1 marker</source>
         <translation>ضبط صدا · ۱ نشانه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1443"/>
+        <location filename="rust_strings.h" line="1461"/>
         <source>Paused when NectarLink went back to an older version</source>
         <translation>هنگام برگشت NectarLink به نسخه قدیمی‌تر مکث شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1410"/>
+        <location filename="rust_strings.h" line="1428"/>
         <source>%1 waited two weeks for %2 and was dropped.</source>
         <translation>‏%1 دو هفته منتظر %2 ماند و کنار گذاشته شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1424"/>
+        <location filename="rust_strings.h" line="1442"/>
         <source>Expired (waited more than 14 days)</source>
         <translation>منقضی شد (بیشتر از ۱۴ روز منتظر ماند)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1440"/>
+        <location filename="rust_strings.h" line="1458"/>
         <source>Not sent to %1</source>
         <translation>به %1 ارسال نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1445"/>
+        <location filename="rust_strings.h" line="1463"/>
         <source>Send again</source>
         <translation>ارسال دوباره</translation>
     </message>
@@ -32029,12 +32673,12 @@ What it needs
 <context>
     <name>Unlock</name>
     <message>
-        <location filename="rust_strings.h" line="1462"/>
+        <location filename="rust_strings.h" line="1480"/>
         <source>Set up unlocking with %1 again</source>
         <translation>باز کردن قفل با %1 را دوباره راه‌اندازی کنید</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1463"/>
+        <location filename="rust_strings.h" line="1481"/>
         <source>Windows didn&apos;t accept the password saved for it, so it was probably changed. Set it up again under Unlock this PC with the phone.</source>
         <translation>ویندوز رمز ذخیره‌شده را قبول نکرد، پس احتمالاً عوض شده است. از «باز کردن قفل این کامپیوتر با گوشی» دوباره راه‌اندازی‌اش کنید.</translation>
     </message>
@@ -32042,188 +32686,193 @@ What it needs
 <context>
     <name>Updater</name>
     <message>
-        <location filename="rust_strings.h" line="1466"/>
+        <location filename="rust_strings.h" line="1484"/>
         <source>Another program was using NectarLink&apos;s files. Restart your PC, then try again from Settings.</source>
         <translation>برنامه دیگری از فایل‌های NectarLink استفاده می‌کرد. کامپیوتر را ری‌استارت کنید و دوباره از تنظیمات امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1467"/>
+        <location filename="rust_strings.h" line="1485"/>
         <source>Couldn&apos;t check for updates. Check your internet connection.</source>
         <translation>به‌روزرسانی بررسی نشد. اتصال اینترنتتان را بررسی کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1473"/>
+        <location filename="rust_strings.h" line="1491"/>
         <source>NectarLink %1 is available</source>
         <translation>‏NectarLink %1 آماده است</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1474"/>
+        <location filename="rust_strings.h" line="1492"/>
         <source>NectarLink %1 is available.</source>
         <translation>‏NectarLink %1 آماده است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1476"/>
+        <location filename="rust_strings.h" line="1494"/>
         <source>NectarLink can&apos;t install the update by itself here. Download it from the release page.</source>
         <translation>‏NectarLink اینجا نمی‌تواند به‌روزرسانی را خودش نصب کند. آن را از صفحهٔ انتشار دانلود کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1478"/>
+        <location filename="rust_strings.h" line="1496"/>
         <source>NectarLink is still on the version you had. Try again from Settings.</source>
         <translation>‏NectarLink هنوز همان نسخه قبلی است. از تنظیمات دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1479"/>
+        <location filename="rust_strings.h" line="1497"/>
         <source>NectarLink is up to date.</source>
         <translation>‏NectarLink به‌روز است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1480"/>
+        <location filename="rust_strings.h" line="1498"/>
         <source>NectarLink is updated to %1</source>
         <translation>‏NectarLink به %1 به‌روز شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1482"/>
+        <location filename="rust_strings.h" line="1500"/>
         <source>Nightly %1</source>
         <translation>Nightly %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1483"/>
+        <location filename="rust_strings.h" line="1501"/>
         <source>Nightly %1 (%2)</source>
         <translation>Nightly %1 (%2)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1485"/>
+        <location filename="rust_strings.h" line="1502"/>
+        <source>Setup couldn&apos;t be opened. Download it from the release page.</source>
+        <translation>برنامه نصب باز نشد. آن را از صفحهٔ انتشار دانلود کنید.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1504"/>
         <source>The download was damaged, so it wasn&apos;t installed. Try again.</source>
         <translation>دانلود خراب بود، برای همین نصب نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1488"/>
+        <location filename="rust_strings.h" line="1507"/>
         <source>The update couldn&apos;t be downloaded. Check your internet connection and try again.</source>
         <translation>به‌روزرسانی دانلود نشد. اتصال اینترنتتان را بررسی کنید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1489"/>
+        <location filename="rust_strings.h" line="1508"/>
         <source>The update couldn&apos;t be saved. Check that there&apos;s free space and try again.</source>
         <translation>به‌روزرسانی ذخیره نشد. ببینید جای خالی باشد و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1490"/>
+        <location filename="rust_strings.h" line="1509"/>
         <source>The update couldn&apos;t be started. Try again.</source>
         <translation>به‌روزرسانی شروع نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1491"/>
+        <location filename="rust_strings.h" line="1510"/>
         <source>The update didn&apos;t install</source>
         <translation>به‌روزرسانی نصب نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1492"/>
+        <location filename="rust_strings.h" line="1511"/>
         <source>The update is installed. Restart NectarLink to use it.</source>
         <translation>به‌روزرسانی نصب شد. برای استفاده، NectarLink را ببندید و باز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1493"/>
+        <location filename="rust_strings.h" line="1512"/>
         <source>There isn&apos;t enough free space on your drive. Free some up, then try again from Settings.</source>
         <translation>روی درایو فضای خالی کافی نیست. کمی جا باز کنید و دوباره از تنظیمات امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1495"/>
+        <location filename="rust_strings.h" line="1514"/>
         <source>There&apos;s no update to install.</source>
         <translation>به‌روزرسانی‌ای برای نصب نیست.</translation>
     </message>
     <message>
         <location filename="../qml/components/UpdateButton.qml" line="16"/>
-        <location filename="rust_strings.h" line="1496"/>
+        <location filename="rust_strings.h" line="1515"/>
         <source>Update</source>
         <translation>به‌روزرسانی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1497"/>
+        <location filename="rust_strings.h" line="1516"/>
         <source>Update now, or later from Settings.</source>
         <translation>الان به‌روزرسانی کنید یا بعداً از تنظیمات.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1498"/>
+        <location filename="rust_strings.h" line="1517"/>
         <source>Updates for this copy come from your package manager.</source>
         <translation>به‌روزرسانی این نسخه از مدیر بسته‌تان می‌آید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1500"/>
+        <location filename="rust_strings.h" line="1519"/>
         <source>Your phone reconnects on its own.</source>
         <translation>گوشی‌تان خودش دوباره وصل می‌شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1464"/>
+        <location filename="rust_strings.h" line="1482"/>
         <source>%1 didn&apos;t start on this PC. NectarLink waits for the next version.</source>
         <translation>‏%1 روی این کامپیوتر اجرا نشد. NectarLink منتظر نسخه بعدی است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1465"/>
+        <location filename="rust_strings.h" line="1483"/>
         <source>Another program was using NectarLink&apos;s files.</source>
         <translation>برنامه دیگری از فایل‌های NectarLink استفاده می‌کرد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1468"/>
+        <location filename="rust_strings.h" line="1486"/>
         <source>It couldn&apos;t be downloaded.</source>
         <translation>دانلود نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1469"/>
+        <location filename="rust_strings.h" line="1487"/>
         <source>It didn&apos;t run on this PC.</source>
         <translation>روی این کامپیوتر کار نکرد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1470"/>
+        <location filename="rust_strings.h" line="1488"/>
         <source>It didn&apos;t start, so the older version is back.</source>
         <translation>اجرا نشد، بنابراین نسخهٔ قدیمی‌تر برگشت.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1471"/>
+        <location filename="rust_strings.h" line="1489"/>
         <source>It waits for the next version after %1.</source>
         <translation>منتظر نسخه بعد از %1 است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1472"/>
+        <location filename="rust_strings.h" line="1490"/>
         <source>NectarLink %1 had trouble starting</source>
         <translation>‏NectarLink %1 در اجرا مشکل داشت</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1475"/>
+        <location filename="rust_strings.h" line="1493"/>
         <source>NectarLink %1 is back</source>
         <translation>‏NectarLink %1 برگشت</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1477"/>
+        <location filename="rust_strings.h" line="1495"/>
         <source>NectarLink couldn&apos;t go back. Try again.</source>
         <translation>‏NectarLink نتوانست برگردد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1481"/>
+        <location filename="rust_strings.h" line="1499"/>
         <source>NectarLink&apos;s updater is missing. Install the new version from the download page.</source>
         <translation>برنامهٔ به‌روزرسانی NectarLink وجود ندارد. نسخهٔ جدید را از صفحهٔ دانلود نصب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1484"/>
+        <location filename="rust_strings.h" line="1503"/>
         <source>Setup couldn&apos;t finish.</source>
         <translation>نصب کامل نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1486"/>
+        <location filename="rust_strings.h" line="1505"/>
         <source>The new version doesn&apos;t run on this PC, so this one stays.</source>
         <translation>نسخهٔ جدید روی این کامپیوتر اجرا نمی‌شود، بنابراین همین نسخه می‌ماند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1487"/>
+        <location filename="rust_strings.h" line="1506"/>
         <source>The older version can&apos;t read your current data, so this one stays.</source>
         <translation>نسخه قدیمی‌تر نمی‌تواند داده‌های فعلی‌تان را بخواند، پس همین نسخه می‌ماند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1494"/>
+        <location filename="rust_strings.h" line="1513"/>
         <source>There wasn&apos;t enough free space on your drive.</source>
         <translation>روی درایو فضای خالی کافی نبود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1499"/>
+        <location filename="rust_strings.h" line="1518"/>
         <source>You went back to the older version.</source>
         <translation>به نسخه قدیمی‌تر برگشتید.</translation>
     </message>
@@ -32425,7 +33074,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/WalkthroughInstallStep.qml" line="160"/>
-        <location filename="../qml/pages/PairingPanel.qml" line="322"/>
+        <location filename="../qml/pages/PairingPanel.qml" line="361"/>
         <source>Install over USB</source>
         <translation>نصب با USB</translation>
     </message>
@@ -32948,87 +33597,87 @@ What it needs
 <context>
     <name>WebShare</name>
     <message>
-        <location filename="rust_strings.h" line="1501"/>
+        <location filename="rust_strings.h" line="1520"/>
         <source>Choose files</source>
         <translation>انتخاب فایل</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1502"/>
+        <location filename="rust_strings.h" line="1521"/>
         <source>Copied</source>
         <translation>کپی شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1503"/>
+        <location filename="rust_strings.h" line="1522"/>
         <source>Copy</source>
         <translation>کپی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1504"/>
+        <location filename="rust_strings.h" line="1523"/>
         <source>Didn&apos;t go through</source>
         <translation>انجام نشد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1505"/>
+        <location filename="rust_strings.h" line="1524"/>
         <source>Download</source>
         <translation>دانلود</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1506"/>
+        <location filename="rust_strings.h" line="1525"/>
         <source>Files</source>
         <translation>فایل‌ها</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1507"/>
+        <location filename="rust_strings.h" line="1526"/>
         <source>Files from %1</source>
         <translation>فایل‌های %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1508"/>
+        <location filename="rust_strings.h" line="1527"/>
         <source>Not enough room on %1</source>
         <translation>جای کافی روی %1 نیست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1509"/>
+        <location filename="rust_strings.h" line="1528"/>
         <source>Nothing to download yet.</source>
         <translation>هنوز چیزی برای دانلود نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1510"/>
+        <location filename="rust_strings.h" line="1529"/>
         <source>Reconnecting…</source>
         <translation>در حال اتصال دوباره…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1511"/>
+        <location filename="rust_strings.h" line="1530"/>
         <source>Selected. Copy it from your browser&apos;s menu.</source>
         <translation>انتخاب شد. از منوی مرورگر کپی‌اش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1512"/>
+        <location filename="rust_strings.h" line="1531"/>
         <source>Send files to %1</source>
         <translation>ارسال فایل به %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1513"/>
+        <location filename="rust_strings.h" line="1532"/>
         <source>Sending…</source>
         <translation>در حال ارسال…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1514"/>
+        <location filename="rust_strings.h" line="1533"/>
         <source>Sent</source>
         <translation>ارسال شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1515"/>
+        <location filename="rust_strings.h" line="1534"/>
         <source>Text</source>
         <translation>متن</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1516"/>
+        <location filename="rust_strings.h" line="1535"/>
         <source>This share has ended. Ask for a new QR code.</source>
         <translation>این اشتراک تمام شده است. کد QR جدیدی بخواهید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1517"/>
+        <location filename="rust_strings.h" line="1536"/>
         <source>or drop them here</source>
         <translation>یا اینجا رها کنید</translation>
     </message>
@@ -33327,232 +33976,232 @@ What it needs
 <context>
     <name>Webcam</name>
     <message>
-        <location filename="rust_strings.h" line="1518"/>
+        <location filename="rust_strings.h" line="1537"/>
         <source>%1 is away from this PC. Bring it closer to use its screen.</source>
         <translation>‏%1 از این کامپیوتر دور است. برای استفاده از صفحه‌اش نزدیک‌ترش بیاورید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1519"/>
+        <location filename="rust_strings.h" line="1538"/>
         <source>Allow NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions, then try again.</source>
         <translation>‏NectarLink Webcam را در System Settings › General › Login Items &amp; Extensions › Camera Extensions مجاز کنید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1520"/>
+        <location filename="rust_strings.h" line="1539"/>
         <source>Another app&apos;s virtual camera is running. NectarLink&apos;s will be removed when you restart your PC.</source>
         <translation>دوربین مجازی برنامه دیگری در حال اجراست. دوربین NectarLink با ری‌استارت کامپیوتر حذف می‌شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1521"/>
+        <location filename="rust_strings.h" line="1540"/>
         <source>Another app&apos;s virtual camera is running. Restart your PC to add NectarLink&apos;s.</source>
         <translation>دوربین مجازی برنامه دیگری در حال اجراست. برای افزودن دوربین NectarLink، کامپیوتر را ری‌استارت کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1522"/>
+        <location filename="rust_strings.h" line="1541"/>
         <source>Choose a video file before starting the webcam.</source>
         <translation>پیش از شروع وب‌کم، یک فایل ویدیو انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1523"/>
+        <location filename="rust_strings.h" line="1542"/>
         <source>Choose a window before starting the webcam.</source>
         <translation>پیش از شروع وب‌کم، یک پنجره انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1524"/>
+        <location filename="rust_strings.h" line="1543"/>
         <source>Couldn&apos;t get administrator rights for this.</source>
         <translation>دسترسی مدیر برای این کار گرفته نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1525"/>
+        <location filename="rust_strings.h" line="1544"/>
         <source>Couldn&apos;t open that video file. Try an MP4, MOV, or WMV video.</source>
         <translation>آن فایل ویدیو باز نشد. یک ویدیوی MP4، MOV یا WMV را امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1526"/>
+        <location filename="rust_strings.h" line="1545"/>
         <source>Couldn&apos;t start capturing that window.</source>
         <translation>گرفتن تصویر آن پنجره شروع نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1527"/>
+        <location filename="rust_strings.h" line="1546"/>
         <source>Couldn&apos;t start that webcam source.</source>
         <translation>آن منبع وب‌کم شروع نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1528"/>
+        <location filename="rust_strings.h" line="1547"/>
         <source>If other apps only show a still image after updating, restart your PC.</source>
         <translation>اگر برنامه‌های دیگر بعد از به‌روزرسانی فقط تصویر ثابتی نشان می‌دهند، کامپیوتر را ری‌استارت کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1529"/>
+        <location filename="rust_strings.h" line="1548"/>
         <source>Looping %1 · %2 × %3 · %4 fps</source>
         <translation>پخش تکراری %1 · %2 × %3 · %4 فریم در ثانیه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1530"/>
+        <location filename="rust_strings.h" line="1549"/>
         <source>Move NectarLink.app to the Applications folder, then try again.</source>
         <translation>‏NectarLink.app را به پوشه Applications ببرید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1531"/>
+        <location filename="rust_strings.h" line="1550"/>
         <source>Opening video file…</source>
         <translation>در حال باز کردن فایل ویدیو…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1532"/>
+        <location filename="rust_strings.h" line="1551"/>
         <source>PC window</source>
         <translation>پنجره کامپیوتر</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1533"/>
+        <location filename="rust_strings.h" line="1552"/>
         <source>Phone camera</source>
         <translation>دوربین گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1534"/>
+        <location filename="rust_strings.h" line="1553"/>
         <source>Phone screen</source>
         <translation>صفحه گوشی</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1535"/>
+        <location filename="rust_strings.h" line="1554"/>
         <source>Playing a video file needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>پخش فایل ویدیو به Media Feature Pack ویندوز نیاز دارد. آن را در تنظیمات ویندوز، System › Optional features اضافه کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1536"/>
+        <location filename="rust_strings.h" line="1555"/>
         <source>Screen mirroring is turned off for this phone.</source>
         <translation>آینه‌سازی صفحه برای این گوشی خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1537"/>
+        <location filename="rust_strings.h" line="1556"/>
         <source>Starting camera on %1…</source>
         <translation>در حال شروع دوربین روی %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1538"/>
+        <location filename="rust_strings.h" line="1557"/>
         <source>Starting window capture…</source>
         <translation>در حال شروع گرفتن تصویر پنجره…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1539"/>
+        <location filename="rust_strings.h" line="1558"/>
         <source>Stopped reading the video file.</source>
         <translation>خواندن فایل ویدیو متوقف شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1540"/>
+        <location filename="rust_strings.h" line="1559"/>
         <source>Streaming %1 · %2 × %3 · %4 fps</source>
         <translation>در حال پخش %1 · %2 × %3 · %4 فریم در ثانیه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1541"/>
+        <location filename="rust_strings.h" line="1560"/>
         <source>Streaming %1 × %2 · %3 fps from %4</source>
         <translation>در حال پخش %1 × %2 · %3 فریم در ثانیه از %4</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1542"/>
+        <location filename="rust_strings.h" line="1561"/>
         <source>Streaming %1&apos;s screen · %2 × %3 · %4 fps</source>
         <translation>در حال پخش صفحه %1 · %2 × %3 · %4 فریم در ثانیه</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1543"/>
+        <location filename="rust_strings.h" line="1562"/>
         <source>That file didn&apos;t produce any video frames.</source>
         <translation>از آن فایل هیچ فریم ویدیویی به دست نیامد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1544"/>
+        <location filename="rust_strings.h" line="1563"/>
         <source>That file doesn&apos;t have a video track this PC can read.</source>
         <translation>آن فایل ویدیویی ندارد که این کامپیوتر بتواند بخواند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1545"/>
+        <location filename="rust_strings.h" line="1564"/>
         <source>That window is no longer open.</source>
         <translation>آن پنجره دیگر باز نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1546"/>
+        <location filename="rust_strings.h" line="1565"/>
         <source>The camera extension isn&apos;t inside this copy of NectarLink.app.</source>
         <translation>افزونه دوربین در این نسخه از NectarLink.app نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1547"/>
+        <location filename="rust_strings.h" line="1566"/>
         <source>The camera extension request failed (%1).</source>
         <translation>درخواست افزونه دوربین ناموفق بود (%1).</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1548"/>
+        <location filename="rust_strings.h" line="1567"/>
         <source>The camera extension request failed: %1</source>
         <translation>درخواست افزونه دوربین ناموفق بود: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1549"/>
+        <location filename="rust_strings.h" line="1568"/>
         <source>The camera extension request was canceled.</source>
         <translation>درخواست افزونه دوربین لغو شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1550"/>
+        <location filename="rust_strings.h" line="1569"/>
         <source>The camera extension wasn&apos;t approved in time. Click Set up again, then turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>افزونه دوربین به‌موقع تأیید نشد. دوباره «راه‌اندازی» را بزنید و NectarLink Webcam را در System Settings › General › Login Items &amp; Extensions › Camera Extensions روشن کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1551"/>
+        <location filename="rust_strings.h" line="1570"/>
         <source>The camera extension will be ready after you restart your Mac.</source>
         <translation>افزونه دوربین بعد از ری‌استارت مک آماده می‌شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1552"/>
+        <location filename="rust_strings.h" line="1571"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>گوشی وصل نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1553"/>
+        <location filename="rust_strings.h" line="1572"/>
         <source>The selected video file couldn&apos;t be found.</source>
         <translation>فایل ویدیوی انتخاب‌شده پیدا نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1554"/>
+        <location filename="rust_strings.h" line="1573"/>
         <source>The selected window was closed.</source>
         <translation>پنجره انتخاب‌شده بسته شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1555"/>
+        <location filename="rust_strings.h" line="1574"/>
         <source>The v4l2loopback module didn&apos;t load. Install it with your package manager, then try again.</source>
         <translation>ماژول v4l2loopback بار نشد. آن را با مدیر بسته‌تان نصب کنید و دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1556"/>
+        <location filename="rust_strings.h" line="1575"/>
         <source>The virtual camera couldn&apos;t be removed. Try again.</source>
         <translation>دوربین مجازی حذف نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1557"/>
+        <location filename="rust_strings.h" line="1576"/>
         <source>The virtual camera couldn&apos;t be set up. Try again.</source>
         <translation>دوربین مجازی راه‌اندازی نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1558"/>
+        <location filename="rust_strings.h" line="1577"/>
         <source>This PC can&apos;t decode that video file&apos;s format.</source>
         <translation>این کامپیوتر نمی‌تواند قالب آن فایل ویدیو را رمزگشایی کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1559"/>
+        <location filename="rust_strings.h" line="1578"/>
         <source>This copy of NectarLink doesn&apos;t include the camera extension. Install NectarLink from its DMG into the Applications folder.</source>
         <translation>این نسخه از NectarLink افزونه دوربین را ندارد. NectarLink را از فایل DMG آن در پوشه Applications نصب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1560"/>
+        <location filename="rust_strings.h" line="1579"/>
         <source>This phone can&apos;t share its screen. Update NectarLink on the phone.</source>
         <translation>این گوشی نمی‌تواند صفحه‌اش را به اشتراک بگذارد. NectarLink گوشی را به‌روز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1561"/>
+        <location filename="rust_strings.h" line="1580"/>
         <source>Turn on Screen mirroring and Webcam for this phone.</source>
         <translation>‏«آینه‌سازی صفحه» و «وب‌کم» را برای این گوشی روشن کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1562"/>
+        <location filename="rust_strings.h" line="1581"/>
         <source>Update NectarLink on the phone to use it as a webcam.</source>
         <translation>برای استفاده از گوشی به‌عنوان وب‌کم، NectarLink آن را به‌روز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1568"/>
+        <location filename="rust_strings.h" line="1587"/>
         <source>macOS doesn&apos;t let this copy of NectarLink add a camera. It isn&apos;t signed for that.</source>
         <translation>‏macOS نمی‌گذارد این نسخه از NectarLink دوربین اضافه کند. برای این کار امضا نشده است.</translation>
     </message>
@@ -33565,27 +34214,27 @@ What it needs
         <translation type="vanished">برای استفاده از صفحه این گوشی به‌عنوان وب‌کم، «آینه‌سازی صفحه» و «وب‌کم» را برایش روشن کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1563"/>
+        <location filename="rust_strings.h" line="1582"/>
         <source>Video file</source>
         <translation>فایل ویدیو</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1564"/>
+        <location filename="rust_strings.h" line="1583"/>
         <source>Waiting for %1 to share its screen…</source>
         <translation>در انتظار اشتراک صفحه %1…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1565"/>
+        <location filename="rust_strings.h" line="1584"/>
         <source>Waiting for your approval: turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>در انتظار تأیید شما: NectarLink Webcam را در System Settings › General › Login Items &amp; Extensions › Camera Extensions روشن کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1566"/>
+        <location filename="rust_strings.h" line="1585"/>
         <source>Webcam is turned off for this phone.</source>
         <translation>وب‌کم برای این گوشی خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1567"/>
+        <location filename="rust_strings.h" line="1586"/>
         <source>Window capture isn&apos;t available on macOS yet.</source>
         <translation>گرفتن تصویر پنجره هنوز در مک ممکن نیست.</translation>
     </message>
@@ -33594,17 +34243,17 @@ What it needs
         <translation type="vanished">مک نگذاشت این نسخه از NectarLink افزونه دوربین را نصب کند: امضا یا پروفایل آن افزونه سیستمی را مجاز نمی‌کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1569"/>
+        <location filename="rust_strings.h" line="1588"/>
         <source>macOS rejected the camera extension: %1</source>
         <translation>مک افزونه دوربین را رد کرد: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1570"/>
+        <location filename="rust_strings.h" line="1589"/>
         <source>video file</source>
         <translation>فایل ویدیو</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1571"/>
+        <location filename="rust_strings.h" line="1590"/>
         <source>window</source>
         <translation>پنجره</translation>
     </message>
@@ -33696,6 +34345,24 @@ What it needs
     </message>
 </context>
 <context>
+    <name>WhoChoices</name>
+    <message>
+        <location filename="../qml/setup/WhoChoices.qml" line="22"/>
+        <source>Install NectarLink</source>
+        <translation>نصب NectarLink</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/WhoChoices.qml" line="92"/>
+        <source>For everyone</source>
+        <translation>برای همه</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/WhoChoices.qml" line="99"/>
+        <source>Only for me</source>
+        <translation>فقط برای من</translation>
+    </message>
+</context>
+<context>
     <name>WifiOfferSheet</name>
     <message>
         <location filename="../qml/components/WifiOfferSheet.qml" line="43"/>
@@ -33756,197 +34423,197 @@ What it needs
 <context>
     <name>WifiShare</name>
     <message>
-        <location filename="rust_strings.h" line="1572"/>
+        <location filename="rust_strings.h" line="1591"/>
         <source>%1 already has %2</source>
         <translation>‏%1 از قبل %2 را دارد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1573"/>
+        <location filename="rust_strings.h" line="1592"/>
         <source>%1 can&apos;t take a network now. Try again later.</source>
         <translation>‏%1 الان نمی‌تواند شبکه بگیرد. بعداً دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1574"/>
+        <location filename="rust_strings.h" line="1593"/>
         <source>%1 couldn&apos;t save it</source>
         <translation>‏%1 نتوانست ذخیره‌اش کند</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1575"/>
+        <location filename="rust_strings.h" line="1594"/>
         <source>%1 didn&apos;t save it</source>
         <translation>‏%1 ذخیره‌اش نکرد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1576"/>
+        <location filename="rust_strings.h" line="1595"/>
         <source>%1 had already got the password.</source>
         <translation>‏%1 رمز را از قبل گرفته بود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1577"/>
+        <location filename="rust_strings.h" line="1596"/>
         <source>%1 has %2 now</source>
         <translation>‏%1 حالا %2 را دارد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1578"/>
+        <location filename="rust_strings.h" line="1597"/>
         <source>%1 is on this PC already.</source>
         <translation>‏%1 از قبل در این کامپیوتر هست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1579"/>
+        <location filename="rust_strings.h" line="1598"/>
         <source>%1 is saved.</source>
         <translation>‏%1 ذخیره شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1580"/>
+        <location filename="rust_strings.h" line="1599"/>
         <source>%1 is sharing a Wi-Fi network</source>
         <translation>‏%1 یک شبکه وای‌فای به اشتراک می‌گذارد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1581"/>
+        <location filename="rust_strings.h" line="1600"/>
         <source>%1 isn&apos;t connected any more</source>
         <translation>‏%1 دیگر وصل نیست</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1582"/>
+        <location filename="rust_strings.h" line="1601"/>
         <source>%1 isn&apos;t connected.</source>
         <translation>‏%1 وصل نیست.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1583"/>
+        <location filename="rust_strings.h" line="1602"/>
         <source>A work or school network can&apos;t be shared.</source>
         <translation>شبکه محل کار یا مدرسه را نمی‌شود به اشتراک گذاشت.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1584"/>
+        <location filename="rust_strings.h" line="1603"/>
         <source>Can&apos;t be shared. Add it by hand.</source>
         <translation>نمی‌شود به اشتراک گذاشت. دستی اضافه‌اش کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1585"/>
+        <location filename="rust_strings.h" line="1604"/>
         <source>Connected</source>
         <translation>وصل</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1586"/>
+        <location filename="rust_strings.h" line="1605"/>
         <source>Couldn&apos;t copy the password.</source>
         <translation>کپی رمز ممکن نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1587"/>
+        <location filename="rust_strings.h" line="1606"/>
         <source>Couldn&apos;t reach %1. Try again.</source>
         <translation>دسترسی به %1 ممکن نشد. دوباره امتحان کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1588"/>
+        <location filename="rust_strings.h" line="1607"/>
         <source>Couldn&apos;t read the password. Type it instead.</source>
         <translation>خواندن رمز ممکن نشد. خودتان بنویسیدش.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1589"/>
+        <location filename="rust_strings.h" line="1608"/>
         <source>Enter the name, and a password of 8 to 63 letters, digits or signs.</source>
         <translation>نام و رمزی با ۸ تا ۶۳ حرف انگلیسی، رقم یا نشانه وارد کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1590"/>
+        <location filename="rust_strings.h" line="1609"/>
         <source>If NectarLink&apos;s notifications are off there, turn them on and share it again.</source>
         <translation>اگر اعلان‌های NectarLink آنجا خاموش است، روشنشان کنید و شبکه را دوباره به اشتراک بگذارید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1591"/>
+        <location filename="rust_strings.h" line="1610"/>
         <source>It got the password, but says it didn&apos;t save it.</source>
         <translation>رمز را گرفته، ولی می‌گوید ذخیره‌اش نکرده است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1592"/>
+        <location filename="rust_strings.h" line="1611"/>
         <source>It hasn&apos;t said whether it saved it.</source>
         <translation>معلوم نیست ذخیره شده یا نه.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1593"/>
+        <location filename="rust_strings.h" line="1612"/>
         <source>It stays there until someone removes it.</source>
         <translation>آنجا می‌ماند تا کسی حذفش کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1594"/>
+        <location filename="rust_strings.h" line="1613"/>
         <source>Joined %1.</source>
         <translation>به %1 وصل شد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1595"/>
+        <location filename="rust_strings.h" line="1614"/>
         <source>No answer from %1</source>
         <translation>جوابی از %1 نیامد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1596"/>
+        <location filename="rust_strings.h" line="1615"/>
         <source>No password</source>
         <translation>بدون رمز</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1597"/>
+        <location filename="rust_strings.h" line="1616"/>
         <source>Nothing was changed.</source>
         <translation>چیزی عوض نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1598"/>
+        <location filename="rust_strings.h" line="1617"/>
         <source>Open NectarLink to answer.</source>
         <translation>برای جواب دادن NectarLink را باز کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1599"/>
+        <location filename="rust_strings.h" line="1618"/>
         <source>Password copied. It leaves the clipboard in a minute.</source>
         <translation>رمز کپی شد. یک دقیقه دیگر از کلیپ‌بورد پاک می‌شود.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1600"/>
+        <location filename="rust_strings.h" line="1619"/>
         <source>Saved %1, but couldn&apos;t join it: it&apos;s out of reach, or the password is wrong.</source>
         <translation>‏%1 ذخیره شد، ولی وصل شدن ممکن نشد: یا در دسترس نیست یا رمز اشتباه است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1601"/>
+        <location filename="rust_strings.h" line="1620"/>
         <source>Sent to %1</source>
         <translation>به %1 فرستاده شد</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1602"/>
+        <location filename="rust_strings.h" line="1621"/>
         <source>That didn&apos;t work. Share it again from %1.</source>
         <translation>نشد. دوباره از %1 به اشتراک بگذارید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1603"/>
+        <location filename="rust_strings.h" line="1622"/>
         <source>The password wasn&apos;t sent.</source>
         <translation>رمز فرستاده نشد.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1604"/>
+        <location filename="rust_strings.h" line="1623"/>
         <source>This PC can&apos;t save it. Pick %1 in its Wi-Fi list.</source>
         <translation>این کامپیوتر نمی‌تواند ذخیره‌اش کند. %1 را در فهرست وای‌فای آن انتخاب کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1605"/>
+        <location filename="rust_strings.h" line="1624"/>
         <source>This PC can&apos;t use WPA3, which %1 needs.</source>
         <translation>این کامپیوتر از WPA3 که %1 لازم دارد پشتیبانی نمی‌کند.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1606"/>
+        <location filename="rust_strings.h" line="1625"/>
         <source>This PC kept its own %1, which has other security. If the new one is right, remove the old one first.</source>
         <translation>این کامپیوتر %1 خودش را که امنیت دیگری دارد نگه داشت. اگر شبکه جدید درست است، اول قدیمی را حذف کنید.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1607"/>
+        <location filename="rust_strings.h" line="1626"/>
         <source>To share %1 with %2</source>
         <translation>برای اشتراک‌گذاری %1 با %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1608"/>
+        <location filename="rust_strings.h" line="1627"/>
         <source>Turned off on %1.</source>
         <translation>در %1 خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1609"/>
+        <location filename="rust_strings.h" line="1628"/>
         <source>Turned off on this PC.</source>
         <translation>در این کامپیوتر خاموش است.</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1610"/>
+        <location filename="rust_strings.h" line="1629"/>
         <source>Update NectarLink on %1.</source>
         <translation>‏NectarLink را روی %1 به‌روز کنید.</translation>
     </message>

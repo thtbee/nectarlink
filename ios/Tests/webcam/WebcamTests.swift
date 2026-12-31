@@ -284,6 +284,22 @@ struct WebcamCenterTests {
         #expect(node.stream.reasons.withLock { $0 } == [.stoppedByViewer])
     }
 
+    @Test func anotherPhoneIsTheWebcamAlready() async {
+        let why = "Another phone is the webcam on Studio PC. You can switch there."
+        await center.start(on: pc)
+        await center.otherPhoneIsOn("another")
+        #expect(center.pc == pc)
+        await center.otherPhoneIsOn(pc)
+        #expect(center.phase == .ended(pc: pc, why) && center.pc == nil)
+        // The PC's stop comes as well, before or after.
+        await center.stopRequested(by: pc)
+        #expect(center.phase == .ended(pc: pc, why))
+        await center.start(on: pc)
+        await center.stopRequested(by: pc)
+        await center.otherPhoneIsOn(pc)
+        #expect(center.phase == .ended(pc: pc, why))
+    }
+
     @Test func withoutTheCameraItSaysSoAndThePCStopsWaiting() async throws {
         world.allows = false
         await center.start(on: pc)

@@ -1005,7 +1005,9 @@ Item {
             visible: row.newDay
             topPadding: 19
             bottomPadding: 9
+            // Both, as Qt doesn't mirror a text's padding.
             leftPadding: 20
+            rightPadding: 20
             role: "label"
             muted: true
             text: row.newDay ? Format.day(row.entry.date) : ""

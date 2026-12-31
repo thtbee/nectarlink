@@ -223,6 +223,15 @@ public enum CapabilityID {
     /// typing follows this one's own keyboard language. Sent by pc/windows, pc/linux.
     public static let inputPositions = "input.positions"
 
+    /// Vibrates as a game on the PC asks its controller to (`remote.rumble`), while its Gamepad is
+    /// open. Sent by phone/android.
+    public static let inputRumble = "input.rumble"
+
+    /// Phone control of Windows' administrator prompts. Phone: has a strong fingerprint set up,
+    /// which each Yes needs. PC: a phone was let in with the code. Sent by phone/android,
+    /// pc/windows.
+    public static let inputSecureDesktop = "input.secure_desktop"
+
     /// Opens web links sent to it. Sent by phone/android, phone/ios, pc/windows, pc/linux,
     /// pc/macos. Needed by device.links_to_pc: desktop, device.links_to_phone: phone, pair.links:
     /// peer, pc.links: peer.
@@ -324,6 +333,10 @@ public enum CapabilityID {
     /// pc/linux.
     public static let mirrorDecodeHevc = "mirror.decode.hevc"
 
+    /// With `mirror.virtual_display`: shows its whole desktop in a window, with its apps as windows
+    /// in it (`app` `app.nectarlink.desktop` in `mirror.start`). Sent by phone/android.
+    public static let mirrorDesktop = "mirror.desktop"
+
     /// Lists its screens (`mirror.displays`) and shares the one a phone picks
     /// (`MirrorStart.display`). Sent by pc/windows, pc/linux.
     public static let mirrorDisplays = "mirror.displays"
@@ -383,6 +396,10 @@ public enum CapabilityID {
     /// `mirror.resize`, so the PC sends its window's real pixels. A PC sends a phone without it
     /// twice the window's logical size and no `dpi`. Sent by phone/android.
     public static let mirrorResizeDpi = "mirror.resize.dpi"
+
+    /// Shows a PC again what it saw until the connection was lost, its screen or an app window,
+    /// without asking anyone (`no_prompt`), or refuses. Sent by phone/android.
+    public static let mirrorResume = "mirror.resume"
 
     /// Lights its own screen, turned off while mirroring, when it's picked up, and tells the PC
     /// (`mirror.notice` `screen_lit_here`). Sent by phone/android.
@@ -470,6 +487,11 @@ public enum CapabilityID {
     /// Lists its audio outputs with each one's volume and mute while a phone looks (`pc.outputs`),
     /// and changes one's volume or mute (`pc.output.set`). Sent by pc/windows, pc/linux, pc/macos.
     public static let pcAudioOutputs = "pc.audio.outputs"
+
+    /// Lists its screens with each one's brightness while a phone looks (`pc.backlights`), and
+    /// changes it (`pc.backlight.set`). Sent by pc/windows, pc/linux. Needed by
+    /// device.pc_brightness: desktop.
+    public static let pcBrightness = "pc.brightness"
 
     /// Locks or sleeps on request. Sent by pc/windows, pc/linux, pc/macos. Needed by
     /// device.pc_actions: desktop.
@@ -760,6 +782,8 @@ public enum CapabilityID {
         inputInject,
         inputMagnifier,
         inputPositions,
+        inputRumble,
+        inputSecureDesktop,
         linkOpen,
         linkRest,
         mediaControl,
@@ -784,6 +808,7 @@ public enum CapabilityID {
         mirrorCapturePhone,
         mirrorCaptureSound,
         mirrorDecodeHevc,
+        mirrorDesktop,
         mirrorDisplays,
         mirrorInput,
         mirrorInputMouse,
@@ -798,6 +823,7 @@ public enum CapabilityID {
         mirrorPointerEdges,
         mirrorPointerMotion,
         mirrorResizeDpi,
+        mirrorResume,
         mirrorScreenPickup,
         mirrorSound,
         mirrorTouchMulti,
@@ -818,6 +844,7 @@ public enum CapabilityID {
         osHarmony,
         pcAudio,
         pcAudioOutputs,
+        pcBrightness,
         pcPower,
         pcPowerHibernate,
         pcPowerRestart,

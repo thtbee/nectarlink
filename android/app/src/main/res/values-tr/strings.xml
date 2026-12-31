@@ -269,6 +269,7 @@
     </plurals>
     <string name="app_windows_text">%1$s cihazında gösteriliyor. Bu telefonda çalışırlar.</string>
     <string name="app_window_ask_title">%1$s, %2$s uygulamasını açmak istiyor</string>
+    <string name="app_window_ask_desktop">bu telefonun masaüstü</string>
     <string name="app_window_no_answer">Telefon önce soruyor. Telefondaki bildirimde İzin ver\'e dokunun, ardından uygulamayı yeniden açın.</string>
     <string name="app_window_cant_ask">Telefon soramadı. Telefonda NectarLink bildirimlerini açın veya NectarLink\'i açın, ardından uygulamayı yeniden açın.</string>
     <string name="app_window_allowed_late">İzin verildi. Uygulamayı %1$s cihazında yeniden açın.</string>
@@ -471,6 +472,7 @@
     <string name="pc_unlock_not_enrolled">%1$s üzerindeki hesap için bu telefonla kilit açma ayarlanmamış. Bilgisayardaki NectarLink uygulamasında açın.</string>
     <string name="pc_unlock_not_ready">Bu telefon şu anda %1$s üzerindeki kilidi açamıyor. Bilgisayarda NectarLink uygulamasını yeniden başlatın, ardından tekrar deneyin.</string>
     <string name="pc_unlock_busy">%1$s üzerindeki kilit zaten açılıyor. Birkaç saniye sonra tekrar deneyin.</string>
+    <string name="pc_unlock_too_often">%1$s için çok sık kilit açma isteği gönderildi. 15 dakika bekleyin veya kilidi bilgisayarda açın.</string>
     <string name="action_sleep_pc">Uyut</string>
     <string name="action_hibernate_pc">Hazırda beklet</string>
     <string name="action_phone_sound_on_pc">Telefon sesini bilgisayarda çal</string>
@@ -632,6 +634,20 @@
     <string name="gamepad_vibration">Titreşim</string>
     <string name="gamepad_partway">Tetiklere kısmen basma</string>
     <string name="gamepad_partway_hint">Daha güçlü basmak için aşağı kaydırın</string>
+    <string name="gamepad_rumble">Oyun titreşimi</string>
+    <string name="gamepad_rumble_hint">Oyunla birlikte titrer</string>
+    <string name="gamepad_visibility">Görünürlük</string>
+    <string name="gamepad_visibility_faint">Soluk</string>
+    <string name="gamepad_visibility_medium">Orta</string>
+    <string name="gamepad_visibility_strong">Belirgin</string>
+    <string name="gamepad_left_stick">Sol çubuk</string>
+    <string name="gamepad_right_stick">Sağ çubuk</string>
+    <string name="gamepad_dpad">Yön tuşları</string>
+    <string name="gamepad_customize_hint">Taşımak için bir parçayı sürükleyin. Boyutunu değiştirmek veya gizlemek için dokunun.</string>
+    <string name="gamepad_move_left">Sola taşı</string>
+    <string name="gamepad_move_right">Sağa taşı</string>
+    <string name="gamepad_save_changes">Değişiklikler kaydedilsin mi?</string>
+    <string name="gamepad_discard">Vazgeç</string>
     <string name="gamepad_leave">Çık</string>
     <string name="gamepad_reconnects">Kendiliğinden yeniden bağlanır.</string>
     <string name="gamepad_intro">Başparmaklar çubuklarda, işaret parmakları üstte. Tıklamak için çubuğa iki kez dokunup basılı tutun.</string>
@@ -681,6 +697,30 @@
     <string name="pc_mirror_source_unavailable">Bu kaynak kullanılamıyor. Ne paylaşmak istediğinizi tekrar seçin.</string>
     <string name="pc_mirror_secure_screen">Windows bilgisayarda izin istiyor. Oradan yanıtlayın, ardından kontrol geri gelir.</string>
     <string name="pc_mirror_pc_locked">Bilgisayar kilitli. Kilidi oradan açın, ardından kontrol geri gelir.</string>
+    <string name="pc_secure_desktop_prompt_title">%1$s üzerinde yönetici isteği</string>
+    <string name="pc_secure_desktop_yes">Evet</string>
+    <string name="pc_secure_desktop_no">Hayır</string>
+    <string name="pc_secure_desktop_check_hint">Beklediğiniz istek olduğunu kontrol edip yanıtlayın.</string>
+    <string name="pc_secure_desktop_finger_title">%1$s üzerinde Evet denilsin mi?</string>
+    <string name="pc_secure_desktop_finger_text">Bu, görüntüdeki uygulamanın yönetici olarak değişiklik yapmasına izin verir. Yalnızca bu istek için geçerlidir.</string>
+    <string name="pc_secure_desktop_finger_touch">%1$s üzerinde Evet demek için parmak izi sensörüne dokunun. Bu, görüntüdeki uygulamanın yönetici olarak değişiklik yapmasına izin verir.</string>
+    <string name="pc_secure_desktop_answered">Bilgisayara gönderildi.</string>
+    <string name="pc_secure_desktop_key_gone">Parmak izleri değiştiği için bu telefon artık Evet diyemez. Bunu %1$s üzerinde kapatıp yeniden açın.</string>
+    <string name="pc_secure_desktop_enroll_offer">%1$s, bu telefonun yönetici isteklerini yanıtlayabilmesi için bir kod gösteriyor. Yalnızca bunu orada az önce açtıysanız devam edin.</string>
+    <string name="pc_secure_desktop_enroll_open">Kodu gir</string>
+    <string name="pc_secure_desktop_waiting">Bilgisayardan görüntü bekleniyor.</string>
+    <string name="pc_secure_desktop_stale_hint">Görüntü güncellenmeyi bıraktı. Görüntü geri gelene kadar denetim duraklatıldı.</string>
+    <string name="pc_secure_desktop_stop">Durdur</string>
+    <string name="pc_secure_desktop_enroll_title">%1$s üzerindeki yönetici isteklerini yanıtla</string>
+    <string name="pc_secure_desktop_enroll_ask_body">%1$s üzerinde gösterilen kodu yazın.</string>
+    <string name="pc_secure_desktop_enroll_retry">O kod eşleşmedi. %1$s üzerinde gösterilen yeni kodu yazın.</string>
+    <string name="pc_secure_desktop_enroll_field">Kod</string>
+    <string name="pc_secure_desktop_enroll_debugging">Önce bu telefonda USB hata ayıklamayı ve kablosuz hata ayıklamayı kapatın. Sonra yeniden açabilirsiniz.</string>
+    <string name="pc_secure_desktop_enroll_hint">Yalnızca bunu %1$s üzerinde az önce açtıysanız devam edin.</string>
+    <string name="pc_secure_desktop_enroll_replaces">Bu telefon bu adlı bir bilgisayarda zaten yönetici isteklerine yanıt veriyor. Devam etmek bunu değiştirir. Yalnızca bunu %1$s üzerinde az önce açtıysanız devam edin.</string>
+    <string name="pc_secure_desktop_enroll_done">Bu telefon artık %1$s üzerindeki yönetici isteklerini yanıtlayabilir.</string>
+    <string name="pc_secure_desktop_enroll_mismatch">Kod eşleşmedi, bu yüzden hiçbir şey değişmedi. %1$s üzerinden yeniden deneyin.</string>
+    <string name="pc_secure_desktop_enroll_failed">Hiçbir şey değişmedi. %1$s üzerinden yeniden deneyin.</string>
     <string name="pc_mirror_fullscreen">Tam ekran</string>
     <string name="pc_mirror_zoom">Yakınlaştır</string>
     <string name="pc_mirror_exit_fullscreen">Tam ekrandan çık</string>
@@ -875,6 +915,8 @@
     <string name="webcam_zoom_label">Yakınlaştırma %1$.1f×</string>
     <string name="webcam_resolution_label">Çözünürlük</string>
     <string name="webcam_denied_text">%1$s üzerinde bu telefon için web kamerası kapalı.</string>
+    <string name="webcam_other_phone">%1$s üzerinde web kamerası başka bir telefon. Oradan değiştirebilirsiniz.</string>
+    <string name="mic_other_phone">%1$s üzerinde mikrofon başka bir telefon. Oradan değiştirebilirsiniz.</string>
     <string name="webcam_offline_hint">Aktarmak için %1$s cihazını aynı ağa bağlayın.</string>
 
     <!-- Timeline -->
@@ -1120,6 +1162,11 @@
     <string name="widget_unlock_pc_named">%1$s kilidini aç</string>
     <string name="widget_unlock_asking">%1$s kilidi açılıyor… İstendiğinde parmak izinizle onaylayın.</string>
     <string name="widget_unlock_offline">%1$s bağlı değil, bu yüzden şu an kilidi açılamıyor.</string>
+    <string name="widget_settings_title">Ana ekran widget\'ları</string>
+    <string name="widget_settings_hint">Her widget\'ın renklerini ve işlemlerini seçin.</string>
+    <string name="widget_look_app">Uygulamayla aynı</string>
+    <string name="widget_actions_order">Bu sırayla, widget\'a sığdığı kadar.</string>
+    <string name="widget_settings_empty">Henüz NectarLink widget\'ı yok. Ana ekranda boş bir yere basılı tutun, ardından Widget\'lar\'ı seçin.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Bilgisayar yakındayken uyandır</string>
@@ -1650,9 +1697,9 @@
     <string name="update_done_title">NectarLink %1$s sürümüne güncellendi</string>
     <string name="update_done_text">Açmak için dokunun. Bilgisayarlarınız kendiliğinden yeniden bağlanır.</string>
     <string name="update_auto_title">Güncellemeleri otomatik kur</string>
-    <string name="update_auto_text">GitHub\'dan, Wi-Fi üzerinden arka planda. Mobil veride bir bildirim alırsınız.</string>
+    <string name="update_auto_text">Wi-Fi üzerinden arka planda. Mobil veride bir bildirim alırsınız.</string>
     <string name="update_check_auto_title">Güncellemeleri otomatik denetle</string>
-    <string name="update_check_auto_text">GitHub\'da, günde bir kez, Nightly\'de saatte bir.</string>
+    <string name="update_check_auto_text">Günde bir kez, Nightly\'de saatte bir.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Güncelleme kanalı</string>
@@ -2243,6 +2290,10 @@
     <string name="home_moved_to_position">%1$d. sıraya taşındı</string>
     <string name="home_resized_to">Boyut %1$s yapıldı</string>
     <string name="home_item_radios">Wi-Fi ve Bluetooth</string>
+    <string name="home_item_brightness">Parlaklık</string>
+    <string name="pc_backlight_brightness">%1$s parlaklığı</string>
+    <string name="pc_backlight_built_in">Yerleşik ekran</string>
+    <string name="pc_backlight_external">Harici ekran</string>
     <string name="home_item_not_on_pc">Bu bilgisayarda yok</string>
     <string name="home_item_needs_pc_setup">Bilgisayarda kurulum gerekiyor</string>
     <string name="home_item_turned_off">Bu bilgisayar için kapalı</string>

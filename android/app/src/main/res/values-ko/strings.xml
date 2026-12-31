@@ -272,6 +272,7 @@
     </plurals>
     <string name="app_windows_text">%1$s에 표시됩니다. 앱은 이 휴대폰에서 실행됩니다.</string>
     <string name="app_window_ask_title">%1$s에서 %2$s을(를) 열려고 합니다</string>
+    <string name="app_window_ask_desktop">이 휴대폰의 데스크톱</string>
     <string name="app_window_no_answer">휴대폰에서 먼저 확인합니다. 휴대폰 알림에서 허용을 탭한 다음 앱을 다시 여세요.</string>
     <string name="app_window_cant_ask">휴대폰에서 물어볼 수 없었습니다. 휴대폰에서 NectarLink 알림을 켜거나 NectarLink를 연 다음 앱을 다시 여세요.</string>
     <string name="app_window_allowed_late">허용했습니다. %1$s에서 앱을 다시 여세요.</string>
@@ -474,6 +475,7 @@
     <string name="pc_unlock_not_enrolled">%1$s의 계정에 이 휴대폰으로 잠금 해제하는 기능이 설정되어 있지 않습니다. PC의 NectarLink에서 켜세요.</string>
     <string name="pc_unlock_not_ready">지금은 여기에서 %1$s의 잠금을 해제할 수 없습니다. PC에서 NectarLink를 다시 시작한 다음 다시 시도하세요.</string>
     <string name="pc_unlock_busy">%1$s의 잠금을 이미 해제하는 중입니다. 몇 초 후에 다시 시도하세요.</string>
+    <string name="pc_unlock_too_often">%1$s 잠금 해제 요청이 너무 많았습니다. 15분 기다리거나 PC에서 잠금을 해제하세요.</string>
     <string name="action_sleep_pc">절전</string>
     <string name="action_hibernate_pc">최대 절전 모드</string>
     <string name="action_phone_sound_on_pc">PC에서 휴대폰 소리 재생</string>
@@ -631,6 +633,20 @@
     <string name="gamepad_vibration">진동</string>
     <string name="gamepad_partway">트리거를 일부만 누르기</string>
     <string name="gamepad_partway_hint">아래로 밀면 더 세게 눌립니다</string>
+    <string name="gamepad_rumble">게임 진동</string>
+    <string name="gamepad_rumble_hint">게임에 맞춰 진동합니다</string>
+    <string name="gamepad_visibility">선명도</string>
+    <string name="gamepad_visibility_faint">흐리게</string>
+    <string name="gamepad_visibility_medium">보통</string>
+    <string name="gamepad_visibility_strong">진하게</string>
+    <string name="gamepad_left_stick">왼쪽 스틱</string>
+    <string name="gamepad_right_stick">오른쪽 스틱</string>
+    <string name="gamepad_dpad">방향 패드</string>
+    <string name="gamepad_customize_hint">끌어서 옮기세요. 탭하면 크기를 바꾸거나 숨길 수 있습니다.</string>
+    <string name="gamepad_move_left">왼쪽으로 이동</string>
+    <string name="gamepad_move_right">오른쪽으로 이동</string>
+    <string name="gamepad_save_changes">변경 사항을 저장할까요?</string>
+    <string name="gamepad_discard">버리기</string>
     <string name="gamepad_leave">나가기</string>
     <string name="gamepad_reconnects">자동으로 다시 연결됩니다.</string>
     <string name="gamepad_intro">엄지는 스틱에, 검지는 위쪽 버튼에 두세요. 스틱을 두 번 탭하고 길게 누르면 클릭됩니다.</string>
@@ -680,6 +696,30 @@
     <string name="pc_mirror_source_unavailable">이 소스를 사용할 수 없습니다. 공유할 대상을 다시 선택하세요.</string>
     <string name="pc_mirror_secure_screen">PC에서 Windows가 권한을 요청하고 있습니다. PC에서 응답하면 다시 제어할 수 있습니다.</string>
     <string name="pc_mirror_pc_locked">PC가 잠겨 있습니다. PC에서 잠금을 해제하면 다시 제어할 수 있습니다.</string>
+    <string name="pc_secure_desktop_prompt_title">%1$s의 관리자 확인</string>
+    <string name="pc_secure_desktop_yes">예</string>
+    <string name="pc_secure_desktop_no">아니요</string>
+    <string name="pc_secure_desktop_check_hint">예상한 요청인지 확인한 다음 응답하세요.</string>
+    <string name="pc_secure_desktop_finger_title">%1$s에서 예로 응답할까요?</string>
+    <string name="pc_secure_desktop_finger_text">화면에 보이는 앱이 관리자 권한으로 변경할 수 있게 됩니다. 이 요청에만 적용됩니다.</string>
+    <string name="pc_secure_desktop_finger_touch">%1$s에서 예로 응답하려면 지문 센서를 터치하세요. 화면에 보이는 앱이 관리자 권한으로 변경할 수 있게 됩니다.</string>
+    <string name="pc_secure_desktop_answered">PC로 보냈습니다.</string>
+    <string name="pc_secure_desktop_key_gone">지문이 변경되어 이 휴대폰에서 더 이상 예로 응답할 수 없습니다. %1$s에서 이 기능을 껐다가 다시 켜세요.</string>
+    <string name="pc_secure_desktop_enroll_offer">이 휴대폰에서 관리자 확인에 응답할 수 있도록 %1$s에 코드가 표시되어 있습니다. 방금 그곳에서 켠 경우에만 계속하세요.</string>
+    <string name="pc_secure_desktop_enroll_open">코드 입력</string>
+    <string name="pc_secure_desktop_waiting">PC의 화면을 기다리는 중입니다.</string>
+    <string name="pc_secure_desktop_stale_hint">화면이 더 이상 업데이트되지 않습니다. 다시 표시될 때까지 제어가 일시 중지됩니다.</string>
+    <string name="pc_secure_desktop_stop">중지</string>
+    <string name="pc_secure_desktop_enroll_title">%1$s의 관리자 확인에 응답</string>
+    <string name="pc_secure_desktop_enroll_ask_body">%1$s에 표시된 코드를 입력하세요.</string>
+    <string name="pc_secure_desktop_enroll_retry">코드가 일치하지 않았습니다. %1$s에 표시된 새 코드를 입력하세요.</string>
+    <string name="pc_secure_desktop_enroll_field">코드</string>
+    <string name="pc_secure_desktop_enroll_debugging">먼저 이 휴대폰의 USB 디버깅과 무선 디버깅을 끄세요. 끝나면 다시 켤 수 있습니다.</string>
+    <string name="pc_secure_desktop_enroll_hint">%1$s에서 방금 이 기능을 켠 경우에만 계속하세요.</string>
+    <string name="pc_secure_desktop_enroll_replaces">이 휴대폰은 이미 이 이름의 PC에서 관리자 확인에 응답하고 있습니다. 계속하면 그 설정이 바뀝니다. %1$s에서 방금 이 기능을 켠 경우에만 계속하세요.</string>
+    <string name="pc_secure_desktop_enroll_done">이제 이 휴대폰으로 %1$s의 관리자 확인에 응답할 수 있습니다.</string>
+    <string name="pc_secure_desktop_enroll_mismatch">코드가 일치하지 않아 아무것도 바뀌지 않았습니다. %1$s에서 다시 시도하세요.</string>
+    <string name="pc_secure_desktop_enroll_failed">아무것도 바뀌지 않았습니다. %1$s에서 다시 시도하세요.</string>
     <string name="pc_mirror_fullscreen">전체 화면</string>
     <string name="pc_mirror_zoom">확대/축소</string>
     <string name="pc_mirror_exit_fullscreen">전체 화면 종료</string>
@@ -873,6 +913,8 @@
     <string name="webcam_zoom_label">줌 %1$.1f×</string>
     <string name="webcam_resolution_label">해상도</string>
     <string name="webcam_denied_text">%1$s에서 이 휴대폰의 웹캠이 꺼져 있습니다.</string>
+    <string name="webcam_other_phone">%1$s에서 다른 휴대폰이 웹캠으로 쓰이고 있습니다. 그곳에서 전환할 수 있습니다.</string>
+    <string name="mic_other_phone">%1$s에서 다른 휴대폰이 마이크로 쓰이고 있습니다. 그곳에서 전환할 수 있습니다.</string>
     <string name="webcam_offline_hint">스트리밍하려면 %1$s을(를) 같은 네트워크에 연결하세요.</string>
 
     <!-- Timeline -->
@@ -1117,6 +1159,11 @@
     <string name="widget_unlock_pc_named">%1$s 잠금 해제</string>
     <string name="widget_unlock_asking">%1$s 잠금 해제 중… 요청되면 지문으로 확인하세요.</string>
     <string name="widget_unlock_offline">%1$s이(가) 연결되어 있지 않아 지금은 잠금을 해제할 수 없습니다.</string>
+    <string name="widget_settings_title">홈 화면 위젯</string>
+    <string name="widget_settings_hint">위젯마다 색상과 작업을 선택하세요.</string>
+    <string name="widget_look_app">앱과 동일</string>
+    <string name="widget_actions_order">이 순서대로 위젯 크기에 맞는 만큼 표시됩니다.</string>
+    <string name="widget_settings_empty">아직 NectarLink 위젯이 없습니다. 홈 화면의 빈 곳을 길게 누른 다음 위젯을 선택하세요.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">PC가 근처에 있으면 깨우기</string>
@@ -1646,9 +1693,9 @@
     <string name="update_done_title">NectarLink가 %1$s(으)로 업데이트되었습니다</string>
     <string name="update_done_text">탭하여 여세요. PC는 자동으로 다시 연결됩니다.</string>
     <string name="update_auto_title">업데이트 자동 설치</string>
-    <string name="update_auto_text">GitHub에서 Wi-Fi로 백그라운드에서 설치합니다. 모바일 데이터에서는 알림으로 알려 줍니다.</string>
+    <string name="update_auto_text">Wi-Fi로 백그라운드에서 설치합니다. 모바일 데이터에서는 알림으로 알려 줍니다.</string>
     <string name="update_check_auto_title">업데이트 자동 확인</string>
-    <string name="update_check_auto_text">GitHub에서 하루에 한 번, Nightly에서는 1시간마다 확인합니다.</string>
+    <string name="update_check_auto_text">하루에 한 번, Nightly에서는 1시간마다 확인합니다.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d(%2$s)</string>
     <string name="update_channel_title">업데이트 채널</string>
@@ -2231,6 +2278,10 @@
     <string name="home_moved_to_position">%1$d번째 위치로 이동됨</string>
     <string name="home_resized_to">크기가 %1$s(으)로 변경됨</string>
     <string name="home_item_radios">Wi-Fi 및 Bluetooth</string>
+    <string name="home_item_brightness">밝기</string>
+    <string name="pc_backlight_brightness">%1$s 밝기</string>
+    <string name="pc_backlight_built_in">내장 화면</string>
+    <string name="pc_backlight_external">외부 화면</string>
     <string name="home_item_not_on_pc">이 PC에서는 사용할 수 없음</string>
     <string name="home_item_needs_pc_setup">PC에서 설정해야 함</string>
     <string name="home_item_turned_off">이 PC에 대해 꺼져 있음</string>

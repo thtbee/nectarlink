@@ -12,6 +12,9 @@
 //! Setup registers the tasks, once, and this program never does: they run [`IN_USE`], a file each
 //! updater takes the place of. A program that registers tasks for itself looks like malware to a
 //! virus scanner, and Defender said so of 0.1.8-nightly.10.
+//!
+//! For an installation that's only one account's all of this runs as that account, with its notes
+//! under its own key and no tasks ([`crate::win::scope`]).
 
 use std::{
     fs::File,
@@ -38,7 +41,7 @@ use crate::{
     win::{
         process,
         registry::{self, KEY, UNINSTALL_KEY},
-        update_off,
+        scope, unlock_users, update_off,
     },
 };
 
@@ -112,13 +115,23 @@ pub fn under_way() -> bool {
 
 /// Held while files are swapped, so nothing else goes on with it meanwhile. It goes by itself.
 fn take_turn(dir: &Path) -> std::io::Result<File> {
+    take(dir, "update.busy")
+}
+
+/// Held while the updater does what the update task does, for an installation without tasks:
+/// Windows runs only one of a task.
+pub fn take_service_turn(dir: &Path) -> std::io::Result<File> {
+    take(dir, "service.busy")
+}
+
+fn take(dir: &Path, name: &str) -> std::io::Result<File> {
     std::fs::OpenOptions::new()
         .access_mode(GENERIC_WRITE.0)
         .write(true)
         .create(true)
         .share_mode(0)
         .custom_flags(FILE_FLAG_DELETE_ON_CLOSE.0)
-        .open(dir.join("update.busy"))
+        .open(dir.join(name))
 }
 
 /// [`take_turn`], for what has to be done now: the task that finishes updates may look in for a
@@ -145,6 +158,19 @@ fn flush_drive(dir: &Path) {
     {
         let _ = drive.sync_all();
     }
+}
+
+/// The same for every file in `folder`: writing a whole drive takes an administrator.
+fn flush_files(folder: &Path) -> std::io::Result<()> {
+    for entry in std::fs::read_dir(folder)? {
+        let entry = entry?;
+        if entry.file_type()?.is_dir() {
+            flush_files(&entry.path())?;
+        } else {
+            std::fs::OpenOptions::new().write(true).open(entry.path())?.sync_all()?;
+        }
+    }
+    Ok(())
 }
 
 /// Deletes a file that's still in use at the next restart.
@@ -183,6 +209,9 @@ fn try_swap(dir: &Path, version: &str, oldest_ok: &str, admin_only: bool) -> Res
     previous::forget();
     swap::clear(dir, PREVIOUS, delete_at_restart).map_err(|e| format!("the version before last: {e}"))?;
     swap::prepare(dir).map_err(|e| format!("what's new: {e}"))?;
+    if scope::only_me() {
+        flush_files(&dir.join(swap::NEW)).map_err(|e| format!("what's new, on the disk: {e}"))?;
+    }
     begin(dir, Under::Update, version, admin_only)?;
     go_on(dir, Under::Update, false)
 }
@@ -309,6 +338,8 @@ pub fn clean_out(dir: &Path) {
     let _ = std::fs::remove_file(dir.join(swap::FILES));
     tasks::remove(tasks::WATCH);
     tasks::remove(tasks::FINISH);
+    // It runs a program that goes too.
+    tasks::remove(tasks::PROMPTS);
     for name in [UPDATER, UPDATER_LEVEL, TASKS_FOR] {
         registry::remove(KEY, name);
     }
@@ -343,6 +374,20 @@ fn is_back(dir: &Path, outcome: Outcome) {
 /// How long setup may take from the last file to its last step, in seconds.
 const SETUP_REGISTERS_WITHIN: u32 = if cfg!(feature = "test-feed") { 5 } else { 60 };
 
+/// `--make-way --dir <folder> --for <Update|Quit>`: setup has copies quit that way when it installs
+/// for one account, without the rights to ask or end anybody else's.
+pub const MAKE_WAY_ARG: &str = "--make-way";
+
+pub fn make_way(dir: &Path, why: &str) -> ExitCode {
+    let why = match why {
+        "Update" => process::For::Update,
+        "Quit" => process::For::Quit,
+        _ => return ExitCode::from(DOESNT_KNOW),
+    };
+    process::make_way(dir, APP_EXE, why);
+    ExitCode::SUCCESS
+}
+
 /// Goes back to the version that's kept, `version`: whoever calls this checked that it may
 /// ([`previous::may_go_back`]). The app is asked to quit first, in every account.
 pub fn go_back(dir: &Path, version: &str, why: previous::Why) -> Result<Swapped, String> {
@@ -362,7 +407,7 @@ pub fn go_back(dir: &Path, version: &str, why: previous::Why) -> Result<Swapped,
         return Err("it isn't there any more".into());
     }
     let _ = swap::clear(dir, swap::UNDONE, delete_at_restart);
-    process::make_way(APP_EXE);
+    process::make_way(dir, APP_EXE, process::For::Update);
     let under = if why == previous::Why::Asked { Under::TakenBack } else { Under::WentBack };
     begin(dir, under, version, tasks::exists(tasks::UPDATE))?;
     go_on(dir, under, false)
@@ -396,7 +441,10 @@ pub fn finish_here() -> ExitCode {
         let now = since.elapsed();
         if !setup_runs && now >= next_try {
             match finish_once(&dir, under) {
-                Some(Ok(Swapped::Done | Swapped::OldAgain)) => return ExitCode::SUCCESS,
+                Some(Ok(Swapped::Done | Swapped::OldAgain)) => {
+                    sweep(&dir);
+                    return ExitCode::SUCCESS;
+                }
                 // Only setup can help with that.
                 Some(Ok(Swapped::Missing)) => return ExitCode::from(STUCK),
                 // Somebody else is at it, a file is held, or the drive has a fault.
@@ -524,12 +572,14 @@ fn use_newest(dir: &Path) -> bool {
 
 /// Removes the updaters that made way for another ([`swap::replace`]) and still ran then. At each start
 /// and whenever the update task runs. Not while there's none in use: one of them may have to be.
+///
+/// After most setups there's one: the task that waits beside setup ([`begin`]) runs the updater that
+/// was in use, and that's the one that makes way. No program can delete its own file, so it stays
+/// until the next start, the next update or the next setup.
 pub fn sweep(dir: &Path) {
-    if in_use(dir).is_none() {
-        return;
-    }
+    let Some(used) = in_use(dir) else { return };
     for file in std::fs::read_dir(dir.join("updater")).into_iter().flatten().flatten() {
-        if file.file_name().to_string_lossy().starts_with("nectarlink-updater.old") {
+        if swap::is_set_aside(&file.path(), &used) {
             let _ = std::fs::remove_file(file.path());
         }
     }
@@ -571,7 +621,12 @@ pub fn register(dir: &Path, admin_only: bool) -> ExitCode {
 
 fn register_updater(dir: &Path, admin_only: bool) -> bool {
     // Without the place for their choices the task installs nothing.
-    let choices = !admin_only || update_off::set_up().is_ok();
+    let choices = !admin_only || scope::only_me() || update_off::set_up().is_ok();
+    // Without it, unlocking with a phone ends for every account with the first that turns it off.
+    // A copy that's only one account's never has that, and no say in it.
+    if admin_only && !scope::only_me() {
+        let _ = unlock_users::set_up();
+    }
     let keeps = admin_only
         && previous::read().is_some()
         && registry::number(KEY, UPDATER_LEVEL).is_some_and(|level| level >= LEVEL)
@@ -598,6 +653,27 @@ pub fn take_over(dir: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_file_of_a_new_version_is_written_out_also_in_its_folders() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join("platforms")).unwrap();
+        std::fs::write(dir.path().join("platforms").join("a.dll"), "a").unwrap();
+        std::fs::write(dir.path().join("b.dll"), "b").unwrap();
+        flush_files(dir.path()).unwrap();
+        assert_eq!(std::fs::read(dir.path().join("platforms").join("a.dll")).unwrap(), b"a");
+        assert!(flush_files(&dir.path().join("missing")).is_err());
+    }
+
+    #[test]
+    fn only_one_updater_at_a_time_does_the_tasks_work() {
+        let dir = tempfile::tempdir().unwrap();
+        let first = take_service_turn(dir.path()).unwrap();
+        assert!(take_service_turn(dir.path()).is_err());
+        assert!(take_turn(dir.path()).is_ok(), "it still swaps files itself");
+        drop(first);
+        assert!(take_service_turn(dir.path()).is_ok());
+    }
 
     /// The updater that hands over does it itself, so it's still running then.
     #[test]
@@ -642,6 +718,35 @@ mod tests {
         }
         assert_eq!(updaters_in(dir.path(), None), [used]);
         assert_eq!(count(), 1);
+    }
+
+    #[test]
+    fn only_updaters_that_made_way_are_swept() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("updater");
+        std::fs::create_dir(&folder).unwrap();
+        let used = folder.join(IN_USE);
+        // Twice, as the first one set aside may still run.
+        std::fs::write(folder.join("nectarlink-updater.old"), "still runs").unwrap();
+        std::fs::write(&used, "a").unwrap();
+        let new = folder.join("nectarlink-updater-b.exe");
+        std::fs::write(&new, "b").unwrap();
+        std::fs::rename(&used, folder.join("nectarlink-updater.old.1")).unwrap();
+        std::fs::rename(&new, &used).unwrap();
+        let others = ["nectarlink-updater.old.txt", "nectarlink-updater.older", "nectarlink-updater-c.exe"];
+        for name in others {
+            std::fs::write(folder.join(name), "").unwrap();
+        }
+        sweep(dir.path());
+        let mut left: Vec<String> = std::fs::read_dir(&folder)
+            .unwrap()
+            .map(|file| file.unwrap().file_name().into_string().unwrap())
+            .collect();
+        left.sort();
+        let mut expected = others.map(String::from).to_vec();
+        expected.push(IN_USE.into());
+        expected.sort();
+        assert_eq!(left, expected);
     }
 
     #[test]

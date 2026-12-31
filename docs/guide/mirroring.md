@@ -110,7 +110,7 @@ When the phone sends a file while its window is open, a chip with its name shows
 
 ### Mirror Toolbar and Keyboard Shortcuts
 
-The toolbar has **Copy screenshot**, **Record**, **Drag files to your PC**, **Fullscreen** and **More**. **More** has the other buttons by name, and the shortcuts work whether or not the button shows:
+The toolbar has **Copy screenshot**, **Record video**, **Drag files to your PC**, **Fullscreen** and **More**. **More** has the other buttons by name, and the shortcuts work whether or not the button shows:
 
 | Action | Shortcut | What It Does |
 | :--- | :--- | :--- |
@@ -217,6 +217,30 @@ The other way round, tap the app's icon on the phone while its window is open: t
 
 If you started `Elevated` with a cable and pull it out, app windows come back by themselves a few seconds later. An app you have in front on the phone by then stays there, and its window on the PC closes.
 
+### The Phone's Desktop in a Window (Trial)
+
+Some phones have a desktop of their own for a monitor: Samsung DeX, or Android's desktop mode. NectarLink can ask for it in a window on your PC. This is a trial: it's off, it hasn't been tried on many phones, and on some it won't come up.
+
+It needs `Elevated` through Wireless debugging, Shizuku or root, Android 16 or newer, and a phone that says it has a desktop. With such a phone connected, turn on **Phone's desktop in a window** in **Settings › Screen**. Without one, the switch isn't there. **Apps** then has a button for it beside the search box.
+
+- Apps open as windows inside the desktop. The mouse is a mouse there: hover, right-click, middle-click and the wheel. `Esc` is **Back**.
+- The desktop follows the size of its window. Hold `Ctrl` and turn the wheel to make everything on it bigger or smaller.
+- The phone's sound comes along, as with app windows.
+- Closing the window closes the apps in it, also one that came over from the phone's screen. Save your work first.
+- NectarLink's own settings don't open there. They're for the phone's own screen.
+
+If it doesn't come up, the window says which part didn't work. NectarLink asks for the desktop only on that window's display, so the phone's own screen and settings stay as they are.
+
+### When the Connection Drops
+
+If the connection to the phone is lost while its screen or app windows are open on the PC, they come back by themselves once it's there again. Each window stays where it is, says **Waiting for** your phone, and shows the picture again a moment after the phone is back. The phone isn't asked a second time, and says as always that its screen is seen.
+
+- **It needs `Elevated`** running on the phone, and NectarLink from 0.1.9 on both. Otherwise the window says that the connection was lost, and **Try again** (or **Open again** for an app) asks the phone as usual.
+- **It waits up to 45 seconds.** After that, or if the phone doesn't agree, you get the same button.
+- **It doesn't come back** once you close the window, lock the PC or turn off reconnecting to the phone, or when you stopped it on the phone. If the PC has to ask each time, it comes back only while your last **Allow** still counts.
+- An app you have in front on the phone by then stays there.
+- A recording ends when the connection drops, and is saved up to there.
+
 ### Pinning Apps and Putting Them in Order
 
 Right-click an app (or long-press it, or press the Menu key) and choose **Pin to the top** to keep it above the others. A new pin goes last. To change the order:
@@ -286,13 +310,13 @@ To install an app, drop one or more `.apk` files on **Apps**, or click the downl
 You can also view (and optionally control) your PC's desktop from your phone:
 
 1. On your phone, open **NectarLink** and tap **Control PC**, then **Screen**.
-2. **Explicit PC Consent**: Because a PC screen is sensitive, reverse mirroring is **off by default** (**Share PC screen to phone** in **Settings › Screen**). If it is not already enabled for your phone, your PC asks: **Allow once** (until you stop viewing), **Allow for this device** (turns on **Share PC screen to phone** for that phone) or **Not now**.
+2. **Explicit PC Consent**: Because a PC screen is sensitive, reverse mirroring is **off by default** (**Share PC screen to phone** in **Settings › Screen**). If it is not already enabled for your phone, your PC asks: **Allow once** (until you stop viewing), **Allow for this device** (turns on **Share PC screen to phone** for that phone) or **Not now**. The phone says that it waits for your answer. After **Not now**, or a minute without an answer, the PC doesn't ask again for a minute, and the phone says to wait.
 3. **Sharing indicator**: While a phone views the PC, the tray icon wears a mark and its menu has **Stop sharing the screen**, and the window's title bar shows **Sharing screen with `<Phone>`** with **Stop**. A notification with **Stop sharing** says when it starts. After a stop there, or once another device has the screen, the phone doesn't ask again by itself: tap **Try again** on it, or open **Screen** anew. Only a lost connection comes back by itself.
 4. **Input Gating**: Viewing the PC screen from your phone is read-only unless you have also enabled **Remote mouse, keyboard and Deck** (`remote_input`) for that phone on your PC.
 5. **Several screens**: The phone starts on the PC's main screen. When the PC offers its other screens, the **Screen** button moves to the next one, and a sideways swipe with three fingers on the picture goes to the next or previous screen. On Windows these are all of the PC's screens. On Linux with Wayland, they're the monitors you pick in the system's screen sharing dialog when sharing starts, and the phone starts on the first of them. Pick more than one to switch between them; with one, there's no **Screen** button. The PC remembers the choice for next time. To control the PC from the phone, also allow remote interaction there if the dialog asks (GNOME does).
 6. **Slow connections**: On a slow link (mobile data through the relay), the PC lowers the video bitrate until the picture flows smoothly, and raises it again once the link recovers.
 7. **Sound on phone**: The screen comes without sound unless you turn on **Sound on phone** under the picture (off by default; the phone remembers it). The PC's sound then plays on the phone the way **Play on phone** sends it, and stops when you leave the screen view or turn the switch off. If **Mute this PC while a phone plays its sound** is on in the PC's **Settings › Sound and media** (it is by default), the PC's own speakers go quiet while you listen and come back afterwards. The switch shows only for a PC with NectarLink 0.1.7 or later; with an older PC, use **Use phone as speaker** instead.
-8. **Play with a controller attached to your phone**: On Windows (with ViGEmBus) and Linux, a USB-C clip-on controller or Bluetooth gamepad connected to your phone works as the PC's Xbox controller while you view the PC's screen, so you can play PC games on your phone like a handheld. In full screen, tap **Hide controls** (the crossed-out eye) to hide the sidebars and controls for a clean picture, and tap the faint handle at the top edge to bring them back; or turn on **Hide gamepad buttons when a controller is connected** under Android **Settings › Screen and control**.
+8. **Play with a controller attached to your phone**: On Windows (with ViGEmBus) and Linux, a USB-C clip-on controller or Bluetooth gamepad connected to your phone works as the PC's Xbox controller while you view the PC's screen, so you can play PC games on your phone like a handheld. In full screen, tap **Hide controls** (the crossed-out eye) to hide the sidebars and controls for a clean picture, and tap the faint handle at the top edge to bring them back; or turn on **Hide gamepad buttons when a controller is connected** under Android **Settings › Screen and control**. Without a controller, **Gamepad** in full screen lays one over the picture (see [Input and Control](input-and-control.md#gamepad-over-the-picture)).
 9. **Draw with a stylus** (Windows or Linux PC): With **Remote mouse, keyboard and Deck** on, a stylus on the picture is the PC's own pen, as a pen display plugged into it: drawing apps see its pressure, its tilt, the pen hovering before it touches, the eraser end and its side buttons. A small ring under the tip shows where it lands while it hovers. Fingers keep working as before, except while the pen is near the screen (and for half a second after): then every finger is ignored, on the picture and on the buttons beside it, so a palm resting on the screen presses nothing. A tap with the pen still works on those buttons. A stroke begun on the black bars beside the picture only hovers. The pen draws on the screen being viewed; zoomed in, it draws where it is on the zoomed picture, and while you draw zoomed in, two fingers move and zoom the view instead of scrolling the PC. It works with a PC on NectarLink 0.1.7 or later; with any other PC, or a Mac, the stylus acts as a finger. The first time the pen comes near, a short hint says what it does.
    - On the phone, **Settings › Screen and control › Stylus** shows on a phone or tablet with a stylus. **Use as a pen** (on by default) makes it a finger again when off. **Side button** is **Pen button** (the PC's own pen button, right click in most apps) or **Eraser** (erases while you hold it, for a pen with no eraser end). **Pressure feel** is **Soft**, **Normal** or **Firm**: how hard you press for a full line.
    - On Windows, the pen is a Windows Ink pen, so Krita, Photoshop, Clip Studio Paint, OneNote, Whiteboard and the browser take it like a Surface pen. Windows has one pen button, the barrel button, so either side button presses it. It stays on the screen being viewed, with the PC's other monitors around it.

@@ -855,6 +855,7 @@ fn unchanged_repost(before: &Notification, now: &Notification) -> bool {
         silent: _,
         sounded: _,
         ongoing: b_ongoing,
+        lock_screen: b_lock_screen,
         icon: b_icon,
         image: b_image,
         live: b_live,
@@ -872,6 +873,7 @@ fn unchanged_repost(before: &Notification, now: &Notification) -> bool {
         silent: _,
         sounded: _,
         ongoing: n_ongoing,
+        lock_screen: n_lock_screen,
         icon: n_icon,
         image: n_image,
         live: n_live,
@@ -879,6 +881,7 @@ fn unchanged_repost(before: &Notification, now: &Notification) -> bool {
     } = now;
     b_when == n_when
         && b_ongoing == n_ongoing
+        && b_lock_screen == n_lock_screen
         && b_key == n_key
         && b_app == n_app
         && b_app_name == n_app_name
@@ -1140,6 +1143,7 @@ mod tests {
             silent,
             ongoing: false,
             sounded: false,
+            lock_screen: Default::default(),
             icon: Some(vec![0x89, b'P', b'N', b'G']),
             image: None,
             live: None,

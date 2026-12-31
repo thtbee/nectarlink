@@ -287,6 +287,8 @@
     </plurals>
     <string name="app_windows_text">Shown on %1$s. They run on this phone.</string>
     <string name="app_window_ask_title">%1$s wants to open %2$s</string>
+    <!-- In place of an app's name in app_window_ask_title: "Studio PC wants to open this phone's desktop". -->
+    <string name="app_window_ask_desktop">this phone\'s desktop</string>
     <string name="app_window_no_answer">The phone asks first. Tap Allow in its notification there, then open the app again.</string>
     <string name="app_window_cant_ask">The phone couldn\'t ask. Turn on NectarLink\'s notifications there, or open NectarLink on it, then open the app again.</string>
     <string name="app_window_allowed_late">Allowed. Open the app again on %1$s.</string>
@@ -497,6 +499,7 @@
     <string name="pc_unlock_not_enrolled">Unlocking with this phone isn\'t set up for the account on %1$s. Turn it on in NectarLink on the PC.</string>
     <string name="pc_unlock_not_ready">%1$s can\'t be unlocked from here right now. Restart NectarLink on the PC, then try again.</string>
     <string name="pc_unlock_busy">%1$s is already being unlocked. Try again in a few seconds.</string>
+    <string name="pc_unlock_too_often">%1$s was asked to unlock too often. Wait 15 minutes, or unlock it on the PC.</string>
     <string name="action_sleep_pc">Sleep</string>
     <string name="action_hibernate_pc">Hibernate</string>
     <string name="action_phone_sound_on_pc">Play phone sound on the PC</string>
@@ -665,6 +668,23 @@
     <!-- A switch: the on-screen triggers (LT, RT) can be pressed a little or all the way, as on a real controller -->
     <string name="gamepad_partway">Press triggers partway</string>
     <string name="gamepad_partway_hint">Slide down to press harder</string>
+    <!-- A switch: the phone vibrates when a game on the PC makes the controller rumble. "Vibration" above it is the click under the buttons -->
+    <string name="gamepad_rumble">Rumble</string>
+    <string name="gamepad_rumble_hint">Vibrates along with the game</string>
+    <!-- How solid the Gamepad is drawn over the PC's picture in full screen: Faint, Medium or Strong -->
+    <string name="gamepad_visibility">Visibility</string>
+    <string name="gamepad_visibility_faint">Faint</string>
+    <string name="gamepad_visibility_medium">Medium</string>
+    <string name="gamepad_visibility_strong">Strong</string>
+    <!-- Customize: moving, resizing and hiding the parts of the Gamepad -->
+    <string name="gamepad_left_stick">Left stick</string>
+    <string name="gamepad_right_stick">Right stick</string>
+    <string name="gamepad_dpad">D-pad</string>
+    <string name="gamepad_customize_hint">Drag a part to move it. Tap it to resize or hide it.</string>
+    <string name="gamepad_move_left">Move left</string>
+    <string name="gamepad_move_right">Move right</string>
+    <string name="gamepad_save_changes">Save your changes?</string>
+    <string name="gamepad_discard">Discard</string>
     <!-- A button that closes the Gamepad -->
     <string name="gamepad_leave">Leave</string>
     <!-- Under "Desk PC is offline" -->
@@ -717,6 +737,30 @@
     <string name="pc_mirror_source_unavailable">This source is unavailable. Choose what to share again.</string>
     <string name="pc_mirror_secure_screen">Windows is asking for permission on the PC. Answer it there, then control comes back.</string>
     <string name="pc_mirror_pc_locked">The PC is locked. Unlock it there, then control comes back.</string>
+    <string name="pc_secure_desktop_prompt_title">Administrator prompt on %1$s</string>
+    <string name="pc_secure_desktop_yes">Yes</string>
+    <string name="pc_secure_desktop_no">No</string>
+    <string name="pc_secure_desktop_check_hint">Check it\'s the prompt you expect, then answer.</string>
+    <string name="pc_secure_desktop_finger_title">Say Yes on %1$s?</string>
+    <string name="pc_secure_desktop_finger_text">This lets the app in the picture make changes as administrator. It counts for this prompt only.</string>
+    <string name="pc_secure_desktop_finger_touch">Touch the fingerprint sensor to say Yes on %1$s. This lets the app in the picture make changes as administrator.</string>
+    <string name="pc_secure_desktop_answered">Sent to the PC.</string>
+    <string name="pc_secure_desktop_key_gone">This phone can\'t say Yes any more because its fingerprints changed. Turn this off and on again on %1$s.</string>
+    <string name="pc_secure_desktop_enroll_offer">%1$s shows a code so this phone can answer its administrator prompts. Only go on if you just turned this on there.</string>
+    <string name="pc_secure_desktop_enroll_open">Enter code</string>
+    <string name="pc_secure_desktop_waiting">Waiting for the picture from the PC.</string>
+    <string name="pc_secure_desktop_stale_hint">The picture stopped updating. Control is paused until it\'s back.</string>
+    <string name="pc_secure_desktop_stop">Stop</string>
+    <string name="pc_secure_desktop_enroll_title">Answer administrator prompts on %1$s</string>
+    <string name="pc_secure_desktop_enroll_ask_body">Type the code shown on %1$s.</string>
+    <string name="pc_secure_desktop_enroll_retry">That code didn\'t match. Type the new one %1$s shows.</string>
+    <string name="pc_secure_desktop_enroll_field">Code</string>
+    <string name="pc_secure_desktop_enroll_debugging">First turn off USB debugging and Wireless debugging on this phone. You can turn them back on afterwards.</string>
+    <string name="pc_secure_desktop_enroll_hint">Only go on if you just turned this on at %1$s.</string>
+    <string name="pc_secure_desktop_enroll_replaces">This phone already answers administrator prompts on a PC with this name. Going on replaces that. Only go on if you just turned this on at %1$s.</string>
+    <string name="pc_secure_desktop_enroll_done">This phone can now answer administrator prompts on %1$s.</string>
+    <string name="pc_secure_desktop_enroll_mismatch">The code didn\'t match, so nothing changed. Try again from %1$s.</string>
+    <string name="pc_secure_desktop_enroll_failed">Nothing changed. Try again from %1$s.</string>
     <string name="pc_mirror_fullscreen">Full screen</string>
     <string name="pc_mirror_zoom">Zoom</string>
     <string name="pc_mirror_exit_fullscreen">Exit full screen</string>
@@ -911,6 +955,8 @@
     <string name="webcam_zoom_label">Zoom %1$.1f×</string>
     <string name="webcam_resolution_label">Resolution</string>
     <string name="webcam_denied_text">Webcam is turned off for this phone on %1$s.</string>
+    <string name="webcam_other_phone">Another phone is the webcam on %1$s. You can switch there.</string>
+    <string name="mic_other_phone">Another phone is the microphone on %1$s. You can switch there.</string>
     <string name="webcam_offline_hint">Connect %1$s to the same network to stream.</string>
 
     <!-- Timeline -->
@@ -1159,6 +1205,12 @@
     <string name="widget_unlock_pc_named">Unlock %1$s</string>
     <string name="widget_unlock_asking">Unlocking %1$s… Confirm with your fingerprint when asked.</string>
     <string name="widget_unlock_offline">%1$s isn\'t connected, so it can\'t be unlocked now.</string>
+    <!-- Settings › Appearance: the widgets on the home screen, and what each shows. -->
+    <string name="widget_settings_title">Home screen widgets</string>
+    <string name="widget_settings_hint">Pick the colors and the actions of each widget.</string>
+    <string name="widget_look_app">Same as the app</string>
+    <string name="widget_actions_order">In this order, as many as fit the widget\'s size.</string>
+    <string name="widget_settings_empty">No NectarLink widgets yet. Touch and hold an empty spot on your home screen, then choose Widgets.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Wake when PC is nearby</string>
@@ -1694,9 +1746,9 @@
     <string name="update_done_title">NectarLink is updated to %1$s</string>
     <string name="update_done_text">Tap to open it. Your PCs reconnect on their own.</string>
     <string name="update_auto_title">Install updates automatically</string>
-    <string name="update_auto_text">From GitHub, in the background over Wi-Fi. On mobile data a notification tells you.</string>
+    <string name="update_auto_text">In the background over Wi-Fi. On mobile data a notification tells you.</string>
     <string name="update_check_auto_title">Check for updates automatically</string>
-    <string name="update_check_auto_text">On GitHub, once a day, or every hour on Nightly.</string>
+    <string name="update_check_auto_text">Once a day, or every hour on Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Update channel</string>
@@ -2291,6 +2343,10 @@
     <string name="home_moved_to_position">Moved to position %1$d</string>
     <string name="home_resized_to">Size changed to %1$s</string>
     <string name="home_item_radios">Wi-Fi and Bluetooth</string>
+    <string name="home_item_brightness">Brightness</string>
+    <string name="pc_backlight_brightness">Brightness of %1$s</string>
+    <string name="pc_backlight_built_in">Built-in screen</string>
+    <string name="pc_backlight_external">External screen</string>
     <string name="home_item_not_on_pc">Not on this PC</string>
     <string name="home_item_needs_pc_setup">Needs setup on the PC</string>
     <string name="home_item_turned_off">Turned off for this PC</string>

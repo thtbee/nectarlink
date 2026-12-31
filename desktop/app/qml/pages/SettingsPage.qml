@@ -1432,6 +1432,7 @@ Item {
             SettingsNotificationsSection {
                 page: page
                 settingsLogic: settingsLogic
+                ownPopupAppsSheet: ownPopupAppsSheet
             }
 
             // ================================================================
@@ -1490,6 +1491,7 @@ Item {
                 page: page
                 settingsLogic: settingsLogic
                 micOutputSheet: micOutputSheet
+                micSetupSheet: micSetupSheet
                 ringPreview: ringPreview
                 ringSoundPicker: ringSoundPicker
             }
@@ -1851,6 +1853,34 @@ Item {
                     }
                 }
             }
+            // The other way round: a Mac's own keys on a PC (#1807).
+            Divider {
+                width: parent.width
+                visible: pcKeysRow.visible
+            }
+            ListRow {
+                id: pcKeysRow
+                objectName: "besidePcKeysRow"
+                width: parent.width
+                property bool fromAMac: page.onMac
+                readonly property bool asOnAPc: deviceCard.besideOpts.pcKeys === "pc"
+                readonly property bool platformExcluded: !settingsLogic.sendsMouse || !fromAMac || !deviceCard.isPc || deviceCard.isMac
+                visible: !platformExcluded && deviceCard.isBeside
+                iconPath: StrokeIcons.keyboard
+                title: qsTr("Keys on that PC")
+                description: asOnAPc
+                    ? qsTr("In the same places as on a PC's keyboard: Control is Ctrl, Option is Win and Command is Alt.")
+                    : qsTr("Command is Ctrl, Control is Win and Option is Alt, so Command+C copies there too.")
+                Segmented {
+                    objectName: "besidePcKeys"
+                    options: [
+                        { value: "mac", label: qsTr("As on a Mac") },
+                        { value: "pc", label: qsTr("As on a PC") }
+                    ]
+                    value: pcKeysRow.asOnAPc ? "pc" : "mac"
+                    onPicked: (keys) => deviceCard.saveBeside({ pcKeys: keys })
+                }
+            }
             // Left-button drag scrolls like a finger swipe on the phone's screen (#1070).
             Divider {
                 width: parent.width
@@ -1871,15 +1901,18 @@ Item {
                 }
             }
             // The PC's cursor out of sight while the mouse is over there (#1329).
-            // macOS lets only the app in front hide it: there it stays at the edge.
+            // macOS lets only the app in front hide it: there it waits at the right edge.
             Divider {
                 width: parent.width
-                visible: settingsLogic.sendsMouse && !page.onMac && deviceCard.isBeside
+                visible: settingsLogic.sendsMouse && deviceCard.isBeside
             }
             ListRow {
                 width: parent.width
-                readonly property bool platformExcluded: !settingsLogic.sendsMouse || page.onMac
+                readonly property bool platformExcluded: !settingsLogic.sendsMouse
                 visible: !platformExcluded && deviceCard.isBeside
+                description: page.onMac
+                    ? qsTr("On a Mac it waits at the right edge of the screen, almost out of sight.")
+                    : ""
                 iconPath: StrokeIcons.eyeOff
                 title: deviceCard.isPc
                     ? qsTr("Hide this PC's pointer while it's on that PC")
@@ -1890,6 +1923,30 @@ Item {
                         : qsTr("Hide the PC pointer while it's on the phone")
                     checked: Preferences.hideCursorOnPhone
                     onToggled: (on) => Preferences.hideCursorOnPhone = on
+                }
+            }
+            SecureDesktopControlRow {
+                deviceId: deviceCard.deviceId
+                isPc: deviceCard.isPc
+                width: parent.width
+            }
+            // For every device beside this PC (Discussion #432).
+            Divider {
+                width: parent.width
+                visible: settingsLogic.sendsMouse && deviceCard.isBeside
+            }
+            ListRow {
+                width: parent.width
+                readonly property bool platformExcluded: !settingsLogic.sendsMouse
+                visible: !platformExcluded && deviceCard.isBeside
+                iconPath: StrokeIcons.settingsPointer
+                title: qsTr("Keep the mouse on this PC")
+                description: qsTr("It goes over to no device until you turn this off. Another PC's mouse can still come over here.")
+                Toggle {
+                    objectName: "besideMouseStays"
+                    label: qsTr("Keep the mouse on this PC")
+                    checked: Preferences.mouseStaysHere
+                    onToggled: (on) => Preferences.mouseStaysHere = on
                 }
             }
         }
@@ -2540,6 +2597,11 @@ Item {
     TrayActionSheet { id: trayActionSheet }
 
     OnDemand {
+        id: ownPopupAppsSheet
+        OwnPopupAppsSheet {}
+    }
+
+    OnDemand {
         id: clipboardExcludedAppsSheet
         ClipboardExcludedAppsSheet {}
     }
@@ -3063,6 +3125,143 @@ Item {
     }
 
     OnDemand {
+        id: micSetupSheet
+        Sheet {
+            id: micPanel
+            cardWidth: 460
+            property bool removing: false
+            onOpenedChanged: if (opened) removing = false
+            readonly property bool missing: PhoneMic.micSetup === "missing"
+            readonly property bool ready: ["named", "stock", "custom"].indexOf(PhoneMic.micSetup) >= 0
+            readonly property bool selected: ready && PhoneMic.micRender !== "" && PhoneMic.micRender === PhoneMic.output
+            function run(action) {
+                close()
+                PhoneMic.micAction(action)
+            }
+            Column {
+                width: parent.width
+                spacing: 14
+                Txt {
+                    width: parent.width
+                    text: micPanel.removing ? qsTr("Remove VB-CABLE?") : qsTr("Microphone for other apps")
+                    role: "headline"
+                    wrapMode: Text.WordWrap
+                }
+                Txt {
+                    width: parent.width
+                    muted: true
+                    wrapMode: Text.WordWrap
+                    text: micPanel.removing
+                        ? qsTr("This removes the virtual microphone for all apps on this PC. Windows will ask for administrator approval. Restart your PC after removal.")
+                        : micPanel.missing
+                        ? qsTr("Download and install VB-CABLE to use your phone in other apps. Windows asks for administrator approval. Restart your PC after installation.")
+                        : PhoneMic.micSetup === "restart" ? qsTr("Restart Windows to finish setup.")
+                        : !micPanel.ready ? qsTr("Check VB-CABLE in Windows sound settings.")
+                        : micPanel.selected ? qsTr("Select %1 as the microphone in your app.").arg(PhoneMic.micInput)
+                        : qsTr("Use %1").arg(PhoneMic.micInput)
+                }
+                Txt {
+                    width: parent.width
+                    muted: true
+                    visible: micPanel.missing && !micPanel.removing
+                    wrapMode: Text.WordWrap
+                    text: qsTr("Its microphone is then called NectarLink Microphone.")
+                }
+                // VB-Audio asks for this wherever its cable is offered.
+                Txt {
+                    objectName: "micLicence"
+                    width: parent.width
+                    muted: true
+                    visible: !micPanel.removing
+                    wrapMode: Text.WordWrap
+                    text: qsTr("VB-CABLE is donationware by VB-Audio, and all donations are welcome. Using it at work needs a license from VB-Audio.")
+                }
+                Column {
+                    width: parent.width
+                    spacing: 4
+                    visible: !micPanel.removing
+                    Button {
+                        text: "www.vb-cable.com"
+                        variant: "text"
+                        iconPath: Icons.openExternal
+                        onClicked: Links.open("vbCable")
+                    }
+                    Button {
+                        visible: !micPanel.missing
+                        variant: "text"
+                        text: qsTr("Sound settings")
+                        iconPath: Icons.openExternal
+                        onClicked: Qt.openUrlExternally("ms-settings:sound")
+                    }
+                    // Not from NectarLink: other apps may need it, so it's Windows' to remove.
+                    Button {
+                        objectName: "micInstalledApps"
+                        visible: !micPanel.missing && !PhoneMic.micRemovable && PhoneMic.micSetup !== ""
+                        variant: "text"
+                        text: qsTr("Installed apps")
+                        iconPath: Icons.openExternal
+                        onClicked: Qt.openUrlExternally("ms-settings:appsfeatures")
+                    }
+                    Button {
+                        objectName: "micRename"
+                        width: Math.min(implicitWidth, parent.width)
+                        wraps: true
+                        visible: PhoneMic.micSetup === "stock" || PhoneMic.micSetup === "named"
+                        enabled: PhoneMic.phase === "off"
+                        variant: "outline"
+                        text: qsTr("Rename to %1").arg(PhoneMic.micSetup === "stock" ? "NectarLink Microphone" : "CABLE Output")
+                        onClicked: micPanel.run(PhoneMic.micSetup === "stock" ? "rename" : "restore")
+                    }
+                    Button {
+                        objectName: "micRemove"
+                        visible: PhoneMic.micRemovable
+                        enabled: !PhoneMic.setupBusy && PhoneMic.phase === "off"
+                        width: Math.min(implicitWidth, parent.width)
+                        wraps: true
+                        variant: "text"
+                        text: qsTr("Remove VB-CABLE")
+                        onClicked: micPanel.removing = true
+                    }
+                }
+                Flow {
+                    anchors.right: parent.right
+                    width: Math.min(parent.width, micCancel.implicitWidth + micConfirm.implicitWidth + spacing)
+                    spacing: 8
+                    Button {
+                        id: micCancel
+                        objectName: "micSetupCancel"
+                        variant: "text"
+                        text: micPanel.missing || micPanel.removing ? qsTr("Cancel") : qsTr("Close")
+                        onClicked: micPanel.close()
+                    }
+                    Button {
+                        id: micConfirm
+                        objectName: "micSetupConfirm"
+                        width: Math.min(implicitWidth, parent.width)
+                        wraps: true
+                        enabled: !PhoneMic.setupBusy && PhoneMic.phase === "off"
+                            && (micPanel.removing ? PhoneMic.micRemovable : !micPanel.selected || PhoneMic.device !== "")
+                        variant: micPanel.removing ? "danger" : "fill"
+                        text: micPanel.removing ? qsTr("Remove VB-CABLE")
+                            : micPanel.missing ? qsTr("Install VB-CABLE")
+                            : !micPanel.ready ? qsTr("Refresh")
+                            : micPanel.selected ? qsTr("Test") : qsTr("Use microphone")
+                        onClicked: {
+                            if (micPanel.removing) {
+                                micPanel.run("remove")
+                            } else if (micPanel.selected) {
+                                micPanel.close()
+                                PhoneMic.start(PhoneMic.device)
+                            } else {
+                                micPanel.run(micPanel.missing ? "install" : micPanel.ready ? "use" : "refresh")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    OnDemand {
         id: micOutputSheet
         Sheet {
             id: sheet
@@ -3099,6 +3298,10 @@ Item {
             id: sheet
         property string deviceId
         property string deviceName
+        // This phone answers this PC's administrator prompts: that goes too.
+        readonly property bool answersPrompts: Qt.platform.os === "windows" && deviceId.length > 0
+                                               && AppController.togglesRevision >= 0
+                                               && AppController.secureDesktopEnabled(deviceId)
         cardWidth: 400
         Column {
             width: parent.width
@@ -3111,6 +3314,15 @@ Item {
                 muted: true
                 text: qsTr("Both devices forget each other. You can pair them again any time.")
             }
+            Txt {
+                objectName: "unpairPromptsNote"
+                width: parent.width
+                visible: sheet.answersPrompts
+                wrapMode: Text.WordWrap
+                role: "body"
+                muted: true
+                text: qsTr("This phone can also answer this PC's administrator prompts. That ends too, and Windows asks for permission.")
+            }
             Row {
                 anchors.right: parent.right
                 spacing: 10
@@ -3119,6 +3331,8 @@ Item {
                     variant: "danger"
                     text: qsTr("Unpair")
                     onClicked: {
+                            if (sheet.answersPrompts)
+                                AppController.setSecureDesktopEnabled(sheet.deviceId, false)
                             AppController.unpair(sheet.deviceId)
                             sheet.close()
                         }

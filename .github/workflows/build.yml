@@ -110,6 +110,8 @@ jobs:
         run: python3 scripts/check-no-dev-qml.py target/package/Nectarlink/nectarlink-desktop.exe
       - name: The updater reads no feed but the project's
         run: python3 scripts/check-no-test-feed.py (Get-Item target/package/updater/*.exe)
+      - name: The updater can tell that this version knows administrator prompts
+        run: python3 scripts/check-prompts-mark.py target/package/Nectarlink/nectarlink-desktop.exe
       - name: The release build names no folder of this machine
         run: python3 scripts/check-build-paths.py target/package/Nectarlink/nectarlink-desktop.exe target/package/Nectarlink/nectarlink-agent.exe target/package/Nectarlink/nectarlink_vcam.dll target/package/Nectarlink/nectarlink_credprov.dll target/package/Nectarlink/nectarlink_shellmenu.dll target/package/Nectarlink/nectarlink_thumbprov.dll
       - name: Check the packaged QML modules have what they import
@@ -189,6 +191,8 @@ jobs:
         run: python3 scripts/check-no-dev-qml.py target/package/Nectarlink/nectarlink-desktop.exe
       - name: The updater reads no feed but the project's
         run: python3 scripts/check-no-test-feed.py (Get-Item target/package/updater/*.exe)
+      - name: The updater can tell that this version knows administrator prompts
+        run: python3 scripts/check-prompts-mark.py target/package/Nectarlink/nectarlink-desktop.exe
       - name: The release build names no folder of this machine
         run: python3 scripts/check-build-paths.py target/package/Nectarlink/nectarlink-desktop.exe target/package/Nectarlink/nectarlink-agent.exe target/package/Nectarlink/nectarlink_vcam.dll target/package/Nectarlink/nectarlink_credprov.dll target/package/Nectarlink/nectarlink_shellmenu.dll target/package/Nectarlink/nectarlink_thumbprov.dll
       - name: Check the packaged QML modules have what they import
@@ -472,7 +476,7 @@ jobs:
       - name: Check the portable download opens with only what install.sh installs
         timeout-minutes: 10
         run: |
-          command -v Xvfb >/dev/null || sudo apt-get install -y --no-install-recommends xvfb
+          sudo apt-get install -y --no-install-recommends xvfb x11-utils sway jq
           bash desktop/packaging/linux/check-portable.sh dist
       - name: Check that install.sh installs and removes each package
         # The one-line install, from these files instead of GitHub: the .deb on

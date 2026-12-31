@@ -89,6 +89,18 @@ async fn notes_written_apart_arrive_once_and_in_order() {
     eventually("it arrived", || texts(&pc, phone_id).last().is_some_and(|t| t == "five")).await;
     eventually("and is sent", || all(&notes(&phone, pc_id), NoteState::Sent)).await;
 
+    // Changed and deleted afterwards: the PC is told which one, for its notification.
+    phone.node.edit_chat(pc_id, ids[0].clone(), "one, changed".into()).await.unwrap();
+    phone.node.delete_chat(pc_id, ids[3].clone()).await.unwrap();
+    for (note, now) in [(&ids[0], Some("one, changed")), (&ids[3], None)] {
+        wait_for(&mut pc, "a note changed", |e| {
+            matches!(e, NodeEvent::ChatChanged { device, id, text }
+                if *device == phone_id && id == note && text.as_deref() == now)
+            .then_some(())
+        })
+        .await;
+    }
+
     pc.node.shutdown().await;
     phone.node.shutdown().await;
 }

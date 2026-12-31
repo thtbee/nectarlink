@@ -271,6 +271,7 @@
     </plurals>
     <string name="app_windows_text">Показано на %1$s. Працюють на цьому телефоні.</string>
     <string name="app_window_ask_title">%1$s хоче відкрити %2$s</string>
+    <string name="app_window_ask_desktop">робочий стіл цього телефона</string>
     <string name="app_window_no_answer">Телефон спершу запитує. Натисніть «Дозволити» у сповіщенні на ньому, а потім знову відкрийте застосунок.</string>
     <string name="app_window_cant_ask">Телефон не зміг запитати. Увімкніть на ньому сповіщення NectarLink або відкрийте на ньому NectarLink, а потім знову відкрийте застосунок.</string>
     <string name="app_window_allowed_late">Дозволено. Знову відкрийте застосунок на %1$s.</string>
@@ -473,6 +474,7 @@
     <string name="pc_unlock_not_enrolled">Розблокування цим телефоном не налаштовано для облікового запису на %1$s. Увімкніть його в NectarLink на ПК.</string>
     <string name="pc_unlock_not_ready">Зараз %1$s не можна розблокувати звідси. Перезапустіть NectarLink на ПК і спробуйте ще раз.</string>
     <string name="pc_unlock_busy">%1$s уже розблоковується. Спробуйте ще раз за кілька секунд.</string>
+    <string name="pc_unlock_too_often">Забагато запитів на розблокування %1$s. Зачекайте 15 хвилин або розблокуйте його на ПК.</string>
     <string name="action_sleep_pc">Сон</string>
     <string name="action_hibernate_pc">Глибокий сон</string>
     <string name="action_phone_sound_on_pc">Відтворювати звук телефона на ПК</string>
@@ -642,6 +644,20 @@
     <string name="gamepad_vibration">Вібрація</string>
     <string name="gamepad_partway">Неповне натискання курків</string>
     <string name="gamepad_partway_hint">Проведіть униз, щоб натиснути сильніше</string>
+    <string name="gamepad_rumble">Вібрація з гри</string>
+    <string name="gamepad_rumble_hint">Вібрує разом із грою</string>
+    <string name="gamepad_visibility">Видимість</string>
+    <string name="gamepad_visibility_faint">Слабка</string>
+    <string name="gamepad_visibility_medium">Середня</string>
+    <string name="gamepad_visibility_strong">Сильна</string>
+    <string name="gamepad_left_stick">Лівий стік</string>
+    <string name="gamepad_right_stick">Правий стік</string>
+    <string name="gamepad_dpad">Хрестовина</string>
+    <string name="gamepad_customize_hint">Перетягніть елемент, щоб перемістити його. Торкніться, щоб змінити розмір або приховати.</string>
+    <string name="gamepad_move_left">Перемістити вліво</string>
+    <string name="gamepad_move_right">Перемістити вправо</string>
+    <string name="gamepad_save_changes">Зберегти зміни?</string>
+    <string name="gamepad_discard">Не зберігати</string>
     <string name="gamepad_leave">Вийти</string>
     <string name="gamepad_reconnects">Підключиться знову саме.</string>
     <string name="gamepad_intro">Великі пальці на стіках, вказівні зверху. Щоб натиснути стік, торкніться його двічі й утримуйте.</string>
@@ -691,6 +707,30 @@
     <string name="pc_mirror_source_unavailable">Це джерело недоступне. Виберіть знову, що хочете показати.</string>
     <string name="pc_mirror_secure_screen">Windows запитує дозвіл на ПК. Відповідь там поверне керування.</string>
     <string name="pc_mirror_pc_locked">ПК заблоковано. Розблокуйте його там, і керування повернеться.</string>
+    <string name="pc_secure_desktop_prompt_title">Запит адміністратора на %1$s</string>
+    <string name="pc_secure_desktop_yes">Так</string>
+    <string name="pc_secure_desktop_no">Ні</string>
+    <string name="pc_secure_desktop_check_hint">Перевірте, що це очікуваний запит, і дайте відповідь.</string>
+    <string name="pc_secure_desktop_finger_title">Відповісти «Так» на %1$s?</string>
+    <string name="pc_secure_desktop_finger_text">Програма на зображенні зможе вносити зміни від імені адміністратора. Це діє лише для цього запиту.</string>
+    <string name="pc_secure_desktop_finger_touch">Торкніться сканера відбитків, щоб відповісти «Так» на %1$s. Програма на зображенні зможе вносити зміни від імені адміністратора.</string>
+    <string name="pc_secure_desktop_answered">Надіслано на ПК.</string>
+    <string name="pc_secure_desktop_key_gone">Цей телефон більше не може відповідати «Так», бо його відбитки змінилися. Вимкніть і знову ввімкніть це на %1$s.</string>
+    <string name="pc_secure_desktop_enroll_offer">%1$s показує код, щоб цей телефон міг відповідати на запити адміністратора. Продовжуйте, лише якщо ви щойно ввімкнули це там.</string>
+    <string name="pc_secure_desktop_enroll_open">Ввести код</string>
+    <string name="pc_secure_desktop_waiting">Очікування зображення з ПК.</string>
+    <string name="pc_secure_desktop_stale_hint">Зображення перестало оновлюватися. Керування призупинено, доки воно не повернеться.</string>
+    <string name="pc_secure_desktop_stop">Зупинити</string>
+    <string name="pc_secure_desktop_enroll_title">Відповідати на запити адміністратора на %1$s</string>
+    <string name="pc_secure_desktop_enroll_ask_body">Введіть код, який показує %1$s.</string>
+    <string name="pc_secure_desktop_enroll_retry">Цей код не збігся. Введіть новий, який показує %1$s.</string>
+    <string name="pc_secure_desktop_enroll_field">Код</string>
+    <string name="pc_secure_desktop_enroll_debugging">Спершу вимкніть на цьому телефоні налагодження через USB та бездротове налагодження. Потім їх можна знову ввімкнути.</string>
+    <string name="pc_secure_desktop_enroll_hint">Продовжуйте, лише якщо ви щойно ввімкнули це на %1$s.</string>
+    <string name="pc_secure_desktop_enroll_replaces">Цей телефон уже відповідає на запити адміністратора на ПК з такою назвою. Якщо продовжити, це буде замінено. Продовжуйте, лише якщо ви щойно ввімкнули це на %1$s.</string>
+    <string name="pc_secure_desktop_enroll_done">Тепер цей телефон може відповідати на запити адміністратора на %1$s.</string>
+    <string name="pc_secure_desktop_enroll_mismatch">Код не збігся, тому нічого не змінилося. Спробуйте ще раз на %1$s.</string>
+    <string name="pc_secure_desktop_enroll_failed">Нічого не змінилося. Спробуйте ще раз на %1$s.</string>
     <string name="pc_mirror_fullscreen">На весь екран</string>
     <string name="pc_mirror_zoom">Масштаб</string>
     <string name="pc_mirror_exit_fullscreen">Вийти з повноекранного режиму</string>
@@ -887,6 +927,8 @@
     <string name="webcam_zoom_label">Масштаб %1$.1f×</string>
     <string name="webcam_resolution_label">Роздільність</string>
     <string name="webcam_denied_text">Вебкамеру для цього телефона вимкнено на %1$s.</string>
+    <string name="webcam_other_phone">Вебкамера на %1$s — інший телефон. Перемкнути можна там.</string>
+    <string name="mic_other_phone">Мікрофон на %1$s — інший телефон. Перемкнути можна там.</string>
     <string name="webcam_offline_hint">Щоб почати трансляцію, під\'єднайте %1$s до тієї самої мережі.</string>
 
     <!-- Timeline -->
@@ -1134,6 +1176,11 @@
     <string name="widget_unlock_pc_named">Розблокувати %1$s</string>
     <string name="widget_unlock_asking">Розблоковуємо %1$s… Підтвердьте відбитком пальця, коли попросять.</string>
     <string name="widget_unlock_offline">%1$s не підключено, тож зараз його не можна розблокувати.</string>
+    <string name="widget_settings_title">Віджети на головному екрані</string>
+    <string name="widget_settings_hint">Виберіть кольори та дії для кожного віджета.</string>
+    <string name="widget_look_app">Як у застосунку</string>
+    <string name="widget_actions_order">У цьому порядку, скільки вміститься у віджет.</string>
+    <string name="widget_settings_empty">Віджетів NectarLink ще немає. Натисніть і утримуйте порожнє місце на головному екрані, а потім виберіть «Віджети».</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Пробуджувати, коли ПК поруч</string>
@@ -1666,9 +1713,9 @@
     <string name="update_done_title">NectarLink оновлено до %1$s</string>
     <string name="update_done_text">Натисніть, щоб відкрити. ПК перепідключаться самі.</string>
     <string name="update_auto_title">Встановлювати оновлення автоматично</string>
-    <string name="update_auto_text">З GitHub, у фоні через Wi-Fi. На мобільних даних надійде сповіщення.</string>
+    <string name="update_auto_text">У фоні через Wi-Fi. На мобільних даних надійде сповіщення.</string>
     <string name="update_check_auto_title">Перевіряти оновлення автоматично</string>
-    <string name="update_check_auto_text">На GitHub, раз на день, а на Nightly щогодини.</string>
+    <string name="update_check_auto_text">Раз на день, а на Nightly щогодини.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Канал оновлень</string>
@@ -2265,6 +2312,10 @@
     <string name="home_moved_to_position">Переміщено на позицію %1$d</string>
     <string name="home_resized_to">Розмір змінено: %1$s</string>
     <string name="home_item_radios">Wi-Fi і Bluetooth</string>
+    <string name="home_item_brightness">Яскравість</string>
+    <string name="pc_backlight_brightness">Яскравість: %1$s</string>
+    <string name="pc_backlight_built_in">Вбудований екран</string>
+    <string name="pc_backlight_external">Зовнішній екран</string>
     <string name="home_item_not_on_pc">Недоступно на цьому ПК</string>
     <string name="home_item_needs_pc_setup">Потрібно налаштувати на ПК</string>
     <string name="home_item_turned_off">Вимкнено для цього ПК</string>

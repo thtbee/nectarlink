@@ -44,6 +44,8 @@ struct Fake {
     is_a_mac: bool,
     not_allowed: bool,
     keys_kept: Cell<bool>,
+    /// The user keeps the mouse here.
+    stays_here: Cell<bool>,
     /// What it asked other devices.
     asked: RefCell<Vec<Enter>>,
     /// What went to which.
@@ -131,14 +133,17 @@ impl Os for Fake {
         self.sent.borrow_mut().push((device, rx));
         tx
     }
-    fn alt_types(&self) -> bool {
+    fn has_mac_keys(&self) -> bool {
         self.is_a_mac
+    }
+    fn stays_here(&self) -> bool {
+        self.stays_here.get()
+    }
+    fn guest_leaves(&self, device: DeviceId) {
+        self.owner.let_out(device);
     }
     fn win_is_home(&self) -> bool {
         !self.is_a_mac
-    }
-    fn ctrl_tab_switches(&self) -> bool {
-        self.is_a_mac
     }
     fn hold(&self, screen: Bounds) -> Option<(i32, i32)> {
         if self.not_allowed {
@@ -449,14 +454,17 @@ fn two_computers_that_both_send_their_mouse_never_send_them_past_each_other() {
     tell(&mut right, false);
     assert!(!on_the_other(&left) && !on_the_other(&right));
 
-    // One after the other: the second one's edge and shortcut stay quiet.
+    // One after the other: a third one's edge and shortcut stay quiet there. To the one whose
+    // mouse it is the shortcut goes over, as the edge does.
     left.handle(Event::Moved(900, 500, 3000, true));
     push(&mut left, 1925, 500);
     assert!(answer(&mut left, ONE, &right.os) && on_the_other(&left));
     let asked = right.os.asked.borrow().len();
     right.handle(Event::Moved(900, 500, 3000, true));
     push(&mut right, -1290, 500);
+    crate::settings::set_phone_beside_last(&TWO.to_string());
     right.handle(Event::Switch);
+    crate::settings::set_phone_beside_last("");
     assert!(matches!(right.state, State::Watching));
     assert_eq!(right.os.asked.borrow().len(), asked, "not even asked");
 
@@ -466,6 +474,174 @@ fn two_computers_that_both_send_their_mouse_never_send_them_past_each_other() {
     right.handle(Event::Moved(900, 500, 3000, true));
     push(&mut right, -1290, 500);
     assert!(answer(&mut right, TWO, &left.os) && on_the_other(&right));
+}
+
+/// The Mac's mouse is on the PC, and the PC's own mouse is picked up and pushed towards the
+/// Mac: the one pointer goes over, whoever's mouse moves it (Discussion #432).
+#[test]
+fn either_mouse_takes_the_one_pointer_across() {
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    // The Mac knows the PC as ONE, and the PC the Mac as TWO.
+    let ((mut mac, _a), (mut pc, _b)) = (on_phone(), on_phone());
+    for flow in [&mut mac, &mut pc] {
+        flow.handle(Event::Locked);
+        flow.handle(Event::Moved(900, 500, 900, true));
+    }
+    let away = |flow: &Flow<Fake>| matches!(flow.state, State::OnPhone { .. });
+    push(&mut mac, 1925, 500);
+    assert!(answer(&mut mac, TWO, &pc.os) && away(&mac));
+    assert_eq!(pc.os.owner.guest(), Some(TWO));
+
+    // One from before this keeps its mouse there: nothing changes, and it can try again.
+    push(&mut pc, -1290, 500);
+    assert!(matches!(pc.state, State::Entering { .. }));
+    assert!(!answer(&mut pc, ONE, &mac.os), "its mouse is away");
+    assert!(!away(&pc) && away(&mac) && !pc.os.held.get());
+    assert_eq!(pc.os.owner.guest(), Some(TWO), "still here");
+
+    // This one's comes home first, as `pointer_in::let_in` asks.
+    pc.handle(Event::Moved(900, 500, 3000, true));
+    push(&mut pc, -1290, 540);
+    mac.handle(Event::Wanted);
+    assert!(!away(&mac) && !mac.os.held.get(), "it has its own mouse back");
+    assert!(answer(&mut pc, ONE, &mac.os) && away(&pc));
+    // As far along the Mac's edge as it left the PC's: 460 of 1000 pixels.
+    let along = pc.os.asked.borrow().last().unwrap().along;
+    assert!((along - 0.46).abs() < 0.01, "{along}");
+    assert_eq!((mac.os.owner.guest(), pc.os.owner.guest()), (Some(ONE), None));
+
+    // And back the same way, with the Mac's.
+    mac.handle(Event::Moved(900, 500, 5000, true));
+    push(&mut mac, 1925, 500);
+    pc.handle(Event::Wanted);
+    assert!(!away(&pc) && !pc.os.held.get());
+    assert!(answer(&mut mac, TWO, &pc.os) && away(&mac));
+}
+
+/// The other computer's answer never comes, or comes late: this one's mouse was never held.
+#[test]
+fn a_guest_stays_when_its_computer_doesnt_answer() {
+    let (mut pc, _sent) = on_phone();
+    pc.os.held.set(false);
+    pc.state = State::Watching;
+    assert!(pc.os.owner.let_in(TWO));
+    pc.handle(Event::Moved(900, 500, 900, true));
+    push(&mut pc, -1290, 500);
+    let asked = pc.os.asked.borrow().last().copied().unwrap();
+    pc.handle(Event::NoAnswer(asked.handoff, TWO));
+    assert!(matches!(pc.state, State::Watching) && !pc.os.held.get());
+    assert_eq!(pc.os.owner.guest(), Some(TWO));
+    pc.os.owner.let_out(TWO);
+    assert!(pc.os.owner.let_in(ONE), "and then others can come in");
+}
+
+/// What the other computer's question does here, with the app's own mouse and owner.
+#[test]
+fn this_ones_mouse_comes_home_only_for_the_computer_its_on() {
+    use crate::pointer_in::{OWNER, let_in};
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    let (tx, rx) = mpsc::channel();
+    *lock(&super::EVENTS) = Some(tx);
+    assert!(OWNER.go_away());
+    super::gone_to(ONE);
+    assert!(!let_in(TWO), "another one's mouse can't take this one's away");
+    assert!(rx.try_recv().is_err());
+    let flow = std::thread::spawn(move || {
+        assert!(matches!(rx.recv(), Ok(Event::Wanted)));
+        // In the order the flow does it.
+        *lock(&super::ON) = None;
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        OWNER.come_back();
+        rx
+    });
+    assert!(let_in(ONE));
+    let _rx = flow.join().unwrap();
+    assert_eq!(OWNER.guest(), Some(ONE));
+    OWNER.let_out(ONE);
+    // A flow that hangs: it's refused, after a moment.
+    assert!(OWNER.go_away());
+    super::gone_to(ONE);
+    assert!(!let_in(ONE));
+    OWNER.come_back();
+    *lock(&super::ON) = None;
+    *lock(&super::EVENTS) = None;
+}
+
+/// "Keep the mouse on this PC": it comes back, and neither edge nor shortcut takes it away.
+#[test]
+fn a_mouse_that_stays_comes_back_and_goes_nowhere() {
+    let _guard = lock(&crate::input_share::ONE_AT_A_TIME);
+    let (mut flow, mut sent) = on_phone();
+    assert!(flow.os.owner.go_away());
+    flow.handle(Event::Button(1, true));
+    flow.os.stays_here.set(true);
+    flow.handle(Event::StayHere);
+    assert!(matches!(flow.state, State::Watching) && !flow.os.held.get());
+    assert!(matches!(sent_to(&mut sent)[..], [.., Out::Move(PointerMove { buttons: 0, .. }), Out::Leave]));
+    // The hooks may still be there for a moment.
+    flow.handle(Event::Moved(900, 500, 900, true));
+    push(&mut flow, 1925, 500);
+    flow.handle(Event::Switch);
+    assert!(matches!(flow.state, State::Watching) && flow.os.asked.borrow().is_empty());
+    assert!(flow.os.owner.let_in(TWO), "others' mice may come in");
+    flow.os.owner.let_out(TWO);
+
+    // Asked as the mouse was on its way: the answer finds it at home.
+    flow.os.stays_here.set(false);
+    flow.handle(Event::Moved(900, 500, 3000, true));
+    push(&mut flow, 1925, 500);
+    flow.os.stays_here.set(true);
+    flow.handle(Event::StayHere);
+    tell(&mut flow, true);
+    assert!(matches!(flow.state, State::Watching) && !flow.os.held.get());
+    let (device, mut rx) = flow.os.sent.borrow_mut().pop().expect("it's told");
+    assert!(device == ONE && matches!(rx.try_recv(), Ok(Out::Leave)));
+}
+
+/// A Mac's modifiers in the places a PC has them (#1807), from the hooks' keys to what's sent.
+#[test]
+fn a_macs_modifiers_sit_as_on_a_pc_when_picked() {
+    use crate::pointer_flow::PcKeys;
+    use nectarlink_core::{KeyMod, RemoteInput, TouchGesture};
+    let (mut flow, mut sent) = on_phone();
+    flow.os.is_a_mac = true;
+    (flow.to_pc, flow.has_switcher, flow.pc_keys) = (true, true, PcKeys::AsOnAPc);
+    let mut press = |keys: &[(u16, u16, bool, bool)]| {
+        for &(code, scan, extended, down) in keys {
+            flow.handle(Event::Key { code, scan, extended, down });
+        }
+        let remote = |out| if let Out::Remote(input, _) = out { Some(input) } else { None };
+        sent_to(&mut sent).into_iter().filter_map(remote).collect::<Vec<_>>()
+    };
+    let c = |mods: &[KeyMod]| vec![RemoteInput::Key { key: "c".into(), mods: mods.to_vec() }];
+    // As the Mac's hooks name them: Control, Option and Command.
+    let (control, option, command) =
+        ((vk::LWIN, 0x5B, true), (vk::LMENU, 0x38, false), (vk::LCONTROL, 0x1D, false));
+    let with = |(code, scan, extended): (u16, u16, bool)| {
+        [
+            (code, scan, extended, true),
+            (0x43, 0x2E, false, true),
+            (0x43, 0x2E, false, false),
+            (code, scan, extended, false),
+        ]
+    };
+    assert_eq!(press(&with(control)), c(&[KeyMod::Ctrl]));
+    assert_eq!(press(&with(option)), c(&[KeyMod::Win]));
+    assert_eq!(press(&with(command)), c(&[KeyMod::Alt]));
+
+    // Command+Tab is Alt+Tab there: it goes through the windows, and Control+Tab is Ctrl+Tab.
+    let tab = [(vk::TAB, 0x0F, false, true), (vk::TAB, 0x0F, false, false)];
+    let down = |(code, scan, extended): (u16, u16, bool)| [(code, scan, extended, true)];
+    let up = |(code, scan, extended): (u16, u16, bool)| [(code, scan, extended, false)];
+    let gesture = |gesture| RemoteInput::Gesture { gesture };
+    assert_eq!(
+        press(&[&down(command)[..], &tab, &up(command)].concat()),
+        [gesture(TouchGesture::SwitcherNext), gesture(TouchGesture::SwitcherDone)]
+    );
+    assert_eq!(
+        press(&[&down(control)[..], &tab, &up(control)].concat()),
+        [RemoteInput::Key { key: "tab".into(), mods: vec![KeyMod::Ctrl] }]
+    );
 }
 
 /// Someone takes Control PC on the sofa, with the mouse left on the tablet.
@@ -642,8 +818,11 @@ fn a_macs_option_types_on_the_phone_and_control_isnt_home() {
         assert_eq!(flow.typed, None, "nothing's left for the next key");
         sent_to(&mut sent)
     };
-    assert!(matches!(&there(true)[..], [Out::Input(MirrorInput::Text { text })] if text == "@"));
-    assert!(matches!(&there(false)[..], [Out::Input(MirrorInput::Key { .. })]), "Home, and Alt is Windows'");
+    assert!(matches!(&there(true)[..], [Out::Typed(MirrorInput::Text { text }, _)] if text == "@"));
+    assert!(
+        matches!(&there(false)[..], [Out::Typed(MirrorInput::Key { .. }, _)]),
+        "Home, and Alt is Windows'"
+    );
 }
 
 /// Moving one device, or another one going, leaves the mouse where it is.
@@ -794,7 +973,7 @@ fn win_let_go_after_a_shortcut_opens_nothing_on_the_other_pc() {
     assert!(sent_to(&mut sent).is_empty());
     flow.handle(win(true));
     flow.handle(win(false));
-    assert!(matches!(&sent_to(&mut sent)[..], [Out::Remote(_)]), "on its own it opens Start there");
+    assert!(matches!(&sent_to(&mut sent)[..], [Out::Remote(..)]), "on its own it opens Start there");
 }
 
 /// Command+Tab on a Mac's keyboard is Alt+Tab on the PC, held as long as Command is.
@@ -819,7 +998,7 @@ fn command_tab_switches_the_windows_of_the_pc_there() {
         press(flow, key, false);
     };
     let there = |sent: &mut tokio::sync::mpsc::UnboundedReceiver<Out>| -> Vec<RemoteInput> {
-        let remote = |out| if let Out::Remote(input) = out { Some(input) } else { None };
+        let remote = |out| if let Out::Remote(input, _) = out { Some(input) } else { None };
         sent_to(sent).into_iter().filter_map(remote).collect()
     };
     let gesture = |gesture| RemoteInput::Gesture { gesture };
@@ -887,7 +1066,7 @@ fn the_switcher_there_closes_before_the_mouse_leaves() {
     flow.handle(Event::LetGo("the screen is locked"));
     let sent = sent_to(&mut sent);
     let done = RemoteInput::Gesture { gesture: TouchGesture::SwitcherDone };
-    assert!(matches!(&sent[..], [_, Out::Remote(last), Out::Leave] if *last == done), "{sent:?}");
+    assert!(matches!(&sent[..], [_, Out::Remote(last, _), Out::Leave] if *last == done), "{sent:?}");
 }
 
 /// What reached a PC that takes keys by their position, or doesn't, of
@@ -899,7 +1078,7 @@ fn typed_there(by_position: bool, keys: &[(u16, u16, bool, bool)]) -> Vec<nectar
         flow.handle(Event::Key { code, scan, extended, down });
     }
     let sent = sent_to(&mut sent).into_iter().filter_map(|out| match out {
-        Out::Remote(input) => Some(input),
+        Out::Remote(input, _) => Some(input),
         _ => None,
     });
     sent.collect()
@@ -929,7 +1108,7 @@ fn a_macs_keys_are_as_picked_from_the_next_press_on() {
             flow.handle(Event::Key { code, scan, extended: false, down });
         }
         let sent = sent_to(&mut sent).into_iter().filter_map(|out| match out {
-            Out::Remote(input) => Some(input),
+            Out::Remote(input, _) => Some(input),
             _ => None,
         });
         sent.collect::<Vec<_>>()
@@ -1072,10 +1251,10 @@ fn the_language_and_caps_lock_switch_there() {
     flow.handle(Event::Button(1, true));
     flow.handle(Event::Button(1, false));
     flow.handle(shift(false));
-    assert!(!sent_to(&mut sent).iter().any(|out| matches!(out, Out::Remote(_))));
+    assert!(!sent_to(&mut sent).iter().any(|out| matches!(out, Out::Remote(..))));
     flow.handle(shift(true));
     flow.handle(shift(false));
-    assert!(matches!(&sent_to(&mut sent)[..], [Out::Remote(RemoteInput::Press { .. })]));
+    assert!(matches!(&sent_to(&mut sent)[..], [Out::Remote(RemoteInput::Press { .. }, _)]));
 }
 
 #[test]

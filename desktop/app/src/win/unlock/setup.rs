@@ -9,8 +9,8 @@ use super::*;
 /// put there or replace first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SetupFailure {
-    /// The sign-in DLL isn't next to the app in Program Files.
-    NotInProgramFiles,
+    /// The sign-in DLL isn't next to the app in a folder only administrators can change.
+    NotInSafeFolder,
     /// The machine key couldn't be made, opened or protected.
     MachineKey,
     /// The registry couldn't be changed.
@@ -19,12 +19,12 @@ pub enum SetupFailure {
 
 impl SetupFailure {
     pub(super) const ALL: [SetupFailure; 3] =
-        [SetupFailure::NotInProgramFiles, SetupFailure::MachineKey, SetupFailure::Registry];
+        [SetupFailure::NotInSafeFolder, SetupFailure::MachineKey, SetupFailure::Registry];
 
     /// The elevated step's exit code. Clear of 0 (done) and 1 (any other failure).
     pub fn exit_code(self) -> u8 {
         match self {
-            SetupFailure::NotInProgramFiles => 10,
+            SetupFailure::NotInSafeFolder => 10,
             SetupFailure::MachineKey => 11,
             SetupFailure::Registry => 12,
         }
@@ -37,7 +37,9 @@ impl SetupFailure {
     /// For the log.
     pub fn reason(self) -> &'static str {
         match self {
-            SetupFailure::NotInProgramFiles => "the sign-in DLL isn't next to the app in Program Files",
+            SetupFailure::NotInSafeFolder => {
+                "the sign-in DLL isn't next to the app in a folder only administrators can change"
+            }
             SetupFailure::MachineKey => "the machine key couldn't be set up",
             SetupFailure::Registry => "the registry couldn't be changed",
         }
@@ -67,14 +69,13 @@ fn dll_path() -> Option<PathBuf> {
     Some(std::env::current_exe().ok()?.parent()?.join("nectarlink_credprov.dll"))
 }
 
-/// Whether `path` is under Program Files, where only administrators can write.
-/// A DLL that LogonUI (SYSTEM) loads from anywhere a user can change would let
-/// that user become SYSTEM, so nothing else is ever registered. The virtual
-/// camera's DLL, which Windows' camera service loads, is held to the same.
+/// Whether only administrators can change the file at `path`. A DLL that LogonUI
+/// (SYSTEM) loads from anywhere a user can change would let that user become
+/// SYSTEM, so nothing else is ever registered. The virtual camera's DLL, which
+/// Windows' camera service loads, is held to the same.
 ///
-/// Another program can have left its folder in Program Files open to everyone,
-/// so anywhere but in setup's default folder the folders above count too
-/// (setup locks the install folder itself).
+/// So it is in setup's default folder, and in one the user chose that setup
+/// locked, when the ones above are as safe (`nectarlink_update::win::permissions`).
 pub(crate) fn protected(path: &Path) -> bool {
     // From Windows, not the environment, which the user can set to anything.
     let Some(base) =
@@ -82,21 +83,21 @@ pub(crate) fn protected(path: &Path) -> bool {
     else {
         return false;
     };
-    path.is_file() && path.parent().is_some_and(|dir| protected_dir(dir, &base))
+    path.is_file()
+        && (path.parent().is_some_and(|dir| is_default_dir(dir, &base))
+            || nectarlink_update::win::permissions::file_is_safe(path))
 }
 
-/// [`protected`] for the folder a DLL is in, with Program Files at `base`.
-pub(super) fn protected_dir(dir: &Path, base: &Path) -> bool {
-    use crate::platform::install_dir;
+/// Whether `dir` is where setup installs by itself, with Program Files at `base`.
+pub(super) fn is_default_dir(dir: &Path, base: &Path) -> bool {
     let lower = |path: &Path| path.to_string_lossy().to_lowercase();
-    lower(dir) == lower(&base.join(install_dir::FOLDER_NAME))
-        || (lower(dir).starts_with(&(lower(base) + "\\")) && install_dir::path_is_admin_only(dir))
+    lower(dir) == lower(&base.join(crate::platform::install_dir::FOLDER_NAME))
 }
 
 /// Whether this copy of the app can register the provider: it sits next to
-/// it in Program Files ([`protected`]). Not when NectarLink was installed to
-/// a folder of its own choosing (#783).
-pub fn installed_in_program_files() -> bool {
+/// it in a folder only administrators can change ([`protected`]), which one the
+/// user chose often isn't (#783).
+pub fn installed_in_safe_folder() -> bool {
     dll_path().is_some_and(|dll| protected(&dll))
 }
 
@@ -121,12 +122,12 @@ pub fn is_registered() -> bool {
 /// Registers the credential provider (run elevated, with [`REGISTER_ARG`]).
 pub fn register_hklm() -> Result<(), SetupError> {
     let dll = dll_path().ok_or_else(|| {
-        SetupError::new(SetupFailure::NotInProgramFiles, "can't find nectarlink_credprov.dll")
+        SetupError::new(SetupFailure::NotInSafeFolder, "can't find nectarlink_credprov.dll")
     })?;
     if !protected(&dll) {
         return Err(SetupError::new(
-            SetupFailure::NotInProgramFiles,
-            format!("{} isn't in Program Files; not registering it", dll.display()),
+            SetupFailure::NotInSafeFolder,
+            format!("others can change the folder {} is in; not registering it", dll.display()),
         ));
     }
     let dll = dll.to_string_lossy();
@@ -151,6 +152,10 @@ pub fn register_hklm() -> Result<(), SetupError> {
         &[(None, "NectarLink")],
     )
     .map_err(registry)?;
+    // Setup makes it too. Without it this still works, for the accounts together.
+    if let Err(e) = unlock_users::set_up() {
+        eprintln!("nectarlink: the accounts that unlock with a phone can't be noted: {e}");
+    }
     register_event_source(dll.as_ref()).map_err(registry)
 }
 

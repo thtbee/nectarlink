@@ -268,6 +268,7 @@
     </plurals>
     <string name="app_windows_text">%1$sに表示されます。動作しているのはこのスマートフォンです。</string>
     <string name="app_window_ask_title">%1$s が %2$s を開こうとしています</string>
+    <string name="app_window_ask_desktop">このスマートフォンのデスクトップ</string>
     <string name="app_window_no_answer">スマートフォンが先に確認します。スマートフォンの通知で［許可］をタップしてから、もう一度アプリを開いてください。</string>
     <string name="app_window_cant_ask">スマートフォンで確認できませんでした。スマートフォンで NectarLink の通知をオンにするか、NectarLink を開いてから、もう一度アプリを開いてください。</string>
     <string name="app_window_allowed_late">許可しました。%1$s でもう一度アプリを開いてください。</string>
@@ -470,6 +471,7 @@
     <string name="pc_unlock_not_enrolled">%1$s のアカウントでは、このスマートフォンでのロック解除が設定されていません。PC の NectarLink でオンにしてください。</string>
     <string name="pc_unlock_not_ready">現在、ここから %1$s のロックを解除できません。PC で NectarLink を再起動してから、もう一度お試しください。</string>
     <string name="pc_unlock_busy">%1$s はすでにロック解除中です。数秒後にもう一度お試しください。</string>
+    <string name="pc_unlock_too_often">%1$s のロック解除の要求が多すぎます。15 分待つか、PC でロックを解除してください。</string>
     <string name="action_sleep_pc">スリープ</string>
     <string name="action_hibernate_pc">ハイバネート</string>
     <string name="action_phone_sound_on_pc">スマートフォンの音声をPCで再生</string>
@@ -627,6 +629,20 @@
     <string name="gamepad_vibration">振動</string>
     <string name="gamepad_partway">トリガーを途中まで押す</string>
     <string name="gamepad_partway_hint">下にスライドすると強く押せます</string>
+    <string name="gamepad_rumble">ゲームの振動</string>
+    <string name="gamepad_rumble_hint">ゲームに合わせて振動します</string>
+    <string name="gamepad_visibility">見えやすさ</string>
+    <string name="gamepad_visibility_faint">薄い</string>
+    <string name="gamepad_visibility_medium">中</string>
+    <string name="gamepad_visibility_strong">濃い</string>
+    <string name="gamepad_left_stick">左スティック</string>
+    <string name="gamepad_right_stick">右スティック</string>
+    <string name="gamepad_dpad">十字キー</string>
+    <string name="gamepad_customize_hint">ドラッグで移動できます。タップするとサイズ変更や非表示ができます。</string>
+    <string name="gamepad_move_left">左へ移動</string>
+    <string name="gamepad_move_right">右へ移動</string>
+    <string name="gamepad_save_changes">変更を保存しますか？</string>
+    <string name="gamepad_discard">破棄</string>
     <string name="gamepad_leave">終了</string>
     <string name="gamepad_reconnects">自動的に再接続します。</string>
     <string name="gamepad_intro">親指はスティック、人差し指は上のボタンへ。スティックを2回タップして長押しすると押し込めます。</string>
@@ -676,6 +692,30 @@
     <string name="pc_mirror_source_unavailable">この共有元は利用できません。共有する対象を選び直してください。</string>
     <string name="pc_mirror_secure_screen">PCでWindowsの許可確認が表示されています。PC側で応答すると操作が戻ります。</string>
     <string name="pc_mirror_pc_locked">PCがロックされています。PC側でロックを解除すると操作が戻ります。</string>
+    <string name="pc_secure_desktop_prompt_title">%1$s で管理者の確認</string>
+    <string name="pc_secure_desktop_yes">はい</string>
+    <string name="pc_secure_desktop_no">いいえ</string>
+    <string name="pc_secure_desktop_check_hint">想定どおりの確認かどうかを見てから応答してください。</string>
+    <string name="pc_secure_desktop_finger_title">%1$s で「はい」と応答しますか？</string>
+    <string name="pc_secure_desktop_finger_text">画像のアプリが管理者として変更できるようになります。この確認だけに有効です。</string>
+    <string name="pc_secure_desktop_finger_touch">%1$s で「はい」と応答するには、指紋センサーに触れてください。画像のアプリが管理者として変更できるようになります。</string>
+    <string name="pc_secure_desktop_answered">PC に送信しました。</string>
+    <string name="pc_secure_desktop_key_gone">指紋が変わったため、このスマートフォンでは「はい」と応答できなくなりました。%1$s でオフにしてから、もう一度オンにしてください。</string>
+    <string name="pc_secure_desktop_enroll_offer">このスマートフォンで管理者の確認に応答できるよう、%1$s がコードを表示しています。そこでオンにしたばかりの場合だけ続けてください。</string>
+    <string name="pc_secure_desktop_enroll_open">コードを入力</string>
+    <string name="pc_secure_desktop_waiting">PC からの画像を待っています。</string>
+    <string name="pc_secure_desktop_stale_hint">画像が更新されなくなりました。戻るまで操作は一時停止します。</string>
+    <string name="pc_secure_desktop_stop">停止</string>
+    <string name="pc_secure_desktop_enroll_title">%1$s で管理者の確認に応答</string>
+    <string name="pc_secure_desktop_enroll_ask_body">%1$s に表示されたコードを入力してください。</string>
+    <string name="pc_secure_desktop_enroll_retry">コードが一致しませんでした。%1$s に表示された新しいコードを入力してください。</string>
+    <string name="pc_secure_desktop_enroll_field">コード</string>
+    <string name="pc_secure_desktop_enroll_debugging">先に、このスマートフォンの USB デバッグとワイヤレス デバッグをオフにしてください。終わったらオンに戻せます。</string>
+    <string name="pc_secure_desktop_enroll_hint">%1$s でこれをオンにしたばかりの場合だけ続けてください。</string>
+    <string name="pc_secure_desktop_enroll_replaces">このスマートフォンは同じ名前の PC の管理者の確認にすでに応答しています。続けるとそれが置き換わります。%1$s でこれをオンにしたばかりの場合だけ続けてください。</string>
+    <string name="pc_secure_desktop_enroll_done">このスマートフォンで %1$s の管理者の確認に応答できるようになりました。</string>
+    <string name="pc_secure_desktop_enroll_mismatch">コードが一致しなかったため、何も変更されていません。%1$s からもう一度お試しください。</string>
+    <string name="pc_secure_desktop_enroll_failed">何も変更されていません。%1$s からもう一度お試しください。</string>
     <string name="pc_mirror_fullscreen">全画面表示</string>
     <string name="pc_mirror_zoom">ズーム</string>
     <string name="pc_mirror_exit_fullscreen">全画面表示を終了</string>
@@ -869,6 +909,8 @@
     <string name="webcam_zoom_label">ズーム %1$.1f×</string>
     <string name="webcam_resolution_label">解像度</string>
     <string name="webcam_denied_text">%1$s では、このスマートフォンのウェブカメラはオフになっています。</string>
+    <string name="webcam_other_phone">%1$s では別のスマートフォンがウェブカメラになっています。切り替えは %1$s でできます。</string>
+    <string name="mic_other_phone">%1$s では別のスマートフォンがマイクになっています。切り替えは %1$s でできます。</string>
     <string name="webcam_offline_hint">配信するには、%1$s を同じネットワークに接続してください。</string>
 
     <!-- Timeline -->
@@ -1113,6 +1155,11 @@
     <string name="widget_unlock_pc_named">%1$s のロックを解除</string>
     <string name="widget_unlock_asking">%1$s のロックを解除しています… 求められたら指紋で確認してください。</string>
     <string name="widget_unlock_offline">%1$s が接続されていないため、今はロックを解除できません。</string>
+    <string name="widget_settings_title">ホーム画面のウィジェット</string>
+    <string name="widget_settings_hint">ウィジェットごとに色と操作を選べます。</string>
+    <string name="widget_look_app">アプリと同じ</string>
+    <string name="widget_actions_order">この順番で、ウィジェットのサイズに収まる分だけ表示します。</string>
+    <string name="widget_settings_empty">NectarLinkのウィジェットはまだありません。ホーム画面の空いている場所を長押しして、「ウィジェット」を選んでください。</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">PCが近くにあるときに起動</string>
@@ -1642,9 +1689,9 @@
     <string name="update_done_title">NectarLinkが%1$sに更新されました</string>
     <string name="update_done_text">タップして開きます。PCは自動的に再接続されます。</string>
     <string name="update_auto_title">アップデートを自動的にインストールする</string>
-    <string name="update_auto_text">GitHubから、Wi-Fi接続時にバックグラウンドで行います。モバイルデータ通信では通知でお知らせします。</string>
+    <string name="update_auto_text">Wi-Fi接続時にバックグラウンドで行います。モバイルデータ通信では通知でお知らせします。</string>
     <string name="update_check_auto_title">アップデートを自動的に確認する</string>
-    <string name="update_check_auto_text">GitHubで1日1回、Nightlyでは1時間ごとに確認します。</string>
+    <string name="update_check_auto_text">1日1回、Nightlyでは1時間ごとに確認します。</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">更新チャネル</string>
@@ -2231,6 +2278,10 @@
     <string name="home_moved_to_position">%1$d 番目に移動しました</string>
     <string name="home_resized_to">サイズを %1$s に変更しました</string>
     <string name="home_item_radios">Wi-Fi と Bluetooth</string>
+    <string name="home_item_brightness">明るさ</string>
+    <string name="pc_backlight_brightness">%1$s の明るさ</string>
+    <string name="pc_backlight_built_in">内蔵ディスプレイ</string>
+    <string name="pc_backlight_external">外部ディスプレイ</string>
     <string name="home_item_not_on_pc">この PC では使えません</string>
     <string name="home_item_needs_pc_setup">PC での設定が必要です</string>
     <string name="home_item_turned_off">この PC ではオフになっています</string>

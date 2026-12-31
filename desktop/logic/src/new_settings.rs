@@ -27,6 +27,7 @@ pub const NEW: &[(&str, &str)] = &[
     ("toolbar-layout", "screen"),
     ("toolbar-beside", "screen"),
     ("mirror-mouse", "screen"),
+    ("phone-desktop", "screen"),
     ("mirror-shortcuts", "shortcuts"),
     ("mark-read-on-phone", "messages"),
     #[cfg(windows)]
@@ -57,6 +58,8 @@ pub const NEW: &[(&str, &str)] = &[
     ("share-wifi", "devices"),
     #[cfg(any(windows, target_os = "macos"))]
     ("beside-this-pc", "control"),
+    #[cfg(windows)]
+    ("admin-prompts", "control"),
     #[cfg(any(windows, target_os = "linux"))]
     ("unlock-pc", "lock_wake"),
     ("frame-rate", "screen"),
@@ -66,6 +69,7 @@ pub const NEW: &[(&str, &str)] = &[
     ("keep-popups-paused", "notifications"),
     ("badge-counts", "notifications"),
     ("notification-media", "notifications"),
+    ("own-popups", "notifications"),
     ("disconnect-alerts", "notifications"),
     ("received-folder", "files"),
     ("daily-count", "storage"),

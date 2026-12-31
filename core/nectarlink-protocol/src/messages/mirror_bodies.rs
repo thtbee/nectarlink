@@ -71,6 +71,26 @@ pub mod mirror {
     /// with what the app has open on the phone (`continue_open` on
     /// `mirror.start`), and give it back when they close.
     pub const APP_CONTINUE: &str = "mirror.app_continue";
+    /// Offered with [`VIRTUAL_DISPLAY`] by phones that show their whole desktop
+    /// (Samsung DeX, Android's desktop mode) in a window: [`DESKTOP_APP`] as
+    /// the `app` of `mirror.start`.
+    pub const DESKTOP: &str = "mirror.desktop";
+    /// The `app` that stands for the phone's desktop. No app has this name.
+    pub const DESKTOP_APP: &str = "app.nectarlink.desktop";
+    /// Why a phone ended its desktop, as the `reason` of `mirror.stop`: Android
+    /// keeps one app to the whole display there, in place of windows.
+    pub const DESKTOP_NO_WINDOWS: &str = "desktop_no_windows";
+    /// The display was there, but the phone put no desktop on it.
+    pub const DESKTOP_NO_HOME: &str = "desktop_no_home";
+    /// Android refused the display.
+    pub const DESKTOP_NO_DISPLAY: &str = "desktop_no_display";
+    /// The phone is locked and nothing came up.
+    pub const DESKTOP_LOCKED: &str = "desktop_locked";
+    /// Offered by phones that can show a PC again what it saw until the
+    /// connection was lost, without asking anyone: `no_prompt` on
+    /// `mirror.start` for the screen or an app window. A PC sends that to no
+    /// other phone, which would ask its user.
+    pub const RESUME: &str = "mirror.resume";
     /// Offered by both devices that distinguish secondary Android app profiles
     /// (`user_id` and `profile_kind` on `mirror.apps`, `app_user` on `mirror.start`).
     pub const APP_PROFILES: &str = "mirror.app_profiles";
@@ -225,8 +245,13 @@ pub mod mirror {
     /// another device sees it now. The view ends, and may come back once that one is done.
     pub const NOTICE_PC_IN_USE: &str = "pc_in_use";
     /// `mirror.notice` for session 0: the PC's user said no to showing its
-    /// screen to the other PC, or nobody answered.
+    /// screen (or, to a phone, its webcam), nobody answered, or the PC doesn't ask
+    /// again yet.
     pub const NOTICE_PC_REFUSED: &str = "pc_refused";
+    /// `mirror.notice` for session 0, from a PC to a phone whose camera or microphone
+    /// stream it reset: another phone is its webcam, or its microphone.
+    pub const NOTICE_WEBCAM_IN_USE: &str = "webcam_in_use";
+    pub const NOTICE_MIC_IN_USE: &str = "mic_in_use";
     /// Offered by phones and tablets whose screen another phone or tablet can
     /// ask for (docs/protocol/mirror.md §10): their user answers each time.
     pub const CAPTURE_PHONE: &str = "mirror.capture.phone";
@@ -441,6 +466,9 @@ pub struct MirrorStart {
     /// PC's app windows work without it), so a phone that can't share it
     /// without asking (Android's screen-capture prompt) goes without it
     /// instead (#1061). Phones from before it ignore it and may still ask.
+    /// Without `sound_only`, to a phone offering [`mirror::RESUME`]: the PC
+    /// comes back by itself after a lost connection (#1877). The phone shows
+    /// it only what it saw until then, and refuses rather than ask.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub no_prompt: bool,
     /// The notification (its Android `StatusBarNotification.key`) whose
@@ -510,10 +538,21 @@ impl std::fmt::Debug for MirrorStart {
 }
 
 impl MirrorStart {
+    /// Whether this asks for the phone's desktop ([`mirror::DESKTOP_APP`]).
+    pub fn shows_desktop(&self) -> bool {
+        self.app.as_deref() == Some(mirror::DESKTOP_APP)
+    }
+
     /// The screen without an app, or an app with a session of its own.
     pub fn is_valid(&self) -> bool {
         // Only an app has something open to go on with.
         if self.continue_open && self.app.is_none() {
+            return false;
+        }
+        // The desktop is the phone's own: nobody else's, and no notification opens it.
+        if self.shows_desktop()
+            && (self.continue_open || self.app_user.is_some() || self.notification_key.is_some())
+        {
             return false;
         }
         // A monitor shows a whole screen.

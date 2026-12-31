@@ -321,6 +321,19 @@ object CapabilityIds {
     const val INPUT_POSITIONS = "input.positions"
 
     /**
+     * Vibrates as a game on the PC asks its controller to (`remote.rumble`), while its Gamepad is
+     * open. Sent by phone/android.
+     */
+    const val INPUT_RUMBLE = "input.rumble"
+
+    /**
+     * Phone control of Windows' administrator prompts. Phone: has a strong fingerprint set up,
+     * which each Yes needs. PC: a phone was let in with the code. Sent by phone/android,
+     * pc/windows.
+     */
+    const val INPUT_SECURE_DESKTOP = "input.secure_desktop"
+
+    /**
      * Opens web links sent to it. Sent by phone/android, phone/ios, pc/windows, pc/linux,
      * pc/macos. Needed by device.links_to_pc: desktop, device.links_to_phone: phone, pair.links:
      * peer, pc.links: peer.
@@ -468,6 +481,12 @@ object CapabilityIds {
     const val MIRROR_DECODE_HEVC = "mirror.decode.hevc"
 
     /**
+     * With `mirror.virtual_display`: shows its whole desktop in a window, with its apps as windows
+     * in it (`app` `app.nectarlink.desktop` in `mirror.start`). Sent by phone/android.
+     */
+    const val MIRROR_DESKTOP = "mirror.desktop"
+
+    /**
      * Lists its screens (`mirror.displays`) and shares the one a phone picks
      * (`MirrorStart.display`). Sent by pc/windows, pc/linux.
      */
@@ -554,6 +573,12 @@ object CapabilityIds {
      * twice the window's logical size and no `dpi`. Sent by phone/android.
      */
     const val MIRROR_RESIZE_DPI = "mirror.resize.dpi"
+
+    /**
+     * Shows a PC again what it saw until the connection was lost, its screen or an app window,
+     * without asking anyone (`no_prompt`), or refuses. Sent by phone/android.
+     */
+    const val MIRROR_RESUME = "mirror.resume"
 
     /**
      * Lights its own screen, turned off while mirroring, when it's picked up, and tells the PC
@@ -681,6 +706,13 @@ object CapabilityIds {
      * and changes one's volume or mute (`pc.output.set`). Sent by pc/windows, pc/linux, pc/macos.
      */
     const val PC_AUDIO_OUTPUTS = "pc.audio.outputs"
+
+    /**
+     * Lists its screens with each one's brightness while a phone looks (`pc.backlights`), and
+     * changes it (`pc.backlight.set`). Sent by pc/windows, pc/linux. Needed by
+     * device.pc_brightness: desktop.
+     */
+    const val PC_BRIGHTNESS = "pc.brightness"
 
     /**
      * Locks or sleeps on request. Sent by pc/windows, pc/linux, pc/macos. Needed by
@@ -1065,6 +1097,8 @@ object CapabilityIds {
         INPUT_INJECT,
         INPUT_MAGNIFIER,
         INPUT_POSITIONS,
+        INPUT_RUMBLE,
+        INPUT_SECURE_DESKTOP,
         LINK_OPEN,
         LINK_REST,
         MEDIA_CONTROL,
@@ -1089,6 +1123,7 @@ object CapabilityIds {
         MIRROR_CAPTURE_PHONE,
         MIRROR_CAPTURE_SOUND,
         MIRROR_DECODE_HEVC,
+        MIRROR_DESKTOP,
         MIRROR_DISPLAYS,
         MIRROR_INPUT,
         MIRROR_INPUT_MOUSE,
@@ -1103,6 +1138,7 @@ object CapabilityIds {
         MIRROR_POINTER_EDGES,
         MIRROR_POINTER_MOTION,
         MIRROR_RESIZE_DPI,
+        MIRROR_RESUME,
         MIRROR_SCREEN_PICKUP,
         MIRROR_SOUND,
         MIRROR_TOUCH_MULTI,
@@ -1123,6 +1159,7 @@ object CapabilityIds {
         OS_HARMONY,
         PC_AUDIO,
         PC_AUDIO_OUTPUTS,
+        PC_BRIGHTNESS,
         PC_POWER,
         PC_POWER_HIBERNATE,
         PC_POWER_RESTART,

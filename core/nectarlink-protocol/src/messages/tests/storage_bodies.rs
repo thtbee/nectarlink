@@ -51,7 +51,8 @@ mod tests {
         assert_eq!(dir_entry.size, 0);
         assert_eq!(dir_entry.modified, 0);
 
-        let entries = StorageEntries { entries: vec![entry, dir_entry], more: false, storage: None };
+        let entries =
+            StorageEntries { entries: vec![entry, dir_entry], more: false, storage: None, space: None };
         let env = Envelope::new(types::STORAGE_ENTRIES, &entries).unwrap();
         let back: StorageEntries = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
         assert_eq!(back, entries);

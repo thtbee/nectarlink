@@ -199,7 +199,7 @@ fn look(checks: &mut Checks, ahead: &mut Ahead, task: &mut TaskThere) {
         let mut answered = true;
         if AUTO.load(Ordering::Relaxed) {
             CHECK_FAILED.store(false, Ordering::Relaxed);
-            check_now(false);
+            check(false, checks.asked);
             answered = !CHECK_FAILED.load(Ordering::Relaxed);
         }
         // Before what follows: that has the network to itself for a while.
@@ -346,9 +346,14 @@ impl Drop for Checking<'_> {
 /// Checks now (blocking). `told`: the user asked, so say "up to date" too.
 /// Returns what to tell the user.
 pub fn check_now(told: bool) -> Option<String> {
+    check(told, told)
+}
+
+/// `asked`: see [`latest`].
+fn check(told: bool, asked: bool) -> Option<String> {
     let checking = Checking::start(&CHECKING)?;
     let started = *revision();
-    let result = latest();
+    let result = latest(asked);
     let current = revision();
     drop(checking);
     if *current != started || matches!(&result, Ok(Some(u)) if !eligible(started, *current, channel(), u)) {
@@ -478,7 +483,7 @@ pub(super) fn quiet() -> bool {
     // signed in but not in use doesn't count, or the two would wait for each
     // other for good. Its copy is asked to make way too, and comes back.
     #[cfg(windows)]
-    if crate::platform::programs::used_in_another_session(APP_EXE) {
+    if !only_me() && crate::platform::programs::used_in_another_session(APP_EXE) {
         return false;
     }
     quiet_here()

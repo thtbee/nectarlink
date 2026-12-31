@@ -34,6 +34,7 @@ import app.nectarlink.core.SmsThread
 import app.nectarlink.core.StorageEntry
 import app.nectarlink.core.StorageFailure
 import app.nectarlink.core.StorageReadFile
+import app.nectarlink.core.StorageSpace
 import app.nectarlink.core.StorageWriteDone
 import app.nectarlink.core.TaskNotify
 import app.nectarlink.core.UnlockRefusal
@@ -368,6 +369,8 @@ internal class GuardedPlatform internal constructor(
     }
 
     override fun storageId(path: String): String? = guard("storageId", null) { inner.storageId(path) }
+
+    override fun storageSpace(path: String): StorageSpace? = guard("storageSpace", null) { inner.storageSpace(path) }
 
     override fun storageOpenRead(path: String): StorageReadFile = guardStorage("storageOpenRead") {
         inner.storageOpenRead(path)

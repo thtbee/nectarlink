@@ -136,6 +136,16 @@ impl Envelope {
         self.b.is_some()
     }
 
+    /// About how much memory the body takes while this envelope is kept, in bytes. For one
+    /// from a peer that can be many times what came over the wire.
+    pub fn memory(&self) -> usize {
+        match &self.b {
+            None => 0,
+            Some(Body::Encoded(raw)) => raw.capacity(),
+            Some(Body::Decoded(value)) => crate::weight::held(value),
+        }
+    }
+
     /// The body as a [`ciborium::Value`], for looking at it without a type.
     pub fn body_value(&self) -> Result<Option<Value>, ProtocolError> {
         match &self.b {
@@ -174,7 +184,7 @@ impl Envelope {
 
     /// Adds `key: value` to a map body, as pushing onto its `Value::Map` did
     /// before. A body that isn't a map is left alone.
-    pub(crate) fn push_map_entry(&mut self, key: &str, value: u32) {
+    pub fn push_map_entry(&mut self, key: &str, value: u32) {
         match &mut self.b {
             Some(Body::Encoded(raw)) => push_encoded_map_entry(raw, key, value),
             Some(Body::Decoded(Value::Map(fields))) => {

@@ -11,14 +11,14 @@ pub(super) async fn route_request(req: HttpRequest) -> Reply {
         ("POST", "/v1/clipboard") => handle_post_clipboard(&req.body).await,
         ("POST", "/v1/notify") => handle_post_notify(&req.body).await,
         ("POST", "/v1/ring") => handle_post_ring(&req.body).await,
-        ("POST", "/v1/play-on-phone") => handle_post_play_on_phone(&req.body),
-        ("POST", "/v1/camera") => handle_post_camera(&req.body),
+        ("POST", "/v1/play-on-phone") => handle_post_play_on_phone(&req.body).await,
+        ("POST", "/v1/camera") => handle_post_camera(&req.body).await,
         ("GET", "/v1/timeline") => handle_get_timeline(&req.query),
         ("GET", "/v1/notifications") => handle_get_notifications(&req.query),
         ("GET", "/v1/messages") => handle_get_messages(&req.query).await,
         ("GET", "/v1/sessions") => controls::sessions(),
         ("POST", "/v1/session") => controls::set_session(&req.body).await,
-        ("POST", "/v1/type") => controls::type_text(&req.body),
+        ("POST", "/v1/type") => controls::type_text(&req.body).await,
         ("POST", "/v1/phone-toggle") => controls::set_toggle(&req.body).await,
         ("GET", "/v1/widget") => widget::read(&req.query).await,
         ("POST", "/v1/widget") => widget::press(&req.body).await,
@@ -116,7 +116,7 @@ pub(super) struct SendPayload {
     pub(super) url: Option<String>,
 }
 
-async fn handle_post_send(body: &[u8]) -> (u16, &'static str, Value) {
+async fn handle_post_send(body: &[u8]) -> Reply {
     let payload: SendPayload = match serde_json::from_slice(body) {
         Ok(p) => p,
         Err(_) => return (400, "Bad Request", json!({ "ok": false, "error": "invalid_json" })),
@@ -131,25 +131,72 @@ async fn handle_post_send(body: &[u8]) -> (u16, &'static str, Value) {
     let Ok(target) = target_device(payload.device.as_deref()) else { return no_device() };
     let Some(node) = try_node() else { return unavailable() };
     let Some(device) = target else { return no_device() };
-    let outgoing = match files_to_send(&payload).await {
-        Ok(outgoing) => outgoing,
+    let has_files = match files_to_send(&payload).await {
+        Ok(files) => !files.is_empty(),
         Err(reply) => return reply,
     };
-    if !outgoing.is_empty()
-        && let Err(err) = node.send_files(device, outgoing).await
-    {
-        return core_send_error(err);
+    let gateway = match leave::gateway() {
+        Ok(gateway) => gateway,
+        Err(reply) => return reply,
+    };
+    let to = device.to_string();
+    let url = payload.url.as_deref().map(str::trim).filter(|s| !s.is_empty());
+    let text = payload.text.as_deref().filter(|s| !s.is_empty());
+    // Leave for all of it before any of it goes.
+    let mut parts = Vec::new();
+    if has_files {
+        // A link at the top is left out, as one inside a folder is.
+        let paths: Vec<&String> = payload.paths.iter().filter(|p| !Path::new(p).is_symlink()).collect();
+        parts.push(("files.send", json!({ "device": to, "paths": paths }), "invalid_path"));
     }
-    if let Some(url) = payload.url.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-        crate::links::send_to(device, url.to_owned());
+    if let Some(url) = url {
+        parts.push(("link.open", json!({ "device": to, "url": url }), "invalid_url"));
     }
-    if let Some(text) = payload.text.as_deref().filter(|s| !s.is_empty())
-        && let Err(err) = node.send_clipboard(device, text.to_owned()).await
-    {
-        return core_send_error(err);
+    if let Some(text) = text {
+        parts.push(("clipboard.set", json!({ "device": to, "text": text }), "invalid_text"));
     }
+    let mut permits = Vec::new();
+    for (action, args, invalid) in parts {
+        match gateway.api(action, args).await {
+            Ok(permit) => permits.push((action, permit)),
+            Err(e) => {
+                permits.into_iter().for_each(|(_, permit)| permit.done(false));
+                return leave::refused(&e, invalid);
+            }
+        }
+    }
+    let mut failed = None;
+    for (action, permit) in permits {
+        // As before the gateway: what follows something that failed isn't sent.
+        let sent = match action {
+            _ if failed.is_some() => Ok(false),
+            "files.send" => send_permitted(&node, device, permit.files.clone()).await.map(|()| true),
+            "link.open" => {
+                crate::links::send_to(device, url.unwrap_or_default().to_owned());
+                Ok(true)
+            }
+            _ => {
+                let text = text.unwrap_or_default().to_owned();
+                node.send_clipboard(device, text).await.map(|_| true).map_err(core_send_error)
+            }
+        };
+        permit.done(matches!(sent, Ok(true)));
+        failed = failed.or(sent.err());
+    }
+    failed.unwrap_or_else(|| (200, "OK", json!({ "ok": true })))
+}
 
-    (200, "OK", json!({ "ok": true }))
+/// Sends the files behind `paths`, which the gateway let through.
+async fn send_permitted(
+    node: &nectarlink_core::Node,
+    device: DeviceId,
+    paths: Vec<PathBuf>,
+) -> Result<(), Reply> {
+    let files = tokio::task::spawn_blocking(move || nectarlink_actions::folders::outgoing(&paths))
+        .await
+        .map_err(|_| unavailable())?
+        .map_err(|e| leave::refused(&e, "nothing_to_send"))?;
+    node.send_files(device, files).await.map(|_| ()).map_err(core_send_error)
 }
 
 /// The files behind `payload`'s paths. None of them is an error (an empty
@@ -236,14 +283,36 @@ async fn handle_post_clipboard(body: &[u8]) -> (u16, &'static str, Value) {
     };
     // A phone that isn't paired leaves the PC's clipboard alone too.
     let Ok(target) = target_device(payload.device.as_deref()) else { return no_device() };
+    let gateway = match leave::gateway() {
+        Ok(gateway) => gateway,
+        Err(reply) => return reply,
+    };
+    let mut to = target.zip(try_node());
+    let mut granted = match &to {
+        Some((device, _)) => {
+            gateway.api("clipboard.set", json!({ "device": device.to_string(), "text": payload.text })).await
+        }
+        None => gateway.api("clipboard.set", json!({ "text": payload.text })).await,
+    };
+    // Clipboard is off for that device: it's this PC's alone.
+    if to.is_some() && granted.as_ref().is_err_and(|e| e.code == nectarlink_actions::Code::Denied) {
+        to = None;
+        granted = gateway.api("clipboard.set", json!({ "text": payload.text })).await;
+    }
+    let permit = match granted {
+        Ok(permit) => permit,
+        Err(e) => return leave::refused(&e, "invalid_text"),
+    };
     if let Err(e) = write_pc_clipboard(&payload.text) {
+        permit.done(false);
         return (500, "Internal Server Error", json!({ "ok": false, "error": e }));
     }
     // The PC has it either way; `sent` says whether a phone does too.
-    let sent = match (target, try_node()) {
-        (Some(device), Some(node)) => node.send_clipboard(device, payload.text).await.is_ok(),
-        _ => false,
+    let sent = match to {
+        Some((device, node)) => node.send_clipboard(device, payload.text).await.is_ok(),
+        None => false,
     };
+    permit.done(true);
     (200, "OK", json!({ "ok": true, "sent": sent }))
 }
 
@@ -268,19 +337,28 @@ async fn handle_post_notify(body: &[u8]) -> (u16, &'static str, Value) {
         Some(b) => format!("{}: {b}", payload.title.trim()),
         None => payload.title.trim().to_owned(),
     };
+    let Ok(target) = target_device(payload.device.as_deref()) else { return no_device() };
+    let Some(node) = try_node() else { return unavailable() };
+    let Some(device) = target else { return no_device() };
+    let gateway = match leave::gateway() {
+        Ok(gateway) => gateway,
+        Err(reply) => return reply,
+    };
+    let args = json!({ "device": device.to_string(), "title": full_title });
+    let permit = match gateway.api("phone.notify", args).await {
+        Ok(permit) => permit,
+        Err(e) => return leave::refused(&e, "missing_title"),
+    };
     let task = TaskNotify {
         id: format!("api-{}", SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis())),
-        title: full_title,
+        title: permit.args["title"].as_str().unwrap_or_default().to_owned(),
         active: false,
         elapsed_ms: 0,
         exit_code: Some(0),
     };
-    let Ok(target) = target_device(payload.device.as_deref()) else { return no_device() };
-    let Some(node) = try_node() else { return unavailable() };
-    if target.is_none() {
-        return no_device();
-    }
-    if let Err(err) = node.task_notify(target, task).await {
+    let sent = node.task_notify(target, task).await;
+    permit.done(sent.is_ok());
+    if let Err(err) = sent {
         return core_send_error(err);
     }
     (200, "OK", json!({ "ok": true }))
@@ -317,10 +395,31 @@ async fn handle_post_ring(body: &[u8]) -> Reply {
     let (Ok(Some(device)), Some(node)) = (target_device(payload.device.as_deref()), try_node()) else {
         return no_device();
     };
-    if node.ring(device, payload.on).await.is_err() {
-        return (502, "Bad Gateway", json!({ "ok": false, "error": "ring_failed" }));
+    match ring(&node, device, payload.on).await {
+        Ok(()) => (200, "OK", json!({ "ok": true, "on": payload.on })),
+        Err(reply) => reply,
     }
-    (200, "OK", json!({ "ok": true, "on": payload.on }))
+}
+
+/// Rings `device`, or stops it.
+pub(super) async fn ring(node: &nectarlink_core::Node, device: DeviceId, on: bool) -> Result<(), Reply> {
+    let gateway = leave::gateway()?;
+    let action = if on { "device.ring" } else { "device.ring_stop" };
+    let permit = gateway
+        .api(action, json!({ "device": device.to_string() }))
+        .await
+        .map_err(|e| leave::refused(&e, "ring_failed"))?;
+    let rung = node.ring(device, on).await.is_ok();
+    permit.done(rung);
+    if rung { Ok(()) } else { Err((502, "Bad Gateway", json!({ "ok": false, "error": "ring_failed" }))) }
+}
+
+/// Leave for a button nobody is asked about, so its row is all it needs.
+pub(super) async fn button(action: &str, args: Value) -> Result<(), Reply> {
+    let gateway = leave::gateway()?;
+    let permit = gateway.api(action, args).await.map_err(|e| leave::refused(&e, "invalid_action"))?;
+    permit.done(true);
+    Ok(())
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -331,7 +430,7 @@ struct PlayOnPhonePayload {
 }
 
 /// Play on phone: what a player of this PC plays, on the phone.
-fn handle_post_play_on_phone(body: &[u8]) -> (u16, &'static str, Value) {
+async fn handle_post_play_on_phone(body: &[u8]) -> (u16, &'static str, Value) {
     let payload: PlayOnPhonePayload = if body.is_empty() {
         PlayOnPhonePayload::default()
     } else {
@@ -351,6 +450,9 @@ fn handle_post_play_on_phone(body: &[u8]) -> (u16, &'static str, Value) {
     if crate::play_on_phone::phone().is_none() {
         return (409, "Conflict", json!({ "ok": false, "error": "no_phone" }));
     }
+    if let Err(reply) = button("media.play_on_phone", json!({})).await {
+        return reply;
+    }
     crate::play_on_phone::play(player.clone());
     (200, "OK", json!({ "ok": true, "player": player }))
 }
@@ -363,7 +465,7 @@ struct CameraPayload {
     pub(super) device: Option<String>,
 }
 
-fn handle_post_camera(body: &[u8]) -> (u16, &'static str, Value) {
+async fn handle_post_camera(body: &[u8]) -> (u16, &'static str, Value) {
     let payload: CameraPayload = if body.is_empty() {
         CameraPayload::default()
     } else {
@@ -378,6 +480,10 @@ fn handle_post_camera(body: &[u8]) -> (u16, &'static str, Value) {
         Some(_) => return (400, "Bad Request", json!({ "ok": false, "error": "invalid_mode" })),
     };
     let Ok(Some(device)) = target_device(payload.device.as_deref()) else { return no_device() };
+    let args = json!({ "device": device.to_string(), "kind": mode });
+    if let Err(reply) = button("phone.camera", args).await {
+        return reply;
+    }
     if !crate::continuity_camera::start_for_device(device, mode) {
         return (409, "Conflict", json!({ "ok": false, "error": "camera_unavailable" }));
     }
@@ -543,7 +649,8 @@ async fn handle_get_messages(query: &HashMap<String, String>) -> (u16, &'static 
     let mut unread_total: u64 = 0;
     if let Some(node) = try_node() {
         for (id, ask_phone) in devices {
-            for t in node.chat_threads(id).into_iter().filter(|t| !hidden.contains(&t.app)) {
+            let chats = if leave::chats_allowed(&node, id) { node.chat_threads(id) } else { Vec::new() };
+            for t in chats.into_iter().filter(|t| !hidden.contains(&t.app)) {
                 unread_total += u64::from(t.unread);
                 threads.push((
                     t.updated_ms,

@@ -70,7 +70,6 @@ pub(crate) enum Event {
     #[cfg_attr(windows, allow(dead_code))]
     Typed(String),
     /// The hooks let go of the mouse and keyboard by themselves, for this reason.
-    #[cfg_attr(windows, allow(dead_code))]
     LetGo(&'static str),
     /// The phone's answer to the handoff with this number.
     Entered(u32, DeviceId, Result<PointerScreen, String>),
@@ -99,6 +98,8 @@ pub(crate) enum Event {
     Switch,
     /// A phone moves or clicks this PC's mouse, or types here, while it's over there.
     Wanted,
+    /// The mouse stays on this PC from now on ([`crate::settings::mouse_stays_here`]).
+    StayHere,
     /// The shortcut that locks the phone, while the mouse is on it (#1633).
     LockPhone,
     /// Asks nothing: whether there's a flow to hear it.
@@ -124,12 +125,19 @@ fn clock() -> u32 {
 }
 
 /// How long the flow has been at the same event: it hangs when that's long.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 pub(crate) fn stuck_for() -> Duration {
     match AT_IT_SINCE.load(Ordering::Acquire) {
         0 => Duration::ZERO,
         since => Duration::from_millis(clock().wrapping_sub(since).into()),
     }
+}
+
+/// As if the flow had been at the same event for `ago`, or were waiting for one.
+#[cfg(all(test, windows))]
+pub(crate) fn stuck_since(ago: Option<Duration>) {
+    let since = ago.map_or(0, |ago| clock().wrapping_sub(ago.as_millis() as u32).max(1));
+    AT_IT_SINCE.store(since, Ordering::Release);
 }
 
 /// Tells the flow, if there is one.
@@ -152,6 +160,11 @@ fn gone_to(device: DeviceId) {
     ASKED_BACK.store(false, Ordering::Release);
     GAVE_UP.store(false, Ordering::Release);
     *lock(&ON) = Some(device);
+}
+
+/// Whether the mouse is on `device` now.
+pub(crate) fn is_on(device: DeviceId) -> bool {
+    *lock(&ON) == Some(device)
 }
 
 /// Before a phone uses this PC's mouse: asks it back when it's on another device, once a
@@ -296,12 +309,18 @@ pub(crate) trait Os {
         send::sender(device, handoff)
     }
 
-    /// Whether Alt alone types characters too, as Option does on a Mac.
-    fn alt_types(&self) -> bool {
-        false
+    /// Whether the user keeps the mouse on this PC for now.
+    fn stays_here(&self) -> bool {
+        crate::settings::mouse_stays_here()
     }
-    /// Whether Ctrl+Tab is this keyboard's Command+Tab, which switches windows.
-    fn ctrl_tab_switches(&self) -> bool {
+    /// The mouse of `device` isn't on this PC any more: this one's is on `device` now.
+    fn guest_leaves(&self, device: DeviceId) {
+        crate::pointer_in::leave(&device);
+    }
+
+    /// Whether this is a Mac's keyboard: Command comes as Ctrl, so Ctrl+Tab switches
+    /// windows, and Alt alone, which is Option, types characters too.
+    fn has_mac_keys(&self) -> bool {
         false
     }
     /// Whether the Windows key is Home on a phone.

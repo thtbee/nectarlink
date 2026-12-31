@@ -27,6 +27,8 @@ pub enum Action {
     Right,
     /// The same at the top (#1450).
     Top,
+    /// Keeps the mouse on this PC, or lets it go over again.
+    Stay,
 }
 
 /// The keys of each, as Settings writes them (`"Ctrl+Alt+P"`); empty for none.
@@ -37,6 +39,7 @@ pub struct Keys {
     pub left: String,
     pub right: String,
     pub top: String,
+    pub stay: String,
 }
 
 impl Keys {
@@ -47,6 +50,7 @@ impl Keys {
             left: settings.beside_left_hotkey.clone(),
             right: settings.beside_right_hotkey.clone(),
             top: settings.beside_top_hotkey.clone(),
+            stay: settings.mouse_stays_hotkey.clone(),
         }
     }
 }
@@ -63,8 +67,10 @@ pub fn run(action: Action) {
         Action::Right => crate::bridge::prefs::toggle_beside("right"),
         #[cfg(windows)]
         Action::Top => crate::bridge::prefs::toggle_beside("top"),
+        #[cfg(windows)]
+        Action::Stay => crate::bridge::prefs::toggle_mouse_stays(),
         #[cfg(not(windows))]
-        Action::Switch | Action::Left | Action::Right | Action::Top => {}
+        Action::Switch | Action::Left | Action::Right | Action::Top | Action::Stay => {}
     }
 }
 
@@ -72,6 +78,12 @@ pub fn run(action: Action) {
 fn selected() -> Option<DeviceId> {
     let row = usize::try_from(crate::bridge::app::current_device()).ok()?;
     core_host::try_host()?.hub.read(|s| s.devices.get(row).map(|d| d.id))
+}
+
+/// The phone the main window shows, or the one there is.
+pub fn phone_shown() -> Option<DeviceId> {
+    let selected = selected();
+    core_host::try_host()?.hub.read(|s| s.the_phone(selected.as_ref()).map(|d| d.id))
 }
 
 /// Which device a shortcut puts beside the PC: the last one that was, while
@@ -175,6 +187,29 @@ pub fn say_beside_is_off() {
     say(tr!("Shortcuts", "No device is beside this PC. Put one there in Settings › Control."));
 }
 
+/// Whether the mouse stays on this PC now. A notification: the window is seldom open when
+/// the shortcut is pressed, and one takes the place of the last.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn tell_whether_it_stays(stays: bool) {
+    crate::platform::toast::show(whether_it_stays_toast(stays, &crate::settings::mouse_stays_keys()));
+}
+
+fn whether_it_stays_toast(stays: bool, keys: &str) -> crate::platform::toast::Toast {
+    let (title, body) = if !stays {
+        (tr!("Shortcuts", "The mouse can go over again"), String::new())
+    } else if keys.is_empty() {
+        let body = tr!(
+            "Shortcuts",
+            "Turn off Keep the mouse on this PC in Settings › Control to let it go over again."
+        );
+        (tr!("Shortcuts", "The mouse stays on this PC"), body)
+    } else {
+        let body = tr!("Shortcuts", "To let it go over again, press %1.", keys);
+        (tr!("Shortcuts", "The mouse stays on this PC"), body)
+    };
+    toast("stays".into(), title, body)
+}
+
 /// The device beside the PC couldn't take the mouse. `too_old`: it takes it at
 /// its sides, but is from before it did at its bottom edge.
 pub fn say_cant_go_over(error: &Error, too_old: bool, pc: bool) {
@@ -258,10 +293,14 @@ fn asks_first_toast(device: DeviceId, name: Option<String>) -> crate::platform::
 
 fn cant_go_over_toast(device: DeviceId, name: Option<String>, body: String) -> crate::platform::toast::Toast {
     let name = name.unwrap_or_else(|| tr!("App", "Your phone"));
+    toast(device.to_string(), tr!("Shortcuts", "The mouse can't go over to %1 yet", name), body)
+}
+
+fn toast(key: String, title: String, body: String) -> crate::platform::toast::Toast {
     crate::platform::toast::Toast {
         device: TOAST_GROUP.into(),
-        key: device.to_string(),
-        title: tr!("Shortcuts", "The mouse can't go over to %1 yet", name),
+        key,
+        title,
         body,
         attribution: "NectarLink".into(),
         icon: None,
@@ -290,6 +329,17 @@ mod tests {
         assert_eq!(can_lock(false, true, false, false), Err(CantLock::TooOld));
         assert_eq!(can_lock(false, false, true, true), Err(CantLock::NoControl));
         assert_eq!(can_lock(true, false, false, false), Ok(()), "a HarmonyOS phone through HDC");
+    }
+
+    /// The way back is always said.
+    #[test]
+    fn a_mouse_that_stays_says_how_it_goes_over_again() {
+        let toast = whether_it_stays_toast(true, "Ctrl+Alt+L");
+        assert!(toast.body.contains("Ctrl+Alt+L"), "{}", toast.body);
+        assert!(!whether_it_stays_toast(true, "").body.is_empty());
+        let over = whether_it_stays_toast(false, "Ctrl+Alt+L");
+        assert_ne!(over.title, toast.title);
+        assert_eq!((over.device, over.key), (toast.device, toast.key), "one takes the other's place");
     }
 
     #[test]

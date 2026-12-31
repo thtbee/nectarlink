@@ -88,6 +88,7 @@ QtObject {
     property string callMedia: "pause"
     property bool callMediaSkipQuiet: true
     property string notificationMedia: "nothing"
+    property int ownPopupSeconds: 0
     property string newSettings: "[]"
     property var seenSections: []
     function markNewSettingsSeen(section) { seenSections = seenSections.concat([section]) }
@@ -221,6 +222,7 @@ QtObject {
     property bool iphonePhotosAsJpeg: false
     property bool rightClickLongPress: false
     property bool mirrorMouse: false
+    property bool phoneDesktop: false
     property string mirrorBackHotkey: ""
     property string mirrorHomeHotkey: ""
     property string mirrorRecentsHotkey: ""
@@ -656,6 +658,7 @@ QtObject {
             p.device === deviceId ? { device: p.device, monitor: p.monitor, side: p.side } : p))
     }
     property bool hideCursorOnPhone: true
+    property bool mouseStaysHere: false
     property string besideOptions: "{}"
     property int besidePreviewCalls: 0
     signal besideZonePreviewRequested(string device)
@@ -679,6 +682,7 @@ QtObject {
     property string phonesFolder: ""
     property bool phonesFolderIsDefault: true
     property bool phonesFolderUnavailable: false
+    property string phonesFolderNeeds: ""
     property string recordingsFolder: ""
     property bool recordingsFolderIsDefault: true
     property string recordingsFormat: "m4a"
@@ -798,6 +802,7 @@ QtObject {
     property string besideLeftHotkey: ""
     property string besideRightHotkey: ""
     property string besideTopHotkey: ""
+    property string mouseStaysHotkey: ""
     property string lockPhoneHotkey: ""
     property string takenHotkeys: ""
     function undoResetAllHomeLayouts() { return false }

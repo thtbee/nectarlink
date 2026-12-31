@@ -27,7 +27,7 @@ use windows::{
                 INetwork, INetworkCostManager, INetworkListManager, NLM_CONNECTION_COST_FIXED,
                 NLM_CONNECTION_COST_OVERDATALIMIT, NLM_CONNECTION_COST_ROAMING, NLM_CONNECTION_COST_VARIABLE,
                 NLM_ENUM_NETWORK_CONNECTED, NLM_NETWORK_CATEGORY_DOMAIN_AUTHENTICATED,
-                NLM_NETWORK_CATEGORY_PRIVATE, NetworkListManager,
+                NLM_NETWORK_CATEGORY_PRIVATE, NLM_NETWORK_CATEGORY_PUBLIC, NetworkListManager,
             },
             WinSock::AF_UNSPEC,
         },
@@ -38,7 +38,7 @@ use windows::{
         },
         UI::Shell::{SHELLEXECUTEINFOW, ShellExecuteExW},
     },
-    core::{Interface, w},
+    core::{GUID, Interface, w},
 };
 
 use super::with_com;
@@ -121,15 +121,17 @@ pub fn firewall(exe: &Path) -> windows::core::Result<Firewall> {
     })
 }
 
-/// The networks the PC is connected to.
-pub fn networks() -> windows::core::Result<Vec<Network>> {
+/// What `look` makes of each network the PC is connected to.
+fn connected_networks<T>(
+    mut look: impl FnMut(&INetwork) -> windows::core::Result<T>,
+) -> windows::core::Result<Vec<T>> {
     with_com(|| {
         // SAFETY: COM calls on live objects.
         unsafe {
             let manager: INetworkListManager =
                 CoCreateInstance(&NetworkListManager, None, CLSCTX_INPROC_SERVER)?;
             let list = manager.GetNetworks(NLM_ENUM_NETWORK_CONNECTED)?;
-            let mut networks = Vec::new();
+            let mut seen = Vec::new();
             loop {
                 let mut item: [Option<INetwork>; 1] = [None];
                 let mut fetched = 0;
@@ -137,16 +139,84 @@ pub fn networks() -> windows::core::Result<Vec<Network>> {
                     break;
                 }
                 let Some(network) = item[0].take() else { break };
-                let category = network.GetCategory()?;
-                networks.push(Network {
-                    name: network.GetName().map(|n| n.display().to_string()).unwrap_or_default(),
-                    trusted: category == NLM_NETWORK_CATEGORY_PRIVATE
-                        || category == NLM_NETWORK_CATEGORY_DOMAIN_AUTHENTICATED,
-                });
+                seen.push(look(&network)?);
             }
-            Ok(networks)
+            Ok(seen)
         }
     })
+}
+
+/// The networks the PC is connected to.
+pub fn networks() -> windows::core::Result<Vec<Network>> {
+    connected_networks(|network| {
+        // SAFETY: COM calls on a live object.
+        unsafe {
+            let category = network.GetCategory()?;
+            Ok(Network {
+                name: network.GetName().map(|n| n.display().to_string()).unwrap_or_default(),
+                trusted: category == NLM_NETWORK_CATEGORY_PRIVATE
+                    || category == NLM_NETWORK_CATEGORY_DOMAIN_AUTHENTICATED,
+            })
+        }
+    })
+}
+
+/// The public network a phone would come in through, by its name and what [`set_private`]
+/// knows it by: the one with the internet, since others are mostly a virtual machine's.
+pub fn public_network() -> Option<(String, String)> {
+    let all = connected_networks(|network| {
+        // SAFETY: COM calls on a live object.
+        unsafe {
+            let public = network.GetCategory()? == NLM_NETWORK_CATEGORY_PUBLIC;
+            let internet = network.IsConnectedToInternet().is_ok_and(|on| on.as_bool());
+            let name = network.GetName().map(|n| n.display().to_string()).unwrap_or_default();
+            Ok(public.then_some((internet, name, network_word(&network.GetNetworkId()?))))
+        }
+    });
+    let public: Vec<_> = all.ok()?.into_iter().flatten().collect();
+    let one = public.iter().position(|(internet, ..)| *internet).unwrap_or(0);
+    public.into_iter().nth(one).map(|(_, name, id)| (name, id))
+}
+
+/// A network's ID as it's handed to the elevated copy.
+fn network_word(id: &GUID) -> String {
+    format!("{:032x}", id.to_u128())
+}
+
+fn network_id(word: &str) -> Option<GUID> {
+    let hex = word.len() == 32 && word.bytes().all(|b| b.is_ascii_hexdigit());
+    hex.then(|| u128::from_str_radix(word, 16).ok().map(GUID::from_u128)).flatten()
+}
+
+/// Asks for administrator rights and sets the network `id` ([`public_network`]) to Private,
+/// for every app. `None` if the user said no.
+pub fn set_private(id: &str) -> Option<bool> {
+    let word = network_word(&network_id(id)?);
+    let exe = std::env::current_exe().ok()?;
+    match super::elevated::start(&exe, &format!("{SET_PRIVATE} {word}")) {
+        Ok(child) => Some(child.wait(Duration::from_secs(15)) == Some(0)),
+        Err(super::elevated::Error::Declined) => None,
+        Err(_) => Some(false),
+    }
+}
+
+pub const SET_PRIVATE: &str = "--set-network-private";
+
+/// The elevated copy: sets the network `word` names to Private, if the PC is on it and it's
+/// a public one now. A company's rules may not allow it.
+pub fn set_network_private(word: &str) -> bool {
+    let Some(id) = network_id(word) else { return false };
+    let set = connected_networks(|network| {
+        // SAFETY: COM calls on a live object.
+        unsafe {
+            if network.GetNetworkId()? != id || network.GetCategory()? != NLM_NETWORK_CATEGORY_PUBLIC {
+                return Ok(false);
+            }
+            network.SetCategory(NLM_NETWORK_CATEGORY_PRIVATE)?;
+            Ok(network.GetCategory()? == NLM_NETWORK_CATEGORY_PRIVATE)
+        }
+    });
+    set.is_ok_and(|set| set.contains(&true))
 }
 
 /// Whether the PC's connection to the internet costs by the megabyte: a phone's hotspot, a mobile
@@ -311,8 +381,40 @@ const FIREWALL_PROFILES: &str = "profile=private,domain";
 /// rules that block it. Asks for administrator rights (the UAC prompt) and
 /// waits until it's done; `Ok(false)` if the user said no.
 pub fn fix_firewall(exe: &Path) -> windows::core::Result<bool> {
+    if super::scope::only_me() {
+        return Ok(fix_firewall_for_own_copy(exe));
+    }
     Ok(super::elevated::start(exe, FIX_FIREWALL)
         .is_ok_and(|child| child.wait(Duration::from_secs(15)) == Some(0)))
+}
+
+/// The rule for a copy that's only one account's. Setup for everyone replaces its own by name.
+const OWN_COPYS_RULE: &str = "NectarLink phone connections, one account";
+
+/// The same for a copy other programs of this account can change: it's Windows' own command prompt
+/// and netsh that get administrator rights, never this program.
+fn fix_firewall_for_own_copy(exe: &Path) -> bool {
+    let Some(windows) = super::admin_folder::windows_dir() else { return false };
+    let system = windows.join("System32");
+    let Some(commands) = own_copys_commands(&system.join("netsh.exe"), exe) else {
+        tracing::warn!("this folder's name can't be given to the firewall; its settings open instead");
+        return false;
+    };
+    super::elevated::start(&system.join("cmd.exe"), &commands)
+        .is_ok_and(|child| child.wait(Duration::from_secs(15)) == Some(0))
+}
+
+/// `None` for a path the command prompt would read as something else.
+fn own_copys_commands(netsh: &Path, exe: &Path) -> Option<String> {
+    let (netsh, exe) = (netsh.to_str()?, exe.to_str()?);
+    let exe = exe.strip_prefix(r"\\?\").unwrap_or(exe);
+    if [netsh, exe].iter().any(|path| path.contains(['"', '%', '!', '^'])) {
+        return None;
+    }
+    let rule = format!(r#""{netsh}" advfirewall firewall"#);
+    Some(format!(
+        r#"/d /v:off /s /c "{rule} delete rule name=all dir=in program="{exe}" & {rule} add rule name="{OWN_COPYS_RULE}" dir=in action=allow program="{exe}" enable=yes {FIREWALL_PROFILES}""#
+    ))
 }
 
 pub const FIX_FIREWALL: &str = "--fix-own-firewall";
@@ -375,6 +477,21 @@ mod tests {
     }
 
     #[test]
+    fn only_a_network_id_is_taken_for_one() {
+        let id = GUID::from_u128(0x0a45c254_df1c_4efd_8020_67d146a850e0);
+        assert_eq!(network_word(&id), "0a45c254df1c4efd802067d146a850e0");
+        assert_eq!(network_id(&network_word(&id)), Some(id));
+        for other in ["", "1", "+a45c254df1c4efd802067d146a850e0", "0a45c254df1c4efd802067d146a850e0 --quit"]
+        {
+            assert_eq!(network_id(other), None, "{other}");
+            assert!(!set_network_private(other));
+        }
+        // Not one this PC is on.
+        assert!(!set_network_private(&network_word(&id)));
+        let _ = public_network();
+    }
+
+    #[test]
     fn only_a_network_that_costs_something_is_metered() {
         const APPROACHING: u32 = 0x8_0000;
         for (cost, metered) in [
@@ -401,6 +518,28 @@ mod tests {
         for rule in rules {
             assert!(rule.contains(&format!(" {FIREWALL_PROFILES} ")), "{rule}");
         }
+    }
+
+    #[test]
+    fn a_copy_of_ones_own_never_gets_the_firewalls_rights_itself() {
+        let netsh = Path::new(r"C:\Windows\System32\netsh.exe");
+        let exe = Path::new(r"C:\Users\A & B\AppData\Local\Programs\Nectarlink\nectarlink-desktop.exe");
+        let commands = own_copys_commands(netsh, exe).unwrap();
+        assert_eq!(
+            commands,
+            concat!(
+                r#"/d /v:off /s /c ""C:\Windows\System32\netsh.exe" advfirewall firewall delete rule name=all dir=in "#,
+                r#"program="C:\Users\A & B\AppData\Local\Programs\Nectarlink\nectarlink-desktop.exe" & "#,
+                r#""C:\Windows\System32\netsh.exe" advfirewall firewall add rule "#,
+                r#"name="NectarLink phone connections, one account" dir=in action=allow "#,
+                r#"program="C:\Users\A & B\AppData\Local\Programs\Nectarlink\nectarlink-desktop.exe" "#,
+                r#"enable=yes profile=private,domain""#,
+            )
+        );
+        for name in ["%TEMP%", "a^b", "a!b", "a\"b"] {
+            assert_eq!(own_copys_commands(netsh, &Path::new(r"C:\Users").join(name)), None, "{name}");
+        }
+        assert!(!OWN_COPYS_RULE.eq_ignore_ascii_case(FIREWALL_RULE), "setup would take it out");
     }
 
     #[test]

@@ -234,6 +234,8 @@ pub(super) struct PhoneNow<'a> {
     /// Each folder's entries by [`sync_key`] of their name, and until when
     /// they're good enough.
     seen: HashMap<String, (HashMap<String, PhoneEntry>, Instant)>,
+    /// When each folder was last sure to be there ([`Self::has_folder`]).
+    there: HashMap<String, Instant>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -245,7 +247,7 @@ enum PhoneEntry {
 
 impl<'a> PhoneNow<'a> {
     pub(super) fn new(node: &'a Node, peer: DeviceId, folder: &'a str) -> Self {
-        Self { node, peer, folder, seen: HashMap::new() }
+        Self { node, peer, folder, seen: HashMap::new(), there: HashMap::new() }
     }
 
     /// The entries of `rel_dir`. A folder that isn't there has none.
@@ -275,6 +277,23 @@ impl<'a> PhoneNow<'a> {
             self.seen.insert(key.clone(), (entries, Instant::now() + good_for));
         }
         self.seen.get_mut(&key).map(|(entries, _)| entries).ok_or_else(|| "not listed".into())
+    }
+
+    /// Has the phone make `rel_dir` if it isn't there. Whether it can be: not on a card that was
+    /// pulled out since the pass began. Asked once a second for a folder many files go to, as the
+    /// phone tells every device about it.
+    pub(super) async fn has_folder(&mut self, rel_dir: &str) -> bool {
+        const SURE_FOR: Duration = Duration::from_secs(1);
+        if self.there.get(rel_dir).is_some_and(|at| at.elapsed() < SURE_FOR) {
+            return true;
+        }
+        let made = self.node.storage_mkdir(self.peer, join_phone_path(self.folder, rel_dir)).await;
+        // Anything else that's wrong shows when the file is sent.
+        let there = !matches!(made, Err(nectarlink_core::Error::NotFound));
+        if there {
+            self.there.insert(rel_dir.to_owned(), Instant::now());
+        }
+        there
     }
 
     /// Whether the phone's `rel_path` is still what the pass listed: that

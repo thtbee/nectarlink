@@ -36,6 +36,7 @@ import app.nectarlink.android.mirror.PhoneScreenService
 import app.nectarlink.android.mirror.PhoneScreenShare
 import app.nectarlink.android.mirror.PcSoundVolume
 import app.nectarlink.android.mirror.PcTyping
+import app.nectarlink.android.mirror.LostViews
 import app.nectarlink.android.mirror.ScreenYes
 import app.nectarlink.android.mirror.ShareStops
 import app.nectarlink.android.mirror.SoundFallback
@@ -70,6 +71,7 @@ import app.nectarlink.core.PointerPosition
 import app.nectarlink.core.PointerScreen
 import app.nectarlink.core.StorageEntry
 import app.nectarlink.core.StorageReadFile
+import app.nectarlink.core.StorageSpace
 import app.nectarlink.core.StorageWriteDone
 import app.nectarlink.core.TaskNotify
 import app.nectarlink.core.TouchPhase
@@ -319,7 +321,9 @@ internal class PhonePlatform(
         AppManage.run(context, pcId, pkg, action)
 
     override fun mirrorRequested(pcId: String, options: MirrorOptions): Boolean =
-        if (options.app != null) {
+        if (options.noPrompt && !options.soundOnly) {
+            comesBack(pcId, options)
+        } else if (options.app != null) {
             openAppWindow(pcId, options)
         } else {
             // Kept within what the encoder can take: a zero or huge value from
@@ -357,6 +361,32 @@ internal class PhonePlatform(
             }
         }
 
+    /**
+     * [pcId] is back after a lost connection and asks by itself for what it saw until then
+     * (#1877): it gets that without a question, or a no ([LostViews]).
+     */
+    private fun comesBack(pcId: String, options: MirrorOptions): Boolean {
+        val app = options.app
+        val view = if (app == null) LostViews.SCREEN else LostViews.View(options.session, app, options.appUser?.toInt() ?: 0)
+        // The stops are read first ([ShareStops]).
+        val stops = ShareStops.count(pcId, view.sight)
+        val open = if (app == null) MirrorService.sharesScreenWith(pcId) else appWindows.shows(pcId, view)
+        if (!LostViews.comesBack(context, pcId, view, open)) return false
+        // An app that somebody has in front on the phone by now stays with them.
+        if (app != null) return appWindows.open(pcId, options, stops, unlessInFront = !PhoneScreenShare.locked(context))
+        val request = MirrorRequest(
+            pcId,
+            options.maxSize.coerceIn(320u, 4096u).toInt(),
+            options.fps.coerceIn(1u, 120u).toInt(),
+            options.bitrate.coerceIn(500_000u, 50_000_000u).toInt(),
+            options.audio,
+            options.stayAwake,
+            options.screenOff,
+            noPrompt = true,
+        )
+        return Elevated.running && MirrorService.startElevated(context, request, stops)
+    }
+
     /** An app in a window on [pcId]: at once, or after a tap when this PC has to ask for the screen. */
     private fun openAppWindow(pcId: String, options: MirrorOptions): Boolean {
         val stops = ShareStops.count(pcId, ScreenYes.Sight.APP_WINDOWS)
@@ -365,10 +395,14 @@ internal class PhonePlatform(
         if (!ask) return appWindows.open(pcId, options, stops)
         val pkg = options.app
         if (pkg == null || !appWindows.mayOpen(options)) return false
-        val label = runCatching {
-            val manager = context.packageManager
-            manager.getApplicationLabel(manager.getApplicationInfo(pkg, 0)).toString()
-        }.getOrDefault(pkg)
+        val label = if (pkg == app.nectarlink.android.elevated.DesktopMode.APP) {
+            context.getString(R.string.app_window_ask_desktop)
+        } else {
+            runCatching {
+                val manager = context.packageManager
+                manager.getApplicationLabel(manager.getApplicationInfo(pkg, 0)).toString()
+            }.getOrDefault(pkg)
+        }
         // The PC waits for a picture: it's told when there won't be one, and why.
         val refused = { why: AppWindowRequests.Unasked? -> onAppWindowRefused(pcId, options.session, why) }
         AppWindowRequests.ask(context, pcId, options.session, nameOf(pcId), label, refused) { stopsThen ->
@@ -883,6 +917,8 @@ internal class PhonePlatform(
     override fun storageList(path: String): List<StorageEntry> = storage().list(path)
 
     override fun storageId(path: String): String? = storage().idOf(path)
+
+    override fun storageSpace(path: String): StorageSpace? = storage().spaceOf(path)
 
     override fun storageOpenRead(path: String): StorageReadFile = storage().openRead(path)
 

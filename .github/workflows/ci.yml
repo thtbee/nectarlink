@@ -282,8 +282,8 @@ jobs:
       # serves. A process of its own: the app's core is one per process.
       - name: The phone's folder in File Explorer
         if: ${{ !cancelled() }}
-        # It takes two.
-        timeout-minutes: 10
+        # It takes two, and up to fifteen more when a step before failed and it builds first.
+        timeout-minutes: 25
         env:
           NECTARLINK_TEST_SYNC_ROOT: "1"
         run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update --bin nectarlink-desktop -- --ignored --exact --nocapture storage::imp::win::explorer_tests::what_people_do_with_the_phones_folder
@@ -497,7 +497,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        from: [GitHub, the second place]
+        from: [GitHub, our own address]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -509,7 +509,7 @@ jobs:
           path: target/package
       - name: Install this build and wait for the newest published version
         shell: pwsh
-        run: ./scripts/smoke-update-arrives.ps1 ${{ matrix.from != 'GitHub' && '-WithoutGitHub' || '' }}
+        run: ./scripts/smoke-update-arrives.ps1 ${{ matrix.from == 'GitHub' && '-WithoutOurs' || '-WithoutGitHub' }}
 
   desktop-arm64:
     name: Windows app (ARM64 cross build)
@@ -726,7 +726,7 @@ jobs:
             libgstreamer-gl1.0-0 libpulse-dev libxcb-glx0 libxcb-icccm4 libxcb-image0 \
             libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0 \
             libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb1 libxkbcommon-x11-0 \
-            libxcb-xkb-dev libxcb-cursor0
+            libxcb-xkb-dev libxcb-cursor0 xvfb
           # cxx-qt links with mold, lld or gold, whichever it finds; on arm64
           # gold hits an internal error with the Cortex-A53 erratum fix, so
           # give it lld there.
@@ -852,7 +852,7 @@ jobs:
             libgstreamer-gl1.0-0 libpulse-dev libxcb-glx0 libxcb-icccm4 libxcb-image0 \
             libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0 \
             libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb1 libxkbcommon-x11-0 \
-            libxcb-xkb-dev libxcb-cursor0
+            libxcb-xkb-dev libxcb-cursor0 xvfb
           # cxx-qt links with mold, lld or gold, whichever it finds; on arm64
           # gold hits an internal error with the Cortex-A53 erratum fix, so
           # give it lld there.
@@ -935,7 +935,7 @@ jobs:
       - name: Check the portable download opens with only what install.sh installs
         timeout-minutes: 10
         run: |
-          command -v Xvfb >/dev/null || sudo apt-get install -y --no-install-recommends xvfb
+          sudo apt-get install -y --no-install-recommends xvfb x11-utils sway jq
           bash desktop/packaging/linux/check-portable.sh dist
 
   linux-install:

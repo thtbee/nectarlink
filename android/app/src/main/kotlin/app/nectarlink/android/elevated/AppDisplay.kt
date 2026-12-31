@@ -88,7 +88,8 @@ class AppDisplay(
         unlessInFront: Boolean = false,
     ) {
         val fullScreen = pkg == "-"
-        val openOnPhone = if (fullScreen) null else OpenOnPhone.forWindow(pkg, userId)
+        val isDesktop = pkg == DesktopMode.APP
+        val openOnPhone = if (fullScreen || isDesktop) null else OpenOnPhone.forWindow(pkg, userId)
         if (unlessInFront && openOnPhone?.inFront() == true) {
             InputServer.diag("app window: not opened again, its app is in front on the phone")
             return
@@ -121,7 +122,11 @@ class AppDisplay(
             val made = if (fullScreen) {
                 createMirrorDisplay(curW, curH, curDpi, first.surface)
             } else {
-                val created = createDisplay(curW, curH, curDpi, first.surface, keepsTasks = taken != null)
+                val created = if (isDesktop) {
+                    createDesktop(curW, curH, curDpi, first.surface, data) ?: return
+                } else {
+                    createDisplay(curW, curH, curDpi, first.surface, keepsTasks = taken != null)
+                }
                 appDisplayPublic = created.public
                 appDisplayReqFlags = created.requestedFlags
                 created.display
@@ -149,9 +154,13 @@ class AppDisplay(
                 if (WindowWake.wakeToStart(displayInteractive?.invoke(), phone, sleepsWithPhone, plainDisplay = device == null)) {
                     wakePhone()
                 }
-                openOnPhone?.note()
-                if (taken == null || openOnPhone?.take(taken, displayId) != true) launch(pkg, displayId, userId, cloned)
-                watchActivities(displayId)
+                if (isDesktop) {
+                    startDesktop(displayId)
+                } else {
+                    openOnPhone?.note()
+                    if (taken == null || openOnPhone?.take(taken, displayId) != true) launch(pkg, displayId, userId, cloned)
+                    watchActivities(displayId)
+                }
                 keepActive(displayId)
             }
             while (running) {
@@ -213,6 +222,7 @@ class AppDisplay(
             ) {
                 forceDensity(fullScreen, displayId, null)
             }
+            if (isDesktop && displayId > 0) desktop.forget(displayId)
             running = false
             codecForKeyframes = null
             runCatching { codec?.stop() }
@@ -466,6 +476,57 @@ class AppDisplay(
         // the shell may use.
         @SuppressLint("WrongConstant")
         return CreatedDisplay(manager.createVirtualDisplay("Nectarlink", w, h, d, surface, plainFlags), public, plainFlags)
+    }
+
+    /** What makes a display the phone's desktop. */
+    private val desktop = DesktopDisplay()
+
+    /**
+     * The display for the phone's desktop: a plain one, as Android has no desktop on a virtual
+     * device's, under a name of its own, so nothing Android remembers of it reaches an app
+     * window's. Null when Android refuses it, which [out] then says.
+     */
+    private fun createDesktop(w: Int, h: Int, d: Int, surface: Surface, out: DataOutputStream): CreatedDisplay? =
+        runCatching {
+            wakePhone()
+            val flags = desktopFlags(Build.VERSION.SDK_INT)
+            val constructor = DisplayManager::class.java.getDeclaredConstructor(Context::class.java)
+            constructor.isAccessible = true
+            val manager = constructor.newInstance(ShellContext.get())
+            @SuppressLint("WrongConstant")
+            val made = manager.createVirtualDisplay(DESKTOP_NAME, w, h, d, surface, flags)
+            CreatedDisplay(checkNotNull(made) { "no display" }, public = true, requestedFlags = flags)
+        }.getOrElse { e ->
+            InputServer.diag("desktop: Android refused its display: $e")
+            write(out, KIND_END, 0, DesktopMode.NO_DISPLAY.toByteArray(Charsets.UTF_8))
+            out.flush()
+            null
+        }
+
+    /**
+     * Has apps on [display] open as windows, and waits for the phone to put its desktop there.
+     * Ends the window saying which of the two didn't happen: without windows it would only be one
+     * big app, and without a desktop nothing but black.
+     */
+    private fun startDesktop(display: Int) {
+        val problem = desktop.useWindows(display)
+        if (problem != null) {
+            endReason = problem
+            running = false
+            return
+        }
+        Thread({
+            try {
+                desktop.awaitHome(goesOn = { running }) { visibleTasks(display)?.size }?.let { why ->
+                    endReason = why
+                    running = false
+                }
+            } catch (_: InterruptedException) {
+            }
+        }, "app-display-desktop").apply {
+            isDaemon = true
+            start()
+        }
     }
 
     /**
@@ -741,6 +802,7 @@ class AppDisplay(
         internal const val SUPPORTS_TOUCH = 1 shl 6
         internal const val ROTATES_WITH_CONTENT = 1 shl 7
         internal const val DESTROY_CONTENT_ON_REMOVAL = 1 shl 8
+        internal const val SHOW_SYSTEM_DECORATIONS = 1 shl 9
         internal const val TRUSTED = 1 shl 10
         internal const val OWN_DISPLAY_GROUP = 1 shl 11
         internal const val ALWAYS_UNLOCKED = 1 shl 12
@@ -773,6 +835,16 @@ class AppDisplay(
             }
             return flags
         }
+
+        /** The desktop's display, by a name no app window's has. */
+        internal const val DESKTOP_NAME = "NectarlinkDesktop"
+
+        /**
+         * Flags of the desktop's display on Android [sdk]: an app window's, with the phone's own
+         * bars and home on it, and without turning to its apps, which are windows there.
+         */
+        internal fun desktopFlags(sdk: Int): Int =
+            (displayFlags(sdk, public = true, virtualDevice = false) or SHOW_SYSTEM_DECORATIONS) and ROTATES_WITH_CONTENT.inv()
 
         private const val FLAG_NEW_TASK = 0x10000000
         private const val FLAG_MULTIPLE_TASK = 0x08000000

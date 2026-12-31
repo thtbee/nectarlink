@@ -33,11 +33,11 @@ import time
 from pathlib import Path
 
 SCHEMA = 1
-# The only addresses the apps take a file from (RELEASE_DOWNLOADS in desktop/update/src/feed.rs and
-# AppUpdater.kt). A feed names them also when the repository has another name by now: apps that are
-# installed drop every other one. GitHub sends the old address on, and without that they go to the
-# second place.
-APPS_DOWNLOADS = "https://github.com/thtbee/nectarlink/releases/download/"
+# The only addresses the apps take a file from, and the only ones they open for the notes
+# (desktop/update/src/feed.rs, AppUpdater.kt). A feed names them also when the repository has moved:
+# the apps drop every other file, and GitHub sends the old address on.
+APPS_PROJECT = "https://github.com/thtbee/nectarlink/"
+APPS_DOWNLOADS = APPS_PROJECT + "releases/download/"
 OLDEST_OK = Path(__file__).with_name("oldest-ok.txt")
 
 
@@ -60,7 +60,7 @@ def main() -> None:
     nightly = re.fullmatch(r"\d+\.\d+\.\d+-nightly\.\d+", version)
     if (channel == "nightly") != bool(nightly) or not re.fullmatch(r"\d+\.\d+\.\d+(-nightly\.\d+)?", version):
         sys.exit(f"{tag} isn't a {channel} build")
-    release = json.loads(gh("release", "view", tag, "--json", "url,publishedAt,assets,isDraft"))
+    release = json.loads(gh("release", "view", tag, "--json", "publishedAt,assets,isDraft"))
     if release["isDraft"]:
         sys.exit(f"{tag} isn't published")
     if args.sums:
@@ -98,7 +98,7 @@ def main() -> None:
         "version": version,
         "name": name or None,
         "published": release["publishedAt"],
-        "notes": release["url"],
+        "notes": f"{APPS_PROJECT}releases/tag/{tag}",
         "files": sorted(files, key=lambda f: f["name"]),
         "oldest_ok": oldest_ok,
         "seq": now,

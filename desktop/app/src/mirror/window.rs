@@ -29,6 +29,13 @@ pub fn flexible(window: &Window) -> bool {
         })
 }
 
+/// Whether `window` shows a phone's desktop rather than one app.
+pub fn is_desktop(window: &Window) -> bool {
+    state(|s| {
+        s.windows.get(window).and_then(|w| w.pkg.as_deref()) == Some(nectarlink_core::MIRROR_DESKTOP_APP)
+    })
+}
+
 /// Whether windows of `app_key` go on with what it has open on the phone.
 pub fn continues_open(device: &DeviceId, app_key: &str) -> bool {
     state(|s| s.saved.continues.contains(&format!("{device}/{app_key}")))
@@ -219,6 +226,7 @@ pub fn reopen(window: Window) {
     }
     let app_key = state(|s| {
         s.reset_screen_off(&window.device);
+        s.returning.remove(&window);
         let shown = s.windows.get_mut(&window)?;
         let app_key = shown.pkg.clone()?;
         shown.phase = Phase::Asking;

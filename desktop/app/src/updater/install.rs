@@ -27,7 +27,8 @@ pub(super) fn refresh_before_install(
 pub(super) fn prepare_install() -> Option<(u64, Update)> {
     let started = *revision();
     let remembered = available()?;
-    let refreshed = refresh_before_install(remembered, latest);
+    // Both places: one that's behind would look as if the build had been withdrawn.
+    let refreshed = refresh_before_install(remembered, || latest(true));
     let current = revision();
     let Some((update, refreshed)) = refreshed else {
         // After a channel switch meanwhile, that answer was the old channel's.
@@ -86,7 +87,8 @@ pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
     // With automatic updates off on this PC (any account's choice) the task
     // installs nothing, so the installer asks for an administrator instead.
     // So does this version when the task was asked for it before and didn't install it.
-    let failed = attempt::task_failed(&core_host::host().data_dir, &update.version);
+    // Not in a copy that's only this account's: an administrator could do nothing more there.
+    let failed = !only_me() && attempt::task_failed(&core_host::host().data_dir, &update.version);
     if hand_to_task(failed, || task_registered() && task_may_install()) {
         match install_with_task(true) {
             Ok(()) => return Ok(()),
@@ -119,12 +121,12 @@ pub enum StageError {
     Folder(String),
 }
 
-impl From<second_place::Failed> for StageError {
-    fn from(failed: second_place::Failed) -> StageError {
+impl From<own_place::Failed> for StageError {
+    fn from(failed: own_place::Failed) -> StageError {
         match failed {
-            second_place::Failed::Network(e) => StageError::Network(e),
-            second_place::Failed::Damaged => StageError::Damaged,
-            second_place::Failed::Disk(e) => StageError::Disk(e),
+            own_place::Failed::Network(e) => StageError::Network(e),
+            own_place::Failed::Damaged => StageError::Damaged,
+            own_place::Failed::Disk(e) => StageError::Disk(e),
         }
     }
 }

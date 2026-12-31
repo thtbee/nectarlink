@@ -26,6 +26,12 @@ impl Shared {
         }
     }
 
+    /// This device's key, for what it signs beside the connection itself
+    /// (`crate::secure_desktop`).
+    pub(crate) fn secret_key(&self) -> &iroh::SecretKey {
+        &self.secret
+    }
+
     /// What this device and `peer` are to each other: a phone or a PC.
     fn roles(&self, peer: &DeviceId) -> (Option<features::Role>, Option<features::Role>) {
         let here = features::role_of(&self.local.read().unwrap_or_else(|e| e.into_inner()).device);

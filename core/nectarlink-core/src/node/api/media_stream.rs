@@ -121,7 +121,21 @@ impl Node {
     ) -> Result<()> {
         let session = self.connected(&peer)?;
         crate::pointer::before_other_input(&session).await?;
-        crate::mirror::input(&self.shared, &session, mirroring, input).await
+        crate::mirror::input(&self.shared, &session, mirroring, input, None).await
+    }
+
+    /// The same for a key or text pressed at `typed` for the phone's own screen: the
+    /// phone doesn't type it any more when it comes more than
+    /// [`TYPED_TOO_LATE`](crate::TYPED_TOO_LATE) late.
+    pub async fn mirror_typed(
+        &self,
+        peer: DeviceId,
+        input: crate::MirrorInput,
+        typed: std::time::Instant,
+    ) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::pointer::before_other_input(&session).await?;
+        crate::mirror::input(&self.shared, &session, crate::MIRROR_SCREEN, input, Some(typed)).await
     }
 
     /// This PC's mouse on the screen of another PC it sees. Not answered: the

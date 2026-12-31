@@ -533,3 +533,14 @@ fn chat_never_offers_a_private_copy() {
     }
     assert!(offered(&[("text/uri-list", b"file:///a"), ("x-kde-passwordManagerHint", b"public")]).is_some());
 }
+
+#[test]
+fn copied_files_are_offered_the_way_file_managers_read_them() {
+    let paths = [PathBuf::from("/home/bee/a b.pdf"), PathBuf::from("/home/bee/trip")];
+    let offers = file_offers(&paths, &format_uri_list(&paths));
+    for (mime, bytes) in &offers {
+        assert_eq!(parse_uri_list(std::str::from_utf8(bytes).unwrap()), paths, "{mime}");
+    }
+    let gnome = offers.iter().find(|(mime, _)| mime == "x-special/gnome-copied-files").unwrap();
+    assert_eq!(gnome.1, b"copy\nfile:///home/bee/a%20b.pdf\nfile:///home/bee/trip");
+}

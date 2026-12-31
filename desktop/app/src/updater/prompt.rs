@@ -27,7 +27,9 @@ pub(super) fn install_with_prompt(update: &Update, _staged: &Path) -> Result<(),
         result::count(Outcome::NotStarted);
         tr!("Updater", "The update couldn't be started. Try again.")
     };
-    let exe = match working_updater() {
+    // Other programs of this account can change the updater of a copy that's only its own.
+    let updater = if only_me() { Err("it didn't start by itself".into()) } else { working_updater() };
+    let exe = match updater {
         Ok(exe) => exe,
         // A virus scanner may have removed or blocked it. Setup brings it back.
         Err(e) => {

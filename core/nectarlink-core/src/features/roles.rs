@@ -31,10 +31,14 @@ const PC_TO_PHONE: &[&str] = &[
     "media.",
     "deck.",
     types::PC_OUTPUTS,
+    types::REMOTE_RUMBLE,
+    types::PC_BACKLIGHTS,
     "unlock.",
     "bridge.",
     "doorbell.",
     "wifi.",
+    // A Windows PC's administrator prompt, shown on the phone.
+    "sd.",
 ];
 
 /// What a PC takes from a phone or tablet only.
@@ -43,6 +47,8 @@ const PHONE_TO_PC: &[&str] = &[
     types::PC_AUDIO_SET,
     types::PC_OUTPUTS_WATCH,
     types::PC_OUTPUT_SET,
+    types::PC_BACKLIGHTS_WATCH,
+    types::PC_BACKLIGHT_SET,
     types::PC_RADIO_SET,
     types::MEDIA_COMMAND,
     types::DECK_PRESS,
@@ -57,6 +63,12 @@ const PHONE_TO_PC: &[&str] = &[
     types::DOORBELL_VISIT,
     types::DOORBELL_ENOUGH,
     types::WIFI_OFFER,
+    types::SD_JOIN,
+    types::SD_PACKET,
+    types::SD_END,
+    types::SD_ENROLL_PHONE,
+    types::SD_ENROLL_DONE,
+    types::SD_ENROLL_END,
 ];
 
 /// The services a phone opens streams for with a PC only.
@@ -126,9 +138,14 @@ mod tests {
             types::MEDIA_COMMAND,
             types::BRIDGE_STATE,
             types::PC_OUTPUTS,
+            types::REMOTE_RUMBLE,
+            types::PC_BACKLIGHTS,
             types::UNLOCK_REQUEST,
             types::LINUX_UNLOCK_SIGN,
             types::WIFI_OFFER,
+            types::SD_HELLO,
+            types::SD_PACKET,
+            types::SD_ENROLL_START,
         ] {
             assert!(takes_message(PHONE, PC, t), "{t} from a PC");
             assert!(!takes_message(PHONE, PHONE, t), "{t} from a phone");

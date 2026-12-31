@@ -145,7 +145,7 @@ The desktop client for Windows, Linux and macOS, combining a Rust service host w
   - `win/ble_beacon.rs`: Bluetooth LE beacon for waking the phone's connection.
   - `local_api/`: Opt-in localhost HTTP server (`127.0.0.1:53320`) for CLI, PowerToys, Raycast, and Stream Deck integrations.
   - `win/share_target.rs` and `send_to.rs`: Windows Share Target activation, and files sent from File Explorer's or a Linux file manager's **Send to**.
-  - `setup.rs` (with `bridge/setup.rs` and `qml/setup/`): The installer's and uninstaller's window. The NSIS installer (`desktop/installer/nectarlink.nsi`) unpacks the app and starts it with `--setup`; the uninstall entry starts the installed app with `--remove`. The window runs the NSIS installer or uninstaller silently with administrator rights and shows its progress.
+  - `setup.rs` (with `bridge/setup.rs` and `qml/setup/`): The installer's and uninstaller's window. The NSIS installer (`desktop/installer/nectarlink.nsi`) unpacks the app and starts it with `--setup`; the uninstall entry starts the installed app with `--remove`. The window runs the NSIS installer or uninstaller silently with administrator rights and shows its progress. **Only for me** runs it with the user's own rights and `/ONLYME`; whose an installation is, and where its notes are, is in `desktop/update/src/win/scope.rs`.
   - `updater/` and `feed.rs`: Update checks against the channel feed (see the [security model](security-model.md#automatic-updates-and-release-verification)), SHA-256 verified downloads, and the installer or package for the kind of install.
 
 The largest files are directories now. Each `mod.rs` keeps the old module path, and the tests sit beside the parts:

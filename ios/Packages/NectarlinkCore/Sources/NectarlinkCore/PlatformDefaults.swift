@@ -193,6 +193,7 @@ extension Platform {
     public func storageRename(from: String, to: String, replace: Bool) throws { throw StorageFailure.Unsupported }
     public func storageDelete(path: String, confirmed: Bool) throws { throw StorageFailure.Unsupported }
     public func storageRemoveEmptyFolder(path: String) throws { throw StorageFailure.Unsupported }
+    public func storageSpace(path: String) -> StorageSpace? { nil }
     public func storageThumb(path: String) throws -> Data { throw StorageFailure.Unsupported }
 
     // MARK: Input

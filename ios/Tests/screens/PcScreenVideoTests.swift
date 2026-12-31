@@ -95,6 +95,22 @@ struct PcScreenVideoTests {
         #expect(node.screens.withLock { $0.calls.last } == "screen stop")
     }
 
+    @Test("a no on the PC says so, until it's asked again")
+    func declined() async {
+        let node = PreviewNode()
+        node.screens.withLock { $0.errors["screen"] = .Denied }
+        let model = PcScreenModel(pcID: PreviewModel.studio)
+        let run = Task { await model.run(node) }
+        await eventually { model.trouble == .notAllowed }
+        model.video.take(.pcMirrorRefused(id: PreviewModel.studio))
+        await eventually { model.trouble == .declined }
+        #expect(model.trouble == .declined)
+        model.tryAgain()
+        #expect(model.trouble != .declined)
+        run.cancel()
+        await run.value
+    }
+
     private func calls(_ node: PreviewNode) -> [String] { node.screens.withLock { $0.calls } }
 
     private func send(to model: PcScreenModel) {

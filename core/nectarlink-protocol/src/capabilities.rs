@@ -220,6 +220,14 @@ pub const INPUT_MAGNIFIER: &str = "input.magnifier";
 /// typing follows this one's own keyboard language. Sent by pc/windows, pc/linux.
 pub const INPUT_POSITIONS: &str = "input.positions";
 
+/// Vibrates as a game on the PC asks its controller to (`remote.rumble`), while its Gamepad is
+/// open. Sent by phone/android.
+pub const INPUT_RUMBLE: &str = "input.rumble";
+
+/// Phone control of Windows' administrator prompts. Phone: has a strong fingerprint set up, which
+/// each Yes needs. PC: a phone was let in with the code. Sent by phone/android, pc/windows.
+pub const INPUT_SECURE_DESKTOP: &str = "input.secure_desktop";
+
 /// Opens web links sent to it. Sent by phone/android, phone/ios, pc/windows, pc/linux, pc/macos.
 /// Needed by device.links_to_pc: desktop, device.links_to_phone: phone, pair.links: peer, pc.links:
 /// peer.
@@ -319,6 +327,10 @@ pub const MIRROR_CAPTURE_SOUND: &str = "mirror.capture.sound";
 /// Decodes H.265 screen-mirroring streams. Sent by phone/android, phone/ios, pc/windows, pc/linux.
 pub const MIRROR_DECODE_HEVC: &str = "mirror.decode.hevc";
 
+/// With `mirror.virtual_display`: shows its whole desktop in a window, with its apps as windows in
+/// it (`app` `app.nectarlink.desktop` in `mirror.start`). Sent by phone/android.
+pub const MIRROR_DESKTOP: &str = "mirror.desktop";
+
 /// Lists its screens (`mirror.displays`) and shares the one a phone picks (`MirrorStart.display`).
 /// Sent by pc/windows, pc/linux.
 pub const MIRROR_DISPLAYS: &str = "mirror.displays";
@@ -377,6 +389,10 @@ pub const MIRROR_POINTER_MOTION: &str = "mirror.pointer.motion";
 /// `mirror.resize`, so the PC sends its window's real pixels. A PC sends a phone without it twice
 /// the window's logical size and no `dpi`. Sent by phone/android.
 pub const MIRROR_RESIZE_DPI: &str = "mirror.resize.dpi";
+
+/// Shows a PC again what it saw until the connection was lost, its screen or an app window, without
+/// asking anyone (`no_prompt`), or refuses. Sent by phone/android.
+pub const MIRROR_RESUME: &str = "mirror.resume";
 
 /// Lights its own screen, turned off while mirroring, when it's picked up, and tells the PC
 /// (`mirror.notice` `screen_lit_here`). Sent by phone/android.
@@ -462,6 +478,10 @@ pub const PC_AUDIO: &str = "pc.audio";
 /// Lists its audio outputs with each one's volume and mute while a phone looks (`pc.outputs`), and
 /// changes one's volume or mute (`pc.output.set`). Sent by pc/windows, pc/linux, pc/macos.
 pub const PC_AUDIO_OUTPUTS: &str = "pc.audio.outputs";
+
+/// Lists its screens with each one's brightness while a phone looks (`pc.backlights`), and changes
+/// it (`pc.backlight.set`). Sent by pc/windows, pc/linux. Needed by device.pc_brightness: desktop.
+pub const PC_BRIGHTNESS: &str = "pc.brightness";
 
 /// Locks or sleeps on request. Sent by pc/windows, pc/linux, pc/macos. Needed by device.pc_actions:
 /// desktop.
@@ -747,6 +767,8 @@ pub const ALL: &[&str] = &[
     INPUT_INJECT,
     INPUT_MAGNIFIER,
     INPUT_POSITIONS,
+    INPUT_RUMBLE,
+    INPUT_SECURE_DESKTOP,
     LINK_OPEN,
     LINK_REST,
     MEDIA_CONTROL,
@@ -771,6 +793,7 @@ pub const ALL: &[&str] = &[
     MIRROR_CAPTURE_PHONE,
     MIRROR_CAPTURE_SOUND,
     MIRROR_DECODE_HEVC,
+    MIRROR_DESKTOP,
     MIRROR_DISPLAYS,
     MIRROR_INPUT,
     MIRROR_INPUT_MOUSE,
@@ -785,6 +808,7 @@ pub const ALL: &[&str] = &[
     MIRROR_POINTER_EDGES,
     MIRROR_POINTER_MOTION,
     MIRROR_RESIZE_DPI,
+    MIRROR_RESUME,
     MIRROR_SCREEN_PICKUP,
     MIRROR_SOUND,
     MIRROR_TOUCH_MULTI,
@@ -805,6 +829,7 @@ pub const ALL: &[&str] = &[
     OS_HARMONY,
     PC_AUDIO,
     PC_AUDIO_OUTPUTS,
+    PC_BRIGHTNESS,
     PC_POWER,
     PC_POWER_HIBERNATE,
     PC_POWER_RESTART,

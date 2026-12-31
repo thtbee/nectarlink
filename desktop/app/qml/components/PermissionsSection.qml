@@ -284,6 +284,8 @@ Column {
                     title: qsTr("Virtual camera add-on")
                     description: Webcam.addonRegistered
                         ? qsTr("Registered for Zoom, Teams and Meet.")
+                        : Webcam.addonNeedsProgramFiles && Updater.onlyMe
+                        ? qsTranslate("SettingsPage", "Needs NectarLink installed for everyone on this PC. Your settings and pairings stay.")
                         : Webcam.addonNeedsProgramFiles
                         ? qsTr("Needs NectarLink in Program Files, its default folder. Reinstall it there; your settings and pairings stay.")
                         : qsTr("One-time setup (admin required) for Zoom, Teams and Meet.")
@@ -295,7 +297,16 @@ Column {
                         }
                         Button {
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: !Webcam.addonRegistered
+                            visible: !Webcam.addonRegistered && Updater.onlyMe
+                            variant: "tonal"
+                            size: "sm"
+                            enabled: !Updater.updateBusy
+                            text: qsTranslate("SettingsPage", "Install for everyone…")
+                            onClicked: Updater.installForEveryone()
+                        }
+                        Button {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: !Webcam.addonRegistered && !Updater.onlyMe
                             variant: "tonal"
                             size: "sm"
                             enabled: !Webcam.addonBusy && !Webcam.addonNeedsProgramFiles
@@ -320,7 +331,17 @@ Column {
                     width: parent.width
                     iconPath: StrokeIcons.settingsLock
                     title: qsTr("Unlock this PC with the phone")
-                    description: qsTr("Needs NectarLink in Program Files, its default folder. Reinstall it there; your settings and pairings stay.")
+                    description: Updater.onlyMe
+                        ? qsTranslate("SettingsPage", "Needs NectarLink installed for everyone on this PC. Your settings and pairings stay.")
+                        : qsTr("Needs NectarLink in Program Files, its default folder. Reinstall it there; your settings and pairings stay.")
+                    Button {
+                        visible: Updater.onlyMe
+                        variant: "tonal"
+                        size: "sm"
+                        enabled: !Updater.updateBusy
+                        text: qsTranslate("SettingsPage", "Install for everyone…")
+                        onClicked: Updater.installForEveryone()
+                    }
                 }
             }
             Column {

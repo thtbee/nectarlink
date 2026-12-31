@@ -26,6 +26,8 @@ Item {
             Pairing.askName = ""
             Pairing.blocker = ""
             Pairing.vpn = ""
+            Pairing.publicNetwork = ""
+            Pairing.reachBusy = false
             Pairing.state = "hosting"
             panel.running = true
             Pairing.calls = []
@@ -126,6 +128,42 @@ Item {
             settings.clicked()
             compare(Diagnostics.doctorFixes, ["network-settings"])
             compare(Pairing.calls, [])
+        }
+
+        function test_a_public_network_is_set_to_private_only_after_a_question() {
+            const words = findChild(findChild(panel, "pairingBlocker"), "noticeWords")
+            const set = findChild(panel, "pairingPrivate")
+            const cancel = findChild(panel, "pairingPrivateCancel")
+            Pairing.blocker = "public"
+            verify(!set.visible, "which network isn't known")
+            Pairing.publicNetwork = "Home 5G"
+            verify(set.visible && !cancel.visible)
+            verify(!findChild(panel, "pairingNetworkSettings").visible)
+            set.clicked()
+            compare(Pairing.calls, [], "it asks first")
+            verify(words.text.includes("Home 5G") && words.text.includes("every app"), words.text)
+            verify(cancel.visible)
+            cancel.clicked()
+            verify(!cancel.visible && !words.text.includes("Home 5G"))
+            compare(Pairing.calls, [])
+            set.clicked()
+            set.clicked()
+            compare(Pairing.calls, ["makePrivate"])
+            verify(!cancel.visible)
+            // Another network meanwhile: its question is another one.
+            set.clicked()
+            Pairing.blocker = ""
+            Pairing.blocker = "public"
+            verify(!cancel.visible)
+        }
+
+        function test_a_network_the_rules_arent_for_opens_the_firewalls_settings() {
+            Pairing.blocker = "elsewhere"
+            verify(findChild(panel, "pairingBlocker").visible)
+            verify(!findChild(panel, "pairingAllow").visible)
+            Diagnostics.doctorFixes = []
+            findChild(panel, "pairingFirewallSettings").clicked()
+            compare(Diagnostics.doctorFixes, ["firewall-settings"])
         }
 
         function test_no_network_has_nothing_to_allow() {

@@ -271,6 +271,7 @@
     </plurals>
     <string name="app_windows_text">Wyświetlane na: %1$s. Działają na tym telefonie.</string>
     <string name="app_window_ask_title">%1$s chce otworzyć %2$s</string>
+    <string name="app_window_ask_desktop">pulpit tego telefonu</string>
     <string name="app_window_no_answer">Telefon najpierw pyta. Dotknij Zezwól w jego powiadomieniu, a potem ponownie otwórz aplikację.</string>
     <string name="app_window_cant_ask">Telefon nie mógł zapytać. Włącz na nim powiadomienia NectarLink albo otwórz na nim NectarLink, a potem ponownie otwórz aplikację.</string>
     <string name="app_window_allowed_late">Zezwolono. Otwórz aplikację ponownie na %1$s.</string>
@@ -473,6 +474,7 @@
     <string name="pc_unlock_not_enrolled">Odblokowywanie tym telefonem nie jest skonfigurowane dla konta na %1$s. Włącz je w NectarLink na komputerze.</string>
     <string name="pc_unlock_not_ready">Nie można teraz odblokować %1$s stąd. Uruchom ponownie NectarLink na komputerze i spróbuj jeszcze raz.</string>
     <string name="pc_unlock_busy">%1$s jest już odblokowywany. Spróbuj ponownie za kilka sekund.</string>
+    <string name="pc_unlock_too_often">Zbyt wiele próśb o odblokowanie %1$s. Poczekaj 15 minut albo odblokuj go na komputerze.</string>
     <string name="action_sleep_pc">Uśpij</string>
     <string name="action_hibernate_pc">Hibernuj</string>
     <string name="action_phone_sound_on_pc">Odtwarzaj dźwięk telefonu na komputerze</string>
@@ -642,6 +644,20 @@
     <string name="gamepad_vibration">Wibracje</string>
     <string name="gamepad_partway">Częściowe wciskanie spustów</string>
     <string name="gamepad_partway_hint">Przesuń palec w dół, aby wcisnąć mocniej</string>
+    <string name="gamepad_rumble">Wibracje z gry</string>
+    <string name="gamepad_rumble_hint">Wibruje razem z grą</string>
+    <string name="gamepad_visibility">Widoczność</string>
+    <string name="gamepad_visibility_faint">Słaba</string>
+    <string name="gamepad_visibility_medium">Średnia</string>
+    <string name="gamepad_visibility_strong">Mocna</string>
+    <string name="gamepad_left_stick">Lewy drążek</string>
+    <string name="gamepad_right_stick">Prawy drążek</string>
+    <string name="gamepad_dpad">Krzyżak</string>
+    <string name="gamepad_customize_hint">Przeciągnij element, aby go przenieść. Dotknij go, aby zmienić rozmiar lub ukryć.</string>
+    <string name="gamepad_move_left">Przesuń w lewo</string>
+    <string name="gamepad_move_right">Przesuń w prawo</string>
+    <string name="gamepad_save_changes">Zapisać zmiany?</string>
+    <string name="gamepad_discard">Odrzuć</string>
     <string name="gamepad_leave">Wyjdź</string>
     <string name="gamepad_reconnects">Połączy się ponownie samo.</string>
     <string name="gamepad_intro">Kciuki na gałkach, palce wskazujące u góry. Stuknij gałkę dwa razy i przytrzymaj, aby ją wcisnąć.</string>
@@ -691,6 +707,30 @@
     <string name="pc_mirror_source_unavailable">To źródło jest niedostępne. Wybierz ponownie, co chcesz udostępnić.</string>
     <string name="pc_mirror_secure_screen">Windows prosi o uprawnienia na komputerze. Odpowiedz na nim, a sterowanie wróci.</string>
     <string name="pc_mirror_pc_locked">Komputer jest zablokowany. Odblokuj go na miejscu, a sterowanie wróci.</string>
+    <string name="pc_secure_desktop_prompt_title">Monit administratora na %1$s</string>
+    <string name="pc_secure_desktop_yes">Tak</string>
+    <string name="pc_secure_desktop_no">Nie</string>
+    <string name="pc_secure_desktop_check_hint">Sprawdź, czy to oczekiwany monit, i odpowiedz.</string>
+    <string name="pc_secure_desktop_finger_title">Odpowiedzieć Tak na %1$s?</string>
+    <string name="pc_secure_desktop_finger_text">Pozwoli to aplikacji z obrazu wprowadzać zmiany jako administrator. Dotyczy tylko tego monitu.</string>
+    <string name="pc_secure_desktop_finger_touch">Dotknij czytnika linii papilarnych, aby odpowiedzieć Tak na %1$s. Pozwoli to aplikacji z obrazu wprowadzać zmiany jako administrator.</string>
+    <string name="pc_secure_desktop_answered">Wysłano do komputera.</string>
+    <string name="pc_secure_desktop_key_gone">Ten telefon nie może już odpowiadać Tak, bo zmieniły się jego odciski palców. Wyłącz to i włącz ponownie na %1$s.</string>
+    <string name="pc_secure_desktop_enroll_offer">%1$s pokazuje kod, dzięki któremu ten telefon będzie mógł odpowiadać na monity administratora. Kontynuuj tylko wtedy, gdy właśnie to tam włączono.</string>
+    <string name="pc_secure_desktop_enroll_open">Wpisz kod</string>
+    <string name="pc_secure_desktop_waiting">Czekam na obraz z komputera.</string>
+    <string name="pc_secure_desktop_stale_hint">Obraz przestał się odświeżać. Sterowanie jest wstrzymane, dopóki nie wróci.</string>
+    <string name="pc_secure_desktop_stop">Zatrzymaj</string>
+    <string name="pc_secure_desktop_enroll_title">Odpowiadaj na monity administratora na %1$s</string>
+    <string name="pc_secure_desktop_enroll_ask_body">Wpisz kod pokazany na %1$s.</string>
+    <string name="pc_secure_desktop_enroll_retry">Ten kod się nie zgadzał. Wpisz nowy, który pokazuje %1$s.</string>
+    <string name="pc_secure_desktop_enroll_field">Kod</string>
+    <string name="pc_secure_desktop_enroll_debugging">Najpierw wyłącz na tym telefonie debugowanie USB i debugowanie bezprzewodowe. Potem możesz je znowu włączyć.</string>
+    <string name="pc_secure_desktop_enroll_hint">Kontynuuj tylko wtedy, gdy właśnie to włączono na %1$s.</string>
+    <string name="pc_secure_desktop_enroll_replaces">Ten telefon już odpowiada na monity administratora na komputerze o tej nazwie. Kontynuacja to zastąpi. Kontynuuj tylko wtedy, gdy właśnie to włączono na %1$s.</string>
+    <string name="pc_secure_desktop_enroll_done">Ten telefon może teraz odpowiadać na monity administratora na %1$s.</string>
+    <string name="pc_secure_desktop_enroll_mismatch">Kod się nie zgadzał, więc nic się nie zmieniło. Spróbuj ponownie na %1$s.</string>
+    <string name="pc_secure_desktop_enroll_failed">Nic się nie zmieniło. Spróbuj ponownie na %1$s.</string>
     <string name="pc_mirror_fullscreen">Pełny ekran</string>
     <string name="pc_mirror_zoom">Powiększenie</string>
     <string name="pc_mirror_exit_fullscreen">Wyjdź z pełnego ekranu</string>
@@ -887,6 +927,8 @@
     <string name="webcam_zoom_label">Powiększenie %1$.1f×</string>
     <string name="webcam_resolution_label">Rozdzielczość</string>
     <string name="webcam_denied_text">Kamera tego telefonu jest wyłączona na urządzeniu %1$s.</string>
+    <string name="webcam_other_phone">Na urządzeniu %1$s kamerą jest inny telefon. Możesz tam przełączyć.</string>
+    <string name="mic_other_phone">Na urządzeniu %1$s mikrofonem jest inny telefon. Możesz tam przełączyć.</string>
     <string name="webcam_offline_hint">Aby przesyłać obraz, połącz %1$s z tą samą siecią.</string>
 
     <!-- Timeline -->
@@ -1134,6 +1176,11 @@
     <string name="widget_unlock_pc_named">Odblokuj %1$s</string>
     <string name="widget_unlock_asking">Odblokowywanie %1$s… Potwierdź odciskiem palca, gdy pojawi się prośba.</string>
     <string name="widget_unlock_offline">%1$s nie jest połączony, więc nie można go teraz odblokować.</string>
+    <string name="widget_settings_title">Widżety na ekranie głównym</string>
+    <string name="widget_settings_hint">Wybierz kolory i działania każdego widżetu.</string>
+    <string name="widget_look_app">Jak w aplikacji</string>
+    <string name="widget_actions_order">W tej kolejności, tyle, ile zmieści się w widżecie.</string>
+    <string name="widget_settings_empty">Nie masz jeszcze widżetów NectarLink. Przytrzymaj puste miejsce na ekranie głównym, a potem wybierz Widżety.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Wybudzaj, gdy komputer jest w pobliżu</string>
@@ -1666,9 +1713,9 @@
     <string name="update_done_title">Zaktualizowano NectarLink do wersji %1$s</string>
     <string name="update_done_text">Dotknij, aby otworzyć. Komputery połączą się ponownie automatycznie.</string>
     <string name="update_auto_title">Instaluj aktualizacje automatycznie</string>
-    <string name="update_auto_text">Z GitHuba, w tle przez Wi-Fi. Przy danych mobilnych dostaniesz powiadomienie.</string>
+    <string name="update_auto_text">W tle przez Wi-Fi. Przy danych mobilnych dostaniesz powiadomienie.</string>
     <string name="update_check_auto_title">Sprawdzaj aktualizacje automatycznie</string>
-    <string name="update_check_auto_text">Na GitHubie, raz dziennie, a na Nightly co godzinę.</string>
+    <string name="update_check_auto_text">Raz dziennie, a na Nightly co godzinę.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Kanał aktualizacji</string>
@@ -2264,6 +2311,10 @@
     <string name="home_moved_to_position">Przeniesiono na pozycję %1$d</string>
     <string name="home_resized_to">Zmieniono rozmiar na %1$s</string>
     <string name="home_item_radios">Wi-Fi i Bluetooth</string>
+    <string name="home_item_brightness">Jasność</string>
+    <string name="pc_backlight_brightness">Jasność: %1$s</string>
+    <string name="pc_backlight_built_in">Ekran wbudowany</string>
+    <string name="pc_backlight_external">Ekran zewnętrzny</string>
     <string name="home_item_not_on_pc">Niedostępne na tym komputerze</string>
     <string name="home_item_needs_pc_setup">Wymaga konfiguracji na komputerze</string>
     <string name="home_item_turned_off">Wyłączone dla tego komputera</string>

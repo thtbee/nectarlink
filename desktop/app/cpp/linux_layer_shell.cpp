@@ -111,7 +111,29 @@ void syncLaserLayer(QWindow *win, QObject *ls)
     commitLayer(win);
 }
 
-// Promotes NectarLink's overlay windows (Island, Shelf, Laser) to native
+// The pop-ups' corner, and whether they take the keyboard: only while the
+// pointer is on them or they were gone to, so a new one never takes it.
+void syncPopupsLayer(QWindow *win, QObject *ls)
+{
+    if (!win || !ls)
+        return;
+
+    const bool atTop = win->property("atTop").toBool();
+    const int edge = win->property("edgeMargin").toInt();
+    const int side = win->property("sideMargin").toInt();
+    const int keys = win->property("layerKeys").toInt();
+    const int anchors = kAnchorRight | (atTop ? kAnchorTop : kAnchorBottom);
+    const QMargins margins(0, atTop ? edge : 0, side, atTop ? 0 : edge);
+    if (ls->property("anchors").toInt() == anchors && ls->property("margins").value<QMargins>() == margins
+        && ls->property("keyboardInteractivity").toInt() == keys)
+        return;
+    setLayerProperty(ls, "anchors", anchors);
+    setLayerProperty(ls, "margins", QVariant::fromValue(margins));
+    setLayerProperty(ls, "keyboardInteractivity", keys);
+    commitLayer(win);
+}
+
+// Promotes NectarLink's overlay windows (Island, Shelf, Laser, pop-ups) to native
 // wlr-layer-shell surfaces on Wayland compositors that advertise
 // zwlr_layer_shell_v1, leaving MainWindow and MirrorWindow as xdg_toplevels.
 void attachLayerShellOverlay(QWindow *win)
@@ -124,7 +146,8 @@ void attachLayerShellOverlay(QWindow *win)
     const bool isIsland = name == QLatin1String("nectarIsland");
     const bool isShelf = name == QLatin1String("nectarShelf");
     const bool isLaser = name == QLatin1String("nectarLaser");
-    if (!isIsland && !isShelf && !isLaser)
+    const bool isPopups = name == QLatin1String("nectarPopups");
+    if (!isIsland && !isShelf && !isLaser && !isPopups)
         return;
 
     if (win->property("_nl_ls_attached").toBool()) {
@@ -132,6 +155,8 @@ void attachLayerShellOverlay(QWindow *win)
             syncIslandLayer(win, layerWindow(win));
         else if (isLaser)
             syncLaserLayer(win, layerWindow(win));
+        else if (isPopups)
+            syncPopupsLayer(win, layerWindow(win));
 #if NECTARLINK_HAS_SHELF_FOCUS_GRAB
         else if (isShelf)
             syncShelfFocusGrab(win);
@@ -183,6 +208,12 @@ void attachLayerShellOverlay(QWindow *win)
         setLayerProperty(ls, "scope", QStringLiteral("nectarlink-laser"));
         win->setProperty("_nl_ls_attached", true);
         syncLaserLayer(win, ls);
+    } else if (isPopups) {
+        // Under a full-screen window, which the overlay layer isn't.
+        setLayerProperty(ls, "layer", kLayerTop);
+        setLayerProperty(ls, "scope", QStringLiteral("nectarlink-popups"));
+        win->setProperty("_nl_ls_attached", true);
+        syncPopupsLayer(win, ls);
     }
 
     if (wasVisible)
@@ -204,6 +235,8 @@ protected:
                         syncIslandLayer(win, layerWindowGetter()(win));
                     else if (name == QLatin1String("nectarLaser"))
                         syncLaserLayer(win, layerWindowGetter()(win));
+                    else if (name == QLatin1String("nectarPopups"))
+                        syncPopupsLayer(win, layerWindowGetter()(win));
                 }
             }
         }

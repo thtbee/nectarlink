@@ -19,6 +19,9 @@ pub fn serve() {
         return;
     }
     UNUSED.store(false, Ordering::SeqCst);
+    if let Err(e) = unlock_users::set_mine(true) {
+        tracing::info!(error = %e, "couldn't note that this account unlocks with a phone");
+    }
     let started = std::thread::Builder::new().name("unlock-pipe".into()).spawn(|| {
         let ended = run_pipe();
         SERVING.store(false, Ordering::SeqCst);

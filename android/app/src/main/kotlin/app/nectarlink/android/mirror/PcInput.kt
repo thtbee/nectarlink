@@ -277,6 +277,12 @@ internal object PcInput {
     fun tappedFromTouchpad(peerId: String) = noteTap(peerId)
 
     /**
+     * [pcId] pressed something, or let it go, on this phone's desktop in its window. The desktop
+     * shows the phone's notifications, NectarLink's questions among them: a yes there is that PC's.
+     */
+    fun tappedOnDesktop(pcId: String) = tapped(pcId)
+
+    /**
      * The mouse [buttons] the pointer of [pcId] may press now: none on NectarLink's own screens,
      * unless that PC has USB debugging access to this phone. Letting a button go counts as a
      * press too, however long it was held: that's when Android clicks.

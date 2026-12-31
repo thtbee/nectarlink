@@ -27,6 +27,13 @@ internal object HelperOffers {
     fun appContinue(connected: Boolean, sdk: Int): Boolean = connected && sdk >= OpenOnPhone.MIN_SDK
 
     /**
+     * The phone's desktop in a window: through the helper, with a [mouse] that is one, as the
+     * desktop's windows and menus need, where the [phone] says it has a desktop ([DesktopMode]).
+     */
+    fun desktop(connected: Boolean, mouse: Boolean, phone: DesktopMode.Phone): Boolean =
+        connected && mouse && DesktopMode.offered(phone)
+
+    /**
      * Looking after the phone's apps from a PC (#762): not in the Play build,
      * and only for the phone's main user, whose apps the helper acts on.
      */

@@ -317,6 +317,16 @@
       "sent_by": ["pc/windows", "pc/linux"]
     },
     {
+      "id": "input.rumble",
+      "doc": "Vibrates as a game on the PC asks its controller to (`remote.rumble`), while its Gamepad is open",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "input.secure_desktop",
+      "doc": "Phone control of Windows' administrator prompts. Phone: has a strong fingerprint set up, which each Yes needs. PC: a phone was let in with the code",
+      "sent_by": ["phone/android", "pc/windows"]
+    },
+    {
       "id": "link.open",
       "doc": "Opens web links sent to it",
       "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"],
@@ -454,6 +464,11 @@
       "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux"]
     },
     {
+      "id": "mirror.desktop",
+      "doc": "With `mirror.virtual_display`: shows its whole desktop in a window, with its apps as windows in it (`app` `app.nectarlink.desktop` in `mirror.start`)",
+      "sent_by": ["phone/android"]
+    },
+    {
       "id": "mirror.displays",
       "doc": "Lists its screens (`mirror.displays`) and shares the one a phone picks (`MirrorStart.display`)",
       "sent_by": ["pc/windows", "pc/linux"]
@@ -525,6 +540,11 @@
     {
       "id": "mirror.resize.dpi",
       "doc": "With `mirror.virtual_display`: sizes an app window's display by the `dpi` a PC puts in `mirror.resize`, so the PC sends its window's real pixels. A PC sends a phone without it twice the window's logical size and no `dpi`",
+      "sent_by": ["phone/android"]
+    },
+    {
+      "id": "mirror.resume",
+      "doc": "Shows a PC again what it saw until the connection was lost, its screen or an app window, without asking anyone (`no_prompt`), or refuses",
       "sent_by": ["phone/android"]
     },
     {
@@ -640,6 +660,12 @@
       "id": "pc.audio.outputs",
       "doc": "Lists its audio outputs with each one's volume and mute while a phone looks (`pc.outputs`), and changes one's volume or mute (`pc.output.set`)",
       "sent_by": ["pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "pc.brightness",
+      "doc": "Lists its screens with each one's brightness while a phone looks (`pc.backlights`), and changes it (`pc.backlight.set`)",
+      "sent_by": ["pc/windows", "pc/linux"],
+      "needed_by": ["device.pc_brightness: desktop"]
     },
     {
       "id": "pc.power",

@@ -80,6 +80,7 @@ const QML: &[&str] = &[
     "qml/components/HeldValue.qml",
     "qml/components/HotkeyField.qml",
     "qml/components/ShortcutRow.qml",
+    "qml/components/AdbShortcutRows.qml",
     "qml/components/PageHost.qml",
     "qml/components/QuietCollect.qml",
     "qml/components/DoctorSheet.qml",
@@ -135,6 +136,9 @@ const QML: &[&str] = &[
     "qml/components/NowPlaying.qml",
     "qml/components/NowPlayingSelection.qml",
     "qml/components/OpenLinkSheet.qml",
+    "qml/components/OwnPopupAppsSheet.qml",
+    "qml/components/OwnPopupCard.qml",
+    "qml/components/OwnPopupsWindow.qml",
     "qml/components/PhoneFilesPane.qml",
     "qml/components/PhoneFolderBrowser.qml",
     "qml/components/PhoneFront.qml",
@@ -226,6 +230,7 @@ const QML: &[&str] = &[
     "qml/components/SettingsSection.qml",
     "qml/components/SettingsBody.qml",
     "qml/components/OnDemand.qml",
+    "qml/components/SecureDesktopControlRow.qml",
     "qml/components/StatusChip.qml",
     "qml/components/UnlockExtra.qml",
     "qml/components/DeckEditorSheet.qml",
@@ -371,6 +376,7 @@ const QML: &[&str] = &[
     "qml/setup/SadBee.qml",
     "qml/setup/SetupButton.qml",
     "qml/setup/SetupWindow.qml",
+    "qml/setup/WhoChoices.qml",
 ];
 
 /// QML singletons.
@@ -961,6 +967,7 @@ fn main() {
             "src/bridge/mirror.rs",
             "src/bridge/mirror_drag.rs",
             "src/bridge/notifications.rs",
+            "src/bridge/own_popups.rs",
             "src/bridge/palette_results.rs",
             "src/bridge/pairing.rs",
             "src/bridge/phone_files.rs",

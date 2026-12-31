@@ -149,8 +149,7 @@ fn the_service_needs_our_download_and_a_checksum() {
     let ok = |u: &Update| service_accepts_for(u, Channel::Stable, "0.1.5", SETUP);
     for url in [
         "https://example.com/Nectarlink-0.1.6-x64-setup.exe".to_owned(),
-        "https://github.com/someone/nectarlink/releases/download/v0.1.6/Nectarlink-0.1.6-x64-setup.exe"
-            .to_owned(),
+        "https://github.com/someone/other/releases/download/v0.1.6/Nectarlink-0.1.6-x64-setup.exe".to_owned(),
         format!("{RELEASE_DOWNLOADS}../../../someone/x/releases/download/v1/Nectarlink-0.1.6-x64-setup.exe"),
     ] {
         let mut moved = service_update("0.1.6");

@@ -259,6 +259,35 @@ impl std::fmt::Debug for NotificationConversation {
     }
 }
 
+/// What this device's lock screen shows of a notification.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum LockScreen {
+    Shown,
+    /// That there is one and whose, without its title and text.
+    Private,
+    Secret,
+}
+
+impl From<LockScreen> for core::LockScreen {
+    fn from(l: LockScreen) -> Self {
+        match l {
+            LockScreen::Shown => core::LockScreen::Shown,
+            LockScreen::Private => core::LockScreen::Private,
+            LockScreen::Secret => core::LockScreen::Secret,
+        }
+    }
+}
+
+impl From<core::LockScreen> for LockScreen {
+    fn from(l: core::LockScreen) -> Self {
+        match l {
+            core::LockScreen::Shown => LockScreen::Shown,
+            core::LockScreen::Private => LockScreen::Private,
+            core::LockScreen::Secret => LockScreen::Secret,
+        }
+    }
+}
+
 /// A notification, as mirrored between devices
 /// (docs/protocol/notifications.md).
 #[derive(Clone, PartialEq, Eq, uniffi::Record)]
@@ -295,6 +324,9 @@ pub struct Notification {
     /// This post was accompanied by a notification sound on the sender.
     #[uniffi(default = false)]
     pub sounded: bool,
+    /// What the lock screen shows of it; `None` counts as all of it.
+    #[uniffi(default = None)]
+    pub lock_screen: Option<LockScreen>,
 }
 
 /// Something playing (or paused) on a device (docs/protocol/media.md).
@@ -449,6 +481,34 @@ impl std::fmt::Debug for PcOutput {
 impl From<core::PcOutput> for PcOutput {
     fn from(o: core::PcOutput) -> Self {
         PcOutput { id: o.id, name: o.name, is_default: o.is_default, volume: o.volume, muted: o.muted }
+    }
+}
+
+/// One of a paired PC's screens with its brightness.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PcBacklight {
+    pub id: String,
+    /// Empty when the PC doesn't know it.
+    pub name: String,
+    /// A laptop's own screen.
+    pub built_in: bool,
+    /// `0..=100`.
+    pub brightness: u8,
+}
+
+/// Never prints the screen's name or system ID (protocol v0 §11).
+impl std::fmt::Debug for PcBacklight {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PcBacklight")
+            .field("built_in", &self.built_in)
+            .field("brightness", &self.brightness)
+            .finish_non_exhaustive()
+    }
+}
+
+impl From<core::PcBacklight> for PcBacklight {
+    fn from(d: core::PcBacklight) -> Self {
+        PcBacklight { id: d.id, name: d.name, built_in: d.built_in, brightness: d.brightness }
     }
 }
 

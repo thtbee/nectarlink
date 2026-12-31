@@ -195,12 +195,15 @@ impl Shared {
         }
         let paused: std::collections::HashSet<DeviceId> =
             lock(&self.transfers).values().filter(|t| *t.paused.borrow()).map(|t| t.peer).collect();
-        let waiting = self.store.lanes_with_waiting_items(crate::now_unix_ms()).unwrap_or_default();
-        waiting.into_iter().chain(lock(&self.queue_active_peers).iter().copied()).any(|(peer, lane)| {
-            sessions.iter().any(|s| s.peer == peer)
-                // A paused transfer holds its lane until someone goes on with it.
-                && !(lane == crate::store::QueueLane::Files && paused.contains(&peer))
-        })
+        // What waits behind a paused transfer goes, and the paused one itself doesn't count.
+        let aside = lock(&self.queue_aside).clone();
+        let waiting = self.store.lanes_with_waiting_items(crate::now_unix_ms(), &aside).unwrap_or_default();
+        let there = |peer: &DeviceId| sessions.iter().any(|s| s.peer == *peer);
+        waiting.iter().any(|(peer, _)| there(peer))
+            || lock(&self.queue_active_peers).iter().any(|(peer, lane)| {
+                // One that was paused a moment ago may still hold its lane.
+                there(peer) && !(*lane == crate::store::QueueLane::Files && paused.contains(peer))
+            })
     }
 
     /// Waits until everything has gone out and the other devices have it.

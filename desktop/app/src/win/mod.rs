@@ -4,7 +4,9 @@
 //! network notifications, ringing. Window chrome lives in C++
 //! (`cpp/native_window.cpp`) because it hooks Qt's native event handling.
 
-pub use nectarlink_update::win::{admin_folder, elevated, http, secure_random, update_off};
+pub use nectarlink_update::win::{
+    admin_folder, elevated, http, scope, secure_random, unlock_users, update_off,
+};
 
 pub mod audio;
 pub mod audio_in;
@@ -13,6 +15,7 @@ pub mod autostart;
 pub mod badge;
 pub mod ble_beacon;
 pub mod bluetooth_link;
+pub mod brightness;
 pub mod browser;
 pub mod bt_hfp;
 pub mod clipboard;
@@ -41,6 +44,7 @@ mod limited;
 pub mod magnifier;
 pub mod media_sessions;
 pub mod media_tray;
+pub mod mic_setup;
 pub mod mic_use;
 pub mod mp4;
 pub mod net;
@@ -48,11 +52,15 @@ pub mod pen;
 pub mod player_window;
 pub mod pointer_hooks;
 pub mod programs;
+pub mod quiet;
 pub mod radios;
 mod recycle;
 pub mod resources;
 pub mod screen_capture;
 pub mod secure_desktop;
+mod secure_desktop_buttons;
+pub mod secure_desktop_code;
+pub mod secure_desktop_service;
 pub mod send_menu;
 pub mod session_end;
 pub mod setup_asks;

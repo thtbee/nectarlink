@@ -33,6 +33,7 @@ import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.notifications.ownGroup
 import app.nectarlink.android.notifications.questionUri
 import app.nectarlink.android.ui.finishOverlay
 import app.nectarlink.android.ui.systemDialog
@@ -50,7 +51,8 @@ data class MirrorRequest(
     val soundOnly: Boolean = false,
     /**
      * With [soundOnly]: the PC goes without the sound rather than this phone
-     * asking its user for it (its app windows, #1061). Never shown, so not in the intent.
+     * asking its user for it (its app windows, #1061). Without: the PC came back by itself
+     * after a lost connection ([LostViews]). Never shown, so not in the intent.
      */
     val noPrompt: Boolean = false,
 ) {
@@ -212,6 +214,7 @@ object MirrorRequests {
                 )
                 addAnswers(context, tapped, request.pcId.hashCode(), no)
             }
+            .setGroup(ownGroup(TAG, request.pcId))
             .build()
         val posted = notifications && runCatching {
             createChannel(context)

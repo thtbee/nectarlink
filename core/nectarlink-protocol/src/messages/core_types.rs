@@ -186,6 +186,8 @@ pub mod types {
     pub const POINTER_LEAVE: &str = "pointer.leave";
     pub const REMOTE_CHECK: &str = "remote.check";
     pub const REMOTE_INPUT: &str = "remote.input";
+    /// PC → phone: how its controller vibrates now (`PadRumble`), not answered.
+    pub const REMOTE_RUMBLE: &str = "remote.rumble";
     pub const PHONE_TOGGLES: &str = "phone.toggles";
     pub const PHONE_TOGGLE_SET: &str = "phone.toggle.set";
     pub const DECK_LAYOUT: &str = "deck.layout";
@@ -209,6 +211,12 @@ pub mod types {
     pub const PC_OUTPUTS: &str = "pc.outputs";
     /// Phone → PC: changes one output's volume or mute.
     pub const PC_OUTPUT_SET: &str = "pc.output.set";
+    /// Phone → PC: starts or stops [`PC_BACKLIGHTS`].
+    pub const PC_BACKLIGHTS_WATCH: &str = "pc.backlights.watch";
+    /// PC → phone: the PC's screens with their brightness, not answered.
+    pub const PC_BACKLIGHTS: &str = "pc.backlights";
+    /// Phone → PC: sets one screen's brightness.
+    pub const PC_BACKLIGHT_SET: &str = "pc.backlight.set";
     pub const PC_RADIO_SET: &str = "pc.radio.set";
     pub const STORAGE_LIST: &str = "storage.list";
     pub const STORAGE_ENTRIES: &str = "storage.entries";
@@ -261,6 +269,24 @@ pub mod types {
     pub const WALLPAPER_WATCH: &str = "wallpaper.watch";
     /// A phone's home-screen wallpaper, or why it doesn't send it.
     pub const WALLPAPER_IMAGE: &str = "wallpaper.image";
+    /// PC to phone: a UAC consent prompt is up (`SdHostHello`), signed by the SYSTEM helper.
+    pub const SD_HELLO: &str = "sd.hello";
+    /// Phone to PC: joins that session (`SdPhoneHello`), signed by the enrolled phone.
+    pub const SD_JOIN: &str = "sd.join";
+    /// Either way: one end-to-end encrypted record (`SdPacket`).
+    pub const SD_PACKET: &str = "sd.packet";
+    /// Either way: the session is over (`SdEnd`).
+    pub const SD_END: &str = "sd.end";
+    /// PC to phone: the elevated setup step asks the phone to show a code (`SdEnrollStart`).
+    pub const SD_ENROLL_START: &str = "sd.enroll.start";
+    /// Phone to PC: the phone's half of the code-based exchange (`SdEnrollPhone`).
+    pub const SD_ENROLL_PHONE: &str = "sd.enroll.phone";
+    /// PC to phone: the setup step's half and confirmation (`SdEnrollHost`).
+    pub const SD_ENROLL_HOST: &str = "sd.enroll.host";
+    /// Phone to PC: the phone pinned the host key and confirms (`SdEnrollDone`).
+    pub const SD_ENROLL_DONE: &str = "sd.enroll.done";
+    /// Either way: enrollment stopped or failed (`SdEnrollEnd`).
+    pub const SD_ENROLL_END: &str = "sd.enroll.end";
 }
 
 /// What kind of device this is.

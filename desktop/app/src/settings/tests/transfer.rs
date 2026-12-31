@@ -53,7 +53,7 @@ fn with_everything() -> Settings {
         pc_audio_phone: Some("abc".into()),
         pc_audio_phones: vec!["abc".into()],
         obs_password: Some("c2VjcmV0".into()),
-        own_name: "Desk".into(),
+        own_name: "Tower 7".into(),
         local_api_enabled: true,
         agent_access_enabled: true,
         window_screen: Some("DP-1".into()),
@@ -65,6 +65,7 @@ fn with_everything() -> Settings {
             name: "Unlock".into(),
             command: "shell input text 4711".into(),
             commands: Vec::new(),
+            keys: "Ctrl+Alt+1".into(),
         }],
         automation_rules: vec![crate::automations::AutomationRule {
             id: "rule".into(),
@@ -112,7 +113,7 @@ fn excluded_keys_are_never_exported() {
     exported.sort_unstable();
     assert_eq!(keys, exported, "every exported key, even when empty");
     for secret in
-        ["c2VjcmV0", "abc", "Desk", "DP-1", "C:/Users/me", "calc.exe", "cable", "headset", "4711", "adb-1"]
+        ["c2VjcmV0", "abc", "Tower 7", "DP-1", "C:/Users/me", "calc.exe", "cable", "headset", "4711", "adb-1"]
     {
         assert!(!text.contains(secret), "{secret} is in the file:\n{text}");
     }
@@ -498,6 +499,7 @@ fn limited_values() -> Vec<(&'static str, serde_json::Value, serde_json::Value)>
         ("besideLeftHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+[")),
         ("besideRightHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+]")),
         ("besideTopHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+'")),
+        ("mouseStaysHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+L")),
         ("lockPhoneHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+K")),
         ("mirrorBackHotkey", json!("Alt+Nope"), json!("Alt+B")),
         ("mirrorHomeHotkey", json!("Ctrl+A"), json!("Alt+H")),

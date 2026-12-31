@@ -377,7 +377,7 @@ final class AppModel {
             case .queueChanged, .queueDroppedOnUnpair: queueRevision += 1
             case .timelineChanged: timelineRevision += 1
             case .clipboardHistoryChanged: clipboardRevision += 1
-            case .chatReceived: chatRevision += 1
+            case .chatReceived, .chatChanged: chatRevision += 1
             case .deckLayout: deckImageRevision += 1
             case .capabilities(let id, _): stale.insert(id)
             case .deviceAdded(let device): stale.insert(device.id)

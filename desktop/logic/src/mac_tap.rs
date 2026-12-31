@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use crate::{
     mac_input as mac,
-    pointer_flow::{Edges, Side, vk},
+    pointer_flow::{Bounds, Edges, Side, vk},
 };
 
 /// A key as the flow knows it.
@@ -235,6 +235,29 @@ pub fn strayed(at: (f64, f64), stays: (f64, f64)) -> bool {
     (at.0 - stays.0).abs() > 1.0 || (at.1 - stays.1).abs() > 1.0
 }
 
+/// Where the cursor waits, all but out of sight, while the mouse is on another device: at the
+/// right edge of a display, with its tip on the last column. There's no way to hide it that
+/// macOS surely ends with a hang, so it isn't hidden: any move brings it into view. `None`
+/// where a display is beside that edge, which would show it: then it stays where it was.
+pub fn tucked(screens: &[Bounds], (x, y): (f64, f64)) -> Option<(f64, f64)> {
+    /// As far down as the cursor reaches, at its largest.
+    const REACH: i32 = 64;
+    /// Corners can do something of their own (Hot Corners).
+    const OFF_THE_CORNER: i32 = 32;
+    let (at_x, at_y) = (x.floor() as i32, y.floor() as i32);
+    let on = |s: &Bounds| (s.left..s.right).contains(&at_x) && (s.top..s.bottom).contains(&at_y);
+    let screen = screens.iter().find(|s| on(s))?;
+    let low = (screen.top + OFF_THE_CORNER).min(screen.bottom - 1);
+    let row = at_y.clamp(low, (screen.bottom - OFF_THE_CORNER).max(low));
+    let beside = |s: &Bounds| {
+        s.left < screen.right + REACH
+            && s.right > screen.right
+            && s.top < row + REACH
+            && s.bottom > row - REACH
+    };
+    (!screens.iter().any(beside)).then(|| (f64::from(screen.right - 1), f64::from(row)))
+}
+
 /// A scroll in Windows' units, 120 a notch: a trackpad says points, a wheel
 /// lines, of which macOS makes more the faster it turns.
 pub fn wheel_delta(continuous: bool, points: i64, lines: i64) -> i32 {
@@ -299,6 +322,36 @@ mod tests {
 
     use super::*;
     use crate::pointer_flow::{self, Bounds, Held, Monitor, PcKey, Place};
+
+    /// Wherever it's put, it's on the display it was on: any move shows it.
+    #[test]
+    fn the_cursor_waits_at_the_right_edge_and_never_off_a_display() {
+        let main = Bounds { left: 0, top: 0, right: 1440, bottom: 900 };
+        assert_eq!(tucked(&[main], (0.0, 450.5)), Some((1439.0, 450.0)));
+        // Off the corners.
+        assert_eq!(tucked(&[main], (700.0, 0.0)), Some((1439.0, 32.0)));
+        assert_eq!(tucked(&[main], (700.0, 899.0)), Some((1439.0, 868.0)));
+        // Beside the upper half of that edge only: the cursor would show there.
+        let right = Bounds { left: 1440, top: -500, right: 3000, bottom: 400 };
+        assert_eq!(tucked(&[main, right], (0.0, 300.0)), None);
+        assert_eq!(tucked(&[main, right], (0.0, 440.0)), None, "it reaches down from there");
+        assert_eq!(tucked(&[main, right], (0.0, 600.0)), Some((1439.0, 600.0)));
+        assert_eq!(tucked(&[main, right], (1500.0, 100.0)), Some((2999.0, 100.0)));
+        // No display there any more.
+        assert_eq!(tucked(&[main], (-5.0, 100.0)), None);
+        assert_eq!(tucked(&[], (5.0, 100.0)), None);
+        for (x, y) in [(0, 0), (3, 899), (1439, 0), (2999, -500), (1440, 399)] {
+            if let Some(at) = tucked(&[main, right], (f64::from(x), f64::from(y))) {
+                let on = |s: &Bounds| {
+                    at.0 >= f64::from(s.left)
+                        && at.0 < f64::from(s.right)
+                        && at.1 >= f64::from(s.top)
+                        && at.1 < f64::from(s.bottom)
+                };
+                assert!([main, right].iter().any(on), "{x}, {y}: {at:?}");
+            }
+        }
+    }
 
     #[test]
     fn every_key_is_known_once_and_types_where_it_is() {

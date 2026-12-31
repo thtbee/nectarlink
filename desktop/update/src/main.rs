@@ -9,11 +9,21 @@
 fn main() -> std::process::ExitCode {
     use std::process::ExitCode;
 
-    use nectarlink_update::{installed, open, service, tasks, watch, win::update_off};
+    use nectarlink_update::{
+        installed, older, open, prompts, service, tasks, watch,
+        win::{permissions, scope, update_off},
+    };
 
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    match args.as_slice() {
+    let args = match args.split_first() {
+        Some((&scope::ONLY_ME_ARG, rest)) => {
+            scope::set_only_me();
+            rest
+        }
+        _ => args.as_slice(),
+    };
+    match args {
         [service::SERVICE_ARG] => service::run_task(),
         [service::ELEVATED_ARG, what, version] => service::run_elevated_ask(what, version),
         [service::ELEVATED_ARG, channel] => service::run_elevated(channel),
@@ -40,9 +50,20 @@ fn main() -> std::process::ExitCode {
                 ExitCode::FAILURE
             }
         }
+        [permissions::ABOVE_ARG, "--dir", dir] => {
+            if permissions::path_is_admin_only(dir.as_ref()) {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            }
+        }
+        [older::ASK_ARG, "--dir", dir] => older::ask(dir.as_ref()),
         [open::OPEN_ARG, pid] => open::run(pid.parse().unwrap_or(0), false),
         [open::OPEN_ARG, pid, open::SHOWN_ARG] => open::run(pid.parse().unwrap_or(0), true),
+        [prompts::PROMPTS_ARG] => prompts::run(),
         [watch::WATCH_ARG] => watch::run_at_sign_in(),
+        [watch::SIGN_IN_ARG] => watch::sign_in(),
+        [installed::MAKE_WAY_ARG, "--dir", dir, "--for", why] => installed::make_way(dir.as_ref(), why),
         [update_off::SET_UP_ARG] => match update_off::set_up() {
             Ok(()) => ExitCode::SUCCESS,
             Err(_) => ExitCode::FAILURE,

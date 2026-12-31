@@ -241,7 +241,7 @@ Item {
             const rows = []
             for (const size of [100, 125])
                 for (const compact of [false, true])
-                    for (const state of ["code", "ask", "firewall", "public", "network", "nearby", "comparing"])
+                    for (const state of ["code", "ask", "firewall", "public", "private", "network", "nearby", "comparing"])
                         rows.push({ tag: state + (compact ? " compact " : " ") + size, state: state, compact: compact, size: size })
             return rows
         }
@@ -252,9 +252,13 @@ Item {
             panel.width = data.compact ? 520 : 432
             Pairing.askName = "Samsung Galaxy S26 Ultra"
             Pairing.asking = data.state === "ask"
-            Pairing.blocker = ["firewall", "public", "network"].indexOf(data.state) >= 0 ? data.state : ""
+            Pairing.blocker = data.state === "private" ? "public"
+                : ["firewall", "public", "network"].indexOf(data.state) >= 0 ? data.state : ""
+            Pairing.publicNetwork = data.state === "private" ? "FRITZ!Box 7590 5 GHz" : ""
             Pairing.state = data.state === "comparing" ? "comparing" : "hosting"
             panel.showNearby = data.state === "nearby"
+            // Its longest words: the question.
+            panel.asksPrivate = data.state === "private"
             wait(20)
             compare(outside(panel, panel).join("\n"), "")
             const ways = findChild(panel, "pairingOtherWays")

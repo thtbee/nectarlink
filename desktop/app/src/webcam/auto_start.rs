@@ -147,7 +147,7 @@ fn run(watch: &Arc<CameraWatch>, directshow: bool) {
         match (act, phone) {
             (Act::Start, Ok(phone)) => {
                 tracing::info!("an app opened the virtual camera: starting the phone's camera");
-                start_source(Some(phone));
+                start_source(Some(phone), true);
             }
             (Act::Stop, _) => {
                 tracing::info!("no app uses the virtual camera any more: stopping the webcam");

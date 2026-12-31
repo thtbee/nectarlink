@@ -345,3 +345,126 @@ async fn a_pause_just_as_a_transfer_ends_does_not_send_it_twice() {
     pc.node.shutdown().await;
     phone.node.shutdown().await;
 }
+
+/// The files of a send are saved over there, the answer is lost, and one of them is edited: they
+/// aren't sent a second time. One that only went in part goes once, as it is by then, and nobody is
+/// told that it was cancelled.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_send_whose_files_changed_after_it_began_arrives_once() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let src = tempfile::tempdir().unwrap();
+
+    let files = vec![
+        outgoing(src.path(), "one.bin", &data(3 * 1024 * 1024, 5)),
+        outgoing(src.path(), "two.bin", &data(4096, 6)),
+    ];
+    let mut hold = phone.node.hold_at("files.saved");
+    let whole = pc.node.send_files(phone_id, files).await.unwrap();
+    with_timeout("saved", hold.reached()).await;
+    pc.node.pause_transfer(&whole);
+    wait_transfer(&mut pc, &whole, "paused", |t| (t.state == TransferState::Paused).then_some(())).await;
+    hold.release();
+    let received = wait_transfer(&mut phone, &whole, "received", saved).await;
+
+    // Part of this one is over there. The paused one before it doesn't hold it up.
+    let part = pc
+        .node
+        .send_files(phone_id, vec![outgoing(src.path(), "part.bin", &data(96 * 1024 * 1024, 3))])
+        .await
+        .unwrap();
+    wait_transfer(&mut pc, &part, "sending", |t| (t.state == TransferState::Running).then_some(())).await;
+    pc.node.pause_transfer(&part);
+    wait_transfer(&mut pc, &part, "paused", |t| (t.state == TransferState::Paused).then_some(())).await;
+
+    let pc_dir = pc.dir;
+    pc.node.shutdown().await;
+    std::fs::write(src.path().join("two.bin"), b"edited since").unwrap();
+    let now = data(1024 * 1024 + 9, 11);
+    std::fs::write(src.path().join("part.bin"), &now).unwrap();
+
+    let mut pc = start_in(pc_dir, "Desktop", DeviceKind::Desktop).await;
+    pc.node.add_known_addrs(phone_id, &phone.node.direct_addrs().await);
+    phone.node.add_known_addrs(pc.node.device_id(), &pc.node.direct_addrs().await);
+    // Not by their events: one can be over there before this listens.
+    eventually("both over there", || pc.node.send_queue(None).unwrap().is_empty()).await;
+    loop {
+        match pc.events.try_recv() {
+            Ok(NodeEvent::Transfer(t)) if t.direction == Direction::Outgoing => {
+                assert!(t.id == whole || t.id == part, "the sends keep their IDs");
+                let ended_badly = matches!(t.state, TransferState::Failed(_) | TransferState::Cancelled);
+                assert!(!ended_badly, "{:?}: {:?}", t.names, t.state);
+            }
+            Ok(_) | Err(tokio::sync::broadcast::error::TryRecvError::Lagged(_)) => {}
+            Err(_) => break,
+        }
+    }
+    // The sender takes it out of its queue once the other one said it has it all saved.
+    let inbox = received[0].parent().unwrap();
+    let mut names: Vec<String> = std::fs::read_dir(inbox)
+        .unwrap()
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+        .filter(|n| n.ends_with(".bin"))
+        .collect();
+    names.sort();
+    assert_eq!(names, ["one.bin", "part.bin", "two.bin"], "each is there once");
+    assert!(std::fs::read(inbox.join("part.bin")).unwrap() == now, "as it is now");
+    assert_eq!(std::fs::metadata(inbox.join("two.bin")).unwrap().len(), 4096, "as it was sent");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// While a send is paused, by either side, the ones after it go. Resumed, it goes on where it was,
+/// and one resumed while another is on its way waits for that.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_paused_send_lets_the_next_ones_go() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let src = tempfile::tempdir().unwrap();
+
+    let big = data(64 * 1024 * 1024, 21);
+    let first = pc.node.send_files(phone_id, vec![outgoing(src.path(), "big.bin", &big)]).await.unwrap();
+    wait_transfer(&mut phone, &first, "receiving", |t| (t.state == TransferState::Running).then_some(()))
+        .await;
+    pc.node.pause_transfer(&first);
+    wait_transfer(&mut pc, &first, "paused", |t| (t.state == TransferState::Paused).then_some(())).await;
+    let second = pc.node.send_files(phone_id, vec![outgoing(src.path(), "small.txt", b"now")]).await.unwrap();
+    let received = wait_transfer(&mut phone, &second, "the next one", saved).await;
+    assert_eq!(std::fs::read(&received[0]).unwrap(), b"now");
+    let left: Vec<String> = pc.node.send_queue(None).unwrap().into_iter().map(|item| item.id).collect();
+    assert!(left.contains(&first), "still paused");
+
+    // The third is on its way until the phone's answer is let go.
+    let mut hold = phone.node.hold_at("files.saved");
+    let third = pc.node.send_files(phone_id, vec![outgoing(src.path(), "third.txt", b"3")]).await.unwrap();
+    with_timeout("the third one saved", hold.reached()).await;
+    pc.node.resume_transfer(&first);
+    let state = wait_transfer(&mut pc, &first, "resumed", |t| {
+        (t.state != TransferState::Paused).then(|| t.state.clone())
+    })
+    .await;
+    assert_eq!(state, TransferState::Waiting, "one after another");
+    hold.release();
+    wait_transfer(&mut pc, &third, "the third one sent", saved).await;
+    let received = wait_transfer(&mut phone, &first, "the first one", saved).await;
+    assert!(std::fs::read(&received[0]).unwrap() == big, "whole");
+    eventually("nothing left", || pc.node.send_queue(None).unwrap().is_empty()).await;
+
+    // Cancelled while it's paused, it's gone, and the lane goes on.
+    let gone = pc.node.send_files(phone_id, vec![outgoing(src.path(), "gone.bin", &big)]).await.unwrap();
+    wait_transfer(&mut pc, &gone, "sending", |t| (t.state == TransferState::Running).then_some(())).await;
+    pc.node.pause_transfer(&gone);
+    wait_transfer(&mut pc, &gone, "paused", |t| (t.state == TransferState::Paused).then_some(())).await;
+    pc.node.cancel_transfer(&gone);
+    let last = pc.node.send_files(phone_id, vec![outgoing(src.path(), "last.txt", b"last")]).await.unwrap();
+    wait_transfer(&mut phone, &last, "the last one", saved).await;
+    eventually("nothing left", || pc.node.send_queue(None).unwrap().is_empty()).await;
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}

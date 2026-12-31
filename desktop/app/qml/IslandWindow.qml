@@ -49,10 +49,14 @@ Window {
         workArea = AppController.workArea()
     }
     function scheduleWorkAreaRefresh() {
+        // While the window is being made, the area was read a moment ago. Setting it
+        // from inside areaX's own first reading of dpr was a binding loop.
+        if (!islandReady)
+            return
         refreshWorkArea()
         // A monitor, scale or bar change moves the area the Island sits in.
         placeOnHyprland()
-        if (islandReady && anchoredPosition)
+        if (anchoredPosition)
             workAreaSettleTimer.restart()
     }
     Timer {

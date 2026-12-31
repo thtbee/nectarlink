@@ -139,6 +139,9 @@ pub(crate) fn print_event(node: &Node, event: &NodeEvent) {
         NodeEvent::PcOutputs { device, outputs } => {
             say!("{}: {} audio output(s)", name(device), outputs.len());
         }
+        NodeEvent::PcBacklights { device, backlights } => {
+            say!("{}: {} screen(s) with a brightness to set", name(device), backlights.len());
+        }
         NodeEvent::Proximity { device, view } => match view {
             Some(v) => say!(
                 "{}: proximity {} ({}){}",
@@ -426,6 +429,7 @@ fn describe_upgrade(upgrade: &Upgrade) -> String {
     let action = match upgrade.action {
         UpgradeAction::RaisePower(level) => format!("raise the phone to {}", power_name(level)),
         UpgradeAction::GrantPermission(p) => format!("grant the {} permission on the phone", p.as_str()),
+        UpgradeAction::EnableAddon("pc_screen") => "set up screen sharing on that PC".into(),
         UpgradeAction::EnableAddon(addon) => format!("install the {addon} add-on"),
         UpgradeAction::EnablePath(ConnectionPath::Relay) => "turn on Away mode".into(),
         UpgradeAction::EnablePath(path) => format!("enable the {path:?} connection"),

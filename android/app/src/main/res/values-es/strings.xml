@@ -272,6 +272,7 @@
     </plurals>
     <string name="app_windows_text">Se muestran en %1$s. Se ejecutan en este teléfono.</string>
     <string name="app_window_ask_title">%1$s quiere abrir %2$s</string>
+    <string name="app_window_ask_desktop">el escritorio de este teléfono</string>
     <string name="app_window_no_answer">El teléfono pregunta primero. Toca Permitir en su notificación y vuelve a abrir la aplicación.</string>
     <string name="app_window_cant_ask">El teléfono no pudo preguntar. Activa allí las notificaciones de NectarLink o abre NectarLink en él, y vuelve a abrir la aplicación.</string>
     <string name="app_window_allowed_late">Permitido. Vuelve a abrir la aplicación en %1$s.</string>
@@ -474,6 +475,7 @@
     <string name="pc_unlock_not_enrolled">El desbloqueo con este teléfono no está configurado para la cuenta de %1$s. Actívalo en NectarLink del PC.</string>
     <string name="pc_unlock_not_ready">%1$s no se puede desbloquear desde aquí ahora mismo. Reinicia NectarLink en el PC y vuelve a intentarlo.</string>
     <string name="pc_unlock_busy">%1$s ya se está desbloqueando. Vuelve a intentarlo en unos segundos.</string>
+    <string name="pc_unlock_too_often">Se ha pedido desbloquear %1$s demasiadas veces. Espera 15 minutos o desbloquéalo en el PC.</string>
     <string name="action_sleep_pc">Suspender</string>
     <string name="action_hibernate_pc">Hibernar</string>
     <string name="action_phone_sound_on_pc">Reproducir el sonido del teléfono en el PC</string>
@@ -639,6 +641,20 @@
     <string name="gamepad_vibration">Vibración</string>
     <string name="gamepad_partway">Pulsar los gatillos a medias</string>
     <string name="gamepad_partway_hint">Desliza hacia abajo para pulsar más fuerte</string>
+    <string name="gamepad_rumble">Vibración del juego</string>
+    <string name="gamepad_rumble_hint">Vibra junto con el juego</string>
+    <string name="gamepad_visibility">Visibilidad</string>
+    <string name="gamepad_visibility_faint">Tenue</string>
+    <string name="gamepad_visibility_medium">Media</string>
+    <string name="gamepad_visibility_strong">Fuerte</string>
+    <string name="gamepad_left_stick">Stick izquierdo</string>
+    <string name="gamepad_right_stick">Stick derecho</string>
+    <string name="gamepad_dpad">Cruceta</string>
+    <string name="gamepad_customize_hint">Arrastra una parte para moverla. Tócala para cambiar su tamaño u ocultarla.</string>
+    <string name="gamepad_move_left">Mover a la izquierda</string>
+    <string name="gamepad_move_right">Mover a la derecha</string>
+    <string name="gamepad_save_changes">¿Guardar los cambios?</string>
+    <string name="gamepad_discard">Descartar</string>
     <string name="gamepad_leave">Salir</string>
     <string name="gamepad_reconnects">Se vuelve a conectar solo.</string>
     <string name="gamepad_intro">Pulgares en los sticks, índices arriba. Toca un stick dos veces y mantén para pulsarlo.</string>
@@ -688,6 +704,30 @@
     <string name="pc_mirror_source_unavailable">Esta fuente no está disponible. Vuelve a elegir qué quieres compartir.</string>
     <string name="pc_mirror_secure_screen">Windows está pidiendo permiso en el PC. Respóndelo allí y el control volverá.</string>
     <string name="pc_mirror_pc_locked">El PC está bloqueado. Desbloquéalo allí y el control volverá.</string>
+    <string name="pc_secure_desktop_prompt_title">Solicitud de administrador en %1$s</string>
+    <string name="pc_secure_desktop_yes">Sí</string>
+    <string name="pc_secure_desktop_no">No</string>
+    <string name="pc_secure_desktop_check_hint">Comprueba que es la solicitud que esperas y responde.</string>
+    <string name="pc_secure_desktop_finger_title">¿Decir Sí en %1$s?</string>
+    <string name="pc_secure_desktop_finger_text">Esto permite que la app de la imagen haga cambios como administrador. Solo vale para esta solicitud.</string>
+    <string name="pc_secure_desktop_finger_touch">Toca el sensor de huellas para decir Sí en %1$s. Esto permite que la app de la imagen haga cambios como administrador.</string>
+    <string name="pc_secure_desktop_answered">Enviado al PC.</string>
+    <string name="pc_secure_desktop_key_gone">Este teléfono ya no puede decir Sí porque sus huellas cambiaron. Desactívalo y vuelve a activarlo en %1$s.</string>
+    <string name="pc_secure_desktop_enroll_offer">%1$s muestra un código para que este teléfono pueda responder a sus solicitudes de administrador. Continúa solo si acabas de activarlo ahí.</string>
+    <string name="pc_secure_desktop_enroll_open">Escribir el código</string>
+    <string name="pc_secure_desktop_waiting">Esperando la imagen del PC.</string>
+    <string name="pc_secure_desktop_stale_hint">La imagen dejó de actualizarse. El control está en pausa hasta que vuelva.</string>
+    <string name="pc_secure_desktop_stop">Detener</string>
+    <string name="pc_secure_desktop_enroll_title">Responder solicitudes de administrador en %1$s</string>
+    <string name="pc_secure_desktop_enroll_ask_body">Escribe el código que muestra %1$s.</string>
+    <string name="pc_secure_desktop_enroll_retry">Ese código no coincidía. Escribe el nuevo que muestra %1$s.</string>
+    <string name="pc_secure_desktop_enroll_field">Código</string>
+    <string name="pc_secure_desktop_enroll_debugging">Primero desactiva la depuración USB y la depuración inalámbrica en este teléfono. Después puedes volver a activarlas.</string>
+    <string name="pc_secure_desktop_enroll_hint">Continúa solo si acabas de activarlo en %1$s.</string>
+    <string name="pc_secure_desktop_enroll_replaces">Este teléfono ya responde a solicitudes de administrador en un PC con este nombre. Si continúas, se reemplaza. Continúa solo si acabas de activarlo en %1$s.</string>
+    <string name="pc_secure_desktop_enroll_done">Este teléfono ya puede responder solicitudes de administrador en %1$s.</string>
+    <string name="pc_secure_desktop_enroll_mismatch">El código no coincidía, así que no cambió nada. Vuelve a intentarlo desde %1$s.</string>
+    <string name="pc_secure_desktop_enroll_failed">No cambió nada. Vuelve a intentarlo desde %1$s.</string>
     <string name="pc_mirror_fullscreen">Pantalla completa</string>
     <string name="pc_mirror_zoom">Zoom</string>
     <string name="pc_mirror_exit_fullscreen">Salir de pantalla completa</string>
@@ -883,6 +923,8 @@
     <string name="webcam_zoom_label">Zoom %1$.1f×</string>
     <string name="webcam_resolution_label">Resolución</string>
     <string name="webcam_denied_text">La cámara web está desactivada para este teléfono en %1$s.</string>
+    <string name="webcam_other_phone">Otro teléfono es la cámara web en %1$s. Puedes cambiar allí.</string>
+    <string name="mic_other_phone">Otro teléfono es el micrófono en %1$s. Puedes cambiar allí.</string>
     <string name="webcam_offline_hint">Conecta %1$s a la misma red para transmitir.</string>
 
     <!-- Timeline -->
@@ -1129,6 +1171,11 @@
     <string name="widget_unlock_pc_named">Desbloquear %1$s</string>
     <string name="widget_unlock_asking">Desbloqueando %1$s… Confirma con tu huella cuando se te pida.</string>
     <string name="widget_unlock_offline">%1$s no está conectado, así que no se puede desbloquear ahora.</string>
+    <string name="widget_settings_title">Widgets de la pantalla de inicio</string>
+    <string name="widget_settings_hint">Elige los colores y las acciones de cada widget.</string>
+    <string name="widget_look_app">Igual que la app</string>
+    <string name="widget_actions_order">En este orden, tantas como quepan en el widget.</string>
+    <string name="widget_settings_empty">Aún no hay widgets de NectarLink. Mantén pulsado un espacio vacío de la pantalla de inicio y elige Widgets.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Activar cuando el PC esté cerca</string>
@@ -1661,9 +1708,9 @@
     <string name="update_done_title">NectarLink se ha actualizado a %1$s</string>
     <string name="update_done_text">Toca para abrirlo. Tus PC se reconectarán automáticamente.</string>
     <string name="update_auto_title">Instalar actualizaciones automáticamente</string>
-    <string name="update_auto_text">Desde GitHub, en segundo plano por Wi-Fi. Con datos móviles recibes una notificación.</string>
+    <string name="update_auto_text">En segundo plano por Wi-Fi. Con datos móviles recibes una notificación.</string>
     <string name="update_check_auto_title">Buscar actualizaciones automáticamente</string>
-    <string name="update_check_auto_text">En GitHub, una vez al día, o cada hora en Nightly.</string>
+    <string name="update_check_auto_text">Una vez al día, o cada hora en Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Canal de actualización</string>
@@ -2257,6 +2304,10 @@
     <string name="home_moved_to_position">Movida a la posición %1$d</string>
     <string name="home_resized_to">Tamaño cambiado a %1$s</string>
     <string name="home_item_radios">Wi-Fi y Bluetooth</string>
+    <string name="home_item_brightness">Brillo</string>
+    <string name="pc_backlight_brightness">Brillo de %1$s</string>
+    <string name="pc_backlight_built_in">Pantalla integrada</string>
+    <string name="pc_backlight_external">Pantalla externa</string>
     <string name="home_item_not_on_pc">No disponible en este PC</string>
     <string name="home_item_needs_pc_setup">Hay que configurarlo en el PC</string>
     <string name="home_item_turned_off">Desactivado para este PC</string>

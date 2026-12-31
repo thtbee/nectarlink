@@ -2,7 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
 use super::*;
-use crate::pointer_flow::{MacKey, MacKeys, Place, Side};
+use crate::pointer_flow::{MacKey, MacKeys, PcKeys, Place, Side};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -240,6 +240,8 @@ pub struct BesideDeviceOptions {
     pub mac_ctrl: String,
     pub mac_win: String,
     pub mac_alt: String,
+    /// Which key a Mac's Command, Control and Option are on a PC (#1807): "mac" or "pc".
+    pub pc_keys: String,
 }
 
 impl Default for BesideDeviceOptions {
@@ -255,6 +257,7 @@ impl Default for BesideDeviceOptions {
             mac_ctrl: MacKeys::AS_ON_WINDOWS.ctrl.as_str().into(),
             mac_win: MacKeys::AS_ON_WINDOWS.win.as_str().into(),
             mac_alt: MacKeys::AS_ON_WINDOWS.alt.as_str().into(),
+            pc_keys: PcKeys::default().as_str().into(),
         }
     }
 }
@@ -274,6 +277,12 @@ impl BesideDeviceOptions {
         self.mac_ctrl = own.ctrl.as_str().into();
         self.mac_win = own.win.as_str().into();
         self.mac_alt = own.alt.as_str().into();
+        self.pc_keys = self.pc_keys().as_str().into();
+    }
+
+    /// What a Mac's modifiers are on this device, if it's a PC.
+    pub fn pc_keys(&self) -> PcKeys {
+        PcKeys::parse(&self.pc_keys)
     }
 
     /// What Ctrl, Win and Alt are on this device, if it's a Mac.

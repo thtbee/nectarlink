@@ -12,6 +12,7 @@ controller for a paired PC.
 |---|---|---|
 | `input.inject` | desktop | Accepts pointer, keyboard, and presentation input from a paired phone |
 | `input.gamepad` | desktop | Also plugs in a game controller for a phone's `pad` input (§3.1); offered with `input.inject` |
+| `input.rumble` | phone | Vibrates as a game on the PC asks the phone's controller to (`remote.rumble`, §3.1) |
 | `input.gestures` | desktop | Also does touchpad `gesture` input (§3.2); offered with `input.inject` on Windows and Linux |
 | `input.positions` | desktop | Also types a key by where it is on the keyboard for `press` input (§3.4); offered with `input.inject` on Windows, and on Linux where key codes can be sent (uinput, X11, or a Wayland desktop with the RemoteDesktop portal) |
 | `input.hold` | desktop | Also keeps keys and mouse buttons down for `hold` input, and takes the keys that came with it (§3.5); offered with `input.inject` on Windows and macOS, and on Linux where `input.positions` is |
@@ -81,6 +82,22 @@ is rejected with `BAD_MESSAGE`. Errors: `UNSUPPORTED` when the receiver does
 not offer `input.inject`, `DENIED` when `remote_input` is off for the sender
 or rate-limited, `BAD_MESSAGE` when values are out of bounds or name an
 unknown key.
+
+### 2.3 What's typed too late
+
+A computer whose own keyboard types on the device beside it (`mirror.md` §4.1)
+adds `typed: uint32` to a `remote.input` of type `text`, `key` or `press`, and to
+a `mirror.input` of type `text` or `key`: when it was pressed, in milliseconds of
+its own steady clock, wrapping around. Only the differences count.
+
+The receiver doesn't type one that took over 2 seconds longer than the quickest
+one of that connection. A `remote.input` is answered with `ok` all the same: it's
+done. It never drops them for more than a second in a row: if they still look
+late then, a clock has jumped (one device slept), and it starts over with the one
+that came. The sender drops what waited over 2 seconds on its side.
+
+Older versions send no `typed`, and ignore it. The phone's touchpad and keyboard
+for a PC, and the keys in a mirrored window, don't send it either.
 
 ## 3. Input payloads
 
@@ -182,6 +199,30 @@ X, `0x8000` Y. A missing field is 0.
   stream plugs a controller in at once.
 - While it plays, the phone sends `remote.check` every 2 seconds: `DENIED`
   tells it that `remote_input` was turned off, which datagrams can't.
+
+**Rumble.** When a game makes the controller vibrate, the PC tells the phone
+whose controller it is, if that phone offers `input.rumble`, on the control
+stream and without an answer:
+
+```
+t = "remote.rumble"  b = Rumble
+
+Rumble = {
+  strong?: uint8,   ; the heavy, slow motor, 0 to 255
+  weak?: uint8      ; the light, quick one
+}
+```
+
+- Each one replaces the last; a missing field is 0, and both at 0 is still.
+- The PC sends one on every change and again about every 250 ms while either
+  motor runs. It leaves one out rather than wait on a busy link, so the phone
+  stops by itself when none has come for 1 second.
+- One that a game leaves unchanged for 10 seconds ends: the PC sends 0 for both
+  and nothing more until the game sets the motors to something else.
+- The phone plays it only while its controller for that PC is open, and only
+  if its user left Rumble on. It takes `remote.rumble` from a PC only.
+- On Windows it comes from ViGEmBus, on Linux from the force feedback of the
+  `/dev/uinput` device (`FF_RUMBLE`).
 
 ### 3.2 Touchpad gestures (`gesture`)
 

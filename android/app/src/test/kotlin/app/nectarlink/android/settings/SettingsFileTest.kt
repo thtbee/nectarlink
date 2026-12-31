@@ -202,7 +202,7 @@ class SettingsFileTest {
             "a button, page or link, not a setting" to listOf(
                 SettingRow.STYLUS, SettingRow.RESET_HOME, SettingRow.EXPORT_SETTINGS, SettingRow.IMPORT_SETTINGS, SettingRow.PRIVACY_POLICY,
                 SettingRow.REPORT, SettingRow.YOUR_REPORTS, SettingRow.GUIDE, SettingRow.WALKTHROUGH, SettingRow.UPDATE_CHECK,
-                SettingRow.LICENSES, SettingRow.DEV_WIFI_SHARE,
+                SettingRow.LICENSES, SettingRow.DEV_WIFI_SHARE, SettingRow.WIDGETS,
                 SettingRow.DISCORD, SettingRow.X, SettingRow.GITHUB, SettingRow.SUPPORT, SettingRow.QUIT,
             ),
         ).flatMap { it.second }
@@ -297,10 +297,29 @@ class SettingsFileTest {
                 setting("screen.gamepadSize") to 110,
                 setting("screen.gamepadVibration") to false,
                 setting("screen.gamepadTriggersPartway") to true,
+                setting("screen.gamepadRumble") to false,
+                setting("screen.gamepadVisibility") to 54,
             ),
-            found(file("screen.gamepadSize" to 110, "screen.gamepadVibration" to false, "screen.gamepadTriggersPartway" to true)).changes,
+            found(
+                file(
+                    "screen.gamepadSize" to 110, "screen.gamepadVibration" to false, "screen.gamepadTriggersPartway" to true,
+                    "screen.gamepadRumble" to false, "screen.gamepadVisibility" to 54,
+                ),
+            ).changes,
         )
-        assertTrue(found(file("screen.gamepadSize" to 300, "screen.gamepadVibration" to "no")).changes.isEmpty())
+        // As the app writes it, without what it doesn't know. What isn't an arrangement is left out.
+        val mine = """{"parts":{"rb":{"hidden":true}}}"""
+        assertEquals(
+            mapOf(setting("screen.gamepadArrangement") to mine, setting("screen.gamepadArrangementOverPicture") to mine),
+            found(
+                file(
+                    "screen.gamepadArrangement" to mine,
+                    "screen.gamepadArrangementOverPicture" to """{"parts":{"rb":{"hidden":true,"glow":1},"paddle":{}}}""",
+                ),
+            ).changes,
+        )
+        assertTrue(found(file("screen.gamepadArrangement" to "[]", "screen.gamepadArrangementOverPicture" to 5)).changes.isEmpty())
+        assertTrue(found(file("screen.gamepadSize" to 300, "screen.gamepadVisibility" to 1, "screen.gamepadVibration" to "no")).changes.isEmpty())
     }
 
     @Test

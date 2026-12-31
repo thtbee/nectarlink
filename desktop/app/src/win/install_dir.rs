@@ -47,6 +47,12 @@ pub fn default_dir() -> PathBuf {
     program_files.join(FOLDER_NAME)
 }
 
+/// Where setup installs for one account only: its own folder, as `nectarlink.nsi` has it.
+pub fn own_dir() -> Option<PathBuf> {
+    let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).filter(|dir| dir.is_absolute())?;
+    Some(local.join("Programs").join(FOLDER_NAME))
+}
+
 /// The install folder for a folder the user picked: a `Nectarlink` folder in
 /// it, unless they picked one with that name.
 pub fn target_dir(chosen: &Path) -> PathBuf {
@@ -135,6 +141,8 @@ mod tests {
         assert_eq!(target_dir(Path::new(r"D:\Apps")), Path::new(r"D:\Apps\Nectarlink"));
         assert_eq!(target_dir(Path::new(r"D:\Apps\nectarlink")), Path::new(r"D:\Apps\nectarlink"));
         assert!(default_dir().ends_with(FOLDER_NAME));
+        // Not the data folder, which goes on its own when NectarLink is uninstalled.
+        assert!(own_dir().is_none_or(|dir| dir.ends_with(r"Programs\Nectarlink")));
     }
 
     #[test]
@@ -173,7 +181,7 @@ mod tests {
         assert!(!admin_only(SYSTEM, &[allow(USERS, 0x40)]));
         assert!(!admin_only(SYSTEM, &[allow(SOMEONE, 0x1000_0000)]));
         // An entry of a kind this doesn't read counts against.
-        assert!(!admin_only(SYSTEM, &[Ace { kind: 9, flags: 0, sid: String::new(), mask: 0 }]));
+        assert!(!admin_only(SYSTEM, &[Ace { kind: 5, flags: 0, sid: String::new(), mask: 0 }]));
         // A deny entry doesn't make it unsafe.
         assert!(admin_only(
             SYSTEM,

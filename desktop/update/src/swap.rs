@@ -257,10 +257,23 @@ impl Waiter {
     }
 }
 
+/// What a program that made way ends in instead of `exe` ([`replace`]), maybe with a number after it.
+const ASIDE: &str = "old";
+
+/// Whether `file` is what [`replace`] made of the program `old`, and nothing that's only named alike.
+pub fn is_set_aside(file: &Path, old: &Path) -> bool {
+    let aside = old.with_extension(ASIDE);
+    if file == aside {
+        return true;
+    }
+    file.with_extension("") == aside
+        && file.extension().is_some_and(|n| n.to_str().is_some_and(|n| n.parse::<u32>().is_ok()))
+}
+
 /// Puts the program `new` in the place of `old`, which may be running: Windows renames one that runs,
 /// and only deletes it later.
 pub fn replace(new: &Path, old: &Path) -> io::Result<()> {
-    let aside = free_name(&old.with_extension("old"));
+    let aside = free_name(&old.with_extension(ASIDE));
     let there = exists(old);
     if there {
         std::fs::rename(old, &aside)?;

@@ -67,7 +67,7 @@ class QuestionUriTest {
         staysItsOwn("control") { DeviceControlRequest.show(app, it, "Phone") }
         staysItsOwn("log") { LogRequests.show(app, it, "PC") }
         staysItsOwn("microphone") { MicRequests.show(app, it, "PC") }
-        staysItsOwn("chat") { ChatNotifications.show(app, it, "PC", "from $it") }
+        staysItsOwn("chat") { ChatNotifications.show(app, it, "PC", "n1", "from $it") }
         staysItsOwn("watch") { WatchOffers.show(app, it, "PC", "player", "Film") }
         staysItsOwn("copied picture") { ClipboardNotifications.showSavePrompt(app, "PC", it, "image/png") }
         val poster = PcNotificationPoster(app)
@@ -99,7 +99,7 @@ class QuestionUriTest {
     @Test
     fun `another notification of a PC doesn't change its chat's`() {
         manager.cancelAll()
-        ChatNotifications.show(app, FIRST, "PC", "Hello")
+        ChatNotifications.show(app, FIRST, "PC", "n1", "Hello")
         val chat = manager.activeNotifications.single().notification.contentIntent
         PendingIntent.getActivity(
             app, FIRST.hashCode(), Intent(app, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,

@@ -75,6 +75,8 @@ QtObject {
         uninstalled = []
         continueOpen = false
         continuing = []
+        desktopPhones = []
+        openedDesktops = []
     }
 
     function startApp(device, app, label) {
@@ -84,6 +86,11 @@ QtObject {
     property bool continueOpen: false
     property var continuing: []
     function canContinueOpen(device) { return continueOpen }
+    // The phones that show their desktop in a window, and the ones it was opened of.
+    property var desktopPhones: []
+    property var openedDesktops: []
+    function offersDesktop(device) { return desktopPhones.indexOf(device) >= 0 }
+    function startDesktop(device) { openedDesktops = openedDesktops.concat([device]) }
     function continuesOpen(device, key) { return continuing.indexOf(device + "/" + key) >= 0 }
     function setContinuesOpen(device, key, on) {
         continuing = continuing.filter(s => s !== device + "/" + key).concat(on ? [device + "/" + key] : [])

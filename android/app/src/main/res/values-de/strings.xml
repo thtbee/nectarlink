@@ -269,6 +269,7 @@
     </plurals>
     <string name="app_windows_text">Angezeigt auf %1$s. Sie laufen auf diesem Telefon.</string>
     <string name="app_window_ask_title">%1$s möchte %2$s öffnen</string>
+    <string name="app_window_ask_desktop">den Desktop dieses Telefons</string>
     <string name="app_window_no_answer">Das Telefon fragt zuerst. Tippe dort in der Benachrichtigung auf „Erlauben“ und öffne die App dann noch einmal.</string>
     <string name="app_window_cant_ask">Das Telefon konnte nicht fragen. Schalte dort die Benachrichtigungen von NectarLink ein oder öffne dort NectarLink, und öffne die App dann noch einmal.</string>
     <string name="app_window_allowed_late">Erlaubt. Öffne die App noch einmal auf %1$s.</string>
@@ -471,6 +472,7 @@
     <string name="pc_unlock_not_enrolled">Entsperren mit diesem Telefon ist für das Konto auf %1$s nicht eingerichtet. Schalte es in NectarLink am PC ein.</string>
     <string name="pc_unlock_not_ready">%1$s kann gerade nicht von hier entsperrt werden. Starte NectarLink am PC neu und versuche es dann erneut.</string>
     <string name="pc_unlock_busy">%1$s wird bereits entsperrt. Versuche es in ein paar Sekunden erneut.</string>
+    <string name="pc_unlock_too_often">%1$s sollte zu oft entsperrt werden. Warte 15 Minuten oder entsperre am PC.</string>
     <string name="action_sleep_pc">Energie sparen</string>
     <string name="action_hibernate_pc">Ruhezustand</string>
     <string name="action_phone_sound_on_pc">Telefon-Ton auf dem PC abspielen</string>
@@ -632,6 +634,20 @@
     <string name="gamepad_vibration">Vibration</string>
     <string name="gamepad_partway">Trigger stufenweise drücken</string>
     <string name="gamepad_partway_hint">Nach unten schieben, um fester zu drücken</string>
+    <string name="gamepad_rumble">Vibration im Spiel</string>
+    <string name="gamepad_rumble_hint">Vibriert passend zum Spiel</string>
+    <string name="gamepad_visibility">Sichtbarkeit</string>
+    <string name="gamepad_visibility_faint">Schwach</string>
+    <string name="gamepad_visibility_medium">Mittel</string>
+    <string name="gamepad_visibility_strong">Stark</string>
+    <string name="gamepad_left_stick">Linker Stick</string>
+    <string name="gamepad_right_stick">Rechter Stick</string>
+    <string name="gamepad_dpad">Steuerkreuz</string>
+    <string name="gamepad_customize_hint">Ziehe ein Teil, um es zu verschieben. Tippe darauf, um die Größe zu ändern oder es auszublenden.</string>
+    <string name="gamepad_move_left">Nach links</string>
+    <string name="gamepad_move_right">Nach rechts</string>
+    <string name="gamepad_save_changes">Änderungen speichern?</string>
+    <string name="gamepad_discard">Verwerfen</string>
     <string name="gamepad_leave">Verlassen</string>
     <string name="gamepad_reconnects">Die Verbindung kommt von selbst zurück.</string>
     <string name="gamepad_intro">Daumen auf die Sticks, Zeigefinger oben. Zum Klicken einen Stick zweimal antippen und halten.</string>
@@ -681,6 +697,30 @@
     <string name="pc_mirror_source_unavailable">Diese Quelle ist nicht verfügbar. Wähle erneut aus, was du teilen möchtest.</string>
     <string name="pc_mirror_secure_screen">Windows fragt auf dem PC nach einer Berechtigung. Bestätige sie dort, dann kehrt die Steuerung zurück.</string>
     <string name="pc_mirror_pc_locked">Der PC ist gesperrt. Entsperre ihn dort, dann kehrt die Steuerung zurück.</string>
+    <string name="pc_secure_desktop_prompt_title">Administratoranfrage auf %1$s</string>
+    <string name="pc_secure_desktop_yes">Ja</string>
+    <string name="pc_secure_desktop_no">Nein</string>
+    <string name="pc_secure_desktop_check_hint">Prüfe, ob es die erwartete Anfrage ist, und antworte dann.</string>
+    <string name="pc_secure_desktop_finger_title">Auf %1$s Ja sagen?</string>
+    <string name="pc_secure_desktop_finger_text">Damit darf die App im Bild als Administrator Änderungen vornehmen. Es gilt nur für diese Anfrage.</string>
+    <string name="pc_secure_desktop_finger_touch">Berühre den Fingerabdrucksensor, um auf %1$s Ja zu sagen. Damit darf die App im Bild als Administrator Änderungen vornehmen.</string>
+    <string name="pc_secure_desktop_answered">An den PC gesendet.</string>
+    <string name="pc_secure_desktop_key_gone">Dieses Handy kann nicht mehr Ja sagen, weil sich seine Fingerabdrücke geändert haben. Schalte das auf %1$s aus und wieder ein.</string>
+    <string name="pc_secure_desktop_enroll_offer">%1$s zeigt einen Code, damit dieses Handy seine Administratoranfragen beantworten kann. Mach nur weiter, wenn du das gerade dort eingeschaltet hast.</string>
+    <string name="pc_secure_desktop_enroll_open">Code eingeben</string>
+    <string name="pc_secure_desktop_waiting">Warte auf das Bild vom PC.</string>
+    <string name="pc_secure_desktop_stale_hint">Das Bild wird nicht mehr aktualisiert. Die Steuerung pausiert, bis es wieder da ist.</string>
+    <string name="pc_secure_desktop_stop">Stopp</string>
+    <string name="pc_secure_desktop_enroll_title">Administratoranfragen auf %1$s beantworten</string>
+    <string name="pc_secure_desktop_enroll_ask_body">Gib den Code ein, den %1$s zeigt.</string>
+    <string name="pc_secure_desktop_enroll_retry">Der Code hat nicht gepasst. Gib den neuen ein, den %1$s zeigt.</string>
+    <string name="pc_secure_desktop_enroll_field">Code</string>
+    <string name="pc_secure_desktop_enroll_debugging">Schalte zuerst USB-Debugging und kabelloses Debugging auf diesem Handy aus. Danach kannst du beides wieder einschalten.</string>
+    <string name="pc_secure_desktop_enroll_hint">Mach nur weiter, wenn du das gerade auf %1$s eingeschaltet hast.</string>
+    <string name="pc_secure_desktop_enroll_replaces">Dieses Handy beantwortet schon Administratoranfragen auf einem PC mit diesem Namen. Wenn du weitermachst, wird das ersetzt. Mach nur weiter, wenn du das gerade auf %1$s eingeschaltet hast.</string>
+    <string name="pc_secure_desktop_enroll_done">Dieses Handy kann jetzt Administratoranfragen auf %1$s beantworten.</string>
+    <string name="pc_secure_desktop_enroll_mismatch">Der Code hat nicht gepasst, daher hat sich nichts geändert. Versuche es auf %1$s erneut.</string>
+    <string name="pc_secure_desktop_enroll_failed">Es hat sich nichts geändert. Versuche es auf %1$s erneut.</string>
     <string name="pc_mirror_fullscreen">Vollbild</string>
     <string name="pc_mirror_zoom">Zoom</string>
     <string name="pc_mirror_exit_fullscreen">Vollbild beenden</string>
@@ -875,6 +915,8 @@
     <string name="webcam_zoom_label">Zoom %1$.1f×</string>
     <string name="webcam_resolution_label">Auflösung</string>
     <string name="webcam_denied_text">Die Webcam ist für dieses Telefon auf %1$s deaktiviert.</string>
+    <string name="webcam_other_phone">Ein anderes Telefon ist die Webcam auf %1$s. Dort kannst du wechseln.</string>
+    <string name="mic_other_phone">Ein anderes Telefon ist das Mikrofon auf %1$s. Dort kannst du wechseln.</string>
     <string name="webcam_offline_hint">Verbinde %1$s mit demselben Netzwerk, um zu streamen.</string>
 
     <!-- Timeline -->
@@ -1121,6 +1163,11 @@
     <string name="widget_unlock_pc_named">%1$s entsperren</string>
     <string name="widget_unlock_asking">%1$s wird entsperrt… Bestätige mit deinem Fingerabdruck, wenn du gefragt wirst.</string>
     <string name="widget_unlock_offline">%1$s ist nicht verbunden und kann gerade nicht entsperrt werden.</string>
+    <string name="widget_settings_title">Widgets auf dem Startbildschirm</string>
+    <string name="widget_settings_hint">Farben und Aktionen für jedes Widget auswählen.</string>
+    <string name="widget_look_app">Wie die App</string>
+    <string name="widget_actions_order">In dieser Reihenfolge, so viele wie ins Widget passen.</string>
+    <string name="widget_settings_empty">Noch keine NectarLink-Widgets. Halte eine freie Stelle auf dem Startbildschirm gedrückt und wähle dann Widgets.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Aufwecken, wenn PC in der Nähe ist</string>
@@ -1651,9 +1698,9 @@
     <string name="update_done_title">NectarLink wurde auf %1$s aktualisiert</string>
     <string name="update_done_text">Tippe zum Öffnen. Deine PCs verbinden sich automatisch wieder.</string>
     <string name="update_auto_title">Updates automatisch installieren</string>
-    <string name="update_auto_text">Von GitHub, im Hintergrund über WLAN. Bei mobilen Daten bekommst du eine Benachrichtigung.</string>
+    <string name="update_auto_text">Im Hintergrund über WLAN. Bei mobilen Daten bekommst du eine Benachrichtigung.</string>
     <string name="update_check_auto_title">Automatisch nach Updates suchen</string>
-    <string name="update_check_auto_text">Auf GitHub, einmal am Tag, auf Nightly jede Stunde.</string>
+    <string name="update_check_auto_text">Einmal am Tag, auf Nightly jede Stunde.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Update-Kanal</string>
@@ -2244,6 +2291,10 @@
     <string name="home_moved_to_position">Auf Position %1$d verschoben</string>
     <string name="home_resized_to">Größe geändert auf %1$s</string>
     <string name="home_item_radios">WLAN und Bluetooth</string>
+    <string name="home_item_brightness">Helligkeit</string>
+    <string name="pc_backlight_brightness">Helligkeit von %1$s</string>
+    <string name="pc_backlight_built_in">Eingebauter Bildschirm</string>
+    <string name="pc_backlight_external">Externer Bildschirm</string>
     <string name="home_item_not_on_pc">Nicht auf diesem PC</string>
     <string name="home_item_needs_pc_setup">Muss am PC eingerichtet werden</string>
     <string name="home_item_turned_off">Für diesen PC ausgeschaltet</string>

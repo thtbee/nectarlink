@@ -559,6 +559,7 @@ pub(crate) async fn screen(cli: &Cli, node: &Node, args: ScreenArgs<'_>) -> Resu
             silent: true,
             ongoing: false,
             sounded: false,
+            lock_screen: Default::default(),
             icon: Some(sample_icon(2)),
             image: None,
             live: None,

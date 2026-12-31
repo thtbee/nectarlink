@@ -1144,6 +1144,29 @@ pub trait Platform: Send + Sync + 'static {
     /// more: follow the volume of every output only meanwhile.
     fn watch_pc_outputs(&self, _on: bool) {}
 
+    /// This PC's screens whose brightness it can set now, each with its level
+    /// (`pc.backlights`, `docs/protocol/deck.md` §2.9). Read only while a phone
+    /// looks at them. Call [`crate::Node::pc_backlights_changed`] after a change.
+    fn pc_backlights(&self) -> Vec<crate::PcBacklight> {
+        Vec::new()
+    }
+
+    /// Set the brightness (`0..=100`) of `id`, one of [`Self::pc_backlights`],
+    /// and of no other screen (`pc.backlight.set`). The per-device permission has
+    /// been checked. `Err` holds a reason for logs.
+    fn set_pc_backlight(
+        &self,
+        _from: &nectarlink_protocol::DeviceId,
+        _id: &str,
+        _brightness: u8,
+    ) -> Result<(), String> {
+        Err("this device can't set its screens' brightness".into())
+    }
+
+    /// A phone looks at [`Self::pc_backlights`] now (`on`), or none does any
+    /// more: look for changes made on the PC only meanwhile.
+    fn watch_pc_backlights(&self, _on: bool) {}
+
     /// List immediate children of `path` (`""` for the shared storage root) on
     /// this phone (`storage.list`, `docs/protocol/storage.md`).
     fn storage_list(&self, _path: &str) -> Result<Vec<crate::StorageEntry>, crate::StorageError> {
@@ -1153,6 +1176,11 @@ pub trait Platform: Send + Sync + 'static {
     /// What tells the storage `path` is on from another one, such as an SD card's own ID: two
     /// cards can have the same name. `None` when that can't be told.
     fn storage_id(&self, _path: &str) -> Option<String> {
+        None
+    }
+
+    /// How much room the storage `path` is on has. `None` when that can't be told.
+    fn storage_space(&self, _path: &str) -> Option<crate::StorageSpace> {
         None
     }
 
@@ -1330,6 +1358,25 @@ pub trait Platform: Send + Sync + 'static {
 
     /// The peer cancelled an in-flight Continuity Camera capture (`camera.capture.cancel`).
     fn camera_capture_cancelled(&self, _peer: &nectarlink_protocol::DeviceId, _request_id: &str) {}
+
+    /// PC side: a paired phone with `remote_input` on opened or checked remote
+    /// control (`remote.check`). Used on Windows to wake the secure-desktop
+    /// helper if `winsta0\Winlogon` is already up.
+    fn remote_checked(&self, _peer: &nectarlink_protocol::DeviceId) {}
+
+    /// PC side: a phone with remote control on sent an `sd.*` message for the
+    /// SYSTEM helper or the elevated setup step. The desktop app relays it
+    /// unread; it can't read or forge what's inside.
+    fn secure_desktop_message(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+        _env: nectarlink_protocol::Envelope,
+    ) {
+    }
+
+    /// PC side: `peer` disconnected, was unpaired, or lost remote control, so
+    /// any secure-desktop relay or enrollment for it stops.
+    fn secure_desktop_peer_gone(&self, _peer: &nectarlink_protocol::DeviceId) {}
 }
 
 /// A platform that does nothing; useful for tests and headless tools.

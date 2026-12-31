@@ -32,6 +32,7 @@ use crate::{
 
 use super::{appearance, parse_device};
 
+mod admin_prompts;
 mod device_maps;
 mod device_switches;
 mod errors;
@@ -109,6 +110,9 @@ pub mod qobject {
         /// The tray menu asked to clear every phone's notifications (#1885): the
         /// Notifications page asks, and takes this back.
         #[qproperty(bool, clear_notifications_asked)]
+        /// "<device>|<key>" of a notification to answer (a desktop widget's Reply): the
+        /// Notifications page opens its reply field, and takes this back.
+        #[qproperty(QString, reply_asked)]
         /// Command Palette state and latest open latency measurement.
         #[qproperty(bool, command_palette_open)]
         #[qproperty(f64, command_palette_open_ms)]
@@ -370,6 +374,31 @@ pub mod qobject {
         fn set_hotspot_network(self: &AppController, device: &QString, network: &QString);
         #[qinvokable]
         fn set_device_toggle(self: Pin<&mut AppController>, device: &QString, name: &QString, on: bool);
+        /// Whether `device` is enrolled to answer Windows admin prompts for
+        /// the signed-in account. Windows only.
+        #[qinvokable]
+        #[cxx_name = "secureDesktopEnabled"]
+        fn secure_desktop_enabled(self: &AppController, device: &QString) -> bool;
+        /// Whether this copy of NectarLink is outside an administrator-only
+        /// folder, so phone control of admin prompts can't be turned on. Windows only.
+        #[qinvokable]
+        #[cxx_name = "secureDesktopNeedsProtectedFolder"]
+        fn secure_desktop_needs_protected_folder(self: &AppController) -> bool;
+        /// Turns phone control of admin prompts on (Windows' prompt, then the
+        /// code the phone shows) or off for `device`. Emits `secureDesktopResult`.
+        #[qinvokable]
+        #[cxx_name = "setSecureDesktopEnabled"]
+        fn set_secure_desktop_enabled(self: Pin<&mut AppController>, device: &QString, on: bool);
+        /// How many phones that aren't paired any more can still answer
+        /// Windows admin prompts for the signed-in account. Windows only.
+        #[qinvokable]
+        #[cxx_name = "secureDesktopOrphans"]
+        fn secure_desktop_orphans(self: &AppController) -> i32;
+        /// Removes those phones' access (one Windows prompt). Emits
+        /// `secureDesktopResult` with the device "orphans".
+        #[qinvokable]
+        #[cxx_name = "removeSecureDesktopOrphans"]
+        fn remove_secure_desktop_orphans(self: Pin<&mut AppController>);
         /// Unlock with phone: whether the signed-in Windows user is set up to
         /// unlock this PC with `device`.
         #[qinvokable]
@@ -543,6 +572,12 @@ pub mod qobject {
         #[qsignal]
         #[cxx_name = "customizeHomeRequested"]
         fn customize_home_requested(self: Pin<&mut AppController>);
+        /// Outcome of `setSecureDesktopEnabled`: `ok`, `declined`,
+        /// `needs_protected_folder`, `needs_admin_account`, `code_mismatch`,
+        /// `phone_unavailable`, `phone_cant`, `interrupted` or `failed`.
+        #[qsignal]
+        #[cxx_name = "secureDesktopResult"]
+        fn secure_desktop_result(self: Pin<&mut AppController>, device: QString, result: QString);
         /// Tray menu asked to bring a hidden Nectar Island back.
         #[qsignal]
         #[cxx_name = "islandShowRequested"]
@@ -572,6 +607,7 @@ pub struct AppControllerRust {
     selected_device_id: QString,
     pending_dial: QString,
     clear_notifications_asked: bool,
+    reply_asked: QString,
     command_palette_open: bool,
     command_palette_open_ms: f64,
     guide_doc_open: bool,
@@ -1200,7 +1236,7 @@ impl qobject::AppController {
 
     pub fn unlock_needs_program_files(&self) -> bool {
         #[cfg(windows)]
-        let needs = !crate::platform::unlock::installed_in_program_files();
+        let needs = !crate::platform::unlock::installed_in_safe_folder();
         #[cfg(not(windows))]
         let needs = false;
         needs
@@ -1241,7 +1277,7 @@ impl qobject::AppController {
 
     /// Unlock with phone turned on or off for `id`: the credential provider is
     /// registered with the first phone (one administrator prompt) and removed
-    /// with the last. Reads the database: runs on the switches' thread.
+    /// with the last, on the whole PC: other accounts may use it too. Reads the database: runs on the switches' thread.
     #[cfg(windows)]
     fn unlock_toggled(qt: CxxQtThread<qobject::AppController>, id: DeviceId, on: bool) {
         use crate::platform::unlock;
@@ -1256,16 +1292,24 @@ impl qobject::AppController {
                     .device_toggles(d.id)
                     .is_ok_and(|t| t.iter().any(|(n, v)| *n == nectarlink_core::unlock::TOGGLE && *v))
         });
+        if !on
+            && !others_on
+            && let Err(e) = crate::platform::unlock_users::set_mine(false)
+        {
+            tracing::info!(error = %e, "couldn't note that this account doesn't unlock with a phone");
+        }
         let device = QString::from(&id.to_string());
         let arg = match (on, unlock::is_registered()) {
             (true, false) => unlock::REGISTER_ARG,
-            (false, true) if !others_on => unlock::UNREGISTER_ARG,
+            (false, true) if !others_on && !crate::platform::unlock_users::another_account() => {
+                unlock::UNREGISTER_ARG
+            }
             _ => return,
         };
-        if arg == unlock::REGISTER_ARG && !unlock::installed_in_program_files() {
+        if arg == unlock::REGISTER_ARG && !unlock::installed_in_safe_folder() {
             // An administrator couldn't help: Windows loads the sign-in part
-            // only from Program Files (#783).
-            tracing::warn!("unlock with phone: NectarLink isn't installed in Program Files; not asking");
+            // only from a folder nobody else can change (#783).
+            tracing::warn!("unlock with phone: others can change the folder NectarLink is in; not asking");
             let _ =
                 qt.queue(move |object| object.unlock_result(device, QString::from("needs_program_files")));
             return;

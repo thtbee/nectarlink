@@ -11,6 +11,7 @@ mod autostart_session;
 pub mod badge;
 pub mod ble_beacon;
 pub mod bluetooth_link;
+pub mod brightness;
 pub mod browser;
 pub mod bt_hfp;
 pub mod clipboard;
@@ -45,6 +46,7 @@ pub mod pc_camera;
 pub mod pen;
 pub mod phone_unlock;
 pub mod programs;
+pub mod quiet;
 pub mod radios;
 pub(crate) mod screen_portal;
 pub mod share;
@@ -75,6 +77,7 @@ pub mod wifi;
 pub mod wifi_share;
 pub mod window_capture;
 pub mod wol;
+mod x11_clipboard;
 
 use std::{fs, io::Read, process::Command};
 
