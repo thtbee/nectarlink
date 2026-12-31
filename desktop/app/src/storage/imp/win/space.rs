@@ -266,6 +266,26 @@ pub(super) fn has_copies(path: &Path) -> bool {
         && std::fs::read_dir(path).is_ok_and(|inside| inside.flatten().any(|child| has_copies(&child.path())))
 }
 
+/// The downloaded copies in the folder at `path`, by their place on the phone (`rel`: the folder's).
+pub(super) fn copies_at(path: &Path, rel: &str) -> HashSet<String> {
+    let mut found = HashSet::new();
+    let mut folders = vec![(path.to_owned(), rel.to_owned())];
+    while let Some((folder, rel)) = folders.pop() {
+        if !listed_here(&folder) {
+            continue;
+        }
+        for child in std::fs::read_dir(&folder).into_iter().flatten().flatten() {
+            let (path, rel) = (child.path(), format!("{rel}/{}", child.file_name().to_string_lossy()));
+            if path.is_dir() {
+                folders.push((path, rel));
+            } else if has_copies(&path) {
+                found.insert(rel);
+            }
+        }
+    }
+    found
+}
+
 /// How many of the phones' files are downloaded here, and their size, for Settings.
 pub fn copies_here() -> (usize, u64) {
     all_roots().iter().fold((0, 0), |(files, bytes), root| {
