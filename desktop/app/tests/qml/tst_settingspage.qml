@@ -622,6 +622,28 @@ Item {
             }
         }
 
+        // #1808: only Windows needs a driver's monitor, which stays when nobody sees it.
+        function test_the_extra_monitor_can_be_kept() {
+            const page = make()
+            waitForSections(page)
+            page.showSection("screen")
+            tryVerify(() => page.sectionItem("screen").visible)
+            waitForPolish(root.Window.window)
+            const row = findChild(page, "extraMonitorRow")
+            verify(row !== null)
+            compare(row.visible, Qt.platform.os === "windows")
+            if (!row.visible)
+                return
+            compare(row.newKey, "extra-monitor")
+            const toggle = findChild(row, "extraMonitorToggle")
+            verify(toggle.checked)
+            compare(toggle.label, row.title)
+            toggle.toggled(false)
+            compare(Preferences.extraMonitorFollows, false)
+            tryCompare(toggle, "checked", false)
+            Preferences.extraMonitorFollows = true
+        }
+
         // Nightly 5: in a section built in the background a choice had no
         // pill, its selected label kept the pill's color, and picking took
         // two clicks. One click picks, and the pill follows.

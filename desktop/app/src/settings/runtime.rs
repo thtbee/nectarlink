@@ -40,6 +40,18 @@ pub fn set_pc_screen_quality(resolution: i32, fps: i32) {
     });
 }
 
+/// Whether a virtual monitor goes off the desktop when nobody looks at it.
+#[cfg(any(windows, test))]
+pub fn extra_monitor_follows() -> bool {
+    read_runtime(|s| s.extra_monitor_follows)
+}
+
+pub fn set_extra_monitor_follows(on: bool) {
+    change_runtime(|s| s.extra_monitor_follows = on);
+    #[cfg(windows)]
+    crate::platform::extra_monitor::set_follows(on);
+}
+
 pub fn set_mirror_quality(quality: &str) {
     change_runtime(|s| quality.clone_into(&mut s.mirror_quality));
 }
@@ -1346,6 +1358,7 @@ impl Settings {
         set_mirror_quality(&self.mirror_quality);
         set_mirror_fps(self.mirror_fps);
         set_pc_screen_quality(self.pc_screen_resolution, self.pc_screen_fps);
+        set_extra_monitor_follows(self.extra_monitor_follows);
         set_flow_follow_clipboard(self.flow_follow_clipboard);
         set_hide_cursor_on_phone(self.hide_cursor_on_phone);
         set_beside_options_all(self.beside_options.clone());

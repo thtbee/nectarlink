@@ -12,8 +12,8 @@ use windows::{
         Foundation::{COLORREF, HWND},
         Graphics::Gdi::{
             CDS_UPDATEREGISTRY, ChangeDisplaySettingsExW, CreateSolidBrush, DEVMODEW, DISP_CHANGE_SUCCESSFUL,
-            DISPLAY_DEVICEW, DM_PELSHEIGHT, DM_PELSWIDTH, DM_POSITION, EnumDisplayDevicesW, FillRect,
-            GdiFlush,
+            DISPLAY_DEVICEW, DM_PELSHEIGHT, DM_PELSWIDTH, DM_POSITION, ENUM_CURRENT_SETTINGS,
+            EnumDisplayDevicesW, EnumDisplaySettingsW, FillRect, GdiFlush, GetMonitorInfoW, MONITORINFOEXW,
         },
         UI::WindowsAndMessaging::{
             CreateWindowExW, DestroyWindow, DispatchMessageW, MSG, PM_REMOVE, PeekMessageW,
@@ -24,7 +24,10 @@ use windows::{
 };
 
 use super::*;
-use platform::displays::{self, Display};
+use platform::{
+    displays::{self, Display},
+    extra_monitor,
+};
 
 /// The adapter's name in Windows, as its INF gives it.
 const DRIVER: &str = "Virtual Display Driver";
@@ -318,6 +321,82 @@ fn a_virtual_monitor_is_listed_and_its_picture_comes() {
         }
     }
     assert!(worked > 0, "no way of capturing it gave a picture");
+}
+
+/// What nobody looks at goes off the desktop and comes back, also when NectarLink was
+/// closed meanwhile, and the PC's own monitor hears nothing of it (#1808).
+#[test]
+#[ignore = "needs a virtual monitor: monitor-trial.yml"]
+fn an_unused_virtual_monitor_goes_and_comes_back() {
+    let stop = AtomicBool::new(false);
+    let display = virtual_monitor();
+    let known = displays::known(display).expect("Windows says what it is");
+    let own = displays::for_capture(None).expect("the main monitor");
+    let own_known = displays::known(own).expect("Windows says what the main one is");
+    let own_mode = refresh_and_size(own);
+    let is_as_it_was = |when: &str| {
+        let now = displays::for_capture(None).expect("the main monitor");
+        assert_eq!((now.rect, refresh_and_size(now)), (own.rect, own_mode), "the main monitor {when}");
+        assert_eq!(displays::known(now).map(|k| k.monitor), Some(own_known.monitor.clone()), "{when}");
+    };
+    let goes = |round: &str| {
+        let started = Instant::now();
+        extra_monitor::leave();
+        println!("RESULT {round}: off the desktop after_ms={}", started.elapsed().as_millis());
+        assert!(displays::by_monitor(&known.monitor).is_none(), "{round}: it's off the desktop");
+        assert_eq!(displays::list().len(), 1, "{round}");
+        is_as_it_was(round);
+        let away = extra_monitor::away(&displays::list());
+        assert_eq!(away.len(), 1, "{round}: a viewer still has it to pick");
+        assert_eq!((&away[0].monitor, &away[0].name), (&known.monitor, &known.label.name));
+        away[0].id
+    };
+    let comes_back = |round: &str, id: u32| {
+        let started = Instant::now();
+        let back = extra_monitor::for_capture(Some(id), &stop).expect("it comes back");
+        println!("RESULT {round}: back after_ms={}", started.elapsed().as_millis());
+        assert_eq!(back.rect, display.rect, "{round}: at its size and in its place");
+        assert_eq!(extra_monitor::id_of(back), id, "{round}: a viewer knows it by the same ID");
+        assert_eq!(displays::known(back).map(|k| k.monitor), Some(known.monitor.clone()));
+        assert!(extra_monitor::away(&displays::list()).is_empty());
+        is_as_it_was(round);
+    };
+
+    // The main monitor never goes, whoever says that it was one of these.
+    extra_monitor::used(own);
+    extra_monitor::leave();
+    is_as_it_was("asked to go itself");
+    assert!(displays::by_monitor(&known.monitor).is_some(), "nobody used that one yet");
+
+    extra_monitor::used(display);
+    let id = goes("first");
+    assert_eq!(id, display.id());
+    comes_back("first", id);
+    goes("again");
+    extra_monitor::start_anew();
+    let id = extra_monitor::away(&displays::list())[0].id;
+    comes_back("after a restart", id);
+    assert!(extra_monitor::for_capture(Some(id), &stop).is_some(), "and it's simply there now");
+
+    // Its picture comes as before.
+    let back = displays::by_monitor(&known.monitor).unwrap();
+    let mut path = Path::cpu(back, (back.width(), back.height())).unwrap();
+    assert!((0..60).any(|_| path.step().is_ok_and(|light| light.is_some())), "its picture");
+}
+
+/// How `display` is set up now: its size and refresh rate.
+fn refresh_and_size(display: Display) -> (u32, u32, u32) {
+    let mut info = MONITORINFOEXW::default();
+    info.monitorInfo.cbSize = size_of::<MONITORINFOEXW>() as u32;
+    let mut mode = DEVMODEW { dmSize: size_of::<DEVMODEW>() as u16, ..Default::default() };
+    // SAFETY: both say their size and outlive the calls; the name is the one just written.
+    let known = unsafe {
+        GetMonitorInfoW(display.monitor, (&raw mut info).cast()).as_bool()
+            && EnumDisplaySettingsW(PCWSTR(info.szDevice.as_ptr()), ENUM_CURRENT_SETTINGS, &mut mode)
+                .as_bool()
+    };
+    assert!(known, "Windows says how a monitor is set up");
+    (mode.dmPelsWidth, mode.dmPelsHeight, mode.dmDisplayFrequency)
 }
 
 /// `NECTARLINK_TRIAL_NEFCON` is the tool that installed the driver, and takes its device away.

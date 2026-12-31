@@ -234,6 +234,7 @@ Per paired device:
 | **Real mouse in apps** | **Off** | Apps on the phone see your mouse as a mouse, with hover, right-click, middle-click and the wheel, instead of a finger. Needs Elevated and NectarLink 0.1.9 on the phone; other phones keep getting a finger, and the row names the connected ones that do. See [A Real Mouse in Apps](mirroring.md#a-real-mouse-in-apps). |
 | **Toolbar in mirroring and app windows**, **Toolbar layout**, **Toolbar beside the picture** | On, **Top bar**, Off | Whether the window's toolbar shows, as a row, a side bar or compact, and whether it gets its own strip beside the picture. |
 | **Resolution**, **Frame rate** *(under This PC's screen on your phones)* | **Follow phone** | Choose 480p, 720p, 1080p or 1440p and 15, 30, 60 or 90 frames a second for the next stream. **Follow phone** uses the phone's choice for that setting. A fixed value overrides it. |
+| **Turn off the extra monitor when it isn't used** *(Windows)* | **On** | For a virtual monitor that [another PC shows](pc-to-pc.md#as-a-monitor): Windows turns it off 30 seconds after that PC stops, and it's back in its place when that PC shows it again. |
 
 ---
 

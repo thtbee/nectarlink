@@ -97,6 +97,7 @@ impl qobject::Preferences {
             settings.pc_screen_resolution,
         ));
         self.as_mut().set_pc_screen_fps(crate::settings::sane_pc_screen_fps(settings.pc_screen_fps));
+        self.as_mut().set_extra_monitor_follows(settings.extra_monitor_follows);
         self.as_mut().set_own_name(QString::from(&settings.own_name));
         self.as_mut().set_language(QString::from(&settings.language));
         self.as_mut().set_layout_direction(QString::from(&settings.layout_direction));
@@ -618,6 +619,12 @@ impl qobject::Preferences {
         self.as_mut()
             .on_pc_screen_fps_changed(|p| {
                 crate::settings::set_pc_screen_quality(p.pc_screen_resolution, p.pc_screen_fps);
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_extra_monitor_follows_changed(|p| {
+                crate::settings::set_extra_monitor_follows(p.extra_monitor_follows);
                 p.save();
             })
             .release();

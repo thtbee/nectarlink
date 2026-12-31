@@ -149,6 +149,7 @@ pub const EXPORTED_KEYS: &[&str] = &[
     "streamPcAudioToPhone",
     // Mirroring, control and the camera
     "enterSends",
+    "extraMonitorFollows",
     "hideCursorOnPhone",
     "hideMirrorToolbar",
     "mirrorFps",

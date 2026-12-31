@@ -24,6 +24,7 @@ pub mod edge_drop;
 pub mod elevated;
 pub mod encoder_memory;
 pub mod encoder_pump;
+pub mod extra_monitor;
 #[cfg(test)]
 pub mod fake_encoder_mft;
 pub mod gpu_video;
