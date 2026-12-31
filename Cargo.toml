@@ -15,6 +15,7 @@ members = [
     "desktop/pam-unlock",
     "desktop/shellmenu",
     "desktop/thumbprov",
+    "desktop/update",
     "desktop/vcam",
     "tools/xtask",
 ]
@@ -42,6 +43,7 @@ nectarlink-core = { path = "core/nectarlink-core", version = "0.1.7" }
 nectarlink-actions = { path = "core/nectarlink-actions", version = "0.1.7" }
 nectarlink-mcp = { path = "core/nectarlink-mcp", version = "0.1.7" }
 nectarlink-desktop-logic = { path = "desktop/logic", version = "0.1.7" }
+nectarlink-update = { path = "desktop/update", version = "1.0.0" }
 nectarlink-vcam = { path = "desktop/vcam", version = "0.1.7" }
 
 anyhow = "1"

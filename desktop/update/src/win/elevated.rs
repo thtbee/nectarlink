@@ -33,11 +33,13 @@ use windows::{
     core::{HSTRING, PCWSTR, PWSTR, w},
 };
 
+#[derive(Debug)]
 pub enum Error {
     Declined,
     Other(String),
 }
 
+#[derive(Debug)]
 pub struct Process(HANDLE);
 
 // SAFETY: a process handle may be waited on from any thread.

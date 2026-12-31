@@ -83,6 +83,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("App", "Downloading the update…"), // desktop/app/src/bridge/updater.rs
     QT_TRANSLATE_NOOP("App", "File"), // desktop/app/src/bridge/clipboard_overlays.rs
     QT_TRANSLATE_NOOP("App", "Find phone"), // desktop/app/src/bridge/app.rs
+    QT_TRANSLATE_NOOP("App", "Going back. NectarLink reopens by itself."), // desktop/app/src/bridge/updater.rs
     QT_TRANSLATE_NOOP("App", "Hide from Island"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Installing. NectarLink reopens by itself."), // desktop/app/src/bridge/updater.rs
     QT_TRANSLATE_NOOP("App", "It can use the mouse and keyboard too."), // desktop/app/src/sharing_sign.rs
@@ -123,6 +124,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("App", "The update couldn't be installed. Try again."), // desktop/app/src/bridge/updater.rs
     QT_TRANSLATE_NOOP("App", "This PC"), // desktop/app/src/bridge/clipboard_overlays.rs
     QT_TRANSLATE_NOOP("App", "Toggle Shelf"), // desktop/app/src/bridge/app.rs
+    QT_TRANSLATE_NOOP("App", "Trying the new version…"), // desktop/app/src/bridge/updater.rs
     QT_TRANSLATE_NOOP("App", "Undo"), // desktop/app/src/bridge/app/toasts.rs
     QT_TRANSLATE_NOOP("App", "Wi-Fi %1/4"), // desktop/app/src/bridge/app/tray_events.rs
     QT_TRANSLATE_NOOP("App", "Your phone"), // desktop/app/src/beside_shortcuts.rs
@@ -1273,7 +1275,11 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Storage", "What you wrote is in %1 on this PC."), // desktop/app/src/linux/storage/kept.rs
     QT_TRANSLATE_NOOP("Storage", "You can open and copy its files. What you add or change stays on this PC."), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "Your version is saved. The phone's is now “%1”."), // desktop/app/src/storage/imp/saving.rs
+    QT_TRANSLATE_NOOP("StoredData", "A newer version changed your data, so this one can't read it. The next update brings it back."), // desktop/app/src/stored_data.rs
+    QT_TRANSLATE_NOOP("StoredData", "Changes since then are missing, and so are chats from your phone's apps. Unsent items are paused."), // desktop/app/src/stored_data.rs
     QT_TRANSLATE_NOOP("StoredData", "Check your settings"), // desktop/app/src/stored_data.rs
+    QT_TRANSLATE_NOOP("StoredData", "NectarLink can't open your data"), // desktop/app/src/stored_data.rs
+    QT_TRANSLATE_NOOP("StoredData", "NectarLink uses its copy from before the update"), // desktop/app/src/stored_data.rs
     QT_TRANSLATE_NOOP("StoredData", "NectarLink went back to its copy from the last update. Check your devices in Settings."), // desktop/app/src/stored_data.rs
     QT_TRANSLATE_NOOP("StoredData", "NectarLink's database was damaged"), // desktop/app/src/stored_data.rs
     QT_TRANSLATE_NOOP("StoredData", "Please pair your devices again."), // desktop/app/src/stored_data.rs
@@ -1382,6 +1388,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Transfers", "Not enough space on the other device"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Not your paired %1: a device nearby uses the same name. Accept only if you expect this. It saves to %2."), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Open"), // desktop/app/src/transfers.rs
+    QT_TRANSLATE_NOOP("Transfers", "Paused when NectarLink went back to an older version"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Scan document with phone"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Show in folder"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Transfers", "Take photo with phone"), // desktop/app/src/transfers.rs
@@ -1401,27 +1408,42 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Transfers", "Voice recording · 1 marker"), // desktop/app/src/transfers.rs
     QT_TRANSLATE_NOOP("Unlock", "Set up unlocking with %1 again"), // desktop/app/src/win/unlock/pipe.rs
     QT_TRANSLATE_NOOP("Unlock", "Windows didn't accept the password saved for it, so it was probably changed. Set it up again under Unlock this PC with the phone."), // desktop/app/src/win/unlock/pipe.rs
+    QT_TRANSLATE_NOOP("Updater", "%1 didn't start on this PC. NectarLink waits for the next version."), // desktop/app/src/updater/back.rs
+    QT_TRANSLATE_NOOP("Updater", "Another program was using NectarLink's files."), // desktop/app/src/updater/result.rs
     QT_TRANSLATE_NOOP("Updater", "Another program was using NectarLink's files. Restart your PC, then try again from Settings."), // desktop/app/src/updater/install.rs
     QT_TRANSLATE_NOOP("Updater", "Couldn't check for updates. Check your internet connection."), // desktop/app/src/updater/schedule.rs
+    QT_TRANSLATE_NOOP("Updater", "It couldn't be downloaded."), // desktop/app/src/updater/result.rs
+    QT_TRANSLATE_NOOP("Updater", "It didn't run on this PC."), // desktop/app/src/updater/result.rs
+    QT_TRANSLATE_NOOP("Updater", "It didn't start, so the older version is back."), // desktop/app/src/updater/result.rs
+    QT_TRANSLATE_NOOP("Updater", "It waits for the next version after %1."), // desktop/app/src/updater/back.rs
+    QT_TRANSLATE_NOOP("Updater", "NectarLink %1 had trouble starting"), // desktop/app/src/updater/back.rs
     QT_TRANSLATE_NOOP("Updater", "NectarLink %1 is available"), // desktop/app/src/updater/schedule.rs
     QT_TRANSLATE_NOOP("Updater", "NectarLink %1 is available."), // desktop/app/src/updater/schedule.rs
+    QT_TRANSLATE_NOOP("Updater", "NectarLink %1 is back"), // desktop/app/src/updater/back.rs
     QT_TRANSLATE_NOOP("Updater", "NectarLink can't install the update by itself here. Download it from the release page."), // desktop/app/src/updater/prompt.rs
+    QT_TRANSLATE_NOOP("Updater", "NectarLink couldn't go back. Try again."), // desktop/app/src/updater/back.rs
     QT_TRANSLATE_NOOP("Updater", "NectarLink is still on the version you had. Try again from Settings."), // desktop/app/src/updater/install.rs
     QT_TRANSLATE_NOOP("Updater", "NectarLink is up to date."), // desktop/app/src/updater/schedule.rs
     QT_TRANSLATE_NOOP("Updater", "NectarLink is updated to %1"), // desktop/app/src/updater/install.rs
+    QT_TRANSLATE_NOOP("Updater", "NectarLink's updater is missing. Install the new version from the download page."), // desktop/app/src/updater/prompt.rs
     QT_TRANSLATE_NOOP("Updater", "Nightly %1"), // desktop/app/src/updater/mod.rs
     QT_TRANSLATE_NOOP("Updater", "Nightly %1 (%2)"), // desktop/app/src/updater/mod.rs
+    QT_TRANSLATE_NOOP("Updater", "Setup couldn't finish."), // desktop/app/src/updater/result.rs
     QT_TRANSLATE_NOOP("Updater", "The download was damaged, so it wasn't installed. Try again."), // desktop/app/src/updater/install.rs
+    QT_TRANSLATE_NOOP("Updater", "The new version doesn't run on this PC, so this one stays."), // desktop/app/src/updater/install.rs
+    QT_TRANSLATE_NOOP("Updater", "The older version can't read your current data, so this one stays."), // desktop/app/src/updater/back.rs
     QT_TRANSLATE_NOOP("Updater", "The update couldn't be downloaded. Check your internet connection and try again."), // desktop/app/src/updater/install.rs
     QT_TRANSLATE_NOOP("Updater", "The update couldn't be saved. Check that there's free space and try again."), // desktop/app/src/updater/install.rs
     QT_TRANSLATE_NOOP("Updater", "The update couldn't be started. Try again."), // desktop/app/src/updater/prompt.rs
     QT_TRANSLATE_NOOP("Updater", "The update didn't install"), // desktop/app/src/updater/install.rs
     QT_TRANSLATE_NOOP("Updater", "The update is installed. Restart NectarLink to use it."), // desktop/app/src/updater/prompt.rs
     QT_TRANSLATE_NOOP("Updater", "There isn't enough free space on your drive. Free some up, then try again from Settings."), // desktop/app/src/updater/install.rs
+    QT_TRANSLATE_NOOP("Updater", "There wasn't enough free space on your drive."), // desktop/app/src/updater/result.rs
     QT_TRANSLATE_NOOP("Updater", "There's no update to install."), // desktop/app/src/updater/install.rs
     QT_TRANSLATE_NOOP("Updater", "Update"), // desktop/app/src/updater/schedule.rs
     QT_TRANSLATE_NOOP("Updater", "Update now, or later from Settings."), // desktop/app/src/updater/schedule.rs
     QT_TRANSLATE_NOOP("Updater", "Updates for this copy come from your package manager."), // desktop/app/src/updater/channel.rs
+    QT_TRANSLATE_NOOP("Updater", "You went back to the older version."), // desktop/app/src/updater/result.rs
     QT_TRANSLATE_NOOP("Updater", "Your phone reconnects on its own."), // desktop/app/src/updater/install.rs
     QT_TRANSLATE_NOOP("WebShare", "Choose files"), // desktop/app/src/web_share.rs
     QT_TRANSLATE_NOOP("WebShare", "Copied"), // desktop/app/src/web_share.rs

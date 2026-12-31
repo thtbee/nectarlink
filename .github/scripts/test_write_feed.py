@@ -19,6 +19,9 @@ spec.loader.exec_module(write_feed)
 
 class WriteFeed(unittest.TestCase):
     def files(self, repository: str, **apk) -> list[dict]:
+        return self.feed(repository, **apk)["files"]
+
+    def feed(self, repository: str, **apk) -> dict:
         name = "Nectarlink-0.1.8-android.apk"
         base = f"https://github.com/{repository}/releases"
         release = {
@@ -41,7 +44,7 @@ class WriteFeed(unittest.TestCase):
                 contextlib.redirect_stdout(io.StringIO()),
             ):
                 write_feed.main()
-            return json.loads(out.read_text(encoding="utf-8"))["files"]
+            return json.loads(out.read_text(encoding="utf-8"))
 
     def test_the_addresses_stay_the_ones_the_apps_take(self):
         expected = "https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-android.apk"
@@ -55,10 +58,14 @@ class WriteFeed(unittest.TestCase):
             with self.assertRaises(SystemExit, msg=wrong):
                 self.files("thtbee/nectarlink", **wrong)
 
+    def test_it_names_the_oldest_version_a_pc_may_go_back_to(self):
+        oldest = (HERE / "oldest-ok.txt").read_text(encoding="utf-8").strip()
+        self.assertEqual(self.feed("thtbee/nectarlink")["oldest_ok"], oldest)
+
     def test_the_apps_take_them(self):
         root = HERE.parents[1]
         for source in (
-            "desktop/app/src/feed.rs",
+            "desktop/update/src/feed.rs",
             "android/app/src/github/kotlin/app/nectarlink/android/update/AppUpdater.kt",
         ):
             text = (root / source).read_text(encoding="utf-8")

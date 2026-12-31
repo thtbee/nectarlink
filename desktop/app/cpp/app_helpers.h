@@ -121,6 +121,12 @@ void register_qml_app_engine(QQmlApplicationEngine &engine);
 // this run with the processor, or with the graphics card and opens the app
 // again without it when its driver gives nothing to draw with.
 void choose_drawing(bool without_card);
+// Whether Qt Quick can draw with this PC's graphics driver, or Windows' own
+// renderer without one, tried with no window (trial.cpp).
+bool graphics_work();
+// Loads the QML at `url`, whose window isn't shown, and runs the event loop
+// for a second. Whether it made anything (trial.cpp).
+bool loads_hidden(QQmlApplicationEngine &engine, rust::Str url);
 // Debug builds only (`NECTARLINK_DEV_QML`, defined in app_helpers.cpp):
 // makes `engine` load the app's QML from `dir`, a copy or checkout of
 // desktop/app/qml, instead of the compiled module, and writes the module's

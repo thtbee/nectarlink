@@ -3,79 +3,81 @@
 
 use super::*;
 
-/// After the elevated update started the installer: how long until that has
-/// asked this copy to quit, at the latest.
+/// Once the new version may be installed: how long until setup has asked this copy to quit, at
+/// the latest.
 #[cfg(windows)]
 const INSTALLER_CLOSES_WITHIN: Duration = Duration::from_secs(3 * 60);
 
-/// Waits for the installer to close this copy, which ends this wait too. It returns when
-/// setup says in `update.log` that it stopped, or when none closed this copy in time, as
-/// when there was nothing to install. `before`: the log before setup started.
-#[cfg(windows)]
-fn installer_stopped(before: &str) -> Option<Stopped> {
-    let deadline = Instant::now() + INSTALLER_CLOSES_WITHIN;
-    while Instant::now() < deadline {
-        std::thread::sleep(Duration::from_secs(2));
-        let log = update_log();
-        let new = log.strip_prefix(before).unwrap_or(&log);
-        if new.lines().any(|line| line.starts_with("setup stopped: ")) {
-            return why_stopped(new);
-        }
-    }
-    None
-}
-
 /// The installer with Windows' administrator prompt (no update task). The
-/// prompt is for this program ([`run_elevated`]), not the download: a file
+/// prompt is for the updater, not the download: a file
 /// in a folder this account can change could be swapped between being
 /// checked and being run, so it's checked and run only once elevated, from
 /// a copy only administrators can change. The download staged here is
-/// reused when it matches. Waits to hear how that went, so a failure there
-/// is said here.
+/// reused when it matches. As with the task, the new version is tried first,
+/// and a failure is said here.
 ///
 /// The installer then asks this copy to quit (`make_way`), and what's started
 /// here opens the new version: the installer may run in the administrator's
 /// account, and doesn't know this one.
 #[cfg(windows)]
-pub(super) fn install_with_prompt(_update: &Update, _staged: &Path) -> Result<(), String> {
+pub(super) fn install_with_prompt(update: &Update, _staged: &Path) -> Result<(), String> {
+    use crate::platform::elevated;
     let failed = |e: String| {
         tracing::warn!(error = e, "update failed");
+        result::count(Outcome::NotStarted);
         tr!("Updater", "The update couldn't be started. Try again.")
     };
-    let exe = std::env::current_exe().map_err(|e| failed(e.to_string()))?;
-    let log_before = update_log();
-    let relauncher = spawn_relauncher(&exe, env!("CARGO_PKG_VERSION"), true, RELAUNCHER_READY)
-        .inspect_err(|e| tracing::warn!(error = e, "the installer has to open the new version"));
-    let mut arguments = format!("{ELEVATED_ARG} {}", channel().as_str());
-    if relauncher.is_err() {
-        arguments = format!("{arguments} {OPEN_AFTER_ARG}");
-    }
-    let started = crate::platform::elevated::start(&exe, &arguments);
-    let code = started.as_ref().ok().map(|process| process.wait(ELEVATED_WAIT));
-    if matches!(code, Some(Some(0) | None)) {
-        std::thread::spawn(move || {
-            let why = installer_stopped(&log_before);
-            cancel_relauncher();
-            tracing::warn!(?why, "the installer stopped before it closed this copy");
-            crate::bridge::updater::installer_stopped(stopped_text(why));
-        });
-    } else {
-        cancel_relauncher();
-    }
-    match started {
-        Ok(_) => match code.flatten() {
-            // Still going after all that time: it may yet install.
-            Some(0) | None => Ok(()),
-            Some(code) => {
-                let reason = ServiceExit::from_code(code).map_or("it stopped", ServiceExit::reason);
-                Err(failed(format!("the elevated update didn't install (exit code {code}): {reason}")))
-            }
-        },
-        Err(crate::platform::elevated::Error::Declined) => {
-            Err(failed("the administrator prompt was declined".into()))
+    let exe = match working_updater() {
+        Ok(exe) => exe,
+        // A virus scanner may have removed or blocked it. Setup brings it back.
+        Err(e) => {
+            tracing::warn!(error = e, "nothing can install the update; opening the download page");
+            result::count(Outcome::NotStarted);
+            let _ = crate::platform::shell::open_url(&update.notes_url);
+            return Err(tr!(
+                "Updater",
+                "NectarLink's updater is missing. Install the new version from the download page."
+            ));
         }
-        Err(crate::platform::elevated::Error::Other(e)) => Err(failed(e)),
+    };
+    let before = result::last_so_far();
+    let arguments = format!("{} {}", nectarlink_update::service::ELEVATED_ARG, channel().as_str());
+    let process = match elevated::start(&exe, &arguments) {
+        Ok(process) => process,
+        Err(elevated::Error::Declined) => {
+            // The user's own choice: not a failure to count.
+            tracing::info!("the administrator prompt was declined");
+            return Err(tr!("Updater", "The update couldn't be started. Try again."));
+        }
+        Err(elevated::Error::Other(e)) => return Err(failed(e)),
+    };
+    let gone = || process.exit_code().is_some();
+    let ready = match trial::wait_and_try(before.as_ref(), None, gone, || ()) {
+        Ok(ready) => ready,
+        Err(outcome) => {
+            tracing::warn!(?outcome, "the elevated update didn't install");
+            result::count(outcome);
+            return Err(stopped_text(result::stopped(outcome)));
+        }
+    };
+    match hand_over(ready.as_deref(), true) {
+        Ok(()) => {}
+        Err(NotInstalled::Update(outcome)) => {
+            result::count(outcome);
+            return Err(stopped_text(result::stopped(outcome)));
+        }
+        Err(e) => return Err(failed(format!("{e:?}"))),
     }
+    // Setup closes this copy, which ends this wait too.
+    std::thread::spawn(move || {
+        process.wait(INSTALLER_CLOSES_WITHIN);
+        cancel_opener();
+        let outcome = result::last().map_or(Outcome::Other, |last| last.outcome);
+        tracing::warn!(?outcome, "the installer stopped before it closed this copy");
+        result::count(outcome);
+        crate::bridge::updater::installer_stopped(stopped_text(result::stopped(outcome)));
+    });
+    Ok(())
 }
 
 /// Root-executed shell script that copies a user-staged `.deb` into a
@@ -100,7 +102,7 @@ apt-get -o DPkg::Lock::Timeout=120 install -y -- \"$dst\" || dpkg -i -- \"$dst\"
 /// zypper also ends with 102 or 103 when it installed it and asks for a restart, and with 106
 /// when it installed it and skipped a repository it couldn't reach. After 107 it's in too: a
 /// package's own script failed, which needn't be ours.
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 macro_rules! rpm_install_command {
     () => {
         "\
@@ -111,7 +113,7 @@ else rpm -U --replacepkgs -- \"$1\"; fi"
     };
 }
 
-#[cfg(not(windows))]
+#[cfg(all(test, target_os = "linux"))]
 pub(super) const RPM_INSTALL_COMMAND: &str = rpm_install_command!();
 
 /// The `.rpm` counterpart of [`PRIVILEGED_DEB_INSTALL_SCRIPT`].
@@ -228,6 +230,7 @@ pub(super) fn install_with_prompt(update: &Update, staged: &Path) -> Result<(), 
 
     let failed = |e: String| {
         tracing::warn!(error = e, "update failed");
+        result::count(Outcome::Other);
         tr!("Updater", "The update couldn't be started. Try again.")
     };
     let expected = update.sha256.clone();
