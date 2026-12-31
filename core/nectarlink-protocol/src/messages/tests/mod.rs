@@ -22,3 +22,4 @@ mod tasks_bodies;
 mod toggles_bodies;
 mod unlock_bodies;
 mod wallpaper_bodies;
+mod wifi_bodies;

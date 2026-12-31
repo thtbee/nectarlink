@@ -35,6 +35,8 @@ pub mod qobject {
         #[qproperty(bool, reduce_motion)]
         /// Battery saver is on: decorative animation rests.
         #[qproperty(bool, power_saver)]
+        /// Shown over a remote desktop, where every frame goes over the network.
+        #[qproperty(bool, remote_session)]
         /// Bloom colors from the desktop wallpaper, as JSON in the shape of
         /// a tokens.json seed (`{ seed, light, dark }`); "" until known.
         #[qproperty(QString, wallpaper_colors)]
@@ -48,6 +50,8 @@ pub mod qobject {
         #[qproperty(QString, phone_colors)]
         /// Whether Windows shows this app's notifications.
         #[qproperty(bool, toasts_enabled)]
+        /// This run draws with the processor, where effects made with shaders stay empty.
+        #[qproperty(bool, without_card)]
         type Appearance = super::AppearanceRust;
 
         /// Re-reads whether Windows shows this app's notifications (the user
@@ -72,11 +76,13 @@ pub struct AppearanceRust {
     system_dark: bool,
     reduce_motion: bool,
     power_saver: bool,
+    remote_session: bool,
     wallpaper_colors: QString,
     system_accent: QString,
     contrast_colors: QString,
     phone_colors: QString,
     toasts_enabled: bool,
+    without_card: bool,
 }
 
 /// The Appearance's thread handle while QML has it.
@@ -107,6 +113,7 @@ impl cxx_qt::Initialize for qobject::Appearance {
         // On Linux, whether notifications show is asked off this thread:
         // until it's answered, they're taken to, so no warning flashes up.
         self.as_mut().set_toasts_enabled(true);
+        self.as_mut().set_without_card(crate::graphics::drawing() != crate::graphics::Drawing::Card);
         let qt = self.qt_thread();
         super::attach(&APPEARANCE, qt.clone(), || self.as_mut().refresh_appearance());
         super::subscribe(qt, Changes::STATUS | Changes::DEVICES, Self::refresh_phone_colors);
@@ -163,10 +170,11 @@ impl qobject::Appearance {
         crate::bridge::native::ffi::tint_title_bars(surface, text);
     }
 
-    pub fn refresh_toasts_enabled(self: Pin<&mut Self>) {
+    pub fn refresh_toasts_enabled(mut self: Pin<&mut Self>) {
         // Also when the window comes back to the front: battery saver may
-        // have changed meanwhile.
+        // have changed meanwhile, or the PC be used from elsewhere.
         refresh_power_saver(self.qt_thread());
+        self.as_mut().set_remote_session(platform::remote_session());
         #[cfg(target_os = "linux")]
         {
             let qt = self.qt_thread();

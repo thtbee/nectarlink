@@ -15,6 +15,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.notifications.questionUri
 
 /**
  * A paired PC making a problem report asks for this phone's recent activity
@@ -41,8 +42,8 @@ object LogRequests {
         )
         fun answer(share: Boolean) = PendingIntent.getBroadcast(
             context,
-            pcId.hashCode() * 2 + if (share) 1 else 0,
-            Intent(context, LogAnswerReceiver::class.java).putExtra(EXTRA_PC, pcId).putExtra(EXTRA_SHARE, share),
+            if (share) 1 else 0,
+            Intent(context, LogAnswerReceiver::class.java).setData(questionUri("log", pcId)).putExtra(EXTRA_PC, pcId).putExtra(EXTRA_SHARE, share),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val from = pcName.ifEmpty { context.getString(R.string.your_pc) }

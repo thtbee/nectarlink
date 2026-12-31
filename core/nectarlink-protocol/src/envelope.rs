@@ -6,6 +6,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer, de::DeserializeOwn
 
 use crate::{
     ErrorCode, ProtocolError,
+    error::{decoding_error, value_error},
     messages::{ErrorBody, types},
 };
 
@@ -160,12 +161,15 @@ impl Envelope {
                 &parsed
             }
         };
-        value.deserialized().map_err(|e| ProtocolError::BadMessage(format!("{}: {e}", self.t)))
+        value
+            .deserialized()
+            .map_err(|e| ProtocolError::BadMessage(format!("{}: {}", self.t, value_error(&e))))
     }
 
     /// A body built here, read back the way a peer reads it.
     fn parse(&self, raw: &[u8]) -> Result<Value, ProtocolError> {
-        ciborium::from_reader(raw).map_err(|e| ProtocolError::BadMessage(format!("{}: {e}", self.t)))
+        ciborium::from_reader(raw)
+            .map_err(|e| ProtocolError::BadMessage(format!("{}: {}", self.t, decoding_error(&e))))
     }
 
     /// Adds `key: value` to a map body, as pushing onto its `Value::Map` did
@@ -239,10 +243,13 @@ impl Envelope {
         out
     }
 
+    /// Reads an envelope from a peer. One that would take far more memory than its bytes is
+    /// refused before anything is built.
     pub fn from_cbor(bytes: &[u8]) -> Result<Self, ProtocolError> {
+        crate::weight::check(bytes)?;
         ciborium::from_reader::<Wire, _>(bytes)
             .map(Envelope::from)
-            .map_err(|e| ProtocolError::BadMessage(e.to_string()))
+            .map_err(|e| ProtocolError::BadMessage(decoding_error(&e)))
     }
 }
 
@@ -435,6 +442,56 @@ mod tests {
             }
             other => panic!("unexpected {other:?}"),
         }
+    }
+
+    /// Errors go in the log, and what a message says must not (protocol v0 §11).
+    #[test]
+    fn an_error_never_quotes_what_the_message_says() {
+        #[derive(Debug, Deserialize)]
+        #[serde(rename_all = "lowercase")]
+        #[allow(dead_code)]
+        enum Kind {
+            One,
+        }
+        #[derive(Debug, Deserialize)]
+        #[allow(dead_code)]
+        struct Odd {
+            kind: Kind,
+        }
+        let told = "see you `at` 7".repeat(1000);
+        let number =
+            Envelope::new("chat.message", &std::collections::BTreeMap::from([("ts", &told)])).unwrap();
+        let variant = Envelope::new("x", &std::collections::BTreeMap::from([("kind", &told)])).unwrap();
+        // As built here, and as read from a peer.
+        for read in [false, true] {
+            let as_read = |env: &Envelope| {
+                if read { Envelope::from_cbor(&env.to_cbor()).unwrap() } else { env.clone() }
+            };
+            let errors =
+                [as_read(&number).body::<Ping>().unwrap_err(), as_read(&variant).body::<Odd>().unwrap_err()];
+            for error in errors.map(|e| e.to_string()) {
+                assert!(!error.contains("see you") && error.len() < 200, "{error}");
+            }
+        }
+        let error = as_error(number.body::<Ping>());
+        assert!(error.starts_with("malformed message: chat.message: invalid type: string"), "{error}");
+        // The names are ours.
+        let error = as_error(Envelope::empty(types::PING).body::<Ping>());
+        assert!(error.contains("missing field `ts`"), "{error}");
+
+        // In the envelope itself.
+        let mut bytes = Vec::new();
+        let odd = Value::Map(vec![
+            (Value::Text("t".into()), Value::Text("ping".into())),
+            (Value::Text("id".into()), Value::Text(told)),
+        ]);
+        ciborium::into_writer(&odd, &mut bytes).unwrap();
+        let error = as_error(Envelope::from_cbor(&bytes));
+        assert!(!error.contains("see you") && error.len() < 200, "{error}");
+    }
+
+    fn as_error<T>(result: Result<T, ProtocolError>) -> String {
+        result.err().expect("refused").to_string()
     }
 
     #[test]

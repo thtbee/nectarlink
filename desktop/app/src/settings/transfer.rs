@@ -12,11 +12,15 @@
 //! state rather than a choice. Every key the settings file has is in one of
 //! the two lists (a test checks), so a new setting needs a decision.
 //!
-//! Importing checks the file as a whole (JSON, `format`, a `settings`
+//! The phone app's file has the same form, and `"device": "phone"`; its keys
+//! are its own, so neither app takes the other's.
+//!
+//! Importing checks the file as a whole (JSON, `format`, `app`, a `settings`
 //! object) and then each key: unknown and excluded keys are skipped, and so
 //! is a value of the wrong type, one the settings wouldn't keep as given, or
 //! one the app would change or ignore ([`CHECKED_KEYS`]). Keys the settings
-//! keep in step ([`COUPLED_KEYS`]) are applied together or not at all. What's
+//! keep in step ([`COUPLED_KEYS`]) are applied together or not at all. A value
+//! that opens something sensitive ([`BY_HAND_KEYS`]) is left to the user. What's
 //! left is applied over the current settings; nothing else changes.
 
 use serde_json::{Map, Value};
@@ -48,6 +52,7 @@ pub const EXPORTED_KEYS: &[&str] = &[
     "seed",
     "settingsLayout",
     "smoothMotion",
+    "systemTitleBar",
     "textRendering",
     "textSize",
     "theme",
@@ -63,7 +68,9 @@ pub const EXPORTED_KEYS: &[&str] = &[
     "mediaTrayLeftClick",
     "mediaTrayMiddleClick",
     "mediaTrayMiddleDoubleClick",
+    "mediaTrayWheel",
     "menuBarStatus",
+    "skipSeconds",
     "startWithWindows",
     "trayDoubleClick",
     "trayHover",
@@ -137,15 +144,18 @@ pub const EXPORTED_KEYS: &[&str] = &[
     "mediaTime",
     "mediaView",
     "muteWhileWatched",
+    "phoneMicAutoStart",
     "phoneMicGain",
     "phoneSoundBufferMs",
     "phoneSoundVolume",
     "streamPcAudioToPhone",
     // Mirroring, control and the camera
     "enterSends",
+    "extraMonitorFollows",
     "hideCursorOnPhone",
     "hideMirrorToolbar",
     "mirrorFps",
+    "mirrorMouse",
     "mirrorQuality",
     "mirrorToolbarBottom",
     "mirrorToolbarLayout",
@@ -169,6 +179,10 @@ pub const EXPORTED_KEYS: &[&str] = &[
     "continuityPhotoHotkey",
     "continuityScanHotkey",
     "lockPhoneHotkey",
+    "mirrorBackHotkey",
+    "mirrorHomeHotkey",
+    "mirrorNotificationsHotkey",
+    "mirrorRecentsHotkey",
     "shelfHotkey",
     "typeOtpHotkey",
     "typeOtpHotkeyOn",
@@ -200,8 +214,11 @@ pub const EXPORTED_KEYS: &[&str] = &[
 pub const EXCLUDED_KEYS: &[(&str, &str)] = &[
     // This PC's phones and other devices, by their device IDs, which another
     // PC or a new pairing doesn't share.
+    ("appGroups", "devices"),
     ("appsHideOff", "devices"),
     ("besideOptions", "devices"),
+    ("besidePlaces", "devices"),
+    ("besideLeftOut", "this PC's monitors"),
     ("deviceNicknames", "devices"),
     ("firstPhoneOff", "devices"),
     ("folderSyncRules", "devices and folders on this PC"),
@@ -209,6 +226,7 @@ pub const EXCLUDED_KEYS: &[(&str, &str)] = &[
     ("sharedHiddenApps", "goes with hiddenApps"),
     ("homeLayouts", "devices"),
     ("keepScreenOff", "devices"),
+    ("pcAudioPhone", "devices"),
     ("pcAudioPhones", "devices"),
     ("phoneBeside", "devices"),
     ("phoneBesideLast", "devices"),
@@ -220,9 +238,11 @@ pub const EXCLUDED_KEYS: &[(&str, &str)] = &[
     ("webcamPhone", "devices"),
     // This PC: its name, folders, files, sound devices, network and screens.
     ("callMic", "this PC's microphone"),
+    ("callSpeaker", "this PC's sound output"),
     ("networkInterface", "this PC's network"),
     ("ownName", "this PC's name"),
     ("phoneMicOutput", "this PC's sound output"),
+    ("phonesFolder", "a folder on this PC"),
     ("receivedFolder", "a folder on this PC"),
     ("recordingsFolder", "a folder on this PC"),
     ("ringSound", "a file on this PC"),
@@ -234,6 +254,7 @@ pub const EXCLUDED_KEYS: &[(&str, &str)] = &[
     ("windowWidth", "this PC's screens"),
     ("windowX", "this PC's screens"),
     ("windowY", "this PC's screens"),
+    ("startEmpty", "deletes this PC's history: turned on here, after a question"),
     // Secrets, and what lets other programs control NectarLink or this PC.
     ("adbCommands", "runs commands on phones"),
     ("adbSavedCommands", "runs commands on phones"),
@@ -250,6 +271,7 @@ pub const EXCLUDED_KEYS: &[(&str, &str)] = &[
     ("communityPromptCount", "state"),
     ("communityPromptDone", "state"),
     ("communityPromptDue", "state"),
+    ("enterSendsAsked", "state"),
     ("hiveInviteDismissed", "state"),
     ("incognitoUntil", "state"),
     ("pauseMediaOnCall", "follows callMedia"),
@@ -270,6 +292,46 @@ pub const EXCLUDED_KEYS: &[(&str, &str)] = &[
 /// or none: with only one, an app could end up on neither clipboard list.
 pub const COUPLED_KEYS: &[&[&str]] = &[&["clipboardExcludedApps", "clipboardHistoryExcludedApps"]];
 
+/// Keys a file can only make stricter: turning one of these on, or taking an app off a
+/// clipboard list, is left out and named, for the user to do.
+pub const BY_HAND_KEYS: &[&str] = &[
+    "clipboardExcludedApps",
+    "clipboardHistoryExcludedApps",
+    "dailyCount",
+    "openSharedFiles",
+    "sharePcStorage",
+    "syncPasswords",
+    "usbDebugging",
+];
+
+/// Whether going from `before` to `after` opens what `key` guards ([`BY_HAND_KEYS`]).
+fn opens(key: &str, before: &Settings, after: &Settings) -> bool {
+    if !BY_HAND_KEYS.contains(&key) {
+        return false;
+    }
+    let turned_on = |on: fn(&Settings) -> bool| !on(before) && on(after);
+    match key {
+        "clipboardExcludedApps" | "clipboardHistoryExcludedApps" => keeps_out_less(before, after),
+        "dailyCount" => turned_on(|s| s.daily_count),
+        "openSharedFiles" => turned_on(|s| s.open_shared_files),
+        "sharePcStorage" => turned_on(|s| s.share_pc_storage),
+        "syncPasswords" => turned_on(|s| s.sync_passwords),
+        "usbDebugging" => turned_on(|s| s.usb_debugging),
+        _ => false,
+    }
+}
+
+/// Whether an app's copies would go further than now: into the history, or to other devices.
+fn keeps_out_less(before: &Settings, after: &Settings) -> bool {
+    let has = |list: &[String], app: &str| list.iter().any(|other| other.eq_ignore_ascii_case(app));
+    let (excluded, history_only) = (&after.clipboard_excluded_apps, &after.clipboard_history_excluded_apps);
+    before.clipboard_excluded_apps.iter().any(|app| !has(excluded, app))
+        || before
+            .clipboard_history_excluded_apps
+            .iter()
+            .any(|app| !has(excluded, app) && !has(history_only, app))
+}
+
 /// Keys whose values the settings keep as they are but the app takes only
 /// within its own limits, falling back or bringing them in range otherwise.
 /// Each is checked here with the app's own limits ([`app_takes`]), so a file
@@ -288,8 +350,12 @@ pub const CHECKED_KEYS: &[&str] = &[
     "language",
     "lockPhoneHotkey",
     "mediaTime",
+    "mirrorBackHotkey",
     "mirrorFps",
+    "mirrorHomeHotkey",
+    "mirrorNotificationsHotkey",
     "mirrorQuality",
+    "mirrorRecentsHotkey",
     "nectarIslandLook",
     "nectarIslandPosition",
     "notificationHistoryDays",
@@ -321,6 +387,10 @@ fn app_takes(key: &str, settings: &Settings) -> bool {
         "continuityScanHotkey" => hotkey_works(&s.continuity_scan_hotkey),
         "language" => crate::i18n::is_known(&s.language),
         "lockPhoneHotkey" => hotkey_works(&s.lock_phone_hotkey),
+        "mirrorBackHotkey" => hotkey_works(&s.mirror_back_hotkey),
+        "mirrorHomeHotkey" => hotkey_works(&s.mirror_home_hotkey),
+        "mirrorRecentsHotkey" => hotkey_works(&s.mirror_recents_hotkey),
+        "mirrorNotificationsHotkey" => hotkey_works(&s.mirror_notifications_hotkey),
         "mediaTime" => super::MEDIA_TIMES.contains(&s.media_time.as_str()),
         "mirrorFps" => super::sane_mirror_fps(s.mirror_fps) == s.mirror_fps,
         "mirrorQuality" => {
@@ -432,8 +502,11 @@ pub fn export(settings: &Settings, version: &str) -> String {
 pub enum ImportError {
     /// Not JSON.
     NotJson,
-    /// JSON, but not a settings file: no `format`, or no `settings` object.
+    /// JSON, but not a settings file: no `format`, not NectarLink's, or no
+    /// `settings` object.
     NotSettings,
+    /// The phone app's settings.
+    FromPhone,
     /// From a newer NectarLink, whose format this build doesn't know.
     Newer,
 }
@@ -447,6 +520,8 @@ pub enum Skip {
     Excluded,
     /// The wrong type, or a value the setting doesn't take.
     Invalid,
+    /// It would open something sensitive ([`BY_HAND_KEYS`]).
+    ByHand,
 }
 
 /// A file read for importing.
@@ -527,8 +602,11 @@ pub fn import(text: &str, current: &Settings) -> Result<Imported, ImportError> {
     let file: Value = serde_json::from_str(text).map_err(|_| ImportError::NotJson)?;
     let file = file.as_object().ok_or(ImportError::NotSettings)?;
     let format = file.get("format").and_then(Value::as_u64).ok_or(ImportError::NotSettings)?;
-    if format == 0 {
+    if format == 0 || file.get("app").and_then(Value::as_str) != Some("NectarLink") {
         return Err(ImportError::NotSettings);
+    }
+    if file.get("device").and_then(Value::as_str) == Some("phone") {
+        return Err(ImportError::FromPhone);
     }
     if format > FORMAT {
         return Err(ImportError::Newer);
@@ -594,7 +672,14 @@ pub fn import(text: &str, current: &Settings) -> Result<Imported, ImportError> {
         let (fine, off): (Vec<_>, Vec<_>) =
             candidates.iter().partition(|(key, _)| !wrong.contains(&key.as_str()));
         if off.is_empty() {
-            break (read, candidates);
+            let (by_hand, rest): (Vec<_>, Vec<_>) =
+                candidates.iter().copied().partition(|(key, _)| opens(key, current, &read));
+            if by_hand.is_empty() {
+                break (read, candidates);
+            }
+            skipped.extend(by_hand.iter().map(|(key, _)| ((*key).clone(), Skip::ByHand)));
+            candidates = rest;
+            continue;
         }
         skipped.extend(off.iter().map(|(key, _)| ((*key).clone(), Skip::Invalid)));
         candidates = fine;

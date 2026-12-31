@@ -148,6 +148,7 @@ HomeCardFrame {
     Column {
         width: parent.width
         spacing: 12
+        Glides {}
 
         // Offline, the phone's toggles' place says so, and nothing jumps when it connects.
         Item {

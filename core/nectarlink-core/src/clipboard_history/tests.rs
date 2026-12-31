@@ -138,12 +138,152 @@ fn an_unreadable_index_waits_before_retrying_and_preserves_pins() {
 #[test]
 fn clearing_an_unreadable_history_deletes_it_and_starts_fresh() {
     let dir = tempfile::tempdir().unwrap();
+    let open = || ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    assert!(open().record_text("old clip", "PC", false));
     fs::write(dir.path().join(INDEX_FILE), b"unreadable").unwrap();
-    let store = ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    let store = open();
     store.clear().unwrap();
-    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0, "nothing is kept aside");
-    assert!(store.record_text("new clip", "PC", false));
+    let mut left: Vec<_> = fs::read_dir(dir.path()).unwrap().flatten().map(|file| file.file_name()).collect();
+    left.retain(|name| *name != CHOICES_FILE && *name != KEY_FILE);
+    assert!(left.is_empty(), "nothing is kept aside: {left:?}");
+    assert!(store.record_text("new clip", "PC", false), "it was on before");
     assert_eq!(store.list(None).len(), 1);
+}
+
+/// Seals like [`XorKeyProtector`], but opens nothing: a key store that lost its key.
+struct LostKeyProtector;
+
+impl KeyProtector for LostKeyProtector {
+    fn id(&self) -> u8 {
+        99
+    }
+    fn protect(&self, plaintext: &[u8]) -> std::io::Result<Vec<u8>> {
+        Ok([b"new:".as_slice(), plaintext].concat())
+    }
+    fn unprotect(&self, sealed: &[u8]) -> std::io::Result<Vec<u8>> {
+        sealed.strip_prefix(b"new:").map(<[u8]>::to_vec).ok_or_else(|| std::io::Error::other("another key"))
+    }
+}
+
+#[test]
+fn with_a_new_device_key_a_history_that_cant_be_opened_makes_way_for_a_new_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    let (id, _) = store.record_text_with_id("keep this", "PC", false).unwrap();
+    assert!(store.record_image("image/png", b"picture", "PC", false));
+    drop(store);
+
+    // The key store still opens it: nothing changes.
+    set_aside_unreadable(dir.path(), Arc::new(XorKeyProtector));
+    let store = ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    assert_eq!(store.entry(&id).unwrap().text, "keep this");
+    drop(store);
+
+    let open = || ClipboardHistoryStore::open(dir.path(), Arc::new(LostKeyProtector));
+    assert!(!open().record_text("lost", "PC", false), "it can't be opened, so nothing is recorded");
+    set_aside_unreadable(dir.path(), Arc::new(LostKeyProtector));
+    assert!(open().record_text("new clip", "PC", false));
+    let store = open();
+    assert_eq!(store.list(None).len(), 1, "it's kept over a restart");
+    let bad = |name: &str| dir.path().join(format!("{name}.bad"));
+    assert!(bad(INDEX_FILE).exists() && bad(KEY_FILE).exists());
+    assert!(!dir.path().join(IMAGES_DIR).exists());
+
+    store.clear().unwrap();
+    assert!(!bad(INDEX_FILE).exists() && !bad(KEY_FILE).exists(), "clearing leaves no old clips");
+}
+
+#[test]
+fn a_new_device_key_replaces_a_lost_history_key_without_a_history() {
+    let dir = tempfile::tempdir().unwrap();
+    set_aside_unreadable(dir.path(), Arc::new(LostKeyProtector));
+    assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 0, "a new device has nothing to move");
+    fs::write(dir.path().join(KEY_FILE), b"sealed before").unwrap();
+    set_aside_unreadable(dir.path(), Arc::new(LostKeyProtector));
+    let open = || ClipboardHistoryStore::open(dir.path(), Arc::new(LostKeyProtector));
+    assert!(open().record_text("new clip", "PC", false));
+    assert_eq!(open().list(None).len(), 1);
+}
+
+#[test]
+fn clearing_an_unreadable_history_keeps_what_the_user_chose() {
+    let dir = tempfile::tempdir().unwrap();
+    let open = || ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    let store = open();
+    store.set_policy(true, 25, 3600).unwrap();
+    store.set_move_to_top(false).unwrap();
+    store.set_enabled(false).unwrap();
+    drop(store);
+    fs::write(dir.path().join(INDEX_FILE), b"unreadable").unwrap();
+    let store = open();
+    store.clear().unwrap();
+    for store in [store, open()] {
+        assert!(!store.enabled() && !store.move_to_top());
+        assert_eq!(store.policy(), (true, 25, 3600));
+        assert!(!store.record_text("new clip", "PC", false));
+    }
+}
+
+#[test]
+fn clearing_an_unreadable_history_of_an_older_version_leaves_it_off() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join(INDEX_FILE), b"unreadable").unwrap();
+    let open = || ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    let store = open();
+    store.clear().unwrap();
+    assert!(!store.enabled() && !open().enabled(), "it may have been off");
+    store.set_enabled(true).unwrap();
+    assert!(store.record_text("new clip", "PC", false) && open().enabled());
+}
+
+#[test]
+fn a_history_that_takes_the_place_of_one_set_aside_starts_off_unless_the_choices_are_known() {
+    let dir = tempfile::tempdir().unwrap();
+    let open = || ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    let index = dir.path().join(INDEX_FILE);
+    fs::write(&index, b"sealed with another key").unwrap();
+    state_file::set_aside(&index);
+    assert!(!open().enabled() && !open().record_text("new clip", "PC", false), "it may have been off");
+    let store = open();
+    store.set_enabled(true).unwrap();
+    assert!(store.record_text("new clip", "PC", false) && open().enabled());
+
+    // Known: it was on, with a limit of its own.
+    store.set_policy(false, 25, 3600).unwrap();
+    drop(store);
+    state_file::set_aside(&index);
+    assert!(open().list(None).is_empty() && open().enabled());
+    assert_eq!(open().policy(), (false, 25, 3600));
+}
+
+#[test]
+fn a_clip_that_was_on_its_way_while_clips_were_cleared_isnt_recorded() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    for clear in [
+        |s: &ClipboardHistoryStore| s.clear().unwrap(),
+        |s: &ClipboardHistoryStore| {
+            s.clear_recent(None).unwrap();
+        },
+    ] {
+        let began = store.began();
+        clear(&store);
+        assert!(store.record_text_from("text", "PC", false, None, began).is_none());
+        assert!(store.record_image_from("image/png", b"picture", ("PC", None), false, began).is_none());
+        assert!(store.record_text("later", "PC", false));
+    }
+}
+
+#[test]
+fn a_picture_that_took_a_while_is_listed_by_when_it_was_copied() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    let mut began = store.began();
+    began.at -= 30;
+    assert!(store.record_text("copied after it", "PC", false));
+    store.record_image_from("image/png", b"picture", ("PC", None), false, began).unwrap();
+    let kinds: Vec<_> = store.list(None).into_iter().map(|clip| clip.kind).collect();
+    assert_eq!(kinds, [ClipboardItemKind::Text, ClipboardItemKind::Image]);
 }
 
 #[test]
@@ -273,6 +413,7 @@ fn queued_clips_remember_whether_to_skip_history() {
         height: 30,
         skip_history: true,
         no_history: true,
+        asked: false,
     };
     let saved = serde_json::to_vec(&payload).unwrap();
     assert_eq!(serde_json::from_slice::<QueuePayload>(&saved).unwrap(), payload);
@@ -337,6 +478,8 @@ fn failed_recent_clear_preserves_the_live_and_saved_entries() {
     fs::create_dir(dir.path().join(INDEX_FILE).with_extension("enc.tmp")).unwrap();
     assert!(store.clear_recent(None).is_err());
     assert!(store.image_bytes(&image).is_some());
+    assert!(store.delete(&image).is_err());
+    assert!(store.entry(&image).is_some() && store.image_bytes(&image).is_some(), "shown as it is on disk");
     drop(store);
 
     let store = ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
@@ -367,7 +510,7 @@ fn caps_at_50_keeps_pinned_and_clears_disk() {
     assert_eq!(filtered[0].text, "clip number 54");
 
     // Delete removes one item.
-    assert!(store.delete(&filtered[0].id));
+    store.delete(&filtered[0].id).unwrap();
     assert_eq!(store.list(None).len(), MAX_CLIPBOARD_HISTORY);
 
     // Clear really deletes from disk.
@@ -673,4 +816,80 @@ fn a_renamed_device_shows_its_current_name() {
     drop(store);
     let reopened = ClipboardHistoryStore::open(dir.path(), Arc::new(PlainKeyProtector));
     assert_eq!(name_of(&reopened, "from the desk"), "Tower");
+}
+
+#[test]
+fn a_clip_stays_while_its_deletion_cant_be_saved() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = ClipboardHistoryStore::open(dir.path(), Arc::new(PlainKeyProtector));
+    let (id, _) = store.record_text_with_id("an address", "Pixel", false).unwrap();
+    // A folder where the new file goes: the write fails, as on a full disk.
+    let blocked = dir.path().join("clipboard_history.enc.tmp");
+    fs::create_dir(&blocked).unwrap();
+    assert!(!matches!(store.delete(&id), Ok(()) | Err(Error::NotFound)));
+    assert!(store.entry(&id).is_some());
+
+    fs::remove_dir(&blocked).unwrap();
+    store.delete(&id).unwrap();
+    assert!(matches!(store.delete(&id), Err(Error::NotFound)));
+    let reopened = ClipboardHistoryStore::open(dir.path(), Arc::new(PlainKeyProtector));
+    assert!(reopened.list(None).is_empty());
+}
+
+#[test]
+fn starting_empty_keeps_pinned_clips_and_choices() {
+    let dir = tempfile::tempdir().unwrap();
+    let open = || ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    let store = open();
+    let (pin, _) = store.record_text_with_id("keep this", "PC", false).unwrap();
+    assert!(store.set_pinned(&pin, true));
+    let (text, _) = store.record_text_with_id("yesterday", "PC", false).unwrap();
+    let (image, _) = store.record_image_with_id("image/png", b"image", "PC", false).unwrap();
+    store.set_move_to_top(false).unwrap();
+    drop(store);
+
+    let store = open();
+    let mut removed = store.start_empty().unwrap();
+    removed.sort();
+    assert_eq!(removed, [text, image.clone()]);
+    assert_eq!(store.list(None).iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), [pin.as_str()]);
+    assert!(!store.image_path(&image).exists());
+    // It goes on as usual from there, and nothing comes back.
+    assert!(store.record_text("today", "PC", false));
+    drop(store);
+    let store = open();
+    assert_eq!(store.list(None).len(), 2);
+    assert!(!store.move_to_top());
+}
+
+#[test]
+fn a_history_locked_at_the_start_is_emptied_once_it_opens() {
+    let dir = tempfile::tempdir().unwrap();
+    let open = || ClipboardHistoryStore::open(dir.path(), Arc::new(XorKeyProtector));
+    let store = open();
+    let (pin, _) = store.record_text_with_id("keep this", "PC", false).unwrap();
+    assert!(store.set_pinned(&pin, true));
+    assert!(store.record_text("yesterday", "PC", false));
+    drop(store);
+    let path = dir.path().join(INDEX_FILE);
+    let original = fs::read(&path).unwrap();
+    fs::write(&path, b"unreadable").unwrap();
+
+    let store = open();
+    assert!(store.start_empty().unwrap().is_empty());
+    assert_eq!(fs::read(&path).unwrap(), b"unreadable", "left alone: the pins are in it");
+    fs::write(&path, original).unwrap();
+    let retry_now = || {
+        store.state.lock().unwrap().index_read = IndexRead::Failed(
+            Instant::now().checked_sub(READ_RETRY).expect("the clock has run longer than the retry wait"),
+        );
+    };
+    retry_now();
+    assert_eq!(store.list(None).iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), [pin.as_str()]);
+    assert_eq!(open().list(None).len(), 1, "on the disk too");
+
+    // Once only: a later hiccup doesn't take what was copied since.
+    assert!(store.record_text("today", "PC", false));
+    retry_now();
+    assert_eq!(store.list(None).len(), 2);
 }

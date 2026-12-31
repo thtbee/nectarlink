@@ -819,6 +819,67 @@ fn a_saved_file_gets_a_free_name_and_leaves_nothing_where_it_was() {
 }
 
 #[test]
+fn a_name_that_looks_free_but_isnt_gives_way_to_the_next_number() {
+    use std::io::ErrorKind;
+    let (from, to) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    std::fs::write(to.path().join("a (2).txt"), b"there").unwrap();
+    let part = from.path().join("0.part");
+    std::fs::write(&part, b"new").unwrap();
+    // Android's list of files has these as another app's: nothing shows until one is made.
+    let hidden = [("a.txt", ErrorKind::AlreadyExists), ("a (3).txt", ErrorKind::PermissionDenied)];
+    let mut tried = Vec::new();
+    let (saved, moved) = at_free_name(to.path(), "a.txt", |path| {
+        let name = path.file_name().unwrap().to_str().unwrap().to_owned();
+        tried.push(name.clone());
+        match hidden.iter().find(|(hidden, _)| *hidden == name) {
+            Some((_, refusal)) => Err((*refusal).into()),
+            None => move_or_hold(&part, path),
+        }
+    })
+    .unwrap();
+    assert_eq!(tried, ["a.txt", "a (3).txt", "a (4).txt"]);
+    assert_eq!(saved, to.path().join("a (4).txt"));
+    assert!(moved);
+    assert_eq!(std::fs::read(&saved).unwrap(), b"new");
+    assert_eq!(std::fs::read(to.path().join("a (2).txt")).unwrap(), b"there");
+    assert_eq!(std::fs::read_dir(to.path()).unwrap().count(), 2, "nothing left of a check");
+}
+
+#[test]
+fn refused_names_end_in_a_random_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut tried = Vec::new();
+    let refused = at_free_name(dir.path(), "a.txt", |path| -> std::io::Result<()> {
+        tried.push(path.file_name().unwrap().to_str().unwrap().to_owned());
+        Err(std::io::ErrorKind::PermissionDenied.into())
+    });
+    assert_eq!(refused.unwrap_err().kind(), std::io::ErrorKind::PermissionDenied);
+    assert_eq!(tried.len(), MAX_REFUSED as usize + 1);
+    assert_eq!(tried[MAX_REFUSED as usize - 1], format!("a ({MAX_REFUSED}).txt"));
+    let random = tried.last().unwrap();
+    assert!(random.len() > "a (10000).txt".len() && random.ends_with(").txt"), "{random}");
+}
+
+#[test]
+fn a_folder_that_takes_nothing_says_so_at_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let gone = dir.path().join("gone");
+    for (kind, folder) in [
+        // No file can be made there.
+        (std::io::ErrorKind::PermissionDenied, gone.as_path()),
+        // Another name wouldn't help.
+        (std::io::ErrorKind::StorageFull, dir.path()),
+    ] {
+        let mut tries = 0;
+        let refused = at_free_name(folder, "a.txt", |_| -> std::io::Result<()> {
+            tries += 1;
+            Err(kind.into())
+        });
+        assert_eq!((refused.unwrap_err().kind(), tries), (kind, 1));
+    }
+}
+
+#[test]
 fn half_received_files_stay_out_of_galleries_and_nothing_is_left_of_that() {
     let dir = tempfile::tempdir().unwrap();
     let (save_to, fallback) = (dir.path().join("Download"), dir.path().join("incoming"));
@@ -832,4 +893,58 @@ fn half_received_files_stay_out_of_galleries_and_nothing_is_left_of_that() {
     assert!(root.join(NO_MEDIA).is_file(), "another transfer is still there");
     remove_incoming_staging(&second.dir);
     assert!(!root.exists());
+}
+
+#[test]
+fn a_full_drive_is_told_from_other_failures_to_save() {
+    for kind in [std::io::ErrorKind::StorageFull, std::io::ErrorKind::QuotaExceeded] {
+        let (code, _, failure) = save_failure(&kind.into());
+        assert_eq!((code, failure), (ErrorCode::Busy, TransferFailure::NoSpace), "{kind:?}");
+    }
+    let (code, _, failure) = save_failure(&std::io::ErrorKind::PermissionDenied.into());
+    assert_eq!(code, ErrorCode::Internal);
+    assert!(matches!(failure, TransferFailure::Other(_)), "{failure:?}");
+}
+
+/// 5,000 files of one name may come in one offer: each goes on where the last one stopped.
+#[test]
+fn many_files_of_one_name_dont_look_through_every_number() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut next = 1;
+    let take = |next: &mut u32| {
+        at_free_name_from(dir.path(), "a.txt", next, |path| std::fs::write(path, b"x")).unwrap().0
+    };
+    assert_eq!(take(&mut next), dir.path().join("a.txt"));
+    std::fs::write(dir.path().join("a (3).txt"), b"there").unwrap();
+    assert_eq!(take(&mut next), dir.path().join("a (2).txt"));
+    assert_eq!(take(&mut next), dir.path().join("a (4).txt"), "never over one that's there");
+    // Past the last number a name is random, and stays so.
+    next = LAST_NUMBER + 1;
+    let random = take(&mut next);
+    assert!(random.exists() && next == LAST_NUMBER + 1, "{random:?}");
+    assert_ne!(take(&mut next), random);
+}
+
+#[test]
+fn a_second_transfer_counts_what_the_first_still_brings() {
+    let root = tempfile::tempdir().unwrap();
+    let staging = |name: &str| {
+        let dir = root.path().join(name);
+        std::fs::create_dir(&dir).unwrap();
+        IncomingStaging { dir, on_destination: true }
+    };
+    let (first, second) = (staging("first"), staging("second"));
+    let file = |size| FileEntry { name: "a.mp4".into(), size, blake3: None, folder: None };
+    let coming = |staging: &IncomingStaging| Coming::new(staging, root.path(), &[file(60), file(40)], 5);
+
+    // Other tests may be receiving at the same time: only what this adds counts.
+    let first_room = set_room_aside(coming(&first), |_| true).unwrap();
+    assert_eq!(first_room.0.still_needs(&second.dir), 105);
+    std::fs::write(first.dir.join("0.part"), [0u8; 50]).unwrap();
+    assert_eq!(first_room.0.still_needs(&second.dir), 55, "what's written is off the drive's free space");
+    assert!(needed_by_others(&second.dir) >= 55);
+    assert!(set_room_aside(coming(&second), |others| others(&second.dir) < 55).is_err());
+    let ptr = std::sync::Arc::downgrade(&first_room.0);
+    drop(first_room);
+    assert!(ptr.upgrade().is_none(), "given back");
 }

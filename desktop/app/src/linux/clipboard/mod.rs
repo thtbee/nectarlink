@@ -21,6 +21,7 @@ use std::sync::{Arc, Mutex, OnceLock, mpsc};
 use std::time::{Duration, Instant};
 
 use super::image::{self, Bitmap};
+use crate::same_copy::{Reported, put_back};
 
 /// Content fingerprint used to deduplicate clipboard updates and suppress
 /// echoing NectarLink's own writes back to connected phones.
@@ -35,14 +36,35 @@ type WrittenRich = (String, Option<String>, Option<String>);
 
 static ON_COPY: OnceLock<OnCopy> = OnceLock::new();
 
-/// Fingerprint of the most recently reported or locally-written clipboard
-/// item so the watcher thread never echoes our own writes back to the phone.
-static LAST_REPORTED: Mutex<Option<Fingerprint>> = Mutex::new(None);
+/// Whether anything takes what's copied now.
+static WANTED: OnceLock<fn() -> bool> = OnceLock::new();
+
+/// The most recently reported or locally-written clipboard item, so the watcher
+/// thread never echoes our own writes back to the phone. `None` once something was
+/// copied that nothing took: copied again, that's a new copy.
+static LAST_REPORTED: Mutex<Option<Reported<Fingerprint>>> = Mutex::new(None);
+
+/// What was copied last while nothing took it: what's there before a write, for
+/// [`MAYBE_STALE`].
+static NOT_TAKEN: Mutex<Option<Fingerprint>> = Mutex::new(None);
+
+/// When the clipboard was last seen empty, and nothing was seen on it since.
+static EMPTIED: Mutex<Option<Instant>> = Mutex::new(None);
 
 /// What the PC's clipboard held before a write that may not have reached it. Without
 /// focus on GNOME's Wayland, Qt reports success for a write that goes nowhere, so the
 /// old text is still there, and seeing it again isn't the user copying it.
 static MAYBE_STALE: Mutex<Option<Fingerprint>> = Mutex::new(None);
+
+/// Why the clipboard is looked at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Cue {
+    /// The desktop says that something was put on it.
+    Copied,
+    /// It may be what was there all along: on Wayland, Qt also says it changed when one of
+    /// our windows gets the focus, and a watcher that starts tells what's there first.
+    Look,
+}
 
 /// What to do with what's on the clipboard now.
 #[derive(Debug, PartialEq, Eq)]
@@ -51,17 +73,26 @@ enum Seen {
     Same,
     /// What was there before a write that went nowhere.
     Stale,
-    New,
+    New(Reported<Fingerprint>),
 }
 
-fn classify(now: &Fingerprint, last: Option<&Fingerprint>, stale: Option<&Fingerprint>) -> Seen {
-    if last == Some(now) {
-        Seen::Same
-    } else if stale == Some(now) {
-        Seen::Stale
-    } else {
-        Seen::New
+/// Only a [`Cue::Copied`] can be the same content copied again.
+fn classify(
+    print: Fingerprint,
+    cue: Cue,
+    last: Option<&Reported<Fingerprint>>,
+    stale: Option<&Fingerprint>,
+    now: Instant,
+) -> Seen {
+    let same = last.is_some_and(|last| last.what == print);
+    if same && cue == Cue::Look {
+        return Seen::Same;
     }
+    if !same && stale == Some(&print) {
+        return Seen::Stale;
+    }
+    let text = matches!(print, Fingerprint::Text(_));
+    Reported::copied(print, text, last, now).map_or(Seen::Same, Seen::New)
 }
 
 /// Most recent rich-text payload (`(plain_text, html, rtf)`) written by
@@ -171,8 +202,21 @@ pub(crate) fn is_kde_secret_value(bytes: &[u8]) -> bool {
 /// Records the fingerprint of whatever is currently on the clipboard so that
 /// pre-existing clipboard contents at app startup are never sent to the phone.
 pub(crate) fn seed_initial_clipboard() {
-    let initial = fingerprint(&read());
+    let initial = fingerprint(&read()).map(|print| Reported::written(print, Instant::now()));
     *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) = initial;
+}
+
+/// Sets what tells whether a copy will be sent.
+pub fn set_wanted(wanted: fn() -> bool) {
+    let _ = WANTED.set(wanted);
+}
+
+/// Hands what's on the clipboard to the app if it's a new copy.
+fn look(cue: Cue) {
+    if let Some(on_copy) = ON_COPY.get() {
+        let wanted = WANTED.get().is_none_or(|wanted| wanted());
+        report_if_changed(read(), cue, wanted, Instant::now(), |clip| on_copy(clip, false));
+    }
 }
 
 /// Starts watching the Linux clipboard on a background thread (`"clipboard"`).
@@ -219,8 +263,8 @@ fn on_data_control_change() {
             .name("clipboard-changed".into())
             .spawn(move || {
                 while changes.recv().is_ok() {
-                    if let Some(on_copy) = ON_COPY.get() {
-                        let _ = report_if_changed(read(), |clip| on_copy(clip, false));
+                    if !kept_by_klipper() {
+                        look(Cue::Copied);
                     }
                 }
             })
@@ -254,10 +298,13 @@ fn wayland_watch_loop() {
             return;
         };
         if let Some(stdout) = child.stdout.take() {
+            // The first line is for what was there already.
+            let mut cue = Cue::Look;
             for _ in BufReader::new(stdout).lines().map_while(Result::ok) {
-                if let Some(on_copy) = ON_COPY.get() {
-                    let _ = report_if_changed(read(), |clip| on_copy(clip, false));
+                if cue == Cue::Look || !kept_by_klipper() {
+                    look(cue);
                 }
+                cue = Cue::Copied;
             }
         }
         let _ = child.wait();
@@ -302,22 +349,33 @@ fn watcher_loop() {
             continue;
         }
         last_seq = next_seq;
-        let clip = read();
-        if let Some(on_copy) = ON_COPY.get() {
-            let _ = report_if_changed(clip, |c| on_copy(c, false));
+        if super::data_control::active() || wayland_helpers() {
+            // Another watcher tells of every copy, and Qt only of what's there with focus.
+            continue;
         }
+        look(if is_wayland() { Cue::Look } else { Cue::Copied });
     }
 }
 
 /// Evaluates `clip` against [`LAST_REPORTED`] and [`LAST_WRITTEN_RICH`],
-/// invoking ` callback ` only when `clip` represents new non-private content.
-pub(crate) fn report_if_changed<F>(mut clip: Clip, callback: F) -> bool
+/// invoking `callback` only when `clip` represents new non-private content and
+/// it's `wanted`. Only then it's noted as reported.
+pub(crate) fn report_if_changed<F>(mut clip: Clip, cue: Cue, wanted: bool, now: Instant, callback: F) -> bool
 where
     F: FnOnce(Clip),
 {
-    if matches!(clip, Clip::Private | Clip::Excluded | Clip::Empty) {
+    let emptied = {
+        let mut emptied = EMPTIED.lock().unwrap_or_else(|e| e.into_inner());
+        let next = if clip == Clip::Empty { emptied.or(Some(now)) } else { None };
+        std::mem::replace(&mut *emptied, next)
+    };
+    if matches!(clip, Clip::Private | Clip::Excluded | Clip::Empty)
+        || matches!(&clip, Clip::Text { text, .. } if crate::last_private::is(text))
+    {
         return false;
     }
+    // A clipboard manager kept the last copy when its app closed: nobody copied it again.
+    let cue = if put_back(emptied, now) { Cue::Look } else { cue };
     if let Clip::Text { ref text, ref mut html, ref mut rtf } = clip
         && html.is_none()
         && rtf.is_none()
@@ -334,17 +392,21 @@ where
     {
         let mut last = LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner());
         let mut stale = MAYBE_STALE.lock().unwrap_or_else(|e| e.into_inner());
-        match classify(&fp, last.as_ref(), stale.as_ref()) {
+        match classify(fp, cue, last.as_ref(), stale.as_ref(), now) {
             Seen::Stale => return false,
             Seen::Same => {
                 *stale = None;
                 return false;
             }
-            Seen::New => {
+            Seen::New(copy) => {
                 *stale = None;
-                *last = Some(fp);
+                *last = wanted.then_some(copy);
+                *NOT_TAKEN.lock().unwrap_or_else(|e| e.into_inner()) = (!wanted).then_some(fp);
             }
         }
+    }
+    if !wanted {
+        return false;
     }
     callback(clip);
     true
@@ -438,12 +500,8 @@ pub fn peek_text() -> Option<String> {
 /// Reads the current clipboard contents.
 pub fn read() -> Clip {
     if let Some(os_clip) = read_from_os(true) {
-        // If we wrote a private clip whose fingerprint matches what's still on
-        // the OS clipboard, keep treating it as `Clip::Private`.
-        if let Some(fp) = fingerprint(&os_clip)
-            && *LAST_REPORTED.lock().unwrap_or_else(|e| e.into_inner()) == Some(fp)
-            && matches!(*LAST_CLIP.lock().unwrap_or_else(|e| e.into_inner()), Clip::Private)
-        {
+        // The password or code written here last, without its mark.
+        if matches!(&os_clip, Clip::Text { text, .. } if crate::last_private::is(text)) {
             return Clip::Private;
         }
         return os_clip;

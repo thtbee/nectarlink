@@ -59,46 +59,6 @@ pub(crate) fn parse_pactl_volume_and_mute(vol_out: &str, mute_out: Option<&str>)
     Some((pct, muted))
 }
 
-/// Parses `pactl list sinks` output along with `pactl get-default-sink` into
-/// sorted `AudioOutputDevice` entries (default first, then alphabetical by name).
-pub(crate) fn parse_pactl_sinks(list_out: &str, default_sink: Option<&str>) -> Vec<AudioOutputDevice> {
-    let default_trimmed = default_sink.map(str::trim).filter(|s| !s.is_empty());
-    let mut out = Vec::new();
-    let mut current_id: Option<String> = None;
-    let mut current_desc: Option<String> = None;
-
-    let flush = |id: &mut Option<String>, desc: &mut Option<String>, out: &mut Vec<AudioOutputDevice>| {
-        if let Some(sink_id) = id.take() {
-            let name = desc.take().filter(|d| !d.is_empty()).unwrap_or_else(|| sink_id.clone());
-            let is_default = default_trimmed == Some(sink_id.as_str());
-            out.push(AudioOutputDevice { id: sink_id, name, is_default });
-        } else {
-            *desc = None;
-        }
-    };
-
-    for raw_line in list_out.lines() {
-        let line = raw_line.trim();
-        if line.starts_with("Sink #") {
-            flush(&mut current_id, &mut current_desc, &mut out);
-        } else if let Some(rest) = line.strip_prefix("Name:") {
-            let id = rest.trim();
-            if !id.is_empty() && current_id.is_none() {
-                current_id = Some(id.to_owned());
-            }
-        } else if let Some(rest) = line.strip_prefix("Description:") {
-            let desc = rest.trim();
-            if !desc.is_empty() && current_desc.is_none() {
-                current_desc = Some(desc.to_owned());
-            }
-        }
-    }
-    flush(&mut current_id, &mut current_desc, &mut out);
-
-    out.sort_by(|a, b| b.is_default.cmp(&a.is_default).then_with(|| a.name.cmp(&b.name)));
-    out
-}
-
 /// Parses `pactl list sinks` output into outputs with their own volume and mute
 /// (#1731). One whose port has nothing plugged in is left out, unless it's the
 /// default.
@@ -479,28 +439,38 @@ fn with_node_names(mut devices: Vec<AudioOutputDevice>, names: &str) -> Vec<Audi
 }
 
 fn read_output_devices() -> Vec<AudioOutputDevice> {
-    if let Some(status) = wpctl_status(false) {
-        let parsed = parse_wpctl_status_sinks(&status);
-        if !parsed.is_empty() {
-            return with_node_names(parsed, &wpctl_status(true).unwrap_or_default());
-        }
+    // The same list as a phone gets with the volumes ([`outputs`]), so neither has
+    // an output the other leaves out.
+    if let Some(sinks) = pactl_outputs() {
+        return devices_of(sinks);
     }
+    let Some(status) = wpctl_status(false) else { return Vec::new() };
+    let sinks = parse_wpctl_status_sinks(&status);
+    if sinks.is_empty() {
+        return sinks;
+    }
+    with_node_names(sinks, &wpctl_status(true).unwrap_or_default())
+}
 
+/// `outputs` without their volumes: the default first, then by name.
+fn devices_of(outputs: Vec<PcOutput>) -> Vec<AudioOutputDevice> {
+    let mut devices: Vec<_> = outputs
+        .into_iter()
+        .map(|o| AudioOutputDevice { id: o.id, name: o.name, is_default: o.is_default })
+        .collect();
+    devices.sort_by(|a, b| b.is_default.cmp(&a.is_default).then_with(|| a.name.cmp(&b.name)));
+    devices
+}
+
+/// The outputs as `pactl` lists them; `None` without it, or when it lists none.
+fn pactl_outputs() -> Option<Vec<PcOutput>> {
+    let list = super::run_cmd_timeout("pactl", &["list", "sinks"], CMD_TIMEOUT)
+        .filter(|list| list.status.success())?;
     let default_sink = super::run_cmd_timeout("pactl", &["get-default-sink"], CMD_TIMEOUT)
         .filter(|o| o.status.success())
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
-        .filter(|s| !s.is_empty());
-
-    if let Some(list_out) = super::run_cmd_timeout("pactl", &["list", "sinks"], CMD_TIMEOUT)
-        && list_out.status.success()
-    {
-        let parsed = parse_pactl_sinks(&String::from_utf8_lossy(&list_out.stdout), default_sink.as_deref());
-        if !parsed.is_empty() {
-            return parsed;
-        }
-    }
-
-    Vec::new()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned());
+    let parsed = parse_pactl_outputs(&String::from_utf8_lossy(&list.stdout), default_sink.as_deref());
+    (!parsed.is_empty()).then_some(parsed)
 }
 
 /// This PC's outputs, each with its own volume and mute, for a phone (#1731).
@@ -511,16 +481,8 @@ pub fn outputs() -> Vec<PcOutput> {
 }
 
 fn read_outputs() -> Vec<PcOutput> {
-    if let Some(list) = super::run_cmd_timeout("pactl", &["list", "sinks"], CMD_TIMEOUT)
-        && list.status.success()
-    {
-        let default_sink = super::run_cmd_timeout("pactl", &["get-default-sink"], CMD_TIMEOUT)
-            .filter(|o| o.status.success())
-            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned());
-        let parsed = parse_pactl_outputs(&String::from_utf8_lossy(&list.stdout), default_sink.as_deref());
-        if !parsed.is_empty() {
-            return parsed;
-        }
+    if let Some(sinks) = pactl_outputs() {
+        return sinks;
     }
     // PipeWire without PulseAudio's tools.
     let Some(status) = wpctl_status(false) else { return Vec::new() };
@@ -756,30 +718,6 @@ mod tests {
     }
 
     #[test]
-    fn parse_pactl_sinks_parses_and_sorts_default_first() {
-        let sample = "\
-Sink #41
-\tState: RUNNING
-\tName: alsa_output.pci-0000_00_1f.3.analog-stereo
-\tDescription: Built-in Audio Analog Stereo
-\tVolume: front-left: 40000 /  61%
-
-Sink #52
-\tState: IDLE
-\tName: bluez_output.AA_BB_CC_DD_EE_FF.1
-\tDescription: Pixel Buds Pro
-";
-        let devices = parse_pactl_sinks(sample, Some("bluez_output.AA_BB_CC_DD_EE_FF.1"));
-        assert_eq!(devices.len(), 2);
-        assert_eq!(devices[0].id, "bluez_output.AA_BB_CC_DD_EE_FF.1");
-        assert_eq!(devices[0].name, "Pixel Buds Pro");
-        assert!(devices[0].is_default);
-        assert_eq!(devices[1].id, "alsa_output.pci-0000_00_1f.3.analog-stereo");
-        assert_eq!(devices[1].name, "Built-in Audio Analog Stereo");
-        assert!(!devices[1].is_default);
-    }
-
-    #[test]
     fn parse_pactl_outputs_reads_each_ones_volume_and_leaves_out_unplugged_ones() {
         let sample = "\
 Sink #47
@@ -826,6 +764,13 @@ Sink #58
         assert_eq!(outputs[1].id, "bluez_output.AA_BB_CC_DD_EE_FF.1");
         assert!(!outputs[1].is_default);
         assert_eq!((outputs[1].volume, outputs[1].muted), (Some(100), Some(true)));
+        // The Deck's list of outputs is the same one, the default first.
+        let devices = devices_of(parse_pactl_outputs(sample, Some("bluez_output.AA_BB_CC_DD_EE_FF.1")));
+        assert_eq!(
+            devices.iter().map(|d| (d.name.as_str(), d.is_default)).collect::<Vec<_>>(),
+            [("Pixel Buds Pro", true), ("Built-in Audio Analog Stereo", false)]
+        );
+        assert!(devices.iter().all(|d| outputs.iter().any(|o| o.id == d.id)));
 
         // The default one stays, whatever its port says.
         let hdmi = parse_pactl_outputs(sample, Some("alsa_output.pci-0000_00_1f.3.hdmi-stereo"));

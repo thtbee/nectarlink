@@ -132,6 +132,8 @@ fn screen_view(audio: bool) -> MirrorStart {
         no_prompt: false,
         notification_key: None,
         camera: false,
+        monitor: None,
+        continue_open: false,
     }
 }
 
@@ -165,6 +167,28 @@ fn a_notification_goes_with_its_app_only_to_a_phone_that_opens_it() {
     let older = without_unoffered_notification(app.clone(), false);
     assert_eq!(older.notification_key, None);
     assert_eq!(MirrorStart { notification_key: app.notification_key.clone(), ..older }, app);
+}
+
+#[test]
+fn what_an_app_has_open_is_taken_over_only_by_a_phone_that_gives_it_back() {
+    let app = MirrorStart {
+        app: Some("com.example.chat".into()),
+        session: 3,
+        continue_open: true,
+        ..screen_view(false)
+    };
+    assert_eq!(without_unoffered_continue(app.clone(), true), app);
+    let older = without_unoffered_continue(app.clone(), false);
+    assert_eq!(older, MirrorStart { continue_open: false, ..app });
+}
+
+#[test]
+fn a_monitors_size_is_kept_from_a_pc_that_serves_as_none() {
+    let monitor = nectarlink_protocol::messages::MirrorMonitor { width: 1920, height: 1200 };
+    let asked = MirrorStart { monitor: Some(monitor), ..screen_view(false) };
+    assert!(asked.is_valid());
+    assert_eq!(without_unoffered_monitor(asked.clone(), true), asked);
+    assert_eq!(without_unoffered_monitor(asked, false), screen_view(false));
 }
 
 #[test]
@@ -409,6 +433,7 @@ fn app(pkg: &str, label: &str, icon: usize) -> PhoneApp {
         pkg: pkg.into(),
         label: label.into(),
         icon: (icon > 0).then(|| vec![7; icon]),
+        icon_rev: None,
         user_id: None,
         profile_kind: None,
         off: false,
@@ -450,6 +475,106 @@ fn only_main_user_apps_can_be_off() {
     sanitize_apps(&mut apps);
     let kept: Vec<_> = apps.iter().map(|a| (a.pkg.as_str(), a.user_id, a.off)).collect();
     assert_eq!(kept, [("com.example.chat", None, true), ("com.example.mail", Some(10), false)]);
+}
+
+#[test]
+fn only_a_well_formed_icon_revision_is_kept() {
+    let rev = |pkg: &str, rev: &str| PhoneApp { icon_rev: Some(rev.into()), ..app(pkg, "App", 0) };
+    let mut apps =
+        vec![rev("com.example.a", "0a1b"), rev("com.example.b", "../0a1b"), rev("com.example.c", "")];
+    sanitize_apps(&mut apps);
+    let revs: Vec<_> = apps.iter().map(|a| a.icon_rev.as_deref()).collect();
+    assert_eq!(revs, [Some("0a1b"), None, None]);
+
+    // The full list has no icons, so no revisions of them either.
+    let all = fit_all_apps(vec![rev("com.example.a", "0a1b")]);
+    assert_eq!((all.len(), all[0].icon_rev.as_deref()), (1, None));
+}
+
+fn icon_key(pkg: &str, user_id: Option<u32>) -> AppIconKey {
+    AppIconKey { pkg: pkg.into(), user_id }
+}
+
+/// A PNG's header saying it is `side` pixels a side.
+fn png_header(side: u32) -> Vec<u8> {
+    let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
+    png.extend_from_slice(&side.to_be_bytes());
+    png.extend_from_slice(&side.to_be_bytes());
+    png
+}
+
+fn icon(pkg: &str, user_id: Option<u32>, rev: &str, side: u32) -> PhoneAppIcon {
+    PhoneAppIcon { pkg: pkg.into(), user_id, rev: Some(rev.into()), png: Some(png_header(side)) }
+}
+
+fn blank_icon(pkg: &str, user_id: Option<u32>) -> PhoneAppIcon {
+    PhoneAppIcon { pkg: pkg.into(), user_id, rev: None, png: None }
+}
+
+#[test]
+fn icons_are_asked_for_once_each() {
+    let keys = unique_icon_keys(vec![
+        icon_key("com.example.b", Some(0)),
+        icon_key("com.example.a", None),
+        icon_key("com.example.b", None),
+        icon_key("com.example.a", Some(10)),
+    ]);
+    let expected = [
+        icon_key("com.example.b", None),
+        icon_key("com.example.a", None),
+        icon_key("com.example.a", Some(10)),
+    ];
+    assert_eq!(keys, expected);
+}
+
+#[test]
+fn a_phone_answers_each_asked_icon_and_no_other() {
+    let asked = vec![
+        icon_key("com.example.good", None),
+        icon_key("com.example.big", None),
+        icon_key("com.example.badrev", None),
+        icon_key("com.example.gone", None),
+        icon_key("com.example.good", Some(10)),
+    ];
+    let found = vec![
+        icon("com.example.unasked", None, "01", 96),
+        icon("com.example.good", Some(10), "02", 96),
+        icon("com.example.badrev", None, "NOT/HEX", 96),
+        icon("com.example.big", None, "03", 97),
+        icon("com.example.good", Some(0), "04", 96),
+    ];
+    let badrev = PhoneAppIcon { rev: None, ..icon("com.example.badrev", None, "", 96) };
+    let mut expected = vec![
+        icon("com.example.good", None, "04", 96),
+        blank_icon("com.example.big", None),
+        badrev,
+        blank_icon("com.example.gone", None),
+        icon("com.example.good", Some(10), "02", 96),
+    ];
+    assert_eq!(answer_icons(asked.clone(), found.clone(), true), expected);
+
+    // Without profiles, a secondary profile's stays blank even if it's there.
+    expected[4] = blank_icon("com.example.good", Some(10));
+    assert_eq!(answer_icons(asked, found, false), expected);
+}
+
+#[test]
+fn a_pc_keeps_only_the_icons_it_asked_for() {
+    let asked = [
+        icon_key("com.example.good", None),
+        icon_key("com.example.big", None),
+        icon_key("com.example.no", None),
+    ];
+    let mut icons = vec![
+        icon("com.example.unasked", None, "01", 96),
+        icon("com.example.good", None, "02", 48),
+        icon("com.example.good", None, "03", 96),
+        icon("com.example.big", None, "04", 512),
+        icon("com.example.good", Some(10), "05", 96),
+    ];
+    keep_asked_icons(&asked, &mut icons);
+    // `com.example.no` wasn't answered: it isn't made up.
+    assert_eq!(icons, [icon("com.example.good", None, "02", 48), blank_icon("com.example.big", None)]);
 }
 
 #[test]

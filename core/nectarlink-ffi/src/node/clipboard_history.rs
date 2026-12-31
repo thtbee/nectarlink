@@ -83,7 +83,7 @@ impl NectarlinkNode {
 
     /// Deletes one entry from the clipboard history.
     pub fn delete_clipboard_history(&self, id: String) -> bool {
-        self.node.delete_clipboard_history(&id)
+        self.node.delete_clipboard_history(&id).is_ok()
     }
 
     /// Clears the entire clipboard history and deletes its encrypted files from disk.
@@ -188,6 +188,12 @@ impl NectarlinkNode {
     /// Clears all file transfer records from the local timeline without deleting downloaded files.
     pub fn clear_received_file_history(&self) -> Result<()> {
         Ok(self.node.clear_received_file_history()?)
+    }
+
+    /// Whether something `NodeOptions::start_empty` names couldn't be deleted at this start:
+    /// once, for the app to say.
+    pub fn take_start_empty_failed(&self) -> bool {
+        self.node.take_start_empty_failed()
     }
 
     /// Wipes all local history and caches (encrypted clipboard history, timeline, and message cache)

@@ -721,14 +721,13 @@ impl Store {
                         "UPDATE send_queue
                          SET status = 'expired', next_retry_ms = 0, error_msg = ?2
                          WHERE id = ?1 AND status = 'waiting'",
-                        params![raw.id(), kind.expiry_error_message_for(sleeps)],
+                        params![raw.id(), kind.expired_for(sleeps).to_string()],
                     )?
                 };
                 if gone > 0
                     && let Some(mut item) = item
                 {
-                    let error = kind.expiry_error_message_for(sleeps).to_owned();
-                    item.status = QueueStatus::Expired { error };
+                    item.status = QueueStatus::Expired { why: kind.expired_for(sleeps) };
                     out.push(ExpiredItem { item, link, sleeps });
                 }
             }
@@ -905,7 +904,7 @@ impl Store {
             }
             None => {
                 tracing::warn!(%id, "giving up on a queued send that can't be read");
-                self.mark_queue_failed(id, "Failed to send")
+                self.mark_queue_failed(id, &NotSent::Failed)
             }
         }
         .map(|_| ())
@@ -1098,6 +1097,36 @@ impl Store {
         })
     }
 
+    /// Files of a waiting send changed since they were queued: `payload` has them as they
+    /// are now. With `fresh_id` it goes on under that ID, as one that hasn't begun: the
+    /// other device may hold a part of the old files under the one it had. `false` when
+    /// it isn't waiting any more, or has another number of files by now.
+    pub(crate) fn note_changed_files(
+        &self,
+        id: &str,
+        payload: &QueuePayload,
+        fresh_id: Option<&str>,
+    ) -> Result<bool> {
+        let json = serde_json::to_string(payload).map_err(|e| Error::Internal(e.to_string()))?;
+        let (bytes_total, files_total) = payload.totals(None);
+        self.with(|c| {
+            c.execute(
+                "UPDATE send_queue
+                 SET id = COALESCE(?5, id), payload_json = ?2, bytes_total = ?3, bytes_done = 0,
+                     files_done = 0, payload_blob = CASE WHEN ?5 IS NULL THEN payload_blob END
+                 WHERE id = ?1 AND files_total = ?4 AND status IN ('waiting', 'sending')",
+                params![
+                    id,
+                    json,
+                    i64::try_from(bytes_total).unwrap_or(i64::MAX),
+                    i64::from(files_total),
+                    fresh_id
+                ],
+            )
+            .map(|n| n > 0)
+        })
+    }
+
     /// Updates byte and file progress for an in-flight queue item.
     pub fn update_queue_progress(&self, id: &str, bytes_done: u64, files_done: u32) -> Result<bool> {
         self.with(|c| {
@@ -1143,14 +1172,14 @@ impl Store {
         })
     }
 
-    /// Marks a queue item as permanently `'failed'` with a human-readable `error` reason.
-    pub fn mark_queue_failed(&self, id: &str, error: &str) -> Result<bool> {
+    /// Marks a queue item as permanently `'failed'`, and `why`.
+    pub fn mark_queue_failed(&self, id: &str, why: &NotSent) -> Result<bool> {
         self.with(|c| {
             c.execute(
                 "UPDATE send_queue
                  SET status = 'failed', next_retry_ms = 0, error_msg = ?2
                  WHERE id = ?1",
-                params![id, error],
+                params![id, why.to_string()],
             )
             .map(|n| n > 0)
         })

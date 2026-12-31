@@ -16,7 +16,7 @@ use nectarlink_protocol::{
 use rusqlite::{Connection, OptionalExtension, params};
 
 use crate::{
-    CameraCaptureMode, Error, QueueFullError, QueueFullKind, RecordingMarker, Result, TaskNotify,
+    CameraCaptureMode, Error, QueueFullError, QueueFullKind, RecordingMarker, Result, StartEmpty, TaskNotify,
     timeline::{
         DEFAULT_TIMELINE_PAGE_LIMIT, MAX_TIMELINE_PAGE_LIMIT, NewTimelineEntry, TimelineEntry, TimelineKind,
         TimelinePage, TimelineQuery, TimelineRetention,
@@ -31,7 +31,9 @@ pub(crate) const QUEUE_KEY_FILE: &str = "send_queue.key";
 mod chat;
 mod chat_notes;
 mod chat_seal;
+mod copies;
 mod doorbell;
+mod not_sent;
 mod peers;
 mod queue;
 mod relays;
@@ -44,7 +46,11 @@ mod unlock;
 pub(crate) use chat::*;
 pub(crate) use chat_notes::*;
 use chat_seal::*;
+use copies::*;
+pub use copies::{DataFit, RestoredStorage, TRIAL_FOLDER};
+pub(crate) use copies::{copy_database, data_fit};
 pub(crate) use doorbell::Heard;
+pub use not_sent::NotSent;
 pub(crate) use peers::*;
 pub use queue::*;
 pub use rows::*;
@@ -286,10 +292,52 @@ fn private_database(path: &Path) {
 }
 
 impl Store {
+    /// Opens the database in `dir`. A damaged one is set aside for a new one with what
+    /// can be saved of it, and one a newer version changed for the copy from before that
+    /// ([`Store::take_restored`] says so).
     pub fn open(dir: &Path) -> Result<Self> {
+        finish_restore(dir)?;
+        let store = match Self::open_file(dir) {
+            Err(OpenError::Sqlite(damage)) if is_damage(&damage) => {
+                tracing::error!(error = %damage, "the database is damaged");
+                if let Err(e) = restore(dir) {
+                    tracing::error!(error = %e, "can't put a new database in its place");
+                    return Err(damage.into());
+                }
+                Self::open_file(dir)?
+            }
+            Err(OpenError::Newer(why)) => {
+                match put_copy_back(dir) {
+                    Ok(true) => {}
+                    Ok(false) => return Err(Error::Storage(why)),
+                    Err(e) => {
+                        tracing::error!(error = %e, "can't go back to the copy from before the update");
+                        return Err(Error::Storage(why));
+                    }
+                }
+                Self::open_file(dir)?
+            }
+            // The copy from before an upgrade may have taken the room the upgrade needs.
+            Err(OpenError::Sqlite(full)) if is_full(&full) && drop_copies_before_upgrade(dir) => {
+                tracing::warn!(error = %full, "no room to upgrade the database with a copy; going on without");
+                Self::open_file_without_copy(dir)?
+            }
+            opened => opened?,
+        };
+        drop_old(dir);
+        Ok(store)
+    }
+
+    fn open_file(dir: &Path) -> Result<Self, OpenError> {
         let path = dir.join(FILE_NAME);
         private_database(&path);
-        Self::init_with_dir(Connection::open(&path)?, Some(dir.to_path_buf()))
+        let conn = Connection::open(&path)?;
+        keep_before_upgrade(dir, &conn);
+        Self::init_with_dir(conn, Some(dir.to_path_buf()))
+    }
+
+    fn open_file_without_copy(dir: &Path) -> Result<Self, OpenError> {
+        Self::init_with_dir(Connection::open(dir.join(FILE_NAME))?, Some(dir.to_path_buf()))
     }
 
     #[cfg(test)]
@@ -299,10 +347,10 @@ impl Store {
 
     #[cfg(test)]
     fn init(conn: Connection) -> Result<Self> {
-        Self::init_with_dir(conn, None)
+        Ok(Self::init_with_dir(conn, None)?)
     }
 
-    fn init_with_dir(conn: Connection, data_dir: Option<PathBuf>) -> Result<Self> {
+    fn init_with_dir(conn: Connection, data_dir: Option<PathBuf>) -> Result<Self, OpenError> {
         conn.pragma_update(None, "journal_mode", "WAL")?;
         conn.pragma_update(None, "synchronous", "NORMAL")?;
         conn.pragma_update(None, "busy_timeout", 5000)?;
@@ -316,7 +364,9 @@ impl Store {
         conn.pragma_update(None, "secure_delete", "ON")?;
         register_functions(&conn)?;
         migrate(&conn)?;
+        read_pairings(&conn)?;
         drop_unused_pictures(&conn)?;
+        forget_unpaired_deletes(&conn)?;
         if data_dir.is_some() {
             give_back_free_space(&conn);
         }

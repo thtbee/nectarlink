@@ -21,6 +21,11 @@ const PHONE_INPUT: &[&str] = &[
     "KEYBOARD_ON",
 ];
 
+/// The ways to send a Wi-Fi network to a paired device, or to take one (#1781). Each needs a
+/// person's tap, so no action, tool or command has them.
+const WIFI_SHARE: &[&str] =
+    &["wifi.offer", "wifi.key", "wifi_offer", "wifi_accept", "WIFI_OFFER", "WIFI_KEY", "WifiNetwork"];
+
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
     for entry in std::fs::read_dir(dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display())) {
         let path = entry.expect("a directory entry").path();
@@ -45,6 +50,38 @@ fn agents_never_reach_a_phones_input() {
                 assert!(
                     !text.contains(call),
                     "{} uses {call}: agents must not reach a phone's input",
+                    file.display()
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn agents_and_scripts_never_share_a_wifi_network() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for dir in [
+        "core/nectarlink-actions/src",
+        "core/nectarlink-mcp/src",
+        "core/nectarlink-cli/src",
+        "desktop/app/src/local_api",
+        "desktop/app/src/automations.rs",
+        "desktop/app/src/deck.rs",
+    ] {
+        let path = root.join(dir);
+        let mut files = Vec::new();
+        if path.is_dir() {
+            rust_files(&path, &mut files)
+        } else {
+            files.push(path)
+        }
+        assert!(!files.is_empty(), "{dir}: found no sources");
+        for file in files {
+            let text = std::fs::read_to_string(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+            for call in WIFI_SHARE {
+                assert!(
+                    !text.contains(call),
+                    "{} uses {call}: only a person's tap shares a network",
                     file.display()
                 );
             }

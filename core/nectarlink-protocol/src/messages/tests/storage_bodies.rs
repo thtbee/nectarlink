@@ -51,7 +51,7 @@ mod tests {
         assert_eq!(dir_entry.size, 0);
         assert_eq!(dir_entry.modified, 0);
 
-        let entries = StorageEntries { entries: vec![entry, dir_entry], more: false };
+        let entries = StorageEntries { entries: vec![entry, dir_entry], more: false, storage: None };
         let env = Envelope::new(types::STORAGE_ENTRIES, &entries).unwrap();
         let back: StorageEntries = Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
         assert_eq!(back, entries);
@@ -68,11 +68,39 @@ mod tests {
             size: 512,
             modified: Some(1_750_000_000_000),
             blake3: None,
+            replaces: None,
         };
         assert!(write.is_valid());
         assert!(!format!("{write:?}").contains("notes.txt"));
         let env = Envelope::new(types::STORAGE_WRITE, &write).unwrap();
         assert_eq!(Envelope::from_cbor(&env.to_cbor()).unwrap().body::<StorageWriteOffer>().unwrap(), write);
+
+        // What it may replace. "Nothing" arrives as that, not as left out, and
+        // peers before 0.1.8 read the rest as ever.
+        #[derive(Debug, PartialEq, Serialize, Deserialize)]
+        struct Before018 {
+            id: String,
+            path: String,
+            size: u64,
+            #[serde(default, skip_serializing_if = "Option::is_none")]
+            modified: Option<i64>,
+        }
+        let old =
+            Before018 { id: "up-1".into(), path: "Download/notes.txt".into(), size: 512, modified: Some(9) };
+        let version = StorageVersion { size: 7, modified: 1_750_000_000_000 };
+        for replaces in [vec![], vec![version]] {
+            let write =
+                StorageWriteOffer { modified: Some(9), replaces: Some(replaces.clone()), ..write.clone() };
+            assert!(write.is_valid());
+            let env = Envelope::new(types::STORAGE_WRITE, &write).unwrap().to_cbor();
+            let env = Envelope::from_cbor(&env).unwrap();
+            assert_eq!(env.body::<StorageWriteOffer>().unwrap().replaces, Some(replaces));
+            assert_eq!(env.body::<Before018>().unwrap(), old);
+        }
+        let env = Envelope::new(types::STORAGE_WRITE, &old).unwrap().to_cbor();
+        let from_old = Envelope::from_cbor(&env).unwrap().body::<StorageWriteOffer>().unwrap();
+        assert_eq!(from_old.replaces, None, "it replaces whatever is there, as before");
+        assert!(!StorageWriteOffer { replaces: Some(vec![version; 9]), ..write }.is_valid());
 
         // A write's answer says whether its date is the file's own. Peers
         // before 0.1.6 leave that out, and read the new answer as before.

@@ -28,8 +28,7 @@ struct QueuedSend: Equatable, Sendable {
         case waiting
         case sending
         case paused
-        /// Why, as the core says it.
-        case failed(String)
+        case failed(FfiNotSent)
     }
 
     /// The queue's ID for it, and the transfer's once it goes.
@@ -103,7 +102,7 @@ struct ChatItem: Identifiable, Equatable, Sendable {
         case .clipboard, .clipboardImage, .link, .handoffDocument, .taskNotify, .cameraRequest: return nil
         }
         let state: QueuedSend.State = switch item.status {
-        case let .failed(error), let .expired(error): .failed(error)
+        case let .failed(why), let .expired(why): .failed(why)
         case _ where isPaused: .paused
         case .sending: .sending
         case .waiting: .waiting

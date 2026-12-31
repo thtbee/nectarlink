@@ -75,6 +75,7 @@ fn a_note_changed_on_its_way_isnt_done_until_the_new_text_arrived() {
 #[test]
 fn a_delete_is_owed_only_for_a_note_that_may_be_there() {
     let store = Store::in_memory().unwrap();
+    store.upsert_peer(&PC, &info("Desktop"), 100).unwrap();
     write(&store, PC, "a", "on its way", NOW);
     write(&store, PC, "b", "never left", NOW);
     let sent = next(&store);
@@ -159,7 +160,7 @@ fn unpairing_leaves_notes_unsent_and_a_reinstall_takes_them_along() {
     store.retry_note(&old, "chat:a").unwrap();
     store.remember_note(&old, "theirs").unwrap();
 
-    let replaced = store.upsert_peer_skipping(&new, &install(), None, 200, &[]).unwrap();
+    let replaced = store.upsert_peer_skipping(&new, &install(), &Place::default(), 200, &[]).unwrap();
     assert_eq!(replaced, [old]);
     assert_eq!(
         chat(&store, new),
@@ -172,6 +173,37 @@ fn unpairing_leaves_notes_unsent_and_a_reinstall_takes_them_along() {
     assert!(chat(&store, new).iter().all(|(_, state)| *state == NoteState::Failed));
     assert!(!store.note_seen(&new, "theirs").unwrap());
     assert!(store.owed_note_deletes(&new).unwrap().is_empty());
+}
+
+#[test]
+fn nothing_is_owed_to_a_device_that_isnt_paired_any_more() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::open(dir.path()).unwrap();
+    let paired = DeviceId([0x22; 32]);
+    store.upsert_peer(&PC, &info("Desktop"), 100).unwrap();
+    store.upsert_peer(&paired, &info("Laptop"), 100).unwrap();
+    let row = write(&store, PC, "a", "from the history", NOW);
+    write(&store, PC, "b", "in the chat", NOW);
+    write(&store, PC, "c", "everything", NOW);
+    write(&store, paired, "d", "on its way", NOW);
+    store.take_waiting_note(&paired).unwrap();
+    // Never sent, so they stay in the chat as failed.
+    store.remove_peer_with_queue(&PC).unwrap();
+
+    assert!(store.delete_timeline(row).unwrap());
+    assert_eq!(store.delete_note_here(&PC, "chat:b").unwrap(), Some(NoteState::Failed));
+    store.clear_all_history_and_cache().unwrap();
+    assert!(store.owed_note_deletes(&PC).unwrap().is_empty());
+    assert_eq!(store.owed_note_deletes(&paired).unwrap(), ["d"]);
+
+    // What a version before this one noted all the same goes at the next start.
+    let key = chat_deletes_key(&PC);
+    store.with(|c| c.execute("INSERT INTO meta (key, value) VALUES (?1, 'a b')", [&key])).unwrap();
+    assert_eq!(store.owed_note_deletes(&PC).unwrap(), ["a", "b"]);
+    drop(store);
+    let store = Store::open(dir.path()).unwrap();
+    assert!(store.owed_note_deletes(&PC).unwrap().is_empty());
+    assert_eq!(store.owed_note_deletes(&paired).unwrap(), ["d"]);
 }
 
 #[test]

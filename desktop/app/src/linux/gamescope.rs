@@ -59,7 +59,13 @@ pub(crate) fn screen_source() -> Option<ScreenSource> {
         tracing::info!("Gamescope session without its PipeWire screen node");
     }
     let node = node?;
-    Some(ScreenSource { id: next_source_id(), node_id: node.id, serial: node.serial, size: node.size })
+    Some(ScreenSource {
+        id: next_source_id(),
+        node_id: node.id,
+        serial: node.serial,
+        size: node.size,
+        made: false,
+    })
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

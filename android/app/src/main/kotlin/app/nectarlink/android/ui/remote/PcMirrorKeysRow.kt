@@ -48,6 +48,8 @@ import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.kit.FilledTonalButton
 import app.nectarlink.android.ui.kit.OutlinedButton
+import app.nectarlink.android.ui.remote.pages.Mod
+import app.nectarlink.android.ui.remote.pages.Presses
 import app.nectarlink.core.MirrorInputEvent
 
 /**
@@ -55,7 +57,8 @@ import app.nectarlink.core.MirrorInputEvent
  * they're typed, with Enter and Backspace. A compact row in full screen,
  * a roomier one under the picture otherwise. [typedState] keeps what was
  * typed (the view clears it on a new source); nothing is sent unless
- * [canSendInput]. [keyboardFocusRequester] is how the view opens the keyboard on it.
+ * [canSendInput]. [keyboardFocusRequester] is how the view opens the keyboard on it. Ctrl and the
+ * like tapped before ([Presses.waiting]) go with the next key, as in Control PC's own field.
  */
 @Composable
 internal fun PcMirrorKeysRow(
@@ -66,6 +69,8 @@ internal fun PcMirrorKeysRow(
     canSendInput: Boolean,
     isFullScreen: Boolean,
     keyboardFocusRequester: FocusRequester,
+    presses: Presses?,
+    onStatus: (Core.RemoteAccess) -> Unit,
 ) {
     var typed by typedState
     LaunchedEffect(core, pcId) {
@@ -75,20 +80,37 @@ internal fun PcMirrorKeysRow(
     val enterLabel = stringResource(R.string.pc_mirror_enter)
     val backspaceLabel = stringResource(R.string.pc_mirror_backspace)
 
+    fun mods() = Mod.entries.filter { it in presses?.waiting.orEmpty() }.map { it.wire }
+
+    /** Presses [name], with what waits for it. */
+    fun key(name: String) {
+        val mods = mods()
+        if (mods.isEmpty()) return core.sendPcMirrorInput(pcId, MirrorInputEvent.Key(name))
+        core.remoteKey(pcId, name, mods, onStatus)
+        presses?.use(emptySet())
+    }
+
     // Every letter reaches the PC as it's typed. The field keeps what was
     // typed so the keyboard can autocorrect; a correction goes over as
     // Backspaces and the new word.
     fun type(next: TextFieldValue) {
         if (!canSendInput) return
         val diff = typingDiff(typed.text, next.text)
-        repeat(diff.backspaces) { core.sendPcMirrorInput(pcId, MirrorInputEvent.Key("backspace")) }
-        if (diff.added.isNotEmpty()) core.sendPcMirrorInput(pcId, MirrorInputEvent.Text(diff.added))
+        // A shortcut (Ctrl+C...), not text: it stays out of the field.
+        if (mods().isNotEmpty() && diff.backspaces == 0 && diff.added.length == 1 && diff.added[0].isLetterOrDigit()) {
+            return key(diff.added.lowercase())
+        }
+        repeat(diff.backspaces) { key("backspace") }
+        if (diff.added.isNotEmpty()) {
+            core.sendPcMirrorInput(pcId, MirrorInputEvent.Text(diff.added))
+            presses?.use(emptySet())
+        }
         typed = next
     }
 
     fun pressEnter() {
         if (!canSendInput) return
-        core.sendPcMirrorInput(pcId, MirrorInputEvent.Key("enter"))
+        key("enter")
         typed = TextFieldValue("")
     }
 
@@ -96,7 +118,7 @@ internal fun PcMirrorKeysRow(
         if (!canSendInput) return
         val text = typed.text
         if (text.isEmpty()) {
-            core.sendPcMirrorInput(pcId, MirrorInputEvent.Key("backspace"))
+            key("backspace")
         } else {
             // The last character goes from the field and the PC alike.
             val kept = text.substring(0, text.offsetByCodePoints(text.length, -1))

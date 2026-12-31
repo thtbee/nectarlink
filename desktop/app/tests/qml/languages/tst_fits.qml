@@ -27,6 +27,12 @@ Item {
         id: timeline
         Pages.TimelinePage { width: root.width; height: root.height; active: true }
     }
+    NativeWindow { id: fakeWindow }
+    Item { id: chatPage; property bool canClearChat: true }
+    Component {
+        id: topBar
+        MainTopBar { window: fakeWindow; width: root.width }
+    }
     Component { id: clearShelf; ShelfClearSheet {} }
     Component { id: deletePhotos; PhotosDeleteSheet { page: Item { property bool canTransfer: true; property string deviceId: "" } } }
     Component { id: resetDeck; DeckResetSheet { page: Item {} } }
@@ -52,6 +58,10 @@ Item {
             DeviceList.clear()
             DeviceList.revision += 1
             TimelineModel.hasAny = false
+            Prompts.pcMirrorActive = false
+            Updater.canUpdate = false
+            Updater.updateVersion = ""
+            Prompts.pcMirrorDeviceName = ""
         }
 
         // Everything under `item` with a text of its own that shows. What a
@@ -261,6 +271,44 @@ Item {
                 verify(!words.truncated, words.text)
                 const at = words.mapToItem(notice, 0, 0)
                 verify(at.y >= 0 && at.y + words.height <= notice.height + 0.5, words.text)
+            }
+        }
+
+        // The title bar in the smallest window, beside the rail and the window's
+        // buttons: five devices, this PC's screen shared, an update waiting.
+        function test_the_title_bar_at_the_smallest_window_data() {
+            const rows = []
+            for (const size of [100, 125])
+                for (const page of ["home", "notifications", "photos", "adb", "chat"])
+                    rows.push({ tag: page + " " + size, page: page, size: size })
+            return rows
+        }
+        function test_the_title_bar_at_the_smallest_window(data) {
+            Preferences.textSize = data.size
+            for (let i = 0; i < 5; i++)
+                DeviceList.append({ deviceId: "dev-" + i, name: "Samsung Galaxy S26 Ultra " + i, kind: "phone", online: true })
+            DeviceList.revision += 1
+            fakeWindow.page = data.page
+            fakeWindow.currentPage = data.page === "chat" ? chatPage : null
+            fakeWindow.currentDeviceName = "Samsung Galaxy S26 Ultra"
+            Prompts.pcMirrorDeviceName = "Samsung Galaxy S26 Ultra"
+            Prompts.pcMirrorActive = true
+            Updater.canUpdate = true
+            Updater.updateVersion = "Nightly 12 (Amber Clover)"
+            root.width = Theme.layout.minWindow[0] - Theme.railWidth - 3 * 46
+            const bar = createTemporaryObject(topBar, root)
+            wait(20)
+            compare(outside(bar, bar).join("\n"), "")
+            const actions = findChild(bar, "topBarActions")
+            const pieces = [findChild(bar, "pageTitle"), findChild(bar, "devicePillBar"), findChild(bar, "sharingPill"), actions]
+                .filter(piece => piece.visible)
+            for (let i = 1; i < pieces.length; i++)
+                verify(pieces[i].x >= pieces[i - 1].x + pieces[i - 1].width + 11, pieces[i].objectName + " has its room")
+            // A short word needs less.
+            verify(pieces[0].width >= Math.min(40, bar.titleWidth), "the title still says something: " + pieces[0].width)
+            for (const button of actions.children) {
+                if (button.visible && button.hasText)
+                    verify(button.width >= button.fullWidth - 0.5, button.text)
             }
         }
 

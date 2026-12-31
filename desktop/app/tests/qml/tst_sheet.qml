@@ -58,6 +58,16 @@ Item {
         onAction: root.actions++
     }
     property int actions: 0
+    Component {
+        id: question
+        Sheet {
+            id: asked
+            property int deleted: 0
+            property int dismissals: 0
+            onDismissed: dismissals++
+            Button { objectName: "deleteIt"; text: "Delete"; onClicked: asked.deleted++ }
+        }
+    }
     // The column every page's content stands in.
     Item {
         id: wide
@@ -198,6 +208,85 @@ Item {
             wide.LayoutMirroring.childrenInherit = true
             compare(pageColumn.x + pageColumn.width, 1400 - Theme.contentPadding)
             wide.LayoutMirroring.enabled = false
+        }
+
+        function test_it_comes_up_as_one_picture_and_goes_back_down() {
+            Appearance.reduceMotion = false
+            tryVerify(() => !sheet.visible, 2000)
+            sheet.open()
+            const card = findChild(sheet, "sheetCard")
+            const drawn = () => card.mapToItem(root, 0, 0).y
+            const from = drawn()
+            verify(sheet.moving && sheet.topmost, "it has the keyboard from the start")
+            tryVerify(() => !sheet.moving, 2000)
+            const place = drawn()
+            compare(from, place + Theme.pageTravel)
+            sheet.close()
+            verify(sheet.visible && !sheet.topmost)
+            tryVerify(() => drawn() > place, 1000)
+            sheet.open()
+            verify(drawn() < place + Theme.leaveTravel, "opened again it turns round from there")
+            tryVerify(() => !sheet.moving && drawn() === place, 2000)
+            sheet.close()
+            tryVerify(() => !sheet.visible, 2000)
+            Appearance.reduceMotion = true
+        }
+
+        // More comes into it: its edges move there, and what's in it goes
+        // with the upper one from where it was.
+        function test_it_grows_and_shrinks_from_where_its_edges_were() {
+            Appearance.reduceMotion = false
+            sheet.open()
+            const card = findChild(sheet, "sheetCard")
+            tryVerify(() => !sheet.moving, 2000)
+            wait(130)
+            const top = () => card.mapToItem(root, 0, 0).y
+            const bottom = () => card.mapToItem(root, 0, card.height).y
+            const was = [top(), bottom()]
+            root.spacerHeight = 60
+            tryVerify(() => sheet.moving, 1000)
+            verify(top() > was[0] - 20 && bottom() < was[1] + 20, "on its way: " + top() + " " + bottom())
+            tryVerify(() => !sheet.moving, 2000)
+            const grown = [top(), bottom()]
+            compare(Math.round(grown[1] - grown[0]), Math.round(was[1] - was[0]) + 76)
+            root.spacerHeight = 0
+            tryVerify(() => sheet.moving, 1000)
+            verify(bottom() > was[1] + 5, "and back")
+            const picture = card.parent.parent.parent
+            verify(picture.height >= card.height - 0.01, "nothing of it is cut off meanwhile")
+            tryVerify(() => !sheet.moving, 2000)
+            compare([top(), bottom()], was)
+            Appearance.reduceMotion = true
+            root.spacerHeight = 60
+            tryCompare(card, "height", grown[1] - grown[0], 500)
+            verify(!sheet.moving, "at once with reduced motion")
+        }
+
+        // Escape, and at once a click, Enter, or scrim tap on what's still seen.
+        function test_a_dialog_that_closes_does_nothing_more_data() {
+            return [{ tag: "click" }, { tag: "enter" }, { tag: "scrim" }]
+        }
+        function test_a_dialog_that_closes_does_nothing_more(data) {
+            Appearance.reduceMotion = false
+            const asks = createTemporaryObject(question, root)
+            asks.open()
+            tryCompare(asks, "moving", false, 2000)
+            const button = findChild(asks, "deleteIt")
+            button.forceActiveFocus(Qt.TabFocusReason)
+            asks.close()
+            wait(30)
+            verify(asks.visible)
+            if (data.tag === "click")
+                mouseClick(button)
+            else if (data.tag === "enter")
+                keyClick(Qt.Key_Return)
+            else
+                mouseClick(asks, 8, 8)
+            compare(asks.deleted, 0)
+            compare(asks.dismissals, 0)
+            verify(button.enabled, "nor does it turn grey")
+            tryCompare(asks, "visible", false, 2000)
+            Appearance.reduceMotion = true
         }
 
         function test_palette_over_sheet() {

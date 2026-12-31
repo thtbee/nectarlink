@@ -18,8 +18,8 @@ use windows::{
                 D3D11_CPU_ACCESS_READ, D3D11_CREATE_DEVICE_VIDEO_SUPPORT,
                 D3D11_DECODER_PROFILE_AV1_VLD_PROFILE0, D3D11_DECODER_PROFILE_H264_VLD_NOFGT,
                 D3D11_DECODER_PROFILE_HEVC_VLD_MAIN, D3D11_MAP_READ, D3D11_MAPPED_SUBRESOURCE,
-                D3D11_SDK_VERSION, D3D11_TEXTURE2D_DESC, D3D11_USAGE_STAGING, D3D11CreateDevice,
-                ID3D11Device, ID3D11Multithread, ID3D11Texture2D, ID3D11VideoDevice,
+                D3D11_SDK_VERSION, D3D11_TEXTURE2D_DESC, D3D11_USAGE_STAGING, D3D11_VIDEO_DECODER_DESC,
+                D3D11CreateDevice, ID3D11Device, ID3D11Multithread, ID3D11Texture2D, ID3D11VideoDevice,
             },
             Dxgi::{
                 Common::{DXGI_FORMAT, DXGI_FORMAT_NV12, DXGI_SAMPLE_DESC},
@@ -47,6 +47,13 @@ use windows::{
     },
     core::Interface,
 };
+
+use nectarlink_desktop_logic::{
+    decode_place::{Drawing, Place, places, shares, stays},
+    decoder_watch::Silence,
+};
+
+use crate::bridge::native::ffi;
 
 /// A decoded picture: NV12, `stride` bytes per row, the chroma plane after
 /// `plane_rows` rows of luma (the decoder pads the height).
@@ -208,6 +215,50 @@ pub(crate) struct VideoAdapter {
 struct GpuDevice {
     adapter_luid: u64,
     manager: IMFDXGIDeviceManager,
+    video: ID3D11VideoDevice,
+    profile: windows::core::GUID,
+}
+
+impl GpuDevice {
+    fn new(card: &VideoAdapter, codec: &str) -> windows::core::Result<GpuDevice> {
+        let profile = match codec {
+            "h265" => D3D11_DECODER_PROFILE_HEVC_VLD_MAIN,
+            "av1" => D3D11_DECODER_PROFILE_AV1_VLD_PROFILE0,
+            _ => D3D11_DECODER_PROFILE_H264_VLD_NOFGT,
+        };
+        let (video, manager) = video_device(card, profile, DXGI_FORMAT_NV12)?;
+        Ok(GpuDevice { adapter_luid: card.luid, manager, video, profile })
+    }
+
+    /// Whether the card decodes pictures of `size`; an unknown one counts as yes.
+    fn fits(&self, (width, height): (u32, u32)) -> bool {
+        if width == 0 || height == 0 {
+            return true;
+        }
+        let desc = D3D11_VIDEO_DECODER_DESC {
+            Guid: self.profile,
+            // Codecs work in blocks of 16.
+            SampleWidth: width.next_multiple_of(16),
+            SampleHeight: height.next_multiple_of(16),
+            OutputFormat: DXGI_FORMAT_NV12,
+        };
+        // SAFETY: a plain query on a live device.
+        unsafe { self.video.GetVideoDecoderConfigCount(&desc) }.is_ok_and(|ways| ways > 0)
+    }
+}
+
+/// What draws `stream`'s window, as far as it's known by now. Qt makes a
+/// window's device before its first picture, and the views tell which card it's
+/// on. Until one has drawn, Qt's own rule counts: the first card.
+fn drawing_of(stream: &str) -> Drawing {
+    match crate::graphics::drawing() {
+        crate::graphics::Drawing::DriverFailed => Drawing::DriverFailed,
+        crate::graphics::Drawing::Asked => Drawing::Processor,
+        crate::graphics::Drawing::Card => match ffi::video_card(stream) {
+            0 => Drawing::NotYet,
+            card => Drawing::Card(card),
+        },
+    }
 }
 
 pub(crate) fn video_adapters() -> windows::core::Result<Vec<VideoAdapter>> {
@@ -262,6 +313,15 @@ pub(crate) fn gpu_device_manager(
     profile: windows::core::GUID,
     format: DXGI_FORMAT,
 ) -> windows::core::Result<IMFDXGIDeviceManager> {
+    video_device(adapter, profile, format).map(|(_, manager)| manager)
+}
+
+/// As [`gpu_device_manager`], with the device's own video interface.
+fn video_device(
+    adapter: &VideoAdapter,
+    profile: windows::core::GUID,
+    format: DXGI_FORMAT,
+) -> windows::core::Result<(ID3D11VideoDevice, IMFDXGIDeviceManager)> {
     // SAFETY: plain Direct3D and Media Foundation calls with owned values.
     unsafe {
         let mut device: Option<ID3D11Device> = None;
@@ -290,7 +350,7 @@ pub(crate) fn gpu_device_manager(
         MFCreateDXGIDeviceManager(&mut token, &mut manager)?;
         let manager = manager.ok_or_else(|| windows::core::Error::from(E_FAIL))?;
         manager.ResetDevice(&device, token)?;
-        Ok(manager)
+        Ok((video, manager))
     }
 }
 
@@ -306,6 +366,10 @@ fn has_slice(codec: &str, data: &[u8]) -> bool {
 /// How long a decoder may say it's full without giving a picture back. One
 /// that goes on is stuck, and another adapter or software takes over.
 const FULL_FOR: Duration = Duration::from_millis(500);
+
+/// How often a decoder may change its format or answer without a picture, for
+/// one packet. A stream that starts does it once or twice.
+const MOST_EMPTY: u32 = 32;
 
 /// Puts one access unit into a decoder. `put` says `Some(why)` while it's full:
 /// then what's ready is taken out first (`take`) and it's tried again, until
@@ -338,6 +402,11 @@ pub struct Decoder {
     /// The GPU the decoder uses, kept alive with it; `None` when it decodes in software.
     gpu: Option<GpuDevice>,
     failed_adapters: Vec<u64>,
+    /// What the decoder's place was chosen for, and from.
+    drawing: Drawing,
+    size: (u32, u32),
+    places: Vec<Place>,
+    silence: Silence,
     /// Where GPU pictures are copied to be read, reused while the size stays.
     staging: Option<(ID3D11Texture2D, D3D11_TEXTURE2D_DESC)>,
     /// The decoded size, as the output type says (padded).
@@ -373,12 +442,17 @@ impl Decoder {
         Self::create_with_manager(codec, None)
     }
 
-    /// Tries hardware adapters in DXGI order, then falls back to software.
+    /// A decoder on the GPU where there is one, for no window in particular.
+    #[cfg(test)]
     pub fn new_gpu(codec: &str) -> windows::core::Result<Decoder> {
-        Self::create_hardware(codec, &[]).or_else(|e| {
-            tracing::info!(error = %e, "no GPU video decoding; decoding in software");
-            Self::new_for_codec(codec)
-        })
+        Self::create(codec, Drawing::NotYet, (0, 0), &[])
+    }
+
+    /// A decoder for `stream`'s pictures of `size`: on the card that draws them
+    /// where it can, or else where they get to the window soonest
+    /// ([`places`]).
+    pub fn for_stream(codec: &str, stream: &str, size: (u32, u32)) -> windows::core::Result<Decoder> {
+        Self::create(codec, drawing_of(stream), size, &[])
     }
 
     /// Whether this decoder runs on the GPU.
@@ -391,34 +465,72 @@ impl Decoder {
         Some(self.on_gpu())
     }
 
-    /// Whether a hardware decoder for `codec` can be created on any adapter.
+    /// Whether the card that draws decodes `codec`. Another card doesn't count:
+    /// asked for a codec only that one knows, a phone would send pictures that
+    /// have to be copied, when the card that draws decodes H.264 itself (#1822).
     pub fn supports_hardware(codec: &str) -> bool {
-        Self::create_hardware(codec, &[]).is_ok()
+        if ensure_mf_started().is_err() {
+            return false;
+        }
+        let cards = video_adapters().unwrap_or_default();
+        let luids: Vec<u64> = cards.iter().map(|card| card.luid).collect();
+        let Some(Place::Card(first)) = places(&luids, drawing_of(""), (0, 0)).first().copied() else {
+            return false;
+        };
+        cards.iter().find(|card| card.luid == first).is_some_and(|card| {
+            GpuDevice::new(card, codec).and_then(|gpu| Self::create_with_manager(codec, Some(gpu))).is_ok()
+        })
     }
 
-    fn create_hardware(codec: &str, excluded: &[u64]) -> windows::core::Result<Decoder> {
+    /// Tries the places for the stream in turn, without the cards in
+    /// `excluded`. A card isn't opened before its turn: that would wake a
+    /// laptop's second one.
+    fn create(
+        codec: &str,
+        drawing: Drawing,
+        size: (u32, u32),
+        excluded: &[u64],
+    ) -> windows::core::Result<Decoder> {
         ensure_mf_started()?;
+        let cards = video_adapters().unwrap_or_else(|error| {
+            tracing::info!(%error, "the graphics cards can't be listed");
+            Vec::new()
+        });
+        let luids: Vec<u64> = cards.iter().map(|card| card.luid).collect();
+        let places = places(&luids, drawing, size);
         let mut last_error = windows::core::Error::from(E_FAIL);
-        for adapter in video_adapters()? {
-            if excluded.contains(&adapter.luid) {
-                continue;
-            }
-            let profile = match codec {
-                "h265" => D3D11_DECODER_PROFILE_HEVC_VLD_MAIN,
-                "av1" => D3D11_DECODER_PROFILE_AV1_VLD_PROFILE0,
-                _ => D3D11_DECODER_PROFILE_H264_VLD_NOFGT,
+        for &place in &places {
+            let made = match place {
+                Place::Processor => Self::new_for_codec(codec),
+                Place::Card(luid) if excluded.contains(&luid) => continue,
+                Place::Card(luid) => {
+                    let Some(card) = cards.iter().find(|card| card.luid == luid) else { continue };
+                    GpuDevice::new(card, codec).and_then(|gpu| {
+                        // With one card, Windows' decoder settles sizes itself.
+                        if cards.len() > 1 && !gpu.fits(size) {
+                            tracing::info!(codec, adapter = luid, ?size, "too large for this card's decoder");
+                            return Err(E_FAIL.into());
+                        }
+                        Self::create_with_manager(codec, Some(gpu))
+                    })
+                }
             };
-            let result = gpu_device_manager(&adapter, profile, DXGI_FORMAT_NV12).and_then(|manager| {
-                Self::create_with_manager(codec, Some(GpuDevice { adapter_luid: adapter.luid, manager }))
-            });
-            match result {
+            match made {
                 Ok(mut decoder) => {
+                    match place {
+                        Place::Card(adapter) => {
+                            tracing::info!(codec, adapter, ?drawing, "GPU video decoder initialized");
+                        }
+                        Place::Processor => {
+                            tracing::info!(codec, cards = cards.len(), ?drawing, "decoding in software");
+                        }
+                    }
                     decoder.failed_adapters = excluded.to_vec();
-                    tracing::info!(codec, adapter = adapter.luid, "GPU video decoder initialized");
+                    (decoder.drawing, decoder.size, decoder.places) = (drawing, size, places);
                     return Ok(decoder);
                 }
                 Err(error) => {
-                    tracing::debug!(%error, codec, adapter = adapter.luid, "GPU decoder unavailable on adapter");
+                    tracing::debug!(%error, codec, ?place, "no decoder there");
                     last_error = error;
                 }
             }
@@ -426,17 +538,56 @@ impl Decoder {
         Err(last_error)
     }
 
-    fn recover_gpu(&mut self) {
-        let Some(gpu) = &self.gpu else { return };
+    fn place(&self) -> Place {
+        self.gpu.as_ref().map_or(Place::Processor, |gpu| Place::Card(gpu.adapter_luid))
+    }
+
+    /// Whether the stream's window can show these pictures without a copy.
+    pub fn shares_with_window(&self) -> bool {
+        shares(self.place(), self.drawing)
+    }
+
+    /// Whether another card draws `stream` than the decoder knows of: its
+    /// window drew for the first time, or Windows moved it.
+    pub fn window_moved(&self, stream: &str) -> bool {
+        drawing_of(stream) != self.drawing
+    }
+
+    /// Goes by `stream`'s window and size as they are now. True when that took
+    /// a new decoder, which needs a keyframe. An error leaves the old one.
+    pub fn follow(&mut self, stream: &str, size: (u32, u32)) -> windows::core::Result<bool> {
+        let drawing = drawing_of(stream);
+        if (drawing, size) == (self.drawing, self.size) {
+            return Ok(false);
+        }
+        let luids: Vec<u64> = video_adapters()?.iter().map(|card| card.luid).collect();
+        let next = places(&luids, drawing, size);
+        let fits = luids.len() < 2 || self.gpu.as_ref().is_none_or(|gpu| gpu.fits(size));
+        let stay = stays(self.place(), &self.places, &next, fits);
+        (self.drawing, self.size) = (drawing, size);
+        if stay {
+            self.places = next;
+            return Ok(false);
+        }
+        *self = Self::create(&self.codec, drawing, size, &self.failed_adapters)?;
+        Ok(true)
+    }
+
+    /// After an error on a card, takes the next place for the stream, without
+    /// that card; the processor unless `cards` may be used. For the caller to
+    /// do, since a new decoder can take longer than a packet. Whether it did.
+    pub fn recover(&mut self, cards: bool) -> bool {
+        let Some(gpu) = &self.gpu else { return false };
         let mut excluded = self.failed_adapters.clone();
         excluded.push(gpu.adapter_luid);
-        let replacement = Self::create_hardware(&self.codec, &excluded).or_else(|_| {
-            tracing::info!(codec = self.codec, "GPU adapters exhausted; decoding in software");
+        let next = if cards {
+            Self::create(&self.codec, self.drawing, self.size, &excluded)
+        } else {
             Self::new_for_codec(&self.codec)
-        });
-        if let Ok(decoder) = replacement {
-            *self = decoder;
-        }
+        };
+        let Ok(decoder) = next else { return false };
+        *self = decoder;
+        true
     }
 
     fn create_with_manager(codec: &str, gpu: Option<GpuDevice>) -> windows::core::Result<Decoder> {
@@ -488,6 +639,10 @@ impl Decoder {
                 transform,
                 gpu,
                 failed_adapters: Vec::new(),
+                drawing: Drawing::NotYet,
+                size: (0, 0),
+                places: Vec::new(),
+                silence: Silence::default(),
                 staging: None,
                 coded: (0, 0),
                 provides_samples: false,
@@ -537,8 +692,6 @@ impl Decoder {
     }
 
     /// Decodes one access unit (Annex B); returns the pictures it completed.
-    /// On a GPU failure, tries another adapter before software. The error is
-    /// returned so the caller can request a keyframe for the replacement decoder.
     #[cfg(test)]
     pub fn decode(&mut self, data: &[u8], time_us: u64) -> windows::core::Result<Vec<Picture>> {
         let frames = self.decode_frames(data, time_us)?;
@@ -563,11 +716,15 @@ impl Decoder {
     }
 
     /// Decode without reading GPU pixels back. Reference frames are still
-    /// decoded even when the caller discards their output to catch up.
+    /// decoded even when the caller discards their output to catch up. After an
+    /// error, [`recover`](Self::recover) and a keyframe are due.
     pub fn decode_frames(&mut self, data: &[u8], time_us: u64) -> windows::core::Result<Vec<DecodedFrame>> {
-        let result = self.decode_on(data, time_us);
-        if result.is_err() && self.gpu.is_some() {
-            self.recover_gpu();
+        let mut result = self.decode_on(data, time_us);
+        if let Ok(frames) = &result
+            && self.silence.packet(frames.is_empty() && has_slice(&self.codec, data))
+        {
+            tracing::warn!(codec = self.codec, gpu = self.on_gpu(), "the decoder gives no pictures");
+            result = Err(E_FAIL.into());
         }
         result
     }
@@ -605,7 +762,12 @@ impl Decoder {
     fn drain(&mut self, expects_picture: bool) -> windows::core::Result<Vec<DecodedFrame>> {
         let mut pictures = Vec::new();
         let mut waits = 0u32;
+        // Answers without a picture, which a broken decoder can give for ever.
+        let mut empty = 0u32;
         loop {
+            if empty > MOST_EMPTY {
+                return Err(E_FAIL.into());
+            }
             let provided = if self.provides_samples {
                 None
             } else {
@@ -637,6 +799,8 @@ impl Decoder {
                             height: self.coded.1,
                             colors: self.colors,
                         });
+                    } else {
+                        empty += 1;
                     }
                 }
                 Err(e) if e.code() == MF_E_TRANSFORM_NEED_MORE_INPUT => {
@@ -653,21 +817,18 @@ impl Decoder {
                     }
                     return Ok(pictures);
                 }
-                Err(e) if e.code() == MF_E_TRANSFORM_STREAM_CHANGE => self.choose_output()?,
+                Err(e) if e.code() == MF_E_TRANSFORM_STREAM_CHANGE => {
+                    empty += 1;
+                    self.choose_output()?;
+                }
                 Err(e) => return Err(e),
             }
         }
     }
 
+    /// The picture in memory. After an error, as after one from
+    /// [`decode_frames`](Self::decode_frames).
     pub fn read_frame(&mut self, frame: &DecodedFrame) -> windows::core::Result<Picture> {
-        let result = self.picture(frame);
-        if result.is_err() && self.gpu.is_some() {
-            self.recover_gpu();
-        }
-        result
-    }
-
-    fn picture(&mut self, frame: &DecodedFrame) -> windows::core::Result<Picture> {
         let (width, height) = (frame.width, frame.height);
         let colors = frame.colors;
         let sample = &frame.sample;
@@ -815,11 +976,16 @@ pub fn to_bgrx(picture: &Picture, width: u32, height: u32) -> Vec<u8> {
     }
     // Bands of an even number of rows, so each starts on a chroma row.
     let band = h.div_ceil(cores).next_multiple_of(2);
-    std::thread::scope(|scope| {
-        for (i, rows) in out.chunks_mut(band * w * 4).enumerate() {
-            scope.spawn(move || convert_rows(picture, w, i * band, rows));
-        }
-    });
+    {
+        let bands = std::sync::Mutex::new(out.chunks_mut(band * w * 4).enumerate());
+        nectarlink_core::threads::on_several(cores, || {
+            loop {
+                let next = bands.lock().unwrap_or_else(|e| e.into_inner()).next();
+                let Some((i, rows)) = next else { break };
+                convert_rows(picture, w, i * band, rows);
+            }
+        });
+    }
     out
 }
 
@@ -891,9 +1057,12 @@ mod tests {
 
     #[test]
     fn gpu_recovery_excludes_the_failed_adapter_and_resumes_at_a_keyframe() {
-        let Ok(mut decoder) = Decoder::create_hardware("h264", &[]) else { return };
+        let Ok(mut decoder) = Decoder::new_gpu("h264") else { return };
+        if !decoder.on_gpu() {
+            return;
+        }
         let failed = decoder.gpu.as_ref().unwrap().adapter_luid;
-        decoder.recover_gpu();
+        decoder.recover(true);
         if let Some(gpu) = &decoder.gpu {
             assert_ne!(gpu.adapter_luid, failed);
             assert!(decoder.failed_adapters.contains(&failed));

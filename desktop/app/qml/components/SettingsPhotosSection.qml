@@ -57,21 +57,23 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 ListRow {
                     width: parent.width
                     iconPath: Icons.photo
                     title: qsTranslate("SettingsPage", "Photo backup")
-                    description: qsTranslate("SettingsPage", "Copies new photos from every album into a folder on this PC, by year and month. Nothing is deleted, here or on the phone. Needs only the phone's photos permission.")
+                    description: qsTranslate("SettingsPage", "Copies new photos from every album to a folder on this PC. Nothing is deleted. Needs the phone's photos permission.")
                 }
                 Repeater {
                     // By id: the status changes with every file copied, and rebuilding
                     // the rows would drop a click on a switch.
-                    model: page.backupPhoneIds ? page.backupPhoneIds.split(",") : []
+                    model: SyncModel { rows: page.backupPhoneIds.split(",") }
                     delegate: Column {
                         id: backupDelegate
-                        required property string modelData
-                        readonly property var phone: page.backupPhones.find((p) => p.id === modelData) || ({})
+                        required property string rid
+                        readonly property var phone: page.backupPhones.find((p) => p.id === rid) || ({})
                         width: parent.width
+                        Glides {}
                         Divider { width: parent.width }
                         ListRow {
                             width: parent.width
@@ -113,7 +115,7 @@ SettingsSection {
                             }
                         }
                         ListRow {
-                            objectName: "backUpAgainRow:" + backupDelegate.modelData
+                            objectName: "backUpAgainRow:" + backupDelegate.rid
                             width: parent.width
                             visible: Boolean(backupDelegate.phone.enabled) && backupDelegate.phone.done > 0
                             iconPath: StrokeIcons.history
@@ -132,7 +134,7 @@ SettingsSection {
                             visible: Boolean(backupDelegate.phone.enabled)
                             iconPath: StrokeIcons.video
                             title: qsTranslate("SettingsPage", "Include videos")
-                            description: qsTranslate("SettingsPage", "Videos can be large. Copied one at a time, so a lost connection costs at most one file.")
+                            description: qsTranslate("SettingsPage", "Videos can be large.")
                             Row {
                                 spacing: 8
                                 Button {

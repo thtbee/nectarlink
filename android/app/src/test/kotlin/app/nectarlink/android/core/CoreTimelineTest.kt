@@ -3,11 +3,18 @@
 package app.nectarlink.android.core
 
 import android.app.Application
+import app.nectarlink.android.files.ReceivedFiles
+import app.nectarlink.android.files.UnsavedFiles
 import app.nectarlink.android.tasks.DeskTask
 import app.nectarlink.android.tasks.DeskTaskStore
+import app.nectarlink.core.Transfer
+import app.nectarlink.core.TransferDirection
+import app.nectarlink.core.TransferStatus
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
@@ -79,5 +86,70 @@ class CoreTimelineTest {
         assertEquals(1, queueReloads)
         assertEquals(0, timeline.revision.value)
         assertEquals(1, host.messages.size)
+    }
+
+    private val context = RuntimeEnvironment.getApplication()
+
+    private fun received(name: String): File =
+        ReceivedFiles.cached(context).resolve(name).apply {
+            parentFile?.mkdirs()
+            writeText(name)
+        }
+
+    private fun incoming(id: String, status: TransferStatus) = Transfer(
+        id = id,
+        deviceId = "pc",
+        direction = TransferDirection.INCOMING,
+        names = listOf(id),
+        files = 1u,
+        total = 4uL,
+        done = 4uL,
+        status = status,
+        recording = false,
+        markers = emptyList(),
+        openOnArrival = false,
+        shareOnArrival = false,
+    )
+
+    @Test
+    fun clearingKeepsReceivedFilesThatStillWaitToBeSaved() {
+        for (clear in listOf(timeline::clearReceivedFileHistory, timeline::clearEverything)) {
+            val film = received("film.mp4")
+            val album = received("Album/Day 1/a.jpg")
+            for ((id, saved) in listOf("film" to film, "Album" to ReceivedFiles.cached(context).resolve("Album"))) {
+                UnsavedFiles.add(context, incoming(id, TransferStatus.Done(saved = listOf(saved.absolutePath))), "PC", null)
+            }
+            // It ended just now, and nobody wrote it down yet.
+            val landed = received("landed.txt")
+            host.updateState {
+                it.copy(transfers = listOf(incoming("landed", TransferStatus.Done(saved = listOf(landed.absolutePath)))))
+            }
+            val leftover = received("leftover.txt")
+
+            clear()
+            host.settle()
+
+            assertFalse(leftover.exists())
+            assertEquals("film.mp4", film.readText())
+            assertEquals("Album/Day 1/a.jpg", album.readText())
+            assertEquals("landed.txt", landed.readText())
+            // So Try again still has them.
+            assertEquals(2, UnsavedFiles.all(context).size)
+            assertNotNull(UnsavedFiles.get(context, "film"))
+        }
+    }
+
+    @Test
+    fun clearingLeavesTheCacheAloneWhileAFileArrives() {
+        val landing = received("landing.txt")
+        host.updateState { it.copy(transfers = listOf(incoming("landing", TransferStatus.Running))) }
+        timeline.clearReceivedFileHistory()
+        host.settle()
+        assertEquals("landing.txt", landing.readText())
+
+        host.updateState { it.copy(transfers = emptyList()) }
+        timeline.clearReceivedFileHistory()
+        host.settle()
+        assertFalse(landing.exists())
     }
 }

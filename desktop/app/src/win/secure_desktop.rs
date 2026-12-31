@@ -36,6 +36,56 @@ pub enum InputDesktop {
 /// running as the user.
 const ERROR_ACCESS_DENIED: i32 = 5;
 
+/// Whether there's a desktop that takes input at all. With another user in front, or
+/// Remote Desktop disconnected, this session has none, and Windows can't open one.
+#[derive(Debug)]
+pub struct Openings {
+    /// It could be opened once.
+    worked: AtomicBool,
+    /// It can't be now.
+    none: AtomicBool,
+}
+
+impl Openings {
+    /// Nothing opened yet.
+    pub const fn new() -> Self {
+        Self { worked: AtomicBool::new(false), none: AtomicBool::new(false) }
+    }
+
+    /// Notes what opening it said. On a PC where it never works that says nothing:
+    /// keys can still be held there.
+    fn note<T>(&self, opened: &Result<T, i32>) {
+        let none = match opened {
+            Ok(_) => {
+                self.worked.store(true, Ordering::Relaxed);
+                false
+            }
+            Err(ERROR_ACCESS_DENIED) => false,
+            Err(_) => self.worked.load(Ordering::Relaxed),
+        };
+        self.none.store(none, Ordering::Relaxed);
+    }
+
+    /// Whether the last one failed though it had worked before.
+    fn none(&self) -> bool {
+        self.none.load(Ordering::Relaxed)
+    }
+}
+
+impl Default for Openings {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+static OPENINGS: Openings = Openings::new();
+
+/// Whether no desktop took input at the last [`input_desktop`]. That one answers
+/// `Default` then, so that sharing the screen goes on.
+pub fn no_input_desktop() -> bool {
+    OPENINGS.none()
+}
+
 /// The desktop taking the PC's input now.
 pub fn input_desktop() -> InputDesktop {
     #[link(name = "user32")]
@@ -75,6 +125,7 @@ pub fn input_desktop() -> InputDesktop {
             }))
         }
     };
+    OPENINGS.note(&opened);
     classify(opened)
 }
 
@@ -213,6 +264,21 @@ mod tests {
         assert_eq!(classify(Ok(None)), InputDesktop::Default);
         assert_eq!(classify(Err(6)), InputDesktop::Default);
         assert_eq!(classify(Err(0)), InputDesktop::Default);
+    }
+
+    #[test]
+    fn a_session_without_an_input_desktop_is_told_from_a_pc_that_never_opens_one() {
+        let openings = Openings::new();
+        openings.note::<()>(&Err(6));
+        assert!(!openings.none(), "it never worked here: keys can still be held");
+        openings.note(&Ok(()));
+        assert!(!openings.none());
+        openings.note::<()>(&Err(ERROR_ACCESS_DENIED));
+        assert!(!openings.none(), "the lock screen, which has its own answer");
+        openings.note::<()>(&Err(6));
+        assert!(openings.none(), "another user is in front");
+        openings.note(&Ok(()));
+        assert!(!openings.none(), "back again");
     }
 
     #[test]

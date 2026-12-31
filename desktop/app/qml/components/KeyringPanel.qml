@@ -17,6 +17,7 @@ Column {
 
     spacing: 16
 
+    Glides {}
     Txt {
         width: parent.width
         horizontalAlignment: Text.AlignHCenter

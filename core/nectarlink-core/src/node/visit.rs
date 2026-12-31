@@ -175,7 +175,7 @@ impl Shared {
     /// On a PC: ends the visits that aren't allowed any more, now that "USB only" is on.
     pub(super) fn recheck_visits(&self) {
         let visits: Vec<_> = lock(&self.visits.now).values().cloned().collect();
-        for visit in visits.iter().filter(|visit| !self.is_connection_allowed(&visit.conn)) {
+        for visit in visits.iter().filter(|visit| !self.is_connection_still_allowed(&visit.conn)) {
             visit.close(CLOSE_NORMAL, USB_ONLY);
         }
     }
@@ -343,7 +343,7 @@ fn goes_on(shared: &Shared, visit: &Session) -> bool {
     visit.is_alive()
         && shared.session(&visit.peer).is_none()
         && shared.doorbell_is_set(&visit.peer)
-        && shared.is_connection_allowed(&visit.conn)
+        && shared.is_connection_still_allowed(&visit.conn)
 }
 
 /// What came of handing over the chat's notes.
@@ -529,6 +529,7 @@ mod tests {
             size: bytes,
             mtime_ms: 0,
             staged: false,
+            resolved: false,
             blake3: None,
         };
         QueueItem {

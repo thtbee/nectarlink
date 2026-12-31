@@ -140,7 +140,7 @@ pub fn on_event(event: &NodeEvent) {
 /// Follows [`LinkTracker`] transitions for `device`.
 pub fn on_link_change(device: DeviceId, change: LinkChange) {
     match change {
-        LinkChange::Connected | LinkChange::Moved => {
+        LinkChange::Connected | LinkChange::Replaced | LinkChange::Moved => {
             tracker(|t| t.cancel(&device));
             toast::remove(TOAST_GROUP, &device.to_string());
         }

@@ -21,6 +21,29 @@ pub fn outlive() {
 #[cfg(any(not(unix), target_os = "android"))]
 pub fn outlive() {}
 
+/// Keeps the process running when its terminal closes: the terminal sends everything
+/// started in it a hangup (`SIGHUP`), which ends a process that does nothing about it. The
+/// handler does nothing. Ignoring the signal instead would be passed on to the programs
+/// this one starts, which are to end with their terminal as always.
+#[cfg(all(unix, not(target_os = "android")))]
+#[allow(unsafe_code)]
+pub fn ignore_hangup() {
+    extern "C" fn on_hangup(_: libc::c_int) {}
+    // SAFETY: the struct is zeroed, then the handler (which does nothing), the flags and
+    // an empty mask are set.
+    unsafe {
+        let mut action: libc::sigaction = std::mem::zeroed();
+        action.sa_sigaction = on_hangup as extern "C" fn(libc::c_int) as libc::sighandler_t;
+        action.sa_flags = libc::SA_RESTART;
+        libc::sigemptyset(&mut action.sa_mask);
+        libc::sigaction(libc::SIGHUP, &action, std::ptr::null_mut());
+    }
+}
+
+/// See [`outlive`]: nothing sends a hangup here.
+#[cfg(any(not(unix), target_os = "android"))]
+pub fn ignore_hangup() {}
+
 /// How often the Mac looks: its `poll` can't wait for nothing but a hangup.
 #[cfg(target_vendor = "apple")]
 const LOOK_EVERY: std::time::Duration = std::time::Duration::from_secs(2);
@@ -178,6 +201,15 @@ mod tests {
         watch(&[writer.as_raw_fd()]);
         drop(reader);
         assert!(writes_again(&writer), "still failing after the reader ended");
+    }
+
+    #[test]
+    fn a_hangup_doesnt_end_the_process_or_reach_what_it_starts() {
+        ignore_hangup();
+        // SAFETY: sends this process a signal whose handler was just set.
+        assert_eq!(unsafe { libc::raise(libc::SIGHUP) }, 0);
+        let ended = std::process::Command::new("sh").args(["-c", "kill -HUP $$; exit 0"]).status().unwrap();
+        assert_eq!(std::os::unix::process::ExitStatusExt::signal(&ended), Some(libc::SIGHUP));
     }
 
     #[test]

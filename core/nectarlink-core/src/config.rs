@@ -6,6 +6,35 @@ use nectarlink_protocol::messages::{DeviceInfo, PowerLevel};
 use crate::media::{MediaAction, MediaError};
 use crate::{identity::KeyProtector, notifications::NotificationError};
 
+/// The port the Linux apps take at their first start, if it's free: the one
+/// `install.sh` opens in the firewall.
+pub const DEFAULT_PORT: u16 = 7718;
+
+/// What a [`Node`](crate::Node) deletes from this device as it starts, before anything can
+/// read it: for people who want each session to begin empty (#1810). The app gives it once
+/// for each time it was closed, not when only its window opens again.
+///
+/// Pinned clips, files, what still waits to be sent, devices and settings always stay.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct StartEmpty {
+    /// The clipboard history, but for pinned clips.
+    pub clipboard: bool,
+    /// The list of finished transfers. Never the files.
+    pub transfers: bool,
+    /// The chats: notes between devices that went out or came in, and the conversations
+    /// collected from other apps' notifications.
+    pub chats: bool,
+    /// The rest of the Timeline.
+    pub timeline: bool,
+}
+
+impl StartEmpty {
+    /// Whether anything is to go.
+    pub fn any(self) -> bool {
+        self != Self::default()
+    }
+}
+
 /// Configuration for starting a [`Node`](crate::Node).
 #[derive(Clone)]
 pub struct NodeConfig {
@@ -18,6 +47,10 @@ pub struct NodeConfig {
     /// It never leaves this device: each peer gets a hash of it made for that peer
     /// alone, and only with an install ID in `device`. `None` on phones.
     pub account: Option<String>,
+    /// On a computer, what its hardware says it is (the UUID in its firmware), so two
+    /// computers with a copy of one system stay two devices. Goes out as `account` does:
+    /// only as a hash made for each peer. `None` where the system doesn't tell.
+    pub computer: Option<String>,
     /// The app version, e.g. "0.1.0".
     pub app_version: String,
     /// This device's power level (phones) or [`PowerLevel::NotApplicable`].
@@ -40,12 +73,19 @@ pub struct NodeConfig {
     /// Fixed UDP port to listen on (0 = any). A fixed port makes firewall
     /// rules simpler on the desktop.
     pub port: u16,
+    /// Tried when any port will do and none was used before, so that a firewall
+    /// rule made before the first start is for the right one ([`DEFAULT_PORT`]).
+    /// The port in use is remembered: one that already has another keeps it.
+    pub first_port: Option<u16>,
     /// How the device key is protected at rest. `None` uses the platform
     /// default (DPAPI on Windows).
     pub key_protector: Option<std::sync::Arc<dyn KeyProtector>>,
     /// Where received files go once complete. `None`: a `received` folder
     /// in `data_dir`.
     pub downloads_dir: Option<PathBuf>,
+    /// `downloads_dir` is a folder the user picked. The app never makes one that's
+    /// gone, as the user removed it: files go to `copied_on_from` then, if there is one.
+    pub downloads_dir_picked: bool,
     /// The app copies files received into this folder on to another before it
     /// deletes them, so receiving there needs room for that copy too.
     pub copied_on_from: Option<PathBuf>,
@@ -68,6 +108,8 @@ pub struct NodeConfig {
     /// ADB server address on a PC (`127.0.0.1:5037`) for automatic USB
     /// detection, port forwarding, and USB auto-pairing.
     pub adb_server: Option<std::net::SocketAddr>,
+    /// What's deleted from this device before anything can read it. Nothing by default.
+    pub start_empty: StartEmpty,
     /// How connections pace bulk data (file transfers): the congestion
     /// controller and the flow-control windows.
     pub transport: TransportTuning,
@@ -189,6 +231,7 @@ impl NodeConfig {
             data_dir: data_dir.into(),
             device,
             account: None,
+            computer: None,
             app_version: app_version.into(),
             power: PowerLevel::NotApplicable,
             away_mode: false,
@@ -198,8 +241,10 @@ impl NodeConfig {
             lan_discovery: true,
             asleep: false,
             port: 0,
+            first_port: None,
             key_protector: None,
             downloads_dir: None,
+            downloads_dir_picked: false,
             copied_on_from: None,
             capabilities: vec![nectarlink_protocol::capabilities::CAMERA_CONTINUITY.into()],
             localsend_port,
@@ -207,6 +252,7 @@ impl NodeConfig {
             pair_other_devices_only: false,
             private_clip_lifetime: std::time::Duration::from_secs(60),
             adb_server: None,
+            start_empty: StartEmpty::default(),
             transport: TransportTuning::from_env(),
             #[cfg(feature = "test-support")]
             pin_first_path: false,
@@ -498,6 +544,52 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device doesn't share its screen".into())
     }
 
+    /// Whether a PC that was allowed to use this one's screen as a monitor once,
+    /// and lost its connection a moment ago, may have it back without a question:
+    /// only while the person who said yes can still be the one at this PC. `false`
+    /// when it's locked, or in any doubt.
+    fn monitor_may_come_back(&self) -> bool {
+        false
+    }
+
+    /// Whether another device than `peer` sees this PC's screen now, or did a moment ago
+    /// and may be back at once. A monitor that comes back by itself waits for that.
+    fn screen_is_anothers(&self, _peer: &nectarlink_protocol::DeviceId) -> bool {
+        false
+    }
+
+    /// Whether this phone may be asked about or shown to another one now:
+    /// unlocked, saying who looks, and used by someone here. Asked before a
+    /// question goes up, when it's answered, and twice a second while the
+    /// other one sees this screen; anything but `Ready` ends that.
+    fn phone_screen_look(&self) -> crate::PhoneScreenLook {
+        crate::PhoneScreenLook::Locked
+    }
+    /// Another phone or tablet asks to see this one's screen: ask this phone's
+    /// user, then answer with
+    /// [`Node::phone_screen_answer`](crate::Node::phone_screen_answer). After a
+    /// yes, ask Android for the capture and stream it with
+    /// [`Node::phone_screen_open`](crate::Node::phone_screen_open).
+    fn phone_screen_asked(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+        _question: crate::PhoneScreenQuestion,
+    ) -> crate::PhoneScreenAsk {
+        crate::PhoneScreenAsk::CantAsk
+    }
+    /// The question or view `ask` is over: take the question away, stop the
+    /// capture and lift every finger. May come for one that never went up.
+    fn phone_screen_over(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+        _ask: u64,
+        _why: crate::PhoneScreenEnd,
+    ) {
+    }
+    /// A finger, a key or text from the device that sees this screen (checked,
+    /// and only while it does). In order; must return quickly.
+    fn phone_screen_input(&self, _peer: &nectarlink_protocol::DeviceId, _input: crate::MirrorInput) {}
+
     /// This PC's app windows, for a phone to pick one to view (`mirror.windows`).
     fn mirror_windows(&self, _previews: bool) -> Vec<crate::MirrorWindow> {
         Vec::new()
@@ -547,7 +639,7 @@ pub trait Platform: Send + Sync + 'static {
     /// A paired phone asked this PC to show its screen (`mirror.view.ask`): ask for it
     /// with [`Node::mirror_start`](crate::Node::mirror_start), as when the PC's own user
     /// does.
-    fn phone_screen_asked(&self, _peer: &nectarlink_protocol::DeviceId) {}
+    fn phone_offers_screen(&self, _peer: &nectarlink_protocol::DeviceId) {}
 
     /// The PC's mouse or keyboard on this phone's mirrored screen or app
     /// window (checked, and only while it offers `mirror.input`, or
@@ -645,6 +737,17 @@ pub trait Platform: Send + Sync + 'static {
     /// again (#762).
     fn phone_apps(&self, _with_off: bool) -> Result<Vec<crate::PhoneApp>, String> {
         Err("this device doesn't open apps in windows".into())
+    }
+
+    /// `mirror.apps.icons`: sharper icons of 1 to
+    /// [`MIRROR_MAX_ICON_BATCH`](crate::MIRROR_MAX_ICON_BATCH) apps from
+    /// [`phone_apps`](Self::phone_apps), each once, the main user's with no
+    /// `user_id`. Answer with a PNG
+    /// ([`is_valid_hd_icon`](crate::is_valid_hd_icon)) and the app list's
+    /// revision ([`is_icon_rev`](crate::is_icon_rev)) under the same `pkg` and
+    /// `user_id`; an app may be left out.
+    fn phone_app_icons(&self, _apps: &[crate::AppIconKey]) -> Result<Vec<crate::PhoneAppIcon>, String> {
+        Err("this device doesn't send app icons".into())
     }
 
     /// Every app of the phone's main user, for a PC that looks after them
@@ -885,6 +988,19 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device has no game controller".into())
     }
 
+    /// Everything a paired phone has down on this PC now
+    /// (`docs/protocol/remote.md` §3.5). It comes again every 100 ms while
+    /// anything is down. The platform ignores one that isn't newer, by session and
+    /// then `n`, and lets go of everything a second after the last. Must not
+    /// block: the session's next message waits for it.
+    fn remote_hold(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+        _hold: crate::RemoteHold,
+    ) -> Result<(), String> {
+        Err("this device holds no keys".into())
+    }
+
     /// This phone's home-screen wallpaper for a PC's Home
     /// (`docs/protocol/wallpaper.md`): a JPEG of [`crate::wallpaper::MAX_SIDE`]
     /// pixels and [`crate::wallpaper::MAX_BYTES`] at most, or no picture and
@@ -1032,6 +1148,12 @@ pub trait Platform: Send + Sync + 'static {
     /// this phone (`storage.list`, `docs/protocol/storage.md`).
     fn storage_list(&self, _path: &str) -> Result<Vec<crate::StorageEntry>, crate::StorageError> {
         Err(crate::StorageError::Unsupported)
+    }
+
+    /// What tells the storage `path` is on from another one, such as an SD card's own ID: two
+    /// cards can have the same name. `None` when that can't be told.
+    fn storage_id(&self, _path: &str) -> Option<String> {
+        None
     }
 
     /// Open a file in this phone's shared storage for ranged reading (`storage.read`).

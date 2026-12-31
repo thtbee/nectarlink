@@ -194,7 +194,7 @@ pub struct PhotoItem {
     pub album: Option<String>,
     /// When it was last edited (Unix milliseconds), if it was. A phone whose
     /// `size` doesn't always tell an edited photo from the one before says so
-    /// here. Left out by apps before 0.1.8.
+    /// here. Left out by apps before 0.1.9.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub edited: Option<i64>,
     /// A Live Photo: a photo with a short video of its own, which comes when
@@ -222,7 +222,7 @@ pub struct PhotoItems {
     pub items: Vec<PhotoItem>,
     /// The phone's user chose which photos the app may see, so there are more
     /// on the phone than it lists. Left out when it sees them all, and by
-    /// apps before 0.1.8.
+    /// apps before 0.1.9.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub limited: bool,
 }
@@ -282,7 +282,7 @@ pub struct PhotoGet {
     pub shows: Vec<String>,
     /// Asked to be kept as JPEG: a HEIC or HEIF photo comes as a JPEG of the
     /// same size with its date and place, where the phone can make one. Left
-    /// out for the files as they are; apps before 0.1.8 send those anyway.
+    /// out for the files as they are; apps before 0.1.9 send those anyway.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub jpeg: bool,
     /// Asked for by the PC's photo backup, not by its user. A phone that shows

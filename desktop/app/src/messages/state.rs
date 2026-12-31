@@ -43,6 +43,13 @@ impl Status {
     }
 }
 
+/// Whether a phone said no: its texts or calls aren't allowed there, or they're
+/// off for it here. Asking again helps only once that changes, which
+/// [`NodeEvent::Capabilities`] says.
+pub(crate) fn refused(error: &Error) -> bool {
+    matches!(error, Error::Denied | Error::Unsupported)
+}
+
 /// An image staged in the composer to be sent as an MMS attachment.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(super) struct StagedAttachment {
@@ -61,6 +68,10 @@ pub(super) struct State {
     pub(super) device: Option<DeviceId>,
     pub(super) status: Status,
     pub(super) threads: Vec<SmsThread>,
+    /// Which [`load_threads`] they're from.
+    pub(super) threads_from: u64,
+    /// Why the phone's conversations couldn't be read last time.
+    pub(super) threads_error: Option<Error>,
     pub(super) chat_threads: Vec<ChatThreadRecord>,
     /// The open conversation (`chat:...` for MessagingStyle chats, or SMS thread ID).
     pub(super) thread: Option<String>,
@@ -70,7 +81,14 @@ pub(super) struct State {
     pub(super) chat_messages: Vec<ChatMessageRecord>,
     /// Older messages may exist (SMS threads only).
     pub(super) more: bool,
+    /// The conversation's first message is here: an older page brought nothing.
+    pub(super) at_start: bool,
     pub(super) loading_older: bool,
+    /// The phone couldn't read the open conversation last time, and none of its texts are here.
+    pub(super) read_failed: bool,
+    /// Monotonic token for older-page loads, bumped when starting one or leaving
+    /// a conversation so reopening the same thread drops replies from an earlier visit.
+    pub(super) older_load: u64,
     pub(super) sending: bool,
     /// Pictures fetched, by part ID; an empty path for one that came but
     /// isn't a picture the app shows.
@@ -79,7 +97,8 @@ pub(super) struct State {
     pub(super) photos: HashMap<String, PathBuf>,
     /// App icons saved, by Android package name.
     pub(super) app_icons: HashMap<String, PathBuf>,
-    /// A number pre-filled in the new-message box (from Calls / Contacts).
+    /// A number to start a new message with (from Calls, Contacts or a link), until the page
+    /// takes it.
     pub(super) compose_to: Option<String>,
     pub(super) compose_name: Option<String>,
     /// Text a clicked link starts the message with (#1057), until the page
@@ -95,19 +114,83 @@ pub(super) struct State {
     /// When each conversation was last read here, by thread ID. Android lets only
     /// the default SMS app mark texts read, so the phone keeps counting them.
     pub(super) seen: HashMap<String, i64>,
-    /// The SIMs the phone texts from (#474), once asked.
+    /// The SIMs the phone texts from (#474), once asked: again on a new connection, and when a
+    /// text on one of them didn't go out.
     pub(super) sims: CallSims,
     pub(super) sims_loaded: bool,
     /// The SIM picked here, by conversation ("" for a new one).
     pub(super) chosen_sims: HashMap<String, String>,
+    /// The one for a new message came with a kept text ([`Kept::sim`]), and goes with it.
+    pub(super) sim_of_kept: bool,
+    /// Counts where the user went here (a conversation opened, a message started, either
+    /// closed), so what was asked for before doesn't take them elsewhere.
+    pub(super) visit: u64,
+    /// The people whose conversation is offered to the page once it's listed.
+    pub(super) wanted: Option<Vec<String>>,
+    /// That conversation, listed: the page opens it or, with something being written, doesn't.
+    pub(super) arrived: Option<Arrived>,
+    /// A text notification being opened.
+    pub(super) notification: Option<OpenFor>,
+    /// A clicked link's text, until the phone's conversations are listed and it's known
+    /// whether it goes in one already there or in a new message.
+    pub(super) link_body: Option<String>,
     /// Bumped when the phone changes, so late answers are dropped.
     pub(super) generation: u64,
-    /// Chat replies that didn't go out, kept (marked "Not sent") when the
+    /// Chat replies that didn't go out, of every phone, kept (marked "Not sent") when the
     /// conversation is read again from the database, which never had them.
     pub(super) failed_replies: Vec<ChatMessageRecord>,
+    /// Those of them the phone got and never answered for: they may have gone out.
+    pub(super) unsure_replies: HashSet<i64>,
+    /// Texts of open or recent conversations that didn't go out, by the ID of their bubble:
+    /// kept as the ones to someone new are once the bubble goes with this state.
+    pub(super) unsent: Vec<(String, Kept)>,
+    /// Those whose bubble just went: [`state`] keeps them.
+    pub(super) left: Vec<Kept>,
     /// The text a notification opened this conversation for, to show and
     /// highlight (SMS threads only).
     pub(super) focus_message: Option<String>,
+}
+
+impl State {
+    /// An empty state in place of this one, with what wasn't sent still to be kept.
+    pub(super) fn emptied(&mut self) -> State {
+        State {
+            generation: self.generation.wrapping_add(1),
+            left: self.take_unsent(),
+            failed_replies: std::mem::take(&mut self.failed_replies),
+            unsure_replies: std::mem::take(&mut self.unsure_replies),
+            ..State::default()
+        }
+    }
+
+    /// The texts that didn't go out and still say so, not those deleted since or found among
+    /// the phone's.
+    fn take_unsent(&mut self) -> Vec<Kept> {
+        let unsent = std::mem::take(&mut self.unsent);
+        let here = |id: &str, device: DeviceId| {
+            let recent = self.recent.iter().flat_map(|(_, messages)| messages);
+            self.messages
+                .iter()
+                .chain(recent)
+                .any(|m| m.id == id && !messages_local::read(device).message_hidden(&m.thread, &m.id, m.date))
+        };
+        unsent.into_iter().filter(|(id, text)| here(id, text.device)).map(|(_, text)| text).collect()
+    }
+
+    /// Whether what the read with this `number` gave is news: not once a later one was here.
+    pub(super) fn list_is_newest(&self, number: u64) -> bool {
+        number > self.threads_from
+    }
+
+    /// Whether the phone may give its conversations now, after it couldn't last time.
+    pub(super) fn list_owed(&self) -> bool {
+        self.threads_error.as_ref().is_some_and(|e| !refused(e))
+    }
+
+    /// Whether the phone didn't allow its conversations to be read last time.
+    pub(super) fn list_refused(&self) -> bool {
+        self.threads_error.as_ref().is_some_and(refused)
+    }
 }
 
 /// What was typed and not sent, by `"<device>|<conversation>"` (`""` for a new
@@ -149,17 +232,68 @@ pub(super) fn shown_chat_messages<'a>(
     shown
 }
 
-/// Shows `messages` read for `thread`, with the replies to it that didn't go out.
+/// Shows `messages` read for `thread` of the phone shown, with the replies to it that didn't go
+/// out. One that may have is dropped once the chat has it.
 pub(super) fn set_chat_messages(s: &mut State, thread: &str, mut messages: Vec<ChatMessageRecord>) {
-    messages.extend(s.failed_replies.iter().filter(|m| m.thread_id == thread).cloned());
+    let unsure = &s.unsure_replies;
+    // Another phone's chat can have the same name.
+    let device = s.device;
+    let is_here = |reply: &ChatMessageRecord| Some(reply.peer) == device && reply.thread_id == thread;
+    s.failed_replies.retain(|reply| {
+        !unsure.contains(&reply.id)
+            || !is_here(reply)
+            || !messages.iter().any(|m| {
+                m.self_sent
+                    && m.text.trim() == reply.text.trim()
+                    && (m.time_ms - reply.time_ms).abs() <= SENT_MATCH_MS
+            })
+    });
+    messages.extend(s.failed_replies.iter().filter(|m| is_here(m)).cloned());
     s.chat_messages = messages;
 }
 
 impl State {
+    /// The new message goes on with a kept text: on the SIM that was for, not the default.
+    pub(super) fn resume_sim(&mut self, sim: Option<String>) {
+        self.end_kept_sim();
+        if let Some(sim) = sim {
+            self.chosen_sims.insert(String::new(), sim);
+            self.sim_of_kept = true;
+        }
+    }
+
+    /// The SIM of the kept text being written, unless another was picked since.
+    pub(super) fn kept_sim(&self) -> Option<&String> {
+        self.chosen_sims.get("").filter(|_| self.sim_of_kept)
+    }
+
+    /// Whether the kept text about to be sent was for a SIM that's gone from the phone: then
+    /// it's the user's to say that it goes out on another. Only asked once.
+    pub(super) fn lost_kept_sim(&mut self) -> bool {
+        let gone = self.thread.is_none()
+            && self.sims_loaded
+            && self.kept_sim().is_some_and(|sim| !self.sims.sims.iter().any(|s| s.id == *sim));
+        if gone {
+            self.end_kept_sim();
+        }
+        gone
+    }
+
+    /// That message was sent or set aside: the next new one isn't for its SIM.
+    pub(super) fn end_kept_sim(&mut self) {
+        if std::mem::take(&mut self.sim_of_kept) {
+            self.chosen_sims.remove("");
+        }
+    }
+
     /// The SIM a text in the open conversation goes out on: the one picked
     /// here, else the one the conversation last used, else the phone's
     /// default, else the first. `None` with fewer than two SIMs.
     pub(super) fn sim(&self) -> Option<String> {
+        // Not known yet whether it's still there: the phone says so if it isn't.
+        if self.thread.is_none() && !self.sims_loaded && self.kept_sim().is_some() {
+            return self.kept_sim().cloned();
+        }
         let sims = &self.sims.sims;
         if sims.len() < 2 {
             return None;
@@ -188,11 +322,23 @@ pub(super) static MARK_READ_ON_PHONE: AtomicBool = AtomicBool::new(false);
 /// closed to the tray or minimized isn't being read.
 static ON_SCREEN: AtomicBool = AtomicBool::new(false);
 
+pub(super) fn on_screen() -> bool {
+    ON_SCREEN.load(Ordering::Relaxed)
+}
+
 /// Messages came on screen or went off it; on, the open conversation counts as read.
 pub fn set_on_screen(on: bool) {
+    // Going off: what came while it was open was read there, and only what comes from now on
+    // counts. Noted before the badges look at it. Off already, it wasn't read.
+    let noted = if on || on_screen() { note_open_seen() } else { None };
     ON_SCREEN.store(on, Ordering::Relaxed);
     if on {
         mark_open_read();
+        read_open_chat();
+    }
+    if core_host::try_host().is_some() {
+        save_noted(noted);
+        crate::badges::publish();
     }
 }
 
@@ -272,7 +418,7 @@ pub(super) fn has_visible_chats(s: &State) -> bool {
 /// on and it has texts the phone calls unread. The phone says no unless it
 /// offers it (Elevated), which is fine: it's asked once per latest message.
 pub(super) fn mark_open_read() {
-    if !MARK_READ_ON_PHONE.load(Ordering::Relaxed) || !ON_SCREEN.load(Ordering::Relaxed) {
+    if !MARK_READ_ON_PHONE.load(Ordering::Relaxed) || !on_screen() {
         return;
     }
     let Some((device, thread, date)) = state(|s| {
@@ -344,7 +490,15 @@ pub(super) const RECENT_CONVERSATIONS: usize = 16;
 static STATE: Mutex<Option<State>> = Mutex::new(None);
 
 pub(super) fn state<T>(f: impl FnOnce(&mut State) -> T) -> T {
-    f(STATE.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default())
+    let (out, left) = {
+        let mut guard = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        let s = guard.get_or_insert_default();
+        let out = f(s);
+        (out, std::mem::take(&mut s.left))
+    };
+    // Outside this lock, as they have their own.
+    left.into_iter().for_each(keep);
+    out
 }
 
 pub(super) fn changed() {
@@ -363,8 +517,7 @@ pub fn release_idle_resources() {
                 || !s.messages.is_empty()
                 || !s.chat_messages.is_empty())
         {
-            let generation = s.generation.wrapping_add(1);
-            *s = State { generation, ..State::default() };
+            *s = s.emptied();
             released = true;
         }
     });
@@ -381,18 +534,98 @@ pub(super) fn is_message_cache_file(name: &str) -> bool {
     name.starts_with("sms-") || name.starts_with("mms-") || name.starts_with("chat-")
 }
 
-/// Clears cached SMS/MMS threads, messages, and downloaded attachment/avatar files on disk.
-pub fn clear_cache() {
-    if let Ok(entries) = std::fs::read_dir(files_dir()) {
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.file_name().and_then(|n| n.to_str()).is_some_and(is_message_cache_file) {
-                let _ = std::fs::remove_file(path);
-            }
+/// How long pictures, voice notes and people's photos stay on this PC after they were fetched.
+/// The guide says so.
+const KEEP_FILES: std::time::Duration = std::time::Duration::from_secs(90 * 24 * 3600);
+
+/// Deletes what conversations, calls and contacts left on the disk more than [`KEEP_FILES`] ago;
+/// what's shown again is fetched again. Only while no page shows them (at start, and once the
+/// window is closed), at most once a day.
+pub fn prune_files() {
+    static LAST: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+    {
+        let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+        if last.is_some_and(|at| at.elapsed() < std::time::Duration::from_secs(24 * 3600)) {
+            return;
+        }
+        *last = Some(std::time::Instant::now());
+    }
+    let dir = files_dir();
+    nectarlink_core::threads::spawn("prune-pictures", move || prune_files_in(&dir, KEEP_FILES));
+}
+
+pub(super) fn prune_files_in(dir: &Path, keep: std::time::Duration) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let ours = name.to_str().is_some_and(|n| {
+            !is_seen_file(n)
+                && (is_message_cache_file(n) || n.starts_with("call-") || n.starts_with("contact-"))
+        });
+        let old = || {
+            let at = entry.metadata().and_then(|m| m.modified());
+            at.is_ok_and(|at| at.elapsed().is_ok_and(|age| age > keep))
+        };
+        if ours && old() {
+            let _ = std::fs::remove_file(entry.path());
         }
     }
+}
+
+/// Whether `name` says what was read on a phone ([`seen_file`]), rather than being a picture.
+fn is_seen_file(name: &str) -> bool {
+    name.starts_with("sms-seen-")
+}
+
+/// Clears cached SMS/MMS threads, messages, and downloaded attachment/avatar files on disk.
+pub fn clear_cache() {
+    clear_files(&files_dir(), None);
+    // All of it goes, also what's marked "Not sent".
+    state(|s| {
+        s.unsent.clear();
+        s.failed_replies.clear();
+        s.unsure_replies.clear();
+    });
+    clear_shown(true);
+}
+
+/// Deletes the conversations' pictures and other files before the host is started. Which
+/// texts were read stays: the phone still has the texts, and all of them would be new again.
+pub fn clear_files_at(data_dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(data_dir.join("cache").join("images")) else { return };
+    for entry in entries.flatten() {
+        if entry.file_name().to_str().is_some_and(|n| is_message_cache_file(n) && !is_seen_file(n)) {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
+/// `device` was unpaired. The files don't say which phone they came from, so all of them go and
+/// another open phone fetches its own again; what was read on the other phones stays known.
+pub(super) fn forget_device(device: DeviceId) {
+    forget_same_texts(device);
+    clear_files(&files_dir(), Some(device));
+    state(|s| s.failed_replies.retain(|reply| reply.peer != device));
+    clear_shown(state(|s| s.device == Some(device)));
+}
+
+/// Deletes the messages' files in `dir`, with what was read on every phone, or only on `of`.
+pub(super) fn clear_files(dir: &Path, of: Option<DeviceId>) {
+    let own_seen = of.map(|device| format!("sms-seen-{device}.json"));
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(name) = name.to_str().filter(|n| is_message_cache_file(n)) else { continue };
+        if !is_seen_file(name) || own_seen.as_ref().is_none_or(|own| own == name) {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
+fn clear_shown(seen_too: bool) {
     state(|s| {
         s.generation = s.generation.wrapping_add(1);
+        s.left = s.take_unsent();
         s.threads.clear();
         s.chat_threads.clear();
         s.messages.clear();
@@ -403,8 +636,11 @@ pub fn clear_cache() {
         s.staged_attachment = None;
         s.more = false;
         s.loading_older = false;
+        s.read_failed = false;
         s.recent.clear();
-        s.seen.clear();
+        if seen_too {
+            s.seen.clear();
+        }
     });
     changed();
 }
@@ -424,9 +660,28 @@ pub(crate) fn seen_for(device: DeviceId) -> HashMap<String, i64> {
         .unwrap_or_else(|| load_seen(device))
 }
 
-/// The conversation open on `device`, if it's the one shown.
+/// The conversation being read on `device`: open, and on screen.
 pub(crate) fn open_thread_of(device: DeviceId) -> Option<String> {
+    if !on_screen() {
+        return None;
+    }
     state(|s| if s.device == Some(device) { s.thread.clone() } else { None })
+}
+
+/// Remembers reading the open conversation up to the latest message listed.
+pub(super) fn note_open_seen() -> Option<(DeviceId, HashMap<String, i64>)> {
+    state(|s| {
+        let thread = s.thread.clone()?;
+        let date = s.threads.iter().find(|t| t.id == thread)?.date;
+        note_seen(s, &thread, date)
+    })
+}
+
+/// Saves what [`note_seen`] noted, away from the interface's thread.
+pub(super) fn save_noted(noted: Option<(DeviceId, HashMap<String, i64>)>) {
+    if let Some((device, seen)) = noted {
+        nectarlink_core::threads::spawn("messages-save-seen", move || save_seen(device, &seen));
+    }
 }
 
 /// Remembers reading `thread`'s messages up to `date`.
@@ -452,7 +707,11 @@ pub(super) fn remember_recent(s: &mut State, thread: String, messages: Vec<SmsMe
         s.recent.push((thread, messages));
     }
     if s.recent.len() > RECENT_CONVERSATIONS {
-        s.recent.remove(0);
+        // Not one with a text from here that the phone doesn't list: it may not have gone out.
+        let listed =
+            |(_, messages): &(String, Vec<SmsMessage>)| !messages.iter().any(|m| m.id.starts_with("local:"));
+        let at = s.recent.iter().position(listed).unwrap_or(0);
+        s.recent.remove(at);
     }
 }
 

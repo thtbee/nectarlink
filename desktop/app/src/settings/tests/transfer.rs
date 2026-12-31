@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::settings::transfer::{
-    CHECKED_KEYS, COUPLED_KEYS, EXCLUDED_KEYS, EXPORTED_KEYS, FORMAT, ImportError, Skip, bloom_seeds, export,
-    import, is_exported, shortened,
+    BY_HAND_KEYS, CHECKED_KEYS, COUPLED_KEYS, EXCLUDED_KEYS, EXPORTED_KEYS, FORMAT, ImportError, Skip,
+    bloom_seeds, export, import, is_exported, shortened,
 };
 
 fn file(settings: serde_json::Value) -> String {
@@ -32,15 +32,25 @@ fn with_everything() -> Settings {
         start_with_windows: Some(false),
         recordings_folder: Some(PathBuf::from("C:/Users/me/Recordings")),
         received_folder: Some(PathBuf::from("C:/Users/me/Received")),
+        phones_folder: Some(PathBuf::from("/mnt/phones")),
         ring_sound: Some(PathBuf::from("C:/Users/me/bell.ogg")),
         webcam_phone: Some("abc".into()),
         webcam_file: Some("C:/Users/me/clip.mp4".into()),
         phone_mic_output: Some("{0.0.0.00000000}.{cable}".into()),
         call_mic: Some("{0.0.1.00000000}.{headset}".into()),
+        call_speaker: Some("{0.0.0.00000000}.{headset}".into()),
         clipboard_excluded_apps: vec!["KeePassXC.exe".into()],
+        beside_places: vec![BesidePlace {
+            device: "abc".into(),
+            side: "left".into(),
+            monitor: "monitor-1".into(),
+            off: false,
+        }],
+        beside_left_out: vec!["monitor-2".into()],
         phone_beside: "abc".into(),
         phone_beside_side: "left".into(),
         phone_beside_last: "abc".into(),
+        pc_audio_phone: Some("abc".into()),
         pc_audio_phones: vec!["abc".into()],
         obs_password: Some("c2VjcmV0".into()),
         own_name: "Desk".into(),
@@ -54,6 +64,7 @@ fn with_everything() -> Settings {
             id: "adb-1".into(),
             name: "Unlock".into(),
             command: "shell input text 4711".into(),
+            commands: Vec::new(),
         }],
         automation_rules: vec![crate::automations::AutomationRule {
             id: "rule".into(),
@@ -178,12 +189,12 @@ fn an_exported_file_imports_as_it_was() {
 #[test]
 fn null_in_a_file_empties_a_list_or_unsets_a_setting() {
     let mut mine = with_everything();
-    mine.clipboard_excluded_apps = Vec::new();
+    mine.media_player_custom_order = Vec::new();
     mine.start_with_windows = None;
     let text = export(&mine, "0.1.8");
-    assert!(text.contains("\"clipboardExcludedApps\": null"), "{text}");
+    assert!(text.contains("\"mediaPlayerCustomOrder\": null"), "{text}");
     let imported = import(&text, &with_everything()).unwrap();
-    assert!(imported.settings.clipboard_excluded_apps.is_empty());
+    assert!(imported.settings.media_player_custom_order.is_empty());
     assert_eq!(imported.settings.start_with_windows, None);
     // Not for a setting that always has a value.
     let imported = import(&file(serde_json::json!({ "theme": null })), &Settings::default()).unwrap();
@@ -197,21 +208,43 @@ fn a_file_that_isnt_settings_is_refused_whole() {
     assert_eq!(import("{ \"format\": 1, ", &current).unwrap_err(), ImportError::NotJson);
     assert_eq!(import("[1, 2]", &current).unwrap_err(), ImportError::NotSettings);
     assert_eq!(import("{}", &current).unwrap_err(), ImportError::NotSettings);
-    assert_eq!(import("{\"settings\": {}}", &current).unwrap_err(), ImportError::NotSettings);
-    assert_eq!(
-        import("{\"format\": \"1\", \"settings\": {}}", &current).unwrap_err(),
-        ImportError::NotSettings
-    );
-    assert_eq!(import("{\"format\": 0, \"settings\": {}}", &current).unwrap_err(), ImportError::NotSettings);
-    assert_eq!(import("{\"format\": 1, \"settings\": []}", &current).unwrap_err(), ImportError::NotSettings);
+    let ours = serde_json::json!({ "format": 1, "app": "NectarLink", "settings": {} });
+    assert!(import(&ours.to_string(), &current).is_ok());
+    for (key, wrong) in [
+        ("format", serde_json::json!(null)),
+        ("format", serde_json::json!("1")),
+        ("format", serde_json::json!(0)),
+        ("app", serde_json::json!(null)),
+        ("app", serde_json::json!("Another app")),
+        ("settings", serde_json::json!([])),
+    ] {
+        let mut file = ours.clone();
+        file[key] = wrong;
+        assert_eq!(import(&file.to_string(), &current).unwrap_err(), ImportError::NotSettings, "{file}");
+    }
     // The app's own settings file isn't one either.
     let own = serde_json::to_string(&with_everything()).unwrap();
     assert_eq!(import(&own, &current).unwrap_err(), ImportError::NotSettings);
-    assert_eq!(
-        import(&format!("{{\"format\": {}, \"settings\": {{\"theme\": \"bloom\"}}}}", FORMAT + 1), &current)
-            .unwrap_err(),
-        ImportError::Newer
-    );
+    let mut newer = ours;
+    newer["format"] = (FORMAT + 1).into();
+    assert_eq!(import(&newer.to_string(), &current).unwrap_err(), ImportError::Newer);
+}
+
+// The phone app's file has the same form with other keys: it isn't taken for one that
+// changes nothing.
+#[test]
+fn a_phones_settings_are_refused() {
+    for format in [FORMAT, FORMAT + 1] {
+        let text = serde_json::json!({
+            "format": format,
+            "app": "NectarLink",
+            "device": "phone",
+            "version": "0.1.8",
+            "settings": { "look.theme": "dark" },
+        });
+        let refused = import(&text.to_string(), &Settings::default());
+        assert_eq!(refused.unwrap_err(), ImportError::FromPhone);
+    }
 }
 
 // Unknown, excluded and invalid keys are skipped and said; the rest applies,
@@ -331,18 +364,13 @@ fn with_lists(excluded: &[&str], history_only: &[&str]) -> Settings {
     .sanitized()
 }
 
-// The two clipboard lists are kept in step: a file moving an app from one
-// to the other moves it here, and a file that can't do both does neither,
-// so an app never falls out of both.
+// The two clipboard lists are kept in step: a file keeping an app out of more
+// moves it here, and a file that can't do both does neither, so an app never
+// falls out of both.
 #[test]
 fn clipboard_lists_import_together_or_not_at_all() {
     assert_eq!(COUPLED_KEYS, [["clipboardExcludedApps", "clipboardHistoryExcludedApps"]]);
-    // From fully kept out to kept out of history only, and back.
-    let text = export(&with_lists(&[], &["Notes.exe"]), "0.1.8");
-    let imported = import(&text, &with_lists(&["Notes.exe"], &[])).unwrap();
-    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
-    assert!(imported.settings.clipboard_excluded_apps.is_empty());
-    assert_eq!(imported.settings.clipboard_history_excluded_apps, ["Notes.exe"]);
+    // From kept out of history only to fully kept out.
     let text = export(&with_lists(&["Notes.exe"], &[]), "0.1.8");
     let imported = import(&text, &with_lists(&[], &["Notes.exe"])).unwrap();
     assert_eq!(imported.settings.clipboard_excluded_apps, ["Notes.exe"]);
@@ -379,6 +407,49 @@ fn clipboard_lists_import_together_or_not_at_all() {
     assert_eq!(imported.settings.clipboard_excluded_apps, ["Notes.exe"]);
 }
 
+// What opens something sensitive is left to the user and named; the same key the
+// other way applies.
+#[test]
+fn a_file_only_makes_sensitive_settings_stricter() {
+    let switches = |on: bool| Settings {
+        daily_count: on,
+        open_shared_files: on,
+        share_pc_storage: on,
+        sync_passwords: on,
+        usb_debugging: on,
+        ..Settings::default()
+    };
+    let open = Settings { ui_scale: 125, ..switches(true) }.sanitized();
+    let strict = Settings {
+        clipboard_excluded_apps: vec!["KeePassXC.exe".into()],
+        clipboard_history_excluded_apps: vec!["Signal.exe".into()],
+        ..switches(false)
+    }
+    .sanitized();
+
+    let imported = import(&export(&open, "0.1.8"), &strict).unwrap();
+    let by_hand: Vec<(String, Skip)> =
+        BY_HAND_KEYS.iter().map(|key| ((*key).to_owned(), Skip::ByHand)).collect();
+    assert_eq!(imported.skipped, by_hand);
+    assert_eq!(imported.settings, Settings { ui_scale: 125, ..strict.clone() }, "the rest applies");
+    assert_eq!(imported.changed, 1);
+
+    let imported = import(&export(&strict, "0.1.8"), &open).unwrap();
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+    assert!(!imported.settings.sync_passwords && !imported.settings.usb_debugging);
+    assert_eq!(imported.settings.clipboard_excluded_apps, ["KeePassXC.exe"]);
+
+    // An app that would only be kept out of history would start to go to other devices.
+    let text = export(&with_lists(&[], &["Notes.exe"]), "0.1.8");
+    let imported = import(&text, &with_lists(&["notes.exe"], &[])).unwrap();
+    assert_eq!(imported.skipped, by_hand[..2]);
+    assert_eq!(imported.settings.clipboard_excluded_apps, ["notes.exe"]);
+    // More apps than here are taken.
+    let text = export(&with_lists(&["Notes.exe", "Bank.exe"], &[]), "0.1.8");
+    let imported = import(&text, &with_lists(&[], &["notes.exe"])).unwrap();
+    assert!(imported.skipped.is_empty(), "{:?}", imported.skipped);
+}
+
 /// For every kind of value with limits: a key, a value it doesn't take, and
 /// one it does that isn't its default.
 fn limited_values() -> Vec<(&'static str, serde_json::Value, serde_json::Value)> {
@@ -398,6 +469,7 @@ fn limited_values() -> Vec<(&'static str, serde_json::Value, serde_json::Value)>
         ("timelineRetentionDays", json!(2), json!(365)),
         ("webcamHeight", json!(480), json!(1080)),
         ("uiScale", json!(99), json!(125)),
+        ("skipSeconds", json!(7), json!(30)),
         ("pcScreenFps", json!(45), json!(60)),
         ("folderSyncIntervalSecs", json!(7), json!(60)),
         // Names from a list, as strings or kinds.
@@ -427,6 +499,10 @@ fn limited_values() -> Vec<(&'static str, serde_json::Value, serde_json::Value)>
         ("besideRightHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+]")),
         ("besideTopHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+'")),
         ("lockPhoneHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+K")),
+        ("mirrorBackHotkey", json!("Alt+Nope"), json!("Alt+B")),
+        ("mirrorHomeHotkey", json!("Ctrl+A"), json!("Alt+H")),
+        ("mirrorRecentsHotkey", json!("Alt+Nope"), json!("Alt+R")),
+        ("mirrorNotificationsHotkey", json!("Alt+Nope"), json!("Alt+N")),
     ]
 }
 

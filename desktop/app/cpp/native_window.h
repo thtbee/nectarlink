@@ -3,11 +3,17 @@
 #pragma once
 
 #include <QtCore/QPointer>
+#include <QtCore/QTimer>
 #include <QtQml/qqmlregistration.h>
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
 
+#include <atomic>
+#include <memory>
 #include <vector>
+
+// Takes a held window's cloak off from a thread of its own (native_window.cpp).
+struct CloakGuard;
 
 // A top-level window drawn edge to edge: the app draws its own title bar and
 // caption buttons, while Windows keeps the native behaviors (dragging,
@@ -52,9 +58,37 @@ class NativeWindow : public QQuickWindow
     // (with the guard off). Never once the app or the session is ending, so
     // logoff and shutdown aren't held up.
     Q_PROPERTY(bool closeGuard READ closeGuard WRITE setCloseGuard NOTIFY closeGuardChanged)
+    // Windows shows a window before it has drawn anything, and then there's
+    // only an empty frame. With this on, the window is cloaked from before it's
+    // first shown until its first frame is out: it's there for Windows and gets
+    // its size, place and focus, but can't be seen. Set it before the window
+    // shows; it holds once. Where Windows won't cloak it, and on Linux and the
+    // Mac, it does nothing. See startHold() for everything that ends it.
+    Q_PROPERTY(bool holdUntilDrawn READ holdUntilDrawn WRITE setHoldUntilDrawn NOTIFY holdUntilDrawnChanged)
+    // Off while the first picture isn't finished: the hold then goes on past the
+    // first frame, to the first one drawn with this on, and no longer than
+    // `holdLimit`.
+    Q_PROPERTY(bool readyToShow READ readyToShow WRITE setReadyToShow NOTIFY readyToShowChanged)
+    // How long a hold may last, in ms. Changed during one, it starts anew, once.
+    Q_PROPERTY(int holdLimit READ holdLimit WRITE setHoldLimit NOTIFY holdLimitChanged)
+    // Linux: the desktop draws the title bar and the frame, in place of the app's
+    // own buttons, dragging and resizing. Nothing elsewhere.
+    Q_PROPERTY(bool systemTitleBar READ systemTitleBar WRITE setSystemTitleBar NOTIFY systemTitleBarChanged)
+    // The window is held that way now.
+    Q_PROPERTY(bool held READ held NOTIFY heldChanged)
 
 public:
     explicit NativeWindow(QWindow *parent = nullptr);
+    ~NativeWindow() override;
+    bool holdUntilDrawn() const { return m_holdUntilDrawn; }
+    void setHoldUntilDrawn(bool on);
+    bool readyToShow() const { return m_readyToShow.load(std::memory_order_relaxed); }
+    void setReadyToShow(bool ready);
+    int holdLimit() const { return m_holdLimit; }
+    void setHoldLimit(int ms);
+    bool held() const { return m_held; }
+    bool systemTitleBar() const { return m_systemTitleBar; }
+    void setSystemTitleBar(bool on);
     bool softwareRendering() const { return m_softwareRendering; }
     bool closeGuard() const { return m_closeGuard; }
     void setCloseGuard(bool on);
@@ -112,6 +146,11 @@ signals:
     void closeGuardChanged();
     void closeBlocked();
     void softwareRenderingChanged();
+    void holdUntilDrawnChanged();
+    void readyToShowChanged();
+    void holdLimitChanged();
+    void heldChanged();
+    void systemTitleBarChanged();
 
 protected:
     bool event(QEvent *event) override;
@@ -123,6 +162,12 @@ private:
     bool m_closeGuard = false;
     bool m_adapterChecked = false;
     void applyFrame();
+#ifdef __linux__
+    void followTitleBar();
+    // Its size when it's neither maximized nor full screen.
+    QSize m_normalSize;
+#endif
+    bool m_systemTitleBar = false;
 #ifndef _WIN32
     QColor frameColor() const;
 #endif
@@ -142,4 +187,38 @@ private:
     bool m_maximizeHovered = false;
     bool m_maximizePressed = false;
     std::vector<QPointer<QQuickItem>> m_holes;
+
+    void startHold();
+    void endHold(bool forced);
+    void dropHold();
+    void noteOpening();
+    void noteShown();
+    void framePresented(qint64 ms, bool ready);
+    void reportOpening();
+
+    bool m_holdUntilDrawn = false;
+    // Read where frames are presented.
+    std::atomic<bool> m_readyToShow { true };
+    int m_holdLimit = 1000;
+    bool m_holdExtended = false;
+    bool m_held = false;
+    // One hold for a window's life.
+    bool m_holdUsed = false;
+    std::shared_ptr<CloakGuard> m_guard;
+    QTimer m_holdTimer;
+    // The window in front as this one was asked for (an HWND).
+    void *m_frontBefore = nullptr;
+    // The next frame is one framePresented() waits for. Set here, read where
+    // frames are presented.
+    std::atomic<bool> m_awaitFrame { false };
+    // How opening it went, in ms since it was asked for; below zero, not yet.
+    struct Opening {
+        qint64 built = -1;
+        qint64 shown = -1;
+        qint64 frame = -1;
+        qint64 visible = -1;
+        bool forced = false;
+    };
+    Opening m_opening;
+    QTimer m_reportTimer;
 };

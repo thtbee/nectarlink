@@ -99,21 +99,47 @@ struct FeedState {
     kept: HashMap<(DeviceId, String), Pictures>,
     /// On a PC: what each phone's notifications show, to say which one a reply or a
     /// button is meant for.
-    shown: HashMap<(DeviceId, String), Shown>,
+    shown: HashMap<(DeviceId, String), NotificationShown>,
     /// The turns for dismissals going to each device ([`DISMISSALS_AT_ONCE`]).
     dismiss_turns: HashMap<DeviceId, Arc<tokio::sync::Semaphore>>,
 }
 
-/// What a notification shows, as far as a reply or a button depends on it.
-struct Shown {
+/// What a notification shows, as far as a reply or a button depends on it: an app can show
+/// another chat in the same notification later.
+#[derive(Clone)]
+pub struct NotificationShown {
     chat: Option<NotifyActionChat>,
+    title: String,
     /// Each button's ID and title.
     buttons: Vec<(String, String)>,
 }
 
-impl Shown {
-    fn of(n: &Notification) -> Shown {
-        Shown {
+/// Never prints whose chat it is (protocol v0 §11).
+impl std::fmt::Debug for NotificationShown {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NotificationShown").finish_non_exhaustive()
+    }
+}
+
+impl NotificationShown {
+    /// Whether `now`, the same notification later, still is about this chat: by the chat when
+    /// both say which, else by the title.
+    pub fn is_still(&self, now: &Notification) -> bool {
+        match (&self.chat, &now.conversation) {
+            (Some(chat), Some(c)) => chat.is_still(c),
+            _ => self.title.trim() == now.title.as_deref().unwrap_or_default().trim(),
+        }
+    }
+
+    /// The chat, and for a button (not a reply) the title of `action`, to send with it.
+    pub(crate) fn asked(&self, action: &str, reply: bool) -> (Option<NotifyActionChat>, Option<String>) {
+        let label = self.buttons.iter().find(|(id, _)| !reply && id == action).map(|(_, t)| t.clone());
+        (self.chat.clone(), label)
+    }
+
+    pub fn of(n: &Notification) -> Self {
+        Self {
+            title: n.title.clone().unwrap_or_default(),
             chat: n.conversation.as_ref().map(|c| NotifyActionChat {
                 id: c.id.clone(),
                 title: c.title.clone(),
@@ -309,7 +335,7 @@ impl Feed {
         {
             state.shown.remove(&evict);
         }
-        state.shown.insert(key, Shown::of(n));
+        state.shown.insert(key, NotificationShown::of(n));
     }
 
     /// On a PC: what a snapshot from `peer` shows replaces what was noted for it.
@@ -317,7 +343,7 @@ impl Feed {
         let mut state = self.lock();
         state.shown.retain(|(p, _), _| *p != peer);
         for n in items.iter().take(SNAPSHOT_ITEMS) {
-            state.shown.insert((peer, n.key.clone()), Shown::of(n));
+            state.shown.insert((peer, n.key.clone()), NotificationShown::of(n));
         }
     }
 
@@ -331,9 +357,7 @@ impl Feed {
         reply: bool,
     ) -> (Option<NotifyActionChat>, Option<String>) {
         let state = self.lock();
-        let Some(shown) = state.shown.get(&(peer, key.to_owned())) else { return (None, None) };
-        let label = shown.buttons.iter().find(|(id, _)| !reply && id == action).map(|(_, t)| t.clone());
-        (shown.chat.clone(), label)
+        state.shown.get(&(peer, key.to_owned())).map_or((None, None), |shown| shown.asked(action, reply))
     }
 
     /// On a phone: whether the notification a PC acts on still shows the chat and the

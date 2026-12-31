@@ -126,14 +126,12 @@ internal sealed interface SystemServiceCommand {
     data class SetBluetooth(val enabled: Boolean) : SystemServiceCommand
     data class SetHotspot(val enabled: Boolean) : SystemServiceCommand
     data class SetBrightness(val value: Int) : SystemServiceCommand
-    data class UninstallPackage(val pkg: String) : SystemServiceCommand
     data object ProvisionPermissions : SystemServiceCommand
     data object LaunchPcStartActivity : SystemServiceCommand
 }
 
 internal object SystemServiceBridge {
     private const val BRIGHTNESS_PREFIX = "settings put system screen_brightness "
-    private const val UNINSTALL_PREFIX = "pm uninstall "
 
     private val handshakePool = Executors.newCachedThreadPool { r ->
         Thread(r, "nectarlink-service-handshake").apply { isDaemon = true }
@@ -158,14 +156,6 @@ internal object SystemServiceBridge {
                 null
             }
         }
-        cmd.startsWith(UNINSTALL_PREFIX) -> {
-            val pkg = cmd.removePrefix(UNINSTALL_PREFIX)
-            if (NectarlinkServiceContract.isAllowedUninstallPackage(pkg, ownPackage)) {
-                SystemServiceCommand.UninstallPackage(pkg)
-            } else {
-                null
-            }
-        }
         else -> null
     }
 
@@ -176,7 +166,6 @@ internal object SystemServiceBridge {
         is SystemServiceCommand.SetHotspot,
         is SystemServiceCommand.SetBrightness,
         -> NectarlinkServiceContract.CAP_SYSTEM_TOGGLES
-        is SystemServiceCommand.UninstallPackage -> NectarlinkServiceContract.CAP_UNINSTALL_PACKAGES
         SystemServiceCommand.LaunchPcStartActivity -> NectarlinkServiceContract.CAP_BACKGROUND_LAUNCH
         SystemServiceCommand.ProvisionPermissions,
         null,
@@ -190,7 +179,6 @@ internal object SystemServiceBridge {
             is SystemServiceCommand.SetBluetooth -> client.setBluetoothEnabled(parsed.enabled)
             is SystemServiceCommand.SetHotspot -> client.setHotspotEnabled(parsed.enabled)
             is SystemServiceCommand.SetBrightness -> client.setScreenBrightness(parsed.value)
-            is SystemServiceCommand.UninstallPackage -> client.uninstallPackage(parsed.pkg)
             SystemServiceCommand.ProvisionPermissions -> client.provisionAppPermissions(ownPackage)
             SystemServiceCommand.LaunchPcStartActivity ->
                 client.launchActivityFromBackground(ownPackage, NectarlinkServiceContract.ALLOWED_BACKGROUND_ACTIVITY)

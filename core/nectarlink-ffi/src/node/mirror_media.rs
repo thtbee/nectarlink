@@ -14,6 +14,53 @@ impl NectarlinkNode {
         self.run(async move { Ok(Arc::new(MirrorStream(node.mirror_open(id).await?))) }).await
     }
 
+    /// Asks a paired phone or tablet for its screen (docs/protocol/mirror.md
+    /// §10). Null once it asks its user: its picture then comes as a PC's
+    /// does, and `PhoneScreenOver` says when it's over. Otherwise why nobody
+    /// is asked there.
+    pub async fn phone_screen_ask(&self, peer_id: String, max_size: u32) -> Result<Option<PhoneScreenEnd>> {
+        let id = parse_id(&peer_id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.phone_screen_ask(id, max_size).await?.map(Into::into)) }).await
+    }
+
+    /// Stops looking at that phone's screen, or waiting for it.
+    pub async fn phone_screen_leave(&self, peer_id: String) -> Result<()> {
+        let id = parse_id(&peer_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.phone_screen_leave(id).await;
+            Ok(())
+        })
+        .await
+    }
+
+    /// A finger, a key or text for the phone shown here.
+    pub async fn phone_screen_input(&self, peer_id: String, input: MirrorInputEvent) -> Result<()> {
+        let id = parse_id(&peer_id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.phone_screen_input(id, input.into()).await?) }).await
+    }
+
+    /// Someone on this phone answered question `ask`. True when a yes counts:
+    /// ask Android for the capture then.
+    pub async fn phone_screen_answer(&self, ask: u64, yes: bool) -> Result<bool> {
+        let node = self.node.clone();
+        self.run(async move { Ok(node.phone_screen_answer(ask, yes).await) }).await
+    }
+
+    /// Opens this phone's screen stream for `ask`, after its yes and Android's.
+    pub async fn phone_screen_open(&self, ask: u64) -> Result<Arc<MirrorStream>> {
+        let node = self.node.clone();
+        self.run(async move { Ok(Arc::new(MirrorStream(node.phone_screen_open(ask).await?))) }).await
+    }
+
+    /// Ends showing this phone's screen, or the question about it: `ask`, or
+    /// whichever there is.
+    pub fn phone_screen_end(&self, ask: Option<u64>, why: PhoneScreenStop) {
+        self.node.phone_screen_end(ask, why.into());
+    }
+
     /// Opens this phone's sound stream to a PC that asked for it with the
     /// screen.
     pub async fn mirror_open_audio(&self, pc_id: String) -> Result<Arc<MirrorStream>> {
@@ -30,6 +77,63 @@ impl NectarlinkNode {
         let node = self.node.clone();
         self.run(async move {
             node.mirror_notice(id, session, core::MIRROR_NOTICE_INPUT_BLOCKED).await.map_err(Into::into)
+        })
+        .await
+    }
+
+    /// `pc_id` asked for the app's Send in mirroring `session` and got a plain
+    /// Enter, as Assist is off here: tells it, so it can say what to turn on.
+    pub async fn mirror_send_needs_assist(&self, pc_id: String, session: u32) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.mirror_notice(id, session, core::MIRROR_NOTICE_SEND_NEEDS_ASSIST).await.map_err(Into::into)
+        })
+        .await
+    }
+
+    /// An Enter from `pc_id` in mirroring `session` left its text in a box with
+    /// a Send button beside it: tells it, so it can ask whether Enter should send.
+    pub async fn mirror_enter_by_send(&self, pc_id: String, session: u32) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.mirror_notice(id, session, core::MIRROR_NOTICE_ENTER_BY_SEND).await.map_err(Into::into)
+        })
+        .await
+    }
+
+    /// This phone's user has to say yes first: to `pc_id` typing here (session
+    /// 0), or to its app window `session`, which nobody answered in time.
+    pub async fn mirror_asks_first(&self, pc_id: String, session: u32) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.mirror_notice(id, session, core::MIRROR_NOTICE_ASKS_FIRST).await.map_err(Into::into)
+        })
+        .await
+    }
+
+    /// Nobody here can be asked about the app window `session` of `pc_id` now:
+    /// this app's notifications are off.
+    pub async fn mirror_cant_ask(&self, pc_id: String, session: u32) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.mirror_notice(id, session, core::MIRROR_NOTICE_CANT_ASK).await.map_err(Into::into)
+        })
+        .await
+    }
+
+    /// The screen `pc_id` waits for isn't shown, while something else is on
+    /// between the two as session 0, which a stop would end.
+    pub async fn mirror_declined(&self, pc_id: String) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move {
+            node.mirror_notice(id, core::MIRROR_SCREEN, core::MIRROR_NOTICE_DECLINED)
+                .await
+                .map_err(Into::into)
         })
         .await
     }
@@ -116,6 +220,8 @@ impl NectarlinkNode {
             no_prompt: false,
             notification_key: None,
             camera,
+            monitor: None,
+            continue_open: false,
         };
         self.run(async move { Ok(node.mirror_start(id, options).await?) }).await
     }
@@ -144,7 +250,10 @@ impl NectarlinkNode {
                 .mirror_displays_with_previews(id, want_previews)
                 .await?
                 .into_iter()
-                .map(|d| PcDisplay {
+                .enumerate()
+                .map(|(index, d)| PcDisplay {
+                    number: d.shown_number(index),
+                    name: d.name,
                     id: d.id,
                     width: d.width,
                     height: d.height,

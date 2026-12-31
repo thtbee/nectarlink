@@ -20,7 +20,8 @@ import java.util.concurrent.TimeUnit
  * line. Signing in has a time limit for the whole of it ([signInMs]) and room
  * of its own: at most [maxSigningIn] at once, where a newcomer takes the place
  * of the one that has been at it longest. So connections that never finish
- * can't keep the app from its helper.
+ * can't keep the app from its helper. Ones that keep coming without a pause
+ * can still push it out before it's through: the app tries again then.
  */
 internal class HelperDoor(
     private val server: ServerSocket,

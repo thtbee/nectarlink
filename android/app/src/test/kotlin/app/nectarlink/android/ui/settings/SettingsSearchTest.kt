@@ -79,6 +79,35 @@ class SettingsSearchTest {
         assertTrue(search("pixel tablet").any { it.row == SettingRow.DEV_CONTROL })
     }
 
+    /** What a row's hint said before it got shorter, or went, still finds the row. */
+    @Test
+    fun wordsTheHintsNoLongerSayStillFindTheRow() {
+        val words = listOf(
+            "wallpaper" to SettingRow.WALLPAPER_COLORS,
+            "folder" to SettingRow.SAVE_FOLDER,
+            "setup" to SettingRow.WALKTHROUGH,
+            "permissions" to SettingRow.WALKTHROUGH,
+            "pair" to SettingRow.WALKTHROUGH,
+            "power level" to SettingRow.WALKTHROUGH,
+            "game controller" to SettingRow.GAMEPAD_AUTO_HIDE,
+            "source code" to SettingRow.GITHUB,
+            "issues" to SettingRow.GITHUB,
+            "notifications" to SettingRow.PC_MEDIA,
+            "media controls" to SettingRow.PC_MEDIA,
+            "wi-fi" to SettingRow.MOBILE_DATA,
+            "lte" to SettingRow.MOBILE_DATA,
+            "companion device" to SettingRow.COMPANION,
+            "photos" to SettingRow.CLIP_SAVE_IMAGES,
+            "share" to SettingRow.CLIP_SAVE_IMAGES,
+            "elevated" to SettingRow.AUTO_WIRELESS,
+            "elevated" to SettingRow.ON_DEMAND,
+            "elevated" to SettingRow.DEV_MANAGE_APPS,
+            "elevated" to SettingRow.DEV_AUTO_START,
+            "assist" to SettingRow.HIDE_KEYBOARD,
+        )
+        for ((word, row) in words) assertTrue("$word finds ${row.key}", search(word).any { it.row == row })
+    }
+
     @Test
     fun everythingAPcMayUseHasASwitchOnItsPage() {
         val rows = rowsOn(SettingsPage.Device(STUDIO.id), GITHUB)

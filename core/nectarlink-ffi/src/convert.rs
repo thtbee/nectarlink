@@ -624,6 +624,15 @@ impl Event {
             NodeEvent::PermissionAsked { device, what } => {
                 Event::PermissionAsked { id: device.to_string(), what }
             }
+            NodeEvent::WifiOffered { device, offer } => {
+                Event::WifiOffered { id: device.to_string(), offer: offer.into() }
+            }
+            NodeEvent::WifiOfferEnded { device, offer } => {
+                Event::WifiOfferEnded { id: device.to_string(), offer: offer.to_string() }
+            }
+            NodeEvent::WifiShareEnded { device, offer, end } => {
+                Event::WifiShareEnded { id: device.to_string(), offer: offer.to_string(), end: end.into() }
+            }
             NodeEvent::UpdateHint { device, channel, version } => {
                 Event::UpdateHint { id: device.to_string(), channel, version }
             }
@@ -705,6 +714,12 @@ impl Event {
                     on: code != core::MIRROR_NOTICE_PC_DESKTOP_BACK,
                     locked: code == core::MIRROR_NOTICE_PC_LOCKED,
                 }
+            }
+            NodeEvent::PhoneScreenOver { device, why } => {
+                Event::PhoneScreenOver { id: device.to_string(), why: why.into() }
+            }
+            NodeEvent::PhoneScreenTouchBlocked { device } => {
+                Event::PhoneScreenTouchBlocked { id: device.to_string() }
             }
             NodeEvent::Webcam { device, on } => Event::Webcam { id: device.to_string(), on },
             NodeEvent::CameraCaptureRequested { .. }

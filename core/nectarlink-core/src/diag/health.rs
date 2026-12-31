@@ -75,6 +75,8 @@ closed_enum! {
         Foreground => "foreground",
         // The Elevated helper brought NectarLink back after Android closed it (#1165).
         Watchdog => "watchdog",
+        // The app updating itself: it worked, or why it didn't (`updater` in the desktop app).
+        AppUpdate => "app_update",
     }
 }
 
@@ -109,6 +111,17 @@ closed_enum! {
         Power => "power",
         // A connection that went without either device ending it ([`count_cut`]).
         Cut => "cut",
+        // An update: no safe folder for it, not downloaded or not the right file, setup didn't
+        // start, a file was in use, not unpacked, it failed its trial, the old version came back
+        // by itself, or because the user wanted it.
+        NoFolder => "no_folder",
+        Download => "download",
+        NotStarted => "not_started",
+        InUse => "in_use",
+        Unpack => "unpack",
+        Trial => "trial",
+        WentBack => "went_back",
+        TakenBack => "taken_back",
     }
 }
 
@@ -126,6 +139,7 @@ impl Code {
             | Code::Shutdown
             | Code::Update
             | Code::Power
+            | Code::TakenBack
             // Leaving the house does it too.
             | Code::Cut => false,
             Code::Denied
@@ -141,12 +155,19 @@ impl Code {
             | Code::NoNetwork
             | Code::OtherNetwork
             | Code::ShutOut
-            | Code::NoAnswer => true,
+            | Code::NoAnswer
+            | Code::NoFolder
+            | Code::Download
+            | Code::NotStarted
+            | Code::InUse
+            | Code::Unpack
+            | Code::Trial
+            | Code::WentBack => true,
         }
     }
 }
 
-const CELLS: usize = 14 * 25;
+const CELLS: usize = 15 * 33;
 const _: () = assert!(Feature::ALL.len() * Code::ALL.len() == CELLS);
 
 static COUNTS: [AtomicU32; CELLS] = [const { AtomicU32::new(0) }; CELLS];

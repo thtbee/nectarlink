@@ -24,7 +24,7 @@ use crate::{
     Error, Result,
     error::Side,
     events::{ConnectionPath, LinkState, NodeEvent},
-    node::Shared,
+    node::{NetworkChange, Shared},
 };
 
 #[path = "wake.rs"]
@@ -58,7 +58,18 @@ const STUCK_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long a newly selected path stays in place before `LinkChanged` is
 /// emitted, so brief flapping during a network switch doesn't spam the UI.
 const PATH_CHANGE_DEBOUNCE: Duration = Duration::from_millis(150);
+/// How long a cable that went in, or a session that began beside one, is shown as on the cable
+/// before it's looked at what really carries the data: moving there takes a moment.
+const CABLE_SETTLES_WITHIN: Duration = Duration::from_secs(3);
 const OUTBOX_CAPACITY: usize = 256;
+/// How long a full outbox may stand still, with the other side taking nothing at all, until
+/// the session counts as stuck. Longer than the heartbeat takes to find a peer that's gone,
+/// so a link that only went silent is left to that.
+const STANDSTILL_LIMIT: Duration = Duration::from_secs(20);
+/// The same over a relay or Bluetooth, where a large transfer beside it can hold messages up.
+const STANDSTILL_LIMIT_SLOW: Duration = Duration::from_secs(60);
+/// How often a full outbox is looked at.
+const STANDSTILL_LOOK: Duration = Duration::from_secs(1);
 
 /// QUIC close code used when a duplicate connection is dropped.
 pub(crate) const CLOSE_DUPLICATE: u32 = 100;
@@ -120,11 +131,24 @@ pub(crate) struct Session {
     /// same path with no "offline" between, has a different one
     /// ([`crate::Node::session_epoch`]).
     pub(crate) epoch: u64,
+    /// It took over from one that still worked ([`crate::Node::session_carried_on`]).
+    pub(crate) carries_on: AtomicBool,
+    /// See [`Session::note_goes_along`].
+    goes_along: AtomicBool,
+    /// See [`Session::network_addr`].
+    network_addr: Mutex<Option<std::net::SocketAddr>>,
+    /// Within [`CABLE_SETTLES_WITHIN`] of its start, or of a cable going in.
+    settling: AtomicBool,
+    /// A cable went in: it settles anew.
+    cable_went_in: tokio::sync::Notify,
     /// Who opened the connection; used to resolve duplicate connections.
     pub dialer: DeviceId,
     pub conn: Connection,
     pub(crate) ring_command: tokio::sync::Mutex<()>,
     outbox: mpsc::Sender<Envelope>,
+    /// Moves on with each message the writer takes and each piece of one the other side
+    /// has room for ([`wait_for_room`]).
+    written: AtomicU64,
     pending: Mutex<HashMap<u64, Waiter>>,
     next_id: AtomicU64,
     rtt_ms: AtomicU32,
@@ -158,6 +182,9 @@ pub(crate) struct Session {
     /// Phone side: this phone holds its notifications for this PC while it's
     /// away from it (`crate::proximity`), apart from the PC's own hold.
     proximity_held: std::sync::atomic::AtomicBool,
+    /// This PC's mouse on that device, and that PC's on this one.
+    pub(crate) pointer_out: crate::pointer::Outgoing,
+    pub(crate) pointer_in: Mutex<Option<Arc<crate::pointer::Incoming>>>,
     /// What the control stream carried, by message type ([`crate::traffic`]).
     pub(crate) traffic: crate::traffic::Traffic,
     /// Lets the session's task run ([`Session::start`]).
@@ -165,6 +192,8 @@ pub(crate) struct Session {
     pub(crate) cancel: CancellationToken,
     /// The short visit of a sleeping iPhone, not a session.
     visit: AtomicBool,
+    /// What this device said it holds on the peer ([`crate::remote::hold`]).
+    pub(crate) hold: crate::remote::HoldSent,
     /// This side closed it because the connection had gone ([`Session::was_cut`]).
     lost: AtomicBool,
     /// The first code and reason this side closed the session with
@@ -261,10 +290,16 @@ impl Session {
             peer,
             clip_no_history,
             epoch: NEXT_EPOCH.fetch_add(1, Ordering::Relaxed),
+            carries_on: AtomicBool::new(false),
+            goes_along: AtomicBool::new(false),
+            network_addr: Mutex::new(None),
+            settling: AtomicBool::new(true),
+            cable_went_in: Default::default(),
             dialer,
             conn,
             ring_command: Default::default(),
             outbox,
+            written: AtomicU64::new(0),
             pending: Mutex::new(HashMap::new()),
             next_id: AtomicU64::new(1),
             rtt_ms: AtomicU32::new(initial_rtt),
@@ -283,10 +318,13 @@ impl Session {
             sent_art: Default::default(),
             notifications_held: Default::default(),
             proximity_held: Default::default(),
+            pointer_out: Default::default(),
+            pointer_in: Default::default(),
             traffic: Default::default(),
             registered: tokio::sync::Notify::new(),
             cancel: shared.cancel.child_token(),
             visit: AtomicBool::new(false),
+            hold: Default::default(),
             lost: AtomicBool::new(false),
             closed_with: Mutex::new(None),
         });
@@ -363,6 +401,13 @@ impl Session {
         self.last_rx_ms.load(Ordering::Relaxed) > since_ms
     }
 
+    /// How long since a control message was last received on this session.
+    pub(crate) fn quiet_for(&self) -> Duration {
+        let now_ms = self.started.elapsed().as_millis().min(u128::from(u64::MAX)) as u64;
+        let last = self.last_rx_ms.load(Ordering::Relaxed);
+        Duration::from_millis(now_ms.saturating_sub(last))
+    }
+
     fn is_tunnel_addr(&self, addr: &std::net::SocketAddr) -> bool {
         addr.ip().to_canonical().is_loopback()
             && self.usb_bridge_ports.lock().unwrap_or_else(|e| e.into_inner()).get(&addr.port())
@@ -429,6 +474,57 @@ impl Session {
         paths_use_tunnel(paths.iter().map(|p| (is_tunnel_path(p.remote_addr(), tunnel), p.is_selected())))
     }
 
+    /// Opens a path to `addr` beside the ones the session has. Only the side that dialed
+    /// can; [`crate::path_choice`] then says which one is used. Returns whether it opened.
+    pub(crate) async fn open_path(&self, addr: std::net::SocketAddr, within: Duration) -> bool {
+        self.conn.side().is_client()
+            && tokio::time::timeout(within, self.conn.open_path(addr)).await.unwrap_or(false)
+    }
+
+    /// The peer said on this session that it takes it along when a cable goes in or out
+    /// (`hello.update.usb_only`). Returns whether that's news.
+    pub(crate) fn note_goes_along(&self) -> bool {
+        !self.goes_along.swap(true, Ordering::AcqRel)
+    }
+
+    pub(crate) fn goes_along(&self) -> bool {
+        self.goes_along.load(Ordering::Acquire)
+    }
+
+    /// With USB only on and a cable's tunnel in use, looks for no other way: the one that
+    /// dialed would open it for the other device too, which may use it as the cable dies.
+    pub(crate) fn settle_ways(&self, shared: &Shared) {
+        let on_cable = self.selected_ip_path().is_some_and(|(_, on_cable)| on_cable);
+        self.conn.set_stays(shared.usb_only() && on_cable);
+    }
+
+    /// Remembers the network address in use, to go back to once a cable is pulled.
+    fn note_network_addr(&self) {
+        let paths = self.conn.paths();
+        let used = paths.iter().find(|p| p.is_selected()).and_then(|p| direct_ip_addr(p.remote_addr()));
+        if let Some(addr) = used.filter(|addr| !self.is_tunnel_addr(addr)) {
+            *self.network_addr.lock().unwrap_or_else(|e| e.into_inner()) = Some(addr);
+        }
+    }
+
+    /// The last network address in use, `None` when it's been on a cable all along.
+    pub(crate) fn network_addr(&self) -> Option<std::net::SocketAddr> {
+        *self.network_addr.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Whether a path over a relay is open, in use or not.
+    pub(crate) fn relay_open(&self) -> bool {
+        self.conn.paths().iter().any(|p| p.is_relay())
+    }
+
+    /// Closes the path through the tunnel at `tunnel`, if there's another. Only the side
+    /// that dialed does.
+    pub(crate) fn close_path(&self, tunnel: std::net::SocketAddr) {
+        if self.conn.side().is_client() {
+            self.conn.close_path(tunnel);
+        }
+    }
+
     pub(crate) fn relay_url(&self) -> Option<iroh::RelayUrl> {
         if self.has_usb_tunnel() {
             return None;
@@ -448,10 +544,41 @@ impl Session {
         self.classify(false) == ConnectionPath::Bluetooth
     }
 
-    /// The path the connection currently uses. With the USB tunnel up it's
-    /// USB, unless QUIC picked the phone's USB tethering over it (#726).
+    /// The way the two are connected, for what goes by how near the other device is and for
+    /// what may run. With a cable's tunnel up it's USB, also while the data goes another way
+    /// ([`Session::carried_by`]), unless QUIC picked the phone's USB tethering over it (#726).
     pub fn path(&self) -> ConnectionPath {
         self.classify(true)
+    }
+
+    /// What this device's data really goes through now. An older app on the other side leaves
+    /// a session on Wi-Fi with the cable in (#1876). [`Session::path`] while iroh picks a path.
+    pub(crate) fn carried_by(&self) -> ConnectionPath {
+        let used = self.conn.paths().iter().find(|p| p.is_selected()).map(|p| p.remote_addr().clone());
+        match used {
+            None => self.path(),
+            Some(iroh::TransportAddr::Relay(_)) => ConnectionPath::Relay,
+            Some(iroh::TransportAddr::Ip(addr)) if self.is_bt_addr(&addr) => ConnectionPath::Bluetooth,
+            Some(iroh::TransportAddr::Ip(addr)) if self.is_usb_addr(&addr) => ConnectionPath::Usb,
+            Some(addr) if self.on_usb_network(&addr) => ConnectionPath::UsbNetwork,
+            Some(_) => ConnectionPath::Lan,
+        }
+    }
+
+    /// The path to show: [`Session::carried_by`], but a cable that just went in has a moment
+    /// to take over. The apps also go by it to do what a cable allows (the phone has the PC
+    /// start Elevated), so it's said each time one goes in.
+    pub(crate) fn shown_path(&self) -> ConnectionPath {
+        if self.settling.load(Ordering::Acquire) && self.path() == ConnectionPath::Usb {
+            return ConnectionPath::Usb;
+        }
+        self.carried_by()
+    }
+
+    /// A cable to the peer went in ([`Session::shown_path`]).
+    pub(crate) fn note_cable_in(&self) {
+        self.settling.store(true, Ordering::Release);
+        self.cable_went_in.notify_one();
     }
 
     /// Whether `addr`, a path's remote address, is reached over one of this
@@ -539,6 +666,8 @@ impl Session {
             }
         })
         .await;
+        // Which addresses are on this network is part of the same check.
+        self.local_nets.settled_for_unlock().await;
     }
 
     /// The selected direct address and whether it belongs to this peer's USB bridge.
@@ -619,12 +748,24 @@ impl Session {
         self.conn.open_bi().await.map_err(crate::error::net)
     }
 
-    /// Queues a one-way message.
+    /// Queues a one-way message. While the outbox is full this waits for room, but not for a
+    /// peer that takes nothing any more: that session is closed, and both sides connect again.
     pub async fn send(&self, env: Envelope) -> Result<()> {
         if env.re.is_none() && self.on_bluetooth() && !crate::bluetooth::allows(&env.t) {
             return Err(Error::Unsupported);
         }
-        self.outbox.send(env).await.map_err(|_| Error::Offline)
+        let limit = || match self.path() {
+            ConnectionPath::Relay | ConnectionPath::Bluetooth => STANDSTILL_LIMIT_SLOW,
+            _ => STANDSTILL_LIMIT,
+        };
+        match wait_for_room(self.outbox.send(env), &self.written, limit).await {
+            Some(queued) => queued.map_err(|_| Error::Offline),
+            None => {
+                tracing::info!(peer = %self.peer.short(), "nothing is taken any more; closing a stuck session");
+                self.close(CLOSE_NORMAL, STUCK);
+                Err(Error::Offline)
+            }
+        }
     }
 
     /// Best-effort non-blocking enqueue for loss-tolerant real-time media frames
@@ -687,6 +828,46 @@ impl Session {
         }
         let sent = pending.finish();
         (result, sent)
+    }
+
+    /// Queues a request without waiting for room, and gives what waits for its answer.
+    /// Requests asked like this go out in the order of the calls, each without waiting
+    /// for the one before to be answered. A full outbox is [`Error::Timeout`].
+    pub(crate) fn ask(
+        self: &Arc<Self>,
+        env: Envelope,
+        timeout: Duration,
+    ) -> Result<impl Future<Output = Result<Envelope>> + Send + 'static> {
+        if self.on_bluetooth() && !crate::bluetooth::allows(&env.t) {
+            return Err(Error::Unsupported);
+        }
+        let asked_at = Instant::now();
+        let id = self.next_id.fetch_add(1, Ordering::Relaxed);
+        let (tx, rx) = oneshot::channel();
+        self.pending
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(id, Waiter { reply: tx, taken: Default::default() });
+        if let Err(error) = self.outbox.try_send(env.with_id(id)) {
+            self.pending.lock().unwrap_or_else(|e| e.into_inner()).remove(&id);
+            return Err(match error {
+                mpsc::error::TrySendError::Full(_) => Error::Timeout,
+                mpsc::error::TrySendError::Closed(_) => Error::Offline,
+            });
+        }
+        let session = self.clone();
+        Ok(async move {
+            match tokio::time::timeout(timeout, rx).await {
+                Ok(answer) => answer.map_err(|_| Error::Offline),
+                Err(_) => {
+                    session.pending.lock().unwrap_or_else(|e| e.into_inner()).remove(&id);
+                    if !session.rx_since(asked_at) {
+                        session.unanswered.fetch_add(1, Ordering::Relaxed);
+                    }
+                    Err(Error::Timeout)
+                }
+            }
+        })
     }
 
     /// The writer is about to write request `id`: marks it as gone out, or
@@ -755,6 +936,34 @@ impl Session {
                 Ok(())
             }
             None => Err(env),
+        }
+    }
+}
+
+/// Waits for `queued`, a message waiting for room in a full outbox. `None` once `written`
+/// stood still for `limit`. Any move starts the count over, however slow the link is. Time is
+/// counted in looks, so a device that was suspended meanwhile doesn't count that.
+async fn wait_for_room<T>(
+    queued: impl Future<Output = T>,
+    written: &AtomicU64,
+    limit: impl Fn() -> Duration,
+) -> Option<T> {
+    let mut queued = std::pin::pin!(queued);
+    let mut seen = written.load(Ordering::Relaxed);
+    let mut still = Duration::ZERO;
+    loop {
+        if let Ok(done) = tokio::time::timeout(STANDSTILL_LOOK, &mut queued).await {
+            return Some(done);
+        }
+        let now = written.load(Ordering::Relaxed);
+        if now != seen {
+            seen = now;
+            still = Duration::ZERO;
+            continue;
+        }
+        still += STANDSTILL_LOOK;
+        if still >= limit() {
+            return None;
         }
     }
 }

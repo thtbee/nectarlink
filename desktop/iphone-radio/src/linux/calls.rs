@@ -16,12 +16,13 @@ use std::{
     time::{Duration, Instant},
 };
 
-use zbus::{
-    blocking::{Connection, MessageIterator, connection::Builder},
-    zvariant::OwnedObjectPath,
-};
+use zbus::{OwnedObjectPath, connection::Builder};
 
-use super::{BLUEZ, Bus, DEVICE, OBJECTS, Objects, flag, kind, objects, string};
+use super::{
+    BLUEZ, Bus, DEVICE, OBJECTS, Objects,
+    bus::{Connection, answered},
+    flag, kind, objects, string,
+};
 use crate::calls::{Act, Call, Failed, Heard, Line, Phone, Stage, Tell};
 
 const TELEPHONY: &str = "org.pipewire.Telephony";
@@ -53,11 +54,9 @@ pub(super) fn start_on(
     address: &str,
     mut tell: Tell,
 ) -> Result<LinuxPhone, String> {
-    let sound = session()
-        .and_then(|b| b.method_timeout(ANSWER_WITHIN).build())
+    let sound = Connection::open(session().method_timeout(ANSWER_WITHIN))
         .map_err(|e| format!("no session bus: {}", kind(&e)))?;
-    let bluez = system()
-        .and_then(|b| b.method_timeout(CONNECT_WITHIN).build())
+    let bluez = Connection::open(system().method_timeout(CONNECT_WITHIN))
         .map_err(|e| format!("no system bus: {}", kind(&e)))?;
     let (poke, pokes) = channel();
     listen(&sound, Some(TELEPHONY), &poke)?;
@@ -86,12 +85,9 @@ fn listen(conn: &Connection, sender: Option<&'static str>, poke: &Sender<Poke>) 
     let rule = zbus::MatchRule::builder().msg_type(zbus::message::Type::Signal);
     let rule = match sender {
         Some(sender) => rule.sender(sender),
-        None => rule
-            .sender("org.freedesktop.DBus")
-            .and_then(|r| r.member("NameOwnerChanged"))
-            .and_then(|r| r.arg(0, TELEPHONY)),
+        None => rule.sender("org.freedesktop.DBus").member("NameOwnerChanged").arg(0, TELEPHONY),
     };
-    let signals = rule.and_then(|r| MessageIterator::for_match_rule(r.build(), conn, Some(256)));
+    let signals = rule.build().and_then(|rule| conn.matching(rule, 256));
     let signals = signals.map_err(|e| kind(&e))?;
     let poke = poke.clone();
     // Ends with the connection.
@@ -331,9 +327,9 @@ impl Drop for LinuxPhone {
 }
 
 fn failed(error: zbus::Error) -> Failed {
-    let zbus::Error::MethodError(name, ..) = &error else { return Failed::Away };
-    tracing::debug!(error = %name.as_str(), "an iPhone didn't do something on a call");
-    match name.as_str().rsplit('.').next() {
+    let Some((name, _)) = answered(&error) else { return Failed::Away };
+    tracing::debug!(error = %name, "an iPhone didn't do something on a call");
+    match name.rsplit('.').next() {
         Some("InvalidState" | "InvalidFormat" | "InvalidArgs" | "InProgress") => Failed::NotNow,
         Some("UnknownObject" | "ServiceUnknown") => Failed::Away,
         _ => Failed::Refused,

@@ -13,9 +13,10 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Hides the phone's on-screen keyboard through [InputService]'s
- * `SoftKeyboardController` while a PC is typing on the phone (#921), and
- * restores `SHOW_MODE_AUTO` as soon as typing ends, the mirror closes, the
- * session drops, the idle timeout elapses, or Assist stops.
+ * `SoftKeyboardController` while a PC is typing on the phone (#921) or has its
+ * mouse over on it (#1796), and restores `SHOW_MODE_AUTO` as soon as typing
+ * ends, the mirror closes, the mouse leaves, the session drops, the idle
+ * timeout elapses, or Assist stops.
  *
  * Respects Assist on demand: never enables [InputService] itself, and only
  * hides the keyboard while the accessibility service is connected.
@@ -29,7 +30,7 @@ object SoftKeyboardHider {
     private val state = SoftKeyboardState()
 
     private val _enabled = MutableStateFlow(true)
-    /** Whether hiding the on-screen keyboard while typing from a PC is enabled (on by default). */
+    /** Whether hiding the on-screen keyboard while typing from a PC is enabled ([SoftKeyboardState.onByDefault]). */
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
 
     private val syncOnMain = Runnable { applyCurrentOnMain() }
@@ -44,13 +45,13 @@ object SoftKeyboardHider {
 
     /** Reads the saved preference at process start. */
     fun init(context: Context) {
-        val saved = prefs(context).getBoolean(ENABLED, true)
+        val saved = isEnabled(context)
         _enabled.value = saved
         synchronized(lock) { state.setEnabled(saved, now()) }
         scheduleSync()
     }
 
-    fun isEnabled(context: Context): Boolean = prefs(context).getBoolean(ENABLED, true)
+    fun isEnabled(context: Context): Boolean = prefs(context).getBoolean(ENABLED, SoftKeyboardState.onByDefault())
 
     /** The user's switch in Settings › Screen and control. */
     fun setEnabled(context: Context, on: Boolean) {
@@ -84,7 +85,22 @@ object SoftKeyboardHider {
         scheduleSync()
     }
 
-    /** A PC's mirror session closed, pointer left the phone, or peer disconnected/removed. */
+    /** The mouse of [pcId] came over onto the phone's screen (Beside this PC). */
+    fun onPointerEntered(pcId: String) {
+        synchronized(lock) { state.onPointerEntered(pcId, now()) }
+        scheduleSync()
+    }
+
+    /** The mouse of [pcId] moved or clicked here; [arrived]: the phone still has a pointer for it. */
+    fun onPointerMoved(pcId: String, arrived: Boolean) {
+        val changed = synchronized(lock) { state.onPointerMoved(pcId, arrived, now()) }
+        if (changed) scheduleSync()
+    }
+
+    /** A PC's mirror session closed: its typing is over, but its mouse may still be here. */
+    fun onMirrorEnded(pcId: String) = onKeyboardSession(pcId, false)
+
+    /** A PC's pointer left the phone, or the PC disconnected or was removed. */
     fun onSessionEnded(pcId: String) {
         synchronized(lock) { state.onSessionEnded(pcId, now()) }
         scheduleSync()

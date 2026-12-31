@@ -50,6 +50,17 @@ pub(crate) async fn send_files(
                 .map_err(|e| Error::Internal(e.to_string()))??;
                 (size, OutgoingLocalSendSource::Path(path))
             }
+            FileSource::Resolved(path) => {
+                let (handle, size) =
+                    tokio::task::spawn_blocking(move || -> std::io::Result<(std::fs::File, u64)> {
+                        let file = crate::transfer::own_file::open_resolved(&path)?;
+                        let len = file.metadata()?.len();
+                        Ok((file, len))
+                    })
+                    .await
+                    .map_err(|e| Error::Internal(e.to_string()))??;
+                (size, OutgoingLocalSendSource::File(tokio::fs::File::from_std(handle)))
+            }
             FileSource::File(handle) => {
                 let (handle, size) =
                     tokio::task::spawn_blocking(move || -> std::io::Result<(std::fs::File, u64)> {

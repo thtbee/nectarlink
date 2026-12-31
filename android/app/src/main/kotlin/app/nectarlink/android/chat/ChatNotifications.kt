@@ -17,6 +17,7 @@ import androidx.core.app.Person
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.R
 import app.nectarlink.android.clipboard.PhoneClipboard
+import app.nectarlink.android.notifications.questionUri
 import app.nectarlink.android.ui.MainActivity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -100,10 +101,19 @@ object ChatNotifications {
         runCatching { NotificationManagerCompat.from(context).cancel(TAG, deviceId.hashCode()) }
     }
 
+    /** Clears every chat's notification, also those an earlier run of the app left. */
+    fun cancelAll(context: Context) {
+        synchronized(pending) { pending.clear() }
+        runCatching {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.activeNotifications.filter { it.tag == TAG }.forEach { manager.cancel(it.tag, it.id) }
+        }
+    }
+
     private fun cleared(context: Context, deviceId: String): PendingIntent = PendingIntent.getBroadcast(
         context,
         deviceId.hashCode(),
-        Intent(context, ClearedReceiver::class.java).putExtra(EXTRA_OPEN_CHAT, deviceId),
+        Intent(context, ClearedReceiver::class.java).setData(questionUri("chat", deviceId)).putExtra(EXTRA_OPEN_CHAT, deviceId),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
@@ -119,7 +129,7 @@ object ChatNotifications {
     private fun copy(context: Context, deviceId: String, text: String): PendingIntent = PendingIntent.getBroadcast(
         context,
         deviceId.hashCode(),
-        Intent(context, CopyReceiver::class.java).putExtra(EXTRA_NOTE, text),
+        Intent(context, CopyReceiver::class.java).setData(questionUri("chat", deviceId)).putExtra(EXTRA_NOTE, text),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
@@ -147,6 +157,7 @@ object ChatNotifications {
         context,
         deviceId.hashCode(),
         Intent(context, MainActivity::class.java)
+            .setData(questionUri("chat", deviceId))
             .putExtra(EXTRA_OPEN_CHAT, deviceId)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,

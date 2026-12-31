@@ -42,7 +42,7 @@ internal class RecentPhotos(
     private val onChanged: () -> Unit = {},
 ) {
     private val context = context.applicationContext
-    private val prefs = context.getSharedPreferences("photos", Context.MODE_PRIVATE)
+    private val prefs = prefsOf(context)
     private val handler = Handler(Looper.getMainLooper())
     private var observer: ContentObserver? = null
     @Volatile private var watchingSince = Long.MAX_VALUE
@@ -155,6 +155,7 @@ internal class RecentPhotos(
         }
         private const val LAST_SEEN = "lastSeen"
         private const val LAST_ID = "lastId"
+        private const val PLACE_ASKED = "placeAsked"
         private const val IMAGE_PREFIX = "media:"
         private const val VIDEO_PREFIX = "video:"
         private const val SETTLE_MS = 1500L
@@ -197,14 +198,23 @@ internal class RecentPhotos(
             "CASE WHEN ${MediaStore.MediaColumns.DATE_TAKEN} > 0 THEN ${MediaStore.MediaColumns.DATE_TAKEN} " +
                 "ELSE ${MediaStore.MediaColumns.DATE_MODIFIED} * 1000 END"
 
-        /** Full access to images is needed to see new screenshots automatically. */
+        /**
+         * The place photos and videos were taken, which Android 10 and later blanks in what an
+         * app without this reads. Asked for with the photos, never as access to them: refused
+         * alone, the photos still show, without their place.
+         */
+        private val placePermission: Array<String> =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) arrayOf(Manifest.permission.ACCESS_MEDIA_LOCATION) else emptyArray()
+
+        /** Full access to images is needed to see new screenshots automatically. Access to images comes first. */
         val imagePermissions: Array<String> = when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> arrayOf(
                 Manifest.permission.READ_MEDIA_IMAGES,
                 Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+                *placePermission,
             )
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
-            else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, *placePermission)
+            else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, *placePermission)
         }
 
         fun hasImageAccess(context: Context): Boolean =
@@ -216,12 +226,14 @@ internal class RecentPhotos(
                 Manifest.permission.READ_MEDIA_IMAGES,
                 Manifest.permission.READ_MEDIA_VIDEO,
                 Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+                *placePermission,
             )
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> arrayOf(
                 Manifest.permission.READ_MEDIA_IMAGES,
                 Manifest.permission.READ_MEDIA_VIDEO,
+                *placePermission,
             )
-            else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+            else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, *placePermission)
         }
 
         /** Whether the user granted access to all photos and videos. */
@@ -248,6 +260,35 @@ internal class RecentPhotos(
 
         /** Whether it sees only some of them: the user can allow the rest. */
         fun hasPartialAccess(context: Context): Boolean = hasAccess(context) && !hasFullAccess(context)
+
+        /**
+         * Whether photos and videos opened here come whole, with the place they were taken.
+         * Android 14 and later also gives that to an app with All files access.
+         */
+        fun readsPlaces(context: Context): Boolean =
+            hasPlacePermission(context) ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && canTrash())
+
+        /**
+         * What to ask someone who allowed all photos before the place was asked for with them;
+         * empty when there's nothing to ask, or it was asked before. Android gives it without a
+         * question, as it's in the group they allowed. Not with only some photos allowed: there
+         * Android would ask about those again.
+         */
+        fun placeToAsk(context: Context): Array<String> =
+            if (hasFullAccess(context) && !hasPlacePermission(context) && !prefsOf(context).getBoolean(PLACE_ASKED, false)) {
+                placePermission
+            } else {
+                emptyArray()
+            }
+
+        private fun hasPlacePermission(context: Context): Boolean =
+            placePermission.all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
+
+        /** [placeToAsk] was asked: not again by itself, only from Settings. */
+        fun placeAsked(context: Context) = prefsOf(context).edit { putBoolean(PLACE_ASKED, true) }
+
+        private fun prefsOf(context: Context) = context.getSharedPreferences("photos", Context.MODE_PRIVATE)
 
         /** Lists photo and video albums (MediaStore buckets), Camera and Screenshots first. */
         fun albums(context: Context): List<PhotoAlbum> {

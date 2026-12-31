@@ -2,7 +2,7 @@
 
 This is [iroh](https://crates.io/crates/iroh) 1.3.0 by the n0 team (MIT OR Apache-2.0,
 see `LICENSE-MIT` and `LICENSE-APACHE`, with parts from Tailscale under `LICENSE-BSD3`),
-with one change, marked "NectarLink patch" in the source. Everything else in `src/` is as
+with two changes, marked "NectarLink patch" in the source. Everything else in `src/` is as
 published, so a diff against the crate shows the whole patch. Only the examples and
 integration tests are left out.
 
@@ -32,6 +32,20 @@ What the patch does:
 
 The core decides when a connection rests (`core/nectarlink-core/src/session/rest.rs`), and its
 tests are there too, as nothing builds the tests of a patched crate.
+
+## A path to an address that turns up later
+
+`Connection::open_path` opens a path to one address on a connection that's up. iroh tries the
+addresses it was given only while it connects. A USB cable plugged in later is a new address
+that no hole punching finds, as it's this device's own end of a tunnel, so the connection
+stayed on Wi-Fi (#1868). The change is one method in `endpoint/connection.rs` that passes noq's
+`open_path_ensure` on; iroh hears of the new path from noq and handles it like any other.
+`Connection::close_path` closes one, for a cable that was pulled: iroh would wait 15 s for an
+answer on it before it chose another. `Connection::set_stays` keeps a connection from looking
+for other paths: with "USB only" on, the side that dialed opened the other one's way over
+Wi-Fi itself as the cable died, before it noticed. `Connection::handshake_confirmed` passes
+noq's on, for the check of a new tunnel: closed any sooner, it could be gone before the other
+device had it up.
 
 ## Updating
 

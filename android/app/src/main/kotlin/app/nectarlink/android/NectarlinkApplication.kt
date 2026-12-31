@@ -67,6 +67,10 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         super<Application>.onCreate()
         // First, so a crash anywhere after is kept.
         app.nectarlink.android.diag.Crashes.install(this)
+        // Before anything reads a setting: Android restored them from another phone, or before a reset.
+        Preferences.forgetOldPhone(this)
+        // Before anything reads whether NectarLink is quit: Android's Stop button counts as that.
+        app.nectarlink.android.service.AndroidStop.noteAtStart(this)
         // Before the core starts: its network code reads the phone's DNS servers.
         app.nectarlink.android.core.AndroidContext.install(this)
         // Before anything reads a setting: an import of another phone's, if the app stopped during it.
@@ -143,6 +147,7 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         pendingStopJob?.cancel()
         pendingStopJob = null
         core.start()
+        app.nectarlink.android.wifi.WifiOffers.askAgain(this)
     }
 
     override fun onStop(owner: LifecycleOwner) {
@@ -170,16 +175,17 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         ConnectionService.stop(this)
         listOf(
             app.nectarlink.android.mirror.MirrorService::class.java,
+            app.nectarlink.android.mirror.PhoneScreenService::class.java,
             app.nectarlink.android.recorder.RecorderService::class.java,
             app.nectarlink.android.mic.MicService::class.java,
             app.nectarlink.android.webcam.WebcamService::class.java,
             app.nectarlink.android.calls.CallAudioService::class.java,
         ).forEach { stopService(Intent(this, it)) }
-        val stopped = core.stop()
+        val stopped = core.stop(closed = true)
         return scope.launch {
             stopped.join()
             Elevated.stop()
-            getSystemService(NotificationManager::class.java).cancelAll()
+            app.nectarlink.android.mirror.PhoneScreenShare.clearOthers(getSystemService(NotificationManager::class.java))
         }
     }
 
@@ -190,6 +196,17 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
             NotificationListenerService.requestRebind(ComponentName(this, NotificationListener::class.java))
         }
         core.start()
+    }
+
+    /**
+     * The user tapped a tile or widget: after Android's Stop button that starts NectarLink again.
+     * After Quit in the app it doesn't. Whether it did. Android allows a foreground service here.
+     */
+    fun resumeAfterAndroidStop(): Boolean {
+        if (!Preferences.isStoppedByAndroid(this)) return false
+        resumeAfterQuit()
+        ConnectionService.start(this, fromForeground = false, allowForegroundFallback = true)
+        return true
     }
 
     private fun isInForeground(): Boolean =

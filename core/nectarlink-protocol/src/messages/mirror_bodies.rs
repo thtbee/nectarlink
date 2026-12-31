@@ -67,6 +67,10 @@ pub mod mirror {
     /// phone its window's real pixels and `dpi`; any other phone gets twice
     /// the window's logical size and no `dpi`, as before.
     pub const RESIZE_DPI: &str = "mirror.resize.dpi";
+    /// Offered with [`VIRTUAL_DISPLAY`] by phones whose app windows can go on
+    /// with what the app has open on the phone (`continue_open` on
+    /// `mirror.start`), and give it back when they close.
+    pub const APP_CONTINUE: &str = "mirror.app_continue";
     /// Offered by both devices that distinguish secondary Android app profiles
     /// (`user_id` and `profile_kind` on `mirror.apps`, `app_user` on `mirror.start`).
     pub const APP_PROFILES: &str = "mirror.app_profiles";
@@ -103,6 +107,9 @@ pub mod mirror {
     /// (`pointer` on a `mirror.input` touch, #739): only with the Elevated
     /// shell helper, which injects them as one multi-touch gesture.
     pub const TOUCH_MULTI: &str = "mirror.touch.multi";
+    /// Offered by phones that take the PC's mouse as a mouse (`mouse` in
+    /// `mirror.input`, #1856): with the Elevated shell helper, which injects it.
+    pub const INPUT_MOUSE: &str = "mirror.input.mouse";
     /// Offered by phones that take the `lock` key while mirroring is on for
     /// the PC, though it doesn't show their screen and its mouse isn't there
     /// (#1633). Others drop it then.
@@ -119,15 +126,44 @@ pub mod mirror {
     pub const MAX_APPS: usize = 500;
     /// An app's icon (PNG), at most.
     pub const MAX_ICON_BYTES: usize = 8 * 1024;
+    /// Offered by phones that send sharper app icons a batch at a time
+    /// (`mirror.apps.icons`), and mark each app with its icon's `icon_rev`.
+    pub const APP_ICONS: &str = "mirror.apps.icons";
+    /// The longest side of a `mirror.apps.icons.list` icon, in pixels.
+    pub const HD_ICON_PX: u32 = 96;
+    /// A `mirror.apps.icons.list` icon (PNG), at most.
+    pub const MAX_HD_ICON_BYTES: usize = 48 * 1024;
+    /// Apps per `mirror.apps.icons` request, so their icons fit in one frame.
+    pub const MAX_ICON_BATCH: usize = 16;
     /// Offered by phones that take the PC's mouse over the edge of its screen,
     /// with a pointer of their own (`pointer.*`, docs/protocol/mirror.md).
     pub const POINTER: &str = "mirror.pointer";
     /// Offered with [`POINTER`] by devices that take the mouse at their top or
     /// bottom edge too (`pointer.enter`), for a PC that has them above or below.
     pub const POINTER_EDGES: &str = "mirror.pointer.edges";
+    /// Offered with [`POINTER`] by devices that take the mouse's moves as totals,
+    /// in datagrams (`crate::pointer`).
+    pub const POINTER_MOTION: &str = "mirror.pointer.motion";
     /// `mirror.notice`: the phone refuses the PC's taps and keys (on Xiaomi,
     /// until USB debugging (Security settings) is on).
     pub const NOTICE_INPUT_BLOCKED: &str = "input_blocked";
+    /// `mirror.notice`: the PC asked for the app's Send (`mirror.input` key
+    /// `send`), and the phone pressed a plain Enter, as Assist is off there.
+    pub const NOTICE_SEND_NEEDS_ASSIST: &str = "send_needs_assist";
+    /// `mirror.notice`: the PC's `enter` left its text in a box that has a Send
+    /// button beside it, so the PC can ask whether Enter should send.
+    pub const NOTICE_ENTER_BY_SEND: &str = "enter_by_send";
+    /// `mirror.notice`: the phone asks its user first. For session 0 the PC
+    /// wanted to type there without mirroring it, which it may not yet; for an
+    /// app window nobody answered in time, and its `mirror.stop` follows.
+    pub const NOTICE_ASKS_FIRST: &str = "asks_first";
+    /// `mirror.notice` for an app window: the phone has no way to ask its user
+    /// now (its notifications are off). The window's `mirror.stop` follows.
+    pub const NOTICE_CANT_ASK: &str = "cant_ask";
+    /// `mirror.notice` for session 0: the phone doesn't show the screen the PC
+    /// waits for. Sent where a `mirror.stop` would end something else that is
+    /// on as session 0.
+    pub const NOTICE_DECLINED: &str = "declined";
     /// `mirror.notice`: the PC could not start or continue sharing its screen.
     pub const NOTICE_PC_CAPTURE_FAILED: &str = "pc_capture_failed";
     /// `mirror.notice`: Windows shows its secure desktop on the PC (a UAC
@@ -167,15 +203,52 @@ pub mod mirror {
     /// PC that asks (docs/protocol/mirror.md §9): whether or not one may
     /// yet, as the PC asks its user. A PC asks only a PC that offers it.
     pub const CAPTURE_PC: &str = "mirror.capture.pc";
+    /// Offered by PCs whose screen can serve another PC as one more monitor
+    /// (`MirrorStart::monitor`): up to [`MONITOR_EDGE`] pixels, and on Linux
+    /// with a screen of its own. A PC sends `monitor` only to one that offers it.
+    pub const MONITOR: &str = "mirror.monitor";
+    /// The longer side of a picture sent for a monitor, at most.
+    pub const MONITOR_EDGE: u32 = 3840;
     /// Error code of a PC that asks its user before it shows another PC its
     /// screen: the video follows a yes, [`NOTICE_PC_REFUSED`] a no.
     pub const ERR_ASKING: &str = "ASKING";
     /// Error code of a PC that views the asking PC's screen itself: only one
     /// of two PCs shows the other its screen at a time.
     pub const ERR_VIEWS_YOU: &str = "VIEWS_YOU";
+    /// Error code of a PC whose user stopped a view that asks to come back by
+    /// itself ([`MirrorStart::no_prompt`]): the viewer waits for its own user.
+    pub const ERR_STOPPED: &str = "STOPPED";
+    /// Error code of a PC whose screen another device sees now, to a monitor that asks to
+    /// come back by itself ([`MirrorStart::no_prompt`]): it waits, and asks again later.
+    pub const ERR_IN_USE: &str = "IN_USE";
+    /// `mirror.notice` for session 0, to a PC that uses this one's screen as a monitor:
+    /// another device sees it now. The view ends, and may come back once that one is done.
+    pub const NOTICE_PC_IN_USE: &str = "pc_in_use";
     /// `mirror.notice` for session 0: the PC's user said no to showing its
     /// screen to the other PC, or nobody answered.
     pub const NOTICE_PC_REFUSED: &str = "pc_refused";
+    /// Offered by phones and tablets whose screen another phone or tablet can
+    /// ask for (docs/protocol/mirror.md §10): their user answers each time.
+    pub const CAPTURE_PHONE: &str = "mirror.capture.phone";
+    /// Offered by phones and tablets that can see another one's screen.
+    pub const VIEW_PHONE: &str = "mirror.view.phone";
+    /// Error codes of a phone that doesn't put another phone's question up:
+    /// it's locked, the two aren't directly on one network, there were too
+    /// many questions, or it has no way to ask now.
+    pub const ERR_PHONE_LOCKED: &str = "PHONE_LOCKED";
+    pub const ERR_NOT_LOCAL: &str = "NOT_LOCAL";
+    pub const ERR_ASK_LATER: &str = "ASK_LATER";
+    pub const ERR_CANT_ASK: &str = "CANT_ASK";
+    /// `mirror.notice` for session 0, from a phone to the phone or tablet that
+    /// asked for its screen or sees it: why that's over.
+    pub const NOTICE_PHONE_REFUSED: &str = "phone_refused";
+    pub const NOTICE_PHONE_NO_ANSWER: &str = "phone_no_answer";
+    pub const NOTICE_PHONE_LOCKED: &str = "phone_locked";
+    pub const NOTICE_PHONE_STOPPED: &str = "phone_stopped";
+    /// It ended by itself: half an hour is over, or nobody touched the phone.
+    pub const NOTICE_PHONE_TIME_UP: &str = "phone_time_up";
+    pub const NOTICE_PHONE_NOT_LOCAL: &str = "phone_not_local";
+    pub const NOTICE_PHONE_CAPTURE_FAILED: &str = "phone_capture_failed";
     /// Screens in a `mirror.displays` answer, at most.
     pub const MAX_DISPLAYS: usize = 16;
     /// Highest secondary Android user profile id (`user_id` / `app_user`).
@@ -298,6 +371,23 @@ pub fn is_app_key(key: &str) -> bool {
     parse_app_key(key).is_some()
 }
 
+/// Whether `rev` can be an icon's revision: 1 to 32 lowercase hex digits, so
+/// it is also safe in a cache file's name.
+pub fn is_icon_rev(rev: &str) -> bool {
+    (1..=32).contains(&rev.len()) && rev.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// Whether `png` is an icon `mirror.apps.icons.list` may carry: a PNG within
+/// [`mirror::MAX_HD_ICON_BYTES`], at most [`mirror::HD_ICON_PX`] a side by its
+/// header.
+pub fn is_valid_hd_icon(png: &[u8]) -> bool {
+    let side = 1..=mirror::HD_ICON_PX;
+    png.len() <= mirror::MAX_HD_ICON_BYTES
+        && png.starts_with(b"\x89PNG\r\n\x1a\n")
+        && picture_size(std::io::Cursor::new(png))
+            .is_some_and(|(width, height)| side.contains(&width) && side.contains(&height))
+}
+
 /// Body of `mirror.start`: show me your screen.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MirrorStart {
@@ -364,6 +454,33 @@ pub struct MirrorStart {
     /// only, no sound), sent to a PC that offers [`mirror::CAMERA`].
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub camera: bool,
+    /// The viewer shows it as a monitor of this size (`session == SCREEN`),
+    /// sent to a PC that offers [`mirror::MONITOR`]; others ignore it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub monitor: Option<MirrorMonitor>,
+    /// Go on with what [`MirrorStart::app`] has open on the phone instead of
+    /// starting it anew beside that, and give it back when the window closes.
+    /// Only with `app`, and only to a phone offering
+    /// [`mirror::APP_CONTINUE`]; others ignore it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub continue_open: bool,
+}
+
+/// The monitor another PC's screen is shown on ([`MirrorStart::monitor`]), in
+/// its own pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MirrorMonitor {
+    pub width: u32,
+    pub height: u32,
+}
+
+impl MirrorMonitor {
+    /// A side of a monitor, in pixels.
+    pub const SIDE: std::ops::RangeInclusive<u32> = 320..=16_384;
+
+    pub fn is_valid(&self) -> bool {
+        Self::SIDE.contains(&self.width) && Self::SIDE.contains(&self.height)
+    }
 }
 
 /// Never prints the notification key (protocol v0 §11).
@@ -386,6 +503,8 @@ impl std::fmt::Debug for MirrorStart {
             .field("no_prompt", &self.no_prompt)
             .field("notification_key", &self.notification_key.is_some())
             .field("camera", &self.camera)
+            .field("monitor", &self.monitor)
+            .field("continue_open", &self.continue_open)
             .finish()
     }
 }
@@ -393,6 +512,22 @@ impl std::fmt::Debug for MirrorStart {
 impl MirrorStart {
     /// The screen without an app, or an app with a session of its own.
     pub fn is_valid(&self) -> bool {
+        // Only an app has something open to go on with.
+        if self.continue_open && self.app.is_none() {
+            return false;
+        }
+        // A monitor shows a whole screen.
+        if self.monitor.is_some_and(|monitor| {
+            !monitor.is_valid()
+                || self.session != mirror::SCREEN
+                || self.app.is_some()
+                || self.watch.is_some()
+                || self.window.is_some()
+                || self.camera
+                || self.sound_only
+        }) {
+            return false;
+        }
         if self.camera {
             return self.session == mirror::SCREEN
                 && self.app.is_none()
@@ -555,9 +690,32 @@ pub struct MirrorDisplay {
     /// A small monitor snapshot when the requester asks for previews.
     #[serde(default, with = "serde_bytes", skip_serializing_if = "Vec::is_empty")]
     pub preview: Vec<u8>,
+    /// The number its system's own settings show for it, when the PC can tell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub number: Option<u32>,
+    /// The monitor's name, such as "DELL U2723QE", when it has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// Made by a driver, with no monitor behind it, so another PC can be that
+    /// monitor. `None` from a PC that can't tell.
+    #[serde(default, rename = "virtual", skip_serializing_if = "Option::is_none")]
+    pub is_virtual: Option<bool>,
 }
 
-/// Never prints the snapshot.
+impl MirrorDisplay {
+    /// The longest [`name`](Self::name), in bytes.
+    pub const MAX_NAME: usize = 128;
+    /// The highest [`number`](Self::number).
+    pub const MAX_NUMBER: u32 = 99;
+
+    /// What to call it: the number its system gives it, or its place in the
+    /// list (`index`, from 0) where the PC doesn't say.
+    pub fn shown_number(&self, index: usize) -> u32 {
+        self.number.unwrap_or(index as u32 + 1)
+    }
+}
+
+/// Never prints the snapshot, nor the monitor's name.
 impl std::fmt::Debug for MirrorDisplay {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("MirrorDisplay")
@@ -566,6 +724,9 @@ impl std::fmt::Debug for MirrorDisplay {
             .field("height", &self.height)
             .field("primary", &self.primary)
             .field("preview", &self.preview.len())
+            .field("number", &self.number)
+            .field("name", &self.name.is_some())
+            .field("virtual", &self.is_virtual)
             .finish()
     }
 }
@@ -589,6 +750,10 @@ impl MirrorDisplays {
                     && d.width <= 65_536
                     && d.height <= 65_536
                     && d.preview.len() <= mirror::MAX_PREVIEW_BYTES
+                    && d.number.is_none_or(|n| (1..=MirrorDisplay::MAX_NUMBER).contains(&n))
+                    && d.name.as_ref().is_none_or(|n| {
+                        (1..=MirrorDisplay::MAX_NAME).contains(&n.len()) && !n.chars().any(char::is_control)
+                    })
             })
     }
 }
@@ -701,6 +866,11 @@ pub struct PhoneApp {
     /// A small icon (PNG), at most [`mirror::MAX_ICON_BYTES`].
     #[serde(default, skip_serializing_if = "Option::is_none", with = "serde_bytes")]
     pub icon: Option<Vec<u8>>,
+    /// The revision of this app's sharper icon ([`is_icon_rev`]), from a
+    /// phone offering [`mirror::APP_ICONS`]: it changes when the icon does,
+    /// so a PC asks for one (`mirror.apps.icons`) only when it lacks it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon_rev: Option<String>,
     /// Android user profile owning this app (`None` for the main user `0`;
     /// `Some(u)` with `1..=mirror::MAX_APP_USER` for cloned/twin/work profiles).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -741,8 +911,74 @@ impl std::fmt::Debug for PhoneApp {
             .field("removed", &self.removed)
             .field("no_launcher", &self.no_launcher)
             .field("icon", &self.icon.as_ref().map(Vec::len))
+            .field("icon_rev", &self.icon_rev)
             .finish_non_exhaustive()
     }
+}
+
+/// One app whose icon `mirror.apps.icons` asks for.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct AppIconKey {
+    /// Package name.
+    pub pkg: String,
+    /// As [`PhoneApp::user_id`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_id: Option<u32>,
+}
+
+impl AppIconKey {
+    /// A real package name, of the main user or a profile id there can be.
+    pub fn is_valid(&self) -> bool {
+        is_package_name(&self.pkg) && self.user_id.is_none_or(|u| u <= mirror::MAX_APP_USER)
+    }
+}
+
+/// Body of `mirror.apps.icons`: send these apps' sharper icons.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AppIconsGet {
+    pub apps: Vec<AppIconKey>,
+}
+
+impl AppIconsGet {
+    /// 1 to [`mirror::MAX_ICON_BATCH`] apps, each one valid.
+    pub fn is_valid(&self) -> bool {
+        (1..=mirror::MAX_ICON_BATCH).contains(&self.apps.len()) && self.apps.iter().all(AppIconKey::is_valid)
+    }
+}
+
+/// One app's icon in `mirror.apps.icons.list`.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PhoneAppIcon {
+    pub pkg: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub user_id: Option<u32>,
+    /// The icon's revision ([`is_icon_rev`]), as [`PhoneApp::icon_rev`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rev: Option<String>,
+    /// The icon ([`is_valid_hd_icon`]), or `None` when the phone has none to
+    /// send.
+    #[serde(default, skip_serializing_if = "Option::is_none", with = "serde_bytes")]
+    pub png: Option<Vec<u8>>,
+}
+
+/// Never prints icon bytes (protocol v0 §11).
+impl std::fmt::Debug for PhoneAppIcon {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PhoneAppIcon")
+            .field("pkg", &self.pkg)
+            .field("user_id", &self.user_id)
+            .field("rev", &self.rev)
+            .field("png", &self.png.as_ref().map(Vec::len))
+            .finish()
+    }
+}
+
+/// Answer to `mirror.apps.icons` (`mirror.apps.icons.list`): one entry per
+/// app asked for.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AppIconsList {
+    #[serde(default)]
+    pub icons: Vec<PhoneAppIcon>,
 }
 
 /// Body of `mirror.apps.uninstall`: the app to remove from the phone.
@@ -826,7 +1062,8 @@ impl MirrorConfig {
     }
 
     pub fn from_cbor(bytes: &[u8]) -> Result<MirrorConfig, crate::ProtocolError> {
-        ciborium::from_reader(bytes).map_err(|e| crate::ProtocolError::BadMessage(e.to_string()))
+        ciborium::from_reader(bytes)
+            .map_err(|e| crate::ProtocolError::BadMessage(crate::error::decoding_error(&e)))
     }
 
     /// A format this version can show: H.264, H.265, or AV1, 1-8192 pixels a side.
@@ -856,7 +1093,8 @@ impl MirrorAudioConfig {
     }
 
     pub fn from_cbor(bytes: &[u8]) -> Result<MirrorAudioConfig, crate::ProtocolError> {
-        ciborium::from_reader(bytes).map_err(|e| crate::ProtocolError::BadMessage(e.to_string()))
+        ciborium::from_reader(bytes)
+            .map_err(|e| crate::ProtocolError::BadMessage(crate::error::decoding_error(&e)))
     }
 
     /// A format this version can play: PCM, 8-96 kHz, mono or stereo.

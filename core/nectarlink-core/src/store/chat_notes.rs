@@ -74,9 +74,10 @@ fn write_ids(c: &Connection, key: &str, ids: &[String], most: usize) -> rusqlite
     .map(|_| ())
 }
 
-/// Notes that `device` has to be told to delete the notes `refs` (`chat:<id>`).
+/// Notes that `device` has to be told to delete the notes `refs` (`chat:<id>`). Not one that
+/// isn't paired any more: nothing would ever tell it, or take the IDs away again.
 fn owe_deletes(c: &Connection, device: &DeviceId, refs: &[String]) -> rusqlite::Result<()> {
-    if refs.is_empty() {
+    if refs.is_empty() || !is_peer(c, device)? {
         return Ok(());
     }
     let key = chat_deletes_key(device);
@@ -87,6 +88,28 @@ fn owe_deletes(c: &Connection, device: &DeviceId, refs: &[String]) -> rusqlite::
         }
     }
     write_ids(c, &key, &ids, MAX_OWED_DELETES)
+}
+
+fn is_peer(c: &Connection, device: &DeviceId) -> rusqlite::Result<bool> {
+    c.query_row("SELECT 1 FROM peers WHERE id = ?1", [device.as_bytes().as_slice()], |_| Ok(()))
+        .optional()
+        .map(|row| row.is_some())
+}
+
+/// Forgets the deletes owed to devices that aren't paired any more, which a version before
+/// this one could note after the unpairing.
+pub(super) fn forget_unpaired_deletes(c: &Connection) -> rusqlite::Result<()> {
+    let keys: Vec<String> = c
+        .prepare("SELECT key FROM meta WHERE key GLOB 'chat_deletes:*'")?
+        .query_map([], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    for key in keys {
+        let device = key.strip_prefix("chat_deletes:").and_then(|id| id.parse::<DeviceId>().ok());
+        if !device.map_or(Ok(false), |device| is_peer(c, &device))? {
+            c.execute("DELETE FROM meta WHERE key = ?1", [&key])?;
+        }
+    }
+    Ok(())
 }
 
 /// Before the notes `which` (an SQL condition on `?1`) of any chat are deleted: owes each
@@ -127,6 +150,23 @@ pub(super) fn give_up_notes(c: &Connection, device: &DeviceId) -> rusqlite::Resu
     c.execute("DELETE FROM meta WHERE key = ?1", [chat_seen_key(device)])?;
     c.execute("DELETE FROM meta WHERE key = ?1", [chat_deletes_key(device)])?;
     Ok(())
+}
+
+/// An older copy of the database is back: the notes that waited in it may have gone out since.
+/// None goes by itself. With the newer database attached as `newer`, those that arrived show so.
+pub(super) fn pause_notes(c: &Connection, newer: bool) -> rusqlite::Result<()> {
+    let waiting = format!("{OWN_NOTE} AND target IN ('{NOTE_WAITING}', '{NOTE_SENDING}')");
+    if newer {
+        c.execute(
+            &format!(
+                "UPDATE main.timeline SET target = '' WHERE {waiting} AND EXISTS (
+                     SELECT 1 FROM newer.timeline n WHERE n.ref_id = main.timeline.ref_id
+                        AND n.device_id = main.timeline.device_id AND n.target = '')"
+            ),
+            [],
+        )?;
+    }
+    c.execute(&format!("UPDATE main.timeline SET target = '{NOTE_FAILED}' WHERE {waiting}"), []).map(drop)
 }
 
 impl Store {

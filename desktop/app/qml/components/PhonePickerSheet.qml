@@ -60,7 +60,32 @@ Sheet {
         else if (tab === "files" && filesAvailable && PhonePicker.filesStatus === "idle")
             PhonePicker.openFolder("")
     }
-    onTabChanged: loadTab()
+    onTabChanged: {
+        loadTab()
+        // From the side its tab is on.
+        const way = Qt.application.layoutDirection === Qt.RightToLeft ? -1 : 1
+        if (opened && entrance === 1)
+            tabTurn.come((tab === "files" ? way : -way) * Theme.pageTravel, 0)
+    }
+    Glide { id: tabTurn; item: panes }
+    // A folder comes from further in, the one above it from where it came.
+    Glide {
+        id: folderTurn
+        property int depth: 0
+        item: fileList
+    }
+    Connections {
+        target: PhonePicker
+        function onFilesStatusChanged() {
+            if (PhonePicker.filesStatus !== "ready")
+                return
+            const way = Qt.application.layoutDirection === Qt.RightToLeft ? -1 : 1
+            const deeper = filesPane.crumbs.length - folderTurn.depth
+            folderTurn.depth = filesPane.crumbs.length
+            if (sheet.opened && sheet.entrance === 1 && deeper !== 0)
+                folderTurn.come((deeper > 0 ? way : -way) * Theme.pageTravel, 0)
+        }
+    }
     onOpenedChanged: if (!opened) PhonePicker.close()
 
     // The photos as a model that only grows, so the grid keeps its place as pages come.
@@ -220,10 +245,8 @@ Sheet {
                     hint: Iphone.out(sheet.photosGate) ? Iphone.words(sheet.photosGate, "files.recent_photos")
                         : !sheet.photosAvailable ? qsTr("Turn on photos and file transfers for this phone first.")
                         : PhonePicker.photosStatus === "off" ? qsTr("Turn on Photos in Settings.")
-                        : PhonePicker.photosStatus === "unsupported" ? qsTr("Allow photos on %1.").arg(sheet.deviceName)
-                        : PhonePicker.photosStatus === "offline" ? (Iphone.asleep(sheet.deviceId)
-                            ? Iphone.wakeHint(sheet.deviceName) : qsTr("Connect %1 to choose a photo.").arg(sheet.deviceName))
-                        : qsTr("Couldn't load photos.")
+                        : PhonePicker.photosStatus === "offline" && Iphone.asleep(sheet.deviceId) ? Iphone.wakeHint(sheet.deviceName)
+                        : ""
                     onRetried: PhonePicker.loadPhotos()
                 }
                 Notice {
@@ -458,10 +481,9 @@ Sheet {
                     hint: Iphone.out(sheet.filesFeature) ? Iphone.words(sheet.filesFeature, "files.browse_phone")
                         : !sheet.filesAvailable ? qsTr("Turn on this phone's storage in Settings › Files first.")
                         : PhonePicker.filesStatus === "off" ? qsTr("Allow this PC to browse files in the NectarLink app on the phone, then try again.")
-                        : PhonePicker.filesStatus === "unsupported" ? qsTr("Allow access to files in the NectarLink app on %1.").arg(sheet.deviceName)
-                        : PhonePicker.filesStatus === "offline" ? (Iphone.asleep(sheet.deviceId)
-                            ? Iphone.wakeHint(sheet.deviceName) : qsTr("Connect %1 to choose a file.").arg(sheet.deviceName))
-                        : qsTr("Couldn't open that folder.")
+                        : PhonePicker.filesStatus === "unsupported" ? qsTr("Allow access to files in NectarLink on %1.").arg(sheet.deviceName)
+                        : PhonePicker.filesStatus === "offline" && Iphone.asleep(sheet.deviceId) ? Iphone.wakeHint(sheet.deviceName)
+                        : ""
                     onRetried: PhonePicker.openFolder(PhonePicker.folder)
                 }
                 Notice {

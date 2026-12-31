@@ -2,6 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.ui.home
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -49,7 +50,19 @@ internal fun timelineFileNote(entry: TimelineEntry): String? {
     ).joinToString(" · ").ifEmpty { null }
 }
 
-/** What a timeline entry shows as its title: a note's text, which it keeps in `detail` (#698). */
+/** What a timeline entry shows as its title. */
+@Composable
+internal fun entryTitle(entry: TimelineEntry): String = sessionName(entry)?.let { stringResource(it) } ?: timelineTitle(entry)
+
+/** One phone's screen on another in this phone's language; null for what the core's own title says. */
+@StringRes
+internal fun sessionName(entry: TimelineEntry): Int? = when {
+    entry.kind != TimelineKind.SESSION || entry.target != "phone_screen" -> null
+    entry.incoming -> R.string.timeline_their_screen
+    else -> R.string.timeline_your_screen
+}
+
+/** The title the core gave [entry]: a note's text, which it keeps in `detail` (#698). */
 internal fun timelineTitle(entry: TimelineEntry): String =
     if (entry.kind == TimelineKind.MESSAGE) entry.detail else entry.title
 

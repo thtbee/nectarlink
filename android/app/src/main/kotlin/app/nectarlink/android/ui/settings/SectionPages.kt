@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import app.nectarlink.android.files.pick
 import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -35,6 +36,7 @@ import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.elevated.WheelAsFinger
 import app.nectarlink.android.bluetooth.BluetoothLink
 import app.nectarlink.android.bluetooth.BluetoothLinkFix
 import app.nectarlink.android.bluetooth.BluetoothLinkStatus
@@ -303,10 +305,9 @@ private fun FilesPage(env: SettingsEnv) {
             ActionRow(
                 key = SettingRow.FOLDERS.key,
                 title = stringResource(R.string.storage_saf_title),
-                hint = stringResource(R.string.storage_saf_hint),
                 button = stringResource(R.string.storage_add_folder),
                 outlined = true,
-                onClick = { pickFolder.launch(null) },
+                onClick = { pickFolder.pick(context, null) },
             )
             state.storageSafFolders.forEach { name ->
                 ActionRow(
@@ -331,6 +332,7 @@ private fun FilesPage(env: SettingsEnv) {
                 TransferNotifications.setOpenSharedFiles(context, it)
             },
         )
+        SaveFolderRows(env.onSetReceiveFolder)
         NavRow(
             key = SettingRow.RECEIVED_FOLDER.key,
             title = stringResource(R.string.settings_received_folder),
@@ -393,7 +395,7 @@ private fun ScreenPage(env: SettingsEnv) {
         SwitchRow(
             key = SettingRow.GAMEPAD_AUTO_HIDE.key,
             title = stringResource(R.string.settings_gamepad_auto_hide),
-            hint = stringResource(R.string.settings_gamepad_auto_hide_hint),
+            hint = null,
             checked = autoHideGamepad,
             onCheckedChange = { GamepadPrefs.setAutoHideControls(context, it) },
         )
@@ -419,6 +421,17 @@ private fun ScreenPage(env: SettingsEnv) {
             onCheckedChange = { SoftKeyboardHider.setEnabled(context, it) },
             needs = Needs.ASSIST,
             needsMet = env.assistOn,
+            onSetUp = env::setUpPower,
+        )
+        val wheelAsFinger by remember(context) { WheelAsFinger.enabled(context) }.collectAsStateWithLifecycle()
+        SwitchRow(
+            key = SettingRow.WHEEL_FINGER.key,
+            title = stringResource(R.string.settings_wheel_finger),
+            hint = stringResource(R.string.settings_wheel_finger_hint),
+            checked = wheelAsFinger,
+            onCheckedChange = { WheelAsFinger.set(context, it) },
+            needs = Needs.ELEVATED,
+            needsMet = env.elevatedRunning,
             onSetUp = env::setUpPower,
         )
         PermissionRow(

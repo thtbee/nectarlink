@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
+use nectarlink_desktop_logic::first_unlock::{LOOK_EVERY, SteadyUnlock};
+
 use super::*;
 
 /// Whether this session has been unlocked, or was unlocked, since NectarLink started.
@@ -10,19 +12,17 @@ use super::*;
 /// asks for the real password).
 pub(super) static UNLOCKED_SINCE_START: AtomicBool = AtomicBool::new(false);
 
-/// Notes whether the session is unlocked now; while it isn't, checks again every
-/// few seconds until it is. Only Windows saying "unlocked" counts: a session
-/// whose state can't be read is treated as locked.
+/// Watches the session until it has stayed unlocked for 30 seconds in a row
+/// ([`SteadyUnlock`]), then notes it. Right after Windows signed in by itself it
+/// says "unlocked" for a moment before it locks, so one look doesn't count. Only
+/// Windows saying "unlocked" does: a session whose state can't be read is
+/// treated as locked.
 ///
 /// A NectarLink restart inside the same Windows logon (an update installed
 /// while the PC was locked, a crash) isn't a Windows restart, so a logon that
 /// was already unlocked is noted in [`LOGON_MARKER`] and taken as unlocked again.
 pub(super) fn watch_first_unlock(session: u32, user: &str) {
-    let (state, logon) = session_info(session);
-    if state == SessionState::Unlocked {
-        return unlocked(session, logon, user);
-    }
-    if state == SessionState::Locked && same_logon_as_before(session, logon, user) {
+    if UNLOCKED_SINCE_START.load(Ordering::SeqCst) {
         return;
     }
     // One watcher is enough: the pipe starting over while the session stays
@@ -37,30 +37,51 @@ pub(super) fn watch_first_unlock(session: u32, user: &str) {
             WATCHING.store(false, Ordering::SeqCst);
         }
     }
-    let user = user.to_owned();
-    let mut looked = state == SessionState::Locked;
     let watching = Watching;
+    let (state, logon) = session_info(session);
+    tracing::info!(?state, signed_in_seconds = seconds_since(logon), "unlock: the session at first");
+    if state != SessionState::Unknown && same_logon_as_before(session, logon, user) {
+        return;
+    }
+    let user = user.to_owned();
+    let mut looked = state != SessionState::Unknown;
+    let mut steady = SteadyUnlock::default();
+    steady.look(unlocked_logon(state, logon));
     let _ = std::thread::Builder::new().name("unlock-first".into()).spawn(move || {
         // Ends the watch however the thread ends, or with the closure if it never starts.
         let _watching = watching;
         loop {
-            std::thread::sleep(std::time::Duration::from_secs(2));
+            std::thread::sleep(LOOK_EVERY);
             let (state, logon) = session_info(session);
-            if state == SessionState::Unlocked {
-                return unlocked(session, logon, &user);
-            }
             // Windows couldn't say at first: look for the note once it can.
-            if state == SessionState::Locked && !looked {
+            if state != SessionState::Unknown && !looked {
                 looked = true;
                 if same_logon_as_before(session, logon, &user) {
                     return;
                 }
             }
+            if steady.look(unlocked_logon(state, logon)) {
+                return unlocked(session, logon, &user);
+            }
         }
     });
 }
 
-/// Whether this locked session was unlocked earlier in the same logon, before
+/// The logon time of a session Windows positively says is unlocked.
+pub(super) fn unlocked_logon(state: SessionState, logon: i64) -> Option<i64> {
+    (state == SessionState::Unlocked).then_some(logon)
+}
+
+/// Seconds since `logon`, a FILETIME; `None` without one, or for one ahead of the clock.
+fn seconds_since(logon: i64) -> Option<u64> {
+    /// 1601-01-01 to 1970-01-01.
+    const UNIX_EPOCH_SECONDS: u64 = 11_644_473_600;
+    let signed_in = u64::try_from(logon).ok().filter(|t| *t > 0)? / 10_000_000;
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).ok()?.as_secs();
+    (now + UNIX_EPOCH_SECONDS).checked_sub(signed_in)
+}
+
+/// Whether this session was unlocked earlier in the same logon, before
 /// NectarLink restarted; if so, it counts as unlocked now.
 fn same_logon_as_before(session: u32, logon: i64, user: &str) -> bool {
     if !read_marker().is_some_and(|marker| marker_accepted(&marker, session, logon, user)) {
@@ -71,7 +92,7 @@ fn same_logon_as_before(session: u32, logon: i64, user: &str) -> bool {
     true
 }
 
-/// The session was seen unlocked: noted for this app and for this logon.
+/// The session stayed unlocked: noted for this app and for this logon.
 pub(super) fn unlocked(session: u32, logon: i64, user: &str) {
     UNLOCKED_SINCE_START.store(true, Ordering::SeqCst);
     if !should_record(SessionState::Unlocked, logon) {

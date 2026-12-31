@@ -15,6 +15,8 @@ NectarLink for Windows and Linux includes an opt-in, loopback-only HTTP/JSON API
 | --- | --- | --- |
 | 1 | 0.1.0 | Devices, send, clipboard, notify, ring, Play on phone, camera, timeline. Notifications and messages from 0.1.6. |
 | 2 | 0.1.7 | A phone's switches and sessions, typing on it, its Messages, Calls, Photos and Apps and this PC's Deck a page at a time, and the actions on them. Stopping a ring. |
+| 3 | 0.1.8 | What a desktop widget shows, in one answer that waits for a change, and its buttons. |
+| 4 | 0.1.9 | Whether a phone has notifications to clear (`clearable`), and clearing them, for a desktop widget. |
 
 Level 2 was worked out with @vladikchi for the Noctalia plugin (Discussion #511).
 
@@ -33,27 +35,42 @@ When enabled, NectarLink binds strictly to `127.0.0.1:<localApiPort>` (default `
 }
 ```
 
-When disabled, the listener stops immediately and `api-token.json` is removed.
+The token stays the same until you turn the API off, or until something else has its port when NectarLink starts: then `api-token.json` is removed, Settings says so, and the next start makes a new token. So read the file for each run rather than keep a copy.
+
+A tool with the token can send texts, place calls, send any file of yours and press Deck tiles without a question. For an AI agent, use [agent access](agents/README.md) instead: it asks you first.
 
 ---
 
 ## 2. Security Model
 
 1. **Loopback-only binding**: The server binds to `127.0.0.1` and is never exposed to LAN interfaces.
-2. **256-bit Bearer Token**: Every request must include:
+2. **256-bit Bearer Token**: Every request but [`GET /v1/hello`](#get-v1hello) must include:
    ```http
    Authorization: Bearer <64-hex-char-token>
    ```
    Tokens are compared in constant time. Missing or invalid tokens receive `401 Unauthorized` (`{"ok":false,"error":"unauthorized"}`).
 3. **Browser Cross-Origin Protection**: Any HTTP request containing an `Origin` header (automatically attached by web browsers on cross-origin `fetch` / `XMLHttpRequest` calls) is rejected before routing with `403 Forbidden` (`{"ok":false,"error":"forbidden"}`).
 4. **Private data has its own switch**: a phone's notifications, conversations, call history and photos answer only while **Notifications and messages** is on (see [Notifications and messages](#notifications-and-messages)). Apps hidden in NectarLink stay out of every answer.
-5. **A named phone is the only one used**: where a request takes `device`, it is a device's ID (as `GET /v1/devices` writes it), the start of one, its name, or part of its name. When that matches no paired device, or more than one, the request does nothing and answers `409` (`no_device`) or `404` (`unknown_device`), never another phone. Without `device`, the first online phone is used, else the first paired one.
+5. **A named phone is the only one used**: where a request takes `device`, it is a device's ID (as `GET /v1/devices` writes it), the start of one, its name, or part of its name. Use the ID where you can: a device can change its name. A whole name wins over part of another's only when you gave it on this PC. When that matches no paired device, or more than one, the request does nothing and answers `409` (`no_device`) or `404` (`unknown_device`), never another phone. Without `device`, the first online phone is used, else the first paired one.
 
-A route that takes longer than 25 seconds answers `504` (`{"ok":false,"error":"timeout"}`). An action may still have happened then.
+A route that takes longer than 25 seconds answers `504` (`{"ok":false,"error":"timeout"}`). An action may still have happened then. Past 64 requests at a time, `503` (`too_many_requests`).
 
 ---
 
 ## 3. Endpoints
+
+### `GET /v1/hello`
+
+Shows that NectarLink answers on this port, before a tool sends its token. Takes no token (new in 0.1.8). Ask with a new random nonce each time, 32 lowercase hex characters: `?nonce=00112233445566778899aabbccddeeff`.
+
+**Response (`200 OK`)**:
+```json
+{ "ok": true, "proof": "9474eaae11d2522f2d7e9ee09b6e14d2d7d23ff4d371724dba4daf842e13c417" }
+```
+
+`proof` is, in lowercase hex, the HMAC-SHA256 of `nectarlink local api v1|<nonce>|<port>`. The key is the token's SHA-256, as 64 lowercase hex characters (the text, not its bytes). Work it out with the token and the port from `api-token.json`, and go on only when it's the same. The one above is for that nonce, port `53320` and a token of 32 times `ab`. `400` with `invalid_nonce` when the nonce isn't one.
+
+---
 
 ### `GET /v1/devices`
 
@@ -63,7 +80,7 @@ Lists paired devices with connection state and battery status.
 ```json
 {
   "ok": true,
-  "api": 2,
+  "api": 4,
   "devicesReady": true,
   "privateMessages": true,
   "privateReadEpoch": "3",
@@ -133,6 +150,8 @@ Sends files, a URL, or text to a paired phone (defaults to the first online or p
 ```
 
 `409` with `no_device` when no phone is paired or `device` names none, and `unavailable` while the app is still starting; nothing is sent then.
+
+Folders go with everything in them, but empty folders and symbolic links are left out. `400` with `nothing_to_send` when that leaves no file and there's no `url` or `text` either.
 
 ---
 
@@ -473,6 +492,100 @@ The phone reports its new state in `controls.state` of `GET /v1/devices`. Errors
 
 ---
 
+### Widgets (level 3)
+
+For a widget on the desktop or in a panel: each device's battery and connection, and what's playing. It has no notifications (only whether there are any to clear), messages, calls or photos, and players of apps hidden in NectarLink stay out.
+
+### `GET /v1/widget`
+
+**Response (`200 OK`)**:
+```json
+{
+  "ok": true,
+  "api": 4,
+  "revision": "5f0c2b9e4d7a40c1",
+  "devicesReady": true,
+  "devices": [
+    {
+      "id": "a1b2c3...",
+      "name": "Work phone",
+      "platform": "android",
+      "online": true,
+      "link": "lan",
+      "lastSeen": null,
+      "battery": { "level": 84, "charging": true, "fullInMinutes": 35 },
+      "ringing": false,
+      "clearable": true
+    }
+  ],
+  "media": {
+    "device": "a1b2c3...",
+    "player": "org.example.music",
+    "app": "Music",
+    "title": "A song",
+    "artist": "A band",
+    "playing": true,
+    "durationMs": 180000,
+    "positionMs": 42000,
+    "positionAt": 1730000000123,
+    "actions": ["pause", "next", "previous"],
+    "artPath": "/home/you/.local/share/Nectarlink/cache/art/a1b2c3-0123456789abcdef.jpg"
+  }
+}
+```
+
+- `name` is the name the user gave the device, else its own. `link` and `battery` are as in `GET /v1/devices`. `lastSeen` is in Unix seconds, only while the device is offline (`null` if it never connected). `clearable` (level 4) says whether the device is connected and has notifications that **Clear all** in NectarLink would clear.
+- `media` is the player NectarLink's tray icon acts on, on a phone or this PC (`"device": null`), or `null` when there's none. `title`, `artist`, `durationMs`, `positionMs` and `artPath` can be `null`.
+- `positionMs` was right at `positionAt` (Unix milliseconds) and moves on by itself while `playing`.
+- `revision` changes when anything here does. The position moving on is no change, but a jump to another one is.
+
+**Don't ask on a timer.** Pass the last `revision` as `?since=5f0c2b9e4d7a40c1`: the answer comes when something is different, or after 20 seconds as it is then. Ask again with the `revision` it has. Up to 16 requests can wait at a time; more get `503` (`too_many_requests`). When the API is turned off meanwhile, the answer is `409` (`unavailable`) or the connection closes. After an error, wait a few seconds before you ask again.
+
+Names and titles were written by other people and apps: show them as plain text, and never put them in a command.
+
+### `POST /v1/widget`
+
+**Request Body**:
+```json
+{ "action": "pause", "device": "a1b2c3...", "player": "org.example.music" }
+```
+
+| `action` | What it does | Takes |
+| --- | --- | --- |
+| `ring`, `stop_ring` | Rings the device, or stops it | `device` |
+| `send_clipboard` | Sends what's copied on this PC, like **Send clipboard** in the app: NectarLink says how it went, and what's marked private or comes from an excluded app stays on the PC | `device` |
+| `clear_notifications` (level 4) | Clears all of the phone's notifications, here and on the phone, like **Clear all** in the app but without a question: ask before you send it | `device`, always |
+| `play`, `pause`, `next`, `previous` | For the player it names, never another one | `player` and `device` from `media` (no `device` for this PC's) |
+| `open` | Shows NectarLink's window | |
+
+Without `device`, `ring`, `stop_ring` and `send_clipboard` go to the first online device, else the first paired one.
+
+**Response (`200 OK`)**:
+```json
+{ "ok": true, "accepted": true }
+```
+
+`accepted` means it was asked for; the next `GET /v1/widget` shows what came of it. Errors: `400` with `invalid_json` or `invalid_action`; `404` with `no_player` (it's gone); `409` with `no_device` or `unavailable` (NectarLink is starting, the player can't do that now, or the phone to clear isn't connected); `502` with `ring_failed`.
+
+### As a command
+
+A widget that can run a command but not read files, such as [ours for KDE Plasma](../desktop/plasma/README.md), uses `nectarlink-agent`, which is installed next to the app. It finds the port and the token itself, makes sure NectarLink answers there ([`GET /v1/hello`](#get-v1hello)), and prints the same JSON on one line:
+
+```sh
+nectarlink-agent widget                            # now
+nectarlink-agent widget --since 5f0c2b9e4d7a40c1   # when something is different (up to 20 seconds)
+nectarlink-agent widget --follow                   # a line now and one for each change
+nectarlink-agent widget ring --device a1b2c3...
+nectarlink-agent widget pause --player org.example.music --device a1b2c3...
+nectarlink-agent widget send --device a1b2c3... -- photo.jpg notes.pdf
+```
+
+`send` is [`POST /v1/send`](#post-v1send) for files and folders, with that answer and its errors; one more, `invalid_path`, is for a name that isn't UTF-8. Put `--` before the files, so a name that starts with `-` stays a name.
+
+It also answers `{"ok":false,"error":"api_off"}` while the API is off, and `app_closed` while NectarLink isn't running or something else answers on its port, both with exit code 3. With `--since` it takes 5 seconds over an error, so a widget can run it again each time it ends. `--follow` says an error once and goes on when NectarLink is back.
+
+---
+
 ### Pages (level 2)
 
 A phone's Messages, Calls, Photos and Apps, and this PC's Deck, a page at a time. Reading a page never acts.
@@ -528,7 +641,7 @@ Does something on a page: sends a text or reply, dials, fetches a photo, opens a
 | `dial` | `text`: the number (digits, spaces and `+ * # ( ) -`) |
 | `photo` | `id` of a photo: its original comes to this PC like any received file |
 | `app` | `id` from the Apps page: opens in a window |
-| `deck` | `id` of a tile: runs as a press on the phone would |
+| `deck` | `id` of a tile: runs as a press on the phone would. A tile that restarts the PC doesn't (`restart_not_allowed`) |
 | `answer`, `decline`, `silence` | `id` of the call in `active` on the Calls page: only that call, never the next one |
 
 **Response (`200 OK`)**:
@@ -538,7 +651,7 @@ Does something on a page: sends a text or reply, dials, fetches a photo, opens a
 
 `request_only` means it was asked for; the phone doesn't confirm. `photo` answers with `transfer`, the ID of the transfer that brings it.
 
-An action needs `"confirm": true` and a `request_id` (16 to 128 letters, digits and `-`) it hasn't seen, and runs once: a `request_id` is used up even when the action fails, so a tool never sends the same action twice by mistake. One action runs at a time. Errors: `400` with `invalid_json` or `invalid_action`; `403` with `feature_denied`; `404` with `chat_unavailable`; `409` with `busy` (another action is running; the `request_id` isn't used up), `duplicate_request`, `no_call`, `no_app`, `no_tile`, `unavailable`, `action_failed_check_phone` (the phone said no or couldn't be reached), `uncertain_check_phone` (no answer in 20 seconds: it may have happened, so check before trying again) or `request_limit_restart_required` (10,000 actions in a day; a `request_id` is forgotten after 24 hours).
+An action needs `"confirm": true` and a `request_id` (16 to 128 letters, digits and `-`) it hasn't seen, and runs once: a `request_id` is used up even when the action fails, so a tool never sends the same action twice by mistake. One action runs at a time. Errors: `400` with `invalid_json` or `invalid_action`; `403` with `feature_denied` or `restart_not_allowed`; `404` with `chat_unavailable`; `409` with `busy` (another action is running; the `request_id` isn't used up), `duplicate_request`, `no_call`, `no_app`, `no_tile`, `unavailable`, `action_failed_check_phone` (the phone said no or couldn't be reached), `uncertain_check_phone` (no answer in 20 seconds: it may have happened, so check before trying again) or `request_limit_restart_required` (10,000 actions in a day; a `request_id` is forgotten after 24 hours).
 
 ---
 

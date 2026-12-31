@@ -81,18 +81,22 @@ internal object SendButton {
         return dx * dx + dy * dy
     }
 
+    /** Presses the Send button by the box [field]; false if there's none. */
+    fun press(field: AccessibilityNodeInfo, root: AccessibilityNodeInfo?): Boolean =
+        find(field, root)?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+
     /**
-     * Presses the Send button by the box [field]; false if there's none, or
-     * when it's a password box, whose Enter is the keyboard's.
+     * The Send button by the box [field]; null if there's none, or when it's a
+     * password box, whose Enter is the keyboard's.
      */
-    fun press(field: AccessibilityNodeInfo, root: AccessibilityNodeInfo?): Boolean {
-        if (root == null || field.isPassword) return false
+    fun find(field: AccessibilityNodeInfo, root: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+        if (root == null || field.isPassword) return null
         val nodes = ArrayList<AccessibilityNodeInfo>()
         val found = ArrayList<Candidate>()
         collect(root, nodes, found, depth = 0)
         val box = boxOf(field)
-        val chosen = pick(box, found) ?: return false
-        return nodes[found.indexOf(chosen)].performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        val chosen = pick(box, found) ?: return null
+        return nodes[found.indexOf(chosen)]
     }
 
     /**

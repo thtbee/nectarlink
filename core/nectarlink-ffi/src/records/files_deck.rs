@@ -330,8 +330,60 @@ impl From<core::QueueKind> for FfiQueueKind {
 pub enum FfiQueueStatus {
     Waiting,
     Sending,
-    Failed { error: String },
-    Expired { error: String },
+    Failed { why: FfiNotSent },
+    Expired { why: FfiNotSent },
+}
+
+/// Why an item of the send queue wasn't sent ([`core::NotSent`]).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum FfiNotSent {
+    Refused,
+    SharingOff,
+    Unreachable,
+    PeerFull,
+    Interrupted,
+    Damaged,
+    FileGone { name: String },
+    FileChanged { name: String },
+    FileUnreadable { name: String },
+    FilesUnreadable,
+    ShareAgain,
+    NoRoomToKeep,
+    NoAnswer,
+    GaveUp,
+    PausedOlder,
+    ExpiredRequest,
+    ExpiredDay,
+    ExpiredWeek,
+    ExpiredTwoWeeks,
+    Failed,
+}
+
+impl From<core::NotSent> for FfiNotSent {
+    fn from(why: core::NotSent) -> Self {
+        match why {
+            core::NotSent::Refused => FfiNotSent::Refused,
+            core::NotSent::SharingOff => FfiNotSent::SharingOff,
+            core::NotSent::Unreachable => FfiNotSent::Unreachable,
+            core::NotSent::PeerFull => FfiNotSent::PeerFull,
+            core::NotSent::Interrupted => FfiNotSent::Interrupted,
+            core::NotSent::Damaged => FfiNotSent::Damaged,
+            core::NotSent::FileGone { name } => FfiNotSent::FileGone { name },
+            core::NotSent::FileChanged { name } => FfiNotSent::FileChanged { name },
+            core::NotSent::FileUnreadable { name } => FfiNotSent::FileUnreadable { name },
+            core::NotSent::FilesUnreadable => FfiNotSent::FilesUnreadable,
+            core::NotSent::ShareAgain => FfiNotSent::ShareAgain,
+            core::NotSent::NoRoomToKeep => FfiNotSent::NoRoomToKeep,
+            core::NotSent::NoAnswer => FfiNotSent::NoAnswer,
+            core::NotSent::GaveUp => FfiNotSent::GaveUp,
+            core::NotSent::PausedOlder => FfiNotSent::PausedOlder,
+            core::NotSent::ExpiredRequest => FfiNotSent::ExpiredRequest,
+            core::NotSent::ExpiredDay => FfiNotSent::ExpiredDay,
+            core::NotSent::ExpiredWeek => FfiNotSent::ExpiredWeek,
+            core::NotSent::ExpiredTwoWeeks => FfiNotSent::ExpiredTwoWeeks,
+            core::NotSent::Failed => FfiNotSent::Failed,
+        }
+    }
 }
 
 impl From<core::QueueStatus> for FfiQueueStatus {
@@ -339,8 +391,8 @@ impl From<core::QueueStatus> for FfiQueueStatus {
         match s {
             core::QueueStatus::Waiting => FfiQueueStatus::Waiting,
             core::QueueStatus::Sending => FfiQueueStatus::Sending,
-            core::QueueStatus::Failed { error } => FfiQueueStatus::Failed { error },
-            core::QueueStatus::Expired { error } => FfiQueueStatus::Expired { error },
+            core::QueueStatus::Failed { why } => FfiQueueStatus::Failed { why: why.into() },
+            core::QueueStatus::Expired { why } => FfiQueueStatus::Expired { why: why.into() },
         }
     }
 }

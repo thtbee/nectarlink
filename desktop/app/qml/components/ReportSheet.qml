@@ -39,6 +39,7 @@ Sheet {
     }
     // Opened again: what was written is still there, unless it was sent.
     function start() {
+        asked = false
         if (words().trim().length === 0 || words() === sentWords) {
             reset()
         } else {
@@ -56,15 +57,35 @@ Sheet {
         otherArea.text = ""
         justNow.checked = true
     }
+    // The paired devices are asked for their part once for a report: Next after going back
+    // asks only those that didn't give it, and leaving a part out nobody.
+    readonly property int askNobody: 0
+    readonly property int askMissing: 1
+    readonly property int askAll: 2
+    property bool asked: false
     function makeReport() {
-        Report.prepare(area, otherArea.text, description.text, justNow.checked, parts)
+        prepare(asked ? askMissing : askAll)
+    }
+    function prepare(ask) {
+        if (ask !== askNobody)
+            asked = true
+        Report.prepare(area, otherArea.text, description.text, justNow.checked, parts, ask)
     }
     function togglePart(bit) {
         parts = parts ^ bit
-        makeReport()
+        // The log wanted after all: it may never have been asked for.
+        prepare(bit === 16 && (parts & 16) !== 0 ? askMissing : askNobody)
     }
 
     onOpenedChanged: if (opened) start()
+
+    // The other step takes this one's place, from its side.
+    Glide { id: turn; item: steps }
+    onStepChanged: {
+        const way = Qt.application.layoutDirection === Qt.RightToLeft ? -1 : 1
+        if (opened && entrance === 1)
+            turn.come((step === 1 ? way : -way) * Theme.pageTravel, 0)
+    }
 
     Connections {
         target: Report
@@ -75,6 +96,7 @@ Sheet {
     }
 
     Column {
+        id: steps
         width: parent.width
         spacing: 16
 
@@ -102,6 +124,7 @@ Sheet {
             spacing: 14
             visible: sheet.step === 0
 
+            Glides {}
             Txt { role: "label"; text: qsTr("What is it about?") }
             Flow {
                 width: parent.width
@@ -166,7 +189,7 @@ Sheet {
                     boundsBehavior: Flickable.StopAtBounds
                     Txt {
                         width: parent.width
-                        text: qsTr("What you did, what you expected, and what happened instead.")
+                        text: qsTr("What you did, what you expected and what happened.")
                         muted: true
                         wrapMode: Text.WordWrap
                         visible: Theme.hintShown(description)
@@ -237,6 +260,7 @@ Sheet {
             spacing: 12
             visible: sheet.step === 1
 
+            Glides {}
             Txt {
                 width: parent.width
                 wrapMode: Text.WordWrap
@@ -252,7 +276,7 @@ Sheet {
                 wrapMode: Text.WordWrap
                 role: "bodySmall"
                 color: Theme.warning
-                text: qsTr("You haven't written what happened. Go back and add a line if you can: without it, the cause often can't be found.")
+                text: qsTr("You haven't written what happened. Without it, the cause often can't be found.")
             }
             Txt {
                 width: parent.width
@@ -331,7 +355,7 @@ Sheet {
                 wrapMode: Text.WordWrap
                 role: "bodySmall"
                 muted: true
-                text: qsTr("Your phone is asking whether to share its log. Tap Share on the phone to add it.")
+                text: qsTr("Tap Share on the phone to add its log.")
             }
             Item {
                 width: parent.width
@@ -351,7 +375,7 @@ Sheet {
                         case "sending": return qsTr("Sending the report")
                         case "filed": return qsTr("Sent. This is report #%1.").arg(Report.sentIssue)
                         case "queued": return qsTr("Sent. It will be filed shortly.")
-                        case "later": return qsTr("NectarLink couldn't reach the report service. It will send the report later by itself.")
+                        case "later": return qsTr("Couldn't reach the report service. NectarLink sends it later.")
                         case "limited": return qsTr("Too many reports came from this network today. Use Open on GitHub, or send it tomorrow.")
                         case "failed": return qsTr("The report couldn't be sent. Use Open on GitHub instead.")
                         }

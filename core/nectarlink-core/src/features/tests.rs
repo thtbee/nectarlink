@@ -317,6 +317,54 @@ fn contacts_backup_is_off_until_turned_on_and_needs_the_contacts_too() {
     let older_phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, BASIC_PHONE);
     assert_ne!(state(&older_phone, &desk, &on), Some(FeatureState::Available));
     assert_ne!(state(&phone, &pc(), &on), Some(FeatureState::Available));
+
+    // That phone says what it allows, and can't name this switch: update it, not "allow it there".
+    let allows = |phone: &DeviceFacts, toggles: &HashMap<String, bool>| {
+        let allows: BTreeSet<String> = ["contacts".to_owned()].into();
+        let inputs = MatrixInputs {
+            local: &desk,
+            peer: phone,
+            paths: &[ConnectionPath::Lan],
+            toggles,
+            peer_allows: Some(&allows),
+        };
+        compute(DeviceId([7; 32]), inputs).state("contacts.backup")
+    };
+    for toggles in [HashMap::new(), HashMap::from([("contacts_backup".to_owned(), true)])] {
+        assert_eq!(
+            allows(&older_phone, &toggles),
+            Some(locked(UpgradeAction::UpdateApp(Role::Phone), Effort::Minutes(2)))
+        );
+        assert_eq!(
+            allows(&phone, &toggles),
+            Some(locked(UpgradeAction::AllowOnPhone("contacts_backup"), Effort::Instant))
+        );
+    }
+}
+
+/// A phone of today without a fingerprint set up doesn't offer unlocking, and has its switch:
+/// "update it" would send its user looking for an update there isn't.
+#[test]
+fn a_phone_that_leaves_something_out_is_not_called_too_old() {
+    let phone = facts(DeviceKind::Phone, "android", "16", PowerLevel::Basic, BASIC_PHONE);
+    let mut pc_caps = PC.to_vec();
+    pc_caps.extend(["unlock.pc", "backup.show"]);
+    let desk = facts(DeviceKind::Laptop, "windows", "10.0.26200", PowerLevel::NotApplicable, &pc_caps);
+    let inputs = MatrixInputs {
+        local: &desk,
+        peer: &phone,
+        paths: &[ConnectionPath::Lan],
+        toggles: &HashMap::new(),
+        peer_allows: Some(&BTreeSet::new()),
+    };
+    let matrix = compute(DeviceId([7; 32]), inputs);
+    for (feature, switch) in [("device.unlock", "unlock"), ("messages.backup", "backup")] {
+        assert_eq!(
+            matrix.state(feature),
+            Some(locked(UpgradeAction::AllowOnPhone(switch), Effort::Instant)),
+            "{feature}"
+        );
+    }
 }
 
 #[test]
@@ -1240,6 +1288,7 @@ fn local_state(kind: DeviceKind, os: &str, adb: bool, extra: &[&str]) -> crate::
         },
         install_key: None,
         account: None,
+        computer: None,
         power: PowerLevel::NotApplicable,
         extra_capabilities: extra.iter().map(|c| (*c).to_owned()).collect(),
         battery: None,
@@ -1400,6 +1449,7 @@ fn pinned_capabilities_the_registry_asks_of_each_side() {
             "device.pc_screen_off: desktop=pc.power.screen-off",
             "device.links_to_pc: desktop=link.open",
             "device.links_to_phone: phone=link.open",
+            "device.wifi_share: phone=wifi.join desktop=wifi.join",
             "toggles.dnd: phone=toggles.dnd desktop=toggles.show",
             "toggles.ringer: phone=toggles.ringer phone=toggles.dnd desktop=toggles.show | toggles.limit.silent: phone=toggles.ringer desktop=toggles.show",
             "toggles.flashlight: phone=toggles.flashlight desktop=toggles.show",
@@ -1455,6 +1505,7 @@ fn pinned_capabilities_the_registry_asks_of_each_side() {
             "input.remote: desktop=input.inject",
             "input.gamepad: desktop=input.gamepad",
             "input.gestures: desktop=input.gestures",
+            "input.hold: desktop=input.hold",
             "input.magnifier: desktop=input.magnifier",
             "input.deck: desktop=deck.actions",
             "input.pen: desktop=mirror.pen",
@@ -1490,6 +1541,7 @@ fn pinned_capabilities_the_registry_asks_of_each_side() {
             "pair.files: peer=files.transfer",
             "pair.links: peer=link.open",
             "pair.control: peer=input.inject",
+            "pair.screen: peer=mirror.capture.phone here=mirror.view.phone",
         ],
     );
     assert_lines(
@@ -1674,8 +1726,8 @@ fn pinned_states_for_a_peer_that_announced_nothing() {
         "locked GrantPermission(WriteSettings): toggles.brightness toggles.auto_brightness",
         "locked RaisePower(Assist): mirroring.control",
         "locked RaisePower(Elevated): toggles.wifi toggles.bluetooth toggles.location notifications.sensitive calls.audio_app clipboard.auto_phone_to_pc mirroring.app_windows mirroring.audio mirroring.app_uninstall mirroring.app_manage mirroring.app_list_all",
-        "locked UpdateApp(Desktop): device.pc_actions device.pc_hibernate device.pc_shutdown device.pc_restart device.pc_screen_off mirror.windows mirror.camera media.pc_control media.play_on_phone media.pc_audio input.remote input.gamepad input.gestures input.magnifier input.deck input.pen",
-        "locked UpdateApp(Phone): device.find_phone device.battery device.links_to_phone toggles.volume toggles.volumes calls.audio_test clipboard.pc_to_phone files.send files.recordings mirroring.view mirroring.key_mapping mirroring.view_from_phone mirroring.sound_from_phone mirroring.sound camera.webcam_screen media.phone_mic",
+        "locked UpdateApp(Desktop): device.pc_actions device.pc_hibernate device.pc_shutdown device.pc_restart device.pc_screen_off mirror.windows mirror.camera media.pc_control media.play_on_phone media.pc_audio input.remote input.gamepad input.gestures input.hold input.magnifier input.deck input.pen",
+        "locked UpdateApp(Phone): device.find_phone device.battery device.links_to_phone device.wifi_share toggles.volume toggles.volumes calls.audio_test clipboard.pc_to_phone files.send files.recordings mirroring.view mirroring.key_mapping mirroring.view_from_phone mirroring.sound_from_phone mirroring.sound camera.webcam_screen media.phone_mic",
         "unsupported NotOnThisDevice: toggles.flashlight",
     ];
     let silent_phone = facts(DeviceKind::Phone, "android", "", PowerLevel::Basic, &[]);
@@ -1713,8 +1765,8 @@ fn pinned_states_for_a_peer_that_announced_nothing() {
         "locked GrantPermission(WriteSettings): toggles.brightness toggles.auto_brightness",
         "locked RaisePower(Assist): mirroring.control",
         "locked RaisePower(Elevated): toggles.wifi toggles.bluetooth toggles.location notifications.sensitive calls.audio_app clipboard.auto_phone_to_pc mirroring.app_windows mirroring.audio mirroring.app_uninstall mirroring.app_manage mirroring.app_list_all",
-        "locked UpdateApp(Desktop): device.pc_actions device.pc_hibernate device.pc_shutdown device.pc_restart device.pc_screen_off device.links_to_pc files.send files.recordings mirror.windows mirror.camera media.pc_control media.play_on_phone media.pc_audio input.remote input.gamepad input.gestures input.magnifier input.deck input.pen",
-        "locked UpdateApp(Phone): toggles.volume toggles.volumes calls.audio_test clipboard.pc_to_phone mirroring.view mirroring.key_mapping mirroring.view_from_phone mirroring.sound_from_phone mirroring.sound camera.webcam_screen media.phone_mic",
+        "locked UpdateApp(Desktop): device.pc_actions device.pc_hibernate device.pc_shutdown device.pc_restart device.pc_screen_off device.links_to_pc files.send files.recordings mirror.windows mirror.camera media.pc_control media.play_on_phone media.pc_audio input.remote input.gamepad input.gestures input.hold input.magnifier input.deck input.pen",
+        "locked UpdateApp(Phone): device.wifi_share toggles.volume toggles.volumes calls.audio_test clipboard.pc_to_phone mirroring.view mirroring.key_mapping mirroring.view_from_phone mirroring.sound_from_phone mirroring.sound camera.webcam_screen media.phone_mic",
         "unsupported NotOnThisDevice: toggles.flashlight",
     ];
     for os in ["windows", "macos", "linux"] {

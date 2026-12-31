@@ -17,11 +17,11 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use nectarlink_core::{ConnectionPath, DeviceId, LinkState, Node, NodeEvent, state_file};
+use nectarlink_core::{ConnectionPath, DeviceId, LinkState, Node, NodeEvent, StorageVersion, state_file};
 use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 
-use crate::{core_host, settings};
+use crate::{core_host, settings, storage::moving::SYNC};
 
 mod baseline;
 mod listing;
@@ -79,4 +79,4 @@ fn show_progress(rule: &FolderSyncRule, phone: &str, done: usize, total: usize, 
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

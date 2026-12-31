@@ -12,6 +12,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -21,8 +23,12 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.Display
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.clipboard.PhoneClipboard
@@ -82,7 +88,8 @@ class InputService : AccessibilityService() {
     }
 
     private fun restWhenIdle() {
-        val left = rest.restIn(SystemClock.uptimeMillis(), secret.holding)
+        // What's in front matters for as long as another phone sees this screen.
+        val left = rest.restIn(SystemClock.uptimeMillis(), secret.holding || ViewerTouches.viewed)
         if (left == null) listenToWindows(false) else main.postDelayed(restCheck, left)
     }
 
@@ -105,6 +112,7 @@ class InputService : AccessibilityService() {
         main.removeCallbacks(restCheck)
         if (rest.awake) main.postDelayed(restCheck, AssistRest.AFTER_MS)
         restoreSoftKeyboard()
+        if (ViewerTouches.viewed) feel(true)
         listenForScreenOff()
         SoftKeyboardHider.onServiceConnected()
         (application as NectarlinkApplication).core.refreshNotificationAccess()
@@ -115,6 +123,7 @@ class InputService : AccessibilityService() {
         gestureInFlight = false
         stopListeningForScreenOff()
         forgetFields()
+        feel(false)
         restoreSoftKeyboard()
         if (instance === this) instance = null
         SoftKeyboardHider.onServiceDisconnected()
@@ -127,6 +136,7 @@ class InputService : AccessibilityService() {
         gestureInFlight = false
         stopListeningForScreenOff()
         forgetFields()
+        feel(false)
         restoreSoftKeyboard()
         if (instance === this) {
             instance = null
@@ -159,11 +169,58 @@ class InputService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         lookAgainAt = 0L
+        notePage(event.packageName?.toString(), event.className?.toString())
         if (!secret.holding) return
         // Another window or screen came up: a password field it left keeps
         // nothing (the keyboard coming up keeps the focus where it was).
         val focus = runCatching { findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }.getOrNull()
         if (focus == null || !secret.isFor(focus)) forgetSecret()
+    }
+
+    /** The app in front and its screen's class, as the last window change said. */
+    @Volatile private var page: Pair<String?, String?> = null to null
+
+    private fun notePage(pkg: String?, name: String?) {
+        // A dialog or a list of the same app isn't another screen.
+        val part = name == null || name.startsWith("android.")
+        if (!(part && pkg == page.first)) page = pkg to name
+    }
+
+    /** Whether one of Android's [GuardedScreens] is on the phone's screen now, asked of the windows themselves. */
+    private fun guardedNow(): Boolean {
+        val apps = runCatching { windows }.getOrNull().orEmpty()
+            .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+            .mapNotNull { it.root?.packageName?.toString() }
+        val (pkg, name) = page
+        return (apps + listOfNotNull(rootInActiveWindow?.packageName?.toString(), pkg.takeIf { apps.isEmpty() }))
+            .any { app -> GuardedScreens.guards(app, if (app == pkg) name else null) }
+    }
+
+    /** A window of one pixel that nobody sees, told of touches anywhere, never where. */
+    private var feeler: View? = null
+
+    /** Feels touches on the phone while another phone sees its screen ([ViewerTouches.felt]). Main thread only. */
+    private fun feel(on: Boolean) {
+        val windows = getSystemService(WindowManager::class.java) ?: return
+        if (!on) {
+            feeler?.let { view -> runCatching { windows.removeViewImmediate(view) } }
+            feeler = null
+            return
+        }
+        // The app in front is known from here on.
+        wake()
+        if (feeler != null) return
+        val view = View(this).apply { setOnTouchListener(TouchFeeler) }
+        val params = WindowManager.LayoutParams(
+            1,
+            1,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            TouchFeeler.FLAGS,
+            PixelFormat.TRANSLUCENT,
+        ).apply { gravity = Gravity.TOP or Gravity.START }
+        runCatching { windows.addView(view, params) }
+            .onSuccess { feeler = view }
+            .onFailure { Log.w(TAG, "can't feel touches", it) }
     }
 
     /**
@@ -202,6 +259,7 @@ class InputService : AccessibilityService() {
     }
 
     private fun handle(input: MirrorInputEvent) {
+        if (!PcInput.mayPlay(input)) return dropStroke()
         wake()
         when (input) {
             is MirrorInputEvent.Touch -> {
@@ -212,6 +270,8 @@ class InputService : AccessibilityService() {
             is MirrorInputEvent.Scroll -> scroll(input.x, input.y, input.dx, input.dy)
             is MirrorInputEvent.Key -> key(input.key)
             is MirrorInputEvent.Text -> type(input.text)
+            // Assist plays a finger's gestures only; a PC sends a mouse where Elevated takes it.
+            is MirrorInputEvent.Mouse -> Unit
             is MirrorInputEvent.Gamepad -> {
                 app.nectarlink.android.elevated.Elevated.sendGamepad(
                     input.buttons.toInt(),
@@ -227,6 +287,16 @@ class InputService : AccessibilityService() {
     }
 
     // ---- Touch ----
+
+    /** Forgets the finger that's down, its long press and what the wheel gathered: none of it is played. */
+    private fun dropStroke() {
+        main.removeCallbacks(longPressRunnable)
+        main.removeCallbacks(flushScroll)
+        stroke.clear()
+        longPressFired = false
+        scrollDx = 0f
+        scrollDy = 0f
+    }
 
     private fun touch(action: TouchPhase, x: Float, y: Float) {
         when (action) {
@@ -312,6 +382,8 @@ class InputService : AccessibilityService() {
     }
 
     private fun gesture(path: Path, durationMs: Long) {
+        if (!PcInput.mayPlayGesture()) return
+        ViewerTouches.played()
         val clampedDuration = durationMs.coerceAtLeast(1L)
         val description = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0, clampedDuration))
@@ -435,6 +507,7 @@ class InputService : AccessibilityService() {
      * debugging (Security settings)), Assist pastes it into the field itself (#1509).
      */
     private fun typeOrPaste(typed: String, otherwise: (String) -> Boolean) {
+        if (!PcInput.mayPlay()) return
         wake()
         PcTyping.writeOr({ type(typed) }) {
             Log.i(TAG, "no field took the text; handing it on")
@@ -670,6 +743,26 @@ class InputService : AccessibilityService() {
         return field.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
     }
 
+    /**
+     * Whether the focused box on [display] (the phone's screen when it's null) still holds
+     * text, with a Send button beside it. Looks only, and keeps nothing.
+     */
+    private fun textBySend(display: Int?): Boolean {
+        val field = (if (display == null) focused() else focusedOn(display)) ?: return false
+        if (!isNodeEditable(field) || field.fieldText().isBlank()) return false
+        return SendButton.find(field, field.window?.root ?: rootInActiveWindow) != null
+    }
+
+    /** The windows on [display] (the phone's screen when it's null) that have the point ([x], [y]) in them. */
+    private fun rootsAt(display: Int?, x: Int, y: Int): List<AccessibilityNodeInfo> {
+        val shown = when {
+            display == null -> windows
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> windowsOnAllDisplays.get(display)
+            else -> null
+        }
+        return shown.orEmpty().mapNotNull { it.root }.filter { contains(it, x, y) }
+    }
+
     /** The text box with focus on [display], from that display's own windows. */
     private fun focusedOn(display: Int): AccessibilityNodeInfo? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
@@ -731,6 +824,9 @@ class InputService : AccessibilityService() {
         internal const val SCROLL_MS = 75L
         internal const val SCROLL_GATHER_MS = 24L
 
+        /** How long an app has to send on its own Enter before [afterEnter] looks. */
+        private const val AFTER_ENTER_MS = 600L
+
         /** Keys that only move or delete in the focused field, which the typing cache follows. */
         private val FIELD_KEYS = setOf("backspace", "delete", "left", "right", "up", "down", "copy")
 
@@ -739,6 +835,18 @@ class InputService : AccessibilityService() {
         // A failed restore at unbind belongs to the next connection, even
         // if Android creates a new service object (main thread only).
         private var keyboardHidden = false
+
+        /** What Assist sees at a point of [display], for [WheelOverSlider]: nothing while it's off. On any thread. */
+        internal fun rootsAt(display: Int?, x: Int, y: Int): List<AccessibilityNodeInfo> =
+            instance?.rootsAt(display, x, y).orEmpty()
+
+        internal fun contains(node: AccessibilityNodeInfo, x: Int, y: Int): Boolean =
+            Rect().also(node::getBoundsInScreen).contains(x, y)
+
+        /** Whether [node] is a bar whose value a finger sets: Android's own, or one that says it can be set. */
+        internal fun isSlider(node: AccessibilityNodeInfo): Boolean =
+            node.className == "android.widget.SeekBar" || node.className == "android.widget.RatingBar" ||
+                node.actionList.any { it.id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id }
 
         /** Whether the user turned it on (and Android has it running). */
         val running: Boolean get() = instance != null
@@ -756,10 +864,39 @@ class InputService : AccessibilityService() {
         fun pressSend(display: Int?, otherwise: () -> Boolean): Boolean {
             val service = instance ?: return false
             return order.queue {
+                if (display == null && !PcInput.mayPlay()) return@queue
                 if (!service.pressAction(display) && !otherwise()) {
                     service.handle(MirrorInputEvent.Key("enter"))
                 }
             }
+        }
+
+        /**
+         * Looks a moment after an Enter from a PC whether its text still stands by a Send
+         * button on [display], and then runs [found] (on the main thread). An app whose own
+         * Enter sends has emptied its box by then. The Enter itself doesn't wait for this.
+         */
+        fun afterEnter(display: Int?, found: () -> Unit) {
+            val service = instance ?: return
+            Handler(Looper.getMainLooper()).postDelayed(
+                { if (instance === service && runCatching { service.textBySend(display) }.getOrDefault(false)) found() },
+                AFTER_ENTER_MS,
+            )
+        }
+
+        /** Whether one of Android's [GuardedScreens] is in front, as far as Assist sees. */
+        fun guardedInFront(): Boolean = instance?.guardedNow() == true
+
+        /** A view of this phone's screen began or ended. */
+        fun feelTouches() {
+            val service = instance ?: return
+            service.main.post { service.feel(ViewerTouches.viewed) }
+        }
+
+        /** One of NectarLink's screens came to the front: a gesture begun before isn't finished on it. */
+        fun dropUnfinished() {
+            val service = instance ?: return
+            service.main.post { service.dropStroke() }
         }
 
         fun handle(input: MirrorInputEvent) {

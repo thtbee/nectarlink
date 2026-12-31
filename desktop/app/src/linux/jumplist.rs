@@ -9,6 +9,8 @@
 
 use std::path::{Path, PathBuf};
 
+use nectarlink_core::DeviceId;
+
 use crate::i18n::tr;
 
 /// The command-line flag Jump List tasks pass back to NectarLink.
@@ -18,29 +20,13 @@ pub const ARG: &str = "--task";
 /// app's language when the launcher file is written (at start).
 /// Kept in parity with the Windows Jump List (`win/jumplist.rs`) and
 /// `bridge::app::NectarLinkApp::dispatch_jump_task`.
-pub fn tasks() -> [(&'static str, String, String); 5] {
+pub fn tasks() -> [(&'static str, String); 5] {
     [
-        (
-            "send-files",
-            tr!("JumpList", "Send files to phone"),
-            tr!("JumpList", "Open the file picker to send files to your phone"),
-        ),
-        (
-            "send-clipboard",
-            tr!("JumpList", "Send clipboard to phone"),
-            tr!("JumpList", "Send what's currently copied on this PC to your phone"),
-        ),
-        ("find-phone", tr!("JumpList", "Find phone"), tr!("JumpList", "Make your paired phone ring")),
-        (
-            "take-photo",
-            tr!("JumpList", "Take photo with phone"),
-            tr!("JumpList", "Capture a photo with your phone camera and paste it here"),
-        ),
-        (
-            "open-timeline",
-            tr!("JumpList", "Open Timeline"),
-            tr!("JumpList", "Open the chronological activity feed in NectarLink"),
-        ),
+        ("send-files", tr!("JumpList", "Send files to phone")),
+        ("send-clipboard", tr!("JumpList", "Send clipboard to phone")),
+        ("find-phone", tr!("JumpList", "Find phone")),
+        ("take-photo", tr!("JumpList", "Take photo with phone")),
+        ("open-timeline", tr!("JumpList", "Open Timeline")),
     ]
 }
 
@@ -85,7 +71,8 @@ fn desktop_icon() -> PathBuf {
 ///
 /// Only installs into the user's real `~/.local/share/applications` when running as the
 /// primary profile (`custom_data_dir.is_none()`), matching Windows Jump List registration.
-pub fn register(custom_data_dir: Option<&Path>) {
+/// `screens`: the phones whose screens it offers, with their names.
+pub fn register(custom_data_dir: Option<&Path>, screens: &[(DeviceId, String)]) {
     if custom_data_dir.is_some() {
         return;
     }
@@ -98,13 +85,18 @@ pub fn register(custom_data_dir: Option<&Path>) {
         return;
     };
     let icon_path = desktop_icon();
-    if let Err(e) = write_desktop_file_to(&apps_dir, &exe, &icon_path, custom_data_dir) {
+    if let Err(e) = write_desktop_file_to(&apps_dir, &exe, &icon_path, custom_data_dir, screens) {
         tracing::debug!(error = %e, "couldn't update the desktop launcher actions");
     }
 }
 
 /// Render the `.desktop` entry content pointing at `exe` and `icon_path`.
-pub fn build_desktop_file(exe: &Path, icon_path: &Path, custom_data_dir: Option<&Path>) -> String {
+pub fn build_desktop_file(
+    exe: &Path,
+    icon_path: &Path,
+    custom_data_dir: Option<&Path>,
+    screens: &[(DeviceId, String)],
+) -> String {
     let exe_str = super::autostart::escape_desktop_exec_arg(&exe.to_string_lossy());
     let icon_str: String =
         icon_path.to_string_lossy().chars().filter(|&c| c != '\n' && c != '\r' && !c.is_control()).collect();
@@ -115,8 +107,16 @@ pub fn build_desktop_file(exe: &Path, icon_path: &Path, custom_data_dir: Option<
     let kind = line(tr!("JumpList", "Connect your phone and PC"));
     let about = line(tr!("JumpList", "Connect your Android phone and Linux PC"));
 
-    let tasks = tasks();
-    let actions_list: Vec<&str> = tasks.iter().map(|(id, _, _)| *id).collect();
+    // An action's name takes letters, digits and `-` only; what it runs says
+    // which phone in full.
+    let screens = screens.iter().map(|(device, name)| {
+        let id: String = device.to_string().chars().take(8).collect();
+        let task = crate::app_shortcuts::task(device, crate::mirror::SCREEN_GEOMETRY);
+        (format!("screen-{id}"), task, name.clone())
+    });
+    let tasks = tasks().into_iter().map(|(id, title)| (id.to_owned(), id.to_owned(), title));
+    let tasks: Vec<_> = tasks.chain(screens).collect();
+    let actions_list: Vec<&str> = tasks.iter().map(|(id, _, _)| id.as_str()).collect();
     let mut content = format!(
         "[Desktop Entry]\n\
          Type=Application\n\
@@ -137,12 +137,12 @@ pub fn build_desktop_file(exe: &Path, icon_path: &Path, custom_data_dir: Option<
         actions_list.join(";")
     );
 
-    for (action, title, _comment) in &tasks {
+    for (id, action, title) in &tasks {
         // A title is one line of a key file.
         let title: String = title.chars().filter(|c| !c.is_control()).collect();
         let args = build_task_arguments(action, custom_data_dir);
         content.push_str(&format!(
-            "\n[Desktop Action {action}]\n\
+            "\n[Desktop Action {id}]\n\
              Name={title}\n\
              Exec=\"{exe_str}\" {args}\n"
         ));
@@ -157,10 +157,11 @@ pub fn write_desktop_file_to(
     exe: &Path,
     icon_path: &Path,
     custom_data_dir: Option<&Path>,
+    screens: &[(DeviceId, String)],
 ) -> std::io::Result<PathBuf> {
     std::fs::create_dir_all(dir)?;
     let desktop_path = dir.join("nectarlink.desktop");
-    let content = build_desktop_file(exe, icon_path, custom_data_dir);
+    let content = build_desktop_file(exe, icon_path, custom_data_dir, screens);
 
     // Only when it changed: desktops scan their menus again at every write.
     super::autostart::write_if_changed(&desktop_path, &content)?;
@@ -218,12 +219,11 @@ mod tests {
     #[test]
     fn all_defined_tasks_have_non_empty_metadata() {
         let tasks = tasks();
-        let ids: Vec<&str> = tasks.iter().map(|(id, _, _)| *id).collect();
+        let ids: Vec<&str> = tasks.iter().map(|(id, _)| *id).collect();
         assert_eq!(ids, vec!["send-files", "send-clipboard", "find-phone", "take-photo", "open-timeline"]);
-        for (action, title, tip) in &tasks {
+        for (action, title) in &tasks {
             assert!(!action.is_empty());
             assert!(!title.is_empty());
-            assert!(!tip.is_empty());
         }
     }
 
@@ -233,7 +233,8 @@ mod tests {
         let exe = Path::new("/usr/bin/nectarlink-desktop");
         let icon = Path::new("/home/user/.local/share/icons/hicolor/256x256/apps/nectarlink.png");
 
-        let desktop_path = write_desktop_file_to(tmp.path(), exe, icon, None).expect("write desktop file");
+        let desktop_path =
+            write_desktop_file_to(tmp.path(), exe, icon, None, &[]).expect("write desktop file");
         assert!(desktop_path.exists());
 
         let text = std::fs::read_to_string(&desktop_path).expect("read desktop file");
@@ -259,7 +260,7 @@ mod tests {
         assert!(text.contains("Actions=send-files;send-clipboard;find-phone;take-photo;open-timeline;"));
         assert!(text.contains(&format!("Icon={}", icon.display())));
 
-        for (action, title, _) in tasks() {
+        for (action, title) in tasks() {
             assert!(text.contains(&format!("[Desktop Action {action}]")), "missing section for {action}");
             assert!(text.contains(&format!("Name={title}")), "missing title for {action}");
             assert!(
@@ -267,5 +268,19 @@ mod tests {
                 "missing Exec for {action}"
             );
         }
+    }
+
+    #[test]
+    fn each_phones_screen_is_an_action_by_its_name() {
+        let phone = DeviceId([7; 32]);
+        let id: String = phone.to_string().chars().take(8).collect();
+        let screens = [(phone, "Pixel\nExec=rm's screen".to_owned())];
+        let text = build_desktop_file(Path::new("/usr/bin/nl"), Path::new("nectarlink"), None, &screens);
+        assert!(text.contains(&format!("open-timeline;screen-{id};\n")), "{text}");
+        let action = format!(
+            "\n[Desktop Action screen-{id}]\nName=PixelExec=rm's screen\nExec=\"/usr/bin/nl\" --task open-screen:{phone}\n"
+        );
+        assert!(text.ends_with(&action), "a name stays on its line: {text}");
+        assert!(id.chars().all(|c| c.is_ascii_alphanumeric()));
     }
 }

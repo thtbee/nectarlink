@@ -111,6 +111,15 @@ Item {
     // device list's revision often (a new round-trip time), and a new list
     // would build the items again, losing hover, focus and a drag.
     readonly property string shownKey: shownIds.join("\n")
+    // The items stay as the devices change places; one that's new comes in.
+    SyncModel { id: listed }
+    property bool filled: false
+    function syncPins() { listed.sync(shownKey.length > 0 ? shownKey.split("\n").map(id => ({ id: id })) : []) }
+    onShownKeyChanged: syncPins()
+    Component.onCompleted: {
+        syncPins()
+        filled = true
+    }
     readonly property int shownCount: fitted.pins
     readonly property int itemCount: shownCount + (fitted.more ? 1 : 0)
     // Goes up when a device's row changes in place, such as one connecting:
@@ -224,21 +233,27 @@ Item {
 
     Repeater {
         id: pins
-        model: stack.shownKey.length > 0 ? stack.shownKey.split("\n") : []
+        model: listed
         delegate: RailDevice {
             id: pin
-            required property string modelData
+            required property string rid
             required property int index
+            readonly property string modelData: rid
             readonly property int row: DeviceList.revision >= 0 ? DeviceList.rowOf(modelData) : -1
             readonly property bool dragged: stack.dragFrom === index
             objectName: "railPin_" + index
             anchors.horizontalCenter: parent.horizontalCenter
-            y: stack.contentTop + (dragged ? stack.dragY
-                : stack.slotDuringDrag(index, stack.dragFrom, stack.dragTo) * stack.pitch)
+            // From the bottom, so one that comes or goes has the others make room.
+            y: dragged ? stack.contentTop + stack.dragY : stack.height + stack.gap + place.y
             z: dragged ? 2 : 1
-            Behavior on y {
-                enabled: !Theme.reduceMotion && !pin.dragged && stack.dragFrom >= 0
-                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+            RailPlace {
+                id: place
+                item: pin
+                slot: stack.slotDuringDrag(pin.index, stack.dragFrom, stack.dragTo) - stack.itemCount
+                pitch: stack.pitch
+                held: pin.dragged
+                heldAt: stack.dragY - stack.itemCount * stack.pitch
+                fresh: stack.filled
             }
             deviceId: modelData
             // Read through the revision: a rename or a status change keeps the row.
@@ -331,7 +346,7 @@ Item {
         parent: stack.Window.contentItem ? stack.Window.contentItem : stack
         anchors.fill: parent
         z: 70
-        visible: menu.opened
+        visible: menu.shown
         modalActive: menu.opened && visible
         initialFocus: menu
         closesWhenCovered: true

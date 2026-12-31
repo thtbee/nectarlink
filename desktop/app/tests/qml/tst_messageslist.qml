@@ -66,6 +66,21 @@ Item {
             wait(50)
         }
 
+        // Without the permission on the phone, the page says where to allow it.
+        function test_a_phone_that_doesnt_allow_texting_says_where_to_allow_it() {
+            Messages.threads = "[]"
+            Messages.status = "unsupported"
+            AppController.featureStates = { "messages.sms": { state: "locked", action: "grantPermission", target: "sms" } }
+            AppController.capsRevision++
+            const body = root.find(page, "emptyBody")
+            verify(body)
+            compare(body.text, "Open NectarLink on your phone and allow this in Settings.")
+            Messages.status = "off"
+            compare(body.text, "Turn on Messages in Settings.")
+            Messages.status = "ready"
+            AppController.featureStates = ({})
+        }
+
         // Reading a conversation takes it off the unread list; the list stays where it was.
         function test_choosing_a_conversation_low_in_the_list_does_not_scroll_the_list() {
             const list = root.find(page, "threadList")
@@ -210,6 +225,19 @@ Item {
             const bottom = list.contentItem.mapToItem(root, 0, newest.y + newest.height).y
             const view = list.mapToItem(root, 0, list.height).y
             verify(Math.abs(bottom + 8 - view) < 4)
+        }
+
+        // Empty because the phone couldn't read it isn't the same as empty.
+        function test_a_conversation_that_could_not_be_read_says_so() {
+            Messages.thread = "t4"
+            const text = root.find(page, "noMessages")
+            verify(text.visible)
+            compare(text.text, "No messages")
+            Messages.readFailed = true
+            compare(text.text, "Couldn't load messages")
+            Messages.messages = JSON.stringify(root.messageRows(1, 0))
+            verify(!text.visible)
+            Messages.readFailed = false
         }
 
         // A clicked notification's text is brought into view.

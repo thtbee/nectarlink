@@ -163,7 +163,7 @@ Item {
             verify(field !== null && button !== null)
             compare(field.Accessible.name, "Account password")
             verify(field.Accessible.description.includes("Microsoft account"))
-            verify(field.Accessible.description.includes("Windows Hello"))
+            verify(field.Accessible.description.includes("not your PIN"))
             verify(field.Accessible.description.includes("only your phone has the key"))
             verify(!button.enabled)
 

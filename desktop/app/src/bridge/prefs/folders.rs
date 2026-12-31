@@ -42,13 +42,23 @@ pub(super) fn names_a_path(text: &str) -> bool {
 pub(super) fn local_folder(url: &QString, what: &str) -> Option<PathBuf> {
     let Some(path) = folder_from_url(url) else {
         tracing::warn!(what, "the folder picker gave no folder on this PC");
-        crate::bridge::app::show_message(tr!(
-            "Prefs",
-            "That isn't a folder on this PC. Choose a folder on one of its drives."
-        ));
+        crate::bridge::app::show_message(tr!("Prefs", "Choose a folder on one of this PC's drives."));
         return None;
     };
     Some(path)
+}
+
+/// Whether the phones' folders can be mounted in `dir`, which only Linux does.
+pub(super) fn takes_phones(dir: &std::path::Path) -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        crate::platform::storage::takes_phones(dir)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = dir;
+        false
+    }
 }
 
 pub(super) fn folder_unwritable(what: &str) {

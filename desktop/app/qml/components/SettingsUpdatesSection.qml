@@ -18,10 +18,14 @@ SettingsSection {
     prefetch: page.buildRest
     onToggled: page.toggleSection("updates")
 
+    // `{ version, at, why, byHand }`, null before the first update.
+    readonly property var lastUpdate: Updater.lastUpdate.length > 0 ? JSON.parse(Updater.lastUpdate) : null
+
     Card {
         width: parent.width
         Column {
             width: parent.width
+            Glides {}
             ListRow {
                 width: parent.width
                 iconPath: StrokeIcons.download
@@ -29,7 +33,8 @@ SettingsSection {
                 description: Updater.updateStatus.length > 0
                              ? Updater.updateStatus
                              : !Updater.canUpdate
-                             ? qsTranslate("SettingsPage", "This copy doesn't update itself. Use the installer version to get updates.")
+                             // No Mac app updates itself, however it was installed.
+                             ? page.onMac ? "" : qsTranslate("SettingsPage", "This copy doesn't update itself. The installer version does.")
                              : Updater.updateCheckedAt > 0
                              ? qsTranslate("SettingsPage", "Last checked %1").arg(new Date(Updater.updateCheckedAt * 1000).toLocaleString(Qt.locale(), Locale.ShortFormat))
                              : qsTranslate("SettingsPage", "Not checked yet.")
@@ -61,12 +66,51 @@ SettingsSection {
                     }
                 }
             }
+            Divider { width: parent.width; visible: lastUpdateRow.visible }
+            ListRow {
+                id: lastUpdateRow
+                width: parent.width
+                visible: Updater.canUpdate && Boolean(lastUpdate)
+                iconPath: StrokeIcons.history
+                title: qsTranslate("SettingsPage", "Last update")
+                description: {
+                    if (!lastUpdate)
+                        return ""
+                    const when = new Date(lastUpdate.at * 1000).toLocaleDateString(Qt.locale(), Locale.ShortFormat)
+                    return [lastUpdate.version, when, lastUpdate.why].filter((part) => part.length > 0).join(" · ")
+                }
+                Button {
+                    objectName: "downloadPageButton"
+                    visible: Boolean(lastUpdate) && lastUpdate.byHand === true
+                    text: qsTranslate("SettingsPage", "Download page")
+                    variant: "tonal"
+                    size: "sm"
+                    onClicked: Links.open("releases")
+                }
+            }
+            Divider { width: parent.width; visible: goBackRow.visible }
+            ListRow {
+                id: goBackRow
+                width: parent.width
+                visible: Updater.goBackTo.length > 0
+                iconPath: StrokeIcons.history
+                title: qsTranslate("SettingsPage", "Go back to %1").arg(Updater.goBackTo)
+                description: qsTranslate("SettingsPage", "If this version causes trouble. Until %1.")
+                    .arg(new Date(Updater.goBackUntil * 1000).toLocaleDateString(Qt.locale(), Locale.ShortFormat))
+                Button {
+                    objectName: "goBackButton"
+                    text: qsTranslate("SettingsPage", "Go back")
+                    variant: "tonal"
+                    size: "sm"
+                    enabled: !Updater.updateBusy
+                    onClicked: Updater.askAboutGoingBack()
+                }
+            }
             Divider { width: parent.width }
             ListRow {
                 width: parent.width
                 iconPath: StrokeIcons.whatsNew
                 title: qsTranslate("SettingsPage", "What's new")
-                description: qsTranslate("SettingsPage", "What changed since your last update.")
                 Button {
                     text: qsTranslate("SettingsPage", "Open")
                     variant: "tonal"
@@ -95,7 +139,7 @@ SettingsSection {
                 iconPath: StrokeIcons.moon
                 title: qsTranslate("SettingsPage", "Update channel")
                 description: (Preferences.updateChannel === "nightly"
-                              ? qsTranslate("SettingsPage", "A new build every so often, with the latest fixes and features, and sometimes new bugs. Back on Stable, this PC keeps its build until the next release is newer.")
+                              ? qsTranslate("SettingsPage", "The newest fixes and features, sometimes with new bugs. If you go back to Stable, this PC waits for a newer release.")
                               : qsTranslate("SettingsPage", "Releases, tested and less often."))
                              + (Preferences.updateChannelShared
                                 ? " " + qsTranslate("SettingsPage", "It's the same for everyone who uses NectarLink on this PC.")
@@ -117,7 +161,7 @@ SettingsSection {
                 iconPath: StrokeIcons.download
                 title: qsTranslate("SettingsPage", "Install updates automatically")
                 description: Updater.offForAnotherAccount && Preferences.installUpdates
-                             ? qsTranslate("SettingsPage", "Another account on this PC turned this off for everyone.")
+                             ? qsTranslate("SettingsPage", "Another account on this PC turned this off.")
                              : qsTranslate("SettingsPage", "When nobody is using the PC and nothing is in progress.")
                 Toggle {
                     label: qsTranslate("SettingsPage", "Install updates automatically")

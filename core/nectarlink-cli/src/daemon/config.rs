@@ -64,7 +64,7 @@ pub(crate) struct DaemonConfig {
     pub file: Option<PathBuf>,
     pub name: String,
     pub data_dir: PathBuf,
-    /// Fixed UDP port (0: any).
+    /// Fixed UDP port (0: the one it had, or any).
     pub port: u16,
     pub lan: bool,
     pub away: bool,

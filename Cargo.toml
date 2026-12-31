@@ -18,6 +18,7 @@ members = [
     "desktop/pam-unlock",
     "desktop/shellmenu",
     "desktop/thumbprov",
+    "desktop/update",
     "desktop/vcam",
     "tools/iphone-test",
     "tools/xtask",
@@ -27,10 +28,10 @@ members = [
 exclude = ["third_party"]
 
 [workspace.package]
-version = "0.1.7"
+version = "0.1.8"
 edition = "2024"
 rust-version = "1.97"
-authors = ["The NectarLink contributors"]
+authors = ["The NectarLink Authors"]
 repository = "https://github.com/thtbee/nectarlink"
 
 # Each release's name, from a bee's life (0.1 Pollen, …); the release
@@ -39,18 +40,19 @@ repository = "https://github.com/thtbee/nectarlink"
 name = "Pollen"
 
 [workspace.dependencies]
-nectarlink-adb = { path = "core/nectarlink-adb", version = "0.1.7" }
-nectarlink-protocol = { path = "core/nectarlink-protocol", version = "0.1.7" }
-nectarlink-feed-signature = { path = "core/nectarlink-feed-signature", version = "0.1.7" }
+nectarlink-adb = { path = "core/nectarlink-adb", version = "0.1.8" }
+nectarlink-protocol = { path = "core/nectarlink-protocol", version = "0.1.8" }
+nectarlink-feed-signature = { path = "core/nectarlink-feed-signature", version = "0.1.8" }
 # Without its "adb" feature: the crates for the PC turn it on, a phone has no use for it.
-nectarlink-core = { path = "core/nectarlink-core", version = "0.1.7", default-features = false }
-nectarlink-actions = { path = "core/nectarlink-actions", version = "0.1.7" }
-nectarlink-mcp = { path = "core/nectarlink-mcp", version = "0.1.7" }
-nectarlink-iphone-bt = { path = "desktop/iphone-bt", version = "0.1.7" }
-nectarlink-iphone-radio = { path = "desktop/iphone-radio", version = "0.1.7" }
-nectarlink-iphone-texts = { path = "desktop/iphone-texts", version = "0.1.7" }
-nectarlink-desktop-logic = { path = "desktop/logic", version = "0.1.7" }
-nectarlink-vcam = { path = "desktop/vcam", version = "0.1.7" }
+nectarlink-core = { path = "core/nectarlink-core", version = "0.1.8", default-features = false }
+nectarlink-actions = { path = "core/nectarlink-actions", version = "0.1.8" }
+nectarlink-mcp = { path = "core/nectarlink-mcp", version = "0.1.8" }
+nectarlink-iphone-bt = { path = "desktop/iphone-bt", version = "0.1.8" }
+nectarlink-iphone-radio = { path = "desktop/iphone-radio", version = "0.1.8" }
+nectarlink-iphone-texts = { path = "desktop/iphone-texts", version = "0.1.8" }
+nectarlink-desktop-logic = { path = "desktop/logic", version = "0.1.8" }
+nectarlink-update = { path = "desktop/update", version = "1.0.0" }
+nectarlink-vcam = { path = "desktop/vcam", version = "0.1.8" }
 
 anyhow = "1"
 ciborium = "0.2"
@@ -105,7 +107,9 @@ windows = "0.101"
 # The same version windows itself depends on, never newer on its own.
 windows-collections = "0.101"
 windows-core = "0.101"
-zbus = { version = "5", default-features = false, features = ["tokio", "blocking-api"] }
+# Never below 6.10 (RUSTSEC-2026-0740). tokio-multithread: its runtime keeps serving
+# connections while no thread waits in zbus::block_on (linux/dbus.rs).
+zbus = { version = "6.10", default-features = false, features = ["tokio-multithread", "proxy", "service", "tracing"] }
 
 [workspace.lints.rust]
 unsafe_code = "deny"

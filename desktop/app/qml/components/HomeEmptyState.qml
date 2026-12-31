@@ -17,6 +17,8 @@ Item {
     Shape {
         id: emptyOutline
         anchors.fill: parent
+        layer.enabled: Theme.shapeLayers
+        layer.smooth: true
         ShapePath {
             strokeColor: Theme.outlineVariant
             strokeWidth: 1.5
@@ -40,7 +42,7 @@ Item {
         Icon {
             anchors.horizontalCenter: parent.horizontalCenter
             size: 32
-            name: Icons.deck
+            name: Icons.dashboard
             color: Theme.surfaceContentVariant
         }
         Txt {

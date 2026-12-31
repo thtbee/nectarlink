@@ -6,10 +6,13 @@ import android.content.Context
 import android.net.Uri
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.core.CoreState
-import org.json.JSONException
-import org.json.JSONObject
+import app.nectarlink.android.ui.remote.pages.PageButton
+import app.nectarlink.android.ui.remote.pages.PagesFile
+import app.nectarlink.android.ui.remote.pages.PagesJson
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import org.json.JSONException
+import org.json.JSONObject
 
 /** What reading a settings file found. */
 internal sealed interface SettingsFound {
@@ -25,6 +28,8 @@ internal sealed interface SettingsFound {
         val notHere: List<CopiedSetting> = emptyList(),
         /** Entries this version doesn't know, or with a value it wouldn't take. */
         val unknown: Int = 0,
+        /** Texts and steps among Control PC's buttons, which come turned off. */
+        val turnedOff: List<PageButton> = emptyList(),
     ) : SettingsFound
 }
 
@@ -48,7 +53,8 @@ internal object SettingsFile {
     fun export(context: Context, state: CoreState): String {
         val phone = ThisPhone.of(context)
         val now = SettingsNow(context, state)
-        val values = CopiedSettings.all.associateWith { now.copied(it) }.filter { (setting, value) -> setting.works(phone, value) }
+        val values = CopiedSettings.all.filterNot { now.offForItsMaker(it, phone) }
+            .associateWith { now.copied(it) }.filter { (setting, value) -> setting.works(phone, value) }
         return write(values, BuildConfig.VERSION_NAME)
     }
 
@@ -104,7 +110,8 @@ internal object SettingsFile {
                 else -> changes[setting] = value
             }
         }
-        return SettingsFound.Settings(changes, byHand, notHere, unknown)
+        val pages = changes.entries.firstOrNull { it.key.place == Place.ControlPages }?.let { PagesJson.read(it.value as String) }
+        return SettingsFound.Settings(changes, byHand, notHere, unknown, pages?.let(PagesFile::turnedOff).orEmpty())
     }
 
     /** [text] as a JSON object, or null. Nested thousands deep, a file overflows the reader's stack. */

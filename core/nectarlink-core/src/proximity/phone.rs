@@ -65,7 +65,7 @@ impl Shared {
         // The phone's USB tethering is the same cable (#726).
         if session.path().is_cable() {
             Path::Usb
-        } else if crate::unlock::on_local_network(self, session) {
+        } else if crate::unlock::seems_on_local_network(self, session) {
             Path::Local
         } else {
             Path::Remote
@@ -443,6 +443,8 @@ async fn evaluate(shared: &Arc<Shared>, pc: DeviceId) {
         shared.proximity.lock().pcs.remove(&pc);
         return;
     }
+    // Near lets the PC do more without asking, so not by the network the phone just left.
+    shared.local_nets.settled().await;
     let session = shared.session(&pc);
     let path = session.as_ref().map_or(Path::Remote, |s| shared.proximity_path(s));
     let (outcome, control, before, after) = {
@@ -505,6 +507,7 @@ async fn evaluate(shared: &Arc<Shared>, pc: DeviceId) {
 async fn stop_trusted(shared: &Arc<Shared>, session: &Session) {
     let pc = session.peer;
     let mirrors = shared.take_outgoing_mirror_sessions(&pc);
+    shared.end_mirror_sends(&pc);
     tracing::info!(pc = %pc.short(), mirrors = mirrors.len(), "ending trusted sessions: the phone moved away");
     for mirroring in &mirrors {
         let _ = crate::mirror::notice(session, *mirroring, NOTICE_PHONE_AWAY).await;

@@ -92,6 +92,10 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
                 }
                 continue;
             };
+            if matches!(env.t.as_str(), types::LINUX_UNLOCK_ENROLL | types::LINUX_UNLOCK_SIGN) {
+                // Whether the other device is on this network goes by the networks as they are now.
+                shared.local_nets.settled_for_unlock().await;
+            }
             let unlock = match crate::linux_unlock::prepare_background(&shared, session, &env) {
                 Ok(unlock) => unlock,
                 Err(reply) => {
@@ -189,6 +193,8 @@ pub(super) fn is_background_rpc(t: &str) -> bool {
             | types::BACKUP_CONTACTS
             | types::MIRROR_START
             | types::MIRROR_APPS
+            // The phone draws a batch of icons.
+            | types::MIRROR_APP_ICONS
             // A Windows PC captures a preview of each window or screen.
             | types::MIRROR_WINDOWS
             | types::MIRROR_DISPLAYS
@@ -275,6 +281,12 @@ pub(super) async fn handle(
             if let Some(allows) = update.allows {
                 shared.peer_allows_changed(&peer, allows);
             }
+            if let Some(on) = update.usb_only {
+                // Never closed for it here: only the device that wants a cable can say whether
+                // this is one. Not every system tells USB tethering from another network.
+                shared.note_usb_only_there(peer, on);
+                shared.note_goes_along(session);
+            }
             shared.refresh_capabilities(&peer);
             if had_caps {
                 // A PC that was updated, or turned it on, takes the key from now on. Its own
@@ -349,6 +361,7 @@ pub(super) async fn handle(
         t if t.starts_with("doorbell.") && crate::doorbell::handle(shared, session, &env).await? => {}
         types::BRIDGE_STATE => shared.bridge_told(&peer, env.body()?),
         t if t.starts_with("phone.toggle") && crate::toggles::handle(shared, session, &env).await? => {}
+        t if t.starts_with("wifi.") && crate::wifi_share::handle(shared, session, &env).await? => {}
         t if t.starts_with("wallpaper.") && crate::wallpaper::handle(shared, session, &env).await? => {}
         t if (t.starts_with("proximity.") || t == nectarlink_protocol::messages::proximity::BEACON_STATE)
             && crate::proximity::handle(shared, session, &env).await? => {}

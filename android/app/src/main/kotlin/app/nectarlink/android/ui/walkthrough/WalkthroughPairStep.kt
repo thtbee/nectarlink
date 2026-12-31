@@ -24,7 +24,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import app.nectarlink.android.ui.kit.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.PairingState
@@ -63,9 +63,10 @@ internal fun PairStepContent(
 ) {
     var showQrScanner by rememberSaveable { mutableStateOf(false) }
 
-    DisposableEffect(Unit) {
+    // While the step shows, as on the pairing screen: not behind the home screen or with the screen off.
+    LifecycleStartEffect(Unit) {
         actions.visible(true)
-        onDispose { actions.visible(false) }
+        onStopOrDispose { actions.visible(false) }
     }
 
     StepPage(

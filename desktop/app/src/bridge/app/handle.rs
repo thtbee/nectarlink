@@ -78,6 +78,14 @@ pub fn request_activation() {
     }
 }
 
+/// Shows the main window, or closes it to the tray when it's showing (from any
+/// thread), as a tray click set to that does.
+pub(crate) fn toggle_main_window() {
+    if let Some(qt) = controller() {
+        let _ = qt.queue(|object| object.toggle_main_requested());
+    }
+}
+
 /// Opens a page of the main window (from any thread), as the rail would.
 /// False while the main window isn't up yet.
 pub(crate) fn show_page(page: &str) -> bool {
@@ -121,6 +129,19 @@ pub(crate) fn show_chat(device: DeviceId) {
                 object.as_mut().set_current_device(idx as i32);
             }
             object.as_mut().set_current_page(QString::from("chat"));
+            object.activate_requested();
+        });
+    }
+}
+
+/// Brings up the adb page for `device` (from any thread).
+pub(crate) fn show_adb(device: DeviceId) {
+    if let Some(qt) = controller() {
+        let _ = qt.queue(move |mut object| {
+            if let Some(idx) = core_host::host().hub.read(|s| s.devices.iter().position(|d| d.id == device)) {
+                object.as_mut().set_current_device(idx as i32);
+            }
+            object.as_mut().set_current_page(QString::from("adb"));
             object.activate_requested();
         });
     }

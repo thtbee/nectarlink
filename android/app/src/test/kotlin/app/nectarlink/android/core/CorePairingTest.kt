@@ -85,6 +85,18 @@ class CorePairingTest {
     }
 
     @Test
+    fun aPairingUnderWayGoesOnWhileTheAppIsLeft() {
+        // To look at the Wi-Fi, say, as the screen suggests when joining takes long.
+        assertTrue(PairingState.Joining.goesOnOffScreen())
+        assertTrue(PairingState.Connecting("pc").goesOnOffScreen())
+        assertTrue(PairingState.Comparing("pc", "1234").goesOnOffScreen())
+        assertTrue(PairingState.Confirmed("pc", "1234").goesOnOffScreen())
+        assertFalse(PairingState.Idle.goesOnOffScreen())
+        assertFalse(PairingState.Paired("PC").goesOnOffScreen())
+        assertFalse(PairingState.Failed(PairingFailure.Unreachable).goesOnOffScreen())
+    }
+
+    @Test
     fun tryingAgainJoinsWithTheSameCodeUntilThePairingIsReset() {
         pairing.joinWithLink("nectarlink://pair")
         assertEquals(1, host.commands)

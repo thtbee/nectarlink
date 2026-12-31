@@ -38,11 +38,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.LocalLinks
 import app.nectarlink.android.core.isFinished
 import app.nectarlink.android.files.FileSizes
+import app.nectarlink.android.files.ReceivedFiles
+import app.nectarlink.android.files.setApart
 import app.nectarlink.android.files.transferTitle
 import app.nectarlink.android.ui.theme.LocalGlassTheme
 import app.nectarlink.android.ui.theme.LocalReducedMotion
@@ -211,8 +214,15 @@ private fun TransferRow(
             },
         ).joinToString(" · ")
         is TransferStatus.Paused -> stringResource(R.string.transfer_paused_progress, done, total)
-        is TransferStatus.Done ->
-            stringResource(if (incoming) R.string.transfer_received_from else R.string.transfer_sent_to, peerName)
+        is TransferStatus.Done -> {
+            val savedIn = ReceivedFiles.savedIn.collectAsStateWithLifecycle().value[transfer.id]
+            when {
+                !incoming -> stringResource(R.string.transfer_sent_to, peerName)
+                savedIn != null -> stringResource(R.string.transfer_received_from, peerName, context.setApart(savedIn))
+                // Still being copied there, or it couldn't be.
+                else -> stringResource(R.string.clipboard_history_from, peerName)
+            }
+        }
         is TransferStatus.Cancelled -> stringResource(R.string.transfer_cancelled)
         is TransferStatus.Failed -> when (status.reason) {
             "denied" -> stringResource(R.string.transfer_denied, peerName)

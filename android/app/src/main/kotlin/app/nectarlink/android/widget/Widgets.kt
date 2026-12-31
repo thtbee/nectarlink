@@ -155,6 +155,10 @@ object Widgets {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
+    /** [intent], a `SendActivity` one for [pcId]: with the PC in its data, as in [action]. */
+    fun send(context: Context, requestCode: Int, intent: Intent, pcId: String): PendingIntent =
+        activity(context, requestCode, intent.setData(actionUri("send", pcId)))
+
     fun activity(context: Context, requestCode: Int, intent: Intent): PendingIntent = PendingIntent.getActivity(
         context,
         requestCode,

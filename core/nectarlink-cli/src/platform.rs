@@ -150,6 +150,7 @@ impl Platform for TerminalPlatform {
                 pkg: (*pkg).into(),
                 label: (*label).into(),
                 icon: Some(sample_icon(i)),
+                icon_rev: None,
                 user_id: None,
                 profile_kind: None,
                 off: false,
@@ -612,6 +613,17 @@ impl Platform for TerminalPlatform {
                 None => say!("Controller unplugged"),
             }
             *last = Some(pad);
+        }
+        Ok(())
+    }
+    fn remote_hold(&self, _peer: &DeviceId, hold: nectarlink_core::RemoteHold) -> Result<(), String> {
+        // Only changes, as for the controller.
+        static LAST: std::sync::Mutex<(usize, usize)> = std::sync::Mutex::new((0, 0));
+        let now = (hold.keys.len(), hold.buttons.len());
+        let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+        if *last != now {
+            say!("Held: {hold:?}");
+            *last = now;
         }
         Ok(())
     }

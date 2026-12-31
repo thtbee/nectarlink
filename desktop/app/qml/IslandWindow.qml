@@ -252,7 +252,7 @@ Window {
     // which would otherwise snap while the clock is frozen.
     Timer {
         id: transitionSettle
-        interval: 320
+        interval: Theme.moveLarge + 80
         repeat: false
     }
     onExpandedChanged: {
@@ -976,6 +976,13 @@ Window {
                         icon: PhoneCall.callAudio ? Icons.phone : Icons.desktop
                     })
                 }
+                if (PhoneCall.callAudioWaiting) {
+                    items.push({
+                        key: "call:playHere",
+                        label: qsTranslate("Calls", "Play here"),
+                        icon: Icons.speaker
+                    })
+                }
                 if (PhoneCall.canEnd) {
                     items.push({
                         key: "call:end",
@@ -1075,6 +1082,11 @@ Window {
             label: qsTr("Island settings…"),
             icon: Icons.settings
         })
+        items.push({
+            key: "app:quit",
+            label: qsTranslate("App", "Quit NectarLink"),
+            icon: Icons.power
+        })
         return items
     }
 
@@ -1101,6 +1113,8 @@ Window {
             PhoneCall.setMute(!PhoneCall.muted)
         } else if (key === "call:audio") {
             PhoneCall.moveCallAudio(!PhoneCall.callAudio)
+        } else if (key === "call:playHere") {
+            PhoneCall.playCallHere()
         } else if (key === "call:end") {
             PhoneCall.end()
         } else if (key === "call:hide") {
@@ -1138,6 +1152,9 @@ Window {
             hideForOneHour()
         } else if (key === "island:settings") {
             openIslandSettings()
+        } else if (key === "app:quit") {
+            closePanel()
+            AppController.quitApp()
         }
     }
 
@@ -1411,7 +1428,35 @@ Window {
     visible: inMenuBar
         ? hasActivity && (panelOpen || panelForRing)
         : Preferences.nectarIsland && (hasActivity || keptForMinutes) && !behindFullScreen
-            && (!briefHidden || keepsPlace) && (!islandHidden || keepsPlace)
+            && (!briefHidden || keepsPlace) && (!islandHidden || keepsPlace) && !dismissed
+
+    // A layer surface goes with its monitor: the compositor closes it, where it would move a
+    // window. The Island then comes back on another one, a little later and each time later
+    // still, as with no monitor left it's closed again at once.
+    property bool dismissed: false
+    property int comeBackMs: 1000
+    onClosing: {
+        if (!layerShellActive || AppController.isQuitting())
+            return
+        dismissed = true
+        comeBackTimer.interval = comeBackMs
+        comeBackMs = Math.min(comeBackMs * 2, 60 * 1000)
+        comeBackTimer.restart()
+    }
+    Timer {
+        id: comeBackTimer
+        onTriggered: islandWin.dismissed = false
+    }
+    Connections {
+        target: Qt.application
+        function onScreensChanged() {
+            islandWin.comeBackMs = 1000
+            if (islandWin.dismissed) {
+                comeBackTimer.interval = islandWin.comeBackMs
+                comeBackTimer.restart()
+            }
+        }
+    }
 
     onVisibleChanged: {
         if (!visible) {
@@ -1512,13 +1557,17 @@ Window {
     readonly property bool stepAside: Preferences.nectarIslandStepAside && AppController.islandAware()
     // What's under the closed pill: 0 nothing, 1 an app window, 2 a full-screen app.
     property int cover: 0
+    // Whether that was looked at since the Island last had nothing to show. Until
+    // then it stays hidden: shown even for a moment over a full-screen game, it
+    // sends the game to the taskbar (#1861).
+    property bool coverKnown: false
     // The pointer rested on it: whole and clickable until the pointer leaves.
     property bool claimed: false
     // Showing something new for a moment.
     property bool peeking: false
     property int peekMs: 3000
     readonly property bool ringing: Preferences.nectarIslandCalls && PhoneCall.active && PhoneCall.ringing
-    readonly property bool behindFullScreen: stepAside && cover === 2 && mode !== "call"
+    readonly property bool behindFullScreen: stepAside && (cover === 2 || !coverKnown) && mode !== "call"
     readonly property bool yielding: stepAside && cover === 1 && !claimed && !ringing
     // Small all the time (#1310), on any system: what's on, without the words
     // and buttons, taking clicks as usual; the pointer on it opens it whole.
@@ -1547,16 +1596,31 @@ Window {
         running: islandWin.stepAside && Preferences.nectarIsland && !islandWin.briefHidden && !islandWin.islandHidden
             && (islandWin.hasActivity || islandWin.keptForMinutes)
         // Keep the last cover for peek() until the first fresh answer.
-        onRunningChanged: if (!running && !islandWin.briefHidden) islandWin.cover = 0
+        onRunningChanged: {
+            if (running)
+                return
+            islandWin.coverKnown = false
+            if (!islandWin.briefHidden)
+                islandWin.cover = 0
+        }
         onTriggered: islandWin.lookAround()
+    }
+    // No answer at all (another program holds up the look): show it as before.
+    Timer {
+        interval: 1000
+        running: lookAroundTimer.running && !islandWin.coverKnown
+        onTriggered: islandWin.coverKnown = true
     }
 
     Connections {
         target: AppController
         // An answer that comes after the looking stopped is left out.
         function onIslandCoverFound(found) {
-            if (lookAroundTimer.running)
-                islandWin.cover = found
+            if (!lookAroundTimer.running)
+                return
+            // In this order, or it shows between the two.
+            islandWin.cover = found
+            islandWin.coverKnown = true
         }
     }
 
@@ -1750,8 +1814,8 @@ Window {
     property bool inputOpen: expanded
     Timer {
         id: inputShrink
-        // The size Behaviors (240 ms) and a little more.
-        interval: 260
+        // The size Behaviors and a little more.
+        interval: Theme.moveLarge + 20
         onTriggered: islandWin.inputOpen = islandWin.expanded
     }
     readonly property rect inputRect: toWindow(pillInputRect(position, baseSize.width, baseSize.height, inputOpen, atBottom,
@@ -1842,6 +1906,8 @@ Window {
     readonly property string secondaryLabel: {
         if (mode === "call") {
             if (PhoneCall.ringing) return qsTr("Incoming call")
+            if (PhoneCall.callAudioWaiting)
+                return qsTranslate("Calls", "Your headset isn't there. The sound is on the phone.")
             // How long, where the sound is, and whether the other side hears this end.
             const parts = []
             if (callClock.length > 0) parts.push(callClock)

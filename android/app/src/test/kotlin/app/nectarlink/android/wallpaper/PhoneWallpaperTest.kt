@@ -2,6 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.wallpaper
 
+import app.nectarlink.android.core.OemBrand
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,6 +13,45 @@ import org.junit.Test
 class PhoneWallpaperTest {
     private val android12 = 32
     private val android13 = 33
+
+    /** A red sun on black, blurred by OxygenOS, and the phone's first wallpaper that Android gave for it. */
+    @Test
+    fun anotherWallpaperThanTheOneShownIsKnownByItsColours() {
+        val shown = listOf(0x101012, 0xc02030)
+        val builtIn = listOf(0x5a8ca0, 0x9a6a3a, 0xc8d8dc)
+        assertFalse(PhoneWallpaper.mayBeSame(shown, builtIn))
+        assertTrue(PhoneWallpaper.mayBeSame(shown, shown))
+        // Dimmed, or a part of a wide one.
+        assertTrue(PhoneWallpaper.mayBeSame(listOf(0x3c5e6c), builtIn))
+        assertTrue(PhoneWallpaper.mayBeSame(listOf(0xffffff, 0x5a8ca0), builtIn))
+        // Not known: it's sent as before.
+        assertTrue(PhoneWallpaper.mayBeSame(emptyList(), builtIn))
+        assertTrue(PhoneWallpaper.mayBeSame(shown, emptyList()))
+    }
+
+    /** The lock screen's picture is another one for many people: it goes only when it's surely the same. */
+    @Test
+    fun theLockScreensPictureCountsOnlyWhenItsClearlyTheSame() {
+        val shown = listOf(0x101012, 0xc02030)
+        assertTrue(PhoneWallpaper.isSame(shown, listOf(0x1a1a1c, 0xd02838)))
+        assertFalse(PhoneWallpaper.isSame(shown, listOf(0x5a8ca0, 0x101012)))
+        assertFalse(PhoneWallpaper.isSame(shown, listOf(0x5a8ca0, 0x9a6a3a)))
+        // Another dark one, and the same two colours the other way round.
+        assertFalse(PhoneWallpaper.isSame(shown, listOf(0x1c1a18, 0x8a6a50)))
+        assertTrue(PhoneWallpaper.isSame(shown, listOf(0xd02838, 0x1a1a1c)))
+        assertFalse(PhoneWallpaper.isSame(emptyList(), shown))
+        assertFalse(PhoneWallpaper.isSame(shown, emptyList()))
+    }
+
+    @Test
+    fun aWallpaperWithAFileIsDoubtedOnlyWhereItsMakerDrawsItsOwn() {
+        assertTrue(PhoneWallpaper.mayBeAnother(ownFile = false, OemBrand.PIXEL))
+        assertTrue(PhoneWallpaper.mayBeAnother(ownFile = true, OemBrand.ONEPLUS))
+        assertTrue(PhoneWallpaper.mayBeAnother(ownFile = true, OemBrand.OPPO_REALME))
+        for (brand in OemBrand.entries - OemBrand.ONEPLUS - OemBrand.OPPO_REALME) {
+            assertFalse(brand.name, PhoneWallpaper.mayBeAnother(ownFile = true, brand))
+        }
+    }
 
     @Test
     fun samsungLayeredAndImageWallpaperServicesAreNotTreatedAsLive() {

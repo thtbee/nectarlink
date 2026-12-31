@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import app.nectarlink.android.NectarlinkApplication
+import app.nectarlink.android.files.pick
 
 /**
  * Opens Android's folder picker and shares the folder picked with paired PCs,
@@ -27,7 +28,7 @@ class PickFolderActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Recreated (rotated) while the picker is open: its answer still comes here.
         if (savedInstanceState == null) {
-            runCatching { pick.launch(null) }.onFailure { finish() }
+            if (!pick.pick(this, null)) finish()
         }
     }
 }

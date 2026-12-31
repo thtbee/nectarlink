@@ -52,6 +52,8 @@ pub(super) fn set_totals(token: u64, files: usize, bytes: u64) {
 }
 
 pub(super) fn advance(token: u64, files: usize, bytes: u64) {
+    // An automatic update waits for it.
+    moving::FOLDER.moved();
     if state(|s| s.advance(token, files, bytes, Instant::now())) {
         changed();
     }
@@ -137,7 +139,8 @@ pub(super) async fn read_to_file(
 pub(super) fn mark_and_date(path: &Path, modified: i64) {
     nectarlink_core::mark_from_elsewhere(path);
     let Ok(ms) = u64::try_from(modified) else { return };
-    let date = std::time::UNIX_EPOCH + Duration::from_millis(ms);
+    // Windows' dates end long before the phone's numbers do: one past that isn't kept.
+    let Some(date) = std::time::UNIX_EPOCH.checked_add(Duration::from_millis(ms)) else { return };
     let set = std::fs::OpenOptions::new().write(true).open(path).and_then(|f| f.set_modified(date));
     if let Err(e) = set {
         tracing::debug!(error = %e, "can't keep a phone file's date");
@@ -284,7 +287,7 @@ pub fn open_file(path: String) {
     if !opens_here(&entry.name) {
         show_message(tr!(
             "PhoneFiles",
-            "%1 isn't a kind of file that opens from here. Save it to the PC first if you trust it.",
+            "%1 doesn't open from here. If you trust it, save it to the PC first.",
             entry.name
         ));
         return;

@@ -52,6 +52,7 @@ QtObject {
         case "call": return qsTr("Call")
         case "does": return qsTr("What it does")
         case "opens": return qsTr("Opens")
+        case "replaces": return qsTr("Replaces")
         case "address": return qsTr("Address")
         case "file": return qsTr("File")
         case "files": return qsTr("Files")
@@ -80,6 +81,8 @@ QtObject {
             return qsTr("Everything in this folder")
         if (label === "from" && value === "An unknown device nearby")
             return qsTr("An unknown device nearby")
+        if (label === "replaces" && value === "The file with that name, for good")
+            return qsTr("The file with that name, for good")
         if (label === "value" && value === "on")
             return qsTr("On")
         if (label === "value" && value === "off")
@@ -90,6 +93,7 @@ QtObject {
             case "sleep": return qsTr("Puts it to sleep")
             case "hibernate": return qsTr("Hibernates it")
             case "shutdown": return qsTr("Shuts it down")
+            case "trash": return qsTr("Moves them to the phone's trash")
             }
         }
         return value

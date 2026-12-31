@@ -17,7 +17,7 @@ use std::sync::{Mutex, OnceLock, mpsc};
 use std::time::{Duration, Instant};
 
 use nectarlink_core::{MediaAction, MediaError, MediaPlayer};
-use zbus::zvariant::{ObjectPath, OwnedValue};
+use zbus::{ObjectPath, OwnedVariant};
 
 /// Maximum inline artwork payload (256 KiB); larger covers are scaled and JPEG-encoded.
 const ART_BYTES: u64 = 256 * 1024;
@@ -59,11 +59,11 @@ const PLAYER_PREFIX: &str = "org.mpris.MediaPlayer2.";
 const PLAYER_ANSWER: Duration = Duration::from_millis(1500);
 
 /// The bus the players are asked on, kept between looks.
-static PLAYER_BUS: Mutex<Option<zbus::blocking::Connection>> = Mutex::new(None);
+static PLAYER_BUS: Mutex<Option<super::dbus::Connection>> = Mutex::new(None);
 
 /// The players' bus and the players on it. A bus that went away is connected
 /// to again once.
-fn players_on_bus() -> Option<(zbus::blocking::Connection, Vec<String>)> {
+fn players_on_bus() -> Option<(super::dbus::Connection, Vec<String>)> {
     for _ in 0..2 {
         let conn = {
             let mut kept = PLAYER_BUS.lock().unwrap_or_else(|e| e.into_inner());
@@ -323,11 +323,11 @@ fn spawn_dbus_signal_watchers(wake_tx: mpsc::Sender<()>) {
             let Ok(rule) = zbus::MatchRule::builder()
                 .msg_type(zbus::message::Type::Signal)
                 .path("/org/mpris/MediaPlayer2")
-                .map(|b| b.build())
+                .build()
             else {
                 return;
             };
-            let Ok(iter) = zbus::blocking::MessageIterator::for_match_rule(rule, &conn, None) else {
+            let Ok(iter) = conn.matching(rule) else {
                 std::thread::sleep(Duration::from_secs(5));
                 continue;
             };
@@ -352,14 +352,14 @@ fn spawn_dbus_signal_watchers(wake_tx: mpsc::Sender<()>) {
             let Ok(rule) = zbus::MatchRule::builder()
                 .msg_type(zbus::message::Type::Signal)
                 .interface("org.freedesktop.DBus")
-                .and_then(|b| b.member("NameOwnerChanged"))
+                .member("NameOwnerChanged")
                 // Every program that connects changes a name: only players matter.
-                .and_then(|b| b.arg0ns("org.mpris.MediaPlayer2"))
-                .map(|b| b.build())
+                .arg0ns("org.mpris.MediaPlayer2")
+                .build()
             else {
                 return;
             };
-            let Ok(iter) = zbus::blocking::MessageIterator::for_match_rule(rule, &conn, None) else {
+            let Ok(iter) = conn.matching(rule) else {
                 std::thread::sleep(Duration::from_secs(5));
                 continue;
             };
@@ -459,19 +459,21 @@ fn deserialize_string_list(msg: &zbus::message::Message) -> Option<Vec<String>> 
     body.deserialize::<Vec<String>>().ok().or_else(|| body.deserialize::<(Vec<String>,)>().ok().map(|(v,)| v))
 }
 
-fn deserialize_properties_map(msg: &zbus::message::Message) -> Option<HashMap<String, OwnedValue>> {
+fn deserialize_properties_map(msg: &zbus::message::Message) -> Option<HashMap<String, OwnedVariant>> {
     let body = msg.body();
-    body.deserialize::<HashMap<String, OwnedValue>>()
+    body.deserialize::<HashMap<String, OwnedVariant>>()
         .ok()
-        .or_else(|| body.deserialize::<(HashMap<String, OwnedValue>,)>().ok().map(|(m,)| m))
+        .or_else(|| body.deserialize::<(HashMap<String, OwnedVariant>,)>().ok().map(|(m,)| m))
 }
 
-fn deserialize_property_value(msg: &zbus::message::Message) -> Option<OwnedValue> {
+fn deserialize_property_value(msg: &zbus::message::Message) -> Option<OwnedVariant> {
     let body = msg.body();
-    body.deserialize::<OwnedValue>().ok().or_else(|| body.deserialize::<(OwnedValue,)>().ok().map(|(v,)| v))
+    body.deserialize::<OwnedVariant>()
+        .ok()
+        .or_else(|| body.deserialize::<(OwnedVariant,)>().ok().map(|(v,)| v))
 }
 
-fn val_as_str(v: &OwnedValue) -> Option<String> {
+fn val_as_str(v: &OwnedVariant) -> Option<String> {
     if let Ok(s) = <&str>::try_from(v) {
         let trimmed = s.trim();
         if !trimmed.is_empty() {
@@ -487,7 +489,7 @@ fn val_as_str(v: &OwnedValue) -> Option<String> {
     None
 }
 
-fn val_as_artist(v: &OwnedValue) -> Option<String> {
+fn val_as_artist(v: &OwnedVariant) -> Option<String> {
     if let Some(s) = val_as_str(v) {
         return Some(s);
     }
@@ -503,7 +505,7 @@ fn val_as_artist(v: &OwnedValue) -> Option<String> {
     None
 }
 
-fn val_as_i64(v: &OwnedValue) -> Option<i64> {
+fn val_as_i64(v: &OwnedVariant) -> Option<i64> {
     i64::try_from(v)
         .ok()
         .or_else(|| u64::try_from(v).ok().and_then(|u| i64::try_from(u).ok()))
@@ -512,19 +514,19 @@ fn val_as_i64(v: &OwnedValue) -> Option<i64> {
         .or_else(|| f64::try_from(v).ok().filter(|f| f.is_finite()).map(|f| f as i64))
 }
 
-fn val_as_bool(v: &OwnedValue) -> Option<bool> {
+fn val_as_bool(v: &OwnedVariant) -> Option<bool> {
     bool::try_from(v).ok()
 }
 
-fn val_as_dict(v: &OwnedValue) -> Option<HashMap<String, OwnedValue>> {
+fn val_as_dict(v: &OwnedVariant) -> Option<HashMap<String, OwnedVariant>> {
     let cloned = v.try_clone().ok()?;
-    HashMap::<String, OwnedValue>::try_from(cloned).ok()
+    HashMap::<String, OwnedVariant>::try_from(cloned).ok()
 }
 
 pub(crate) fn parse_zbus_player_properties(
     bus_name: &str,
-    root_props: Option<&HashMap<String, OwnedValue>>,
-    player_props: &HashMap<String, OwnedValue>,
+    root_props: Option<&HashMap<String, OwnedVariant>>,
+    player_props: &HashMap<String, OwnedVariant>,
 ) -> Option<RawMprisPlayer> {
     let short_id = bus_name.strip_prefix("org.mpris.MediaPlayer2.").unwrap_or(bus_name);
     if is_excluded_player(short_id) {
@@ -593,7 +595,7 @@ pub(crate) fn parse_zbus_player_properties(
     })
 }
 
-fn list_mpris_buses(conn: &zbus::blocking::Connection) -> Option<Vec<String>> {
+fn list_mpris_buses(conn: &super::dbus::Connection) -> Option<Vec<String>> {
     let reply = conn
         .call_method(
             Some("org.freedesktop.DBus"),
@@ -622,7 +624,7 @@ fn query_players() -> Vec<RawMprisPlayer> {
     buses.iter().filter_map(|bus| read_player(&conn, bus)).collect()
 }
 
-fn read_player(conn: &zbus::blocking::Connection, bus: &str) -> Option<RawMprisPlayer> {
+fn read_player(conn: &super::dbus::Connection, bus: &str) -> Option<RawMprisPlayer> {
     let all = |interface: &str| {
         conn.call_method(
             Some(bus),
@@ -712,7 +714,7 @@ fn target_bus(buses: Vec<String>, player: &str) -> Option<String> {
 }
 
 fn zbus_player_command(
-    conn: &zbus::blocking::Connection,
+    conn: &super::dbus::Connection,
     bus_name: &str,
     action: MediaAction,
     position: Option<u64>,
@@ -917,9 +919,9 @@ mod tests {
         }
 
         #[zbus(property)]
-        fn metadata(&self) -> HashMap<String, OwnedValue> {
-            let title = zbus::zvariant::Value::from("Song");
-            HashMap::from([("xesam:title".to_owned(), OwnedValue::try_from(title).unwrap())])
+        fn metadata(&self) -> HashMap<String, OwnedVariant> {
+            let title = zbus::Variant::from("Song");
+            HashMap::from([("xesam:title".to_owned(), OwnedVariant::try_from(title).unwrap())])
         }
     }
 
@@ -940,11 +942,9 @@ mod tests {
         let path = "/org/mpris/MediaPlayer2";
         let hung = format!("{PLAYER_PREFIX}hung");
         let fine = format!("{PLAYER_PREFIX}fine");
-        let _hung =
-            bus.connect().name(hung.clone()).unwrap().serve_at(path, HungPlayer).unwrap().build().unwrap();
-        let _fine =
-            bus.connect().name(fine.clone()).unwrap().serve_at(path, FakePlayer).unwrap().build().unwrap();
-        let conn = bus.connect().method_timeout(Duration::from_millis(300)).build().unwrap();
+        let _hung = bus.open(|b| b.name(hung.clone()).serve_at(path, HungPlayer));
+        let _fine = bus.open(|b| b.name(fine.clone()).serve_at(path, FakePlayer));
+        let conn = bus.open(|b| b.method_timeout(Duration::from_millis(300)));
         let mut buses = list_mpris_buses(&conn).unwrap();
         buses.sort();
         assert_eq!(buses, [fine, hung]);
@@ -1071,24 +1071,24 @@ mod tests {
 
     #[test]
     fn parses_zbus_getall_player_properties_and_seek_offset() {
-        use zbus::zvariant::Value;
+        use zbus::Variant;
 
-        let mut meta: HashMap<&str, Value<'_>> = HashMap::new();
-        meta.insert("xesam:title", Value::from("Instant Crush"));
-        meta.insert("xesam:artist", Value::from(vec!["Daft Punk", "Julian Casablancas"]));
-        meta.insert("xesam:album", Value::from("Random Access Memories"));
-        meta.insert("mpris:length", Value::from(337_000_000_i64));
-        meta.insert("mpris:artUrl", Value::from("file:///tmp/ram.jpg"));
+        let mut meta: HashMap<&str, Variant<'_>> = HashMap::new();
+        meta.insert("xesam:title", Variant::from("Instant Crush"));
+        meta.insert("xesam:artist", Variant::from(vec!["Daft Punk", "Julian Casablancas"]));
+        meta.insert("xesam:album", Variant::from("Random Access Memories"));
+        meta.insert("mpris:length", Variant::from(337_000_000_i64));
+        meta.insert("mpris:artUrl", Variant::from("file:///tmp/ram.jpg"));
 
-        let mut player_props: HashMap<String, OwnedValue> = HashMap::new();
+        let mut player_props: HashMap<String, OwnedVariant> = HashMap::new();
         player_props
-            .insert("PlaybackStatus".to_owned(), OwnedValue::try_from(Value::from("Playing")).unwrap());
+            .insert("PlaybackStatus".to_owned(), OwnedVariant::try_from(Variant::from("Playing")).unwrap());
         player_props
-            .insert("Position".to_owned(), OwnedValue::try_from(Value::from(45_000_000_i64)).unwrap());
-        player_props.insert("Metadata".to_owned(), OwnedValue::try_from(Value::from(meta)).unwrap());
-        player_props.insert("CanPlay".to_owned(), OwnedValue::try_from(Value::from(true)).unwrap());
-        player_props.insert("CanPause".to_owned(), OwnedValue::try_from(Value::from(true)).unwrap());
-        player_props.insert("CanSeek".to_owned(), OwnedValue::try_from(Value::from(true)).unwrap());
+            .insert("Position".to_owned(), OwnedVariant::try_from(Variant::from(45_000_000_i64)).unwrap());
+        player_props.insert("Metadata".to_owned(), OwnedVariant::try_from(Variant::from(meta)).unwrap());
+        player_props.insert("CanPlay".to_owned(), OwnedVariant::try_from(Variant::from(true)).unwrap());
+        player_props.insert("CanPause".to_owned(), OwnedVariant::try_from(Variant::from(true)).unwrap());
+        player_props.insert("CanSeek".to_owned(), OwnedVariant::try_from(Variant::from(true)).unwrap());
 
         let parsed =
             parse_zbus_player_properties("org.mpris.MediaPlayer2.spotify", None, &player_props).unwrap();

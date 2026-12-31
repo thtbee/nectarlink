@@ -190,6 +190,17 @@ export function repeatCrashBody(r: Report): string {
  * from the crash line so identical stacks across builds hash alike (#1259).
  */
 export function crashDetails(body: string, sig: string): string | null {
+  return crashEntry(body, sig)?.details ?? null;
+}
+
+/** The version `sig` crashed in, from the crash line its details are under; "other" when it doesn't say. */
+export function crashVersion(body: string, sig: string): string {
+  const version = crashEntry(body, sig)?.line.match(/\(version ([0-9A-Za-z.-]+)[^)]*\)\s*$/)?.[1] ?? "";
+  return VERSION.test(version) ? version : "other";
+}
+
+/** The first crash line for `sig` that has details, and those as `crashDetails` gives them. */
+function crashEntry(body: string, sig: string): { line: string; details: string } | null {
   const lines = body.replace(/\r\n?/g, "\n").split("\n");
   const prefix = `- ${sig} `;
   for (let i = 0; i < lines.length; i++) {
@@ -205,7 +216,7 @@ export function crashDetails(body: string, sig: string): string | null {
     }
     if (details.length === 0) continue;
     const header = line.replace(/\s+\(version [^)]*\)\s*$/, "").trim();
-    return [header, ...details].join("\n");
+    return { line, details: [header, ...details].join("\n") };
   }
   return null;
 }

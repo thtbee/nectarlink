@@ -158,8 +158,19 @@ Your phone's microphone can stand in for a PC microphone in calls, recordings an
 2. On the phone, tap **Start** in the notification that asks. With **Start the camera and microphone without asking** on for that PC on its page in the phone's **Settings › Your devices** (`Elevated`), it starts right away. While it's on, the phone shows a notification with **Stop**.
 3. Pick the phone in the app that should hear it:
    - **On Windows**, NectarLink doesn't add a microphone of its own yet. It plays the phone's sound into an output, and with no virtual audio cable that output is your speakers, so other apps don't see a new microphone. Install a virtual audio cable such as [VB-CABLE](https://vb-audio.com/Cable/) and restart the PC if its installer asks. NectarLink then plays into **CABLE Input** by itself, unless you picked another output under **Output**. In Zoom, Teams, Discord, OBS or Windows' **Settings › System › Sound › Input**, choose **CABLE Output** as the microphone. **Phone as microphone** says which output it plays into.
-   - **On Linux**, NectarLink adds a microphone named after your phone (`<phone> (NectarLink)`) through PipeWire or PulseAudio while it's on. Pick it in your app or in your desktop's sound settings.
+   - **On Linux**, NectarLink adds a microphone named after your phone (`<phone> (NectarLink)`) through PipeWire or PulseAudio while it's on. Pick it in your app or in your desktop's sound settings. With [Starting the microphone with your apps](#starting-the-microphone-with-your-apps) on, it's always there, as `NectarLink Phone Microphone`.
 4. Use **Microphone volume** to make it louder or quieter, and **Stop** on the PC or the phone to end it.
+
+#### Starting the Microphone with Your Apps
+
+On Windows and Linux, the phone's microphone can start by itself when an app opens the one it plays into: **CABLE Output** with VB-CABLE, or `NectarLink Phone Microphone` on Linux. Turn on **Start when an app opens the microphone** in PC **Settings › Sound and media** (off by default). It needs a virtual audio cable or virtual microphone as the **Output**, since apps can't record from speakers.
+
+- It starts once an app has recorded for two to three seconds, so a page that only asks for permission doesn't turn it on. Until the phone's microphone is on, the app hears silence.
+- It stops about ten seconds after the last app closes the microphone.
+- **The phone still decides.** It shows the same request as **Start**, and the microphone starts when you tap it, or right away with **Start the camera and microphone without asking** on for that PC (`Elevated`). The **Stop** notification and Android's microphone dot show as always.
+- A microphone you started yourself isn't stopped. One you stop, on the PC or the phone, or a request you decline, isn't started again until the app closes the microphone and opens it anew.
+- It uses the first connected phone that allows its microphone, the same one **Start** in Settings asks. Bluetooth alone isn't enough.
+- An app that listens all the time, such as voice control, keeps the phone's microphone on while it's set to this one. Pick another microphone in that app, or as the system's default. Windows' own sound settings can count as an app too while they show the microphone's level.
 
 ### 5. Voice Recorder: Record on Phone, Save on PC
 

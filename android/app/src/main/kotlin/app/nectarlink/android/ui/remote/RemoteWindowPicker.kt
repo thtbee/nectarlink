@@ -113,13 +113,13 @@ internal fun PcWindowPicker(
                         PcSourceGrid(maxOf(1, available.size)) { index ->
                             val display = available.getOrNull(index)
                             val label = if (display != null) {
-                                stringResource(R.string.pc_mirror_screen, index + 1)
+                                stringResource(R.string.pc_mirror_screen, available.shownNumber(index))
                             } else {
                                 stringResource(
                                     if (canShareWindows) R.string.pc_mirror_primary_screen else R.string.pc_mirror_entire_screen,
                                 )
                             }
-                            val detail = display?.let { "${it.width} × ${it.height}" }
+                            val detail = display?.detail()
                             PcSourceCard(label, detail, compactCards, onClick = { onChoose(null, display?.id?.toInt(), label) }) {
                                 PcSourcePreview(display?.preview)
                             }

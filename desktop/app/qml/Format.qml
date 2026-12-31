@@ -86,8 +86,10 @@ QtObject {
     function macKeys(shortcut) {
         const parts = shortcut.split("+")
         const key = parts.pop()
-        return (parts.indexOf("Alt") >= 0 ? "\u2325" : "") + (parts.indexOf("Shift") >= 0 ? "\u21e7" : "")
-            + (parts.indexOf("Ctrl") >= 0 ? "\u2318" : "") + key
+        const has = (names) => parts.some((part) => names.indexOf(part) >= 0)
+        // Also as German, Spanish and French keyboards and texts name them.
+        return (has(["Alt"]) ? "\u2325" : "") + (has(["Shift", "Umschalt", "May\u00fas", "Maj"]) ? "\u21e7" : "")
+            + (has(["Ctrl", "Strg"]) ? "\u2318" : "") + key
     }
 
     // A text with shortcuts in it, such as "Undo (Ctrl+Z)", as this system
@@ -96,7 +98,82 @@ QtObject {
         return Qt.platform.os === "osx" ? withMacKeys(text) : text
     }
     function withMacKeys(text) {
-        return text.replace(/\b(?:(?:Ctrl|Alt|Shift)\+)+[A-Za-z0-9]+/g, (keys) => macKeys(keys))
+        return text.replace(/\b(?:(?:Ctrl|Strg|Alt|Shift|Umschalt|May\u00fas|Maj)\+)+[A-Za-z0-9\u00c0-\u024f]+/g, (keys) => macKeys(keys))
+    }
+
+    // The keys of `event` as a shortcut, or "" for none (a modifier alone, a
+    // key without one, or a key shortcuts can't use).
+    function comboOf(event) {
+        const mods = []
+        if (event.modifiers & Qt.ControlModifier) mods.push("Ctrl")
+        if (event.modifiers & Qt.AltModifier) mods.push("Alt")
+        if (event.modifiers & Qt.ShiftModifier) mods.push("Shift")
+        if (event.modifiers & Qt.MetaModifier) mods.push(Qt.platform.os === "linux" ? "Super" : "Win")
+        const key = shortcutKey(event.key)
+        return mods.length === 0 || key.length === 0 ? "" : mods.concat([key]).join("+")
+    }
+    function shortcutKey(key) {
+        if (key === Qt.Key_Space)
+            return "Space"
+        if ((key >= Qt.Key_A && key <= Qt.Key_Z) || (key >= Qt.Key_0 && key <= Qt.Key_9))
+            return String.fromCharCode(key)
+        if (key >= Qt.Key_F1 && key <= Qt.Key_F12)
+            return "F" + (key - Qt.Key_F1 + 1)
+        return punctuationKey(key)
+    }
+    // A punctuation key by what it types on a US keyboard without Shift, as
+    // the PC's shortcut parser reads it (hotkey_keys.rs): Ctrl+` (#1281), and
+    // Ctrl+Shift+` rather than Ctrl+Shift+~. "" for any other key.
+    function punctuationKey(key) {
+        switch (key) {
+        case Qt.Key_QuoteLeft: case Qt.Key_AsciiTilde: return "`"
+        case Qt.Key_Minus: case Qt.Key_Underscore: return "-"
+        case Qt.Key_Equal: case Qt.Key_Plus: return "="
+        case Qt.Key_BracketLeft: case Qt.Key_BraceLeft: return "["
+        case Qt.Key_BracketRight: case Qt.Key_BraceRight: return "]"
+        case Qt.Key_Backslash: case Qt.Key_Bar: return "\\"
+        case Qt.Key_Semicolon: case Qt.Key_Colon: return ";"
+        case Qt.Key_Apostrophe: case Qt.Key_QuoteDbl: return "'"
+        case Qt.Key_Comma: case Qt.Key_Less: return ","
+        case Qt.Key_Period: case Qt.Key_Greater: return "."
+        case Qt.Key_Slash: case Qt.Key_Question: return "/"
+        default: return ""
+        }
+    }
+
+    // A written shortcut, for one that was pasted: { text, typing }, `text`
+    // as Settings writes it and `typing` when apps need those keys themselves
+    // (hotkey_keys::needed_for_typing). null when it isn't one.
+    function parseKeys(spec) {
+        const names = { ctrl: "Ctrl", control: "Ctrl", alt: "Alt", shift: "Shift", win: "Win", super: "Win", meta: "Win" }
+        const held = {}
+        let key = ""
+        for (const raw of spec.split("+")) {
+            const part = raw.trim()
+            const mod = names[part.toLowerCase()]
+            if (mod) {
+                held[mod] = true
+                continue
+            }
+            if (key.length > 0)
+                return null
+            if (/^[a-z0-9`\-=\[\]\\;',.\/]$/i.test(part) || /^f([1-9]|1[0-2])$/i.test(part))
+                key = part.toUpperCase()
+            else if (/^space(bar)?$/i.test(part))
+                key = "Space"
+            else
+                return null
+        }
+        const mods = ["Ctrl", "Alt", "Shift", "Win"].filter((m) => held[m])
+        if (mods.length === 0 || key.length === 0)
+            return null
+        const plain = key === "Space" || /^[A-Z0-9]$/.test(key)
+        const types = plain || key.length === 1
+        const text = mods.map((m) => m === "Win" && Qt.platform.os === "linux" ? "Super" : m).concat([key]).join("+")
+        return {
+            text: text,
+            typing: mods.length === 1 && ((mods[0] === "Ctrl" && plain) || (mods[0] === "Shift" && types))
+        }
     }
 
     // A number that stands by itself in the language's own digits: Persian's, which Qt

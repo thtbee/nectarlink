@@ -22,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -31,12 +32,18 @@ import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.CoreStatus
+import app.nectarlink.android.files.ANY_FILE
+import app.nectarlink.android.files.pick
 import app.nectarlink.android.settings.CopiedSetting
 import app.nectarlink.android.settings.CopiedSettings
 import app.nectarlink.android.settings.Place
 import app.nectarlink.android.settings.SettingsFile
 import app.nectarlink.android.settings.SettingsFileOpens
 import app.nectarlink.android.settings.SettingsFound
+import app.nectarlink.android.ui.remote.pages.ActNames
+import app.nectarlink.android.ui.remote.pages.ControlPages
+import app.nectarlink.android.ui.remote.pages.PageButton
+import app.nectarlink.android.ui.remote.pages.PcAbilities
 import app.nectarlink.android.ui.theme.glassModalContainerColor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -71,7 +78,7 @@ internal fun SettingsFileGroup(state: CoreState) {
             hint = stringResource(R.string.settings_export_hint),
             button = if (ready) stringResource(R.string.settings_export_action) else null,
             outlined = true,
-            onClick = { runCatching { save.launch(SettingsFile.NAME) } },
+            onClick = { save.pick(context, SettingsFile.NAME) },
         )
         ActionRow(
             key = SettingRow.IMPORT_SETTINGS.key,
@@ -81,7 +88,7 @@ internal fun SettingsFileGroup(state: CoreState) {
             outlined = true,
             onClick = {
                 // Any file: many apps give a .json file another type, and a wrong one is told apart anyway.
-                runCatching { open.launch(arrayOf("*/*")) }
+                open.pick(context, ANY_FILE)
             },
         )
     }
@@ -139,6 +146,9 @@ internal fun ImportDialog(
                         }
                         if (found.byHand.isNotEmpty()) LeftOut(stringResource(R.string.settings_import_by_hand, names(found.byHand)))
                         if (found.notHere.isNotEmpty()) LeftOut(stringResource(R.string.settings_import_not_here, names(found.notHere)))
+                        if (found.turnedOff.isNotEmpty()) {
+                            LeftOut(stringResource(R.string.settings_import_turned_off, buttonNames(found.turnedOff)))
+                        }
                         if (found.unknown > 0) LeftOut(stringResource(R.string.settings_import_unknown, found.unknown))
                         LeftOut(stringResource(R.string.settings_import_never))
                     }
@@ -169,6 +179,13 @@ private fun LeftOut(text: String) {
 @Composable
 private fun names(settings: List<CopiedSetting>): String =
     settings.map { stringResource(it.title) }.distinct().joinToString(", ")
+
+/** Control PC's buttons by the names on them. */
+@Composable
+private fun buttonNames(buttons: List<PageButton>): String {
+    val names = ActNames(LocalResources.current, PcAbilities(id = "", name = ""), ControlPages(emptyList()))
+    return buttons.map(names::whole).distinct().joinToString(", ")
+}
 
 @StringRes
 private fun problemText(problem: SettingsFound.Problem): Int = when (problem) {

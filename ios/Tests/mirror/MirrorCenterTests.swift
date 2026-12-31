@@ -246,7 +246,7 @@ struct MirrorCenterTests {
         func options(session: UInt32 = 0, app: String? = nil, soundOnly: Bool = false) -> MirrorOptions {
             MirrorOptions(
                 maxSize: 1600, fps: 60, bitrate: 8_000_000, audio: false, session: session, app: app, stayAwake: true, screenOff: true,
-                soundOnly: soundOnly, appUser: nil, noPrompt: false, notificationKey: nil
+                soundOnly: soundOnly, appUser: nil, noPrompt: false, notificationKey: nil, continueOpen: false
             )
         }
         #expect(MirrorCenter.canTake(options()))

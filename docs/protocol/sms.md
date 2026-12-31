@@ -4,8 +4,9 @@
 > allowed until v1. License: CC BY 4.0.
 
 A PC reads a phone's text messages (SMS and MMS) and sends texts through
-it. The phone keeps the messages; a PC asks for what it shows and keeps it
-only in memory. New-message alerts come from the phone's own notifications
+it. The phone keeps the messages; a PC asks for what it shows and keeps the
+words only in memory. Pictures, voice notes and people's photos it keeps as
+files for up to 90 days, or until its cache is cleared. New-message alerts come from the phone's own notifications
 ([notifications](notifications.md)), not from this service.
 
 ## 1. Capabilities
@@ -69,7 +70,7 @@ thread = {
   ? names: [ text ],      // Their contact names, in the same order ("" when not a contact)
   ? snippet: text,        // The latest message's text, or a description like "Picture"
   date: int,              // The latest message, in Unix milliseconds
-  ? unread: uint,
+  ? unread: uint,         // Messages received and not read, picture messages and group texts too
   ? fresh: uint,          // Of the unread, the new ones not yet seen on the phone (with a notification); absent: all of them
   ? photo: bytes,         // One-person conversations: the contact's photo, a JPEG of at most 16 KiB
 }
@@ -108,6 +109,8 @@ doesn't offer `sms.send`, `INTERNAL` when it couldn't send.
 
 With `sim`, a phone that offers `sms.sims` sends on that SIM; without it, or
 on a phone that doesn't, the phone's default SIM sends it.
+A phone that has other SIMs but no longer this one sends nothing and answers
+`INTERNAL`: it never picks another.
 
 Without `group`, or with it false, each number gets its own copy. With
 `group: true` and two or more numbers, the phone sends one MMS addressed to all
@@ -137,7 +140,7 @@ messaging app keeps its own state besides, so a phone presses the app's own
 **Mark as read** button on the conversation's notification (found by its
 title, a contact name or a number of the conversation; an app without one has
 the notification dismissed). With its Elevated helper running it also marks
-the texts read in the phone's messages (the shell may write once it allows
+the texts and picture messages read in the phone's messages (the shell may write once it allows
 itself the SMS write app-op for the one change, then restores the mode it read first). A phone offers
 `sms.mark_read` with notification access or a running helper; one that
 doesn't answers `UNSUPPORTED`. The PC sends it only if the user turned on

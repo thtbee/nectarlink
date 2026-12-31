@@ -11,10 +11,15 @@ import app.nectarlink
 // menu and sends `chosen(key)`. Escape, a click outside or picking one
 // closes it. Opened from the keyboard (`fromKeyboard`), the first entry has
 // focus; Up and Down move between entries.
+//
+// It grows out of the point it was opened at, and takes keys and clicks from
+// the start. Closed, `opened` is false at once and clicks go to what's under
+// it; `shown` stays true until it has faded. A layer around it follows `shown`.
 Item {
     id: menu
     property var entries: []
     property bool opened: false
+    readonly property bool shown: picture.shown
     // Where it was opened, in this item's own coordinates.
     property point origin: Qt.point(0, 0)
     // Where focus goes back to when it closes without a pick.
@@ -22,7 +27,7 @@ Item {
     property int edgeMargin: 8
     readonly property real cardWidth: card.width
     readonly property real cardHeight: card.height
-    readonly property Item cardItem: card
+    readonly property Item cardItem: picture
     signal chosen(string key)
 
     function focusCard(fromKeyboard) {
@@ -54,7 +59,8 @@ Item {
 
     anchors.fill: parent
     z: 70
-    visible: opened
+    visible: shown
+    enabled: opened
 
     readonly property QtObject topModal: ModalStack.top(menu.Window.window)
 
@@ -85,13 +91,22 @@ Item {
     // A tall card can reach the top bar: there it's the card, not a drag handle.
     CaptionHole { target: card }
 
-    Rectangle {
-        id: card
-        objectName: "contextMenuCard"
+    PopOut {
+        id: picture
+        open: menu.opened
+        // The point it was opened at, or the edge nearest to it.
+        origin: Qt.point(menu.origin.x - x, menu.origin.y - y)
         // Below and right of the point (left in a right-to-left language),
         // moved back inside the page where there's no room.
         x: Math.max(menu.edgeMargin, Math.min(LayoutMirroring.enabled ? menu.origin.x - width : menu.origin.x, menu.width - width - menu.edgeMargin))
         y: Math.max(menu.edgeMargin, Math.min(menu.origin.y, menu.height - height - menu.edgeMargin))
+        width: card.width
+        height: card.height
+    }
+    Rectangle {
+        id: card
+        objectName: "contextMenuCard"
+        parent: picture.place
         width: 280
         height: column.height + 10
         radius: Theme.radiusMd

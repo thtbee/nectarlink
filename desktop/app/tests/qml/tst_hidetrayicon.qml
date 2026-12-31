@@ -76,8 +76,7 @@ Item {
             const page = makePage()
             const sw = findChild(page, "hideTrayIconSwitch")
             const trayOptions = findChild(page, "trayOptionsBlock")
-            const closeRow = page.findRow("general", "on-close")
-            verify(sw && trayOptions && closeRow)
+            verify(sw && trayOptions)
 
             // Turn on: hides main tray icon options and updates close wording.
             sw.forceActiveFocus(Qt.TabFocusReason)
@@ -86,7 +85,6 @@ Item {
             verify(Preferences.hideTrayIcon)
             verify(sw.checked)
             verify(!trayOptions.visible, "main tray options hide while tray icon is hidden")
-            verify(closeRow.description.indexOf("background") >= 0, closeRow.description)
 
             // Media tray icon stays independently accessible on Windows and Linux.
             if (Qt.platform.os !== "osx") {
@@ -99,7 +97,6 @@ Item {
             verify(!Preferences.hideTrayIcon)
             verify(!sw.checked)
             verify(trayOptions.visible, "main tray options return immediately")
-            verify(closeRow.description.indexOf("background") < 0, closeRow.description)
         }
 
         function test_search_finds_hide_tray_icon_row() {

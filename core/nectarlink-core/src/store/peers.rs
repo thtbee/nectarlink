@@ -33,6 +33,31 @@ pub(super) fn account_key(peer: &DeviceId) -> String {
     format!("account:{peer}")
 }
 
+/// Which computer a peer runs on, as it told this device (`PairConfirmed::computer`).
+/// Here for the same reason as [`account_key`].
+pub(super) fn computer_key(peer: &DeviceId) -> String {
+    format!("computer:{peer}")
+}
+
+/// Where a peer's app runs, as far as it said: what tells it from another one with the
+/// same install ID. Nothing from a phone or an older version.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct Place {
+    /// `PairConfirmed::account`.
+    pub account: Option<String>,
+    /// `PairConfirmed::computer`.
+    pub computer: Option<String>,
+}
+
+impl Place {
+    /// What's known of it, each with where it's kept for `peer`.
+    fn known(&self, peer: &DeviceId) -> impl Iterator<Item = (String, &str)> {
+        [(account_key(peer), &self.account), (computer_key(peer), &self.computer)]
+            .into_iter()
+            .filter_map(|(key, value)| Some((key, value.as_deref()?)))
+    }
+}
+
 /// The identity a device has since it was paired again after a reinstall, by
 /// the one it had before ([`Store::replaced_devices`]).
 pub(super) fn replaced_by_key(old: &DeviceId) -> String {
@@ -105,18 +130,18 @@ impl Store {
 
     /// Adds or replaces a paired device.
     pub fn upsert_peer(&self, id: &DeviceId, info: &DeviceInfo, paired_at: i64) -> Result<()> {
-        self.upsert_peer_skipping(id, info, None, paired_at, &[]).map(drop)
+        self.upsert_peer_skipping(id, info, &Place::default(), paired_at, &[]).map(drop)
     }
 
     /// Adds or replaces a paired device, leaving any peer in `skip_ids` (such as
-    /// currently online peers) untouched during duplicate-install cleanup. `account`
-    /// tells accounts on one computer apart. Returns the older identities of the same
-    /// install it replaced.
+    /// currently online peers) untouched during duplicate-install cleanup. `place`
+    /// tells accounts on one computer, and computers with a copy of one system, apart.
+    /// Returns the older identities of the same install it replaced.
     pub fn upsert_peer_skipping(
         &self,
         id: &DeviceId,
         info: &DeviceInfo,
-        account: Option<&str>,
+        place: &Place,
         paired_at: i64,
         skip_ids: &[DeviceId],
     ) -> Result<Vec<DeviceId>> {
@@ -146,11 +171,11 @@ impl Store {
                     valid_install_id(info)
                 ],
             )?;
-            if let Some(account) = account {
+            for (key, value) in place.known(id) {
                 tx.execute(
                     "INSERT INTO meta (key, value) VALUES (?1, ?2)
                      ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                    params![account_key(id), account],
+                    params![key, value],
                 )?;
             }
             let replaced = cleanup_peers_in_tx(&tx, Some(id), skip_ids)?;
@@ -164,17 +189,19 @@ impl Store {
         })
     }
 
-    /// Keeps which account on its computer a paired device is, when its pairing didn't
-    /// say. Once known it stays until the device is paired again, so a paired device
-    /// can't later claim to be another account.
-    pub fn learn_account(&self, id: &DeviceId, account: &str) -> Result<()> {
+    /// Keeps which account on which computer a paired device is, when its pairing didn't
+    /// say. Once known each stays until the device is paired again, so a paired device
+    /// can't later claim to be another one.
+    pub fn learn_place(&self, id: &DeviceId, place: &Place) -> Result<()> {
         self.with(|c| {
-            c.execute(
-                "INSERT OR IGNORE INTO meta (key, value)
-                 SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM peers WHERE id = ?3)",
-                params![account_key(id), account, id.as_bytes().as_slice()],
-            )
-            .map(drop)
+            for (key, value) in place.known(id) {
+                c.execute(
+                    "INSERT OR IGNORE INTO meta (key, value)
+                     SELECT ?1, ?2 WHERE EXISTS (SELECT 1 FROM peers WHERE id = ?3)",
+                    params![key, value, id.as_bytes().as_slice()],
+                )?;
+            }
+            Ok(())
         })
     }
 
@@ -208,28 +235,42 @@ impl Store {
                 .query_row([id.as_bytes().as_slice()], row_to_peer)
                 .optional()?;
             let mut info = info.clone();
-            if let Some(was) = paired_as.map(|p| p.info)
-                && !same_role(&was, &info)
+            let was = paired_as.map(|p| p.info);
+            if let Some(was) = &was
+                && !same_role(was, &info)
             {
                 tracing::warn!(peer = %id.short(), "a paired device says it's another kind of device now; ignored");
-                (info.kind, info.os, info.os_ver) = (was.kind, was.os, was.os_ver);
+                (info.kind, info.os, info.os_ver) = (was.kind, was.os.clone(), was.os_ver.clone());
             }
-            tx.execute(
-                "UPDATE peers SET name = ?2, kind = ?3, os = ?4, os_ver = ?5, model = ?6,
-                    accent = COALESCE(?7, accent),
-                    screen = CASE WHEN ?8 = '' THEN screen ELSE ?8 END
-                 WHERE id = ?1",
-                params![
-                    id.as_bytes().as_slice(),
-                    info.name,
-                    kind_to_str(info.kind),
-                    info.os,
-                    info.os_ver,
-                    info.model,
-                    info.accent.map(i64::from),
-                    screen,
-                ],
-            )?;
+            // It says all of this on every reconnect: what's there already isn't written again.
+            let known = was.is_some_and(|was| {
+                let shape = if screen.is_empty() { was.screen.clone() } else { decode_screen(&screen) };
+                let stays = DeviceInfo {
+                    accent: info.accent.or(was.accent),
+                    screen: shape,
+                    install_id: was.install_id.clone(),
+                    ..info.clone()
+                };
+                stays == was
+            });
+            if !known {
+                tx.execute(
+                    "UPDATE peers SET name = ?2, kind = ?3, os = ?4, os_ver = ?5, model = ?6,
+                        accent = COALESCE(?7, accent),
+                        screen = CASE WHEN ?8 = '' THEN screen ELSE ?8 END
+                     WHERE id = ?1",
+                    params![
+                        id.as_bytes().as_slice(),
+                        info.name,
+                        kind_to_str(info.kind),
+                        info.os,
+                        info.os_ver,
+                        info.model,
+                        info.accent.map(i64::from),
+                        screen,
+                    ],
+                )?;
+            }
             // Only rows with another name: a device says its name on every
             // reconnect, and rewriting the whole timeline each time was wasted.
             tx.execute(
@@ -277,8 +318,10 @@ impl Store {
     ) -> Result<()> {
         let caps = caps.map(|c| c.iter().map(String::as_str).collect::<Vec<_>>().join(","));
         self.with(|c| {
+            // The same as before isn't written again: a device says it on every reconnect.
             c.execute(
-                "UPDATE peers SET caps = coalesce(?2, caps), power = coalesce(?3, power) WHERE id = ?1",
+                "UPDATE peers SET caps = coalesce(?2, caps), power = coalesce(?3, power) WHERE id = ?1
+                 AND (caps IS NOT coalesce(?2, caps) OR power IS NOT coalesce(?3, power))",
                 params![id.as_bytes().as_slice(), caps, power.map(power_to_str)],
             )?;
             self.refresh_cached_peer(c, id);
@@ -291,7 +334,7 @@ impl Store {
         let encoded = info.map(PcWakeInfo::to_storage_string).unwrap_or_default();
         self.with(|c| {
             c.execute(
-                "UPDATE peers SET wake_info = ?2 WHERE id = ?1",
+                "UPDATE peers SET wake_info = ?2 WHERE id = ?1 AND wake_info IS NOT ?2",
                 params![id.as_bytes().as_slice(), encoded],
             )?;
             self.refresh_cached_peer(c, id);
@@ -572,6 +615,7 @@ impl Store {
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [own_send_helper_key(id)]);
             let _ = super::doorbell::forget(c, id);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [account_key(id)]);
+            let _ = c.execute("DELETE FROM meta WHERE key = ?1", [computer_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::away_since_key(id)]);
             let removed = c.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;
@@ -608,6 +652,7 @@ impl Store {
             tx.execute("DELETE FROM meta WHERE key = ?1", [own_send_helper_key(id)])?;
             super::doorbell::forget(&tx, id)?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [account_key(id)])?;
+            tx.execute("DELETE FROM meta WHERE key = ?1", [computer_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::away_since_key(id)])?;
             let existed = tx.execute("DELETE FROM peers WHERE id = ?1", [id.as_bytes().as_slice()])? > 0;

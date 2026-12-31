@@ -15,7 +15,7 @@ This is a review by the project, not an independent audit. It says what the code
 
 1. **Mutually authenticated sessions.** Each install has a persistent Ed25519 identity. Sessions (`ALPN = "nectarlink/0"`) run over QUIC with TLS 1.3 through `iroh`, which proves each side holds the key for its `DeviceId`. A connection whose `DeviceId` isn't in the local `peers` table is closed with `CLOSE_UNPAIRED` before anything else runs.
 2. **Pairing needs a secret or a person.** Pairing (`ALPN = "nectarlink-pair/0"`) needs either a one-time 128-bit secret from a QR code or link, or a 6-digit code confirmed on both devices.
-3. **Bounded input.** Frames are capped before allocation (`MAX_FRAME_LEN`, 1 MiB). Messages are validated, and every feature is gated by a per-device toggle.
+3. **Bounded input.** Frames are capped before allocation (`MAX_FRAME_LEN`, 1 MiB), and a message that would take over 32 MiB of memory once read is refused before it's built (`weight.rs`). Messages are validated, and every feature is gated by a per-device toggle.
 
 ### What isn't protected
 
@@ -36,7 +36,7 @@ This is a review by the project, not an independent audit. It says what the code
 
 **Controls:**
 
-1. **Short authentication string.** Both sides commit to 128-bit nonces first (`pair.commit` with `SHA-256(nA)`, then `pair.nonce`, then `pair.reveal`). The code is `uint32(HMAC-SHA256(nA || nB, "nectarlink-sas-v0" || idA || idB)[0..4]) mod 1,000,000` (`sas_code`). A man in the middle has a different key from the real device, so it changes `idA` or `idB`, and the commitment stops it choosing a nonce after seeing the other side's. It has a one-in-a-million chance of matching codes for each comparison; pairing mode ends after 5 failed comparisons with one device or 10 in all, and takes no more nearby requests after 3 that stop before the code is shown.
+1. **Short authentication string.** Both sides commit to 128-bit nonces first (`pair.commit` with `SHA-256(nA)`, then `pair.nonce`, then `pair.reveal`). The code is `uint32(HMAC-SHA256(nA || nB, "nectarlink-sas-v0" || idA || idB)[0..4]) mod 1,000,000` (`sas_code`). A man in the middle has a different key from the real device, so it changes `idA` or `idB`, and the commitment stops it choosing a nonce after seeing the other side's. It has a one-in-a-million chance of matching codes for each comparison; after 5 failed comparisons with one device or 10 in all, or 3 nearby requests that stop before the code is shown, a device takes no more nearby requests until it shows a new QR code. The QR code, whose secret has 128 bits, goes on working.
 2. **One-time secret.** The QR secret is 128 random bits. It expires after 5 minutes (`PAIRING_TTL`) and wrong proofs don't end pairing mode. The proof is `HMAC-SHA256(S, "nectarlink-pair-v0" || joining_id || host_id)`, checked in constant time.
 3. **A link from outside the app never pairs by itself.** The phone asks first, then both devices show a code to compare, as in nearby pairing.
 4. **Consent on USB.** An unpaired phone on a USB cable starts the same 6-digit ceremony, confirmed on both devices. Android emulators don't start it on their own (`auto_pairs`). The tunnel only carries QUIC packets, so encryption and authentication don't depend on the cable. A tunnel that stops answering is closed and reopened (`TUNNEL_SILENCE_LIMIT`).
@@ -148,7 +148,7 @@ Anything running as your user can read `api-token.json`, so this API doesn't sep
 1. **Path validation.** `is_valid_storage_path` accepts relative paths only: at most 1,024 bytes and 32 segments, each at most 255 bytes, with no leading `/`, `.` or `..` segments, `\`, or control characters.
 2. **Canonical paths on the phone.** `PhoneStorage` resolves paths canonically, so symlinks can't leave the storage root. It never exposes `/data`, `Android/data`, `Android/obb` or NectarLink's own folders.
 3. **Names on the PC.** A phone entry whose name Windows couldn't store safely isn't surfaced as it is (`storable_name` in `storage.rs`).
-4. **Linux mount.** The FUSE mount at `~/Nectarlink/<Phone name>` uses `nosuid,nodev,default_permissions` and only your user can reach it.
+4. **Linux mount.** The FUSE mount at `~/Nectarlink/<Phone name>`, or in the folder the user chose, uses `nosuid,nodev,default_permissions` and only your user can reach it.
 5. **Toggles.** Storage needs the `storage` toggle (off by default). Over a relay it also needs `remote_files` (off by default).
 6. **Photos.** A paired PC with the `photos` toggle on can move photos to the phone's trash (`photos.delete`), without a prompt on the phone, when the phone has All files access. It can't delete anything for good.
 7. **PC folders on the phone.** `pc_storage.rs` exposes only `Downloads`, `Documents`, `Desktop` and `Pictures`, only when **share_pc_storage** is turned on, only to devices whose `pc_folders` toggle is on (off by default), and rejects `.` and `..` segments. The folders are read only: a PC doesn't offer `storage.write`, and refuses writing, new folders, renaming and deleting.

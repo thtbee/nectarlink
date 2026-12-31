@@ -44,7 +44,14 @@ Item {
     readonly property bool isNew: newKey.length > 0 && Preferences.newSettings.indexOf("\"" + newKey + "\"") >= 0
     default property alias trailing: trailingSlot.data
 
-    readonly property bool stackTrailing: stackBelow || (trailingSlot.childrenRect.width > row.width * 0.52 && row.width > 0)
+    // Under the texts once it takes more than half of the row and leaves them too little: a
+    // title alone needs its own width, a description a few words a line. Graphite's wide
+    // capitals would otherwise move a control down that has room beside its title.
+    readonly property bool stackTrailing: stackBelow || (row.width > 0
+        && trailingSlot.childrenRect.width > row.width * 0.52
+        && row.width - textIndent - 16 - trailingSlot.childrenRect.width < textRoom)
+    readonly property real textRoom: Math.max(titleText.implicitWidth + (newPill.visible ? newPill.width + 8 : 0),
+        description.length > 0 || reason.length > 0 ? Theme.textPx(200) : 0)
     /** How wide the trailing control can be: under the title when stacked, beside it otherwise. */
     readonly property real trailingRoom: stackTrailing ? Math.max(0, texts.width) : width * 0.52
     // The room under the title, stacked or not: a trailing Segmented with no

@@ -57,6 +57,7 @@ class LicensesPageTest {
         assertTrue("Additional permission under GNU GPL version 3, section 7" in texts("NectarLink"))
         assertTrue("Mozilla Public License Version 2.0" in texts("NectarLink core"))
         assertTrue("SIL OPEN FONT LICENSE" in texts("Figtree"))
+        assertTrue("SIL OPEN FONT LICENSE" in texts("Vazirmatn"))
         assertTrue("GNU LESSER GENERAL PUBLIC LICENSE" in texts("com.github.MuntashirAkon.spake2-java:spake2-android"))
         assertTrue("Apache License" in texts("org.jetbrains.kotlin:kotlin-stdlib"))
         assertTrue("Permission is hereby granted" in texts("iroh"))

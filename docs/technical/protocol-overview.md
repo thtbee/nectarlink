@@ -4,7 +4,7 @@ The NectarLink wire protocol (`nectarlink/0`) runs over a single mutually authen
 
 ## Specification Index (`docs/protocol/`)
 
-The 30 protocol documents (normative v0/v1 service specs alongside drafts and transport notes) live in [`docs/protocol/`](../protocol/v0.md):
+The 31 protocol documents (normative v0/v1 service specs alongside drafts and transport notes) live in [`docs/protocol/`](../protocol/v0.md):
 
 | Specification | Capability IDs | Summary |
 |---|---|---|
@@ -27,16 +27,17 @@ The 30 protocol documents (normative v0/v1 service specs alongside drafts and tr
 | [`mic.md`](../protocol/mic.md) | `mic.stream`, `mic.listen` | Phone-as-microphone PCM audio streaming over a dedicated QUIC stream (`mic.start`, `mic.stop`) |
 | [`mirror.md`](../protocol/mirror.md) | `mirror.capture`, `mirror.view`, `mirror.input`, `mirror.virtual_display`, `mirror.audio`, `mirror.sound`, … | Phone screen mirroring, reverse PC-to-phone mirroring, per-app virtual display streaming, H.264/H.265 packet framing, touch/key/stylus injection, and audio streaming |
 | [`notifications.md`](../protocol/notifications.md) | `notify.mirror`, `notify.live`, `notify.reply`, `notify.sensitive`, `notify.show`, `notify.hide` | Active notification sync (`notify.posted`, `notify.removed`, `notify.dismiss`), replies and action buttons (`notify.action`), and `MessagingStyle` conversation threads |
-| [`photos.md`](../protocol/photos.md) | `photos.read`, `photos.show`, `photos.stream`, `photos.trash`, `photos.delete.ask` | Recent camera roll index (`photos.list`), on-demand thumbnails (`photos.thumb`), full-resolution pulls (`photos.get`), ranged reads to play a video (`photos.read`), and trash/delete actions |
+| [`photos.md`](../protocol/photos.md) | `photos.read`, `photos.show`, `photos.stream`, `photos.place`, `photos.trash`, `photos.delete.ask` | Recent camera roll index (`photos.list`), on-demand thumbnails (`photos.thumb`), full-resolution pulls (`photos.get`), ranged reads to play a video (`photos.read`), and trash/delete actions |
 | [`proximity.md`](../protocol/proximity.md) | `proximity`, `beacon.proximity`, `beacon.uuid`, `proximity.ask` | Whether the phone is near the PC: notifications held, trusted actions refused and clipboard sync paused while it's away, the BLE beacon it judges by, and "When phone moves away" automations |
 | [`recorder.md`](../protocol/recorder.md) | `recorder` | Voice recording file handoff with timestamped markers (`files.offer` with `recording: true`) and PC-side conversion |
-| [`remote.md`](../protocol/remote.md) | `input.inject`, `input.gamepad`, `input.gestures`, `input.positions`, `input.magnifier` | Presentation remote, low-latency trackpad/keyboard input synthesis over QUIC datagrams and control envelopes, touchpad gestures, magnifier, and gamepad |
+| [`remote.md`](../protocol/remote.md) | `input.inject`, `input.gamepad`, `input.gestures`, `input.positions`, `input.hold`, `input.magnifier` | Presentation remote, low-latency trackpad/keyboard input synthesis over QUIC datagrams and control envelopes, touchpad gestures, magnifier, and gamepad |
 | [`send-helper.md`](../protocol/send-helper.md) | `send.helper` | A key of its own for an iPhone's share sheet (`send.helper.set`, `send.helper.clear`) and the connection it opens (`nectarlink-send/0`): files, one text or one link, nothing else. Offered by no release yet |
 | [`sms.md`](../protocol/sms.md) | `sms.read`, `sms.send`, `sms.sims`, `sms.group`, `sms.mark_read`, `sms.mark_unread`, `sms.delete`, `sms.show` | SMS/MMS thread list (`sms.threads`), message history (`sms.messages`), outbound sending (`sms.send`), SIM selection, read-state updates, and incoming message events |
 | [`storage.md`](../protocol/storage.md) | `storage.read`, `storage.write`, `storage.thumb`, `storage.mount` | Remote directory listing (`storage.list`), file download (`storage.read`), upload (`storage.write`), thumbnails, rename/move, mkdir, and delete |
 | [`toggles.md`](../protocol/toggles.md) | `toggles.read`, `toggles.show`, `toggles.ringer`, `toggles.volume`, `toggles.volumes`, `toggles.flashlight`, `toggles.dnd`, `toggles.brightness`, `toggles.auto_brightness`, `toggles.wifi`, `toggles.bluetooth`, `toggles.location` | Live phone status telemetry (battery, Wi-Fi, Bluetooth, DND, ringer mode, flashlight, hotspot, cellular signal) and quick-toggle actions |
 | [`unlock.md`](../protocol/unlock.md) | `unlock.key`, `unlock.pc`, `unlock.pc.from-phone` | Biometric-gated Windows session unlock key enrollment and release (`unlock.enroll`, `unlock.request`, `unlock.release`, `unlock.forget`, `unlock.from-phone`) |
 | [`wallpaper.md`](../protocol/wallpaper.md) | `wallpaper.send` | Streaming the phone's home-screen wallpaper to a paired PC (`wallpaper.watch`, `wallpaper.image`) |
+| [`wifi.md`](../protocol/wifi.md) | `wifi.join` | One Wi-Fi network its user picked, for the other device to save once its user agrees (`wifi.offer`, `wifi.key`, `wifi.result`, `wifi.cancel`) |
 | [`webcam.md`](../protocol/webcam.md) | `camera.stream`, `camera.virtual`, `camera.screen`, `addon.vcam` | Phone-as-webcam video streaming into the virtual camera (`nectarlink_vcam.dll` on Windows) with camera switching, resolution/FPS selection, and torch control |
 
 ## Wire Framing (`core/nectarlink-protocol/src/frame.rs`)

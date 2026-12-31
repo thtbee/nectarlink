@@ -41,7 +41,7 @@ Item {
         function test_it_is_announced_as_a_button() {
             compare(row.Accessible.role, Accessible.Button)
             compare(row.Accessible.name, "Quit NectarLink")
-            compare(row.Accessible.description, "Stop running on this PC until you open it again")
+            compare(row.Accessible.description, "Also stops it in the background")
         }
 
         function test_search_focuses_it_without_quitting() {

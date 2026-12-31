@@ -3,8 +3,9 @@
 //! Unix MP4 recording for mirrored phone screens and app windows.
 //!
 //! Video frames arrive as Annex-B H.264 access units and are muxed into an
-//! ISO-BMFF (`.mp4`) container (`ftyp` + `moov` + `mdat` with `avc1`/`avcC`
-//! sample entries) without re-encoding. When phone audio (16-bit PCM) is
+//! ISO-BMFF (`.mp4`) container (`avc1`/`avcC` sample entries) without
+//! re-encoding: as fragments while the recording goes on, and with one index
+//! at the end (see [`MirrorRecorder`]). When phone audio (16-bit PCM) is
 //! present, the recorded PCM track is encoded to AAC in-process via
 //! `libavcodec` (falling back to `ffmpeg` on `PATH` if `libavcodec` is
 //! unavailable) and muxed alongside the H.264 video stream.
@@ -13,7 +14,7 @@
 
 use std::{
     fs::{self, File},
-    io::Write,
+    io::{Seek, SeekFrom, Write},
     path::{Path, PathBuf},
     process::{Command, Stdio},
     time::{Instant, SystemTime, UNIX_EPOCH},
@@ -91,6 +92,127 @@ mod tests {
 
     use super::*;
 
+    /// The boxes in `bytes`: type and contents.
+    fn boxes(bytes: &[u8]) -> Vec<(String, &[u8])> {
+        let (mut out, mut at) = (Vec::new(), 0usize);
+        while at < bytes.len() {
+            let short = u32::from_be_bytes(bytes[at..at + 4].try_into().unwrap()) as usize;
+            let kind = String::from_utf8(bytes[at + 4..at + 8].to_vec()).unwrap();
+            let (header, size) = if short == 1 {
+                (16, u64::from_be_bytes(bytes[at + 8..at + 16].try_into().unwrap()) as usize)
+            } else {
+                (8, short)
+            };
+            out.push((kind, &bytes[at + header..at + size]));
+            at += size;
+        }
+        out
+    }
+
+    fn kinds(bytes: &[u8]) -> Vec<String> {
+        boxes(bytes).into_iter().map(|(kind, _)| kind).collect()
+    }
+
+    /// The contents of the box at `path`, one name per level.
+    fn find<'a>(bytes: &'a [u8], path: &[&str]) -> &'a [u8] {
+        path.iter().fold(bytes, |inside, name| {
+            boxes(inside).into_iter().find(|(kind, _)| kind == name).unwrap_or_else(|| panic!("no {name}")).1
+        })
+    }
+
+    const SPS_PPS: [u8; 23] = [
+        0x00, 0x00, 0x00, 0x01, 0x67, 0x42, 0xC0, 0x1F, 0xDA, 0x01, 0x40, 0x16, 0xEC, 0x04, 0x40, 0x00, 0x00,
+        0x00, 0x01, 0x68, 0xCE, 0x3C, 0x80,
+    ];
+
+    /// A recorder with three seconds in it: a keyframe, then two pictures a second.
+    fn three_seconds(path: PathBuf, audio: Option<(u32, u8)>) -> MirrorRecorder {
+        let mut rec = MirrorRecorder::new(path, 320, 240, 30, audio);
+        rec.set_sps_pps(&SPS_PPS);
+        rec.on_packet(true, 0, &[0, 0, 0, 1, 0x65, 0x88, 0x84]).unwrap();
+        for i in 1..=6u8 {
+            rec.on_packet(false, u64::from(i) * 500_000, &[0, 0, 0, 1, 0x41, 0x9A, i]).unwrap();
+        }
+        rec
+    }
+
+    #[test]
+    fn a_recording_cut_off_plays_up_to_its_last_fragment() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("cut.mp4");
+        // The app went away: nothing finished it.
+        drop(three_seconds(path.clone(), None));
+        let bytes = fs::read(&path).unwrap();
+        assert_eq!(
+            kinds(&bytes),
+            ["ftyp", "free", "moov", "moof", "mdat", "moof", "mdat", "moof", "mdat"],
+            "whole boxes only"
+        );
+        let trex = find(&bytes, &["moov", "mvex", "trex"]);
+        assert_eq!(&trex[4..12], &[0, 0, 0, 1, 0, 0, 0, 1]);
+        // Two pictures in the first fragment, half a second each, the first a keyframe.
+        let trun = find(&bytes, &["moof", "traf", "trun"]);
+        let number = |at: usize| u32::from_be_bytes(trun[at..at + 4].try_into().unwrap());
+        assert_eq!((number(0), number(4)), (0x0701, 2));
+        assert_eq!((number(12), number(16), number(20)), (45_000, 7, 0x0200_0000));
+        assert_eq!((number(24), number(28), number(32)), (45_000, 7, 0x0101_0000));
+        // The offset leads from the `moof` to the first picture.
+        let moof = bytes.windows(4).position(|w| w == b"moof").unwrap() - 4;
+        let first = moof + number(8) as usize;
+        assert_eq!(bytes[first..first + 7], [0, 0, 0, 3, 0x65, 0x88, 0x84]);
+    }
+
+    #[test]
+    fn a_finished_recording_is_one_mdat_and_an_index_into_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("whole.mp4");
+        let saved = three_seconds(path.clone(), None).finish().unwrap();
+        let bytes = fs::read(&saved).unwrap();
+        assert_eq!(kinds(&bytes), ["ftyp", "mdat", "moov"]);
+        let table = ["moov", "trak", "mdia", "minf", "stbl"];
+        let stbl = find(&bytes, &table);
+        assert_eq!(kinds(stbl), ["stsd", "stts", "stss", "stsc", "stsz", "stco"]);
+        let stco = find(stbl, &["stco"]);
+        // Two, two, two and the last one.
+        assert_eq!(&stco[4..8], &4u32.to_be_bytes());
+        let numbers = |bytes: &[u8]| -> Vec<usize> {
+            bytes.as_chunks::<4>().0.iter().map(|b| u32::from_be_bytes(*b) as usize).collect()
+        };
+        let offsets = numbers(&stco[8..]);
+        assert_eq!(bytes[offsets[0]..offsets[0] + 7], [0, 0, 0, 3, 0x65, 0x88, 0x84]);
+        assert_eq!(bytes[offsets[1]..offsets[1] + 7], [0, 0, 0, 3, 0x41, 0x9A, 2]);
+        assert_eq!(bytes[offsets[3]..offsets[3] + 7], [0, 0, 0, 3, 0x41, 0x9A, 6]);
+        let stsc = find(stbl, &["stsc"]);
+        assert_eq!(numbers(&stsc[4..]), [2, 1, 2, 1, 4, 1, 1]);
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1, "nothing else is left behind");
+    }
+
+    #[test]
+    fn a_recording_never_goes_over_a_file_that_is_there() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("taken.mp4");
+        fs::write(&path, b"mine").unwrap();
+        let mut rec = MirrorRecorder::new(path.clone(), 320, 240, 30, None);
+        rec.on_packet(true, 0, &[0, 0, 0, 1, 0x65, 0x88]).unwrap();
+        assert!(rec.on_packet(true, 500_000, &[0, 0, 0, 1, 0x65, 0x88]).is_err());
+        assert!(rec.finish().is_err());
+        assert_eq!(fs::read(&path).unwrap(), b"mine");
+    }
+
+    /// `/dev/full` takes no byte: a drive without room.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_full_drive_leaves_what_was_recorded() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("full.mp4");
+        let mut rec = three_seconds(path.clone(), None);
+        let before = fs::read(&path).unwrap();
+        rec.fill_drive();
+        assert!(rec.on_packet(true, 3_500_000, &[0, 0, 0, 1, 0x65, 0x88]).is_err());
+        assert_eq!(rec.finish().unwrap(), path);
+        assert_eq!(fs::read(&path).unwrap(), before);
+    }
+
     fn contains_subslice(haystack: &[u8], needle: &[u8]) -> bool {
         haystack.windows(needle.len()).any(|w| w == needle)
     }
@@ -111,8 +233,8 @@ mod tests {
 
     #[test]
     fn recorded_sound_keeps_its_place_across_silent_gaps() {
-        let dir = std::env::temp_dir().join(format!("nl-mp4-gap-{}", std::process::id()));
-        let mut rec = MirrorRecorder::new(dir.join("gap.mp4"), 64, 64, 30, Some((48_000, 2)));
+        let dir = tempfile::tempdir().unwrap();
+        let mut rec = MirrorRecorder::new(dir.path().join("gap.mp4"), 64, 64, 30, Some((48_000, 2)));
         let started = Instant::now();
         rec.video_started = Some(started);
         let packet = vec![1u8; 480 * 4];
@@ -127,8 +249,8 @@ mod tests {
 
     #[test]
     fn sound_from_before_the_first_keyframe_is_left_out() {
-        let dir = std::env::temp_dir().join(format!("nl-mp4-early-{}", std::process::id()));
-        let mut rec = MirrorRecorder::new(dir.join("early.mp4"), 64, 64, 30, Some((48_000, 2)));
+        let dir = tempfile::tempdir().unwrap();
+        let mut rec = MirrorRecorder::new(dir.path().join("early.mp4"), 64, 64, 30, Some((48_000, 2)));
         rec.on_audio_at(Instant::now(), 0, &[1u8; 480 * 4]).unwrap();
         assert_eq!(rec.audio_frames, 0);
         assert!(rec.recorded_sound().is_empty());
@@ -137,8 +259,8 @@ mod tests {
 
     #[test]
     fn sound_that_starts_after_the_picture_starts_as_far_in() {
-        let dir = std::env::temp_dir().join(format!("nl-mp4-lead-{}", std::process::id()));
-        let mut rec = MirrorRecorder::new(dir.join("lead.mp4"), 64, 64, 30, Some((48_000, 2)));
+        let dir = tempfile::tempdir().unwrap();
+        let mut rec = MirrorRecorder::new(dir.path().join("lead.mp4"), 64, 64, 30, Some((48_000, 2)));
         let started = Instant::now();
         rec.video_started = Some(started);
         let packet = vec![1u8; 480 * 4];
@@ -156,8 +278,8 @@ mod tests {
 
     #[test]
     fn a_jump_in_the_phone_clock_adds_no_more_silence_than_time_passed() {
-        let dir = std::env::temp_dir().join(format!("nl-mp4-jump-{}", std::process::id()));
-        let mut rec = MirrorRecorder::new(dir.join("jump.mp4"), 64, 64, 30, Some((48_000, 2)));
+        let dir = tempfile::tempdir().unwrap();
+        let mut rec = MirrorRecorder::new(dir.path().join("jump.mp4"), 64, 64, 30, Some((48_000, 2)));
         let started = Instant::now();
         rec.video_started = Some(started);
         let packet = vec![1u8; 480 * 4];
@@ -188,15 +310,19 @@ mod tests {
 
     #[test]
     fn chunk_offsets_past_4_gib_use_co64() {
-        let small = build_stco(1_000);
+        let small = build_stco(&[1_000]);
         assert_eq!(&small[4..8], b"stco");
         assert_eq!(small.len(), 20);
         assert_eq!(&small[16..20], &1_000u32.to_be_bytes());
-        let wide = build_stco(5_000_000_000);
+        let wide = build_stco(&[5_000_000_000]);
         assert_eq!(&wide[4..8], b"co64");
         assert_eq!(wide.len(), 24);
         assert_eq!(&wide[16..24], &5_000_000_000u64.to_be_bytes());
-        assert_eq!(build_stco(u64::from(u32::MAX)).len(), 20);
+        assert_eq!(build_stco(&[u64::from(u32::MAX)]).len(), 20);
+        let both = build_stco(&[1_000, 5_000_000_000]);
+        assert_eq!(&both[4..8], b"co64");
+        assert_eq!(&both[12..16], &2u32.to_be_bytes());
+        assert_eq!(&both[16..24], &1_000u64.to_be_bytes());
     }
 
     #[test]

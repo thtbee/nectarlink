@@ -8,6 +8,9 @@
 <paths>
     <external-files-path name="received" path="Download/Nectarlink/" />
     <external-path name="downloads" path="Download/Nectarlink/" />
+    <!-- Received files in another folder the user picked (files/ReceiveDestination.kt).
+         The app makes an address only for a file it received there. -->
+    <external-path name="shared" path="." />
     <external-files-path name="saved-pictures" path="Pictures/Nectarlink/" />
     <files-path name="recordings" path="recordings/" />
     <cache-path name="received-share" path="received-share/" />

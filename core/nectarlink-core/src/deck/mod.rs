@@ -110,6 +110,11 @@ pub enum DeckAction {
     RunCommand {
         command: String,
     },
+    /// Opens the phone's apps in the PC's app group of this ID, each in a
+    /// window on the PC (#1085).
+    AppGroup {
+        group: String,
+    },
     RestartPc,
     ShutDownPc,
     /// Its steps in order (#490). Not nested, and no restart or shut down
@@ -134,7 +139,16 @@ impl std::fmt::Debug for DeckAction {
 }
 
 impl DeckAction {
-    /// The wire action kind (`docs/protocol/deck.md` §2.4).
+    /// The kind phones get for it (`docs/protocol/deck.md` §2.4).
+    pub fn wire_kind(&self) -> &'static str {
+        match self {
+            // To a phone it starts something on the PC, as every version knows.
+            Self::AppGroup { .. } => deck_kinds::LAUNCH_APP,
+            _ => self.kind(),
+        }
+    }
+
+    /// The action's kind on this PC.
     pub fn kind(&self) -> &'static str {
         match self {
             Self::MediaPlayPause => deck_kinds::MEDIA_PLAY_PAUSE,
@@ -158,6 +172,7 @@ impl DeckAction {
             Self::TypeText { .. } => deck_kinds::TYPE_TEXT,
             Self::LaunchApp { .. } => deck_kinds::LAUNCH_APP,
             Self::RunCommand { .. } => deck_kinds::RUN_COMMAND,
+            Self::AppGroup { .. } => deck_kinds::APP_GROUP,
             Self::RestartPc => deck_kinds::RESTART_PC,
             Self::ShutDownPc => deck_kinds::SHUT_DOWN_PC,
             Self::Macro { .. } => deck_kinds::MACRO,
@@ -219,6 +234,7 @@ impl DeckAction {
             Self::TypeText { text } => is_valid_snippet(text),
             Self::LaunchApp { path } => is_valid_app_path(path),
             Self::RunCommand { command } => is_valid_command(command),
+            Self::AppGroup { group } => is_valid_deck_id(group),
         }
     }
 
@@ -249,6 +265,7 @@ impl DeckAction {
             Self::Toggle { on, off } => format!("On: {}. Off: {}", on.summary(), off.summary()),
             Self::Shortcut { key, mods } => format_shortcut(key, mods),
             Self::OpenUrl { url } => url.clone(),
+            Self::AppGroup { .. } => "Open an app group".into(),
             Self::TypeText { text } => {
                 let single: String =
                     text.chars().map(|c| if c == '\n' || c == '\t' { ' ' } else { c }).collect();
@@ -292,6 +309,9 @@ pub(crate) struct Current {
     local_images: Mutex<Images>,
     /// Each connected PC's tile pictures this phone has, by ID.
     peer_images: Mutex<HashMap<DeviceId, Images>>,
+    /// The PCs whose pictures are being fetched, by the session they're fetched over: one
+    /// fetch each, which takes on what a newer layout names.
+    fetching: Mutex<HashMap<DeviceId, u64>>,
     /// This PC's audio outputs with their volumes, for the phones that look (#1731).
     pub(crate) outputs: Arc<outputs::State>,
 }
@@ -305,6 +325,7 @@ impl Default for Current {
             peer_states: Mutex::new(HashMap::new()),
             local_images: Mutex::new(HashMap::new()),
             peer_images: Mutex::new(HashMap::new()),
+            fetching: Mutex::new(HashMap::new()),
             outputs: Arc::default(),
         }
     }
@@ -350,6 +371,35 @@ impl Current {
         missing.sort();
         missing
     }
+
+    /// Whether a fetch over the session `epoch` starts now: none runs over it yet.
+    fn start_fetching(&self, peer: DeviceId, epoch: u64) -> bool {
+        self.fetching.lock().unwrap_or_else(|e| e.into_inner()).insert(peer, epoch) != Some(epoch)
+    }
+
+    /// The next picture to fetch from `peer` that isn't in `tried`, by its layout as it is
+    /// now. With none left the fetch over `epoch` is over: a layout that comes after this
+    /// starts another.
+    fn next_to_fetch(&self, peer: DeviceId, epoch: u64, tried: &mut HashSet<String>) -> Option<String> {
+        let mut fetching = self.fetching.lock().unwrap_or_else(|e| e.into_inner());
+        let next = self.peer_layout(&peer).and_then(|layout| {
+            let missing = self.missing_peer_images(peer, &layout);
+            tried.retain(|id| missing.contains(id));
+            missing.into_iter().find(|id| !tried.contains(id))
+        });
+        match &next {
+            Some(id) => {
+                tried.insert(id.clone());
+            }
+            None => stop_fetching(&mut fetching, &peer, epoch),
+        }
+        next
+    }
+
+    fn end_fetching(&self, peer: &DeviceId, epoch: u64) {
+        stop_fetching(&mut self.fetching.lock().unwrap_or_else(|e| e.into_inner()), peer, epoch);
+    }
+
     pub fn local_layout(&self) -> DeckLayout {
         self.local_layout.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
@@ -501,20 +551,30 @@ fn serve_image(shared: &Shared, peer: &DeviceId, id: &str) -> Envelope {
     }
 }
 
-/// Phone side: gets the pictures a PC's new layout names that this phone
-/// doesn't have, then tells the app the layout again so it shows them. A
-/// picture that doesn't match its ID, or isn't a small PNG, is dropped: the
-/// tile keeps its icon.
-async fn fetch_images(shared: Arc<Shared>, session: Arc<Session>, ids: Vec<String>) {
+/// Unless a newer session's fetch took its place.
+fn stop_fetching(fetching: &mut HashMap<DeviceId, u64>, peer: &DeviceId, epoch: u64) {
+    if fetching.get(peer) == Some(&epoch) {
+        fetching.remove(peer);
+    }
+}
+
+/// Phone side: gets the pictures a PC's layout names that this phone doesn't
+/// have, one by one and each once, also those of a layout that comes meanwhile.
+/// Then it tells the app the layout again so it shows them. A picture that
+/// doesn't match its ID, or isn't a small PNG, is dropped: the tile keeps its
+/// icon.
+async fn fetch_images(shared: Arc<Shared>, session: Arc<Session>) {
     let peer = session.peer;
     let mut got = false;
-    for id in ids {
+    let mut tried = HashSet::new();
+    while let Some(id) = shared.deck.next_to_fetch(peer, session.epoch, &mut tried) {
         let Ok(env) = Envelope::new(types::DECK_IMAGE, &DeckImageGet { id: id.clone() }) else { continue };
         let reply = match session.request(env, REQUEST_TIMEOUT).await {
             Ok(reply) => reply,
             Err(error) => {
                 tracing::debug!(%error, "deck picture not fetched");
                 if !session.is_alive() {
+                    shared.deck.end_fetching(&peer, session.epoch);
                     return;
                 }
                 continue;
@@ -619,8 +679,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 shared.deck.set_peer_layout(peer, clean.clone());
                 let missing = shared.deck.missing_peer_images(peer, &clean);
                 shared.emit(NodeEvent::DeckLayout { device: peer, layout: clean });
-                if !missing.is_empty() {
-                    tokio::spawn(fetch_images(shared.clone(), session.clone(), missing));
+                if !missing.is_empty() && shared.deck.start_fetching(peer, session.epoch) {
+                    tokio::spawn(fetch_images(shared.clone(), session.clone()));
                 }
             }
         }

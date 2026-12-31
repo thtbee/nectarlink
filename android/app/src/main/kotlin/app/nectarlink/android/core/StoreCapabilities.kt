@@ -19,10 +19,12 @@ internal object StoreCapabilities {
      * `photos.delete.ask`: the Play build moves photos a PC deletes to the
      * trash only after Android asks on the phone, which needs Android's trash
      * request. Below Android 11 nothing would ask, so the PC isn't told to
-     * look at the phone.
+     * look at the phone. [wholePhotos]: the phone may read photos and the place
+     * they were taken; without the place, a PC's Move would trash the only
+     * whole one, and it moves nothing without this.
      */
-    fun photosDeleteAsk(photoAccess: Boolean, play: Boolean, sdk: Int): Boolean =
-        photoAccess && play && sdk >= TRASH_REQUEST_SDK
+    fun photosDeleteAsk(wholePhotos: Boolean, play: Boolean, sdk: Int): Boolean =
+        wholePhotos && play && sdk >= TRASH_REQUEST_SDK
 
     /**
      * `notify.sensitive`: the listener gets the notifications Android hides

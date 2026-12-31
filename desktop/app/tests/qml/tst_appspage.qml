@@ -19,6 +19,8 @@ Item {
         deviceName: "Pixel 9"
     }
 
+    AppsSheet { id: sheet }
+
     TestCase {
         name: "AppsPage"
         when: windowShown
@@ -88,6 +90,34 @@ Item {
                 verify(!shown(name), name)
         }
 
+        // Going on with what an app has open: kept for each app and profile, off until it's turned on.
+        function test_continuingWhatsOpenIsKeptForEachApp() {
+            page.showActions(chat)
+            verify(!shown("continueRow"), "an older phone, or one that can't")
+            Mirror.continueOpen = true
+            AppController.capsRevision++
+            verify(shown("continueRow"))
+            const toggle = button("continueToggle")
+            compare(toggle.checked, false)
+            compare(toggle.label, "Continue what's open on the phone")
+            toggle.toggled(true)
+            compare(toggle.checked, true)
+            compare(Mirror.continuing, ["dev-1/com.example.chat"])
+            verify(findChild(page, "appActions").opened, "nothing starts by it")
+            compare(Mirror.startedApps.length, 0)
+
+            page.showActions(workChat)
+            compare(toggle.checked, false, "the work profile's own")
+            page.showActions(chat)
+            compare(toggle.checked, true)
+            toggle.toggled(false)
+            compare(Mirror.continuing, [])
+
+            // An app that doesn't open in a window has none.
+            page.showActions(radio)
+            verify(!shown("continueRow"))
+        }
+
         function test_infoAndForceStopGoAtOnce() {
             page.showActions(chat)
             verify(shown("infoButton"))
@@ -133,6 +163,17 @@ Item {
             button("clearButton").clicked()
             compare(Mirror.managed.length, 2)
             compare(Mirror.managed[1].action, "clear_data")
+        }
+
+        function test_anAppsMenuClosesWhenThePhoneChanges() {
+            page.showActions(chat)
+            button("clearButton").clicked()
+            compare(page.confirming, "clear_data")
+            page.deviceId = "dev-2"
+            verify(!findChild(page, "appActions").opened, "it was about the first phone")
+            compare(page.confirming, "", "nothing is asked for this one")
+            page.deviceId = "dev-1"
+            compare(Mirror.managed.length, 0)
         }
 
         function test_appsOthersRelyOnSayWhyBeforeTheyGo() {
@@ -202,9 +243,8 @@ Item {
             compare(Mirror.startedApps.length, 0)
             verify(!findChild(page, "appActions").opened)
             verify(shown("windowsNote"))
-            verify(button("windowsNoteText").text.indexOf("Opening apps in windows needs Elevated running on the phone.") === 0)
-            // #1250: a cable starts Elevated only with adb on the PC, and the note says where to get it.
-            verify(button("windowsNoteText").text.indexOf("needs adb on this PC") > 0)
+            // How to get there, a cable and adb included (#1250), is on the chip beside it.
+            verify(button("windowsNoteText").text.indexOf("Opening apps in windows needs Elevated on the phone.") === 0)
             // Enter in the search box is a tap on the first match.
             page.activate(page.shown[0])
             verify(!findChild(page, "appActions").opened)
@@ -212,6 +252,33 @@ Item {
             page.activate(radio)
             verify(findChild(page, "appActions").opened)
             verify(shown("turnOnButton"))
+        }
+
+        function test_withoutAdbTheNoteLeadsToIt() {
+            const states = {}
+            states["dev-1:mirroring.app_windows"] = { state: "locked", action: "raisePower", target: "elevated", minutes: 2 }
+            states["dev-1:mirroring.app_manage"] = { state: "available" }
+            const looks = PhoneInstall.adbLooks
+            AppController.featureStates = states
+            AppController.capsRevision++
+            wait(0)
+            compare(PhoneInstall.adbLooks, looks + 1)
+            verify(!shown("windowsNoteAdb"), "adb is there")
+            PhoneInstall.state = JSON.stringify({ adbMissing: true })
+            verify(shown("windowsNoteAdb"))
+            verify(button("windowsNoteText").text.indexOf("this PC also needs adb") > 0)
+            AppController.highlightTarget = ""
+            button("windowsNoteAdb").clicked()
+            compare(AppController.highlightTarget, "settings:install_phone")
+            // With no apps to look after either, the empty page leads there too.
+            states["dev-1:mirroring.app_manage"] = { state: "locked", action: "raisePower", target: "elevated", minutes: 2 }
+            AppController.featureStates = Object.assign({}, states)
+            AppController.capsRevision++
+            wait(0)
+            verify(!page.available)
+            verify(shown("emptyAction"))
+            PhoneInstall.state = "{}"
+            verify(!shown("emptyAction"))
         }
 
         function test_noNoteWhileAppsOpen() {
@@ -349,7 +416,7 @@ Item {
             page.activate(kept)
             verify(shown("removedNote"))
             verify(!shown("restoreButton"))
-            compare(button("removedNote").text, "Uninstalled with its data kept. Install it again to get it back as it was.")
+            compare(button("removedNote").text, "Uninstalled, but its data is still on the phone.")
         }
 
         function test_uninstallingCanKeepTheAppsData() {
@@ -547,6 +614,93 @@ Item {
             Preferences.pinsRevision++
             page.showActions(page.apps[0])
             verify(!shown("moveRow"), "the only pin")
+        }
+
+        // The phone's whole screen gets a shortcut where apps do (#1829).
+        function test_thePhonesScreenGetsAShortcutToo() {
+            const entry = () => page.viewEntries().find(e => e.key === "screen")
+            verify(!entry(), "not where apps get none")
+            Mirror.appShortcuts = true
+            verify(entry())
+            compare(entry().checked, false)
+            page.pickView("screen")
+            compare(Mirror.shortcuts, ["dev-1/#screen"])
+            compare(entry().checked, true)
+            page.pickView("screen")
+            compare(Mirror.shortcuts, [])
+            Mirror.appShortcuts = false
+        }
+
+        // A group of apps that open with one click (#1085).
+        function test_aGroupIsMadeOpenedAndDeleted() {
+            offer(true, true)
+            showApps([chat, workChat, services, radio])
+            Preferences.groups = []
+            Preferences.pinsRevision++
+            verify(!findChild(page, "appGroupsRow").visible, "nothing until there is one")
+            page.pickView("newGroup")
+            const sheet = findChild(page, "appGroupSheet")
+            verify(sheet.opened)
+            const save = findChild(sheet, "groupSave")
+            verify(!save.enabled)
+            compare(sheet.apps.map(a => a.key), [chat.key, workChat.key, services.key], "not one that's off")
+            sheet.toggle(services.key)
+            verify(!save.enabled, "it needs a name")
+            findChild(sheet, "groupName").forceActiveFocus()
+            for (const letter of "Work")
+                keyClick(letter)
+            compare(sheet.name, "Work")
+            sheet.toggle(chat.key)
+            sheet.toggle(workChat.key)
+            sheet.toggle(chat.key)
+            verify(save.enabled)
+            save.clicked()
+            verify(!sheet.opened)
+            compare(Preferences.groups, [{ id: "g1", device: "dev-1", name: "Work", apps: [services.key, workChat.key] }])
+
+            const card = findChild(page, "appGroup_g1")
+            verify(card && card.visible)
+            Mirror.openedGroups = []
+            tryCompare(sheet, "visible", false)
+            mouseClick(card, 20, card.height / 2)
+            compare(Mirror.openedGroups, ["g1"])
+            card.forceActiveFocus()
+            keyClick(Qt.Key_Return)
+            compare(Mirror.openedGroups, ["g1", "g1"])
+            compare(Mirror.startedApps, [], "the group opens them, not the page")
+
+            // Each phone has its own.
+            page.deviceId = "dev-2"
+            compare(page.appGroups, [])
+            page.deviceId = "dev-1"
+
+            findChild(page, "editAppGroup_g1").clicked()
+            verify(sheet.opened)
+            compare(sheet.chosen, [services.key, workChat.key])
+            const remove = findChild(sheet, "groupDelete")
+            remove.clicked()
+            compare(Preferences.groups.length, 1, "asked first")
+            remove.clicked()
+            compare(Preferences.groups, [])
+            verify(!sheet.opened)
+        }
+
+        function test_aGroupHoldsNoMoreThanThePhoneOpens() {
+            offer(true, true)
+            const many = []
+            for (let i = 0; i < 12; i++)
+                many.push({ key: "com.example.a" + i, pkg: "com.example.a" + i, label: "App " + i, icon: "" })
+            showApps(many)
+            const sheet = findChild(page, "appGroupSheet")
+            // One the phone hasn't any more is there to take out.
+            sheet.openFor({ id: "g9", device: "dev-1", name: "Old", apps: ["com.gone"] })
+            compare(sheet.apps[0].key, "com.gone")
+            for (const app of many)
+                sheet.toggle(app.key)
+            compare(sheet.chosen.length, sheet.most)
+            sheet.toggle("com.gone")
+            compare(sheet.chosen.length, sheet.most - 1)
+            sheet.close()
         }
 
         // The More menu's other switch shares the pins and their order with
@@ -938,6 +1092,123 @@ Item {
             button("hideButton").clicked()
             compare(page.hiddenCount, 1)
             verify(JSON.parse(Preferences.hiddenApps("dev-2")).indexOf("com.example.chat") >= 0)
+        }
+
+        // ---- Sharper icons (#1789) ----
+
+        // A one-pixel red picture and a one-pixel blue one.
+        readonly property string lowPng: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg=="
+        readonly property string sharpPng: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgYPj/HwADAgH/OSkZvgAAAABJRU5ErkJggg=="
+
+        function part(cell, name) {
+            const item = findChild(cell, name)
+            verify(item !== null, name)
+            return item
+        }
+        function asked(key) { return Mirror.neededIcons.indexOf(key) >= 0 }
+
+        function test_everyAppOnShowAsksForItsSharperIcon() {
+            Mirror.reset()
+            wait(0)
+            Preferences.setAppPinned("dev-1", "com.example.radio", true)
+            Mirror.recentApps = JSON.stringify([workChat])
+            showApps([chat, radio, workChat, services])
+            settle(grid())
+            // Grid, turned-off group, pinned and recent; a work app by its own key.
+            for (const key of ["com.example.chat", "com.example.radio", "com.example.chat@10", "com.google.android.gms"])
+                tryVerify(() => asked(key), 1000, key)
+
+            offer(true, true, true)
+            Mirror.neededIcons = []
+            page.showAll = true
+            // One no row has had: a pooled row that kept its app has asked already.
+            showAllApps([{ key: "com.example.fresh", pkg: "com.example.fresh", label: "Fresh", icon: "" }])
+            tryVerify(() => asked("com.example.fresh"))
+        }
+
+        function test_aSharperIconArrivingLeavesTheCellsAsTheyAre() {
+            Preferences.setAppPinned("dev-1", "com.example.chat", true)
+            showApps([Object.assign({}, chat, { icon: lowPng }), radio])
+            settle(grid())
+            const cell = findChild(page, "pinnedApp_0")
+            verify(cell !== null)
+            const low = part(cell, "baseIcon")
+            const sharp = part(cell, "sharpIcon")
+            tryCompare(low, "status", Image.Ready)
+            verify(low.visible)
+            verify(!sharp.visible)
+            verify(!part(cell, "iconInitial").visible)
+
+            const before = Mirror.apps
+            Mirror.appIcons = JSON.stringify({ "com.example.chat": sharpPng })
+            tryCompare(sharp, "status", Image.Ready)
+            verify(sharp.visible)
+            verify(!low.visible)
+            compare(Mirror.apps, before)
+            compare(findChild(page, "pinnedApp_0"), cell)
+
+            // Another phone's icons aren't this one's.
+            Mirror.appsDevice = "dev-2"
+            compare(Object.keys(page.hdIcons).length, 0)
+        }
+
+        function test_aBrokenSharperIconKeepsWhatThereIs() {
+            Preferences.setAppPinned("dev-1", "com.example.chat", true)
+            Preferences.setAppPinned("dev-1", "com.google.android.gms", true)
+            Mirror.appIcons = JSON.stringify({
+                "com.example.chat": "file:///nowhere/chat.png",
+                "com.google.android.gms": "file:///nowhere/gms.png"
+            })
+            showApps([Object.assign({}, chat, { icon: lowPng }), services])
+            settle(grid())
+            const withBase = findChild(page, "pinnedApp_0")
+            const without = findChild(page, "pinnedApp_1")
+            verify(withBase !== null && without !== null)
+            tryCompare(part(withBase, "sharpIcon"), "status", Image.Error)
+            tryCompare(part(withBase, "baseIcon"), "status", Image.Ready)
+            verify(part(withBase, "baseIcon").visible)
+            verify(!part(withBase, "iconInitial").visible)
+            tryCompare(part(without, "sharpIcon"), "status", Image.Error)
+            verify(part(without, "iconInitial").visible)
+
+            // Not JSON: the pictures the list came with.
+            Mirror.appIcons = "not json"
+            compare(Object.keys(page.hdIcons).length, 0)
+            tryCompare(part(withBase, "sharpIcon"), "status", Image.Null)
+        }
+
+        function test_aReusedCellNeverShowsTheLastAppsIcon() {
+            offer(true, true, true)
+            page.showAll = true
+            Mirror.appIcons = JSON.stringify({ "com.example.chat": sharpPng })
+            showAllApps([chatListed])
+            const list = button("allAppsList")
+            tryCompare(list, "count", 1)
+            list.forceLayout()
+            const row = list.itemAtIndex(0)
+            const sharp = part(row, "sharpIcon")
+            tryCompare(sharp, "status", Image.Ready)
+
+            // Another app takes the list's row: the last one's icon goes with it.
+            Mirror.neededIcons = []
+            showAllApps([{ key: "com.example.next", pkg: "com.example.next", label: "Next", icon: "" }])
+            list.forceLayout()
+            tryVerify(() => asked("com.example.next"))
+            const next = list.itemAtIndex(0)
+            compare(next.app.key, "com.example.next")
+            compare(part(next, "sharpIcon").source.toString(), "")
+            verify(!part(next, "sharpIcon").visible)
+            verify(part(next, "iconInitial").visible)
+        }
+
+        function test_theSheetShowsSharperIconsToo() {
+            Mirror.recentApps = JSON.stringify([chat])
+            sheet.openFor("dev-1", "Pixel 9")
+            tryVerify(() => asked("com.example.chat"))
+            tryVerify(() => asked("com.example.radio"))
+            Mirror.appIcons = JSON.stringify({ "com.example.chat": sharpPng })
+            compare(sheet.hdIcons["com.example.chat"], sharpPng)
+            sheet.close()
         }
     }
 }

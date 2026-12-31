@@ -1101,10 +1101,10 @@ impl ScreenEncoder {
         let deadline = Instant::now() + TEARDOWN_DRAIN;
         let mut discarded = Vec::new();
         loop {
+            // An output that fails says nothing about the other frames, which
+            // may still be worked on. Each try uses up an event, so this ends.
             // SAFETY: one ProcessOutput per HaveOutput event.
-            if unsafe { self.serve_outputs(&mut discarded) }.is_err() {
-                return false;
-            }
+            while unsafe { self.serve_outputs(&mut discarded) }.is_err() {}
             discarded.clear();
             let Some(events) = self.async_events.as_mut() else {
                 return false;

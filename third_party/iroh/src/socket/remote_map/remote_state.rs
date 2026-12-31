@@ -525,6 +525,8 @@ impl RemoteStateActor {
         let Some(conn) = self
             .connections
             .iter()
+            // NectarLink patch: one that stays where it is looks for no other way.
+            .filter(|(_, state)| !state.path_state.stays())
             .filter_map(|(id, state)| state.handle.upgrade().map(|conn| (*id, conn)))
             .filter(|(_, conn)| conn.side().is_client())
             .min_by_key(|(id, _)| *id)

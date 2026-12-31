@@ -146,7 +146,9 @@ fun PairingScreen(
 ) {
     var nearby by rememberSaveable { mutableStateOf(false) }
     var showing by rememberSaveable { mutableStateOf(false) }
-    var showCodeLink by remember { mutableStateOf<String?>(null) }
+    // Always the code that works now: it's renewed when it runs out, and when the screen
+    // comes back.
+    val showCodeLink = if (showing) state.pairingCode else null
     // The core couldn't make a code: said, with a way to try again.
     var showCodeFailed by remember { mutableStateOf(false) }
     var showCodeTry by remember { mutableIntStateOf(0) }
@@ -168,25 +170,10 @@ fun PairingScreen(
         onStopOrDispose { actions.visible(false) }
     }
 
-    LaunchedEffect(showing, showCodeTry) {
+    // Also when a reset ended the code with the page still open.
+    LaunchedEffect(showing, showCodeTry, showCodeLink == null) {
         showCodeFailed = false
-        if (showing) {
-            if (showCodeLink == null) {
-                showCodeLink = actions.showCode()
-                showCodeFailed = showCodeLink == null
-            }
-        } else {
-            showCodeLink = null
-        }
-    }
-
-    // Back at the start with the page still open: a reset ended the code that shows, so
-    // it's made anew.
-    LaunchedEffect(live) {
-        if (live is PairingState.Idle && lastActive != null && showing && !leaving) {
-            showCodeLink = null
-            showCodeTry++
-        }
+        if (showing && showCodeLink == null && !leaving) showCodeFailed = actions.showCode() == null
     }
 
     LaunchedEffect(live) {

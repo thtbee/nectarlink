@@ -8,7 +8,8 @@ AskSheet {
     id: sheet
 
     askKey: Prompts.pcMirrorPromptDeviceId.length > 0 ? String(Prompts.askId) : ""
-    cardWidth: 460
+    // Room for the three answers next to each other in any language.
+    cardWidth: Math.max(460, answers.width + 48)
     // Another PC's mouse and keyboard, as switched on in this question: off for each.
     property bool control: false
     onAskKeyChanged: control = false
@@ -43,12 +44,13 @@ AskSheet {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: Prompts.pcMirrorPromptCamera
-                ? qsTranslate("MainWindow", "%1 wants to see the video from this PC's webcam. It can only watch: no sound, no control.").arg(Prompts.pcMirrorPromptDeviceName)
+                ? qsTranslate("MainWindow", "It can only watch: no sound, no control.")
                 : Prompts.pcMirrorPromptPc
-                ? qsTranslate("MainWindow", "It can also play this PC's sound, calls included.")
+                ? (Prompts.pcMirrorPromptMonitor ? qsTranslate("MainWindow", "It wants to use it as a monitor.") + " " : "")
+                    + qsTranslate("MainWindow", "It can also play this PC's sound, calls included.")
                     + (Prompts.pcMirrorPromptControl === "on"
                        ? " " + qsTranslate("App", "It can use the mouse and keyboard too.") : "")
-                : qsTranslate("MainWindow", "%1 wants to view this PC's screen. It can also play this PC's sound, calls included. Control needs Remote mouse, keyboard and Deck in Settings.").arg(Prompts.pcMirrorPromptDeviceName)
+                : qsTranslate("MainWindow", "It can also play this PC's sound, calls included. It controls this PC only with Remote mouse, keyboard and Deck on in Settings.")
             role: "body"
             muted: true
             wrapMode: Text.WordWrap
@@ -66,6 +68,7 @@ AskSheet {
             }
         }
         Row {
+            id: answers
             anchors.right: parent.right
             spacing: 10
             Button {

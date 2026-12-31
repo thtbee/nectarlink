@@ -265,6 +265,13 @@ impl AdbDevice {
     pub fn is_online(&self) -> bool {
         self.state == "device"
     }
+
+    /// adb's number for this one connection to it. The server never gives it to another,
+    /// where a serial can be an address, or the same on two devices. `None` from an adb
+    /// older than those numbers (1.0.39).
+    pub fn transport(&self) -> Option<u64> {
+        self.transport_id.as_deref()?.parse().ok()
+    }
 }
 
 /// Parses the output of `host:devices-l` or `host:track-devices`, filtering out
@@ -419,8 +426,13 @@ pub async fn shell(server: SocketAddr, serial: &str, command: &str) -> Result<Tc
     if !is_serial_allowed(serial) {
         return Err(AdbError::BlockedSerial(serial.to_owned()));
     }
+    open_shell(server, &format!("host:transport:{serial}"), command).await
+}
+
+/// Runs `command` on the device that `pick` has the server choose.
+async fn open_shell(server: SocketAddr, pick: &str, command: &str) -> Result<TcpStream, AdbError> {
     let mut stream = connect_adb(server).await?;
-    send_command(&mut stream, &format!("host:transport:{serial}")).await?;
+    send_command(&mut stream, pick).await?;
     send_command(&mut stream, &format!("shell:{command}")).await?;
     Ok(stream)
 }
@@ -443,7 +455,22 @@ pub async fn shell_output(
     command: &str,
     limit: usize,
 ) -> Result<String, AdbError> {
-    let stream = shell(server, serial, command).await?;
+    read_output(shell(server, serial, command).await?, limit).await
+}
+
+/// [`shell_output`] over the connection with the number `transport` ([`AdbDevice::transport`]),
+/// and no other: it fails once that connection is gone.
+pub async fn shell_output_over(
+    server: SocketAddr,
+    transport: u64,
+    command: &str,
+    limit: usize,
+) -> Result<String, AdbError> {
+    let stream = open_shell(server, &format!("host:transport-id:{transport}"), command).await?;
+    read_output(stream, limit).await
+}
+
+async fn read_output(stream: TcpStream, limit: usize) -> Result<String, AdbError> {
     let mut out = Vec::new();
     tokio::time::timeout(SHELL_OUTPUT_LIMIT, stream.take(limit as u64).read_to_end(&mut out))
         .await
@@ -604,28 +631,58 @@ fn parse_program_version(said: &str) -> Option<u32> {
     version.trim().rsplit('.').next()?.parse().ok()
 }
 
-/// The phones with Wireless debugging on that the adb server found on this network
-/// (`adb mdns services`), as the addresses it would connect to. Empty when it looks for
-/// none, or is too old to say.
-pub async fn wireless_debugging(server: SocketAddr) -> Vec<SocketAddr> {
-    let look = async {
-        let mut stream = connect_adb(server).await?;
-        send_command(&mut stream, "host:mdns:services").await?;
-        read_payload(&mut stream).await
-    };
-    look.await.map(|list| parse_wireless_debugging(&list)).unwrap_or_default()
+/// A phone with Wireless debugging on that the adb server found on this network.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WirelessPhone {
+    /// The serial it has in adb's list when adb connected to it by itself, as adb does with
+    /// a phone it's paired with: `adb-R5CT20-abc._adb-tls-connect._tcp`.
+    pub serial: String,
+    /// Where it is. Connected to by address, that's its serial instead.
+    pub addr: SocketAddr,
+}
+
+/// The phones with Wireless debugging on that the adb server found (`adb mdns services`).
+/// Empty when it looks for none, or is too old to say.
+pub async fn wireless_debugging(server: SocketAddr) -> Vec<WirelessPhone> {
+    mdns_services(server).await.map(|list| parse_wireless_debugging(&list)).unwrap_or_default()
+}
+
+/// Where the phones are that show a pairing code for Wireless debugging right now, as the adb
+/// server found them.
+pub async fn showing_pairing_code(server: SocketAddr) -> Vec<SocketAddr> {
+    mdns_services(server).await.map(|list| parse_pairing(&list)).unwrap_or_default()
+}
+
+async fn mdns_services(server: SocketAddr) -> Result<String, AdbError> {
+    let mut stream = connect_adb(server).await?;
+    send_command(&mut stream, "host:mdns:services").await?;
+    read_payload(&mut stream).await
 }
 
 /// Reads `<instance>\t<service>\t<ip>:<port>` lines. Only `_adb-tls-connect`: a phone showing a
 /// pairing code is `_adb-tls-pairing`, and `_adb._tcp` is the old kind that asks on the phone.
-fn parse_wireless_debugging(list: &str) -> Vec<SocketAddr> {
-    list.lines()
-        .filter_map(|line| {
-            let mut parts = line.split('\t').map(str::trim);
-            let (_, service, addr) = (parts.next()?, parts.next()?, parts.next()?);
-            service.starts_with("_adb-tls-connect.").then(|| addr.parse().ok()).flatten()
+fn parse_wireless_debugging(list: &str) -> Vec<WirelessPhone> {
+    parse_services(list)
+        .filter(|(_, service, _)| service.starts_with("_adb-tls-connect."))
+        .map(|(instance, service, addr)| WirelessPhone {
+            serial: format!("{instance}.{}", service.trim_end_matches('.')),
+            addr,
         })
         .collect()
+}
+
+fn parse_pairing(list: &str) -> Vec<SocketAddr> {
+    parse_services(list)
+        .filter(|(_, service, _)| service.starts_with("_adb-tls-pairing."))
+        .map(|(_, _, addr)| addr)
+        .collect()
+}
+
+fn parse_services(list: &str) -> impl Iterator<Item = (&str, &str, SocketAddr)> {
+    list.lines().filter_map(|line| {
+        let mut parts = line.split('\t').map(str::trim);
+        Some((parts.next()?, parts.next()?, parts.next()?.parse().ok()?))
+    })
 }
 
 /// How long the server may take to connect to a phone over the network.
@@ -647,6 +704,32 @@ pub async fn connect(server: SocketAddr, addr: SocketAddr) -> bool {
 fn connected(said: &str) -> bool {
     let said = said.trim();
     said.starts_with("connected to ") || said.starts_with("already connected to ")
+}
+
+/// Has the adb server let go of the connection to `addr` (`adb disconnect`). A dead one keeps
+/// its place in the list, and [`connect`] then does nothing.
+pub async fn disconnect(server: SocketAddr, addr: SocketAddr) -> Result<(), AdbError> {
+    let mut stream = connect_adb(server).await?;
+    send_command(&mut stream, &format!("host:disconnect:{addr}")).await
+}
+
+/// How long pairing may take: the phone and the server agree on keys.
+const PAIR_LIMIT: Duration = Duration::from_secs(20);
+
+/// Has the adb server pair with the phone that shows `code` at `addr` (`adb pair`). Whether
+/// it did; not with a wrong code. An error when the server doesn't answer, or is too old to
+/// pair.
+pub async fn pair(server: SocketAddr, addr: SocketAddr, code: &str) -> Result<bool, AdbError> {
+    if code.is_empty() || !code.bytes().all(|b| b.is_ascii_digit()) {
+        return Ok(false);
+    }
+    let mut stream = connect_adb(server).await?;
+    // The server answers at once, and says how it went when it's done.
+    send_command(&mut stream, &format!("host:pair:{code}:{addr}")).await?;
+    let said = tokio::time::timeout(PAIR_LIMIT, read_payload_inner(&mut stream))
+        .await
+        .map_err(|_| timed_out("pairing"))??;
+    Ok(said.trim().starts_with("Successfully paired"))
 }
 
 /// Streams device list changes from `host:track-devices` until `cancel` is
@@ -783,8 +866,52 @@ mod tests {
                     adb-OLD\t_adb._tcp\t192.168.1.41:5555\n\
                     broken line\n\
                     adb-X\t_adb-tls-connect._tcp\tnot-an-address\n";
-        assert_eq!(parse_wireless_debugging(list), ["192.168.1.40:37123".parse().unwrap()]);
+        let found = WirelessPhone {
+            serial: "adb-R5CT20-abc._adb-tls-connect._tcp".into(),
+            addr: "192.168.1.40:37123".parse().unwrap(),
+        };
+        assert_eq!(parse_wireless_debugging(list), std::slice::from_ref(&found));
+        assert_eq!(parse_wireless_debugging(&list.replace("._tcp", "._tcp.")), [found]);
         assert!(parse_wireless_debugging("").is_empty());
+        assert_eq!(parse_pairing(list), ["192.168.1.40:41001".parse::<SocketAddr>().unwrap()]);
+    }
+
+    /// An adb server that answers one request with `answer`, and what it was asked.
+    async fn answers_once(answer: String) -> (SocketAddr, tokio::task::JoinHandle<String>) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let asked = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let command = read_payload(&mut socket).await.unwrap();
+            socket.write_all(answer.as_bytes()).await.unwrap();
+            command
+        });
+        (addr, asked)
+    }
+
+    #[tokio::test]
+    async fn pairing_hands_over_the_code_and_says_how_it_went() {
+        let phone: SocketAddr = "192.168.1.40:41001".parse().unwrap();
+        for (said, paired) in [
+            ("Successfully paired to 192.168.1.40:41001 [guid=adb-X]", true),
+            ("Failed: Wrong password or connection was dropped.", false),
+        ] {
+            let (server, asked) = answers_once(format!("OKAY{:04x}{said}", said.len())).await;
+            assert_eq!(pair(server, phone, "123456").await.unwrap(), paired);
+            assert_eq!(asked.await.unwrap(), "host:pair:123456:192.168.1.40:41001");
+        }
+        let old = "unknown host service";
+        let (server, _asked) = answers_once(format!("FAIL{:04x}{old}", old.len())).await;
+        assert!(matches!(pair(server, phone, "123456").await, Err(AdbError::Remote(_))));
+        // Nothing but digits gets into what the server is told: nobody is asked here.
+        assert!(!pair(server, phone, "1:10.0.0.1").await.unwrap());
+    }
+
+    #[tokio::test]
+    async fn a_dead_connection_is_let_go_by_its_address() {
+        let (server, asked) = answers_once("OKAY0000".into()).await;
+        disconnect(server, "192.168.1.40:5555".parse().unwrap()).await.unwrap();
+        assert_eq!(asked.await.unwrap(), "host:disconnect:192.168.1.40:5555");
     }
 
     #[test]
@@ -818,6 +945,9 @@ mod tests {
         assert_eq!(devices[0].transport_id.as_deref(), Some("3"));
         assert_eq!(devices[1].state, "device");
         assert_eq!(devices[1].model.as_deref(), Some("Pixel_7"));
+        assert_eq!(devices[1].transport(), Some(1));
+        // An adb from before those numbers.
+        assert_eq!(parse_devices_l("R5CT20 device model:Pixel_7\n")[0].transport(), None);
     }
 
     #[test]
@@ -985,6 +1115,22 @@ emulator-5554          device product:sdk_gphone64_x86_64 model:Pixel_9 device:e
         let (addr, commands) = forward_server(vec![Some("cannot bind listener")]).await;
         assert!(forward_tcp(addr, "emulator-5554", 5000, 53319).await.is_err());
         assert_eq!(commands.lock().unwrap().len(), 1, "a port the caller chose is not swapped");
+    }
+
+    #[tokio::test]
+    async fn a_command_over_one_connection_names_it_by_its_number() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let transport = read_payload(&mut socket).await.unwrap();
+            socket.write_all(b"OKAY").await.unwrap();
+            let shell = read_payload(&mut socket).await.unwrap();
+            socket.write_all(b"OKAYhi\n").await.unwrap();
+            (transport, shell)
+        });
+        assert_eq!(shell_output_over(addr, 12, "echo hi", 64).await.unwrap(), "hi\n");
+        assert_eq!(server.await.unwrap(), ("host:transport-id:12".to_owned(), "shell:echo hi".to_owned()));
     }
 
     #[tokio::test]

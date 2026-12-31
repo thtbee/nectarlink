@@ -150,6 +150,7 @@ fn tray_lifecycle_and_window_tracking_work() {
         open_link: "Open link".into(),
         pause_notifications: "Pause".into(),
         resume_notifications: "Resume".into(),
+        clear_notifications: "Clear".into(),
         show_island: "Show Nectar Island".into(),
         quit: "Quit".into(),
     };
@@ -213,6 +214,7 @@ fn parse_tray_helper_action_maps_all_menu_items() {
     assert_eq!(parse_tray_helper_action("FIND_PHONE"), Some(TrayEvent::FindPhone));
     assert_eq!(parse_tray_helper_action("STOP_SHARING"), Some(TrayEvent::StopSharing));
     assert_eq!(parse_tray_helper_action("OPEN_LINK"), Some(TrayEvent::OpenLinkOnPhone));
+    assert_eq!(parse_tray_helper_action("CLEAR_NOTIFICATIONS"), Some(TrayEvent::ClearNotifications));
     assert_eq!(parse_tray_helper_action("SHOW_ISLAND"), Some(TrayEvent::ShowIsland));
     assert_eq!(parse_tray_helper_action("QUIT"), Some(TrayEvent::Quit));
     assert_eq!(parse_tray_helper_action("UNKNOWN"), None);
@@ -288,6 +290,7 @@ fn hide_tray_icon_toggles_state_while_keeping_tray_alive() {
         open_link: "Open link".into(),
         pause_notifications: "Pause".into(),
         resume_notifications: "Resume".into(),
+        clear_notifications: "Clear".into(),
         show_island: "Show Nectar Island".into(),
         quit: "Quit".into(),
     };

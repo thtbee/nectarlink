@@ -2,8 +2,11 @@
 //! Phone as touchpad, keyboard and presentation remote (`docs/protocol/remote.md`).
 
 use std::{
-    collections::{HashMap, HashSet},
-    sync::Arc,
+    collections::HashMap,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU32, Ordering},
+    },
     time::{Duration, Instant},
 };
 
@@ -11,10 +14,10 @@ use bytes::Bytes;
 use iroh::endpoint::{RecvStream, SendStream};
 pub use nectarlink_protocol::messages::{
     ButtonAction, KeyMod, MagnifyAction, MouseButton, PadState, RemoteInput, SlideAction, TouchGesture,
-    key_positions, remote_keys,
+    held_keys, key_positions, remote_keys,
 };
 use nectarlink_protocol::{
-    DeviceId, Envelope, ErrorCode,
+    DeviceId, Envelope, ErrorCode, ProtocolError,
     messages::{StreamHeader, remote, types},
     read_frame, write_frame,
 };
@@ -39,6 +42,37 @@ pub const INPUT_MAGNIFIER: &str = "input.magnifier";
 /// its own keyboard language (`docs/protocol/remote.md` §3.4), under the same
 /// per-device toggle.
 pub const INPUT_POSITIONS: &str = "input.positions";
+/// A PC that keeps keys and mouse buttons down for a phone (`hold` input) and
+/// takes the keys that came with it (`docs/protocol/remote.md` §3.5), under the
+/// same per-device toggle.
+pub const INPUT_HOLD: &str = "input.hold";
+
+/// Everything a phone has down on this PC, as its last `hold` said.
+#[derive(Clone, PartialEq, Eq)]
+pub struct RemoteHold {
+    /// The session it came through. A later one has a higher number.
+    pub session: u64,
+    /// Counts up within the session: an older one must not change anything.
+    pub n: u32,
+    /// Names of [`held_keys`], without those this version doesn't know.
+    pub keys: Vec<&'static str>,
+    pub buttons: Vec<MouseButton>,
+}
+
+/// Never prints the keys: they're what was typed (protocol v0 §11).
+impl std::fmt::Debug for RemoteHold {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "RemoteHold({} keys, {} buttons)", self.keys.len(), self.buttons.len())
+    }
+}
+
+/// The `hold` messages this device sent in one session.
+#[derive(Debug, Default)]
+pub(crate) struct HoldSent {
+    n: AtomicU32,
+    /// Why the PC refused one, until the next [`hold`] tells.
+    refused: Mutex<Option<(ErrorCode, String)>>,
+}
 
 /// What a PC's platform answers (and the PC sends back as `unsupported`)
 /// when its magnifier can't be used right now: on a Mac whose zoom
@@ -135,10 +169,42 @@ pub(crate) struct RemoteState {
     peers: HashMap<DeviceId, PeerLimiter>,
     /// Peers that already triggered the one-time prompt while `remote_input`
     /// was off.
-    prompted: HashSet<DeviceId>,
+    prompted: HashMap<DeviceId, Prompted>,
     /// How often each peer may still make this device do something its user notices.
     noticed: HashMap<(DeviceId, Noticed), TokenBucket>,
+    /// Tests only: any number of links may open ([`crate::Node::lift_link_limit`]).
+    #[cfg(feature = "test-support")]
+    pub(crate) any_number_of_links: bool,
 }
+
+/// A peer whose prompt was emitted.
+#[derive(Debug)]
+struct Prompted {
+    /// When it last tried to control this device.
+    last_try: Instant,
+    /// Its connection ended after that.
+    reconnected: bool,
+    again: PromptAgain,
+}
+
+/// Whether a peer's prompt comes again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PromptAgain {
+    /// It's up, or the user answered it.
+    No,
+    /// Nobody answered it: once the peer starts anew, so a remote left open
+    /// there doesn't bring it up over and over.
+    AfterPause,
+    /// The user never saw it: with the next try.
+    Now,
+}
+
+/// Without a try for this long, the next one is a new start. A phone whose
+/// remote is open tries every 1.5 seconds until it's allowed.
+const NEW_START_AFTER: Duration = Duration::from_secs(4);
+/// The same when the connection was lost in between: a remote that's still
+/// open goes on trying once it's back.
+const NEW_START_AFTER_RECONNECT: Duration = Duration::from_secs(10 * 60);
 
 /// Things a peer asks for that the user notices each time.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -166,6 +232,10 @@ impl Noticed {
 impl RemoteState {
     /// Whether `peer` may ask for `what` once more now.
     pub fn allow_noticed(&mut self, peer: DeviceId, what: Noticed, now: Instant) -> bool {
+        #[cfg(feature = "test-support")]
+        if self.any_number_of_links && what == Noticed::Link {
+            return true;
+        }
         let (burst, rate) = what.limit();
         self.noticed.entry((peer, what)).or_insert_with(|| TokenBucket::new(burst, rate, now)).take(now)
     }
@@ -179,9 +249,46 @@ impl RemoteState {
     }
 
     /// Records that `peer` asked for remote input while the toggle was off.
-    /// Returns `true` the first time for that peer.
+    /// Returns `true` when the user is to be asked: the first time for that
+    /// peer, and again as [`Self::prompt_unanswered`] says.
     pub fn mark_prompted(&mut self, peer: DeviceId) -> bool {
-        self.prompted.insert(peer)
+        self.mark_prompted_at(peer, Instant::now())
+    }
+
+    fn mark_prompted_at(&mut self, peer: DeviceId, now: Instant) -> bool {
+        let Some(prompted) = self.prompted.get_mut(&peer) else {
+            let first = Prompted { last_try: now, reconnected: false, again: PromptAgain::No };
+            self.prompted.insert(peer, first);
+            return true;
+        };
+        let pause = now.saturating_duration_since(prompted.last_try);
+        let new_start = if prompted.reconnected { NEW_START_AFTER_RECONNECT } else { NEW_START_AFTER };
+        prompted.last_try = now;
+        prompted.reconnected = false;
+        let ask = match prompted.again {
+            PromptAgain::No => false,
+            PromptAgain::AfterPause => pause >= new_start,
+            PromptAgain::Now => true,
+        };
+        if ask {
+            prompted.again = PromptAgain::No;
+        }
+        ask
+    }
+
+    /// `peer`'s prompt went away without an answer, or was never shown (`seen`
+    /// is false): it may come again.
+    pub fn prompt_unanswered(&mut self, peer: &DeviceId, seen: bool) {
+        if let Some(prompted) = self.prompted.get_mut(peer) {
+            prompted.again = if seen { PromptAgain::AfterPause } else { PromptAgain::Now };
+        }
+    }
+
+    /// The connection with `peer` is over.
+    pub fn session_over(&mut self, peer: &DeviceId) {
+        if let Some(prompted) = self.prompted.get_mut(peer) {
+            prompted.reconnected = true;
+        }
     }
 
     pub fn remove_peer(&mut self, peer: &DeviceId) {
@@ -209,7 +316,8 @@ pub(crate) fn allowed(shared: &Shared, peer: &DeviceId) -> bool {
 }
 
 /// Checks the per-device `remote_input` toggle for `peer`. When it is off
-/// and `ask` is true, emits [`NodeEvent::RemoteInputRequested`] once per peer.
+/// and `ask` is true, emits [`NodeEvent::RemoteInputRequested`] once per peer
+/// (again if nobody answered: [`RemoteState::prompt_unanswered`]).
 pub(crate) fn check_toggle(
     shared: &Shared,
     peer: &DeviceId,
@@ -269,16 +377,38 @@ fn takes(shared: &Shared, event: &RemoteInput) -> bool {
         && (!matches!(event, RemoteInput::Gesture { .. }) || shared.we_offer(INPUT_GESTURES))
         && (!matches!(event, RemoteInput::Magnify { .. }) || shared.we_offer(INPUT_MAGNIFIER))
         && (!matches!(event, RemoteInput::Press { .. }) || shared.we_offer(INPUT_POSITIONS))
+        && (!came_with_hold(event) || shared.we_offer(INPUT_HOLD))
 }
 
-/// Hands `event` to the platform; `wait` for a reliable request.
+/// Whether only a PC that offers [`INPUT_HOLD`] takes `event`.
+fn came_with_hold(event: &RemoteInput) -> bool {
+    match event {
+        RemoteInput::Hold { .. } => true,
+        RemoteInput::Key { key, mods } => remote_keys::needs_hold(key, mods),
+        _ => false,
+    }
+}
+
+/// Hands `event` to the platform. `session` is the number of the session a
+/// reliable request came through, and `None` for a datagram.
 fn inject(
     shared: &Shared,
     peer: &DeviceId,
     event: RemoteInput,
-    wait: bool,
+    session: Option<u64>,
 ) -> std::result::Result<(), String> {
+    // Its own question waits for an answer here, which it could tap itself.
+    if shared.phone_screen_waits_for(peer) {
+        input_drops::dropped(peer, DROP_KIND, "asks_for_screen");
+        return Ok(());
+    }
+    let wait = session.is_some();
     match event {
+        RemoteInput::Hold { n, keys, buttons } => {
+            let keys = keys.iter().filter_map(|key| held_keys::known(key)).collect();
+            let session = session.unwrap_or_default();
+            shared.platform.remote_hold(peer, RemoteHold { session, n, keys, buttons })
+        }
         RemoteInput::Pad { pad } => shared.platform.remote_pad(peer, Some(pad), wait),
         RemoteInput::PadOff => shared.platform.remote_pad(peer, None, wait),
         event => shared.platform.remote_input(peer, event),
@@ -313,6 +443,7 @@ pub(crate) async fn input(shared: &Arc<Shared>, session: &Arc<Session>, event: R
         || (matches!(event, RemoteInput::Gesture { .. }) && !offers(INPUT_GESTURES))
         || (matches!(event, RemoteInput::Magnify { .. }) && !offers(INPUT_MAGNIFIER))
         || (matches!(event, RemoteInput::Press { .. }) && !offers(INPUT_POSITIONS))
+        || (came_with_hold(&event) && !offers(INPUT_HOLD))
     {
         return Err(Error::Unsupported);
     }
@@ -332,6 +463,48 @@ pub(crate) async fn input(shared: &Arc<Shared>, session: &Arc<Session>, event: R
             }
             done => return Ok(done?),
         }
+    }
+}
+
+/// Tells `peer` (a PC) everything this device has down on it now. The caller
+/// repeats it every 100 ms while anything is down; the PC lets go of it all a
+/// second after the last one.
+///
+/// Returns once it's queued, in the order of the calls: waiting for each answer
+/// would hold up the pointer's moves behind it. So an error can be the PC's
+/// answer to the one before.
+pub(crate) fn hold(
+    shared: &Arc<Shared>,
+    session: &Arc<Session>,
+    keys: Vec<String>,
+    buttons: Vec<MouseButton>,
+) -> Result<()> {
+    let offers = shared
+        .store
+        .peer(&session.peer)?
+        .is_some_and(|peer| peer.caps.contains(INPUT_HOLD) && peer.caps.contains(INPUT_INJECT));
+    if !offers {
+        return Err(Error::Unsupported);
+    }
+    let n = session.hold.n.fetch_add(1, Ordering::Relaxed) + 1;
+    let event = RemoteInput::Hold { n, keys, buttons };
+    if !event.is_valid() {
+        return Err(Error::Protocol("too much is held at once".into()));
+    }
+    let answer = session.ask(Envelope::new(types::REMOTE_INPUT, &event)?, TIMEOUT)?;
+    let refused = session.hold.refused.lock().unwrap_or_else(|e| e.into_inner()).take();
+    let asked = session.clone();
+    tokio::spawn(async move {
+        let Ok(reply) = answer.await else { return };
+        if let Err(ProtocolError::Remote { code, msg }) = reply.expect(types::OK)
+            && msg != RATE_LIMITED
+        {
+            *asked.hold.refused.lock().unwrap_or_else(|e| e.into_inner()) = Some((code, msg));
+        }
+    });
+    match refused {
+        Some((code, msg)) => Err(ProtocolError::Remote { code, msg }.into()),
+        None => Ok(()),
     }
 }
 
@@ -452,6 +625,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                         match event {
                             RemoteInput::Magnify { .. } => MAGNIFIER_UNAVAILABLE,
                             RemoteInput::Press { .. } => "keys by position aren't taken here",
+                            RemoteInput::Hold { .. } => "held keys aren't taken here",
+                            RemoteInput::Key { .. } => "that key isn't taken here",
                             _ => "no game controller here",
                         },
                     )
@@ -467,8 +642,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                         Envelope::error(ErrorCode::Denied, RATE_LIMITED)
                     } else {
                         let shared = shared.clone();
-                        let peer = session.peer;
-                        match tokio::task::spawn_blocking(move || inject(&shared, &peer, event, true)).await {
+                        let (peer, from) = (session.peer, Some(session.epoch));
+                        match tokio::task::spawn_blocking(move || inject(&shared, &peer, event, from)).await {
                             Ok(Ok(())) => Envelope::empty(types::OK),
                             Ok(Err(e)) if e == PAD_DRIVER_MISSING || e == MAGNIFIER_UNAVAILABLE => {
                                 Envelope::error(ErrorCode::Unsupported, e)
@@ -513,7 +688,7 @@ pub(crate) fn handle_datagram(shared: &Arc<Shared>, peer: DeviceId, bytes: &[u8]
         input_drops::dropped(&peer, DROP_KIND, "rate_limited");
         return;
     }
-    let _ = inject(shared, &peer, event, false);
+    let _ = inject(shared, &peer, event, None);
 }
 
 /// Handles a fallback `remote/motion` stream when QUIC datagrams aren't used.
@@ -537,7 +712,7 @@ pub(crate) async fn receive_motion(
         let allowed =
             shared.remote.lock().unwrap_or_else(|e| e.into_inner()).allow_datagram(peer, Instant::now());
         if allowed {
-            let _ = inject(&shared, &peer, event, false);
+            let _ = inject(&shared, &peer, event, None);
         } else {
             input_drops::dropped(&peer, DROP_KIND, "rate_limited");
         }
@@ -593,5 +768,41 @@ mod tests {
         assert!(state.mark_prompted(b));
         state.remove_peer(&a);
         assert!(state.mark_prompted(a), "unpairing resets prompt state");
+    }
+
+    #[test]
+    fn a_prompt_nobody_answered_comes_again_when_the_peer_starts_anew() {
+        let mut state = RemoteState::default();
+        let phone = DeviceId([1; 32]);
+        let mut now = Instant::now();
+        let mut tries = |state: &mut RemoteState, after: Duration| {
+            now += after;
+            state.mark_prompted_at(phone, now)
+        };
+        // How often a phone tries while its remote is open.
+        let poll = Duration::from_millis(1_500);
+        assert!(tries(&mut state, poll));
+        assert!(!tries(&mut state, NEW_START_AFTER), "it's still up, or was answered");
+
+        state.prompt_unanswered(&phone, true);
+        for _ in 0..1_000 {
+            assert!(!tries(&mut state, poll), "a remote left open doesn't bring it back");
+        }
+        // Nor does one that's still open after the connection was lost for a moment.
+        state.session_over(&phone);
+        assert!(!tries(&mut state, Duration::from_secs(60)));
+        assert!(!tries(&mut state, poll));
+        // Closed and opened again.
+        assert!(tries(&mut state, NEW_START_AFTER));
+        assert!(!tries(&mut state, NEW_START_AFTER), "once");
+
+        state.prompt_unanswered(&phone, true);
+        state.session_over(&phone);
+        assert!(tries(&mut state, NEW_START_AFTER_RECONNECT), "another day");
+
+        // One the user never saw doesn't wait for a new start.
+        state.prompt_unanswered(&phone, false);
+        assert!(tries(&mut state, poll));
+        assert!(!tries(&mut state, poll));
     }
 }

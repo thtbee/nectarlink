@@ -115,10 +115,7 @@ Item {
             name: Icons.chevronDown
             color: Theme.surfaceContentVariant
             rotation: picker.listing ? 180 : 0
-            Behavior on rotation {
-                enabled: !Theme.reduceMotion
-                NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic }
-            }
+            Lively on rotation {}
         }
     }
 

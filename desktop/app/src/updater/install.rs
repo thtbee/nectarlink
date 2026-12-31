@@ -4,21 +4,22 @@
 use super::*;
 
 /// Re-checks the signed update feeds before downloading, so an install always
-/// takes the newest build instead of a remembered older one. On a fetch error
-/// (offline), falls back to `remembered` silently.
+/// takes the newest build instead of a remembered older one. `None` when the
+/// feeds have nothing newer now: the remembered build was withdrawn. On a fetch
+/// error (offline), falls back to `remembered` silently.
 pub(super) fn refresh_before_install(
     remembered: Update,
     fetch: impl FnOnce() -> Result<Option<Update>, String>,
-) -> (Update, bool) {
+) -> Option<(Update, bool)> {
     match fetch() {
-        Ok(Some(fresh)) => (fresh, true),
-        Ok(None) => (remembered, false),
+        Ok(Some(fresh)) => Some((fresh, true)),
+        Ok(None) => None,
         Err(e) => {
             tracing::info!(
                 error = %e,
                 "couldn't re-check for updates before installing; using the remembered build"
             );
-            (remembered, false)
+            Some((remembered, false))
         }
     }
 }
@@ -26,8 +27,16 @@ pub(super) fn refresh_before_install(
 pub(super) fn prepare_install() -> Option<(u64, Update)> {
     let started = *revision();
     let remembered = available()?;
-    let (update, refreshed) = refresh_before_install(remembered, latest);
+    let refreshed = refresh_before_install(remembered, latest);
     let current = revision();
+    let Some((update, refreshed)) = refreshed else {
+        // After a channel switch meanwhile, that answer was the old channel's.
+        if *current == started {
+            tracing::info!("the update found before isn't offered anymore");
+            nothing_newer();
+        }
+        return None;
+    };
     if !eligible(started, *current, channel(), &update) {
         return None;
     }
@@ -35,7 +44,6 @@ pub(super) fn prepare_install() -> Option<(u64, Update)> {
         *found() = Some(update.clone());
         mark_checked();
     }
-    toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
     Some((started, update))
 }
 
@@ -46,7 +54,17 @@ pub(super) fn prepare_install() -> Option<(u64, Update)> {
 /// words for the user. On success the app is about to quit for the installer.
 pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
     let no_update = || tr!("Updater", "There's no update to install.");
+    // An automatic one may be with the task right now. Its attempt is noted already, and only
+    // counts as failed once it's over.
+    drop(hand_over_turn(true));
+    if crate::bridge::app::is_quit_requested() {
+        return Ok(());
+    }
+    if let Some(outcome) = stopped_for_a_click() {
+        return Err(stopped_text(result::stopped(outcome)));
+    }
     let (started, update) = prepare_install().ok_or_else(no_update)?;
+    toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
     let staged = match stage(&update, progress) {
         Ok(staged) => staged,
         // The task and the elevated update download it for themselves then.
@@ -67,13 +85,16 @@ pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
     }
     // With automatic updates off on this PC (any account's choice) the task
     // installs nothing, so the installer asks for an administrator instead.
-    // So does one the task was asked for before and didn't install.
-    if hand_to_task(attempt::task_failed(), || task_registered() && task_may_install()) {
+    // So does this version when the task was asked for it before and didn't install it.
+    let failed = attempt::task_failed(&core_host::host().data_dir, &update.version);
+    if hand_to_task(failed, || task_registered() && task_may_install()) {
         match install_with_task(true) {
             Ok(()) => return Ok(()),
-            Err(e) => {
+            Err(NotInstalled::Task(e)) => {
                 tracing::warn!(error = e, "the update task didn't start; asking for permission instead")
             }
+            Err(NotInstalled::Update(outcome)) => return Err(stopped_text(result::stopped(outcome))),
+            Err(NotInstalled::NotNow) => return Err(stopped_text(None)),
         }
     }
     if !eligible(started, *revision(), channel(), &update) {
@@ -82,8 +103,8 @@ pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
     install_with_prompt(&update, &staged)
 }
 
-/// Whether "Update" goes through the task: not after it `failed`, whatever
-/// the reason, or every click would only close and reopen the app.
+/// Whether "Update" goes through the task: not after it `failed` with this
+/// version, whatever the reason, or every click would only close and reopen the app.
 pub(super) fn hand_to_task(failed: bool, task_ready: impl FnOnce() -> bool) -> bool {
     !failed && task_ready()
 }
@@ -96,6 +117,16 @@ pub enum StageError {
     Disk(String),
     /// The folder downloads go in can't be used (on Windows, all accounts share it).
     Folder(String),
+}
+
+impl From<second_place::Failed> for StageError {
+    fn from(failed: second_place::Failed) -> StageError {
+        match failed {
+            second_place::Failed::Network(e) => StageError::Network(e),
+            second_place::Failed::Damaged => StageError::Damaged,
+            second_place::Failed::Disk(e) => StageError::Disk(e),
+        }
+    }
 }
 
 impl StageError {
@@ -128,7 +159,7 @@ impl std::fmt::Display for StageError {
     }
 }
 
-/// The flag the relauncher passes to the new version.
+/// The flag the new version is opened with (`nectarlink_update::open`).
 pub const UPDATED_ARG: &str = "--updated";
 
 /// The file that remembers which version last ran, to notice an update
@@ -147,7 +178,13 @@ pub fn note_running_version(data_dir: &Path) -> Option<String> {
         tracing::warn!(error = %e, "can't note the running version");
     }
     attempt::settle(data_dir, current);
-    previous.filter(|p| is_newer(current, p))
+    let previous = previous.filter(|p| is_newer(current, p));
+    if previous.is_some() {
+        note_updated();
+    } else if let Some(failed) = attempt::newly_failed(data_dir, result::last().as_ref()) {
+        result::count(failed);
+    }
+    previous
 }
 
 /// A version's release line, its major and minor numbers: `0.1.6-nightly.14`
@@ -169,7 +206,7 @@ pub fn announce_update(previous: String, shown: bool) {
     let current = env!("CARGO_PKG_VERSION");
     tracing::info!(from = previous, to = current, "updated");
     toast::remove(TOAST_GROUP, AVAILABLE_TOAST_KEY);
-    std::thread::spawn(clear_used_installer);
+    nectarlink_core::threads::spawn("clear-installer", clear_used_installer);
     after_start(
         shown,
         tr!("Updater", "NectarLink is updated to %1", current),
@@ -177,22 +214,52 @@ pub fn announce_update(previous: String, shown: bool) {
     );
 }
 
-/// The relauncher opened this version again because the update didn't
-/// install (`update.log` says why). Said once for each version.
+/// Why an update stopped, where there's something to say about it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Stopped {
+    NoSpace,
+    InUse,
+    /// The new version didn't run when it was tried.
+    Trial,
+}
+
+/// The updater opened this version again because the update didn't
+/// install, or it couldn't be started by itself. Said once for each version.
 pub fn announce_update_failed(shown: bool) {
     tracing::warn!("the update didn't install");
+    if tell_if_back(&core_host::host().data_dir, shown) {
+        return;
+    }
     if !attempt::should_tell(&core_host::host().data_dir) {
         return;
     }
     after_start(
         shown,
         tr!("Updater", "The update didn't install"),
-        tr!("Updater", "NectarLink is still on the version you had. Try again from Settings."),
+        stopped_text(result::last().and_then(|last| result::stopped(last.outcome))),
     );
 }
 
-fn after_start(shown: bool, title: String, body: String) {
-    std::thread::spawn(move || {
+/// Why an update didn't install, for the user.
+pub(super) fn stopped_text(why: Option<Stopped>) -> String {
+    match why {
+        Some(Stopped::NoSpace) => tr!(
+            "Updater",
+            "There isn't enough free space on your drive. Free some up, then try again from Settings."
+        ),
+        Some(Stopped::InUse) => tr!(
+            "Updater",
+            "Another program was using NectarLink's files. Restart your PC, then try again from Settings."
+        ),
+        Some(Stopped::Trial) => {
+            tr!("Updater", "The new version doesn't run on this PC, so this one stays.")
+        }
+        None => tr!("Updater", "NectarLink is still on the version you had. Try again from Settings."),
+    }
+}
+
+pub(super) fn after_start(shown: bool, title: String, body: String) {
+    nectarlink_core::threads::spawn("update-said", move || {
         // Once the window exists.
         std::thread::sleep(Duration::from_millis(1500));
         if shown {

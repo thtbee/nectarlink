@@ -147,7 +147,7 @@ internal fun AppearancePage(env: SettingsEnv) {
             SwitchRow(
                 key = SettingRow.WALLPAPER_COLORS.key,
                 title = stringResource(R.string.settings_dynamic_color),
-                hint = stringResource(R.string.settings_dynamic_color_hint),
+                hint = null,
                 checked = appearance.dynamicColor,
                 onCheckedChange = { on -> env.onAppearance { it.copy(dynamicColor = on) } },
             )
@@ -431,7 +431,7 @@ internal fun StoragePage(env: SettingsEnv) {
             key = SettingRow.CLIPBOARD_HISTORY.key,
             title = stringResource(R.string.data_clipboard_title),
             hint = if (count > 0) {
-                stringResource(R.string.data_clipboard_subtitle) + " · " + pluralStringResource(R.plurals.data_clipboard_count, count, count)
+                stringResource(R.string.data_clipboard_subtitle) + " " + pluralStringResource(R.plurals.data_clipboard_count, count, count)
             } else {
                 stringResource(R.string.data_clipboard_subtitle)
             },
@@ -534,6 +534,7 @@ internal fun StoragePage(env: SettingsEnv) {
             button = if (state.receivedFileRecords > 0 || state.transfers.isNotEmpty()) clear else null,
             onClick = env.onClearReceivedFileHistory,
         )
+        StartEmptyRows(context)
         ActionRow(
             key = SettingRow.CLEAR_EVERYTHING.key,
             title = stringResource(R.string.data_clear_everything_button),
@@ -592,7 +593,6 @@ internal fun HelpPage(env: SettingsEnv) {
         LinkRow(
             key = SettingRow.GUIDE.key,
             title = stringResource(R.string.guide_title),
-            hint = stringResource(R.string.settings_guide_card_body),
             icon = NectarIcons.Pref.Guide,
             external = false,
             onClick = env.onOpenFeaturesGuide,
@@ -600,7 +600,6 @@ internal fun HelpPage(env: SettingsEnv) {
         LinkRow(
             key = SettingRow.WALKTHROUGH.key,
             title = stringResource(R.string.guide_open_walkthrough),
-            hint = stringResource(R.string.settings_walkthrough_body),
             icon = NectarIcons.Pref.Walkthrough,
             external = false,
             onClick = env.onOpenWalkthrough,
@@ -620,7 +619,6 @@ internal fun HelpPage(env: SettingsEnv) {
         NavRow(
             key = SettingRow.LICENSES.key,
             title = stringResource(R.string.licenses_title),
-            hint = stringResource(R.string.licenses_hint),
             onClick = { env.go(SettingsPage.Sub(SettingsSub.LICENSES)) },
         )
     }
@@ -644,7 +642,6 @@ internal fun HelpPage(env: SettingsEnv) {
             LinkRow(
                 key = SettingRow.GITHUB.key,
                 title = stringResource(R.string.community_github_title),
-                hint = stringResource(R.string.community_github_body),
                 onClick = { Link.open(context, Link.REPO) },
             )
             LinkRow(

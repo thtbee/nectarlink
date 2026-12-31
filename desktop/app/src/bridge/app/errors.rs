@@ -13,14 +13,18 @@ pub(crate) fn describe(error: &Error) -> String {
         Error::Denied | Error::Declined => tr!("Errors", "The device declined."),
         Error::PhoneAway => tr!("Errors", "The phone is away from this PC. Bring it closer and try again."),
         Error::AsksFirst => {
-            tr!("Errors", "The phone asks before it shares its screen. Mirror it first, then try again.")
+            tr!(
+                "Errors",
+                "The phone asks first. On it, turn off Ask before sharing my screen for this PC, or mirror its screen, then try again."
+            )
         }
+        Error::PointerBusy => tr!("Errors", "Another mouse is there right now."),
         Error::Unsupported => tr!("Errors", "The device's app doesn't support that yet."),
         Error::QueueFull(q) => describe_queue_full(q),
         Error::NoSpace => tr!("Errors", "There isn't enough free space on the device."),
         Error::Unencrypted => tr!(
             "Errors",
-            "That device doesn't encrypt what you send. To send to it anyway, use the LocalSend card on Home."
+            "That device doesn't encrypt what you send. To send anyway, use the LocalSend card on Home."
         ),
         other => tr!("Errors", "Something went wrong: %1", other),
     }
@@ -32,20 +36,16 @@ pub(super) fn describe_queue_full(q: &nectarlink_core::QueueFullError) -> String
     match q.kind {
         QueueFullKind::BytesLimit if q.used > 0 => tr!(
             "Errors",
-            "You picked %1, but only %2 of copied files can wait to be sent, and %3 already does. Wait for those or cancel them, then try again.",
-            size(q.requested),
+            "That's too much to keep until the device is back. %1 is the most, and %2 is already waiting.",
             size(q.limit),
             size(q.used)
         ),
-        QueueFullKind::BytesLimit => tr!(
-            "Errors",
-            "You picked %1. Copied files that wait can be %2 in all. Send them in smaller groups.",
-            size(q.requested),
-            size(q.limit)
-        ),
+        QueueFullKind::BytesLimit => {
+            tr!("Errors", "That's too much to keep until the device is back. %1 is the most.", size(q.limit))
+        }
         QueueFullKind::TooManyItems => tr!(
             "Errors",
-            "%1 items already wait to be sent, and %2 is the most. Wait for them or cancel some before sending more.",
+            "%1 items are already waiting, and %2 is the most. Cancel some, or wait.",
             q.used,
             q.limit
         ),
@@ -74,10 +74,7 @@ pub(crate) fn on_bluetooth(device: DeviceId) -> bool {
 
 /// Why a device on Bluetooth refused something.
 pub(crate) fn needs_network() -> String {
-    tr!(
-        "Errors",
-        "That needs Wi-Fi or a cable. Bluetooth carries notifications, texts, calls, clipboard text and quick settings."
-    )
+    tr!("Errors", "That needs Wi-Fi or a cable, not just Bluetooth.")
 }
 
 /// [`describe`] for a command to `device`: one it refused over Bluetooth says

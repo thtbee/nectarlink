@@ -55,11 +55,22 @@ pub(crate) async fn storage(node: &Node, device: &str, at: &[SocketAddr], action
             let size = download(node, id, remote, *offset, *length, &out).await?;
             say!("Saved {} ({size} bytes).", out.display());
         }
-        StorageArg::Put { local, remote } => {
-            let done = node
-                .storage_write(id, remote.clone(), local)
-                .await
-                .with_context(|| format!("failed to upload {} -> {remote}", local.display()))?;
+        StorageArg::Put { local, remote, force } => {
+            let failed = || format!("failed to upload {} -> {remote}", local.display());
+            let there = match node.storage_read_stream(id, remote.clone(), 0, Some(0)).await {
+                Ok((meta, _)) => {
+                    Some(nectarlink_core::StorageVersion { size: meta.size, modified: meta.modified })
+                }
+                Err(nectarlink_core::Error::NotFound) => None,
+                Err(e) => return Err(e).with_context(failed),
+            };
+            if there.is_some() && !*force {
+                bail!("{remote} is there already; --force replaces it");
+            }
+            // The phone looks again before it puts the file there.
+            let replaces = Vec::from_iter(there);
+            let done =
+                node.storage_write_over(id, remote.clone(), local, replaces).await.with_context(failed)?;
             say!("Uploaded {remote} ({} bytes).", done.size);
         }
         StorageArg::Mkdir { path } => {

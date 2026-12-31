@@ -57,11 +57,13 @@ function Describe-Activity {
 
 function Invoke-Setup($program, $options = '', $refusal = '') {
     $log = Join-Path $Work "$([guid]::NewGuid()).progress"
+    # Setup only adds to a file that starts like this, as its window makes it.
+    Set-Content $log 'nectarlink progress'
     $process = Start-Process $program -ArgumentList "/S /PROGRESS=$log $options".TrimEnd() -Wait -PassThru
     # uninstall.exe hands off to a temporary copy. Its progress is authoritative.
     $deadline = (Get-Date).AddSeconds(60)
     do {
-        $lines = @(Get-Content $log -ErrorAction SilentlyContinue)
+        $lines = @(Get-Content $log -ErrorAction SilentlyContinue | Where-Object { $_ -ne 'nectarlink progress' })
         if ($lines -match '^(done$|error )') { break }
         Start-Sleep -Milliseconds 200
     } while ((Get-Date) -lt $deadline)
@@ -202,6 +204,9 @@ if (Test-Path -LiteralPath $folder) { throw "$folder is there before setup runs"
 Write-Host "starting 0.1.6 setup $([DateTime]::UtcNow.ToString('o'))"
 Invoke-Setup $OldSetup "/ADMINONLY=0 /D=$folder"
 Check-Install $folder 0
+# A new folder with something in it is refused, which is no update that failed.
+Invoke-Setup $Setup "/ADMINONLY=0 /D=$parent" -refusal 'Setup '
+if ($null -ne (Get-ItemProperty $reg).FailedUpdates) { throw 'Counted as a failed update' }
 # 0.1.6 leaves the folder inheriting from its parent: setup replaces all of it.
 $planted = Join-Path $folder 'extra.dll'
 Set-Content $planted 'planted'
@@ -332,8 +337,18 @@ New-Item -ItemType Directory -Path $outside | Out-Null
 Set-Content "$outside\keep.txt" 'keep'
 $link = Join-Path $folder 'qml\linked'
 New-Item -ItemType Junction -Path $link -Target $outside | Out-Null
+# What waits to open the app again reads this log, also when it was a link.
+$log = Join-Path $folder 'update.log'
+Remove-Item -LiteralPath $log
+New-Item -ItemType SymbolicLink -Path $log -Target "$outside\keep.txt" | Out-Null
 try {
     Invoke-Setup $Setup -refusal 'Setup '
+    if ((Get-Item -LiteralPath $log -Force).LinkType -or
+        (Get-Content -LiteralPath $log -Tail 1) -notlike "setup stopped: the folder didn't pass its check (*)") { throw 'The log does not say that setup stopped' }
+    # The app looks for text that wasn't there before.
+    $said = Get-Content -LiteralPath $log -Raw
+    Invoke-Setup $Setup -refusal 'Setup '
+    if ((Get-Content -LiteralPath $log -Raw) -eq $said) { throw 'The log says the same when setup stops again' }
     Invoke-Setup "$folder\uninstall.exe" -refusal "Couldn't uninstall NectarLink"
     Check-Install $folder 0
     if ((Get-Content "$outside\keep.txt") -ne 'keep' -or !(Test-Path $link)) { throw 'Junction contents changed' }
@@ -361,4 +376,91 @@ Check-Closed $folder
 Invoke-Setup "$folder\uninstall.exe" "_?=\\?\$dotted" -refusal "Couldn't uninstall NectarLink"
 Check-Install $folder 0
 Uninstall $folder
+Write-Host "PASS: $case"
+
+$case = 'Update on a drive without room for it'
+$disk = Join-Path $Work 'small.vhdx'
+$letter = 'Q', 'R', 'S', 'T' | Where-Object { !(Test-Path "${_}:\") } | Select-Object -First 1
+function Invoke-DiskPart([string[]]$commands) {
+    $script = Join-Path $Work 'diskpart.txt'
+    Set-Content $script $commands
+    $said = diskpart.exe /s $script
+    if ($LASTEXITCODE) { throw "diskpart: $said" }
+}
+Invoke-DiskPart "create vdisk file=`"$disk`" maximum=900 type=expandable", "select vdisk file=`"$disk`"", 'attach vdisk',
+    'create partition primary', 'format fs=ntfs quick', "assign letter=$letter"
+try {
+    $folder = "${letter}:\Nectarlink"
+    Invoke-Setup $Setup "/ADMINONLY=1 /D=$folder"
+    Check-Install $folder 1
+    $list = { @(Get-ChildItem -LiteralPath $folder -Recurse -File -Force | Where-Object Name -notin 'update.log', 'update-result.json', 'sparse-package.log' |
+        ForEach-Object { "$($_.FullName) $((Get-FileHash -LiteralPath $_.FullName).Hash)" }) }
+    $before = & $list
+    $fill = "${letter}:\fill"
+    fsutil.exe file createnew $fill ([IO.DriveInfo]::new($letter).AvailableFreeSpace - 100MB) | Out-Null
+    if ($LASTEXITCODE) { throw 'Could not fill the drive' }
+    Invoke-Setup $Setup -refusal 'NectarLink needs '
+    if (Compare-Object $before (& $list)) { throw 'The old version changed' }
+    if (Test-Path "$folder\new") { throw 'New files left' }
+    Remove-Item -LiteralPath $fill
+    Upgrade $folder 1
+    Uninstall $folder
+} finally {
+    Invoke-DiskPart "select vdisk file=`"$disk`"", 'detach vdisk'
+}
+Write-Host "PASS: $case"
+
+function New-ProgramFilesParent($name) {
+    $path = Join-Path $env:ProgramFiles "nl-$id $name"
+    New-Item -ItemType Directory -Path $path | Out-Null
+    Set-TestOwner $path 'S-1-5-32-544'
+    $path
+}
+
+$case = 'Closed folder below Program Files'
+# 0.1.6 leaves the folder inheriting from the one above, which only administrators can change.
+$parent = New-ProgramFilesParent 'closed'
+$folder = Join-Path $parent 'Nectarlink'
+Invoke-Setup $OldSetup "/ADMINONLY=1 /D=$folder"
+Check-Install $folder 1
+Upgrade $folder 1
+Check-Closed $folder
+Upgrade $folder 1
+Uninstall $folder
+# Without the setup window's check, setup looks itself.
+Invoke-Setup $Setup "/D=$folder"
+Check-Install $folder 1
+Check-Closed $folder
+Uninstall $folder
+[IO.Directory]::Delete($parent)
+Write-Host "PASS: $case"
+
+$case = 'Open folder below Program Files'
+# As a program can leave its own: everyone may change what's in it.
+$parent = New-ProgramFilesParent 'open'
+icacls.exe $parent /grant '*S-1-5-32-545:(OI)(CI)M' | Out-Null
+if ($LASTEXITCODE) { throw 'Could not grant Users modify access' }
+$folder = Join-Path $parent 'Nectarlink'
+Invoke-Setup $OldSetup "/ADMINONLY=0 /D=$folder"
+# 0.1.6 took it for admin-only, whatever the setup window found.
+Check-Install $folder 1
+if (!(Get-ScheduledTask -TaskName 'Nectarlink Update' -ErrorAction SilentlyContinue)) { throw 'Nothing for the update to put right' }
+$planted = Join-Path $folder 'extra.dll'
+Set-Content $planted 'planted'
+$camera = 'HKLM:\SOFTWARE\Classes\CLSID\{8E6C3B74-5D4A-4B9E-9A12-7C8F1E2D3A40}'
+New-Item "$camera\InprocServer32" -Force -Value "$folder\nectarlink_vcam.dll" | Out-Null
+Upgrade $folder 0
+if (Test-Path -LiteralPath $planted) { throw 'Planted file left in place' }
+if (Test-Path $camera) { throw 'Camera still loaded from there' }
+Check-Closed $folder
+Uninstall $folder
+Invoke-Setup $Setup "/ADMINONLY=1 /D=$folder" -refusal 'Setup '
+foreach ($options in "/ADMINONLY=0 /D=$folder", "/D=$folder") {
+    Invoke-Setup $Setup $options
+    Check-Install $folder 0
+    if (Get-ScheduledTask -TaskName 'Nectarlink Update' -ErrorAction SilentlyContinue) { throw 'Update task added' }
+    Check-Closed $folder
+    Uninstall $folder
+}
+[IO.Directory]::Delete($parent)
 Write-Host "PASS: $case"

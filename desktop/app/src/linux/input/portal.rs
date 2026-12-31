@@ -5,8 +5,8 @@ use super::*;
 
 // ---- Wayland `org.freedesktop.portal.RemoteDesktop` backend ----
 pub(crate) struct RemoteDesktopPortal {
-    conn: zbus::blocking::Connection,
-    session_path: zbus::zvariant::OwnedObjectPath,
+    conn: crate::platform::dbus::Connection,
+    session_path: zbus::OwnedObjectPath,
     stream: Option<(u32, i32, i32)>,
     // Independent of the standalone pointer; None also prevents late input after a switch.
     screencast_pointer: Mutex<Option<InputState>>,
@@ -14,8 +14,8 @@ pub(crate) struct RemoteDesktopPortal {
 
 impl RemoteDesktopPortal {
     pub(crate) fn for_screencast(
-        conn: zbus::blocking::Connection,
-        session_path: zbus::zvariant::OwnedObjectPath,
+        conn: crate::platform::dbus::Connection,
+        session_path: zbus::OwnedObjectPath,
         stream: Option<(u32, (u32, u32))>,
     ) -> Self {
         // ScreenCast dimensions come from positive i32 values.
@@ -29,11 +29,7 @@ impl RemoteDesktopPortal {
     }
 
     fn connect(declined: &mut bool) -> Option<Self> {
-        let conn = zbus::blocking::connection::Builder::session()
-            .ok()?
-            .method_timeout(std::time::Duration::from_secs(5))
-            .build()
-            .ok()?;
+        let conn = crate::platform::session_bus_within(std::time::Duration::from_secs(5)).ok()?;
         if !super::dbus_name_has_owner(&conn, "org.freedesktop.portal.Desktop") {
             return None;
         }
@@ -43,9 +39,9 @@ impl RemoteDesktopPortal {
         let session_token = format!("nectarlink_rd_sess_{pid}");
         let create_token = format!("nectarlink_rd_create_{pid}");
 
-        let mut create_opts: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
-        create_opts.insert("handle_token", zbus::zvariant::Value::from(create_token));
-        create_opts.insert("session_handle_token", zbus::zvariant::Value::from(session_token));
+        let mut create_opts: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
+        create_opts.insert("handle_token", zbus::Variant::from(create_token));
+        create_opts.insert("session_handle_token", zbus::Variant::from(session_token));
 
         let create_reply = conn
             .call_method(
@@ -64,19 +60,19 @@ impl RemoteDesktopPortal {
         let create_results = response(&create_reply)?;
         let session_str =
             create_results.get("session_handle").and_then(|v| <&str>::try_from(v).ok())?.to_owned();
-        let session_path = zbus::zvariant::OwnedObjectPath::try_from(session_str).ok()?;
+        let session_path = zbus::OwnedObjectPath::try_from(session_str).ok()?;
 
         // SelectDevices: types = 3 (1 = KEYBOARD | 2 = POINTER).
         let select_token = format!("nectarlink_rd_select_{pid}");
-        let mut select_opts: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
-        select_opts.insert("handle_token", zbus::zvariant::Value::from(select_token));
-        select_opts.insert("types", zbus::zvariant::Value::U32(3));
+        let mut select_opts: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
+        select_opts.insert("handle_token", zbus::Variant::from(select_token));
+        select_opts.insert("types", zbus::Variant::U32(3));
         // Keep the user's answer until it's taken back: not asked at every start.
-        select_opts.insert("persist_mode", zbus::zvariant::Value::U32(2));
+        select_opts.insert("persist_mode", zbus::Variant::U32(2));
         let token_file = crate::core_host::try_data_dir().map(|dir| dir.join("remote-input-token"));
         let token = token_file.as_deref().and_then(super::screen_portal::read_restore_token);
         if let Some(token) = &token {
-            select_opts.insert("restore_token", zbus::zvariant::Value::from(token.as_str()));
+            select_opts.insert("restore_token", zbus::Variant::from(token.as_str()));
         }
 
         let select_reply = conn
@@ -92,8 +88,8 @@ impl RemoteDesktopPortal {
 
         // Start session.
         let start_token = format!("nectarlink_rd_start_{pid}");
-        let mut start_opts: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
-        start_opts.insert("handle_token", zbus::zvariant::Value::from(start_token));
+        let mut start_opts: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
+        start_opts.insert("handle_token", zbus::Variant::from(start_token));
 
         let start_reply = conn
             .call_method(
@@ -116,7 +112,7 @@ impl RemoteDesktopPortal {
     }
 
     pub(super) fn move_relative(&self, dx: f64, dy: f64) -> bool {
-        let opts: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
+        let opts: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
         self.conn
             .call_method(
                 Some("org.freedesktop.portal.Desktop"),
@@ -128,10 +124,12 @@ impl RemoteDesktopPortal {
             .is_ok()
     }
 
-    pub(super) fn move_absolute(&self, x: f32, y: f32, width: i32, height: i32) -> bool {
-        let (stream, width, height) = self.stream.unwrap_or((0, width, height));
+    /// Puts the pointer on the shared screen. A session without one has nowhere
+    /// to put it: the portal takes a point on one of its streams only.
+    pub(super) fn move_absolute(&self, x: f32, y: f32) -> bool {
+        let Some((stream, width, height)) = self.stream else { return false };
         let (x, y) = normalized_to_pixels(x, y, width, height);
-        let opts: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
+        let opts: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
         self.conn
             .call_method(
                 Some("org.freedesktop.portal.Desktop"),
@@ -147,7 +145,7 @@ impl RemoteDesktopPortal {
     pub(crate) fn screencast_pointer(&self, input: MirrorInput, allowed: impl FnOnce() -> bool + Send) {
         super::non_tokio(|| {
             let mut pointer = self.screencast_pointer.lock().unwrap_or_else(|e| e.into_inner());
-            let (Some(state), Some((_, width, height))) = (pointer.as_mut(), self.stream) else { return };
+            let Some(state) = pointer.as_mut() else { return };
             if !allowed() {
                 return;
             }
@@ -155,23 +153,23 @@ impl RemoteDesktopPortal {
             match input {
                 // One pointer, as everywhere on this PC (`mirror.touch.multi` isn't offered).
                 MirrorInput::Touch { action, x, y, pointer: 0 } => match action {
-                    TouchAction::Down if !state.held_left && self.move_absolute(x, y, width, height) => {
+                    TouchAction::Down if !state.held_left && self.move_absolute(x, y) => {
                         // A failed reply can still mean the down event was sent.
                         state.held_left = true;
                         self.button(left, true);
                     }
                     TouchAction::Move if state.held_left => {
-                        self.move_absolute(x, y, width, height);
+                        self.move_absolute(x, y);
                     }
                     TouchAction::Up if state.held_left => {
-                        self.move_absolute(x, y, width, height);
+                        self.move_absolute(x, y);
                         state.held_left = !self.button(left, false);
                     }
                     _ => {}
                 },
                 MirrorInput::Scroll { x, y, dx, dy, .. } => {
                     let (nx, ny) = state.accumulate_scroll(dx, dy);
-                    if (nx != 0 || ny != 0) && self.move_absolute(x, y, width, height) {
+                    if (nx != 0 || ny != 0) && self.move_absolute(x, y) {
                         self.scroll(nx, ny);
                     }
                 }
@@ -190,11 +188,11 @@ impl RemoteDesktopPortal {
         use nectarlink_core::MirrorMouse;
         super::non_tokio(|| {
             let mut pointer = self.screencast_pointer.lock().unwrap_or_else(|e| e.into_inner());
-            let (Some(state), Some((_, width, height))) = (pointer.as_mut(), self.stream) else { return };
+            let Some(state) = pointer.as_mut() else { return };
             if !allowed() {
                 return;
             }
-            let placed = self.move_absolute(mouse.x, mouse.y, width, height);
+            let placed = self.move_absolute(mouse.x, mouse.y);
             for (held, bit, code) in [
                 (&mut state.held_left, MirrorMouse::LEFT, BTN_LEFT),
                 (&mut state.held_right, MirrorMouse::RIGHT, BTN_RIGHT),
@@ -238,7 +236,7 @@ impl RemoteDesktopPortal {
     }
 
     pub(super) fn button(&self, evdev_btn: i32, down: bool) -> bool {
-        let opts: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
+        let opts: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
         let state: u32 = u32::from(down);
         self.conn
             .call_method(
@@ -252,7 +250,7 @@ impl RemoteDesktopPortal {
     }
 
     pub(super) fn scroll(&self, nx: i32, ny: i32) -> bool {
-        let opts: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
+        let opts: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
         let mut ok = true;
         if ny != 0 {
             ok &= self
@@ -282,7 +280,7 @@ impl RemoteDesktopPortal {
     }
 
     pub(super) fn keycode(&self, evdev_key: i32, down: bool) -> bool {
-        let opts: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
+        let opts: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
         let state: u32 = u32::from(down);
         self.conn
             .call_method(
@@ -296,7 +294,7 @@ impl RemoteDesktopPortal {
     }
 
     pub(super) fn keysym(&self, keysym: i32, down: bool) -> bool {
-        let opts: HashMap<&str, zbus::zvariant::Value<'_>> = HashMap::new();
+        let opts: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
         let state: u32 = u32::from(down);
         self.conn
             .call_method(
@@ -342,7 +340,13 @@ pub(super) fn with_wayland_portal<F: FnOnce(&RemoteDesktopPortal) -> bool + Send
     match INPUT_PORTAL.with(|portal| portal.borrow().clone()) {
         InputPortal::Screencast(portal) => portal.as_deref().is_some_and(|p| super::non_tokio(|| f(p))),
         InputPortal::Standalone => super::non_tokio(|| {
-            let Some(portal) = standalone_portal() else { return false };
+            let portal = match standalone_portal() {
+                Standalone::Open(portal) => portal,
+                // Its place is in the desktop, which asks the user first: any other way
+                // would ask a second time, or reach X11 programs only.
+                Standalone::Asking => return true,
+                Standalone::Unavailable => return false,
+            };
             let done = f(&portal);
             if !done {
                 // Its session is gone: another one next time.
@@ -350,6 +354,15 @@ pub(super) fn with_wayland_portal<F: FnOnce(&RemoteDesktopPortal) -> bool + Send
             }
             done
         }),
+    }
+}
+
+/// Puts the pointer on the screen being shared, when its session may control it.
+/// The session for a touchpad and keyboard shares no screen, so it isn't asked for.
+pub(super) fn place_on_shared_screen(x: f32, y: f32) -> bool {
+    match INPUT_PORTAL.with(|portal| portal.borrow().clone()) {
+        InputPortal::Screencast(Some(portal)) => super::non_tokio(|| portal.move_absolute(x, y)),
+        InputPortal::Screencast(None) | InputPortal::Standalone => false,
     }
 }
 
@@ -380,6 +393,11 @@ fn retire(portal: &Arc<RemoteDesktopPortal>, wait: std::time::Duration) {
     let _ = portal.conn.clone().close();
 }
 
+/// Ends `portal`, which didn't take something: the desktop lets go of what it had down.
+pub(super) fn end_session(portal: &Arc<RemoteDesktopPortal>) {
+    retire(portal, std::time::Duration::from_secs(5));
+}
+
 /// Lets go of `portal` when the desktop closes its session: the user pressed
 /// Stop there, or the screen was locked (GNOME), which is no refusal.
 fn follow_end(portal: Arc<RemoteDesktopPortal>) {
@@ -387,14 +405,10 @@ fn follow_end(portal: Arc<RemoteDesktopPortal>) {
         let rule = zbus::MatchRule::builder()
             .msg_type(zbus::message::Type::Signal)
             .interface("org.freedesktop.portal.Session")
-            .and_then(|b| b.member("Closed"))
-            .and_then(|b| b.path(portal.session_path.as_str()))
-            .map(|b| b.build());
-        let Ok(ends) =
-            rule.and_then(|rule| zbus::blocking::MessageIterator::for_match_rule(rule, &portal.conn, None))
-        else {
-            return;
-        };
+            .member("Closed")
+            .path(portal.session_path.as_str())
+            .build();
+        let Ok(ends) = rule.and_then(|rule| portal.conn.matching(rule)) else { return };
         let mut sender = super::super::DbusNameOwner::new("org.freedesktop.portal.Desktop");
         for message in ends {
             let Ok(message) = message else { break };
@@ -410,32 +424,88 @@ fn follow_end(portal: Arc<RemoteDesktopPortal>) {
     });
 }
 
-fn standalone_portal() -> Option<Arc<RemoteDesktopPortal>> {
+/// The session for a phone's touchpad and keyboard, as an event finds it.
+pub(super) enum Standalone {
+    Open(Arc<RemoteDesktopPortal>),
+    /// The desktop asks the user now. What comes meanwhile is dropped.
+    Asking,
+    Unavailable,
+}
+
+/// How long an event waits for a session. A desktop that kept the user's answer
+/// gives one sooner. A question can stay open for a minute, and what the other
+/// device sends next would wait behind the event.
+const SESSION_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// A session is being asked for.
+static ASKING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Held by whoever asks for a session.
+struct Asker;
+
+impl Asker {
+    fn new() -> Option<Self> {
+        // Made only by the one who asks: any other would end the asking as it's dropped.
+        if ASKING.swap(true, std::sync::atomic::Ordering::AcqRel) { None } else { Some(Self) }
+    }
+}
+
+impl Drop for Asker {
+    fn drop(&mut self) {
+        ASKING.store(false, std::sync::atomic::Ordering::Release);
+    }
+}
+
+pub(super) fn standalone_portal() -> Standalone {
     use std::time::{Duration, Instant};
     if let Some(portal) = open_portal() {
-        return Some(portal);
+        return Standalone::Open(portal);
     }
-    // Don't queue gestures behind a consent prompt or prompt again on every move.
-    let mut retry = RETRY.try_lock().ok()?;
-    if retry.is_some_and(|at| at > Instant::now()) {
-        return None;
+    // One question at a time.
+    let Some(asker) = Asker::new() else { return Standalone::Asking };
+    if RETRY.lock().unwrap_or_else(|e| e.into_inner()).is_some_and(|at| at > Instant::now()) {
+        return Standalone::Unavailable;
     }
     // Another event may have opened it since the look above.
     if let Some(portal) = open_portal() {
-        return Some(portal);
+        return Standalone::Open(portal);
     }
-    let mut declined = false;
-    let Some(portal) = RemoteDesktopPortal::connect(&mut declined).map(Arc::new) else {
-        let delay = if declined { DECLINED_FOR } else { Duration::from_secs(60) };
-        *retry = Some(Instant::now() + delay);
-        return None;
+    let (tell, told) = std::sync::mpsc::channel();
+    let ask = move || {
+        let mut declined = false;
+        let portal = RemoteDesktopPortal::connect(&mut declined).map(Arc::new);
+        if let Some(portal) = &portal {
+            *PORTAL.lock().unwrap_or_else(|e| e.into_inner()) = Some(portal.clone());
+            follow_end(portal.clone());
+        } else {
+            let delay = if declined { DECLINED_FOR } else { Duration::from_secs(60) };
+            *RETRY.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now() + delay);
+        }
+        drop(asker);
+        // Nobody listens once the event has gone on without it.
+        let _ = tell.send(portal);
     };
-    *PORTAL.lock().unwrap_or_else(|e| e.into_inner()) = Some(portal.clone());
-    follow_end(portal.clone());
-    Some(portal)
+    if std::thread::Builder::new().name("remote-ask".into()).spawn(ask).is_err() {
+        return Standalone::Unavailable;
+    }
+    match told.recv_timeout(SESSION_WAIT) {
+        Ok(Some(portal)) => Standalone::Open(portal),
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+            tracing::info!("the desktop asks whether this PC may be controlled: input waits for the answer");
+            Standalone::Asking
+        }
+        Ok(None) | Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => Standalone::Unavailable,
+    }
 }
 
 pub(super) fn has_remote_desktop_portal() -> bool {
+    portal_offers("org.freedesktop.portal.RemoteDesktop", "AvailableDeviceTypes")
+}
+
+/// Whether the desktop's portal has `interface` with anything in `available`, the
+/// property that says what it offers. A portal can run without either: on Sway
+/// and Hyprland it usually shares the screen but takes no input.
+pub(crate) fn portal_offers(interface: &str, available: &str) -> bool {
     super::non_tokio(|| {
         let Ok(conn) = crate::platform::session_bus() else {
             return false;
@@ -448,11 +518,11 @@ pub(super) fn has_remote_desktop_portal() -> bool {
             "/org/freedesktop/portal/desktop",
             Some("org.freedesktop.DBus.Properties"),
             "Get",
-            &("org.freedesktop.portal.RemoteDesktop", "AvailableDeviceTypes"),
+            &(interface, available),
         ) else {
             return false;
         };
-        if let Ok(val) = msg.body().deserialize::<zbus::zvariant::OwnedValue>()
+        if let Ok(val) = msg.body().deserialize::<zbus::OwnedVariant>()
             && let Ok(types) = u32::try_from(val)
         {
             return types != 0;

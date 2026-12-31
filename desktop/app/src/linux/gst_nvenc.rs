@@ -16,7 +16,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use crate::pc_mirror::{MAX_PC_SCREEN_EDGE, MAX_PC_SCREEN_FPS, PIPEWIRE_EXACT_TARGET};
+use crate::pc_mirror::{MAX_MONITOR_EDGE, MAX_PC_SCREEN_FPS, PIPEWIRE_EXACT_TARGET};
 
 const WORKER: &str = "--pc-mirror-nvenc-worker";
 const MAX_PACKET: usize = 8 * 1024 * 1024;
@@ -29,6 +29,7 @@ unsafe extern "C" {
         h: u32,
         fps: u32,
         bitrate: u32,
+        ask_size: bool,
     ) -> i32;
 }
 
@@ -44,11 +45,12 @@ fn valid_pipewire_target(target: &str) -> bool {
     }
 }
 
-fn valid_worker_options(exact: u32, w: u32, h: u32, fps: u32, bitrate: u32) -> bool {
+fn valid_worker_options(exact: u32, w: u32, h: u32, fps: u32, bitrate: u32, ask_size: u32) -> bool {
     exact <= 1
+        && ask_size <= 1
         && (10..=MAX_PC_SCREEN_FPS).contains(&fps)
-        && (64..=MAX_PC_SCREEN_EDGE).contains(&w)
-        && (64..=MAX_PC_SCREEN_EDGE).contains(&h)
+        && (64..=MAX_MONITOR_EDGE).contains(&w)
+        && (64..=MAX_MONITOR_EDGE).contains(&h)
         && (500_000..=20_000_000).contains(&bitrate)
 }
 
@@ -62,7 +64,7 @@ pub(crate) fn worker_main() -> Option<ExitCode> {
     else {
         return Some(ExitCode::FAILURE);
     };
-    let Ok([exact, w, h, fps, bitrate]): Result<[u32; 5], _> = args
+    let Ok([exact, w, h, fps, bitrate, ask_size]): Result<[u32; 6], _> = args
         .map(|v| v.to_str().and_then(|s| s.parse::<u32>().ok()))
         .collect::<Option<Vec<_>>>()
         .unwrap_or_default()
@@ -70,7 +72,7 @@ pub(crate) fn worker_main() -> Option<ExitCode> {
     else {
         return Some(ExitCode::FAILURE);
     };
-    if !valid_worker_options(exact, w, h, fps, bitrate) {
+    if !valid_worker_options(exact, w, h, fps, bitrate, ask_size) {
         return Some(ExitCode::FAILURE);
     }
     if exact == 1 {
@@ -80,11 +82,8 @@ pub(crate) fn worker_main() -> Option<ExitCode> {
     let Ok(target) = CString::new(target) else { return Some(ExitCode::FAILURE) };
     // The desktop passes the portal connection as fd 3. The worker borrows
     // the validated, NUL-terminated source arguments for the duration of this call.
-    Some(if unsafe { nectarlink_run_nvenc_worker(3, target.as_ptr(), w, h, fps, bitrate) } == 0 {
-        ExitCode::SUCCESS
-    } else {
-        ExitCode::FAILURE
-    })
+    let ran = unsafe { nectarlink_run_nvenc_worker(3, target.as_ptr(), w, h, fps, bitrate, ask_size == 1) };
+    Some(if ran == 0 { ExitCode::SUCCESS } else { ExitCode::FAILURE })
 }
 
 pub(crate) fn enabled() -> bool {
@@ -133,6 +132,7 @@ pub(crate) struct Capture {
 }
 
 impl Capture {
+    /// With `ask_size`, the desktop makes the screen as large as the picture.
     pub(crate) fn start(
         remote: OwnedFd,
         target: &str,
@@ -140,13 +140,14 @@ impl Capture {
         (w, h): (u32, u32),
         fps: u32,
         bitrate: u32,
+        ask_size: bool,
     ) -> std::io::Result<Self> {
         let fd = remote.as_raw_fd();
         let mut command = Command::new(std::env::current_exe()?);
         super::launch_env::for_own_program(&mut command)
             .arg(WORKER)
             .arg(target)
-            .args([u32::from(exact), w, h, fps, bitrate].map(|n| n.to_string()))
+            .args([u32::from(exact), w, h, fps, bitrate, u32::from(ask_size)].map(|n| n.to_string()))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped());
         // SAFETY: only async-signal-safe calls run after fork.
@@ -228,20 +229,23 @@ mod tests {
 
     #[test]
     fn worker_accepts_the_new_screen_quality_presets() {
-        assert!(valid_worker_options(1, 1920, 1080, 60, 12_000_000));
-        assert!(valid_worker_options(1, 2560, 1440, 60, 18_000_000));
-        assert!(valid_worker_options(1, 1920, 1080, 90, 16_000_000));
-        assert!(valid_worker_options(1, 2560, 1440, 90, 20_000_000));
-        assert!(valid_worker_options(0, 1440, 2560, 90, 20_000_000));
+        assert!(valid_worker_options(1, 1920, 1080, 60, 12_000_000, 0));
+        assert!(valid_worker_options(1, 2560, 1440, 60, 18_000_000, 0));
+        assert!(valid_worker_options(1, 1920, 1080, 90, 16_000_000, 0));
+        assert!(valid_worker_options(1, 2560, 1440, 90, 20_000_000, 0));
+        assert!(valid_worker_options(0, 1440, 2560, 90, 20_000_000, 0));
+        assert!(valid_worker_options(1, 3840, 2160, 60, 20_000_000, 0), "a monitor's");
+        assert!(valid_worker_options(1, 3840, 2160, 60, 20_000_000, 1), "made for it");
     }
 
     #[test]
     fn worker_still_rejects_out_of_bounds_options() {
-        assert!(!valid_worker_options(2, 2560, 1440, 90, 20_000_000));
-        assert!(!valid_worker_options(1, 2561, 1440, 90, 20_000_000));
-        assert!(!valid_worker_options(1, 1440, 2561, 90, 20_000_000));
-        assert!(!valid_worker_options(1, 2560, 1440, 91, 20_000_000));
-        assert!(!valid_worker_options(1, 2560, 1440, 90, 20_000_001));
+        assert!(!valid_worker_options(1, 2560, 1440, 90, 20_000_000, 2));
+        assert!(!valid_worker_options(2, 2560, 1440, 90, 20_000_000, 0));
+        assert!(!valid_worker_options(1, 3841, 1440, 90, 20_000_000, 0));
+        assert!(!valid_worker_options(1, 1440, 3841, 90, 20_000_000, 0));
+        assert!(!valid_worker_options(1, 2560, 1440, 91, 20_000_000, 0));
+        assert!(!valid_worker_options(1, 2560, 1440, 90, 20_000_001, 0));
     }
 
     #[test]

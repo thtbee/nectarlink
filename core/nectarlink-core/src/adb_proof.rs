@@ -114,16 +114,19 @@ async fn hand_back(shared: &Shared, session: &Session, adb_addr: SocketAddr, non
 /// `serials` with the one `known` to be the phone first, then those at one of its addresses.
 #[cfg(feature = "adb")]
 pub(crate) fn likely_first(mut serials: Vec<String>, known: Option<&str>, ips: &[IpAddr]) -> Vec<String> {
-    serials.sort_by_key(|serial| {
-        if known == Some(serial.as_str()) {
-            0
-        } else if serial.parse::<SocketAddr>().is_ok_and(|addr| ips.contains(&addr.ip())) {
-            1
-        } else {
-            2
-        }
-    });
+    serials.sort_by_key(|serial| place(serial, known, ips));
     serials
+}
+
+/// Where `serial` comes in that order; the lowest is asked first.
+pub(crate) fn place(serial: &str, known: Option<&str>, ips: &[IpAddr]) -> u8 {
+    if known == Some(serial) {
+        0
+    } else if serial.parse::<SocketAddr>().is_ok_and(|addr| ips.contains(&addr.ip())) {
+        1
+    } else {
+        2
+    }
 }
 
 #[cfg(all(test, feature = "adb"))]

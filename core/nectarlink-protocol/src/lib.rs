@@ -13,7 +13,9 @@ mod id;
 pub mod messages;
 pub mod pairing;
 pub mod pen;
+pub mod pointer;
 mod video;
+mod weight;
 #[cfg(test)]
 mod wire_compat;
 
@@ -25,7 +27,10 @@ pub use frame::{
 };
 pub use id::{DeviceId, ParseDeviceIdError};
 pub use messages::LinuxUnlockChallenge;
-pub use video::{MAX_VIDEO_PACKET, PacketKind, VideoPacket, read_video_packet, video_packet_header};
+pub use video::{
+    MAX_SOUND_PACKET, MAX_VIDEO_PACKET, PacketKind, VideoPacket, read_sound_packet, read_video_packet,
+    video_packet_header,
+};
 
 /// ALPN for normal sessions between paired devices.
 pub const ALPN_SESSION: &[u8] = b"nectarlink/0";

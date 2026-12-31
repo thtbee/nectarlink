@@ -29,6 +29,7 @@ const FONTS: &[(&str, &str, &str)] = &[
     ("Figtree", "OFL-Figtree.txt", "https://github.com/erikdkennedy/figtree"),
     ("Instrument Serif", "OFL-InstrumentSerif.txt", "https://github.com/Instrument/instrument-serif"),
     ("Space Mono", "OFL-SpaceMono.txt", "https://github.com/googlefonts/spacemono"),
+    ("Vazirmatn", "OFL-Vazirmatn.txt", "https://github.com/rastikerdar/vazirmatn"),
 ];
 
 /// Which list on the page an entry is in.

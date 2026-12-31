@@ -4,6 +4,7 @@ package app.nectarlink.android.core
 
 import android.content.Context
 import app.nectarlink.android.diag.Crashes
+import app.nectarlink.core.AppIconKey
 import app.nectarlink.core.CallCommand
 import app.nectarlink.core.CallLogEntry
 import app.nectarlink.core.CallSim
@@ -16,6 +17,7 @@ import app.nectarlink.core.MirrorInputEvent
 import app.nectarlink.core.MirrorOptions
 import app.nectarlink.core.NotificationFailure
 import app.nectarlink.core.PhoneApp
+import app.nectarlink.core.PhoneAppIcon
 import app.nectarlink.core.PhoneToggleValue
 import app.nectarlink.core.Platform
 import app.nectarlink.core.PhotoAlbum
@@ -199,7 +201,7 @@ internal class GuardedPlatform internal constructor(
     override fun endCallIfIdle(id: String): Boolean = guard("endCallIfIdle", false) { inner.endCallIfIdle(id) }
     override fun callCommand(id: String, command: CallCommand): Boolean = guard("callCommand", false) { inner.callCommand(id, command) }
 
-    override fun callLog(before: Long?, limit: UInt): List<CallLogEntry> = guard("callLog", emptyList()) { inner.callLog(before, limit) }
+    override fun callLog(before: Long?, limit: UInt): List<CallLogEntry> = guardRead("callLog") { inner.callLog(before, limit) }
 
     override fun callDial(number: String): Boolean = guard("callDial", false) { inner.callDial(number) }
 
@@ -207,7 +209,7 @@ internal class GuardedPlatform internal constructor(
 
     override fun callDialOn(number: String, sim: String): Boolean = guard("callDialOn", false) { inner.callDialOn(number, sim) }
 
-    override fun contacts(query: String?, offset: UInt, limit: UInt): List<Contact> = guard("contacts", emptyList()) { inner.contacts(query, offset, limit) }
+    override fun contacts(query: String?, offset: UInt, limit: UInt): List<Contact> = guardRead("contacts") { inner.contacts(query, offset, limit) }
 
     override fun diagFacts(): ReportDevice? = guard("diagFacts", null) { inner.diagFacts() }
 
@@ -217,6 +219,18 @@ internal class GuardedPlatform internal constructor(
 
     override fun appManageRequested(pcId: String, pkg: String, action: String): app.nectarlink.core.AppManageResult =
         guard("appManageRequested", app.nectarlink.core.AppManageResult.FAILED) { inner.appManageRequested(pcId, pkg, action) }
+
+    // A phone that can't say counts as locked, and one that can't ask doesn't show anything.
+    override fun phoneScreenLook(): app.nectarlink.core.PhoneScreenLook =
+        guard("phoneScreenLook", app.nectarlink.core.PhoneScreenLook.LOCKED) { inner.phoneScreenLook() }
+
+    override fun phoneScreenAsked(peerId: String, question: app.nectarlink.core.PhoneScreenQuestion): app.nectarlink.core.PhoneScreenAsk =
+        guard("phoneScreenAsked", app.nectarlink.core.PhoneScreenAsk.CANT_ASK) { inner.phoneScreenAsked(peerId, question) }
+
+    override fun phoneScreenOver(peerId: String, ask: ULong, why: app.nectarlink.core.PhoneScreenEnd) =
+        guard("phoneScreenOver", Unit) { inner.phoneScreenOver(peerId, ask, why) }
+
+    override fun phoneScreenInput(peerId: String, input: MirrorInputEvent) = guard("phoneScreenInput", Unit) { inner.phoneScreenInput(peerId, input) }
 
     override fun mirrorStopRequested(pcId: String, session: UInt) = guard("mirrorStopRequested", Unit) { inner.mirrorStopRequested(pcId, session) }
 
@@ -272,6 +286,7 @@ internal class GuardedPlatform internal constructor(
     override fun cameraCaptureCancelled(pcId: String, requestId: String) = guard("cameraCaptureCancelled", Unit) { inner.cameraCaptureCancelled(pcId, requestId) }
 
     override fun phoneApps(withOff: Boolean): List<PhoneApp> = guard("phoneApps", emptyList()) { inner.phoneApps(withOff) }
+    override fun phoneAppIcons(apps: List<AppIconKey>): List<PhoneAppIcon> = guard("phoneAppIcons", emptyList()) { inner.phoneAppIcons(apps) }
     override fun allPhoneApps(): List<PhoneApp> = guard("allPhoneApps", emptyList()) { inner.allPhoneApps() }
 
     override fun smsThreads(limit: UInt): List<SmsThread> = guardRead("smsThreads") { inner.smsThreads(limit) }
@@ -351,6 +366,8 @@ internal class GuardedPlatform internal constructor(
     override fun storageList(path: String): List<StorageEntry> = guardStorage("storageList") {
         inner.storageList(path)
     }
+
+    override fun storageId(path: String): String? = guard("storageId", null) { inner.storageId(path) }
 
     override fun storageOpenRead(path: String): StorageReadFile = guardStorage("storageOpenRead") {
         inner.storageOpenRead(path)

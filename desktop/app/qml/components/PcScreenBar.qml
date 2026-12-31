@@ -59,7 +59,7 @@ Rectangle {
             color: "white"
             text: bar.win.deviceName
         }
-        // Its screens, numbered in its own order; only with several.
+        // Its screens, by the numbers its own settings show; only with several.
         Rectangle {
             objectName: "pcScreenPicker"
             visible: bar.win.screens.length > 1
@@ -68,26 +68,37 @@ Rectangle {
             height: 32
             radius: Theme.pill(height)
             color: Qt.rgba(1, 1, 1, 0.11)
+            Marker {
+                readonly property Item shown: {
+                    const at = bar.win.screens.findIndex(s => s.shown)
+                    return at >= 0 && screenRepeater.count > at ? screenRepeater.itemAt(at) : null
+                }
+                at: shown ? { key: shown.modelData.id, x: screenRow.x + shown.x, y: screenRow.y + shown.y,
+                              width: shown.width, height: shown.height } : null
+                radius: Theme.pill(28)
+                color: "white"
+            }
             Row {
                 id: screenRow
                 x: 2
                 anchors.verticalCenter: parent.verticalCenter
                 Repeater {
+                    id: screenRepeater
                     model: bar.win.screens
                     delegate: Rectangle {
                         id: screen
                         required property var modelData
-                        required property int index
-                        objectName: "pcScreen" + (index + 1)
+                        objectName: "pcScreen" + modelData.number
                         width: 32
                         height: 28
                         radius: Theme.pill(height)
-                        color: modelData.shown ? "white" : Qt.rgba(1, 1, 1, screenHover.hovered ? 0.14 : 0)
+                        color: Qt.rgba(1, 1, 1, screenHover.hovered && !modelData.shown ? 0.14 : 0)
                         border.width: Theme.focusVisible(screen) ? 2 : 0
                         border.color: Theme.primaryOnDark
                         activeFocusOnTab: true
                         Accessible.role: Accessible.RadioButton
-                        Accessible.name: qsTranslate("PcScreenWindow", "Screen %1").arg(Format.digits(index + 1))
+                        Accessible.name: [qsTranslate("PcScreenWindow", "Screen %1").arg(Format.digits(modelData.number)),
+                                          modelData.name].filter(t => t.length > 0).join(", ")
                         Accessible.checkable: true
                         Accessible.checked: Boolean(modelData.shown)
                         Accessible.onPressAction: screen.pick()
@@ -102,7 +113,7 @@ Rectangle {
                         Txt {
                             anchors.centerIn: parent
                             role: "label"
-                            text: Format.digits(screen.index + 1)
+                            text: Format.digits(screen.modelData.number)
                             color: screen.modelData.shown ? "#121212" : "white"
                         }
                         HoverHandler { id: screenHover; cursorShape: Qt.PointingHandCursor }
@@ -110,6 +121,19 @@ Rectangle {
                     }
                 }
             }
+        }
+        // The monitor that shows, by name: a number alone can be hard to place.
+        Txt {
+            objectName: "pcScreenMonitorName"
+            readonly property var shown: bar.win.screens.find(s => s.shown) || ({})
+            visible: text.length > 0 && (bar.floating || bar.width > 640)
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, 160)
+            elide: Text.ElideRight
+            role: "caption"
+            verbatim: true
+            color: Qt.rgba(1, 1, 1, 0.72)
+            text: shown.name || ""
         }
     }
 

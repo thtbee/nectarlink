@@ -201,4 +201,35 @@ class PickedFolderSwapTest {
         assertEquals("what_ a_b.txt", PickedFolderSwap.storableName("what? a:b.txt"))
         assertEquals("Ünï 名.txt", PickedFolderSwap.storableName("Ünï 名.txt"))
     }
+
+    @Test
+    fun whatTheAppsEndLeftOfASaveIsClearedUp() {
+        val before = "0f8fad5b-d9cb-469f-a165-70867728950e"
+        val long = "x".repeat(70) + ".txt"
+        folder.put("p", ".nectarlink-part-$before-film.mp4", "half")
+        folder.put("p", ".nectarlink-old-$before-notes.txt", "the only copy")
+        // The new one is in place: which of the two the user wants, nobody can say.
+        folder.put("p", ".nectarlink-old-$before-list.txt", "old list")
+        folder.put("p", "List.txt", "new list")
+        folder.put("p", ".nectarlink-old-$before-${long.takeLast(60)}", "a name cut short")
+        folder.put("p", ".nectarlink-staging", "something else")
+        fun children() = folder.files.filterValues { it.parent == "p" }.map { (id, doc) -> id to doc.name }
+
+        assertTrue(swap.tidy(children()))
+        assertEquals("the only copy", folder.text("p", "notes.txt"))
+        assertEquals(
+            setOf("notes.txt", ".nectarlink-old-$before-list.txt", "List.txt", ".nectarlink-old-$before-${long.takeLast(60)}", ".nectarlink-staging"),
+            folder.names("p").toSet(),
+        )
+        assertEquals(false, swap.tidy(children()))
+
+        // A save that's going on keeps its files.
+        val now = "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+        var during: Boolean? = null
+        folder.keeps = { _, bytes -> bytes.also { during = swap.tidy(children()) } }
+        val saving = PickedFolderSwap(folder, newId = { now }, settle = {})
+        saving.save("p", "new.txt", null, 3) { ByteArrayInputStream("new".toByteArray()) }
+        assertEquals(false, during)
+        assertEquals("new", folder.text("p", "new.txt"))
+    }
 }

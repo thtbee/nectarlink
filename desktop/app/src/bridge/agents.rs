@@ -195,7 +195,14 @@ fn folders_json(folders: &[std::path::PathBuf]) -> Value {
     Value::Array(folders.iter().map(folder).collect())
 }
 
+/// The action that `remembered` is about: "Always allow" for a Deck tile is kept by tile, as
+/// `deck.run#…`.
+fn action_of(remembered: &str) -> &str {
+    remembered.split_once('#').map_or(remembered, |(action, _)| action)
+}
+
 fn client_json(c: &nectarlink_actions::Client) -> Value {
+    let remembered: std::collections::BTreeSet<&str> = c.remembered.iter().map(|r| action_of(r)).collect();
     json!({
         "id": c.id,
         "label": c.label,
@@ -204,7 +211,7 @@ fn client_json(c: &nectarlink_actions::Client) -> Value {
         "preset": preset_of(&c.grants),
         "grants": c.grants_text(),
         "devices": c.devices,
-        "remembered": c.remembered,
+        "remembered": remembered,
         "paused": c.paused,
         "lastUsed": c.last_used.unwrap_or(0),
     })
@@ -253,7 +260,7 @@ fn set_level(c: &mut nectarlink_actions::Client, scope: nectarlink_actions::Scop
     c.grants.retain(|g| g.scope != scope);
     c.grants.extend(after.iter().map(|access| Grant::new(scope, *access)));
     for action in nectarlink_actions::registry::all().iter().filter(|a| a.scope == scope) {
-        c.remembered.remove(action.id);
+        c.remembered.retain(|r| action_of(r) != action.id);
     }
 }
 
@@ -270,7 +277,7 @@ impl qobject::Agents {
     /// The confirmation at once, and the page's lists soon while it shows.
     fn refresh(mut self: Pin<&mut Self>) {
         let confirmation = crate::agents::current_confirmation()
-            .map(|r| confirmation_json(&r).to_string())
+            .map(|(request, previews)| confirmation_json(&request, previews.as_ref()).to_string())
             .unwrap_or_default();
         self.as_mut().set_confirmation(QString::from(&confirmation));
         if view().shown {
@@ -296,7 +303,8 @@ impl qobject::Agents {
 
     pub fn ask_again(&self, id: &QString, action: &QString) {
         crate::agents::update_client(&String::from(id), |c| {
-            c.remembered.remove(&String::from(action));
+            let action = String::from(action);
+            c.remembered.retain(|r| action_of(r) != action);
         });
     }
 
@@ -388,7 +396,16 @@ impl qobject::Agents {
 }
 
 /// The confirmation as `AgentConfirmSheet.qml` reads it.
-fn confirmation_json(r: &nectarlink_actions::ConfirmRequest) -> Value {
+fn confirmation_json(
+    r: &nectarlink_actions::ConfirmRequest,
+    previews: Option<&std::collections::HashMap<String, std::path::PathBuf>>,
+) -> Value {
+    // A picture's address for each photo, or "" for one without.
+    let photos: Vec<String> = r.photos.as_ref().zip(previews).map_or_else(Vec::new, |((_, ids), found)| {
+        ids.iter()
+            .map(|id| found.get(id).map(|path| crate::icons::file_url(path)).unwrap_or_default())
+            .collect()
+    });
     let lines = |lines: &[(String, String)]| -> Vec<Value> {
         lines.iter().map(|(label, value)| json!({ "label": label, "value": value })).collect()
     };
@@ -396,6 +413,7 @@ fn confirmation_json(r: &nectarlink_actions::ConfirmRequest) -> Value {
         "id": r.id, "client": r.client, "action": r.action, "title": r.title, "device": r.device,
         "target": lines(&r.target), "details": lines(&r.details),
         "canRemember": r.can_remember, "outside": r.outside,
+        "photos": photos, "loading": r.photos.is_some() && previews.is_none(),
     })
 }
 
@@ -590,6 +608,15 @@ mod tests {
     }
 
     #[test]
+    fn tiles_always_allowed_show_as_one_line_and_go_together() {
+        let mut c = client();
+        c.remembered = ["deck.run#1.2", "deck.run#3.4", "phone.settings_set"].map(str::to_owned).into();
+        assert_eq!(client_json(&c)["remembered"], json!(["deck.run", "phone.settings_set"]));
+        set_level(&mut c, nectarlink_actions::Scope::Deck, "write");
+        assert_eq!(c.remembered, ["phone.settings_set".to_owned()].into());
+    }
+
+    #[test]
     fn a_folder_is_shown_as_people_write_it_and_removed_as_its_kept() {
         let folders = folders_json(&[r"\\?\C:\Users\me\Reports".into(), "/home/me/Reports".into()]);
         assert_eq!(folders[0]["name"], r"C:\Users\me\Reports");
@@ -609,12 +636,39 @@ mod tests {
             details: Vec::new(),
             can_remember: true,
             outside: true,
+            photos: None,
         };
-        let json = confirmation_json(&request);
+        let json = confirmation_json(&request, None);
+        assert_eq!((&json["photos"], &json["loading"]), (&json!([]), &json!(false)));
         assert_eq!((&json["outside"], &json["canRemember"]), (&json!(true), &json!(true)));
         // What stands for a whole folder is translated by its exact words.
         let words = include_str!("../../qml/components/AgentWords.qml");
         assert!(words.contains(&format!("\"{}\"", nectarlink_actions::folders::WHOLE_FOLDER)));
+    }
+
+    #[test]
+    fn the_window_shows_the_photos_it_asks_about() {
+        let request = nectarlink_actions::ConfirmRequest {
+            id: "cf_1".into(),
+            client: "Helper".into(),
+            action: "photos.delete".into(),
+            title: "Delete photos".into(),
+            device: None,
+            target: vec![("photos".into(), "2".into())],
+            details: Vec::new(),
+            can_remember: false,
+            outside: false,
+            photos: Some((nectarlink_core::DeviceId([1; 32]), vec!["a".into(), "b".into()])),
+        };
+        assert_eq!(confirmation_json(&request, None)["loading"], json!(true));
+        let found = [("b".to_owned(), std::env::temp_dir().join("b.jpg"))].into();
+        let json = confirmation_json(&request, Some(&found));
+        assert_eq!(
+            (&json["loading"], &json["photos"][0]),
+            (&json!(false), &json!("")),
+            "one without is shown so"
+        );
+        assert!(json["photos"][1].as_str().unwrap().ends_with("b.jpg"));
     }
 
     #[test]

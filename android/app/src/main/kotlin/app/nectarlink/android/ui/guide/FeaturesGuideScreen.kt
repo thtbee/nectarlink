@@ -89,8 +89,6 @@ private data class ResolvedGuideCard(
     val id: String,
     val title: String,
     val summary: String,
-    val whereLine: String,
-    val needsLine: String,
     val externalSteps: List<String>,
     val showMeTarget: GuideHighlightTarget?,
     val badge: FeatureLiveBadge?,
@@ -183,8 +181,6 @@ fun FeaturesGuideScreen(
                 id = entry.id,
                 title = res.getString(entry.titleRes),
                 summary = res.getString(entry.summaryRes),
-                whereLine = res.getString(R.string.guide_where_prefix, res.getString(entry.whereTextRes)),
-                needsLine = res.getString(R.string.guide_needs_prefix, res.getString(entry.needsSummaryRes)),
                 externalSteps = entry.externalStepResIds.map { res.getString(it) },
                 showMeTarget = entry.showMeTarget,
                 badge = if (showBadge) badge else null,
@@ -428,28 +424,6 @@ private fun FeatureGuideCard(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .bentoWell(
-                    cornerRadius = tileRadius(),
-                    fillColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                )
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = card.whereLine,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = card.needsLine,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
         if (card.externalSteps.isNotEmpty()) {
             Column(
                 modifier = Modifier
@@ -585,18 +559,13 @@ private fun FeatureLearnMoreSheetContent(
         )
 
         GuideSectionBlock(
-            heading = stringResource(R.string.guide_sheet_options),
-            items = entry.optionsExplainedResIds.map { stringResource(it) },
-        )
-
-        GuideSectionBlock(
             heading = stringResource(R.string.guide_sheet_privacy),
-            items = listOf(stringResource(entry.dataAndPrivacyRes)),
+            items = listOfNotNull(entry.dataAndPrivacyRes).map { stringResource(it) },
         )
 
         GuideSectionBlock(
             heading = stringResource(R.string.guide_sheet_limits),
-            items = listOf(stringResource(entry.limitsRes)),
+            items = listOfNotNull(entry.limitsRes).map { stringResource(it) },
         )
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
@@ -619,11 +588,13 @@ private fun FeatureLearnMoreSheetContent(
     }
 }
 
+/** A heading and its lines, or nothing without any. */
 @Composable
 private fun GuideSectionBlock(
     heading: String,
     items: List<String>,
 ) {
+    if (items.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = heading,

@@ -65,13 +65,13 @@ SettingsSection {
         // Every paired device, stacked. By ID: a phone coming near or
         // going would otherwise make its card, and its switch, again.
         Repeater {
-            model: settingsLogic.deviceIds.length > 0 ? settingsLogic.deviceIds.split(",") : []
+            model: SyncModel { rows: settingsLogic.deviceIds.split(",") }
             delegate: Card {
                 id: deviceCard
                 // The device's ID.
-                required property string modelData
-                readonly property var device: settingsLogic.device(modelData) || ({})
-                readonly property string deviceId: modelData
+                required property string rid
+                readonly property var device: settingsLogic.device(rid) || ({})
+                readonly property string deviceId: rid
                 readonly property string name: device.name || ""
                 readonly property bool online: Boolean(device.online)
                 readonly property bool isPc: device.role === "pc"
@@ -85,6 +85,7 @@ SettingsSection {
                 Column {
                     width: parent.width
                     spacing: 14
+                    Glides {}
                     Row {
                         width: parent.width
                         spacing: 12
@@ -153,7 +154,7 @@ SettingsSection {
                         title: qsTranslate("SettingsPage", "Pin to the sidebar")
                         description: railRow.full
                             ? qsTranslate("SettingsPage", "Up to %n devices can be pinned.", "", Preferences.maxRailDevices())
-                            : qsTranslate("SettingsPage", "Keeps it in the sidebar, for switching in one click.")
+                            : qsTranslate("SettingsPage", "Switch to it in one click.")
                         Toggle {
                             label: qsTranslate("SettingsPage", "Pin %1 to the sidebar", "%1 is a device name").arg(deviceCard.name)
                             checked: railRow.isPinned
@@ -243,6 +244,43 @@ SettingsSection {
                             }
                         }
                     }
+                    // One Wi-Fi network for the phone (#1781). The switch is about both ways.
+                    ListRow {
+                        id: wifiRow
+                        objectName: "wifiShareRow:" + deviceCard.deviceId
+                        readonly property var sharing: {
+                            try { return JSON.parse(WifiShare.phones || "{}")[deviceCard.deviceId] || ({}) } catch (e) { return ({}) }
+                        }
+                        readonly property bool open: Boolean(sharing.allowed) && sharing.blocked === ""
+                        width: parent.width
+                        visible: !deviceCard.isPc
+                        iconPath: StrokeIcons.wifi
+                        newKey: "share-wifi"
+                        title: qsTranslate("SettingsPage", "Share Wi-Fi")
+                        description: sharing.allowed && sharing.blocked
+                            ? sharing.blocked
+                            : qsTranslate("SettingsPage", "One network at a time, either way. You're asked each time.")
+                        Row {
+                            spacing: 12
+                            Button {
+                                objectName: "wifiShareOpen"
+                                anchors.verticalCenter: parent.verticalCenter
+                                variant: wifiRow.open ? "tonal" : "outline"
+                                size: "sm"
+                                enabled: wifiRow.open
+                                text: qsTranslate("SettingsPage", "Share a network")
+                                Accessible.name: qsTranslate("SettingsPage", "Share a Wi-Fi network with %1").arg(deviceCard.name)
+                                onClicked: WifiShare.open(deviceCard.deviceId)
+                            }
+                            Toggle {
+                                objectName: "wifiShareSwitch"
+                                anchors.verticalCenter: parent.verticalCenter
+                                label: qsTranslate("SettingsPage", "Wi-Fi sharing with %1").arg(deviceCard.name)
+                                checked: Boolean(wifiRow.sharing.allowed)
+                                onToggled: (on) => AppController.setDeviceToggle(deviceCard.deviceId, "wifi_share", on)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -270,7 +308,7 @@ SettingsSection {
                     iconPath: StrokeIcons.laptop
                     title: qsTranslate("SettingsPage", "This PC's name")
                     newKey: "own-name"
-                    description: qsTranslate("SettingsPage", "How this PC shows on your phones and other PCs. Leave it empty to use the computer's name, %1.").arg(Preferences.hostName())
+                    description: qsTranslate("SettingsPage", "The name your other devices see. Leave it empty for the computer's name, %1.").arg(Preferences.hostName())
                     Rectangle {
                         width: 200
                         height: 32

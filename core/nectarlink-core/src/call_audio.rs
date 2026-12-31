@@ -18,7 +18,7 @@ use nectarlink_protocol::{
         CallAudioAppStart, CallAudioApps, CallAudioStart, CallAudioStop, MirrorAudioConfig, StreamHeader,
         calls, types,
     },
-    read_video_packet, video_packet_header, write_frame,
+    read_sound_packet, video_packet_header, write_frame,
 };
 
 use crate::{Error, MirrorStream, Result, events::NodeEvent, node::Shared, session::Session};
@@ -42,7 +42,7 @@ fn is_call_format(config: &MirrorAudioConfig) -> bool {
 
 /// Reads a stream's first packet: the call's format, or nothing.
 async fn read_config(recv: &mut RecvStream) -> Option<MirrorAudioConfig> {
-    match read_video_packet(recv).await {
+    match read_sound_packet(recv).await {
         Ok(Some(p)) if p.kind == PacketKind::Config => {
             MirrorAudioConfig::from_cbor(&p.data).ok().filter(is_call_format)
         }
@@ -152,7 +152,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else if !shared.we_offer(calls::AUDIO) {
                 Envelope::error(ErrorCode::Unsupported, "this phone doesn't carry a call's sound")
             } else if !start.is_valid()
-                || !shared.calls.get().is_some_and(|c| c.id == start.id && c.state == calls::ACTIVE)
+                || !shared.calls.find(&start.id).is_some_and(|c| c.state == calls::ACTIVE)
             {
                 Envelope::error(ErrorCode::NotFound, "no such call in progress")
             } else if shared.call_audio_was_lost(&start.id) {
@@ -166,12 +166,14 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else {
                 // A call's sound comes first: a test in progress ends.
                 shared.stop_call_audio_test(&peer);
+                let call = start.id.clone();
                 match tokio::task::spawn_blocking(move || platform.call_audio_requested(&peer, &start.id))
                     .await
                     .unwrap_or_else(|e| Err(e.to_string()))
                 {
                     Ok(()) => {
                         shared.call_audio_app.store(false, std::sync::atomic::Ordering::Relaxed);
+                        shared.sound_carried(peer, Some(call));
                         Envelope::empty(types::OK)
                     }
                     Err(reason) => {
@@ -191,14 +193,12 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else if !start.is_valid() {
                 Envelope::error(ErrorCode::BadMessage, "invalid request")
             } else if start.call.as_ref().is_some_and(|id| {
-                !shared
-                    .calls
-                    .get()
-                    .is_some_and(|c| &c.id == id && c.state == calls::ACTIVE && c.app.is_some())
+                !shared.calls.find(id).is_some_and(|c| c.state == calls::ACTIVE && c.app.is_some())
             }) {
                 Envelope::error(ErrorCode::NotFound, "no such app call in progress")
             } else {
                 shared.stop_call_audio_test(&peer);
+                let call = start.call.clone();
                 let asked = tokio::task::spawn_blocking(move || {
                     platform.call_audio_app_requested(&peer, start.package.as_deref(), start.call.as_deref())
                 })
@@ -207,6 +207,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 match asked {
                     Ok(()) => {
                         shared.call_audio_app.store(true, std::sync::atomic::Ordering::Relaxed);
+                        shared.sound_carried(peer, call);
                         Envelope::empty(types::OK)
                     }
                     Err(reason) => {
@@ -240,6 +241,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             // A body that doesn't read is a plain stop, as from older devices.
             let body = env.body::<CallAudioStop>().unwrap_or_default();
             shared.stop_call_audio(&peer);
+            shared.sound_not_carried(&peer);
             if body.lost() {
                 tracing::info!(
                     detail = body.detail().unwrap_or("none"),
@@ -283,6 +285,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
 
 /// The PC opened its `uplink` stream (header already read): its microphone,
 /// handed on as [`NodeEvent::CallAudioUplink`] for the phone to put into the call.
+/// Only while the phone carries a call's sound for that PC, which it asks for first.
 pub(crate) async fn receive_uplink(
     shared: Arc<Shared>,
     peer: DeviceId,
@@ -290,7 +293,8 @@ pub(crate) async fn receive_uplink(
     mut recv: RecvStream,
 ) {
     let offers = shared.we_offer(calls::AUDIO) || shared.we_offer(calls::AUDIO_APP);
-    if !allowed(&shared, &peer) || !offers {
+    // Only for a call or a voice chat this phone agreed to carry to that PC.
+    if !allowed(&shared, &peer) || !offers || !shared.carries_sound_for(&peer) {
         return refuse(send, recv);
     }
     if read_config(&mut recv).await.is_none() {
@@ -342,7 +346,7 @@ async fn pump_until(
     loop {
         let packet = tokio::select! {
             _ = stopped.notified() => break,
-            packet = read_video_packet(&mut recv) => packet,
+            packet = read_sound_packet(&mut recv) => packet,
         };
         match packet {
             Ok(Some(p)) if p.kind == PacketKind::Config => {
@@ -441,7 +445,7 @@ pub(crate) async fn receive_test_uplink(
         let packet = tokio::select! {
             _ = stopped.notified() => break,
             () = &mut at_most => break,
-            packet = read_video_packet(&mut recv) => packet,
+            packet = read_sound_packet(&mut recv) => packet,
         };
         match packet {
             Ok(Some(p)) if p.kind == PacketKind::Config => {
@@ -565,7 +569,7 @@ impl Shared {
         if self.call_audio_app.load(std::sync::atomic::Ordering::Relaxed) {
             return;
         }
-        let call = self.calls.get().map(|c| c.id);
+        let call = self.calls.phone_call().map(|c| c.id);
         *self.call_audio_lost.lock().unwrap_or_else(|e| e.into_inner()) = call;
     }
 
@@ -574,6 +578,27 @@ impl Shared {
     /// back. Another call tries afresh.
     pub(crate) fn call_audio_was_lost(&self, id: &str) -> bool {
         self.call_audio_lost.lock().unwrap_or_else(|e| e.into_inner()).as_deref() == Some(id)
+    }
+
+    /// On a phone: it agreed to carry sound for `peer`, of the call `call` or of a voice chat.
+    fn sound_carried(&self, peer: DeviceId, call: Option<String>) {
+        self.call_audio_carried.lock().unwrap_or_else(|e| e.into_inner()).insert(peer, call);
+    }
+
+    fn carries_sound_for(&self, peer: &DeviceId) -> bool {
+        self.call_audio_carried.lock().unwrap_or_else(|e| e.into_inner()).contains_key(peer)
+    }
+
+    pub(crate) fn sound_not_carried(&self, peer: &DeviceId) {
+        self.call_audio_carried.lock().unwrap_or_else(|e| e.into_inner()).remove(peer);
+    }
+
+    /// The phone's call `id` ended: no PC sends sound into it any more.
+    pub(crate) fn sound_ended_with(&self, id: &str) {
+        self.call_audio_carried
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .retain(|_, call| call.as_deref() != Some(id));
     }
 
     /// Ends the call sound arriving from `peer`, if any.

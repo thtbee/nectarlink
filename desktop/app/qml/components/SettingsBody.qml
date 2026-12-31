@@ -8,4 +8,5 @@ import app.nectarlink
 // to its own width.
 Column {
     spacing: Theme.gutter
+    Glides {}
 }

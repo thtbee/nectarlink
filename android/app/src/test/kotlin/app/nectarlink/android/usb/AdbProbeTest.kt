@@ -86,6 +86,11 @@ class AdbProbeTest {
 
     @Test
     fun noAnswerWhenTheCoreHasNone() {
-        assertNull(AdbProbe.answer(2000, listOf("usb", pc, nonce)) { _, _ -> null })
+        assertNull(AdbProbe.answer<String>(2000, listOf("usb", pc, nonce)) { _, _ -> null })
+    }
+
+    @Test
+    fun theColumnsHaveTheNamesPcsReadThemBy() {
+        assertEquals(listOf("phone", "sig"), AdbProbe.COLUMNS.toList())
     }
 }

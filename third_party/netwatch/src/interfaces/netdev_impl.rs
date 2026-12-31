@@ -73,6 +73,13 @@ fn to_interface(iface: netdev::Interface) -> Interface {
 
 /// Enumerates the machine's network interfaces and assembles the [`State`].
 pub(super) async fn get_state() -> State {
+    // NectarLink patch: asking Windows about its adapters can take a while, and this runs on
+    // the runtime's threads.
+    #[cfg(windows)]
+    let raw = tokio::task::spawn_blocking(netdev::interface::get_interfaces)
+        .await
+        .unwrap_or_default();
+    #[cfg(not(windows))]
     let raw = netdev::interface::get_interfaces();
     let local_addresses = local_addresses(&raw);
 
@@ -108,11 +115,13 @@ pub(super) async fn get_state() -> State {
     }
 }
 
-/// The shared home-router lookup for linux, android and windows.
+/// The shared home-router lookup for linux and android.
 ///
 /// BSD platforms do not use this as `netdev` cannot yet determine their default
 /// gateway, so they provide their own implementation.
-#[cfg(any(target_os = "linux", target_os = "android", target_os = "windows"))]
+///
+/// NectarLink patch: Windows has its own, in `windows.rs`.
+#[cfg(any(target_os = "linux", target_os = "android"))]
 pub(super) fn home_router() -> Option<super::HomeRouter> {
     let gateway = netdev::get_default_gateway().ok()?;
     let gateway = gateway
@@ -170,6 +179,7 @@ fn is_usable_v6(ip: &IpAddr) -> bool {
 }
 
 /// The local IP address of this machine, as reported by `netdev`.
+#[cfg(not(windows))]
 pub(super) fn local_ip() -> Option<IpAddr> {
     netdev::net::ip::get_local_ipaddr()
 }

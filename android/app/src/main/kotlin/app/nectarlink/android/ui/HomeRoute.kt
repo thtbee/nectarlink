@@ -102,6 +102,7 @@ internal fun HomeRoute(
     }
 
     val mirrorSession by MirrorService.session.collectAsStateWithLifecycle()
+    val phoneScreen by app.nectarlink.android.mirror.PhoneScreenShare.state.collectAsStateWithLifecycle()
     val webcamSession by WebcamService.session.collectAsStateWithLifecycle()
     val micStreamingTo by app.nectarlink.android.mic.MicService.streaming.collectAsStateWithLifecycle()
     val backgroundServiceEnabled by preferences.backgroundServiceEnabled.collectAsStateWithLifecycle()
@@ -145,6 +146,7 @@ internal fun HomeRoute(
                 actions = actions,
                 sessions = HomeSessions(
                     mirror = mirrorSession,
+                    shownTo = phoneScreen.shown,
                     webcam = webcamSession,
                     recorderActive = recorderActive,
                     micStreamingTo = micStreamingTo,
@@ -285,6 +287,7 @@ private fun rememberHomeActions(
             ),
             sessions = HomeSessionActions(
                 onStopMirror = { MirrorService.stopCurrent() },
+                onStopShowing = { app.nectarlink.android.mirror.PhoneScreenShare.stop(context) },
                 onOpenWebcam = { pcId ->
                     nav.webcamAutoStart = false
                     nav.webcamPcId = pcId

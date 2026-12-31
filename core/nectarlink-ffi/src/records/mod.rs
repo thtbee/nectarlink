@@ -6,11 +6,13 @@ mod comms;
 mod device;
 mod files_deck;
 mod media;
+mod wifi_share;
 
 pub use comms::*;
 pub use device::*;
 pub use files_deck::*;
 pub use media::*;
+pub use wifi_share::*;
 
 // ---- Records and enums ----
 
@@ -46,6 +48,23 @@ pub enum Event {
     PermissionAsked {
         id: String,
         what: String,
+    },
+    /// A paired PC offers a Wi-Fi network: ask the user, then `wifi_accept`, or
+    /// `wifi_finish` with a no.
+    WifiOffered {
+        id: String,
+        offer: WifiOffer,
+    },
+    /// An offer that wasn't answered is over: take the question away.
+    WifiOfferEnded {
+        id: String,
+        offer: String,
+    },
+    /// How a network this phone offered ended.
+    WifiShareEnded {
+        id: String,
+        offer: String,
+        end: WifiShareEnd,
     },
     Battery {
         id: String,
@@ -332,6 +351,16 @@ pub enum Event {
         on: bool,
         locked: bool,
     },
+    /// Another phone's screen isn't shown here any more, or won't be: once
+    /// for each `phone_screen_ask` that gave no reason itself.
+    PhoneScreenOver {
+        id: String,
+        why: PhoneScreenEnd,
+    },
+    /// The phone shown here refuses the taps and keys sent to it.
+    PhoneScreenTouchBlocked {
+        id: String,
+    },
     /// The persistent outgoing send queue changed.
     QueueChanged,
     /// Pending outgoing queue items were dropped because the peer was unpaired.
@@ -484,7 +513,9 @@ impl From<core::Error> for NectarlinkError {
         match e {
             core::Error::NotPaired => NectarlinkError::NotPaired,
             core::Error::Offline => NectarlinkError::Offline,
-            core::Error::Denied | core::Error::PhoneAway => NectarlinkError::Denied,
+            core::Error::Denied | core::Error::PhoneAway | core::Error::Busy | core::Error::PointerBusy => {
+                NectarlinkError::Denied
+            }
             core::Error::Declined | core::Error::Cancelled => NectarlinkError::Declined,
             core::Error::Timeout => NectarlinkError::Timeout,
             core::Error::VersionTooOld { side } => {

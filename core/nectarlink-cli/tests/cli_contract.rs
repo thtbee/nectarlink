@@ -1409,6 +1409,8 @@ Options:
   [the global options, as on the top page]
       --at <AT>
           Where to reach the phone, when discovery can't
+      --force
+          Replace the file the phone has there
   -h, --help
           Print help
 

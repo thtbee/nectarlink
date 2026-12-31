@@ -30,6 +30,8 @@ Rectangle {
     color: "#FFFFFF"
     border.width: Theme.graphite ? 1 : 0
     border.color: Theme.outlineVariant
+    layer.enabled: Theme.shapeLayers
+    layer.smooth: true
 
     Shape {
         width: qr.modules

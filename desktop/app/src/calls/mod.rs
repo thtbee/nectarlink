@@ -47,8 +47,8 @@ pub use state::*;
 /// Call log entries read at a time, and contacts per page.
 const LOG_PAGE: u32 = 50;
 const CONTACTS_PAGE: u32 = 200;
-/// Up to 5,000 contacts: plenty of people have more than a few hundred.
-const MAX_CONTACT_PAGES: u32 = 25;
+/// The most contacts listed: a phone that never runs out isn't read for ever.
+const MAX_CONTACTS: usize = 50_000;
 
 /// The toast "device" for calls; their key is `<device ID> <call ID>`.
 pub const TOAST_GROUP: &str = "calls";

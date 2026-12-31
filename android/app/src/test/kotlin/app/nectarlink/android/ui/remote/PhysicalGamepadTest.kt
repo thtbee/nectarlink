@@ -157,7 +157,7 @@ class PhysicalGamepadTest {
             val down = tracker.onKeyEvent(keyEvent(KeyEvent.ACTION_DOWN, keyCode))
             assertTrue("keyCode=$keyCode should be consumed", down.consumed)
             assertTrue("keyCode=$keyCode should change snapshot", down.changed)
-            assertTrue("keyCode=$keyCode should mark buttons changed", down.buttonsOrTriggersChanged)
+            assertTrue("keyCode=$keyCode should mark buttons changed", down.urgent)
             assertEquals(bit, down.snapshot.buttons)
 
             // Key repeat is consumed without triggering a redundant state change.
@@ -207,6 +207,28 @@ class PhysicalGamepadTest {
         // Volume keys from the controller must pass through to Android.
         val volUp = tracker.onKeyEvent(keyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, deviceId = 7))
         assertFalse(volUp.consumed)
+    }
+
+    @Test
+    fun androidKeepsBackFromAndroid13OnlyForAControllerWithThatKey() {
+        assertTrue(PhysicalGamepadMapper.backIsAndroids(sdk = 33, hasBackKey = true))
+        assertTrue(PhysicalGamepadMapper.backIsAndroids(sdk = 37, hasBackKey = true))
+        assertFalse(PhysicalGamepadMapper.backIsAndroids(sdk = 32, hasBackKey = true))
+        assertFalse(PhysicalGamepadMapper.backIsAndroids(sdk = 37, hasBackKey = false))
+    }
+
+    @Test
+    fun aBackAndroidKeptIsPressedOnTheActiveController() {
+        val pad = fakeGamepad(id = 7)
+        val tracker = PhysicalGamepadTracker { if (it == 7) pad else null }
+        assertNull("no controller", tracker.setBack(true))
+
+        tracker.onDeviceAdded(7)
+        tracker.onKeyEvent(keyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_A, deviceId = 7))
+        assertEquals(PadSnapshot.A or PadSnapshot.BACK, tracker.setBack(true)?.buttons)
+        assertNull("already held", tracker.setBack(true))
+        assertEquals(PadSnapshot.A, tracker.setBack(false)?.buttons)
+        assertEquals(PadSnapshot.A, tracker.snapshot.buttons)
     }
 
     @Test
@@ -402,6 +424,7 @@ class PhysicalGamepadTest {
             PhysicalGamepadMapper.shouldAutoHide(
                 autoHideEnabled = false,
                 currentlyHidden = false,
+                choosing = false,
                 activePhysicalInput = true,
                 nowMs = 10_000L,
                 revealedManuallyAtMs = 0L,
@@ -411,6 +434,7 @@ class PhysicalGamepadTest {
             PhysicalGamepadMapper.shouldAutoHide(
                 autoHideEnabled = true,
                 currentlyHidden = false,
+                choosing = false,
                 activePhysicalInput = true,
                 nowMs = 10_000L,
                 revealedManuallyAtMs = 0L,
@@ -421,6 +445,7 @@ class PhysicalGamepadTest {
             PhysicalGamepadMapper.shouldAutoHide(
                 autoHideEnabled = true,
                 currentlyHidden = false,
+                choosing = false,
                 activePhysicalInput = true,
                 nowMs = 12_999L,
                 revealedManuallyAtMs = 10_000L,
@@ -431,22 +456,53 @@ class PhysicalGamepadTest {
             PhysicalGamepadMapper.shouldAutoHide(
                 autoHideEnabled = true,
                 currentlyHidden = false,
+                choosing = false,
                 activePhysicalInput = true,
                 nowMs = 13_000L,
                 revealedManuallyAtMs = 10_000L,
             ),
         )
+        // Someone is in the options, with a thumb on a stick: they stay.
+        assertFalse(
+            PhysicalGamepadMapper.shouldAutoHide(
+                autoHideEnabled = true,
+                currentlyHidden = false,
+                choosing = true,
+                activePhysicalInput = true,
+                nowMs = 13_000L,
+                revealedManuallyAtMs = 0L,
+            ),
+        )
+    }
+
+    private fun store(values: HashMap<String, Any>) = object : GamepadPrefs.Store {
+        override fun getBoolean(key: String, default: Boolean): Boolean = values[key] as? Boolean ?: default
+        override fun putBoolean(key: String, value: Boolean) {
+            values[key] = value
+        }
+
+        override fun getInt(key: String, default: Int): Int = values[key] as? Int ?: default
+        override fun putInt(key: String, value: Int) {
+            values[key] = value
+        }
+    }
+
+    @Test
+    fun gamepadOptionsAreKeptAndAnUnknownSizeIsTheUsualOne() {
+        val values = HashMap<String, Any>()
+        val store = store(values)
+        assertEquals(GamepadOptions(size = 100, vibration = true, partway = false, introSeen = false), GamepadPrefs.loadOptions(store))
+        val mine = GamepadOptions(size = 110, vibration = false, partway = true, introSeen = true)
+        GamepadPrefs.saveOptions(store, mine)
+        assertEquals(mine, GamepadPrefs.loadOptions(store))
+        assertEquals(listOf(90, 100, 110), GamepadOptions.SIZES)
+        values[GamepadPrefs.SIZE] = 300
+        assertEquals(100, GamepadPrefs.loadOptions(store).size)
     }
 
     @Test
     fun gamepadPrefsRoundTripAutoHideOption() {
-        val values = HashMap<String, Boolean>()
-        val store = object : GamepadPrefs.Store {
-            override fun getBoolean(key: String, default: Boolean): Boolean = values[key] ?: default
-            override fun putBoolean(key: String, value: Boolean) {
-                values[key] = value
-            }
-        }
+        val store = store(HashMap())
         assertFalse(GamepadPrefs.loadAutoHide(store))
         GamepadPrefs.saveAutoHide(store, true)
         assertTrue(GamepadPrefs.loadAutoHide(store))

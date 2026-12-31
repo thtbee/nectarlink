@@ -419,6 +419,43 @@ bool linux_clipboard_read(
 #endif
 }
 
+rust::Vec<rust::String> linux_clipboard_formats()
+{
+    rust::Vec<rust::String> result;
+#ifdef __linux__
+    auto formats = std::make_shared<QStringList>();
+    if (runOnQtMainThreadSync([formats]() {
+            const QClipboard *cb = QGuiApplication::clipboard();
+            if (const QMimeData *mime = cb ? cb->mimeData(QClipboard::Clipboard) : nullptr)
+                *formats = mime->formats();
+        })) {
+        for (const QString &format : std::as_const(*formats))
+            result.push_back(rust::String(format.toStdString()));
+    }
+#endif
+    return result;
+}
+
+rust::Vec<uint8_t> linux_clipboard_data(rust::Str format)
+{
+    rust::Vec<uint8_t> result;
+#ifdef __linux__
+    const QString name = QString::fromUtf8(format.data(), static_cast<qsizetype>(format.size()));
+    auto data = std::make_shared<QByteArray>();
+    if (runOnQtMainThreadSync([name, data]() {
+            const QClipboard *cb = QGuiApplication::clipboard();
+            if (const QMimeData *mime = cb ? cb->mimeData(QClipboard::Clipboard) : nullptr)
+                *data = mime->data(name);
+        })) {
+        result.reserve(static_cast<size_t>(data->size()));
+        std::copy(data->cbegin(), data->cend(), std::back_inserter(result));
+    }
+#else
+    (void)format;
+#endif
+    return result;
+}
+
 rust::Vec<rust::String> linux_clipboard_read_files()
 {
     rust::Vec<rust::String> result;

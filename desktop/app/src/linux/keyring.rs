@@ -50,10 +50,9 @@ use ring::{
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use zbus::{
-    blocking::{Connection, Proxy},
-    zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value},
-};
+use zbus::{ObjectPath, OwnedObjectPath, OwnedVariant, Variant};
+
+use super::dbus::{Connection, Proxy};
 
 /// The method id written into the key file for this protector. 0 is no
 /// protection, 1 Windows' and 2 macOS'.
@@ -549,7 +548,7 @@ fn run_prompt(conn: &Connection, prompt: &OwnedObjectPath, ask: bool) -> Result<
     let mut done = p.receive_signal("Completed").map_err(dbus)?;
     p.call_method("Prompt", &("",)).map_err(dbus)?;
     let Some(msg) = done.next() else { return Ok(false) };
-    let (dismissed, _result): (bool, OwnedValue) = msg.body().deserialize().map_err(dbus)?;
+    let (dismissed, _result): (bool, OwnedVariant) = msg.body().deserialize().map_err(dbus)?;
     Ok(!dismissed)
 }
 
@@ -599,11 +598,7 @@ impl SecretService {
     /// A connection of its own for each look: a kept one could answer for a
     /// keyring that was replaced meanwhile.
     fn connect(timeout: Duration) -> Result<Connection, Problem> {
-        zbus::blocking::connection::Builder::session()
-            .map_err(dbus)?
-            .method_timeout(timeout)
-            .build()
-            .map_err(dbus)
+        super::session_bus_within(timeout).map_err(dbus)
     }
 
     fn find_kind(kind: &str, look: Look) -> Result<Found, Problem> {
@@ -615,8 +610,8 @@ impl SecretService {
         if look == Look::IfOpen {
             open_collection(&conn, &service)?;
         }
-        let (_, session): (OwnedValue, OwnedObjectPath) =
-            service.call("OpenSession", &("plain", Value::from(""))).map_err(dbus)?;
+        let (_, session): (OwnedVariant, OwnedObjectPath) =
+            service.call("OpenSession", &("plain", Variant::from(""))).map_err(dbus)?;
 
         let attributes: HashMap<&str, &str> = HashMap::from([("application", APPLICATION), ("kind", kind)]);
         let search = || -> Result<(Vec<OwnedObjectPath>, Vec<OwnedObjectPath>), Problem> {
@@ -660,8 +655,8 @@ impl SecretService {
     fn remove_kind(kind: &str, key: &Key) -> Result<(), Problem> {
         let conn = Self::connect(CALL_TIMEOUT)?;
         let service = proxy(&conn, SERVICE_PATH, SERVICE_IFACE)?;
-        let (_, session): (OwnedValue, OwnedObjectPath) =
-            service.call("OpenSession", &("plain", Value::from(""))).map_err(dbus)?;
+        let (_, session): (OwnedVariant, OwnedObjectPath) =
+            service.call("OpenSession", &("plain", Variant::from(""))).map_err(dbus)?;
         let attributes: HashMap<&str, &str> = HashMap::from([("application", APPLICATION), ("kind", kind)]);
         let (unlocked, _): (Vec<OwnedObjectPath>, Vec<OwnedObjectPath>) =
             service.call("SearchItems", &(&attributes,)).map_err(dbus)?;
@@ -683,12 +678,12 @@ impl SecretService {
         let conn = Self::connect(CALL_TIMEOUT)?;
         let service = proxy(&conn, SERVICE_PATH, SERVICE_IFACE)?;
         let collection = open_collection(&conn, &service)?;
-        let (_, session): (OwnedValue, OwnedObjectPath) =
-            service.call("OpenSession", &("plain", Value::from(""))).map_err(dbus)?;
+        let (_, session): (OwnedVariant, OwnedObjectPath) =
+            service.call("OpenSession", &("plain", Variant::from(""))).map_err(dbus)?;
         let attributes: HashMap<&str, &str> = HashMap::from([("application", APPLICATION), ("kind", kind)]);
-        let properties: HashMap<&str, Value<'_>> = HashMap::from([
-            ("org.freedesktop.Secret.Item.Label", Value::from("NectarLink device key protection")),
-            ("org.freedesktop.Secret.Item.Attributes", Value::from(attributes)),
+        let properties: HashMap<&str, Variant<'_>> = HashMap::from([
+            ("org.freedesktop.Secret.Item.Label", Variant::from("NectarLink device key protection")),
+            ("org.freedesktop.Secret.Item.Attributes", Variant::from(attributes)),
         ]);
         let secret: Secret<'_> = (session.as_ref(), Vec::new(), key.to_vec(), "application/octet-stream");
         let collection = proxy(&conn, collection.as_str(), COLLECTION_IFACE)?;
@@ -1110,7 +1105,7 @@ mod tests {
         SecretService::remove_kind(kind, &[43; KEY_LEN]).unwrap();
         assert_eq!(find(Look::IfOpen).unwrap().keys, [key]);
 
-        let conn = Connection::session().unwrap();
+        let conn = Connection::open(zbus::connection::Builder::session()).unwrap();
         let service = proxy(&conn, SERVICE_PATH, SERVICE_IFACE).unwrap();
 
         // Locked: no prompt, no wait, and never taken for a missing entry.
@@ -1130,7 +1125,7 @@ mod tests {
             service.call("SearchItems", &(&attributes,)).unwrap();
         for item in unlocked.into_iter().chain(locked) {
             let item = proxy(&conn, item.as_str(), ITEM_IFACE).unwrap();
-            let _ = item.call::<_, _, OwnedObjectPath>("Delete", &());
+            let _ = item.call::<_, OwnedObjectPath>("Delete", &());
         }
     }
 }

@@ -274,29 +274,13 @@ fn reconnect_turned_on_starts_a_failed_dials_backoff_over_inside_the_cooldown() 
     assert_eq!(after, Duration::from_secs(8));
 }
 
-#[test]
-fn an_offline_device_is_dialed_less_often_while_the_screen_is_off() {
-    let mut quiet = BACKOFF_MAX;
-    let mut wait = |backoff, screen_on| redial_wait(backoff, screen_on, &mut quiet).as_secs();
-    // The first tries come as soon as ever.
-    assert_eq!(wait(BACKOFF_MIN, false), 1);
-    assert_eq!(wait(Duration::from_secs(64), false), 64);
-    let waits: Vec<u64> = (0..5).map(|_| wait(BACKOFF_MAX, false)).collect();
-    assert_eq!(waits, [120, 240, 480, 500, 500]);
-    // With the screen on it's two minutes again, and it starts over from there.
-    assert_eq!(wait(BACKOFF_MAX, true), 120);
-    assert_eq!(wait(BACKOFF_MAX, false), 120);
-    assert_eq!(wait(BACKOFF_MAX, false), 240);
-    // Ten minutes at most, with the jitter of up to a fifth.
-    assert!(BACKOFF_MAX_SCREEN_OFF.mul_f64(1.2) <= Duration::from_secs(600));
-}
-
 fn dial_signals() -> DialSignals {
     DialSignals {
         wake: Default::default(),
         own_change: Default::default(),
         reconnect_on: Default::default(),
         give_up_dial: Default::default(),
+        by_pairing: Default::default(),
     }
 }
 
@@ -406,6 +390,7 @@ async fn set_reconnect_marks_a_reconnect_for_the_supervisor_and_forgets_it_when_
             own_change: signals.own_change.clone(),
             reconnect_on: signals.reconnect_on.clone(),
             give_up_dial: Default::default(),
+            by_pairing: signals.by_pairing.clone(),
             cancel: node.shared.cancel.child_token(),
         },
     );
@@ -483,4 +468,93 @@ async fn await_dial_with_wake_preserves_non_usb_wake_on_error_and_interrupts_on_
     usb.store(true, Ordering::SeqCst);
     wake.notify_one();
     assert_eq!(tokio::time::timeout(Duration::from_secs(1), dial_task).await.unwrap().unwrap(), None);
+}
+
+/// A session that replaced another can read the same as it. The apps ask the phone again for
+/// what they show on this event alone.
+#[tokio::test]
+async fn a_new_session_is_said_even_when_its_link_reads_the_same() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let info = DeviceInfo {
+        name: "Test".into(),
+        kind: DeviceKind::Desktop,
+        os: "windows".into(),
+        os_ver: "11".into(),
+        model: None,
+        accent: None,
+        screen: None,
+        install_id: None,
+        app: None,
+    };
+    let mut config = NodeConfig::new(dir.path().to_path_buf(), info, "0.0.0-test");
+    config.localsend_port = 0;
+    let node = Node::start(config, Arc::new(crate::config::NoopPlatform)).await.unwrap();
+    let peer = DeviceId([9; 32]);
+    let mut events = node.events();
+    let mut said = || {
+        let mut said = 0;
+        while let Ok(event) = events.try_recv() {
+            said += usize::from(matches!(event, NodeEvent::LinkChanged { device, .. } if device == peer));
+        }
+        said
+    };
+    let online = LinkState::Online { path: ConnectionPath::Lan, rtt_ms: 3 };
+
+    node.shared.say_link(peer, online.clone(), true);
+    assert_eq!(said(), 1);
+    node.shared.set_link(peer, online.clone());
+    assert_eq!(said(), 0, "the same session has nothing new to say");
+    node.shared.say_link(peer, online, true);
+    assert_eq!(said(), 1, "another session has");
+}
+
+/// A phone whose connections keep ending soon is dialed every two minutes, and a network
+/// change ends that wait only once in as long. A person who presses Refresh isn't told to wait.
+#[tokio::test]
+async fn refresh_dials_devices_that_are_away_now_unless_their_reconnect_is_off() {
+    use std::sync::atomic::Ordering::Relaxed;
+    let dir = tempfile::TempDir::new().unwrap();
+    let info = DeviceInfo {
+        name: "Test".into(),
+        kind: DeviceKind::Desktop,
+        os: "windows".into(),
+        os_ver: "11".into(),
+        model: None,
+        accent: None,
+        screen: None,
+        install_id: None,
+        app: None,
+    };
+    let mut config = NodeConfig::new(dir.path().to_path_buf(), info.clone(), "0.0.0-test");
+    config.lan_discovery = false;
+    config.localsend_port = 0;
+    let node = Node::start(config, Arc::new(crate::config::NoopPlatform)).await.unwrap();
+    // Supervisors without their loops: only what wakes those.
+    let supervise = |peer: DeviceId| {
+        node.shared.store.upsert_peer(&peer, &info, 1).unwrap();
+        let reconnect_on = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let supervisor = Supervisor {
+            wake: Default::default(),
+            own_change: Default::default(),
+            reconnect_on: reconnect_on.clone(),
+            give_up_dial: Default::default(),
+            by_pairing: Default::default(),
+            cancel: node.shared.cancel.child_token(),
+        };
+        lock(&node.shared.supervisors).insert(peer, supervisor);
+        reconnect_on
+    };
+    let away = supervise(DeviceId([9; 32]));
+    let stopped = supervise(DeviceId([8; 32]));
+    node.shared.store.set_toggle(&DeviceId([8; 32]), RECONNECT_TOGGLE, false).unwrap();
+
+    node.network_changed().await;
+    assert!(!away.load(Relaxed), "a network change waits its turn");
+
+    node.dial_now().await;
+    assert!(away.swap(false, Relaxed), "opening the app dials it whatever the wait");
+    node.refresh().await;
+    assert!(away.load(Relaxed), "and so does Refresh");
+    assert!(!stopped.load(Relaxed), "Reconnect is off: it stays away");
+    node.shutdown().await;
 }

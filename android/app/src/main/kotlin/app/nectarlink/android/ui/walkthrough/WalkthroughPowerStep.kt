@@ -61,28 +61,14 @@ internal fun PowerLevelStepContent(
     }
     var showElevatedGuide by rememberSaveable { mutableStateOf(false) }
 
-    val activeTierLabel = stringResource(
-        when {
-            !state.hideElevated && state.elevated -> R.string.walkthrough_power_elevated_title
-            state.inputAccess -> R.string.walkthrough_power_assist_title
-            else -> R.string.walkthrough_power_standard_title
-        },
-    )
-
     StepPage(
         title = stringResource(R.string.walkthrough_power_title),
         subtitle = stringResource(R.string.walkthrough_power_subtitle),
-        badge = {
-            StatusPillBadge(
-                label = stringResource(R.string.walkthrough_power_current_badge, activeTierLabel),
-                active = true,
-            )
-        },
     ) {
         // Tier 1: Standard
         PowerLevelRow(
             title = stringResource(R.string.walkthrough_power_standard_title),
-            subtitle = stringResource(R.string.walkthrough_power_standard_sub),
+            subtitle = null,
             active = (state.hideElevated || !state.elevated) && !state.inputAccess,
             summary = stringResource(R.string.walkthrough_power_standard_desc),
             actionLabel = null,
@@ -136,12 +122,9 @@ internal fun PowerLevelStepContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                StatusPillBadge(
-                    label = stringResource(
-                        if (state.elevated) R.string.walkthrough_power_badge_active else R.string.walkthrough_power_badge_optional,
-                    ),
-                    active = state.elevated,
-                )
+                if (state.elevated) {
+                    StatusPillBadge(label = stringResource(R.string.walkthrough_power_badge_active), active = true)
+                }
             }
             Text(
                 text = stringResource(R.string.walkthrough_power_elevated_desc),
@@ -217,6 +200,11 @@ internal fun PowerLevelStepContent(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Text(
+                        text = stringResource(R.string.elevated_steps_usb),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
             }
@@ -227,7 +215,7 @@ internal fun PowerLevelStepContent(
 @Composable
 private fun PowerLevelRow(
     title: String,
-    subtitle: String,
+    subtitle: String?,
     active: Boolean,
     summary: String,
     actionLabel: String?,
@@ -244,18 +232,17 @@ private fun PowerLevelRow(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-            StatusPillBadge(
-                label = stringResource(
-                    if (active) R.string.walkthrough_power_badge_active else R.string.walkthrough_power_badge_available,
-                ),
-                active = active,
-            )
+            if (active) {
+                StatusPillBadge(label = stringResource(R.string.walkthrough_power_badge_active), active = true)
+            }
         }
         Text(
             text = summary,

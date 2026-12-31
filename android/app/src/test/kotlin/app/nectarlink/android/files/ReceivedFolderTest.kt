@@ -8,17 +8,6 @@ import org.junit.Test
 
 class ReceivedFolderTest {
     @Test
-    fun `the folder is Download Nectarlink, or the app's own on Android 8 and 9`() {
-        assertEquals("primary:Download/Nectarlink", ReceivedFolder.documentId(29, "app.nectarlink.android", null))
-        assertEquals("primary:Download/Nectarlink/Trip", ReceivedFolder.documentId(34, "app.nectarlink.android", "Trip"))
-        assertEquals(
-            "primary:Android/data/app.nectarlink.android/files/Download/Nectarlink/Trip/Day 1",
-            ReceivedFolder.documentId(28, "app.nectarlink.android", "/Trip/Day 1/"),
-        )
-        assertEquals("primary:Download/Nectarlink", ReceivedFolder.documentId(34, "app.nectarlink.android", "/"))
-    }
-
-    @Test
     fun `files that came in one folder show that folder, anything else Nectarlink itself`() {
         assertEquals("Trip", ReceivedFolder.commonFolder(listOf("Trip", "Trip/Day 1", "Trip/Day 2")))
         assertNull("loose files", ReceivedFolder.commonFolder(listOf(null, null)))
@@ -41,5 +30,15 @@ class ReceivedFolderTest {
         assertEquals(dir, ReceivedFolder.typeFor("other/.A", null, handledBy))
         // Gone, or no longer showing folders: Android's Downloads list instead.
         assertNull(ReceivedFolder.typeFor("gone/.X", resource, handledBy))
+    }
+
+    @Test
+    fun `a folder in another place is found by its path, and only on Android's own storage`() {
+        assertEquals("primary:Documents/Work/Trip", ReceivedFolder.placeAt("Documents/Work/").inside("/Trip/"))
+        assertEquals("primary:Trip", ReceivedFolder.placeAt("").inside("Trip"))
+        val card = ReceivedFolder.Place("SD card/Films", ReceivedFolder.STORAGE_AUTHORITY, "1A2B-3C4D:Films")
+        assertEquals("1A2B-3C4D:Films", card.inside(null))
+        assertEquals("1A2B-3C4D:Films/Trip", card.inside("Trip"))
+        assertEquals("doc7", ReceivedFolder.Place("Work", "com.termux.documents", "doc7").inside("Trip"))
     }
 }

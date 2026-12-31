@@ -104,6 +104,7 @@ Item {
         }
 
         function cleanup() {
+            AppController.foundSettings = null
             DeviceList.clear()
             DeviceList.revision += 1
             Preferences.settingsLayout = "sidebar"
@@ -116,10 +117,10 @@ Item {
             Preferences.disconnectAlerts = false
             Preferences.resetRailPages()
             Preferences.shelfControls = '{"closeOnCopy":false,"autoCloseSeconds":0,"showClipDevice":true,"edgeEnabled":false,"edgeLeft":false,"edgeOffset":50,"edgeHeight":25,"edgeThickness":4,"edgeIndicator":"off"}'
-            Preferences.phoneBeside = ""
-            Preferences.phoneBesideSide = ""
+            Preferences.besidePlaces = "[]"
             Preferences.besideOptions = "{}"
             Preferences.besidePreviewCalls = 0
+            AppController.sendsMouseForTest = Qt.platform.os === "windows"
             AppController.pointerPeers = ({})
             NotificationList.apps = "[]"
             NotificationList.reset()
@@ -295,6 +296,128 @@ Item {
             compare(page.searchResults.length, 0)
         }
 
+        // The app ranks: the page shows what it's told, in that order.
+        function test_results_keep_the_order_they_are_found_in() {
+            const page = make()
+            const all = page.readSearchRows()
+            const place = (title) => all.rows.findIndex((r) => r.title === title)
+            const wanted = [place("Theme"), place("Nectar Island"), place("Mode")]
+            verify(wanted.every((i) => i >= 0))
+            AppController.foundSettings = wanted
+            page.searchQuery = "anything"
+            compare(page.searchResults.map((r) => r.title), ["Theme", "Nectar Island", "Mode"])
+            AppController.foundSettings = null
+            page.searchQuery = ""
+            compare(page.searchRows, null, "the rows are let go")
+        }
+
+        function test_what_a_row_offers_is_searched_too() {
+            const page = make()
+            const rows = JSON.parse(page.readSearchRows().json)
+            const mode = rows.find((r) => r.section === "appearance" && r.title === "Mode")
+            compare(mode.choices, "System, Light, Dark")
+            // A row takes only its own.
+            compare(rows.find((r) => r.section === "appearance" && r.title === "Color").choices, "")
+            const sections = rows.filter((r) => r.isSection).map((r) => r.section)
+            compare(sections, sectionIds)
+        }
+
+        function test_more_than_a_dozen_results_are_a_click_away() {
+            const page = make()
+            page.searchQuery = "e"
+            verify(page.searchResults.length > page.firstResults)
+            compare(page.shownResults.length, page.firstResults)
+            const more = findChild(page, "moreSettingsFound")
+            verify(more.visible)
+            more.clicked()
+            compare(page.shownResults.length, page.searchResults.length)
+            verify(!more.visible)
+            page.searchQuery = "a"
+            compare(page.shownResults.length, page.firstResults, "a new search starts short")
+        }
+
+        // The Command palette links to a row by its title, or by its object
+        // name when another row has the same one.
+        function test_a_link_opens_a_row_by_its_title() {
+            const page = make()
+            waitForSections(page)
+            const links = [["settings:appearance:Mode", "appearance", "Mode"],
+                           ["settings:storage:Clipboard history", "storage", "Clipboard history"]]
+            if (Qt.platform.os !== "osx")
+                links.push(["settings:screen:pc-screen-frame-rate", "screen", "Frame rate"])
+            for (const [link, section, title] of links) {
+                const row = page.findRow(section, link.split(":").slice(2).join(":"))
+                verify(row !== null, link)
+                compare(row.title, title)
+                page.openTarget(link)
+                compare(page.currentSection, section)
+                tryVerify(() => flashOnRow(page, row), 3000, link + ": its row is shown")
+                verify(rowInView(page, row), link + ": in view")
+            }
+        }
+
+        function test_a_link_to_a_row_that_is_hidden_opens_its_section() {
+            Preferences.theme = "graphite"
+            const page = make()
+            page.openTarget("settings:appearance:Color")
+            compare(page.currentSection, "appearance")
+            wait(300)
+            compare(page.flashRow, null)
+        }
+
+        function test_a_hidden_row_shows_where_it_is_data() {
+            return [
+                { tag: "sidebar", layout: "sidebar", width: 1100 },
+                { tag: "one page", layout: "one_page", width: 1100 },
+                { tag: "narrow", layout: "sidebar", width: 600 }
+            ]
+        }
+
+        // A setting that's on the page twice, with the first one hidden, is found where it
+        // shows. One that shows nowhere is at its section, which on one page is far down.
+        function test_a_hidden_row_shows_where_it_is(data) {
+            Preferences.settingsLayout = data.layout
+            Preferences.theme = "graphite"
+            AppController.sendsMouseForTest = true
+            addPhone()
+            addPhone({ deviceId: "phone-2", name: "Pixel 8", rawName: "Pixel 8" })
+            Preferences.besidePlaces = JSON.stringify([{ device: "phone-2", side: "right", monitor: "" }])
+            const page = make()
+            page.width = data.width
+            waitForSections(page)
+            compare(page.onePage, data.tag !== "sidebar")
+
+            const found = [["control", "Edge delay"]]
+            for (const [section, title] of found) {
+                const open = [
+                    () => page.openTarget("settings:" + section + ":" + title),
+                    () => {
+                        page.searchQuery = title
+                        page.openResult(page.searchResults.find((r) => r.section === section && r.title === title))
+                    }
+                ]
+                for (const way of open) {
+                    page.flashRow = null
+                    way()
+                    tryVerify(() => page.flashRow !== null && flashOnRow(page, page.flashRow), 3000, title + " is lit up")
+                    compare(page.flashRow.title, title)
+                    verify(page.flashRow !== page.findRow(section, title), "the first one is hidden")
+                    verify(rowInView(page, page.flashRow), title + " is in view")
+                }
+            }
+
+            page.flashRow = null
+            page.openTarget("settings:appearance:Color")
+            if (page.onePage) {
+                const header = page.sectionItem("appearance").header
+                tryVerify(() => flashOnRow(page, header), 3000, "its section is lit up")
+                verify(rowInView(page, header))
+            } else {
+                wait(300)
+                compare(page.flashRow, null)
+            }
+        }
+
         function test_findRow_finds_rows_by_key_object_name_and_title() {
             addPhone()
             const page = make()
@@ -314,6 +437,7 @@ Item {
                 ["notifications", "battery", "Battery alerts"],
                 ["photos", "photo-backup", "Photo backup"],
                 ["calls", "calls", "Microphone for calls"],
+                ["calls", "callSpeakerRow", "Speaker for calls"],
                 // By its New key.
                 ["devices", "own-name", "This PC's name"],
                 ["files", "received-folder", "Save received files in"],
@@ -325,8 +449,9 @@ Item {
             ]
             for (let i = 0; i < cases.length; i++) {
                 const row = page.findRow(cases[i][0], cases[i][1])
-                if ((Qt.platform.os === "osx" && (cases[i][0] === "shortcuts" || cases[i][1] === "passwords"))
-                        || (Qt.platform.os === "linux" && cases[i][1] === "calls")) {
+                if ((Qt.platform.os === "osx" && (cases[i][0] === "shortcuts" || cases[i][1] === "passwords"
+                                                   || cases[i][1] === "wol"))
+                        || (Qt.platform.os === "linux" && (cases[i][1] === "calls" || cases[i][1] === "callSpeakerRow"))) {
                     compare(row, null)
                     continue
                 }
@@ -495,6 +620,28 @@ Item {
                 Preferences.pcScreenResolution = oldResolution
                 Preferences.pcScreenFps = oldFps
             }
+        }
+
+        // #1808: only Windows needs a driver's monitor, which stays when nobody sees it.
+        function test_the_extra_monitor_can_be_kept() {
+            const page = make()
+            waitForSections(page)
+            page.showSection("screen")
+            tryVerify(() => page.sectionItem("screen").visible)
+            waitForPolish(root.Window.window)
+            const row = findChild(page, "extraMonitorRow")
+            verify(row !== null)
+            compare(row.visible, Qt.platform.os === "windows")
+            if (!row.visible)
+                return
+            compare(row.newKey, "extra-monitor")
+            const toggle = findChild(row, "extraMonitorToggle")
+            verify(toggle.checked)
+            compare(toggle.label, row.title)
+            toggle.toggled(false)
+            compare(Preferences.extraMonitorFollows, false)
+            tryCompare(toggle, "checked", false)
+            Preferences.extraMonitorFollows = true
         }
 
         // Nightly 5: in a section built in the background a choice had no
@@ -701,6 +848,22 @@ Item {
                 verify(page.sectionItem(sectionIds[i]).loaded, sectionIds[i])
         }
 
+        function test_a_failed_trial_offers_the_download_page() {
+            Updater.canUpdate = true
+            const page = make()
+            tryVerify(() => page.sectionItem("updates").loaded)
+            const last = (byHand) => JSON.stringify({ version: "0.2.0", at: 1800000000, why: "It didn't run on this PC.", byHand: byHand })
+            page.showSection("updates")
+            const button = findChild(page, "downloadPageButton")
+            verify(button)
+            for (const byHand of [false, true]) {
+                Updater.lastUpdate = last(byHand)
+                compare(button.visible, byHand)
+            }
+            Updater.lastUpdate = ""
+            Updater.canUpdate = false
+        }
+
         function test_a_link_builds_its_section_at_once() {
             const page = make()
             verify(!page.sectionItem("clipboard").loaded)
@@ -721,10 +884,10 @@ Item {
             addPhone()
             const page = make()
             const parts = onDemandParts(page)
-            // 15 sheets, 5 folder pickers, the ring sound picker, the webcam video picker,
+            // 17 sheets, 6 folder pickers, the ring sound picker, the webcam video picker,
             // the texts and calls backup's save dialog (#755), and the settings file's
             // two dialogs and its import sheet (#1607).
-            compare(parts.length, 26)
+            compare(parts.length, 30)
             for (let i = 0; i < parts.length; i++)
                 compare(parts[i].item, null, "nothing built when Settings opens")
             for (let i = 0; i < parts.length; i++) {
@@ -1213,6 +1376,25 @@ Item {
             Preferences.shelfHotkey = ""
         }
 
+        function test_shortcuts_for_the_phones_buttons_have_no_keys_at_first() {
+            const page = make()
+            waitForSections(page)
+            page.showSection("shortcuts")
+            const back = findChild(page, "mirrorBackHotkey")
+            verify(back && back.visible, "on every system")
+            compare(back.value, "")
+            back.recorded("Alt+B")
+            compare(Preferences.mirrorBackHotkey, "Alt+B")
+            compare(back.problem, "")
+            const home = findChild(page, "mirrorHomeHotkey")
+            home.recorded("Alt+B")
+            verify(home.problem.length > 0 && back.problem.length > 0, "both rows say so")
+            home.recorded("Ctrl+Shift+C")
+            verify(home.problem.length > 0, "the window has that one already")
+            Preferences.mirrorHomeHotkey = ""
+            Preferences.mirrorBackHotkey = ""
+        }
+
         function test_a_lock_rule_that_cant_run_here_says_so() {
             Preferences.canTell = false
             Preferences.automationRulesJson = JSON.stringify([
@@ -1380,6 +1562,50 @@ Item {
             Diagnostics.keyPlace = ""
         }
 
+        // Where a phone is mounted on Linux (#1835).
+        function test_the_phones_folder_says_where_it_is() {
+            const page = make()
+            page.showSection("files")
+            const row = findChild(page, "phonesFolderRow")
+            const reset = findChild(row, "resetPhonesFolder")
+            compare(row.visible, Qt.platform.os === "linux")
+            Preferences.phonesFolder = "/home/me/Nectarlink"
+            verify(row.description.indexOf("/home/me/Nectarlink") === 0, row.description)
+            verify(!reset.visible)
+            Preferences.phonesFolderIsDefault = false
+            Preferences.phonesFolder = "/mnt/phones"
+            compare(row.description, "/mnt/phones")
+            compare(reset.visible, row.visible)
+            Preferences.phonesFolder = "/home/me/Nectarlink"
+            Preferences.phonesFolderUnavailable = true
+            verify(row.description.indexOf("isn't available") > 0, row.description)
+            Preferences.phonesFolderUnavailable = false
+            Preferences.phonesFolderIsDefault = true
+            Preferences.phonesFolder = ""
+        }
+
+        // Files opened in the phone's folder in File Explorer (#1866).
+        function test_opened_phone_files_can_give_their_space_back() {
+            const page = make()
+            page.showSection("storage")
+            const row = findChild(page, "phoneCopies")
+            const button = findChild(row, "freePhoneCopies")
+            compare(row.visible, Qt.platform.os === "windows", "elsewhere nothing stays here")
+            Diagnostics.dataRetentionSummary = "{}"
+            verify(!button.visible, "nothing to give back")
+            const none = row.description
+            Diagnostics.dataRetentionSummary = JSON.stringify({ phoneCopies: 1, phoneCopyBytes: 2048 })
+            const one = row.description
+            Diagnostics.dataRetentionSummary = JSON.stringify({ phoneCopies: 12, phoneCopyBytes: 5000000 })
+            verify(none !== one && one !== row.description, row.description)
+            compare(row.description.indexOf("%"), -1, row.description)
+            compare(button.visible, row.visible)
+            const before = Diagnostics.freePhoneCopiesCalls
+            button.clicked()
+            compare(Diagnostics.freePhoneCopiesCalls, before + 1)
+            Diagnostics.dataRetentionSummary = ""
+        }
+
         function test_a_shorter_chat_notes_period_asks_first_with_the_count() {
             Preferences.chatRetentionDays = 30
             Preferences.chatNotesToDelete = 3
@@ -1399,6 +1625,48 @@ Item {
             firstIn(sheet, (it) => it.text === "Delete" && typeof it.clicked === "function").clicked()
             verify(!sheet.opened)
             compare(Preferences.chatRetentionDays, 7)
+        }
+
+        function test_starting_empty_asks_once_and_then_takes_each_kind() {
+            Preferences.startEmpty = ""
+            const page = make()
+            page.showSection("storage")
+            const toggle = findChild(page, "startEmptySwitch")
+            const kinds = findChild(page, "startEmptyKinds")
+            verify(!toggle.checked && !kinds.visible)
+            const asking = () => {
+                const open = onDemandParts(page).filter((p) => p.item !== null && p.item.opened)
+                return open.length > 0 ? open[0].item : null
+            }
+            toggle.toggled(true)
+            let sheet = asking()
+            verify(sheet, "it asks before it deletes anything")
+            for (const kind of ["clipboard history", "transfer history", "chats", "notification history", "Timeline"])
+                verify(sheet.detail.indexOf(kind) >= 0, kind)
+            firstIn(sheet, (it) => it.text === "Cancel" && typeof it.clicked === "function").clicked()
+            compare(Preferences.startEmpty, "")
+            verify(!toggle.shownOn)
+
+            toggle.toggled(true)
+            sheet = asking()
+            firstIn(sheet, (it) => it.text === "Turn on" && typeof it.clicked === "function").clicked()
+            compare(Preferences.startEmpty, "clipboard,transfers,chats,notifications,timeline")
+            verify(toggle.checked && kinds.visible)
+            const chip = (key) => findChild(kinds, "startEmpty:" + key)
+            for (const key of ["clipboard", "transfers", "chats", "notifications", "timeline"])
+                verify(chip(key).selected, key)
+
+            chip("timeline").clicked()
+            verify(!chip("timeline").selected)
+            compare(Preferences.startEmpty, "clipboard,transfers,chats,notifications")
+            chip("timeline").clicked()
+            verify(chip("timeline").selected)
+            verify(!asking(), "a kind doesn't ask again")
+
+            for (const key of ["clipboard", "transfers", "chats", "notifications", "timeline"])
+                chip(key).clicked()
+            compare(Preferences.startEmpty, "")
+            verify(!toggle.checked, "with nothing to clear it's off")
         }
 
         function test_turning_chat_notes_period_on_asks_with_one_note_or_an_unknown_count() {
@@ -1499,10 +1767,21 @@ Item {
             verify(!findChild(sheet, "settingsImportSkipped").visible)
             sheet.close()
 
+            // What opens something sensitive is named as its row is, once, and left to the user.
+            Preferences.settingsFileReport = JSON.stringify({ ok: true, error: "", applied: 2, changed: 1, skipped: [], excluded: 0,
+                byHand: ["clipboardExcludedApps", "clipboardHistoryExcludedApps", "syncPasswords"] })
+            page.askToImport("file:///C:/Users/me/open.json")
+            const byHand = findChild(sheet, "settingsImportByHand")
+            verify(byHand.visible)
+            compare(byHand.text, "Left out, change yourself if you want: Apps kept out of clipboard history, Sync copied passwords")
+            verify(findChild(sheet, "settingsImportConfirm").visible)
+            sheet.close()
+
             // Nothing to change: nothing to import.
             Preferences.settingsFileReport = JSON.stringify({ ok: true, error: "", applied: 5, changed: 0, skipped: [], excluded: 0 })
             page.askToImport("file:///C:/Users/me/same.json")
             compare(findChild(sheet, "settingsImportDetail").text, "Your settings already match this file.")
+            verify(!byHand.visible)
             verify(!findChild(sheet, "settingsImportConfirm").visible)
             sheet.close()
             compare(Preferences.settingsImports.length, 1)
@@ -1795,30 +2074,46 @@ Item {
             compare(portEdit.Accessible.name, "Local automation API port")
         }
 
-        function test_beside_crossing_zone_settings_persist_per_device_and_preview() {
-            if (Qt.platform.os !== "windows")
-                skip("Beside this PC is Windows-only")
+        function test_local_api_says_whether_it_runs() {
+            const page = make()
+            page.showSection("connection")
+            tryVerify(() => page.sectionItem("connection").loaded)
+            const row = findChild(page, "localApiRow")
+            verify(row !== null)
+            verify(row.description.indexOf("place calls") > 0)
+            Preferences.localApiEnabled = true
+            for (const state of ["starting", "taken", "failed", "listening"]) {
+                Preferences.localApiState = state
+                compare(row.description.indexOf("Listening") >= 0, state === "listening", state)
+                compare(row.reason.length > 0, state === "taken" || state === "failed", state)
+            }
+            Preferences.localApiState = "off"
+            Preferences.localApiEnabled = false
+        }
+
+        function test_beside_options_persist_per_device_and_preview() {
+            AppController.sendsMouseForTest = true
             addPhone()
-            Preferences.phoneBeside = "phone-1"
-            Preferences.phoneBesideSide = "right"
-            Preferences.besideOptions = "{}"
-            Preferences.besidePreviewCalls = 0
+            Preferences.besideOptions = JSON.stringify({ "phone-1": { zonePosition: "middle" } })
             const page = make()
             page.showSection("control")
             tryVerify(() => page.sectionItem("control").loaded)
-            const zonePos = findChild(page, "besideZonePosition")
+            const where = findChild(page, "besideWhere")
+            compare(where.text, "Off")
             const zoneHeight = findChild(page, "besideZoneHeight")
-            verify(zonePos, "Crossing zone picker is in Control")
             verify(zoneHeight, "Zone height picker is in Control")
-            compare(zonePos.value, "whole", "defaults to whole edge")
-            verify(!zoneHeight.parent.visible, "zone height hidden while whole edge is chosen")
-
-            zonePos.picked("middle")
-            compare(JSON.parse(Preferences.besideOptions)["phone-1"].zonePosition, "middle")
-            compare(zonePos.value, "middle")
+            verify(!zoneHeight.parent.visible, "nothing to set until it has a place")
+            Preferences.besidePlaces = JSON.stringify([{ device: "phone-1", side: "right", monitor: "m2" }])
+            compare(where.text, "Right")
             verify(zoneHeight.parent.visible, "zone height shows for top/middle/bottom")
             compare(zoneHeight.value, "50")
-            verify(Preferences.besidePreviewCalls >= 1, "changing zone previews it on screen")
+
+            // Where it is, and where it crosses, is on the page with the monitors.
+            findChild(page, "besideArrange").clicked()
+            const sheet = onDemandParts(page).map((part) => part.item).find((item) => item && item.layoutJson !== undefined)
+            verify(sheet && sheet.opened)
+            compare(sheet.selected, "phone-1")
+            sheet.closeNow()
 
             const beforeHeight = Preferences.besidePreviewCalls
             zoneHeight.picked("25")
@@ -1830,12 +2125,20 @@ Item {
             verify(dwell, "Edge delay slider is in Control")
             compare(dwell.value, 200, "defaults to 0.2 s")
             compare(dwell.valueText, "0.2 s")
+            const dwellText = findChild(page, "besideDwellText")
+            verify(dwellText && dwellText.visible, "it's to be seen beside the slider")
+            compare(dwellText.text, "0.2 s")
+            const dwellWidth = dwellText.width
             dwell.moved(0)
             compare(JSON.parse(Preferences.besideOptions)["phone-1"].dwellMs, 0)
             compare(dwell.valueText, "Instant")
+            compare(dwellText.text, "Instant")
+            verify(!dwellText.truncated)
+            compare(dwellText.width, dwellWidth, "the slider stays put")
             dwell.moved(2000)
             compare(JSON.parse(Preferences.besideOptions)["phone-1"].dwellMs, 2000)
             compare(dwell.valueText, "2.0 s")
+            compare(dwellText.text, "2.0 s")
             compare(JSON.parse(Preferences.besideOptions)["phone-1"].zonePosition, "middle", "keeps zone options")
 
             const dragToggle = findChild(page, "besideDragToScrollToggle")
@@ -1849,12 +2152,10 @@ Item {
 
         // Which key is which, for a Mac only (Discussion #432).
         function test_a_mac_beside_the_pc_has_its_keys() {
-            if (Qt.platform.os !== "windows")
-                skip("Beside this PC is Windows-only")
+            AppController.sendsMouseForTest = true
             addPhone({ deviceId: "mac-1", name: "MacBook", rawName: "MacBook", kind: "laptop", os: "macos" })
             addPhone({ deviceId: "pc-1", name: "Office PC", rawName: "Office PC", kind: "desktop", os: "windows" })
-            Preferences.phoneBeside = "mac-1"
-            Preferences.phoneBesideSide = "right"
+            Preferences.besidePlaces = JSON.stringify([{ device: "mac-1", side: "right", monitor: "" }])
             Preferences.besideOptions = "{}"
             const page = make()
             page.showSection("control")
@@ -1887,52 +2188,60 @@ Item {
             compare(alt.value, "command")
 
             // Beside another PC there's nothing to pick.
-            Preferences.phoneBeside = "pc-1"
+            Preferences.besidePlaces = JSON.stringify([{ device: "pc-1", side: "right", monitor: "" }])
             tryVerify(() => !row.visible)
-            Preferences.phoneBeside = ""
-            Preferences.phoneBesideSide = ""
             Preferences.besideOptions = "{}"
         }
 
+        // Ctrl+Alt+Esc has other names on a Mac's keyboard, and Command isn't one of them.
+        function test_a_mac_names_its_own_keys_to_bring_the_mouse_back() {
+            AppController.sendsMouseForTest = true
+            for (const other of [{}, { deviceId: "pc-1", name: "Office PC", rawName: "Office PC", kind: "desktop", os: "windows" }]) {
+                DeviceList.clear()
+                addPhone(other)
+                const page = make()
+                page.showSection("control")
+                tryVerify(() => page.sectionItem("control").loaded)
+                const row = findChild(page, "besideThisPcRow")
+                compare(row.macKeys, Qt.platform.os === "osx")
+                row.macKeys = true
+                verify(row.description.indexOf("press Control+Option+Esc,") > 0, row.description)
+                verify(row.description.indexOf("Ctrl") < 0, row.description)
+                row.macKeys = false
+                verify(row.description.indexOf("press Ctrl+Alt+Esc,") > 0, row.description)
+            }
+        }
+
         function test_a_device_above_the_pc_has_a_zone_from_left_to_right() {
-            if (Qt.platform.os !== "windows")
-                skip("Beside this PC is Windows-only")
+            AppController.sendsMouseForTest = true
             addPhone()
-            Preferences.phoneBeside = "phone-1"
-            Preferences.phoneBesideSide = "left"
+            const at = (side) => Preferences.besidePlaces = JSON.stringify([{ device: "phone-1", side: side, monitor: "" }])
+            at("left")
             Preferences.besideOptions = JSON.stringify({ "phone-1": { zonePosition: "top", zoneHeight: 25, dwellMs: 200 } })
             const page = make()
             page.showSection("control")
             tryVerify(() => page.sectionItem("control").loaded)
             const row = findChild(page, "besideThisPcRow")
-            const side = findChild(page, "besideSide")
-            compare(side.options.map((o) => o.value), ["", "left", "right", "top"])
-            const zonePos = findChild(page, "besideZonePosition")
-            const labels = () => zonePos.options.map((o) => o.label)
-            compare(labels(), ["Whole", "Top", "Middle", "Bottom"])
+            const length = findChild(page, "besideZoneLengthRow")
+            compare(length.title, "Zone height")
             const usual = row.description
-
-            side.picked("top")
-            compare(Preferences.phoneBesideSide, "top")
-            compare(side.value, "top")
-            compare(labels(), ["Whole", "Left", "Middle", "Right"])
-            compare(zonePos.value, "top", "the same end of the edge")
-            compare(findChild(page, "besideZoneLengthRow").title, "Zone width")
+            at("top")
+            compare(findChild(page, "besideWhere").text, "Top")
+            compare(length.title, "Zone width")
             compare(row.description, usual)
 
             // A phone from before it: said where it's picked, and gone with an update.
             AppController.oldPointerPeers = ({ "phone-1": true })
             AppController.capsRevision += 1
             verify(row.description.indexOf("Update NectarLink") >= 0, row.description)
-            side.picked("right")
+            at("right")
             compare(row.description, usual, "its sides work")
             AppController.oldPointerPeers = ({})
             AppController.capsRevision += 1
         }
 
         function test_beside_pc_peer_follows_mirror_pointer_capability() {
-            if (Qt.platform.os !== "windows")
-                skip("Beside this PC is Windows-only")
+            AppController.sendsMouseForTest = true
             DeviceList.append({
                 deviceId: "mac-1", name: "MacBook Pro", rawName: "MacBook Pro", hasNickname: false,
                 kind: "laptop", os: "macos", osVersion: "15.0", model: "", online: true,

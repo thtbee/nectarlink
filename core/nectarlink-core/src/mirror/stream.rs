@@ -79,6 +79,15 @@ impl MirrorStream {
         self.close();
     }
 
+    /// Ends it like [`close_because`](Self::close_because), without the stream itself.
+    fn stopper(&self) -> StreamStop {
+        StreamStop {
+            closed: self.closed.clone(),
+            stop: self.stop.clone(),
+            ended_here: self.ended_here.clone(),
+        }
+    }
+
     pub fn is_closed(&self) -> bool {
         self.closed.load(Ordering::Acquire) || self.queue.is_closed()
     }
@@ -178,14 +187,18 @@ impl Pacer {
 /// Opens a video stream to a PC that asked for the screen, or (`audio`) a
 /// sound stream to one that asked for the sound too.
 pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -> Result<MirrorStream> {
-    let allowed = if is_local_desktop(shared) {
-        pc_mirror_allowed(shared, &session.peer)
-            || pc_camera_allowed(shared, &session.peer)
-            || crate::media::watch_open(shared, &session.peer)
-    } else {
-        shared.toggle_on(&session.peer, TOGGLE)
+    let allowed = || {
+        if shared.both_phones(&session.peer) {
+            !audio && shared.phone_screen_may_send(&session.peer)
+        } else if is_local_desktop(shared) {
+            pc_mirror_allowed(shared, &session.peer)
+                || pc_camera_allowed(shared, &session.peer)
+                || crate::media::watch_open(shared, &session.peer)
+        } else {
+            shared.toggle_on(&session.peer, TOGGLE)
+        }
     };
-    if !allowed {
+    if !allowed() {
         return Err(Error::Denied);
     }
     let (mut send, recv) = session.open_bi().await?;
@@ -194,6 +207,12 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -
     write_frame(&mut send, &Envelope::new(types::STREAM, &header)?.to_cbor()).await?;
     let paced = !audio && peer_reports(shared, &session.peer);
     let on_end = if !audio {
+        // A phone's screen on another phone is told apart from one on a PC.
+        let (title, target) = if shared.both_phones(&session.peer) {
+            (crate::phone_screen::SHOWN_TITLE, crate::phone_screen::TIMELINE_TARGET)
+        } else {
+            ("Screen mirroring", "mirror")
+        };
         shared
             .record_timeline(crate::timeline::NewTimelineEntry {
                 kind: crate::TimelineKind::Session,
@@ -201,9 +220,9 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -
                 device_name: shared.peer_name(&session.peer),
                 incoming: false,
                 timestamp: crate::now_unix(),
-                title: "Screen mirroring".into(),
+                title: title.into(),
                 detail: String::new(),
-                target: "mirror".into(),
+                target: target.into(),
                 size_bytes: 0,
                 duration_secs: 0,
                 ref_id: None,
@@ -212,24 +231,95 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -
     } else {
         None
     };
-    let outgoing = (!audio && is_local_desktop(shared)).then(|| {
-        let token = shared.record_outgoing_mirror_session(session.peer, mirror::SCREEN);
-        OutgoingSession { shared: shared.clone(), peer: session.peer, mirroring: mirror::SCREEN, token }
-    });
+    let token = (!audio && is_local_desktop(shared))
+        .then(|| shared.record_outgoing_mirror_session(session.peer, mirror::SCREEN));
+    let outgoing = OpenStream::new(shared, session.peer, token, audio);
+    let id = outgoing.id;
     let log = StreamLog { peer: session.peer, kind: if audio { "sound" } else { "screen" } };
-    Ok(MirrorStream::spawn_stream_inner(send, recv, audio, paced, on_end, Some(log), outgoing))
+    let stream =
+        MirrorStream::spawn_stream_inner(send, recv, audio, paced, on_end, Some(log), Some(outgoing));
+    shared.mirror_send_opened(&session.peer, id, stream.stopper());
+    // Turned off while it opened, too late for whoever ended the others.
+    if !allowed() {
+        stream.close();
+        return Err(Error::Denied);
+    }
+    Ok(stream)
 }
 
-struct OutgoingSession {
+/// Tests only: a stream as [`open`]'s, which nothing here checks.
+#[cfg(feature = "test-support")]
+pub(crate) async fn open_unchecked(session: &Session, audio: bool) -> Result<MirrorStream> {
+    let (mut send, recv) = session.open_bi().await?;
+    let op = if audio { mirror::OP_AUDIO } else { mirror::OP_VIDEO };
+    let header = StreamHeader { svc: mirror::SERVICE.into(), op: op.into(), v: mirror::VERSION };
+    write_frame(&mut send, &Envelope::new(types::STREAM, &header)?.to_cbor()).await?;
+    Ok(MirrorStream::spawn_stream(send, recv, audio, false, None, None))
+}
+
+/// Ends a [`MirrorStream`] from this side, whoever holds it.
+#[derive(Debug, Clone)]
+pub(crate) struct StreamStop {
+    closed: Arc<AtomicBool>,
+    stop: Arc<tokio::sync::Notify>,
+    ended_here: Arc<Mutex<Option<MirrorEndReason>>>,
+}
+
+impl StreamStop {
+    fn close_because(&self, why: MirrorEndReason) {
+        self.ended_here.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert(why);
+        self.closed.store(true, Ordering::Release);
+        self.stop.notify_one();
+    }
+}
+
+/// A stream in [`Shared::mirror_sends`].
+#[derive(Debug)]
+pub(crate) struct OpenSend {
+    id: u64,
+    audio: bool,
+    /// None for the moment it takes to start.
+    stop: Option<StreamStop>,
+}
+
+/// A screen or sound stream open to `peer`, listed until it ends, however it does.
+struct OpenStream {
     shared: Arc<Shared>,
     peer: DeviceId,
-    mirroring: u32,
-    token: u64,
+    id: u64,
+    /// Of a PC's screen: the start it belongs to, which ends with it.
+    token: Option<u64>,
 }
 
-impl Drop for OutgoingSession {
+impl OpenStream {
+    fn new(shared: &Arc<Shared>, peer: DeviceId, token: Option<u64>, audio: bool) -> Self {
+        static IDS: AtomicU64 = AtomicU64::new(1);
+        let id = IDS.fetch_add(1, Ordering::Relaxed);
+        shared
+            .mirror_sends
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .entry(peer)
+            .or_default()
+            .push(OpenSend { id, audio, stop: None });
+        Self { shared: shared.clone(), peer, id, token }
+    }
+}
+
+impl Drop for OpenStream {
     fn drop(&mut self) {
-        self.shared.remove_outgoing_mirror_session_if(&self.peer, self.mirroring, self.token);
+        {
+            let mut sends = self.shared.mirror_sends.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(open) = sends.get_mut(&self.peer) {
+                open.retain(|stream| stream.id != self.id);
+                if open.is_empty() {
+                    sends.remove(&self.peer);
+                }
+            }
+        }
+        if let Some(token) = self.token {
+            self.shared.remove_outgoing_mirror_session_if(&self.peer, mirror::SCREEN, token);
+        }
     }
 }
 
@@ -280,7 +370,7 @@ impl MirrorStream {
         paced: bool,
         on_end: Option<(Arc<Shared>, i64, std::time::Instant)>,
         log: Option<StreamLog>,
-        outgoing: Option<OutgoingSession>,
+        outgoing: Option<OpenStream>,
     ) -> MirrorStream {
         // Sound and video go out as soon as they're written; sound first.
         let _ = send.set_priority(if audio { AUDIO_PRIORITY } else { VIDEO_PRIORITY });
@@ -386,6 +476,32 @@ impl MirrorStream {
 const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 
 impl Shared {
+    /// The stream `id` to `peer` runs, and `stop` ends it. The sound goes to a
+    /// device once: an older sound stream to it ends.
+    fn mirror_send_opened(&self, peer: &DeviceId, id: u64, stop: StreamStop) {
+        let mut sends = self.mirror_sends.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(open) = sends.get_mut(peer) else { return };
+        // It may have ended already.
+        let Some(at) = open.iter().position(|stream| stream.id == id) else { return };
+        open[at].stop = Some(stop);
+        if open[at].audio {
+            for older in open.iter().filter(|stream| stream.audio && stream.id < id) {
+                if let Some(stop) = &older.stop {
+                    stop.close_because(MirrorEndReason::Replaced);
+                }
+            }
+        }
+    }
+
+    /// Ends every screen, app window and sound stream open from here to
+    /// `peer`, without waiting for the app that feeds them.
+    pub(crate) fn end_mirror_sends(&self, peer: &DeviceId) {
+        let sends = self.mirror_sends.lock().unwrap_or_else(|e| e.into_inner());
+        for stop in sends.get(peer).into_iter().flatten().filter_map(|stream| stream.stop.as_ref()) {
+            stop.close_because(MirrorEndReason::Stopped);
+        }
+    }
+
     /// A new stop signal for the PC's reader of `peer`'s video or sound
     /// stream (`op`) of a mirroring.
     pub(super) fn new_mirror_stop(
@@ -475,8 +591,97 @@ impl Shared {
     }
 
     /// Ends what `peer` was allowed once: viewing this PC's screen, and its
-    /// mouse and keyboard with it.
+    /// mouse and keyboard with it, also where it could still come back to it.
     pub(crate) fn end_one_time_view(&self, peer: &DeviceId) {
+        self.pc_monitors.lock().unwrap_or_else(|e| e.into_inner()).ended(peer);
+        self.forget_one_time_view(peer);
+    }
+
+    /// This PC's user stopped `peer`'s view of its screen: what it was allowed
+    /// once is over, and it doesn't come back by itself.
+    pub(crate) fn stop_view_for_good(&self, peer: &DeviceId) {
+        self.pc_monitors.lock().unwrap_or_else(|e| e.into_inner()).stopped(peer);
+        self.forget_one_time_view(peer);
+    }
+
+    /// The connection to `peer` is gone, or another took its place, and what it was
+    /// allowed once with it. A monitor may come back to that for a moment, if `peer`
+    /// is still `paired`; its mouse and keyboard may not.
+    pub(crate) fn lose_one_time_view(&self, peer: &DeviceId, paired: bool) {
+        let allowed_once = self.pc_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).contains(peer);
+        let waits = {
+            let mut monitors = self.pc_monitors.lock().unwrap_or_else(|e| e.into_inner());
+            if !paired {
+                monitors.forget(peer);
+            }
+            monitors.lost(peer, allowed_once, monitor::now())
+        };
+        self.forget_one_time_view(peer);
+        if waits {
+            self.watch_lost_monitor(*peer);
+        }
+    }
+
+    /// While `peer` may still come back to its monitor, takes that away as soon as
+    /// this PC's user may not be the one who said yes: locked, or with another user
+    /// in front, it doesn't come back by itself, also not once it's unlocked again.
+    fn watch_lost_monitor(&self, peer: DeviceId) {
+        const EVERY: Duration = Duration::from_secs(1);
+        let (monitors, platform) = (self.pc_monitors.clone(), self.platform.clone());
+        let cancel = self.cancel.child_token();
+        self.runtime.spawn(async move {
+            let waits = || monitors.lock().unwrap_or_else(|e| e.into_inner()).is_lost(&peer, monitor::now());
+            while waits() {
+                let platform = platform.clone();
+                let may = tokio::task::spawn_blocking(move || platform.monitor_may_come_back()).await;
+                if !may.unwrap_or(false) {
+                    tracing::info!(peer = %peer.short(), "nobody is here for sure: a lost monitor has to ask again");
+                    let mut monitors = monitors.lock().unwrap_or_else(|e| e.into_inner());
+                    if monitors.is_lost(&peer, monitor::now()) {
+                        monitors.ended(&peer);
+                    }
+                    return;
+                }
+                tokio::select! {
+                    () = cancel.cancelled() => return,
+                    () = tokio::time::sleep(EVERY) => {}
+                }
+            }
+        });
+    }
+
+    /// Whether `peer` comes back to a monitor it lost a moment ago: what this
+    /// PC's user had said yes to then counts again, for seeing only.
+    pub(super) async fn monitor_comes_back(&self, peer: &DeviceId) -> bool {
+        if self.pc_view(peer).is_some() || !self.monitor_is_lost(peer) {
+            return false;
+        }
+        let platform = self.platform.clone();
+        let may = tokio::task::spawn_blocking(move || platform.monitor_may_come_back()).await;
+        // Asked again under the lock: what took it back meanwhile counts.
+        let mut monitors = self.pc_monitors.lock().unwrap_or_else(|e| e.into_inner());
+        let back = monitors.comes_back(peer, monitor::now()) && may.unwrap_or(false);
+        if back {
+            self.pc_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).insert(*peer);
+        } else {
+            monitors.ended(peer);
+        }
+        tracing::info!(peer = %peer.short(), back, "a PC asks for its monitor again after a lost connection");
+        back
+    }
+
+    /// Whether `peer` lost the connection to a monitor that was allowed once, and
+    /// can still come back to it.
+    pub(crate) fn monitor_is_lost(&self, peer: &DeviceId) -> bool {
+        self.pc_monitors.lock().unwrap_or_else(|e| e.into_inner()).is_lost(peer, monitor::now())
+    }
+
+    /// Whether `peer` asks by itself for a monitor that was stopped here.
+    pub(crate) fn monitor_was_stopped(&self, peer: &DeviceId) -> bool {
+        self.pc_monitors.lock().unwrap_or_else(|e| e.into_inner()).is_stopped(peer)
+    }
+
+    fn forget_one_time_view(&self, peer: &DeviceId) {
         self.pc_mirror_sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(peer);
         self.pc_control_sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(peer);
     }

@@ -49,6 +49,10 @@ internal class MultiTouch {
         else -> listOfNotNull(up(display, line.id, line.x, line.y))
     }
 
+    /** Whether a finger is down on [display]. */
+    @Synchronized
+    fun anyDown(display: Int): Boolean = displays[display]?.fingers?.isNotEmpty() == true
+
     /**
      * Lifts every finger on [display], or on every display when it's null,
      * the last one down first. Each step comes with its display.

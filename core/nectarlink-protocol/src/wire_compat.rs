@@ -203,9 +203,10 @@ impl Rng {
         }
     }
 
-    /// Half of all byte strings are 32 bytes long: device IDs and nonces need it.
+    /// Half of all byte strings are 32 bytes long: device IDs and nonces need it. 16 is an
+    /// offer's ID.
     fn bytes(&mut self) -> Vec<u8> {
-        let len = if self.one_in(2) { 32 } else { self.pick(&[0usize, 1, 3, 6, 23, 24, 255, 256]) };
+        let len = if self.one_in(2) { 32 } else { self.pick(&[0usize, 1, 3, 6, 16, 23, 24, 255, 256]) };
         (0..len).map(|_| self.byte()).collect()
     }
 }
@@ -552,8 +553,25 @@ fn mirror_inputs(rng: &mut Rng) -> Result<Vec<MirrorInput>, String> {
             lt: rng.unsigned(u8::MAX.into()) as u8,
             rt: rng.unsigned(u8::MAX.into()) as u8,
         });
+        // A mouse with nothing held, still and there says only where it is (#1856).
+        out.push(MirrorInput::Mouse {
+            x: rng.f32(),
+            y: rng.f32(),
+            buttons: 0,
+            dx: 0.0,
+            dy: 0.0,
+            away: false,
+        });
+        out.push(MirrorInput::Mouse {
+            x: rng.f32(),
+            y: rng.f32(),
+            buttons: rng.unsigned(u8::MAX.into()) as u8,
+            dx: rng.f32(),
+            dy: rng.f32(),
+            away: true,
+        });
     }
-    let mut seen = [false; 5];
+    let mut seen = [false; 6];
     for input in &out {
         seen[match input {
             MirrorInput::Touch { .. } => 0,
@@ -561,6 +579,7 @@ fn mirror_inputs(rng: &mut Rng) -> Result<Vec<MirrorInput>, String> {
             MirrorInput::Key { .. } => 2,
             MirrorInput::Text { .. } => 3,
             MirrorInput::Gamepad { .. } => 4,
+            MirrorInput::Mouse { .. } => 5,
         }] = true;
     }
     if seen.contains(&false) {
@@ -587,8 +606,11 @@ fn remote_inputs(rng: &mut Rng) -> Result<Vec<RemoteInput>, String> {
         out.push(RemoteInput::PadOff);
         out.push(RemoteInput::Gesture { gesture: arb::<TouchGesture>(rng)? });
         out.push(RemoteInput::Magnify { action: arb::<MagnifyAction>(rng)? });
+        let keys = (0..rng.below(4)).map(|_| rng.text()).collect();
+        let buttons = (0..rng.below(4)).map(|_| arb::<MouseButton>(rng)).collect::<Result<Vec<_>, _>>()?;
+        out.push(RemoteInput::Hold { n: rng.below(1 << 16) as u32, keys, buttons });
     }
-    let mut seen = [false; 12];
+    let mut seen = [false; 13];
     for input in &out {
         seen[match input {
             RemoteInput::Move { .. } => 0,
@@ -603,6 +625,7 @@ fn remote_inputs(rng: &mut Rng) -> Result<Vec<RemoteInput>, String> {
             RemoteInput::Gesture { .. } => 9,
             RemoteInput::Magnify { .. } => 10,
             RemoteInput::Press { .. } => 11,
+            RemoteInput::Hold { .. } => 12,
         }] = true;
     }
     if seen.contains(&false) {
@@ -697,6 +720,7 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         DeviceId,
         messages::*,
         pen::{PenContact, PenReport, PenSample, PenTool},
+        pointer::{PointerAct, PointerMotion},
     };
 
     message_types![
@@ -711,10 +735,11 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         MirrorStart, MirrorPower, MirrorRotate, MirrorSound, MirrorVolume, MirrorSession, MirrorStop,
         MirrorOpenNotification,
         MirrorNotice, MirrorDisplay, MirrorDisplays, MirrorWindow, MirrorWindows, MirrorResize, PhoneApp,
-        AppUninstall, AppManage, AppsQuery, PhoneApps,
+        AppUninstall, AppManage, AppsQuery, PhoneApps, AppIconKey, AppIconsGet, PhoneAppIcon, AppIconsList,
         MirrorInput => mirror_inputs,
-        MirrorMouse,
-        TouchAction, PointerEdge, PointerEnter, PointerScreen, PointerMove, PointerAt, PenContact, PenTool,
+        MirrorMouse, MirrorMonitor,
+        TouchAction, PointerEdge, PointerEnter, PointerScreen, PointerMove, PointerMotion, PointerAct,
+        PointerAt, PenContact, PenTool,
         PenSample, PenReport, MirrorConfig,
         MirrorAudioConfig, ElevatedUsbStart, ElevatedUsbReady, AdbProve, WebcamStart, WebcamConfig, WebcamPicture, CameraCaptureMode,
         CameraCaptureRequest, CameraCaptureOk, CameraCaptureCancel, CameraCaptureResultMeta, SmsThread, SmsPart,
@@ -739,13 +764,13 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         PhoneToggleSet => toggle_sets,
         DeckTile, DeckPage, DeckLayout, AudioOutputDevice, DeckState,
         DeckImageGet, DeckImage, DeckPress, PcAudioSet, PcOutput, PcOutputs, PcOutputsWatch, PcOutputSet, PcRadioSet, StorageList, StorageEntry, StorageEntries,
-        StorageRead, StorageReadMeta, StorageWriteOffer, StorageWriteAccept, StorageWriteDone, StorageMkdir,
+        StorageRead, StorageReadMeta, StorageVersion, StorageWriteOffer, StorageWriteAccept, StorageWriteDone, StorageMkdir,
         StorageRename, StorageDelete, StorageChanged, StorageThumb, StorageThumbData, DiagAsk, DiagFacts, DiagDay, DiagCrash, DiagLogState,
         DiagPart, DiagLog, UnlockEnroll, UnlockWrapped, UnlockRequest, UnlockRelease, UnlockForget,
         LinuxUnlockEnroll, LinuxUnlockEnrolled, LinuxUnlockChallenge, LinuxUnlockSigned, LinuxUnlockForget,
-         ProximityGates, ProximityState, ProximityWatch, PcBeaconState, LinkTestAsk, LinkTestDone, LinkRest,
-         WallpaperWatch, Wallpaper, BridgePart, BridgeState, SendHelperSet, SendNote, DoorbellOffer,
-         DoorbellWaiting, DoorbellVisit,
+        ProximityGates, ProximityState, ProximityWatch, PcBeaconState, LinkTestAsk, LinkTestDone, LinkRest,
+        WallpaperWatch, Wallpaper, BridgePart, BridgeState, SendHelperSet, SendNote, DoorbellOffer,
+        DoorbellWaiting, DoorbellVisit, WifiOffer, WifiOfferId, WifiKey, WifiResult,
     ]
 }
 

@@ -8,6 +8,8 @@ QtObject {
     function dismiss() {}
     function getTools() {}
     function install(serial) {}
+    property int adbLooks: 0
+    function lookForAdb() { adbLooks++ }
     function openOnPhone(serial) {}
     function replace(serial) {}
     property string state: "{}"

@@ -66,6 +66,7 @@ Column {
         Preferences.phonePicture = value
     }
 
+    Glides {}
     ListRow {
         id: pictureRow
         objectName: "phonePictureRow"
@@ -81,7 +82,7 @@ Column {
               : PhonePicture.problem === "unreadable"
                 ? qsTr("That picture couldn't be read. Try a JPEG or PNG.")
                 : root.mode === "wallpaper"
-                  ? qsTr("Each phone's own wallpaper, sent only to this PC over your paired connection.")
+                  ? qsTr("Each phone's own wallpaper, sent only to this PC.")
                   : root.mode === "custom"
                     ? qsTr("A picture from this PC, cut to a phone's shape.")
                     : qsTr("The phone on Home in the theme's colors.")

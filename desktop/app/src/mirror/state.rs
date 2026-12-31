@@ -2,6 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
 use super::*;
+use crate::app_icons::HdIconsState;
 
 /// A mirroring on this PC: a phone and the session, 0 for its screen,
 /// others for its apps in windows of their own.
@@ -67,6 +68,9 @@ pub struct App {
     pub label: String,
     /// The icon, saved for QML.
     pub icon: Option<PathBuf>,
+    /// The revision of the icon's sharper version, from a phone that sends
+    /// one (`mirror.apps.icons`).
+    pub icon_rev: Option<String>,
     /// Secondary Android user profile (`None` for the main user `0`).
     pub user_id: Option<u32>,
     /// Secondary profile kind (`"work"` or `"clone"`), or `None` for main user.
@@ -117,6 +121,38 @@ pub struct WindowGeometry {
     pub height: u32,
 }
 
+/// Another PC's screen used as a monitor here: on which monitor, and which of
+/// its screens it was.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct SavedMonitor {
+    /// The monitor of this PC it fills, as the window names it.
+    pub screen: String,
+    /// That monitor's size, in its own pixels.
+    pub width: u32,
+    pub height: u32,
+    /// The other PC's screen; `None` until its list was here once.
+    #[serde(default, rename = "their_screen")]
+    pub theirs: Option<TheirScreen>,
+}
+
+/// One of another PC's screens, to know it by next time: its ID there is only
+/// good until it's unplugged or the PC restarts.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct TheirScreen {
+    pub width: u32,
+    pub height: u32,
+    pub primary: bool,
+    /// The monitor's name, by which it's known at another resolution too.
+    pub name: Option<String>,
+    /// Whether only a driver made it: a real one never stands in for that.
+    pub is_virtual: Option<bool>,
+    /// How many screens were the same in all of this, and its place among them.
+    pub alike: usize,
+    pub place: usize,
+    /// How many had its name, at any size.
+    pub namesakes: usize,
+}
+
 #[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub(super) struct SavedWindows {
     /// Keyed by `<device>/<pkg>`.
@@ -142,6 +178,19 @@ pub(super) struct SavedWindows {
     /// swapped, for apps with no dark mode of their own.
     #[serde(default)]
     pub(super) dark: HashSet<String>,
+    /// `<device>/<pkg>` of apps whose windows go on with what's open on the
+    /// phone, instead of starting the app anew.
+    #[serde(default, skip_serializing_if = "HashSet::is_empty")]
+    pub(super) continues: HashSet<String>,
+    /// Keyed by `<device>`: the PCs whose screen is a monitor of this one's.
+    #[serde(default)]
+    pub(super) monitors: HashMap<String, SavedMonitor>,
+    /// `<device>` of the PCs without a virtual monitor of which that was said.
+    #[serde(default)]
+    pub(super) copy_hints: HashSet<String>,
+    /// The phone whose screen was shown last, for the taskbar icon's menu (#1829).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) last_screen: Option<String>,
 }
 
 impl SavedWindows {
@@ -150,8 +199,9 @@ impl SavedWindows {
     }
 
     pub(super) fn load() -> Self {
-        std::fs::read_to_string(Self::path())
-            .ok()
+        // Unit tests run without a host, and so without the file.
+        core_host::try_data_dir()
+            .and_then(|_| std::fs::read_to_string(Self::path()).ok())
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or_default()
     }
@@ -176,11 +226,15 @@ impl SavedWindows {
         let before = self.len();
         let (id, theirs) = (device.to_string(), format!("{device}/"));
         self.recent.remove(&id);
+        self.monitors.remove(&id);
+        self.copy_hints.remove(&id);
         self.geometry.retain(|key, _| !key.starts_with(&theirs));
         self.zoom.retain(|key, _| !key.starts_with(&theirs));
         self.fixed_zoom.retain(|key, _| !key.starts_with(&theirs));
         self.fixed.retain(|key| !key.starts_with(&theirs));
         self.dark.retain(|key| !key.starts_with(&theirs));
+        self.continues.retain(|key| !key.starts_with(&theirs));
+        self.last_screen.take_if(|last| *last == id);
         self.len() != before
     }
 
@@ -191,6 +245,10 @@ impl SavedWindows {
             + self.fixed_zoom.len()
             + self.fixed.len()
             + self.dark.len()
+            + self.continues.len()
+            + self.monitors.len()
+            + self.copy_hints.len()
+            + usize::from(self.last_screen.is_some())
     }
 
     pub(super) fn save(&self) {
@@ -249,6 +307,8 @@ pub(super) struct State {
     pub(super) windows: HashMap<Window, Shown>,
     /// See [`take_focus_request`].
     pub(super) focus_requested: Option<Window>,
+    /// See [`take_enter_by_send`].
+    pub(super) enter_by_send: Option<Window>,
     /// Last clipboard text synced on window focus so unchanged text isn't resent.
     pub(super) last_focus_clip: Option<String>,
     /// Phones whose sound is coming in.
@@ -271,10 +331,27 @@ pub(super) struct State {
     pub(super) apps: AppCache<Apps>,
     /// Every app of a phone, once System apps was turned on for it (#762).
     pub(super) all_apps: AppCache<AllApps>,
+    pub(super) app_icons: HashMap<DeviceId, HdIconsState>,
+    pub(super) icons_version: u64,
     pub(super) saved: SavedWindows,
 }
 
 impl State {
+    pub(super) fn hd_icon(&self, device: &DeviceId, key: &str) -> Option<&PathBuf> {
+        self.app_icons.get(device)?.icon_path(key)
+    }
+
+    pub(super) fn icons_changed(&mut self) {
+        self.icons_version = self.icons_version.wrapping_add(1);
+    }
+
+    /// Drops what's in memory of a phone's sharper icons; a fetch for it ends.
+    pub(super) fn forget_hd_icons(&mut self, device: &DeviceId) {
+        if self.app_icons.remove(device).is_some_and(|icons| !icons.have().is_empty()) {
+            self.icons_changed();
+        }
+    }
+
     /// Sets what `device`'s screen starts as, unless a window is already open.
     pub(super) fn reset_screen_off(&mut self, device: &DeviceId) {
         let kept = crate::settings::keep_screen_off_phones().contains(&device.to_string());
@@ -327,6 +404,15 @@ impl State {
         self.screen_off.remove(device)
     }
 
+    /// `window` comes to the front if it shows a picture; false if it doesn't.
+    pub(super) fn bring_to_front(&mut self, window: Window) -> bool {
+        let shows = self.windows.get(&window).is_some_and(|shown| shown.phase == Phase::Showing);
+        if shows {
+            self.focus_requested = Some(window);
+        }
+        shows
+    }
+
     /// Whether `device` has a window open or opening (the screen or an app).
     pub(super) fn mirroring(&self, device: &DeviceId) -> bool {
         self.windows
@@ -357,6 +443,7 @@ impl Default for State {
         Self {
             windows: HashMap::new(),
             focus_requested: None,
+            enter_by_send: None,
             last_focus_clip: None,
             sound: HashSet::new(),
             stay_awake: HashSet::new(),
@@ -367,6 +454,8 @@ impl Default for State {
             end_reasons: HashMap::new(),
             apps: AppCache::default(),
             all_apps: AppCache::default(),
+            app_icons: HashMap::new(),
+            icons_version: 0,
             saved: SavedWindows::load(),
         }
     }
@@ -418,6 +507,12 @@ pub fn phase(window: &Window) -> Option<Phase> {
 /// was clicked while it was open (#879).
 pub fn take_focus_request() -> Option<Window> {
     state(|s| s.focus_requested.take())
+}
+
+/// The window whose phone just said that Enter left the text beside a Send
+/// button, once: it may ask whether Enter should send.
+pub fn take_enter_by_send() -> Option<Window> {
+    state(|s| s.enter_by_send.take())
 }
 
 /// Every mirroring the PC asked for, by phone and then oldest first.

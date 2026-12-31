@@ -27,14 +27,20 @@ use windows::{
         Graphics::{
             Direct3D11::{
                 D3D11_DECODER_PROFILE_AV1_VLD_PROFILE0, D3D11_DECODER_PROFILE_H264_VLD_NOFGT,
-                D3D11_DECODER_PROFILE_HEVC_VLD_MAIN, D3D11_DECODER_PROFILE_HEVC_VLD_MAIN10,
+                D3D11_DECODER_PROFILE_HEVC_VLD_MAIN, D3D11_DECODER_PROFILE_HEVC_VLD_MAIN10, ID3D11Device,
+                ID3D11VideoDevice,
             },
-            Dxgi::Common::{DXGI_FORMAT_NV12, DXGI_FORMAT_P010},
+            Dxgi::{
+                Common::{DXGI_FORMAT_NV12, DXGI_FORMAT_P010},
+                DXGI_ERROR_DEVICE_HUNG, DXGI_ERROR_DEVICE_REMOVED, DXGI_ERROR_DEVICE_RESET,
+                DXGI_ERROR_DRIVER_INTERNAL_ERROR,
+            },
         },
         Media::MediaFoundation::{
             IMF2DBuffer2, IMFAsyncCallback, IMFAsyncResult, IMFAttributes, IMFByteStream, IMFByteStream_Impl,
-            IMFDXGIDeviceManager, IMFMediaType, IMFSample, IMFSourceReader, MF_MT_AUDIO_BITS_PER_SAMPLE,
-            MF_MT_AUDIO_NUM_CHANNELS, MF_MT_AUDIO_SAMPLES_PER_SECOND, MF_MT_FRAME_SIZE, MF_MT_MAJOR_TYPE,
+            IMFDXGIDeviceManager, IMFMediaType, IMFSample, IMFSourceReader, MF_E_DXGI_DEVICE_NOT_INITIALIZED,
+            MF_E_DXGI_NEW_VIDEO_DEVICE, MF_MT_AUDIO_BITS_PER_SAMPLE, MF_MT_AUDIO_NUM_CHANNELS,
+            MF_MT_AUDIO_SAMPLES_PER_SECOND, MF_MT_FRAME_SIZE, MF_MT_MAJOR_TYPE,
             MF_MT_MINIMUM_DISPLAY_APERTURE, MF_MT_SUBTYPE, MF_MT_TRANSFER_FUNCTION,
             MF_MT_VIDEO_NOMINAL_RANGE, MF_MT_YUV_MATRIX, MF_PD_DURATION,
             MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, MF_SOURCE_READER_ALL_STREAMS,
@@ -53,7 +59,7 @@ use windows::{
             Power::{ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED, SetThreadExecutionState},
         },
     },
-    core::{BOOL, GUID, IUnknown, Interface, Ref},
+    core::{BOOL, GUID, HRESULT, IUnknown, Interface, Ref},
 };
 
 use super::{
@@ -114,9 +120,7 @@ pub(crate) fn play(
                     timeEndPeriod(1)
                 };
             }
-            let needs = if awake { ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED } else { Default::default() };
-            // SAFETY: takes flags only, for the calling thread; it ends with it.
-            unsafe { SetThreadExecutionState(ES_CONTINUOUS | needs) };
+            keep_screen_on(awake);
         }),
         report,
     };
@@ -128,6 +132,18 @@ pub(crate) fn play(
         volume,
     )?;
     Ok(Box::new(engine))
+}
+
+/// Keeps the screen and the PC on, or not, for as long as the calling thread runs.
+fn keep_screen_on(on: bool) {
+    let needs = if on { ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED } else { Default::default() };
+    // SAFETY: takes flags only, for the calling thread; it ends with it.
+    unsafe { SetThreadExecutionState(ES_CONTINUOUS | needs) };
+}
+
+/// What keeps the screen on (`crate::screen_on`), on the thread that calls it.
+pub fn screen_keeper(_why: &'static str) -> impl FnMut(bool) {
+    keep_screen_on
 }
 
 struct Speakers(audio_out::Player);
@@ -336,6 +352,8 @@ unsafe impl Send for Picture {}
 pub(crate) struct VideoSource {
     file: VideoFile,
     reader: IMFSourceReader,
+    /// The graphics card it decodes on; `None` on the processor.
+    card: Option<IMFDXGIDeviceManager>,
     look: Option<Look>,
     shape: Option<Shape>,
     /// Samples a second and channels, as the decoder gives them.
@@ -431,6 +449,7 @@ impl VideoSource {
         let mut source = VideoSource {
             file: file.clone(),
             reader,
+            card: manager.cloned(),
             look,
             shape: None,
             sound: None,
@@ -575,11 +594,10 @@ impl VideoSource {
                 flags & flag.0 as u32 != 0
             };
             if read.is_err() || has(MF_SOURCE_READERF_ERROR) {
-                if let Some(failure) = self.file.failure() {
-                    return Err(failure);
-                }
-                tracing::warn!(error = ?read.err(), "a video stopped decoding");
-                return Err(Failure::CantPlay);
+                let error = read.err();
+                let failure = self.stopped(error.as_ref());
+                tracing::warn!(?error, ?failure, "a video stopped decoding");
+                return Err(failure);
             }
             if has(MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED) {
                 // SAFETY: Media Foundation runs.
@@ -592,7 +610,7 @@ impl VideoSource {
                 };
                 if let Err(e) = read {
                     tracing::warn!(error = %e, "a video changed into something that can't be shown");
-                    return Err(Failure::CantPlay);
+                    return Err(self.stopped(Some(&e)));
                 }
             }
             if let Some(sample) = sample {
@@ -603,6 +621,49 @@ impl VideoSource {
             }
         }
     }
+
+    /// Why Media Foundation can't go on, by its error where it gave one.
+    fn stopped(&self, error: Option<&windows::core::Error>) -> Failure {
+        if let Some(failure) = self.file.failure() {
+            return failure;
+        }
+        // The decoder may put its own error over the card's, so the card is asked too.
+        if error.is_some_and(|e| says_card_lost(e.code())) || self.card.as_ref().is_some_and(is_lost) {
+            return Failure::CardLost;
+        }
+        Failure::CantPlay
+    }
+}
+
+/// The errors Direct3D and Media Foundation have for a graphics card that was reset, hung, or
+/// went away, as documented: a new device is needed, and the video itself is fine.
+fn says_card_lost(code: HRESULT) -> bool {
+    [
+        DXGI_ERROR_DEVICE_REMOVED,
+        DXGI_ERROR_DEVICE_RESET,
+        DXGI_ERROR_DEVICE_HUNG,
+        DXGI_ERROR_DRIVER_INTERNAL_ERROR,
+        MF_E_DXGI_DEVICE_NOT_INITIALIZED,
+        MF_E_DXGI_NEW_VIDEO_DEVICE,
+    ]
+    .contains(&code)
+}
+
+/// Whether the device `card` hands out no longer works.
+fn is_lost(card: &IMFDXGIDeviceManager) -> bool {
+    // SAFETY: plain calls on live objects; the device is an owned reference, and the handle is
+    // given back.
+    let state = unsafe {
+        card.OpenDeviceHandle().and_then(|handle| {
+            let mut device: Option<ID3D11VideoDevice> = None;
+            let got =
+                card.GetVideoService(handle, &ID3D11VideoDevice::IID, std::ptr::from_mut(&mut device).cast());
+            let _ = card.CloseDeviceHandle(handle);
+            got?;
+            device.ok_or(E_FAIL)?.cast::<ID3D11Device>()?.GetDeviceRemovedReason()
+        })
+    };
+    state.is_err_and(|e| says_card_lost(e.code()))
 }
 
 /// The samples of a piece of sound, as they are in memory.
@@ -699,7 +760,7 @@ impl Source for VideoSource {
         // SAFETY: plain calls with owned values.
         unsafe { self.reader.SetCurrentPosition(&GUID::zeroed(), &to) }.map_err(|e| {
             tracing::warn!(error = %e, "a video can't go to another place");
-            self.file.failure().unwrap_or(Failure::CantPlay)
+            self.stopped(Some(&e))
         })
     }
 }
@@ -955,6 +1016,28 @@ mod tests {
             let failure = open(bytes).err().unwrap();
             assert!(matches!(failure, Failure::CantPlay | Failure::NoDecoder), "{failure:?}");
         }
+    }
+
+    /// No test can reset a graphics card, so this goes by the errors Windows documents for it.
+    #[test]
+    fn a_card_that_was_reset_isnt_taken_for_a_broken_video() {
+        let phone = Phone::with(clip!("portrait-h264.mp4"));
+        let source = VideoSource::open(phone.file()).unwrap();
+        let stopped = |code: u32| source.stopped(Some(&HRESULT(code as i32).into()));
+        for code in [0x887A_0005, 0x887A_0006, 0x887A_0007, 0x887A_0020, 0x8004_1000, 0x8004_1001] {
+            assert_eq!(stopped(code), Failure::CardLost, "{code:#x}");
+        }
+        // Any other error is the video's, on a card that works or on none.
+        assert!(!source.card.as_ref().is_some_and(is_lost));
+        assert_eq!(stopped(E_FAIL.0 as u32), Failure::CantPlay);
+        assert_eq!(source.stopped(None), Failure::CantPlay);
+        // The phone's reason comes first.
+        *phone.fails.lock().unwrap() = Some(Failure::Offline);
+        phone.bytes.lock().unwrap().clear();
+        let gone = phone.file();
+        assert_eq!(gone.size(), Err(Failure::Offline));
+        let source = VideoSource { file: gone, ..source };
+        assert_eq!(source.stopped(Some(&DXGI_ERROR_DEVICE_REMOVED.into())), Failure::Offline);
     }
 
     #[test]

@@ -12,15 +12,20 @@ use nectarlink_protocol::{
     read_frame, write_frame,
 };
 
-use crate::{Error, Result, error::net, events::NodeEvent, node::Shared, session::Session};
+use crate::{
+    Error, Result, clipboard_history::Began, error::net, events::NodeEvent, node::Shared, session::Session,
+};
 
 mod exchanged;
+mod order;
 mod payload;
 mod picture;
 #[cfg(test)]
 mod tests;
 
 pub(crate) use exchanged::Exchanged;
+pub use order::Copied;
+pub(crate) use order::{Incoming, Outgoing, Turn};
 
 /// How long an image may take to arrive, or to be answered: generous, for
 /// a large screenshot on a slow link.
@@ -65,6 +70,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
 /// Puts the text of a `clip.set` from `peer` on the clipboard, if its switch allows that;
 /// the answer to it.
 pub(crate) async fn take_text(shared: &Arc<Shared>, peer: DeviceId, env: &Envelope) -> Envelope {
+    let (number, began) = (shared.incoming_clips.number(), shared.clipboard_history.began());
     if !accepts(shared, &peer) {
         Envelope::error(ErrorCode::Denied, "the clipboard is off for this device")
     } else {
@@ -79,19 +85,30 @@ pub(crate) async fn take_text(shared: &Arc<Shared>, peer: DeviceId, env: &Envelo
                 let sensitive = clip.sensitive;
                 let no_history = clip.no_history;
                 let clear_platform = platform.clone();
+                // Behind a picture that's being written: this one is newer.
+                let newest = shared.incoming_clips.to_write(number).await;
                 let written = {
                     let text = text.clone();
                     tokio::task::spawn_blocking(move || {
-                        if sensitive {
+                        // A newer one from another device was quicker.
+                        let Some(mut newest) = newest else { return Ok(()) };
+                        let written = if sensitive {
                             platform.set_clipboard_private(&text)
                         } else if no_history {
                             platform.set_clipboard_no_history(&text, html.as_deref(), rtf.as_deref())
                         } else {
                             platform.set_clipboard_rich(&text, html.as_deref(), rtf.as_deref())
+                        };
+                        if written.is_ok() {
+                            newest.set(number, sensitive.then_some(text));
                         }
+                        written
                     })
                     .await
                 };
+                if let Ok(Ok(())) = written {
+                    shared.outgoing_clips.received(peer);
+                }
                 match written {
                     // No history, Timeline or suggestion: nothing keeps a password.
                     Ok(Ok(())) if sensitive => {
@@ -99,21 +116,20 @@ pub(crate) async fn take_text(shared: &Arc<Shared>, peer: DeviceId, env: &Envelo
                         shared.emit(NodeEvent::ClipboardReceived { device: peer });
                         let lifetime = shared.private_clip_lifetime;
                         let cancel = shared.cancel.clone();
-                        tokio::spawn(async move {
+                        let its_time = async move {
                             tokio::select! {
                                 _ = tokio::time::sleep(lifetime) => {}
                                 _ = cancel.cancelled() => {}
                             }
-                            let _ = tokio::task::spawn_blocking(move || {
-                                clear_platform.clear_clipboard_private(&text);
-                            })
-                            .await;
+                        };
+                        shared.incoming_clips.clear_private_after(number, its_time, move |text| {
+                            clear_platform.clear_clipboard_private(text);
                         });
                         Envelope::empty(types::OK)
                     }
                     Ok(Ok(())) => {
                         if !no_history {
-                            record_text(shared, peer, text.clone(), true).await;
+                            record_text(shared, peer, text.clone(), true, began).await;
                         }
                         let suggestion = crate::clip_kind::classify_clip(&text);
                         if let Some(ref s) = suggestion {
@@ -139,15 +155,52 @@ pub(crate) async fn take_text(shared: &Arc<Shared>, peer: DeviceId, env: &Envelo
     }
 }
 
+/// An image to send.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct OutgoingImage<'a> {
+    pub(crate) mime: &'a str,
+    pub(crate) bytes: &'a [u8],
+    pub(crate) skip_history: bool,
+    pub(crate) no_history: bool,
+    pub(crate) began: Began,
+    /// Its place among the clips for that device, when a newer one ends it. `None` for one
+    /// the user sent: it always goes.
+    pub(crate) replaceable: Option<Turn>,
+}
+
+/// How sending an image ended, when nothing went wrong.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ImageSent {
+    Arrived,
+    /// A newer clip goes there instead.
+    Replaced,
+}
+
+/// A stream that's reset when it's dropped before [`Self::done`]. By itself it would send
+/// what was already written, and the other side would take that for the whole image.
+struct Unfinished(Option<SendStream>);
+
+impl Unfinished {
+    fn done(mut self) {
+        self.0 = None;
+    }
+}
+
+impl Drop for Unfinished {
+    fn drop(&mut self) {
+        if let Some(mut send) = self.0.take() {
+            let _ = send.reset(0u32.into());
+        }
+    }
+}
+
 /// Sends an image on its own stream and waits for the receiver's answer.
 pub(crate) async fn send_image(
     shared: &Arc<Shared>,
     session: &Session,
-    mime: &str,
-    bytes: &[u8],
-    skip_history: bool,
-    no_history: bool,
-) -> Result<()> {
+    image: OutgoingImage<'_>,
+) -> Result<ImageSent> {
+    let OutgoingImage { mime, bytes, skip_history, no_history, began, replaceable } = image;
     let skip_history = skip_history || no_history || shared.clipboard_history.policy().0;
     let peer = session.peer;
     let image = ClipImage { mime: mime.to_owned(), size: bytes.len() as u64, no_history };
@@ -165,43 +218,62 @@ pub(crate) async fn send_image(
         return Err(Error::Unsupported);
     }
     let exchange = async {
-        let (mut send, mut recv) = session.open_bi().await?;
+        let (send, mut recv) = session.open_bi().await?;
+        let mut stream = Unfinished(Some(send));
+        let send = stream.0.as_mut().ok_or(Error::Offline)?;
         let header = StreamHeader { svc: clip::SERVICE.into(), op: clip::OP_IMAGE.into(), v: clip::VERSION };
-        write_frame(&mut send, &Envelope::new(types::STREAM, &header)?.to_cbor()).await?;
-        write_frame(&mut send, &Envelope::new(clip::IMAGE, &image)?.to_cbor()).await?;
+        write_frame(send, &Envelope::new(types::STREAM, &header)?.to_cbor()).await?;
+        write_frame(send, &Envelope::new(clip::IMAGE, &image)?.to_cbor()).await?;
         // A receiver that refuses stops reading; its answer still comes.
         let written = send.write_all(bytes).await;
         let _ = send.finish();
         let reply = read_frame(&mut recv).await?.ok_or(Error::Offline)?;
+        stream.done();
         Envelope::from_cbor(&reply)?.expect(types::OK)?;
         written.map_err(net)?;
         Ok::<(), Error>(())
     };
-    tokio::time::timeout(IMAGE_TIMEOUT, exchange).await.map_err(|_| Error::Timeout)??;
+    let newer = async {
+        match replaceable {
+            Some(turn) => shared.outgoing_clips.replaced(turn).await,
+            None => std::future::pending().await,
+        }
+    };
+    let sent = tokio::select! {
+        // First, so one that's replaced already doesn't start.
+        biased;
+        () = newer => {
+            tracing::debug!(to = %peer.short(), "a newer clip goes there: the picture before it ends");
+            ImageSent::Replaced
+        }
+        sent = tokio::time::timeout(IMAGE_TIMEOUT, exchange) => {
+            sent.map_err(|_| Error::Timeout)??;
+            ImageSent::Arrived
+        }
+    };
+    // Also one that was replaced: it was copied here.
     if !skip_history {
-        record_image(shared, peer, image.mime, Arc::new(bytes.to_vec()), false).await;
+        record_image(shared, peer, image.mime, Arc::new(bytes.to_vec()), false, began).await;
     }
-    Ok(())
+    Ok(sent)
 }
 
 /// Keeps a picture that went to or came from `peer` in the history and the Timeline, on
 /// a blocking thread: sealing and writing one takes a while.
-async fn record_image(
+pub(crate) async fn record_image(
     shared: &Arc<Shared>,
     peer: DeviceId,
     mime: String,
     bytes: Arc<Vec<u8>>,
     incoming: bool,
+    began: Began,
 ) {
     let shared = shared.clone();
     let _ = tokio::task::spawn_blocking(move || {
         let peer_name = shared.peer_name(&peer);
         let history = &shared.clipboard_history;
-        let recorded = if incoming {
-            history.record_received_image(&mime, &bytes, &peer_name, peer)
-        } else {
-            history.record_image_with_id(&mime, &bytes, &peer_name, false)
-        };
+        let from = incoming.then_some(peer);
+        let recorded = history.record_image_from(&mime, &bytes, (&peer_name, from), incoming, began);
         if let Some((clip_id, evicted)) = recorded {
             shared.record_timeline_clip(peer, &peer_name, incoming, &mime, clip_id, evicted);
             shared.emit(NodeEvent::ClipboardHistoryChanged);
@@ -211,16 +283,19 @@ async fn record_image(
 }
 
 /// Keeps a text that went to or came from `peer`, like [`record_image`].
-pub(crate) async fn record_text(shared: &Arc<Shared>, peer: DeviceId, text: String, incoming: bool) {
+pub(crate) async fn record_text(
+    shared: &Arc<Shared>,
+    peer: DeviceId,
+    text: String,
+    incoming: bool,
+    began: Began,
+) {
     let shared = shared.clone();
     let _ = tokio::task::spawn_blocking(move || {
         let peer_name = shared.peer_name(&peer);
         let history = &shared.clipboard_history;
-        let recorded = if incoming {
-            history.record_received_text(&text, &peer_name, peer)
-        } else {
-            history.record_text_with_id(&text, &peer_name, false)
-        };
+        let from = incoming.then_some(peer);
+        let recorded = history.record_text_from(&text, &peer_name, incoming, from, began);
         if let Some((clip_id, evicted)) = recorded {
             shared.record_timeline_clip(peer, &peer_name, incoming, "text", clip_id, evicted);
             shared.emit(NodeEvent::ClipboardHistoryChanged);
@@ -261,6 +336,9 @@ async fn take_image(
     peer: DeviceId,
     recv: &mut RecvStream,
 ) -> std::result::Result<(), (ErrorCode, &'static str)> {
+    const BUSY: (ErrorCode, &str) = (ErrorCode::Busy, "busy with other images");
+    let (number, began) = (shared.incoming_clips.number(), shared.clipboard_history.began());
+    let _one_from_it = shared.incoming_clips.arriving(peer).await.ok_or(BUSY)?;
     let image = read_frame(recv)
         .await
         .ok()
@@ -272,31 +350,48 @@ async fn take_image(
     if !accepts(shared, &peer) {
         return Err((ErrorCode::Denied, "the clipboard is off for this device"));
     }
+    #[cfg(feature = "test-support")]
+    shared.holds.pass("clip.image_begins").await;
     let bytes = payload::read(recv, image.size).await.map_err(|refused| match refused {
         payload::Refused::Size => (ErrorCode::BadMessage, "invalid image"),
         payload::Refused::EndedEarly => (ErrorCode::BadMessage, "the image ended early"),
     })?;
+    #[cfg(feature = "test-support")]
+    shared.holds.pass("clip.image_read").await;
     let bytes = Arc::new(bytes);
+    // Held until both blocking tasks below are over, also when the time runs out here.
+    let one_unpacked = Arc::new(shared.incoming_clips.unpacking().await.ok_or(BUSY)?);
     // Before it's on the clipboard, where another app can copy it again at once.
-    shared.exchanged_pictures.received(peer, bytes.clone()).await;
+    shared.exchanged_pictures.received(peer, bytes.clone(), one_unpacked.clone()).await;
     let platform = shared.platform.clone();
     let mime = image.mime;
     let no_history = image.no_history;
+    let newest = shared.incoming_clips.to_write(number).await;
     let written = tokio::task::spawn_blocking(move || {
-        let res = if no_history {
+        let _one_unpacked = one_unpacked;
+        // A newer clip came while this one was on its way: only the history gets this one,
+        // as if it had been replaced on the clipboard.
+        let Some(mut newest) = newest else { return Ok((mime, bytes, false)) };
+        let written = if no_history {
             platform.set_clipboard_image_no_history(&mime, &bytes)
         } else {
             platform.set_clipboard_image(&mime, &bytes)
         };
-        res.map(|()| (mime, bytes))
+        written.map(|()| {
+            newest.set(number, None);
+            (mime, bytes, true)
+        })
     })
     .await;
     match written {
-        Ok(Ok((mime, bytes))) => {
+        Ok(Ok((mime, bytes, on_clipboard))) => {
             if !no_history {
-                record_image(shared, peer, mime, bytes, true).await;
+                record_image(shared, peer, mime, bytes, true, began).await;
             }
-            shared.emit(NodeEvent::ClipboardReceived { device: peer });
+            if on_clipboard {
+                shared.outgoing_clips.received(peer);
+                shared.emit(NodeEvent::ClipboardReceived { device: peer });
+            }
             Ok(())
         }
         Ok(Err(reason)) => {

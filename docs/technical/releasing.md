@@ -11,14 +11,15 @@ by the `Release` workflow's draft job:
 | File | Built by |
 |---|---|
 | `Nectarlink-<version>-x64-setup.exe` | The `windows` job: `scripts/package.ps1`, then checks that it updates the last release and installs and uninstalls |
-| `Nectarlink-<version>-arm64-setup.exe` | The `windows-arm64` job: cross-compiled and packaged via `scripts/package.ps1 -Arch arm64` |
+| `Nectarlink-<version>-arm64-setup.exe` | The `windows-arm64` job: cross-compiled and packaged via `scripts/package.ps1 -Arch arm64`. `windows-arm64-start` installs it on an ARM machine, opens the window once and quits (`scripts/smoke-start.ps1`) |
 | `Nectarlink-<version>-macos-universal.dmg` | `macos-build` compiles the app for Apple silicon and Intel side by side, `macos-app` joins them (`desktop/packaging/macos/build-dmg.sh`), and `macos` signs and notarizes it when the Apple secrets are set (see Signing), then checks that it launches |
 | `nectarlink_<version>_amd64.deb`, `nectarlink-<version>-1.x86_64.rpm`, `Nectarlink-<version>-x86_64.AppImage`, its `.AppImage.zsync`, `Nectarlink-<version>-linux-x86_64.tar.gz` | The `linux` job's x86_64 build (Ubuntu 24.04), which checks that each package starts and that `install.sh` installs and removes it |
 | `nectarlink_<version>_arm64.deb`, `nectarlink-<version>-1.aarch64.rpm`, `Nectarlink-<version>-aarch64.AppImage`, its `.AppImage.zsync`, `Nectarlink-<version>-linux-aarch64.tar.gz` | The `linux` job's aarch64 build, the same steps and checks on a native Ubuntu 24.04 ARM runner with Qt's `linux_gcc_arm64` (#356) |
 | `Nectarlink-<version>-linux-aarch64-cli.tar.xz` | The `linux-arm64-cli` job runs `desktop/packaging/linux/build-cli-tarball.sh` on Ubuntu 24.04 ARM, checks the extracted binary and the example `node.toml`, and includes its GPL-3.0-or-later license and the headless node's systemd units |
 | `Nectarlink-<version>-linux-x86_64-cli.tar.xz` | The same archive for x86_64, made by the `linux` job's x86_64 build after the packages (the .deb and .rpm also carry `/usr/bin/nectarlink` and the units) |
+| `Nectarlink-<version>-plasma.plasmoid` | The widget for KDE Plasma, made by the `linux` job's x86_64 build (`desktop/plasma/pack.py`), for the AppImage. The other Linux packages have it inside |
 | `install.sh` | The one-line Linux install, from `desktop/packaging/linux/install.sh` |
-| `Nectarlink-<version>-android.apk` | The `android` job: a release build for 64-bit and 32-bit ARM. `android-signed` signs it with the release key and checks it with `apksigner verify` |
+| `Nectarlink-<version>-android.apk` | The `android` job: a release build for 64-bit and 32-bit ARM. `android-signed` signs it with the release key and checks that each APK has the certificate installed apps have |
 | `Nectarlink-<version>-android-arm64-v8a.apk`, `Nectarlink-<version>-android-armeabi-v7a.apk` | The same app with one processor's libraries only, about half the size. The app updates itself to the phone's own; apps up to 0.1.7 and the PC take the one above, so its name stays |
 | `SHA256SUMS.txt` | The draft job, over every file above |
 
@@ -58,12 +59,18 @@ Linux install takes its own kind of package.
    `desktop/packaging/linux/org.nectarlink.desktop.metainfo.xml`.
    `.github/scripts/set-version.sh <version>` does the Cargo.toml part and also
    writes `android/app/version.properties`, the copy F-Droid's update checker
-   reads; the Android build stops if a release's two don't match.
+   reads; the Android build stops if a release's two don't match. It also sets the
+   KDE Plasma widget's (`desktop/plasma/package/metadata.json`), which CI checks.
 2. **Changelog.** Give the version's heading in CHANGELOG.md its date, a
    summary paragraph before the first `###`, and a `### Downloads` table
-   like the last release's. What's new in the apps is built in from this file
-   and, in Simplified Chinese, from docs/CHANGELOG.zh-CN.md, for Nightlies too, so
-   there's nothing to do for it here; CI warns of lines without their Chinese.
+   like the last release's. The `Release` workflow stops at once if one is
+   missing or a link is to another version's file; try it with
+   `python .github/scripts/release-notes.py check <version> CHANGELOG.md`.
+   It can't tell whether the summary says what people must do themselves,
+   such as what macOS asks after an update. What's new in the apps is built in from this file
+   and, in Simplified Chinese, from docs/CHANGELOG.zh-CN.md, for Nightlies too; CI warns
+   of lines without their Chinese. It shows the bold leads of the first five entries of each
+   group (the phone counts its own and the PC's apart), so move what matters most to the top.
    The notes on GitHub, which the update feeds link to, are in English.
 3. **Checks.** `./scripts/check.ps1 -Android` locally, and a green CI run on
    the commit to release. On main only the newest waiting push gets a run, so
@@ -71,8 +78,11 @@ Linux install takes its own kind of package.
    while the commit is the newest (`gh workflow run CI --ref main`), which
    counts the same.
 4. **Device tests.** CI compiles the tests in `android/app/src/androidTest`,
-   but they need Android itself. Start an emulator with Android 11 or newer
-   and run them from `android/`:
+   but they need Android itself. `android-emulator.yml` runs them on Android 12
+   on main, after starting, updating and pairing the app: look for a green run
+   of it on the commit to release, or start it by hand. For another Android
+   version, start an emulator with Android 11 or newer and run them from
+   `android/`:
 
    ```
    ./gradlew connectedGithubDebugAndroidTest -Pnectarlink.abis=x86_64
@@ -88,12 +98,14 @@ Linux install takes its own kind of package.
 6. **Review the draft.** The workflow creates a draft release whose notes
    start with a short summary paragraph, then this version's CHANGELOG.md
    section in a part that opens on a click (`release-notes.py`). The summary
-   is the paragraph under the version's heading in CHANGELOG.md, before its
-   first `###`; without one it's written from the section. Edit the notes if
+   is the text under the version's heading in CHANGELOG.md, before its
+   first `###`. Edit the notes if
    anything users must do is missing, check the files are there, then
-   **Publish**. Publishing runs `channels.yml`, which
-   points the stable feed at the release; installed copies on Stable see it
-   within half a day, sooner when a paired PC tells its phone.
+   **Publish**, as the latest release and not as a pre-release (`channels.yml`
+   does nothing for one). Publishing runs `channels.yml`, which waits for a
+   reviewer and then points the stable feed at the release; installed copies on
+   Stable see it within half a day, sooner when a paired PC tells its phone.
+   [The order on the day](#the-day-of-a-release) is below.
 7. **Crashes it fixes.** For each crash issue this version fixes, add
    `{ "sig": "<signature from the title>", "issue": <number>, "fixed_in": "<version>" }`
    to `.github/known-crashes.json` on `main`. An app that crashed that way then
@@ -111,7 +123,7 @@ Installs follow a channel, picked in Settings: **Stable** (releases) or
 (`stable.sig.json`, `nightly.sig.json`), carrying the newest build's version,
 name, notes page, each file's download address and SHA-256, and its monotonic
 `seq` and `signed_at` timestamp (`.github/scripts/write-feed.py`; the format
-and verification are in `desktop/app/src/feed.rs` and
+and verification are in `desktop/update/src/feed.rs` and
 `core/nectarlink-feed-signature`). Current apps read only the signed
 `<channel>.sig.json` feed with a conditional request (`If-None-Match`), so an
 unchanged feed costs a few hundred bytes; they verify both Ed25519 and ML-DSA-65
@@ -135,6 +147,14 @@ patch when that's already released; `set-version.sh` sets it for the build.
 Run it by hand from the Actions tab (with **force** to build even if nothing
 changed).
 
+Right after a nightly or a release is out, start `update-check.yml`: a clean
+Windows machine installs the version before it, runs its real update task and
+has to end up as after a fresh install of the new one.
+
+```
+gh workflow run "Update check" -f from=v1.2.3-nightly.8 -f to=1.2.3-nightly.9
+```
+
 Version order: `1.2.3-nightly.N` comes after `1.2.2` and before `1.2.3`, and
 `nightly.10` after `nightly.9`. Android's `versionCode` is
 `major·10⁷ + minor·10⁵ + patch·10³ + build`, where `build` is N for a nightly
@@ -143,6 +163,48 @@ number, and Linux packages use `1.2.3~nightly.N`, which apt and dnf sort
 before `1.2.3`. So a nightly install moves to the release when it's out, and
 a phone can't go from a nightly back to an older release without
 reinstalling.
+
+### The second place
+
+The apps ask `https://downloads.nectarlink.org` when GitHub doesn't give them a feed or a file
+(from 0.1.8 and nightly.11 on; versions before only know GitHub). It's a Cloudflare R2 bucket,
+`nectarlink-downloads`, with
+
+- `v<version>/<file name>`: every file the version's feed names, cached for a year;
+- `v<version>/SHA256SUMS.txt`: the release's own list, checked against the feed first;
+- `install.sh`: the newest stable release's, for people who can't open GitHub, cached for five minutes;
+- `channels/<channel>.sig.json`: the same signed feeds as on the `channels` branch, cached for five minutes.
+
+`.github/scripts/second-place.py` fills it, as the last step of `nightly.yml` and `channels.yml`: the
+files first, each checked against the signed feed, and then the feed. By then everything on GitHub is
+published, so a failure there makes the run red and changes nothing else. Afterwards it removes older
+versions: the newest two releases, the newest two nightlies and what the feeds there name stay. A
+version is 0.7 to 0.8 GB, and 10 GB are free.
+
+It needs three secrets in the `feed-signing` environment: `R2_ENDPOINT`
+(`https://<account ID>.r2.cloudflarestorage.com`), `R2_KEY_ID` and `R2_SECRET`, from an R2 API token that
+may only read and write objects in this bucket. With none of them set the step says so and does nothing.
+
+To do it again, after a failure or for a version that's out already:
+
+```
+gh workflow run "Second place" -f channel=nightly
+```
+
+It copies what the channel's feed on GitHub names now, and what's there already isn't sent again. For
+stable, running `channels.yml` with the release's tag does it too, and signs the feed afresh. Check with
+
+```
+curl -sI https://downloads.nectarlink.org/channels/nightly.sig.json
+```
+
+which has to answer 200 without a redirect or a challenge page: the apps take neither.
+
+**When the repository moves** (to an organisation, say), the feeds go on naming files under
+`github.com/thtbee/nectarlink`: every installed app drops any other address. `write-feed.py` writes them that
+way whatever the repository is called. GitHub sends the old address on to the new one until somebody
+takes the old name, and after that the apps take the files, and the feeds, from the second place. Those
+from before nightly.11 can't, and need the old address, so leave `thtbee/nectarlink` free.
 
 ### Canary
 
@@ -174,7 +236,7 @@ them and check them. Their secrets belong to an environment
 |---|---|---|---|
 | `canary-signing` | Canary, Nightly | `main` | No |
 | `release-signing` | Release | tags `v*` | Yes, once per release |
-| `feed-signing` | Nightly, Channels: the update feed's key | `main` and tags `v*` | Yes |
+| `feed-signing` | Nightly, Channels: the update feed's key. Those and Second place: the keys of [the second place](#the-second-place) | `main` and tags `v*` | Yes |
 
 A secret in the environment is used before a repository secret of the same
 name. The feed's signer is compiled in a job of its own too (`signer`).
@@ -188,6 +250,9 @@ signed with the same key as the installed app, so:
 - Keep an offline backup of the keystore and its password. If the key is
   lost, no existing install can ever be updated again; everyone would have to
   uninstall and reinstall.
+- `build.yml` has the certificate's SHA-256, taken from 0.1.7's published
+  APK, and stops before anything is published when a signed APK has another
+  one. It's public: `apksigner verify --print-certs <apk>` shows it.
 - Builds signed with the debug key (local `assembleGithubRelease` without
   `NECTARLINK_KEYSTORE`) can't update to or from official releases.
 - To sign locally: set `NECTARLINK_KEYSTORE` to the `.jks` path and
@@ -237,19 +302,24 @@ Signing. Either plugs in after `package.ps1` builds the installer, before
 
 ## How the apps update
 
-- **Windows** (`desktop/app/src/updater/`): checks its channel's feed 30
+- **Windows** (`desktop/app/src/updater/` and `desktop/update/`): checks its channel's feed 30
   seconds after start, then every 12 hours on Stable and every hour on
-  Nightly (twice as long on battery), and sooner when a phone tells it of a
+  Nightly (twice as long on battery), sooner after a check that failed, when
+  the window opens, and when a phone tells it of a
   build (`update_relay.rs`, `event.update`); it tells its phones when it sees
   one. The **Nectarlink Update** task reads the channel from
   `%ProgramData%\Nectarlink\update-channel`, which the app writes; any user
   may change it, and it only picks between this repository's own builds. With **Install updates automatically** on,
-  it waits until nobody has used the PC for 10 minutes and nothing is in
+  it downloads the installer when it finds one (not over a metered network,
+  `stage_ahead`), waits until nobody has used the PC for a few minutes
+  (`quiet_for`) and nothing is in
   progress, then starts the **Nectarlink Update** task that the installer
-  registers (`desktop/installer/nectarlink.nsi`). The task runs as SYSTEM,
-  downloads and checks the installer itself, and runs it silently; a hidden
-  relauncher reopens the app afterwards. The task logs to `update.log` in the
-  install folder. Details and the security reasoning:
+  registers (`desktop/installer/nectarlink.nsi`). It runs a small program of its
+  own, `nectarlink-updater.exe`, as SYSTEM, which downloads and checks the
+  installer itself, has it unpacked beside the running version, waits until the
+  app tried that (`--trial`), and then installs it. The same program, left
+  waiting as the user, reopens the app. The task logs to `update.log` in the
+  install folder and writes the result to `update-result.json`. Details and the security reasoning:
   [security model](security-model.md#automatic-updates-and-release-verification).
 - **Android** (`update/AppUpdater.kt`): hears of new builds from its PC
   (`onHint`), and checks on its own daily on Stable or every hour on
@@ -257,9 +327,93 @@ Signing. Either plugs in after `package.ps1` builds the installer, before
   Android 12 and later skip the confirmation once NectarLink installed the
   running version itself; the first update after a manual install asks once.
 
+**Going back.** `.github/scripts/oldest-ok.txt` is the oldest version a PC may go back
+to; it goes into every feed as `oldest_ok`, and into setup, for a PC updated by hand. Raise it to the fixed
+version when a release closes a security hole, to the first nightly that has the fix if there is one: a release
+counts as newer than its own nightlies. A number above the feed's own version is ignored.
+A later version can come without the updater: its setup, its own task and `winget` work over one that has it, and
+the updater leaves such a version alone (`PutInPlace`; the part `without` of `scripts/test-updater.ps1`). A PC never takes a lower one again. What setup changes besides the files (folder rights, tasks, the
+registry) isn't undone when a PC goes back, so it has to stay readable by the version before.
+
+**The updater itself** goes into use last: setup puts a new one beside the old one, and the task points to it
+once the new version ran properly: it takes the other's name, so the tasks stay as setup registered them.
+The updater must never register a task itself (Defender takes that for malware). When a definition in
+`desktop/update/src/tasks.rs` changes, raise `TASKS_LEVEL` in `nectarlink.nsi`, and the next setup registers them anew. Antivirus programs and Smart App
+Control judge an unsigned program by its reputation, so the fewer different updaters there are, the better:
+its version number is its own and nothing from the app's goes into it. `scripts/build-updater.ps1` builds it with
+the C runtime in it, as it runs where the app's copy isn't, and `package.ps1` stops when it needs a DLL that
+doesn't come with Windows.
+
+For now it's still rebuilt with every release, and a rebuild isn't the same file: the compiler, a dependency or
+another crate's version number changes a few bytes. To ship the same file until its code changes:
+
+1. A file in the repository, `desktop/update/shipped.json`, names for x64 and ARM64 the updater in use: the
+   release it's attached to, its SHA-256, and a hash of what it was built from (`desktop/update/`,
+   `core/nectarlink-feed-signature/`, their dependencies in `Cargo.lock` and `rust-toolchain.toml`).
+2. `scripts/package.ps1` works that hash out again. The same: it downloads that updater, checks its SHA-256 and
+   packs it. Different: it builds a new one. A download that fails or doesn't match stops the build and never
+   falls back to a rebuilt one.
+3. A release with a new updater attaches it as a file of its own, listed in `SHA256SUMS.txt`, and a commit
+   afterwards updates `shipped.json`. Nightlies in between build theirs, as nobody keeps those for long.
+4. A security fix in a dependency changes the hash, so it's never held back by this. CI builds the updater from
+   source either way, so its tests always run on the code in the repository.
+
 ## Testing an update before publishing
 
-Updaters only look at the latest published release, so test with two
-versions on a test PC and phone: install version N from its draft's files,
-publish N+1, and check that both apps update by themselves (`update.log` on
-the PC; `adb logcat -s AppUpdater` on the phone).
+`.github/workflows/updater.yml` (started by hand) runs whole updates on Windows with builds that crash, hang,
+miss a DLL or can't use the data, cuts the swap and the way back off at every step, checks what the task
+refuses, and installs on a Windows without the Visual C++ runtime.
+
+CI runs `scripts/smoke-update-arrives.ps1` on each Windows build: it installs the build, leaves it alone, and
+waits until the app has found the newest published version in the real feed, downloaded it before a quiet moment,
+installed it and opened again. It does so once from GitHub and once from the second place, with GitHub out of
+reach. Right after a release there's nothing newer than the build, and it says so.
+
+The last nightly is the rehearsal: it's built, signed, published and installed
+the way the release will be. So update the last release to it, before the tag:
+
+```
+gh workflow run "Update check" -f from=v1.2.2 -f to=1.2.3-nightly.9
+```
+
+and once by hand on a phone and a Linux PC that run the last release, with
+**Nightly** picked in Settings (`adb logcat -s AppUpdater` on the phone). What's
+merged after that nightly hasn't been rehearsed.
+
+## The day of a release
+
+An update that breaks can't be fixed by an update, so each step waits for the one before.
+
+1. The rehearsal above passed, and nothing but the version and the changelog changed since.
+2. Push the tag. `Release` drafts the release. When a run is started again and says that there's a draft
+   already, delete that draft first.
+3. In the draft: the notes, all files (`gh release view v<version> --json assets --jq '.assets | length'` is one more
+   than `SHA256SUMS.txt` has lines), **Set as the latest release** ticked, **Set as a pre-release** not.
+   In the notes, and in the release post: how much free space the update needs on Windows. That's twice what the
+   build's log says after `Staged`, plus 50 MB, on the drive with Windows (about 380 MB for 0.1.8). With less, 0.1.7
+   stops installing updates by itself until somebody clicks **Update**, or runs the installer, with enough room.
+   Don't change a file: `channels.yml` refuses a release whose files aren't the ones that were built.
+4. **Publish.** Nobody is offered it yet, but the download page and `install.sh` have it.
+5. Approve the `Channels` run. From here on the apps update. Its last step, **Check that the apps get it**, reads the
+   feed where they do and asks for every file. A run that fails before **Publish the stable feed** has offered nothing
+   to anybody: start it again.
+6. Start the update check from the last release, and from the last nightly:
+
+   ```
+   gh workflow run "Update check" -f from=v1.2.2 -f to=1.2.3
+   gh workflow run "Update check" -f from=v1.2.3-nightly.9 -f to=1.2.3
+   ```
+
+**To take it back,** make the release before it GitHub's newest again (`gh release edit v1.2.2 --latest`: install.sh and
+AppImage managers take that one), then run `Channels` by hand with it: `gh workflow run Channels -f tag=v1.2.2`,
+and approve it. Who hasn't updated yet stays where they are, after five minutes at most. Who has, keeps the new version
+until a newer one is out, so the fix needs a higher number. Any other run that would point a feed at an older version is
+refused (`publish-feed.sh`).
+
+An app on 0.1.7 that has already found the new version still installs it when somebody clicks **Update**. Once the
+stable feed names the older version again, and not before, make the release a draft too
+(`gh release edit v1.2.3 --draft`), so there's no file to download. Then set `Cargo.toml` to the next number before another nightly:
+`nightly.yml` doesn't count a draft as released.
+
+**After a Nightly that was cut off** between its release and its feed, use **Re-run failed jobs** within a day: it goes on
+with the same files. Later, start a new one with **force**.

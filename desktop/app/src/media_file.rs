@@ -159,7 +159,7 @@ pub(crate) fn parse_xbel_recent_files(xml: &str) -> Vec<PathBuf> {
 #[cfg(target_os = "linux")]
 fn mpris_xesam_url_for(player: &str, title: &str) -> Option<PathBuf> {
     use std::collections::HashMap;
-    use zbus::zvariant::OwnedValue;
+    use zbus::OwnedVariant;
 
     let conn = crate::platform::session_bus().ok()?;
     let reply = conn
@@ -200,12 +200,12 @@ fn mpris_xesam_url_for(player: &str, title: &str) -> Option<PathBuf> {
         };
         let meta_val = msg
             .body()
-            .deserialize::<OwnedValue>()
+            .deserialize::<OwnedVariant>()
             .ok()
-            .or_else(|| msg.body().deserialize::<(OwnedValue,)>().ok().map(|(v,)| v));
+            .or_else(|| msg.body().deserialize::<(OwnedVariant,)>().ok().map(|(v,)| v));
         let Some(meta_dict) = meta_val
             .and_then(|v| v.try_clone().ok())
-            .and_then(|owned| HashMap::<String, OwnedValue>::try_from(owned).ok())
+            .and_then(|owned| HashMap::<String, OwnedVariant>::try_from(owned).ok())
         else {
             continue;
         };

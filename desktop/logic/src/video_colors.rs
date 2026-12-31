@@ -227,22 +227,19 @@ impl Converter {
         // Small pictures aren't worth a thread.
         let bands = if width * height < 320 * 240 { 1 } else { cores.min(8) };
         let rows = height.div_ceil(bands);
-        std::thread::scope(|scope| {
-            for (band, out) in out.chunks_mut(rows * width * 4).enumerate() {
-                let columns = &columns;
-                let mut work = move || {
+        {
+            let parts = std::sync::Mutex::new(out.chunks_mut(rows * width * 4).enumerate());
+            nectarlink_core::threads::on_several(bands, || {
+                loop {
+                    let next = parts.lock().unwrap_or_else(|e| e.into_inner()).next();
+                    let Some((band, out)) = next else { break };
                     for (i, row) in out.chunks_exact_mut(width * 4).enumerate() {
                         let y = nearest(band * rows + i, height, picture.height);
-                        convert_row(picture, colors, cube, y, columns, row);
+                        convert_row(picture, colors, cube, y, &columns, row);
                     }
-                };
-                if bands == 1 {
-                    work();
-                } else {
-                    scope.spawn(work);
                 }
-            }
-        });
+            });
+        }
         Some(out)
     }
 }

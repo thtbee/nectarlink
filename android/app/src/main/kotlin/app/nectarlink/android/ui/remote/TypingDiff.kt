@@ -11,6 +11,25 @@ package app.nectarlink.android.ui.remote
  */
 internal data class TypingDiff(val backspaces: Int, val added: String)
 
+/**
+ * What [text] in the phone's typing field is on the PC, character for character, so each
+ * Backspace deletes there what was deleted here: a line break is one press of Enter, whichever
+ * way it's written, a tab is a space, and other control characters never go over.
+ */
+internal fun typedOnPc(text: String): String {
+    if (text.none { it.isISOControl() }) return text
+    return text.replace("\r\n", "\n").replace('\r', '\n').replace('\t', ' ')
+        .filter { it == '\n' || !it.isISOControl() }
+}
+
+/** Types [added] ([typedOnPc]) with [type] a line at a time, and presses [enter] for each line break. */
+internal inline fun typeLines(added: String, type: (String) -> Unit, enter: () -> Unit) {
+    added.split('\n').forEachIndexed { i, line ->
+        if (i > 0) enter()
+        if (line.isNotEmpty()) type(line)
+    }
+}
+
 internal fun typingDiff(old: String, new: String): TypingDiff {
     var same = 0
     val shorter = minOf(old.length, new.length)

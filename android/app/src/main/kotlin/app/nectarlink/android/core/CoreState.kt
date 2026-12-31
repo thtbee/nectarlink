@@ -8,6 +8,7 @@ import app.nectarlink.core.DeviceKind
 import app.nectarlink.core.DiscoveredDevice
 import app.nectarlink.core.Event
 import app.nectarlink.core.Feature
+import app.nectarlink.core.FfiNotSent
 import app.nectarlink.core.FfiQueueItem
 import app.nectarlink.core.FfiQueueKind
 import app.nectarlink.core.FfiQueueStatus
@@ -36,7 +37,8 @@ data class QueueItemUi(
     val expiresAtMs: Long,
     val attempts: Int,
     val status: FfiQueueStatus,
-    val error: String?,
+    /** Why it wasn't sent, once it failed or waited too long. */
+    val why: FfiNotSent?,
     val activeTransferId: String? = null,
     /** Where its first files are, a `content://` URI or a path each: enough for a picture of it. */
     val firstTargets: List<String> = emptyList(),
@@ -99,9 +101,9 @@ internal fun FfiQueueItem.toUi(): QueueItemUi = QueueItemUi(
     expiresAtMs = expiresAt,
     attempts = attempts.toInt(),
     status = status,
-    error = when (val s = status) {
-        is FfiQueueStatus.Failed -> s.error
-        is FfiQueueStatus.Expired -> s.error
+    why = when (val s = status) {
+        is FfiQueueStatus.Failed -> s.why
+        is FfiQueueStatus.Expired -> s.why
         else -> null
     },
     activeTransferId = if (kind.isFileBacked()) id else null,
@@ -228,6 +230,8 @@ data class CoreState(
     val pairing: PairingState = PairingState.Idle,
     /** Shown beside whatever the pairing screen is doing, which goes on. */
     val pairingAsk: PairingAsk? = null,
+    /** The link in the code this phone shows for another device to scan, while it accepts pairing. */
+    val pairingCode: String? = null,
     /** ID of the device making this phone ring, or null. */
     val ringingPeer: String? = null,
     val ringingDevices: Set<String> = emptySet(),
@@ -621,6 +625,9 @@ data class CoreState(
         is Event.CallLogChanged,
         is Event.ContactsChanged,
         is Event.DiagLogAsked,
+        is Event.WifiOffered,
+        is Event.WifiOfferEnded,
+        is Event.WifiShareEnded,
         is Event.PermissionAsked,
         is Event.ReportLogArrived,
         is Event.SmsChanged,
@@ -638,6 +645,8 @@ data class CoreState(
         is Event.PcMirrorEnded,
         is Event.PcMirrorCaptureFailed,
         is Event.PcMirrorSecureScreen,
+        is Event.PhoneScreenOver,
+        is Event.PhoneScreenTouchBlocked,
         -> this
     }
 
@@ -718,6 +727,9 @@ internal fun Event.affectsCoreState(): Boolean = when (this) {
     is Event.CallLogChanged,
     is Event.ContactsChanged,
     is Event.DiagLogAsked,
+    is Event.WifiOffered,
+    is Event.WifiOfferEnded,
+    is Event.WifiShareEnded,
     is Event.PermissionAsked,
     is Event.ReportLogArrived,
     is Event.SmsChanged,
@@ -735,6 +747,8 @@ internal fun Event.affectsCoreState(): Boolean = when (this) {
     is Event.PcMirrorEnded,
     is Event.PcMirrorCaptureFailed,
     is Event.PcMirrorSecureScreen,
+    is Event.PhoneScreenOver,
+    is Event.PhoneScreenTouchBlocked,
     is Event.ProximityAsked,
     is Event.TooOldChanged,
     is Event.DoorbellEnded,

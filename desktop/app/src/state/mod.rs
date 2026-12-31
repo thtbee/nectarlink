@@ -102,8 +102,10 @@ impl Changes {
     pub const ADB_COMMANDS: Changes = Changes(1 << 40);
     /// The video playing in the Photos viewer (kept by crate::video_player).
     pub const VIDEO: Changes = Changes(1 << 41);
+    /// A Wi-Fi network on its way to or from a phone (kept by crate::wifi_share).
+    pub const WIFI_SHARE: Changes = Changes(1 << 42);
     /// How an iPhone's Bluetooth bridge stands, or its setup (kept by crate::iphone_bridge).
-    pub const IPHONE_BLUETOOTH: Changes = Changes(1 << 42);
+    pub const IPHONE_BLUETOOTH: Changes = Changes(1 << 43);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0

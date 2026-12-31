@@ -18,7 +18,7 @@ use std::{
 };
 
 type OSStatus = i32;
-type AudioObjectID = u32;
+pub(super) type AudioObjectID = u32;
 
 const K_AUDIO_OBJECT_SYSTEM_OBJECT: AudioObjectID = 1;
 const K_AUDIO_OBJECT_PROPERTY_ELEMENT_MAIN: u32 = 0;
@@ -374,6 +374,17 @@ fn output_with(id: &str) -> Result<AudioObjectID, String> {
         .ok_or_else(|| "that output isn't there".to_owned())
 }
 
+/// The output with CoreAudio UID `id` that a call plays on, while it's there.
+pub(super) fn output_for_call(id: &str) -> Option<AudioObjectID> {
+    output_with(id).ok()
+}
+
+/// Whether the device is still there: false once it's unplugged or turned off.
+pub(super) fn is_alive(device: AudioObjectID) -> bool {
+    device_u32(device, K_AUDIO_DEVICE_PROPERTY_DEVICE_IS_ALIVE, K_AUDIO_OBJECT_PROPERTY_SCOPE_GLOBAL)
+        .is_some_and(|alive| alive != 0)
+}
+
 /// The Mac's outputs, each with its own volume and mute, for a phone (#1731).
 /// An ID is the device's CoreAudio UID, which stays the same across restarts.
 /// One the Mac can't turn up or down (most HDMI displays) has no volume.
@@ -442,6 +453,7 @@ const K_AUDIO_OBJECT_PROPERTY_SCOPE_INPUT: u32 = u32::from_be_bytes(*b"inpt");
 const K_AUDIO_HARDWARE_PROPERTY_DEVICES: u32 = u32::from_be_bytes(*b"dev#");
 const K_AUDIO_HARDWARE_PROPERTY_DEFAULT_INPUT_DEVICE: u32 = u32::from_be_bytes(*b"dIn ");
 const K_AUDIO_DEVICE_PROPERTY_STREAM_CONFIGURATION: u32 = u32::from_be_bytes(*b"slay");
+const K_AUDIO_DEVICE_PROPERTY_DEVICE_IS_ALIVE: u32 = u32::from_be_bytes(*b"livn");
 const K_AUDIO_DEVICE_PROPERTY_DEVICE_UID: u32 = u32::from_be_bytes(*b"uid ");
 const K_AUDIO_OBJECT_PROPERTY_NAME: u32 = u32::from_be_bytes(*b"lnam");
 const K_CF_STRING_ENCODING_UTF8: u32 = 0x0800_0100;
@@ -708,11 +720,6 @@ pub fn input_format(uid: Option<&str>) -> Option<InputFormat> {
         bluetooth: transport == K_AUDIO_DEVICE_TRANSPORT_BLUETOOTH
             || transport == K_AUDIO_DEVICE_TRANSPORT_BLUETOOTH_LE,
     })
-}
-
-/// The name of the output device the Mac plays on by default.
-pub fn default_output_name() -> Option<String> {
-    device_string(default_output_device()?, K_AUDIO_OBJECT_PROPERTY_NAME)
 }
 
 /// The system's input volume (0 to 100), which sets how loud every microphone is.

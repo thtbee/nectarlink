@@ -16,11 +16,15 @@
 #
 # Options, after `sh -s --` when piped:
 #   --uninstall        Remove NectarLink and the system settings this added
-#   --no-extras        Install the app only
+#   --no-extras        Install the app only (no webcam or firewall setup)
 #   --user             Install into your home folder, without administrator rights
 #   --version X.Y.Z    Install that release instead of the latest
 #   --package KIND     deb, rpm or tarball, instead of the one that fits
 #   --help             Show this
+#
+# What GitHub doesn't give, it takes from the project's own address:
+#
+#   curl -fsSL https://downloads.nectarlink.org/install.sh | sh
 #
 # NECTARLINK_ASSETS_DIR=/path takes the release files from a folder instead
 # of GitHub (for testing).
@@ -29,6 +33,8 @@
 # whole script has arrived before anything runs.
 
 REPO="thtbee/nectarlink"
+# The second place, with the same files (.github/scripts/second-place.py).
+SECOND="https://downloads.nectarlink.org"
 DATA_PORT=7718
 MDNS_PORT=5353
 LOCALSEND_PORT=53317
@@ -38,6 +44,8 @@ VCAM_MODULES_CONF="/etc/modules-load.d/nectarlink-vcam.conf"
 VCAM_MODPROBE_CONF="/etc/modprobe.d/nectarlink-vcam.conf"
 UINPUT_RULE="/etc/udev/rules.d/70-nectarlink-uinput.rules"
 UINPUT_MODULES_CONF="/etc/modules-load.d/nectarlink-uinput.conf"
+# The same rule as the .deb and .rpm bring it, from 0.1.8 on.
+PACKAGED_UINPUT_RULE="/usr/lib/udev/rules.d/70-nectarlink-uinput.rules"
 PRIVATE_NETS="192.168.0.0/16 10.0.0.0/8 172.16.0.0/12"
 
 STEP=0
@@ -74,6 +82,11 @@ fail() {
 # Runs a command, showing it first, with its output indented beneath.
 run() {
     printf '      %s$ %s%s\n' "$DIM" "$*" "$RESET"
+    run_quietly "$@"
+}
+
+# `run` without showing the command.
+run_quietly() {
     run_status=0
     # The status goes down the pipe on a line of its own, after the output.
     { "$@" </dev/null 2>&1 || run_status=$?; printf '\n__exit__ %s\n' "$run_status"; } | {
@@ -103,6 +116,16 @@ admin() {
     if [ -n "$SUDO" ]; then run "$SUDO" "$@"; else run "$@"; fi
 }
 
+# Runs the commands in $1, one a line, with administrator rights and stops at
+# the first that fails. As text, never from a file: another program of this user
+# could change that before it runs.
+admin_commands() {
+    printf '%s\n' "$1" | while IFS= read -r line; do
+        printf '      %s$ %s%s\n' "$DIM" "$line" "$RESET"
+    done
+    if [ -n "$SUDO" ]; then run_quietly "$SUDO" sh -ec "$1"; else run_quietly sh -ec "$1"; fi
+}
+
 usage() {
     cat <<EOF
 Installs NectarLink on Linux, with everything it needs.
@@ -112,7 +135,7 @@ Installs NectarLink on Linux, with everything it needs.
 
 Options:
   --uninstall        Remove NectarLink and the system settings this added
-  --no-extras        Install the app only (no webcam, keyboard or firewall setup)
+  --no-extras        Install the app only (no webcam or firewall setup)
   --user             Install into your home folder, without administrator rights
   --version X.Y.Z    Install that release instead of the latest
   --package KIND     deb, rpm or tarball, instead of the one that fits
@@ -222,7 +245,9 @@ check_system() {
         OS_NAME="$(. /etc/os-release && printf '%s' "${PRETTY_NAME:-${NAME:-Linux}}")"
     fi
 
-    GLIBC="$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $2}')"
+    # "glibc 2.39". Without awk, which a small openSUSE doesn't have.
+    GLIBC="$(getconf GNU_LIBC_VERSION 2>/dev/null || true)"
+    GLIBC="${GLIBC##* }"
     [ -n "$GLIBC" ] || fail "NectarLink needs glibc, and this system uses another C library (such as musl on Alpine)."
     version_at_least "$GLIBC" "$MIN_GLIBC" || fail "this system is too old for NectarLink (glibc $GLIBC; it needs $MIN_GLIBC or newer)." \
         "It runs on Ubuntu 24.04 or newer, Debian 13, Fedora 40 or newer, and other distributions from 2024 on."
@@ -279,12 +304,21 @@ fetch() {
     if [ -n "${NECTARLINK_ASSETS_DIR:-}" ]; then
         cp "$NECTARLINK_ASSETS_DIR/${1##*/}" "$2"
     elif has curl; then
-        curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$2" "$1"
+        # One that gives nothing for half a minute counts as not there.
+        curl -fsSL --proto '=https' --tlsv1.2 --retry 2 --connect-timeout 15 --speed-limit 1000 --speed-time 30 -o "$2" "$1"
     elif has wget; then
-        wget -q --https-only -O "$2" "$1"
+        wget -q --https-only --tries=3 --timeout=30 -O "$2" "$1"
     else
         fail "this needs curl or wget to download NectarLink." "Install one of them and run this again."
     fi
+}
+
+# Fetches the release's file $1 from GitHub, or from the second place.
+fetch_asset() {
+    fetch "$BASE_URL/$1" "$WORK/$1" && return 0
+    [ -z "${NECTARLINK_ASSETS_DIR:-}" ] || return 1
+    say "GitHub didn't give $1. Trying $SECOND."
+    fetch "$SECOND/v$VERSION/$1" "$WORK/$1"
 }
 
 find_release() {
@@ -298,9 +332,17 @@ find_release() {
             VERSION="${VERSION%-linux-"$ARCH".tar.gz}"
         done
     else
-        fetch "https://api.github.com/repos/$REPO/releases/latest" "$WORK/release.json" \
-            || fail "couldn't reach GitHub to find the latest release." "Check the internet connection and try again."
-        VERSION="$(sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\{0,1\}\([^"]*\)".*/\1/p' "$WORK/release.json" | head -n 1)"
+        VERSION=""
+        if fetch "https://api.github.com/repos/$REPO/releases/latest" "$WORK/release.json"; then
+            VERSION="$(sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\{0,1\}\([^"]*\)".*/\1/p' "$WORK/release.json" | head -n 1)"
+        fi
+        if [ -z "$VERSION" ]; then
+            say "GitHub didn't say. Asking $SECOND."
+            fetch "$SECOND/channels/stable.sig.json" "$WORK/stable.json" \
+                || fail "couldn't reach GitHub or $SECOND to find the latest release." "Check the internet connection and try again."
+            # The feed is JSON inside JSON, so its quotes have a backslash.
+            VERSION="$(sed -n 's/.*\\"version\\"[[:space:]]*:[[:space:]]*\\"\([0-9.]*\)\\".*/\1/p' "$WORK/stable.json" | head -n 1)"
+        fi
     fi
     [ -n "$VERSION" ] || fail "couldn't tell which version is the latest."
     BASE_URL="https://github.com/$REPO/releases/download/v$VERSION"
@@ -321,11 +363,13 @@ download() {
     else
         hint="If this release has no such file yet, try --package tarball."
     fi
-    fetch "$BASE_URL/$ASSET" "$WORK/$ASSET" || fail "couldn't download $ASSET." "$hint"
-    fetch "$BASE_URL/SHA256SUMS.txt" "$WORK/SHA256SUMS.txt" || fail "couldn't download SHA256SUMS.txt to check the download."
+    fetch_asset "$ASSET" || fail "couldn't download $ASSET." "$hint"
+    fetch_asset SHA256SUMS.txt || fail "couldn't download SHA256SUMS.txt to check the download."
     size="$(du -h "$WORK/$ASSET" | cut -f1)"
     say "Downloaded $size"
-    expected="$(awk -v f="$ASSET" '$2 == f || $2 == "*"f {print $1}' "$WORK/SHA256SUMS.txt" | head -n 1)"
+    expected="$(while read -r sum name; do
+        case "$name" in "$ASSET" | "*$ASSET") printf '%s\n' "$sum" && break ;; esac
+    done < "$WORK/SHA256SUMS.txt")"
     [ -n "$expected" ] || fail "$ASSET isn't listed in SHA256SUMS.txt, so it can't be checked."
     actual="$(sha256sum "$WORK/$ASSET" | cut -d' ' -f1)"
     [ "$actual" = "$expected" ] || fail "the download doesn't match SHA256SUMS.txt; it may be damaged." \
@@ -343,7 +387,7 @@ install_tarball_dependencies() {
     if has pacman; then
         admin pacman -S --needed --noconfirm libglvnd libx11 libxcb libxkbcommon wayland fontconfig freetype2 dbus \
             xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms xcb-util-renderutil libxkbcommon-x11 libsm libice \
-            fuse3 openh264 libpulse libxtst wl-clipboard xclip xdg-utils polkit curl \
+            fuse3 openh264 libpulse libxtst libxi libxrandr libxss wl-clipboard xclip xdg-utils polkit curl \
             || note "$missing"
     elif has apt-get; then
         admin apt-get install -y libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
@@ -385,21 +429,28 @@ remove_root_copy() {
     ROOT_DIR=""
 }
 
+# With --version, an older release may take a newer one's place, which apt and
+# zypper only do when told. dnf puts in the very version it's given.
 install_app() {
     step "Installing NectarLink"
     root_copy
     case "$PACKAGE" in
         deb)
             admin env DEBIAN_FRONTEND=noninteractive apt-get update || note "Couldn't refresh the package lists; trying with what's there."
-            admin env DEBIAN_FRONTEND=noninteractive apt-get install -y "$INSTALL_DIR/$ASSET" \
+            admin env DEBIAN_FRONTEND=noninteractive apt-get install -y ${WANT_VERSION:+--allow-downgrades} "$INSTALL_DIR/$ASSET" \
                 || fail "apt couldn't install the package." "The messages above say why."
             ;;
         rpm)
             if has dnf; then
                 admin dnf install -y --nogpgcheck "$INSTALL_DIR/$ASSET" || fail "dnf couldn't install the package." "The messages above say why."
             else
-                admin zypper --non-interactive install --allow-unsigned-rpm "$INSTALL_DIR/$ASSET" \
-                    || fail "zypper couldn't install the package." "The messages above say why."
+                # Installed, and it asks for a restart (102, 103), skipped a repository it couldn't reach (106)
+                # or a package's own script failed (107).
+                admin zypper --non-interactive install --allow-unsigned-rpm ${WANT_VERSION:+--oldpackage} "$INSTALL_DIR/$ASSET" \
+                    || case $? in
+                        102 | 103 | 106 | 107) ;;
+                        *) fail "zypper couldn't install the package." "The messages above say why." ;;
+                    esac
             fi
             ;;
         tarball)
@@ -475,6 +526,10 @@ setup_webcam() {
 
 setup_input() {
     step "Phone as keyboard and mouse"
+    if [ -e "$PACKAGED_UINPUT_RULE" ]; then
+        good "Ready: the package lets your phone type and move the pointer here"
+        return 0
+    fi
     if [ "$EXTRAS" -eq 0 ]; then say "Skipped."; return 0; fi
     if [ ! -d /etc/udev ]; then
         note "Skipped: this system has no udev."
@@ -494,10 +549,56 @@ setup_input() {
     good "Ready: your phone can type and move the pointer here"
 }
 
+# The numbers in the text $1, one a line and each once.
+numbers() {
+    printf '%s\n' "$1" | tr -cs '0-9' '\n' | grep -v '^0*$' | sort -un
+}
+
+# Where the app of the user this is for keeps its data.
+app_data() {
+    printf '%s' "${XDG_DATA_HOME:-$TARGET_HOME/.local/share}/Nectarlink"
+}
+
+# The text of file $1, also when only root can read it.
+read_file() {
+    cat "$1" 2>/dev/null </dev/null || { [ -n "$SUDO" ] && "$SUDO" cat "$1" 2>/dev/null </dev/null; } || true
+}
+
+# Sets OPEN_PORTS, and IPV6_PORTS for the ones only used over IPv6: what the app
+# and `nectarlink daemon` really use. Each keeps the port it had ("<port>
+# [<its IPv6 port>]" in its data folder), and one that never ran starts with
+# DATA_PORT.
+find_ports() {
+    data="$(app_data)"
+    OPEN_PORTS="$LOCALSEND_PORT"
+    IPV6_PORTS=""
+    app_ports="$(read_file "$data/port")"
+    for saved in "${app_ports:-$DATA_PORT}" "$(read_file "$data/node/port")" "$(read_file /var/lib/nectarlink/port)"; do
+        main="${saved%% *}"
+        OPEN_PORTS="$OPEN_PORTS $main"
+        [ "$main" = "$saved" ] || IPV6_PORTS="$IPV6_PORTS ${saved#* }"
+    done
+    # A port set by hand in the daemon's settings.
+    for settings in "${XDG_CONFIG_HOME:-$TARGET_HOME/.config}/nectarlink/node.toml" /etc/nectarlink/node.toml; do
+        OPEN_PORTS="$OPEN_PORTS $(read_file "$settings" | sed -n 's/^[[:space:]]*port[[:space:]]*=[[:space:]]*\([0-9][0-9]*\).*/\1/p')"
+    done
+    # Only numbers from here on: these become commands root runs.
+    OPEN_PORTS="$(numbers "$OPEN_PORTS")"
+    IPV6_PORTS="$(numbers "$IPV6_PORTS")"
+}
+
+# The ports to open to the network $1.
+ports_for() {
+    case "$1" in
+        fe80::*) numbers "$OPEN_PORTS $IPV6_PORTS" ;;
+        *) numbers "$OPEN_PORTS" ;;
+    esac
+}
+
 # Prints the commands that open (or with $1 = delete, close) the ports.
 ufw_rules() {
     for net in $PRIVATE_NETS fe80::/10; do
-        for port in $DATA_PORT $LOCALSEND_PORT; do
+        for port in $(ports_for "$net"); do
             echo "ufw $1 allow from $net to any port $port proto tcp"
             echo "ufw $1 allow from $net to any port $port proto udp"
         done
@@ -505,21 +606,49 @@ ufw_rules() {
     done
 }
 
+# The commands for firewalld, in each of $ZONES.
 firewalld_rules() {
-    for net in $PRIVATE_NETS; do
-        for port in $DATA_PORT $LOCALSEND_PORT; do
-            for proto in tcp udp; do
-                echo "firewall-cmd --permanent --$1-rich-rule='rule family=\"ipv4\" source address=\"$net\" port port=\"$port\" protocol=\"$proto\" accept'"
+    for zone in $ZONES; do
+        for net in $PRIVATE_NETS fe80::/10; do
+            case "$net" in fe80::*) family=ipv6 ;; *) family=ipv4 ;; esac
+            for port in $(ports_for "$net"); do
+                for proto in tcp udp; do
+                    echo "firewall-cmd --permanent --zone=$zone --$1-rich-rule='rule family=\"$family\" source address=\"$net\" port port=\"$port\" protocol=\"$proto\" accept'"
+                done
             done
-        done
-        echo "firewall-cmd --permanent --$1-rich-rule='rule family=\"ipv4\" source address=\"$net\" port port=\"$MDNS_PORT\" protocol=\"udp\" accept'"
-    done
-    for port in $DATA_PORT $LOCALSEND_PORT; do
-        for proto in tcp udp; do
-            echo "firewall-cmd --permanent --$1-rich-rule='rule family=\"ipv6\" source address=\"fe80::/10\" port port=\"$port\" protocol=\"$proto\" accept'"
+            echo "firewall-cmd --permanent --zone=$zone --$1-rich-rule='rule family=\"$family\" source address=\"$net\" port port=\"$MDNS_PORT\" protocol=\"udp\" accept'"
         done
     done
-    echo "firewall-cmd --permanent --$1-rich-rule='rule family=\"ipv6\" source address=\"fe80::/10\" port port=\"$MDNS_PORT\" protocol=\"udp\" accept'"
+}
+
+# Adds the firewalld zone $1 to ZONES, once.
+add_zone() {
+    case "$1" in "" | *[!A-Za-z0-9_-]*) return 0 ;; esac
+    case " $ZONES " in *" $1 "*) ;; *) ZONES="$ZONES $1" ;; esac
+}
+
+# Sets ZONES to the ones of the networks this computer is on: a rule in another
+# zone lets nobody in.
+find_zones() {
+    ZONES=""
+    default_zone="$(firewall-cmd --get-default-zone 2>/dev/null </dev/null)"
+    for dev in $(ip -o route show default 2>/dev/null </dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' | sort -u); do
+        zone="$(firewall-cmd --get-zone-of-interface="$dev" 2>/dev/null </dev/null)" || zone=""
+        add_zone "${zone:-$default_zone}"
+    done
+    [ -n "$ZONES" ] || add_zone "$default_zone"
+}
+
+# Sets ZONES to the ones with a rule for one of $OPEN_PORTS.
+find_opened_zones() {
+    ZONES=""
+    any_port="$(printf '%s' "$OPEN_PORTS" | tr '\n' '|')"
+    for zone in $($SUDO firewall-cmd --permanent --get-zones 2>/dev/null </dev/null); do
+        if $SUDO firewall-cmd --permanent --zone="$zone" --list-rich-rules 2>/dev/null </dev/null \
+            | grep -Eq "port=\"($any_port)\""; then
+            add_zone "$zone"
+        fi
+    done
 }
 
 firewall_kind() {
@@ -530,23 +659,31 @@ firewall_kind() {
     fi
 }
 
-# Tells the app the firewall was opened (it can't read the rules itself).
+# Tells the app which ports were opened (it can't read the rules itself). Ones
+# noted before stay, on lines of their own, for the uninstaller to close.
 remember_firewall() {
     [ -n "$TARGET_HOME" ] || return 0
-    dir="${XDG_DATA_HOME:-$TARGET_HOME/.local/share}/Nectarlink"
+    dir="$(app_data)"
+    opened="$(numbers "$OPEN_PORTS $IPV6_PORTS")"
+    noted="$opened"
+    for port in $(numbers "$(read_file "$dir/firewall_verified")"); do
+        printf '%s\n' "$opened" | grep -qx "$port" || noted="$noted
+earlier $port"
+    done
     if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
         # The user's shell expands these, so a quote in the folder name stays a quote.
         # shellcheck disable=SC2016
-        NL_DIR="$dir" NL_PORT="$DATA_PORT" NL_LOCALSEND="$LOCALSEND_PORT" su -s /bin/sh "$TARGET_USER" \
-            -c 'mkdir -p "$NL_DIR" && printf "%s\n" "$NL_PORT" "$NL_LOCALSEND" > "$NL_DIR/firewall_verified"' 2>/dev/null || true
-    elif [ "$(id -u)" -ne 0 ]; then
-        if mkdir -p "$dir"; then printf '%s\n' "$DATA_PORT" "$LOCALSEND_PORT" > "$dir/firewall_verified" || true; fi
+        NL_DIR="$dir" NL_NOTED="$noted" su -s /bin/sh "$TARGET_USER" \
+            -c 'mkdir -p "$NL_DIR" && printf "%s\n" "$NL_NOTED" > "$NL_DIR/firewall_verified"' 2>/dev/null || true
+    elif mkdir -p "$dir"; then
+        printf '%s\n' "$noted" > "$dir/firewall_verified" || true
     fi
 }
 
 setup_firewall() {
     step "Firewall"
     if [ "$EXTRAS" -eq 0 ]; then say "Skipped."; return 0; fi
+    find_ports
     case "$(firewall_kind)" in
         ufw)
             say "Opening NectarLink's ports to your local network only"
@@ -560,11 +697,10 @@ setup_firewall() {
             ;;
         firewalld)
             say "Opening NectarLink's ports to your local network only"
+            find_zones
             # For good, and in the running firewall: reloading it would drop what
             # other programs (Docker, say) added since it started.
-            firewalld_rules add > "$WORK/firewalld.sh"
-            firewalld_rules add | sed 's/ --permanent//' >> "$WORK/firewalld.sh"
-            admin sh -e "$WORK/firewalld.sh" || { note "Some rules didn't apply; NectarLink's Settings can fix this later."; return 0; }
+            admin_commands "$(firewalld_rules add; firewalld_rules add | sed 's/ --permanent//')" || { note "Some rules didn't apply; NectarLink's Settings can fix this later."; return 0; }
             remember_firewall
             good "Ready: phones on your network can reach this PC"
             ;;
@@ -687,6 +823,10 @@ uninstall() {
     # This script or the app opened the firewall.
     firewall_opened=0
     [ -e "$user_share/Nectarlink/firewall_verified" ] && firewall_opened=1
+    # Every port they noted. The note of a version up to 0.1.7 can miss the
+    # installer's own two.
+    IPV6_PORTS=""
+    OPEN_PORTS="$(numbers "$DATA_PORT $LOCALSEND_PORT $(read_file "$user_share/Nectarlink/firewall_verified")")"
     # Administrator rights only for what's outside the home folder: a copy
     # installed there comes off without them. Asked once, up front, as when
     # installing.
@@ -717,11 +857,18 @@ uninstall() {
         admin rm -rf /opt/nectarlink /usr/local/bin/nectarlink-desktop /usr/share/applications/nectarlink.desktop \
             /usr/share/metainfo/org.nectarlink.desktop.metainfo.xml /usr/share/icons/hicolor/scalable/apps/nectarlink.svg \
             /usr/share/icons/hicolor/*/apps/nectarlink.png \
-            /usr/share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg && removed=1
+            /usr/share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg \
+            /usr/share/plasma/plasmoids/org.nectarlink.phone && removed=1
+        # The folders the widget was in, when Plasma isn't here.
+        [ ! -d /usr/share/plasma/plasmoids ] \
+            || admin rmdir --ignore-fail-on-non-empty /usr/share/plasma/plasmoids /usr/share/plasma || true
     fi
     if [ -d "$user_share/nectarlink-app" ]; then
         run rm -rf "$user_share/nectarlink-app" "$TARGET_HOME/.local/bin/nectarlink-desktop" \
-            "$user_share/metainfo/org.nectarlink.desktop.metainfo.xml" && removed=1
+            "$user_share/metainfo/org.nectarlink.desktop.metainfo.xml" \
+            "$user_share/plasma/plasmoids/org.nectarlink.phone" && removed=1
+        [ ! -d "$user_share/plasma/plasmoids" ] \
+            || run rmdir --ignore-fail-on-non-empty "$user_share/plasma/plasmoids" "$user_share/plasma" || true
     fi
     # The menu entry and icon the app keeps for itself, and starting with the computer.
     run rm -f "$user_share/applications/nectarlink.desktop" "$user_share/applications/"nectarlink-app-*.desktop \
@@ -760,9 +907,9 @@ uninstall() {
                 good "NectarLink's ports are closed again"
                 ;;
             firewalld)
-                firewalld_rules remove | sed 's/$/ || true/' > "$WORK/firewalld.sh"
-                firewalld_rules remove | sed -e 's/ --permanent//' -e 's/$/ || true/' >> "$WORK/firewalld.sh"
-                admin sh "$WORK/firewalld.sh" || true
+                find_opened_zones
+                admin_commands "$(firewalld_rules remove | sed 's/$/ || true/'
+                    firewalld_rules remove | sed -e 's/ --permanent//' -e 's/$/ || true/')" || true
                 good "NectarLink's ports are closed again"
                 ;;
             *) say "No firewall is on." ;;

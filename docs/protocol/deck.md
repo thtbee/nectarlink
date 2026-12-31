@@ -193,6 +193,7 @@ Errors for `pc.audio.set`:
     - `"type_text"` (text snippet typed into the focused field)
     - `"launch_app"` (`.exe` or `.lnk` picked on the PC, launched via `ShellExecuteW` without arguments)
     - `"run_command"` (command written on the PC; requires the per-device `commands` toggle)
+    - An app group (#1085): opens a group of a phone's apps in windows on the PC. It goes to phones as `"launch_app"`, which every version knows, with the name the user gave it. Which phone and which apps stay on the PC.
     - `"macro"` (1..=16 steps run in order, each one of the kinds above except `"macro"`, with a pause of up to 10 s after it and 30 s in all; the PC answers the press at once and runs the steps after; `needs_commands` when a step runs a command)
     - `"toggle"` (on and off in turn, #640: one action turns it on, another turns it off, each one of the parameterized or plain kinds above except `"macro"`; a press runs the side for the tile's state and, when that ran, turns the tile over. The PC keeps which toggles are on across restarts and reports them in `deck.state` `toggles_on`, so a phone shows the tile lit while it's on; `needs_commands` when a side runs a command. A phone that doesn't know the kind drops the tile.)
   - Power: `"restart_pc"`, `"shut_down_pc"`. A phone asks the user before it sends the press. Neither can be a macro step or a side of a toggle.
@@ -283,8 +284,10 @@ PC answers `ok`, sends `pc.outputs`, and sends it again when an output comes or
 goes, another becomes the default, or a volume or mute changes, on the PC or
 from a phone. It leaves a list out that says the same as the last one, and
 keeps at least 100 ms between two. `on: false`, or the end of the session,
-stops it, so a phone asks again when it reconnects with the list open. While no
-phone looks, a PC neither reads nor sends the volumes of its outputs.
+stops it, also when a new session takes its place at once, so a phone asks again
+in each new session while the list is open. While the permission is turned off
+the PC sends nothing, and goes on when it's back on. While no phone looks that
+may, a PC neither reads nor sends the volumes of its outputs.
 
 The list holds the outputs that can play now: not the ones that are unplugged
 or turned off, and not the phone itself (`nectarlink:phone_speaker` in

@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+# The update users get, on a clean Windows PC, from GitHub's real files and the
+# real signed feed: started by hand right after a Nightly or a release is
+# published. CI's smoke-upgrade.ps1 only runs setup; nothing else runs the
+# update task from its start to the new version.
+name: Update check
+
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: "The published version to update from (a tag: v0.1.8-nightly.8)"
+        type: string
+        required: true
+      to:
+        description: "The version it has to find and install (0.1.8-nightly.9)"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: ${{ inputs.from }} to ${{ inputs.to }} (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Update through the real task
+        shell: pwsh
+        env:
+          FROM: ${{ inputs.from }}
+          TO: ${{ inputs.to }}
+          # Only to read the releases without GitHub's limit for strangers.
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/smoke-real-update.ps1 -From $env:FROM -To $env:TO
+      - name: Collect the logs
+        if: failure() || cancelled()
+        shell: pwsh
+        run: ./scripts/smoke-real-update.ps1 -CollectLogs "$env:RUNNER_TEMP\update-logs"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: failure() || cancelled()
+        with:
+          name: update-logs
+          path: ${{ runner.temp }}/update-logs
+          if-no-files-found: warn
+          retention-days: 14

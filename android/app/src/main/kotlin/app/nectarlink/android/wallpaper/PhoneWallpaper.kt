@@ -3,6 +3,7 @@
 package app.nectarlink.android.wallpaper
 
 import android.Manifest
+import android.app.WallpaperColors
 import android.app.WallpaperManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -21,14 +22,19 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.BuildConfig
+import app.nectarlink.android.core.BackgroundAccess
 import app.nectarlink.android.core.CapabilityIds
+import app.nectarlink.android.core.OemBrand
 import app.nectarlink.android.core.PhoneDisplay
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.core.PhoneWallpaper as CorePhoneWallpaper
 import java.io.ByteArrayOutputStream
+import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /** A part of a picture, in its pixels: [left] and [top] in, [right] and [bottom] just past. */
 data class Crop(val left: Int, val top: Int, val right: Int, val bottom: Int) {
@@ -50,18 +56,18 @@ data class Crop(val left: Int, val top: Int, val right: Int, val bottom: Int) {
  */
 class PhoneWallpaper(
     context: Context,
+    private val handler: Handler = Handler(Looper.getMainLooper()),
     private val onChange: () -> Unit,
 ) {
     private val context = context.applicationContext
-    private val mainHandler = Handler(Looper.getMainLooper())
     private var started = false
 
     private val emit = Runnable { onChange() }
 
     private fun changedSoon() {
         // A new wallpaper fires both callbacks, and the colors more than once.
-        mainHandler.removeCallbacks(emit)
-        mainHandler.postDelayed(emit, CHANGE_SETTLE_MS)
+        handler.removeCallbacks(emit)
+        handler.postDelayed(emit, CHANGE_SETTLE_MS)
     }
 
     private val receiver = object : BroadcastReceiver() {
@@ -100,7 +106,7 @@ class PhoneWallpaper(
             ?.takeIf { it >= 0 }
     }.getOrNull()
 
-    /** Watches for a new home-screen wallpaper (on the main thread). */
+    /** Watches for a new home-screen wallpaper (on [handler]'s thread, as [stop]). */
     fun start() {
         if (started) return
         started = true
@@ -111,13 +117,13 @@ class PhoneWallpaper(
         @Suppress("DEPRECATION")
         val filter = IntentFilter(Intent.ACTION_WALLPAPER_CHANGED)
         runCatching {
-            ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            ContextCompat.registerReceiver(context, receiver, filter, null, handler, ContextCompat.RECEIVER_NOT_EXPORTED)
         }.onFailure { Log.w(TAG, "wallpaper receiver failed", it) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             colorsListener?.let { listener ->
                 runCatching {
                     context.getSystemService(WallpaperManager::class.java)
-                        ?.addOnColorsChangedListener(listener, mainHandler)
+                        ?.addOnColorsChangedListener(listener, handler)
                 }.onFailure { Log.w(TAG, "wallpaper colors listener failed", it) }
             }
         }
@@ -126,7 +132,7 @@ class PhoneWallpaper(
     fun stop() {
         if (!started) return
         started = false
-        mainHandler.removeCallbacks(emit)
+        handler.removeCallbacks(emit)
         runCatching { context.unregisterReceiver(receiver) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             colorsListener?.let { listener ->
@@ -289,8 +295,9 @@ class PhoneWallpaper(
             )?.let { return without(it) }
 
             val (width, height) = screenSize(app).let { (w, h) -> targetSize(w, h) }
-            val picture = try {
-                fromFile(manager, width, height) ?: fromDrawable(manager, width, height)
+            var ownFile = false
+            var picture = try {
+                fromFile(manager, width, height)?.also { ownFile = true } ?: fromDrawable(manager, width, height)
             } catch (e: SecurityException) {
                 Log.i(TAG, "the wallpaper can't be read", e)
                 return without(ACCESS)
@@ -302,6 +309,15 @@ class PhoneWallpaper(
                 null
             } ?: return without(if (info != null) LIVE else NONE)
 
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 && mayBeAnother(ownFile)) {
+                val shown = shownColors(manager)
+                if (!mayBeSame(shown, mainColors(picture))) {
+                    picture.recycle()
+                    val same = lockScreens(manager, width, height, shown)
+                    Log.i(TAG, "the wallpaper Android gives isn't the one on the screen, the lock screen's is: ${same != null}")
+                    picture = same ?: return without(LIVE)
+                }
+            }
             val jpeg = try {
                 firstThatFits(QUALITIES.asSequence().map { quality -> encode(picture, quality) })
             } finally {
@@ -309,6 +325,68 @@ class PhoneWallpaper(
             }
             return if (jpeg != null) CorePhoneWallpaper(jpeg = jpeg, why = "") else without(NONE)
         }
+
+        /**
+         * Whether the picture could be another one than the home screen shows: for a wallpaper that
+         * something else draws, Android gives the built-in one. OxygenOS and ColorOS do that with a
+         * style on it (Blur).
+         */
+        internal fun mayBeAnother(ownFile: Boolean, brand: OemBrand = BackgroundAccess.detectOem()): Boolean =
+            !ownFile || brand == OemBrand.ONEPLUS || brand == OemBrand.OPPO_REALME
+
+        /** The lock screen's picture, when it's clearly the one on the home screen too, without its style. */
+        @RequiresApi(Build.VERSION_CODES.O_MR1)
+        private fun lockScreens(manager: WallpaperManager, width: Int, height: Int, shown: List<Int>): Bitmap? {
+            val picture = runCatching { fromFile(manager, width, height, WallpaperManager.FLAG_LOCK) }.getOrNull() ?: return null
+            if (isSame(shown, mainColors(picture))) return picture
+            picture.recycle()
+            return null
+        }
+
+        @RequiresApi(Build.VERSION_CODES.O_MR1)
+        private fun WallpaperColors.main() = listOfNotNull(primaryColor, secondaryColor, tertiaryColor).map { it.toArgb() }
+
+        /** The main colours of the wallpaper on the home screen, as Android says them; empty when it doesn't. */
+        @RequiresApi(Build.VERSION_CODES.O_MR1)
+        private fun shownColors(manager: WallpaperManager): List<Int> =
+            runCatching { manager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)?.main() }.getOrNull().orEmpty()
+
+        @RequiresApi(Build.VERSION_CODES.O_MR1)
+        private fun mainColors(picture: Bitmap): List<Int> =
+            runCatching { WallpaperColors.fromBitmap(picture).main() }.getOrNull().orEmpty()
+
+        /**
+         * Whether two pictures' main colours (the first one weighs most) could be of the same
+         * picture. Only no likeness at all says no: a part of a wide wallpaper, or one that's
+         * dimmed, has other colours too. True when either isn't known.
+         */
+        internal fun mayBeSame(shown: List<Int>, found: List<Int>): Boolean {
+            if (shown.isEmpty() || found.isEmpty()) return true
+            return found.any { apart(shown.first(), it) <= ALIKE } || shown.any { apart(found.first(), it) <= ALIKE }
+        }
+
+        /**
+         * Whether they surely are: each one's main colour is in the other, and its second one too
+         * where both have one. Two dark pictures share the first without being the same.
+         */
+        internal fun isSame(shown: List<Int>, found: List<Int>): Boolean {
+            val counted = min(2, min(shown.size, found.size))
+            fun isIn(colors: List<Int>, others: List<Int>) =
+                colors.take(counted).all { color -> others.any { apart(color, it) <= ALIKE } }
+            return counted > 0 && isIn(shown, found) && isIn(found, shown)
+        }
+
+        /** How far two colours are apart for the eye, from 0 to about 765. */
+        private fun apart(a: Int, b: Int): Double {
+            fun part(color: Int, shift: Int) = (color shr shift) and 0xff
+            val red = part(a, 16) - part(b, 16)
+            val green = part(a, 8) - part(b, 8)
+            val blue = part(a, 0) - part(b, 0)
+            val redMean = (part(a, 16) + part(b, 16)) / 2.0
+            return sqrt((2 + redMean / 256) * red * red + 4.0 * green * green + (2 + (255 - redMean) / 256) * blue * blue)
+        }
+
+        private const val ALIKE = 150.0
 
         private fun without(why: String) = CorePhoneWallpaper(jpeg = null, why = why)
 
@@ -321,8 +399,13 @@ class PhoneWallpaper(
         }
 
         /** The wallpaper's own file, decoded no bigger than needed; null when it has none (the built-in one). */
-        private fun fromFile(manager: WallpaperManager, width: Int, height: Int): Bitmap? {
-            val file = manager.getWallpaperFile(WallpaperManager.FLAG_SYSTEM) ?: return null
+        private fun fromFile(
+            manager: WallpaperManager,
+            width: Int,
+            height: Int,
+            which: Int = WallpaperManager.FLAG_SYSTEM,
+        ): Bitmap? {
+            val file = manager.getWallpaperFile(which) ?: return null
             val options = BitmapFactory.Options()
             var seeked = false
             val decodedFromFirst = file.use { descriptor ->
@@ -345,7 +428,7 @@ class PhoneWallpaper(
             val decoded = if (seeked) {
                 decodedFromFirst
             } else {
-                manager.getWallpaperFile(WallpaperManager.FLAG_SYSTEM)?.use { descriptor ->
+                manager.getWallpaperFile(which)?.use { descriptor ->
                     BitmapFactory.decodeFileDescriptor(descriptor.fileDescriptor, null, options)
                 }
             } ?: return null

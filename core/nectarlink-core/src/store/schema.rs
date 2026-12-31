@@ -195,6 +195,30 @@ pub(super) const MIGRATIONS: &[&str] = &[
     "ALTER TABLE chat_threads ADD COLUMN sealed_id BLOB;",
 ];
 
+/// The versions that only add tables or columns, which a statement of a version before them
+/// neither needs nor trips over (a new column of an old table has a default). A version that
+/// knows the schema before one of these opens the database as it is, so going back to it loses
+/// nothing. **Leave a new one out when in doubt**: then the older version puts its copy back
+/// ([`put_copy_back`]). Out are the ones that change, move or reinterpret what's there.
+const ONLY_ADDS: &[usize] = &[13, 15, 16];
+
+/// The `meta` key with the oldest schema version whose app can still use the database. An older
+/// app reads it, so its name and meaning never change.
+const READABLE_FROM: &str = "readable_from";
+
+/// The oldest schema version whose app can use a database of `schema`.
+pub(super) fn readable_from(schema: usize) -> usize {
+    (1..=schema).rev().find(|version| !ONLY_ADDS.contains(version)).unwrap_or(1)
+}
+
+/// Whether this version can use a database of the newer `schema` as it is.
+pub(super) fn reads_newer(conn: &Connection) -> bool {
+    let from =
+        conn.query_row("SELECT value FROM meta WHERE key = ?1", [READABLE_FROM], |r| r.get::<_, String>(0));
+    // Without it (0.1.7 and older wrote none) nobody knows.
+    from.ok().and_then(|from| from.parse::<usize>().ok()).is_some_and(|from| from <= MIGRATIONS.len())
+}
+
 /// The functions statements here use beyond SQLite's own.
 pub(super) fn register_functions(conn: &Connection) -> rusqlite::Result<()> {
     use rusqlite::functions::FunctionFlags;
@@ -241,22 +265,38 @@ pub(super) fn give_back_free_space(conn: &Connection) {
     }
 }
 
-pub(super) fn migrate(conn: &Connection) -> Result<()> {
+/// Brings the database to the newest schema, all the way or not at all: cut off halfway,
+/// it's still what the version before made.
+pub(super) fn migrate(conn: &Connection) -> Result<(), OpenError> {
     let current: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
     let current = usize::try_from(current).unwrap_or(usize::MAX);
+    if current > MIGRATIONS.len() && reads_newer(conn) {
+        // Its version number and `READABLE_FROM` stay: they're the newer version's.
+        tracing::info!(schema = current, "a newer NectarLink used the database; it only added to it");
+        return cleanup_peers(conn, None, &[]).map(drop).map_err(OpenError::from);
+    }
     if current > MIGRATIONS.len() {
-        return Err(Error::Storage(format!(
+        return Err(OpenError::Newer(format!(
             "the database was created by a newer NectarLink (schema {current}); please update"
         )));
     }
-    for (index, sql) in MIGRATIONS.iter().enumerate().skip(current) {
-        let version = index + 1;
+    if current < MIGRATIONS.len() {
         let tx = conn.unchecked_transaction()?;
-        tx.execute_batch(sql)?;
-        tx.pragma_update(None, "user_version", version as i64)?;
+        for sql in &MIGRATIONS[current..] {
+            tx.execute_batch(sql)?;
+        }
+        // What it says is about the schema before: cut off right after this, an older version would
+        // open one it doesn't know.
+        tx.execute("DELETE FROM meta WHERE key = ?1", [READABLE_FROM])?;
+        tx.pragma_update(None, "user_version", MIGRATIONS.len() as i64)?;
         tx.commit()?;
-        tracing::debug!(version, "applied storage migration");
+        tracing::info!(from = current, to = MIGRATIONS.len(), "upgraded the database");
     }
+    conn.execute(
+        "INSERT INTO meta (key, value) VALUES (?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value WHERE value != excluded.value",
+        params![READABLE_FROM, readable_from(MIGRATIONS.len()).to_string()],
+    )?;
     cleanup_peers(conn, None, &[])?;
     Ok(())
 }
@@ -284,20 +324,32 @@ struct PeerRow {
     id: DeviceId,
     kind: String,
     install_id: String,
-    /// Which account on its computer, once it said ([`account_key`]).
-    account: Option<String>,
+    /// Which account on which computer, once it said ([`account_key`], [`computer_key`]).
+    place: Place,
     paired_at: i64,
     last_seen: Option<i64>,
 }
 
 /// Whether two entries with one install ID can be told to be the same app, paired again
 /// after a reinstall, and not two accounts on one computer (or an app that keeps its
-/// data in another folder), which are both still in use.
+/// data in another folder) or two computers with a copy of one system, which are both
+/// still in use.
 ///
 /// `None`: at least one is a computer that didn't say which account it is (0.1.7 and
-/// older). Each of a phone's profiles has an install ID of its own.
+/// older), or only one said which computer it is (the other is on 0.1.8 or older). Each
+/// of a phone's profiles has an install ID of its own.
+fn same_place(a: &PeerRow, b: &PeerRow) -> Option<bool> {
+    let account = same_account(a, b);
+    match (&a.place.computer, &b.place.computer) {
+        (Some(a), Some(b)) if a != b => Some(false),
+        (Some(_), Some(_)) | (None, None) => account,
+        _ => account.filter(|same| !same),
+    }
+}
+
+/// The account's part of [`same_place`].
 fn same_account(a: &PeerRow, b: &PeerRow) -> Option<bool> {
-    match (&a.account, &b.account) {
+    match (&a.place.account, &b.place.account) {
         (Some(a), Some(b)) => Some(a == b),
         _ if matches!(kind_from_str(&a.kind), DeviceKind::Phone | DeviceKind::Tablet) => Some(true),
         _ => None,
@@ -323,19 +375,20 @@ pub(super) fn cleanup_peers_in_tx(
                 id: DeviceId(arr),
                 kind: r.get(1)?,
                 install_id: r.get(2)?,
-                account: None,
+                place: Place::default(),
                 paired_at: r.get(3)?,
                 last_seen: r.get(4)?,
             })
         })?;
         mapped.collect::<rusqlite::Result<Vec<_>>>()?
     };
-    let mut account_of = conn.prepare("SELECT value FROM meta WHERE key = ?1")?;
+    let mut kept = conn.prepare("SELECT value FROM meta WHERE key = ?1")?;
     let rows = rows
         .into_iter()
         .map(|row| {
-            let account = account_of.query_row([account_key(&row.id)], |r| r.get(0)).optional()?;
-            Ok(PeerRow { account, ..row })
+            let account = kept.query_row([account_key(&row.id)], |r| r.get(0)).optional()?;
+            let computer = kept.query_row([computer_key(&row.id)], |r| r.get(0)).optional()?;
+            Ok(PeerRow { place: Place { account, computer }, ..row })
         })
         .collect::<rusqlite::Result<Vec<_>>>()?;
     let same_install = |a: &PeerRow, b: &PeerRow| a.install_id == b.install_id && a.kind == b.kind;
@@ -346,7 +399,7 @@ pub(super) fn cleanup_peers_in_tx(
     let keep = keep_id.and_then(|keep| rows.iter().find(|r| r.id == *keep));
     if let Some(keep) = keep {
         for old in rows.iter().filter(|r| r.id != keep.id && !skip_ids.contains(&r.id)) {
-            if same_install(keep, old) && same_account(keep, old) != Some(false) {
+            if same_install(keep, old) && same_place(keep, old) != Some(false) {
                 merge_peer(conn, &old.id, &keep.id)?;
                 replaced.push(old.id);
             }
@@ -358,7 +411,7 @@ pub(super) fn cleanup_peers_in_tx(
     // connected when the other was paired, so it's most likely another account.
     let mut groups: Vec<Vec<&PeerRow>> = Vec::new();
     for row in rows.iter().filter(|r| !replaced.contains(&r.id)) {
-        match groups.iter_mut().find(|g| same_install(g[0], row) && same_account(g[0], row) == Some(true)) {
+        match groups.iter_mut().find(|g| same_install(g[0], row) && same_place(g[0], row) == Some(true)) {
             Some(group) => group.push(row),
             None => groups.push(vec![row]),
         }
@@ -416,6 +469,7 @@ fn merge_peer(conn: &Connection, stale: &DeviceId, winner: &DeviceId) -> rusqlit
     conn.execute("DELETE FROM meta WHERE key = ?1", [send_helper_key(stale)])?;
     conn.execute("DELETE FROM meta WHERE key = ?1", [own_send_helper_key(stale)])?;
     super::doorbell::forget(conn, stale)?;
+    conn.execute("DELETE FROM meta WHERE key = ?1", [computer_key(stale)])?;
     conn.execute("DELETE FROM peers WHERE id = ?1", [stale.as_bytes().as_slice()])?;
     // What the app keeps for the device is still under its old identity.
     conn.execute("DELETE FROM meta WHERE key = ?1", [replaced_by_key(winner)])?;

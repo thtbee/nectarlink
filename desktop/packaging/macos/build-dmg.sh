@@ -520,16 +520,16 @@ echo "Creating ${DMG_PATH}..."
 # ULMO (LZMA) is about a third smaller than UDZO (zlib). Macs read it from
 # macOS 10.15 on; the app needs 14.4.
 # It now and then fails with "Resource busy" while macOS still looks through the
-# image's files (Spotlight, XProtect), so it gets three tries.
+# image's files (Spotlight, XProtect), or leaves an image that doesn't pass its
+# check, so it gets three tries.
 for try in 1 2 3; do
     hdiutil create -volname "NectarLink ${VERSION}" \
         -srcfolder "${DMG_SRC}" \
         -ov -format ULMO \
-        "${DMG_PATH}" >/dev/null && break
+        "${DMG_PATH}" >/dev/null && hdiutil verify "${DMG_PATH}" && break
     [[ "${try}" -lt 3 ]] || { echo "error: hdiutil couldn't make ${DMG_PATH}" >&2; exit 1; }
     sleep $((try * 10))
 done
-hdiutil verify -quiet "${DMG_PATH}"
 
 if [[ -n "${SIGN_IDENTITY}" ]]; then
     sign_path "${DMG_PATH}"

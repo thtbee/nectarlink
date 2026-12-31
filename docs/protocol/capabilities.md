@@ -39,13 +39,15 @@ rest on a server.
 | `notify.hide` | Keeps the notifications of apps a PC hides, after `notify.hide` ([notifications](notifications.md)) | app update |
 | `chat.messages` | Takes notes in the chat between two devices ([chat](chat.md)) | app update |
 | `diag.report` | Answers `diag.ask` with its part of a problem report; shares its log only when its user taps Share ([problem reports](diag.md)) | app update |
+| `wifi.join` | Shows its user a Wi-Fi network the other device sends, and adds it when they agree ([Wi-Fi](wifi.md)) | app update (0.1.8) |
 | `link.rest` | Lets an idle link rest while a phone's screen is off ([protocol §7.1.1](v0.md#711-a-link-that-rests)) | app update (0.1.8) |
 | `diag.link` | Answers link test streams (`sink` and `source`, [problem reports](diag.md) §4) | app update (0.1.7) |
 | `notify.posted.same_pictures` | Takes `notify.posted.same_pictures`: keeps a notification's picture and avatars across its updates, so they needn't be sent again ([notifications](notifications.md)) | app update (0.1.7) |
 | `mirror.volume` | Keeps the phone's sound on the PC at its own volume and shares it both ways: the PC's slider, and the phone's volume keys while its sound plays on the PC (`mirror.volume`, [mirroring](mirror.md)) | phone: Android 10+ or Elevated · desktop: app update |
 | `mirror.pointer` | Phone: takes the PC's mouse over the edge of the PC's screen, with a pointer of its own. PC: takes another PC's mouse the same way (`pointer.*`, [mirroring](mirror.md)) | phone: Elevated · desktop: app update (Windows, Linux) |
-| `presence.knows-sleep` | Knows devices with `presence.sleeps`: while one isn't connected, no rule runs, nobody is alerted and nothing dials it ([protocol §5.1](v0.md#51-devices-that-sleep)) | app update (0.1.8) |
+| `presence.knows-sleep` | Knows devices with `presence.sleeps`: while one isn't connected, no rule runs, nobody is alerted and nothing dials it ([protocol §5.1](v0.md#51-devices-that-sleep)) | app update (0.1.9) |
 | `mirror.pointer.edges` | Takes the PC's mouse at its top and bottom edge too, for a PC that has it above or below ([mirroring](mirror.md) §4.1) | app update; offered with `mirror.pointer` |
+| `mirror.pointer.motion` | Takes the moves of the PC's mouse as totals, in datagrams, so a lost packet holds up nothing ([mirroring](mirror.md) §4.1.1) | app update; offered with `mirror.pointer` |
 | `proximity` | Sends (phone) or follows (PC) whether the phone is near the PC ([proximity](proximity.md)) | app update |
 | `mirror.app_profiles` | Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and `app_user`, [mirroring](mirror.md)) | app update (phone also needs Elevated `mirror.virtual_display`) |
 | `camera.screen` | Offered by PCs: feeds a phone's screen mirroring stream into the PC's virtual webcam ([webcam](webcam.md) §4). Phones don't offer it | PC app update (the phone needs only `mirror.capture`) |
@@ -94,8 +96,10 @@ rest on a server.
 | `photos.read` | Announces new photos and screenshots, lists albums and items, serves thumbnails, and sends files on request ([photos](photos.md)) | photos permission |
 | `photos.stream` | Sends a byte range of a photo or video, so a PC plays a video without copying it first (`photos.read`, [photos](photos.md)) | photos permission (0.1.8) |
 | `photos.trash-check` | Says whether it can move photos to its trash: a phone with this and without `photos.trash` can't (unless it offers `photos.delete.ask`), and a PC doesn't offer Move | photos permission |
-| `photos.trash` | Moves photos and videos to its trash without asking on the phone (`photos.delete`, [photos](photos.md)) | photos permission, All files access, Android 11+ |
-| `photos.delete.ask` | Moves photos a PC deletes to the trash only after the user confirms on the phone; `photos.delete` answers `0` at once ([photos](photos.md)) | the Google Play build |
+| `photos.place` | Sends photos and videos with the place they were taken still in them ([photos](photos.md)) | photos permission; on Android 10+ also the media location permission, or All files access on Android 14+ (0.1.8) |
+| `photos.trash` | Moves photos and videos to its trash without asking on the phone (`photos.delete`, [photos](photos.md)) | photos permission, All files access, Android 11+, and since 0.1.8 `photos.place` |
+| `photos.delete.ask` | Moves photos a PC deletes to the trash only after the user confirms on the phone; `photos.delete` answers `0` at once ([photos](photos.md)) | the Google Play build, and since 0.1.8 `photos.place` |
+| `mirror.apps.icons` | Sends sharper app icons a batch at a time (`mirror.apps.icons`), and marks each app in `mirror.apps` with its icon's `icon_rev` ([mirroring](mirror.md) §6) | app update |
 | `mirror.apps.uninstall` | Uninstalls an app a PC asks for, answering once it's gone ([mirroring](mirror.md)) | Elevated; Google Play build: once the app list is allowed |
 | `mirror.apps.uninstall.ask` | With `mirror.apps.uninstall`: asks the user first in Android's own dialog, so the PC says to confirm on the phone | the Google Play build |
 | `mirror.apps.manage` | Looks after its apps for a PC: `mirror.apps.manage`, and turned-off apps in `mirror.apps` when a PC asks for them ([mirroring](mirror.md)) | Elevated |
@@ -104,11 +108,15 @@ rest on a server.
 | `mirror.pace` | Reports video packets as they arrive, and paces what it sends by those reports ([mirroring](mirror.md) §3) | app update |
 | `mirror.decode.hevc` | Decodes H.265 screen-mirroring streams | app update |
 | `mirror.input` | Accepts touch, key and scroll input while mirrored | Assist |
+| `mirror.input.mouse` | Takes the PC's mouse as a mouse (`mouse` in `mirror.input`), with hover and its own buttons ([mirroring](mirror.md) §4) | Elevated |
 | `mirror.lock` | Takes the `lock` key of `mirror.input` whenever mirroring is on for the PC, not only while it's mirrored or has the PC's mouse ([mirroring](mirror.md) §4) | Assist on Android 9+, or Elevated |
+| `mirror.capture.phone` | Another phone or tablet can ask for its screen; its user answers each time ([mirroring](mirror.md) §10) | app update |
+| `mirror.view.phone` | Shows another phone's or tablet's screen ([mirroring](mirror.md) §10) | app update |
 | `mirror.touch.multi` | Holds several of the PC's fingers down at once (`pointer` on a `mirror.input` touch), injected as one multi-touch gesture ([mirroring](mirror.md)) | Elevated |
 | `mirror.screen.pickup` | Lights its own screen, turned off while mirroring, when it's picked up, and tells the PC (`mirror.notice` `screen_lit_here`, [mirroring](mirror.md)) | Elevated |
 | `mirror.virtual_display` | Runs apps on displays of their own, shown in windows on the PC ([mirroring](mirror.md)) | Elevated, Android 11+ |
 | `mirror.notification_link` | Opens a notification's own screen in its app's window when it's clicked on the PC (`notification_key`, `mirror.open_notification`, [mirroring](mirror.md) §6) | Elevated, Android 12+ |
+| `mirror.app_continue` | An app window can go on with what its app has open on the phone, and gives it back when it closes (`continue_open`, [mirroring](mirror.md) §6); Android 12 or newer, with Elevated through the shell helper | app update; offered with `mirror.virtual_display` |
 | `mirror.resize.dpi` | Sizes an app window's display by the `dpi` a PC puts in `mirror.resize`, so the PC sends its window's real pixels; a PC sends a phone without it twice the window's logical size and no `dpi` ([mirroring](mirror.md) §2) | app update; offered with `mirror.virtual_display` |
 | `mirror.audio` | Streams all audio while mirrored | Elevated |
 | `mirror.audio.playback` | Streams audio from apps that allow playback capture | app update |
@@ -162,9 +170,9 @@ rest on a server.
 | `call.silenced` | Shows a silenced ringing call without playing the ringtone again ([calls](calls.md)) | app update (0.1.7) |
 | `contacts.show` | Shows a phone's contacts ([contacts](contacts.md)) | app update |
 | `sms.show` | Shows a phone's text messages ([messages](sms.md)) | app update |
-| `bridge.ios` | Can take an iPhone's notifications, calls, music and battery level over Bluetooth, and tells that iPhone how it stands (`bridge.state`, [Bluetooth](bluetooth.md#an-iphones-notifications)); Windows, Linux | app update (0.1.8) |
-| `bridge.ios.calls` | Can be an iPhone's hands-free set over Bluetooth: its calls with their sound, dialing and the keypad ([Bluetooth](bluetooth.md#an-iphones-calls)); Linux | app update (0.1.8), PipeWire 1.4 |
-| `doorbell` | Can wake a sleeping iPhone's app over Bluetooth (`doorbell.setup`, [the doorbell](doorbell.md)) | app update (0.1.8) |
+| `bridge.ios` | Can take an iPhone's notifications, calls, music and battery level over Bluetooth, and tells that iPhone how it stands (`bridge.state`, [Bluetooth](bluetooth.md#an-iphones-notifications)); Windows, Linux | app update (0.1.9) |
+| `bridge.ios.calls` | Can be an iPhone's hands-free set over Bluetooth: its calls with their sound, dialing and the keypad ([Bluetooth](bluetooth.md#an-iphones-calls)); Linux | app update (0.1.9), PipeWire 1.4 |
+| `doorbell` | Can wake a sleeping iPhone's app over Bluetooth (`doorbell.setup`, [the doorbell](doorbell.md)) | app update (0.1.9) |
 | `backup.show` | Keeps a backup of a phone's texts, picture messages and call history ([backup](backup.md)) | app update |
 | `backup.contacts.show` | Keeps a backup of a phone's contacts as a file ([backup](backup.md)) | app update |
 | `toggles.show` | Shows a phone's quick settings and sends toggle changes ([toggles](toggles.md)) | app update |
@@ -174,6 +182,7 @@ rest on a server.
 | `mirror.listen.ask` | Takes a phone's `mirror.listen.ask` and plays its sound as if its user had turned it on ([mirroring](mirror.md)) | app update |
 | `mirror.audio.opus` | Plays a phone's sound sent as Opus, about a tenth of the data of PCM ([mirroring](mirror.md) §5) | app update |
 | `mirror.capture.pc` | Shows its screen, with its sound, to another PC that asks, once its user agrees ([mirroring](mirror.md) §9) | app update; Windows, Linux |
+| `mirror.monitor` | Serves another PC as one more monitor (`MirrorStart.monitor`): its screen pixel for pixel up to 3840, on Wayland also one made for it ([mirroring](mirror.md) §9.2) | app update; Windows, Linux; offered with `mirror.capture.pc` |
 | `mirror.capture.sound` | Sends its sound with its screen to a phone that views it and asks (Sound on phone, [mirroring](mirror.md) §2) | app update; offered with `mirror.capture` |
 | `mirror.camera` | Streams its webcam, instead of its screen, to a phone that views it (`MirrorStart.camera`, [mirroring](mirror.md)) | Linux |
 | `adb.proof` | Shows a phone that this PC has debugging access to it, when the phone asks ([Elevated over USB](elevated-usb.md) §4) | adb on the PC |
@@ -185,6 +194,7 @@ rest on a server.
 | `input.inject` | Accepts pointer, keyboard and presentation input ([remote input](remote.md)). A phone or tablet offers it with Elevated, for another phone's touchpad and keyboard (pointer, buttons, wheel, keys and text, no presentation or controller) | app update |
 | `input.gamepad` | Plugs in a game controller for a phone's Gamepad ([remote input](remote.md) §3.1) | app update |
 | `input.gestures` | Does touchpad gestures from the phone: pinch, three and four fingers ([remote input](remote.md) §3.2) | app update |
+| `input.hold` | Keeps keys and mouse buttons down for a phone, and takes Insert, Print Screen, the volume and media keys and signs ([remote input](remote.md) §3.5) | app update; offered with `input.inject`, on Linux where key codes can be sent |
 | `input.magnifier` | Zooms its screen with its magnifier from the phone ([remote input](remote.md) §3.3) | app update |
 | `input.positions` | Types a key by where it is on the keyboard, so another PC's typing follows this one's own keyboard language ([remote input](remote.md) §3.4) | app update; Windows, Linux; offered with `input.inject` |
 | `mirror.pen` | Takes the stylus of a phone viewing its screen as its pen tablet ([mirroring](mirror.md) §4.2); Windows, Linux | app update; offered with `input.inject` (and uinput on Linux) |

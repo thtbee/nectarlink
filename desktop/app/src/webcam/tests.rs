@@ -226,7 +226,7 @@ fn the_phone_camera_ends_the_webcams_own_screen_share_and_local_workers() {
     let phone = DeviceId([4; 32]);
     let mut s =
         State { phase: streaming(Source::PhoneScreen, Some(phone)), owns_mirror: true, ..State::default() };
-    let (screen, local) = yield_to_camera(&mut s, phone);
+    let (screen, local) = yield_to_camera(&mut s);
     assert_eq!(screen, Some(RemoteStop::Screen(phone)));
     assert!(local.is_none());
     assert!(!s.owns_mirror);
@@ -234,12 +234,12 @@ fn the_phone_camera_ends_the_webcams_own_screen_share_and_local_workers() {
     // A mirror window's share isn't the webcam's to stop.
     let mut s =
         State { phase: streaming(Source::PhoneScreen, Some(phone)), owns_mirror: false, ..State::default() };
-    assert_eq!(yield_to_camera(&mut s, phone).0, None);
+    assert_eq!(yield_to_camera(&mut s).0, None);
 
     let worker = StopSignal::new();
     let mut s =
         State { phase: streaming(Source::PcWindow, None), local_stop: Some(worker), ..State::default() };
-    let (screen, local) = yield_to_camera(&mut s, phone);
+    let (screen, local) = yield_to_camera(&mut s);
     assert_eq!(screen, None);
     assert!(local.is_some());
 }
@@ -272,13 +272,19 @@ fn a_pc_that_falls_behind_asks_for_a_keyframe_twice_a_second_at_most() {
 }
 
 #[test]
-fn a_second_phones_camera_stops_the_first() {
+fn a_second_phone_doesnt_take_over_from_the_first() {
     let (first, second) = (DeviceId([6; 32]), DeviceId([7; 32]));
-    let mut s = State { phase: streaming(Source::Camera, Some(first)), ..State::default() };
-    assert_eq!(yield_to_camera(&mut s, second).0, Some(RemoteStop::Camera(first)));
-    // The same phone's stream at another size.
-    let mut s = State { phase: streaming(Source::Camera, Some(first)), ..State::default() };
-    assert_eq!(yield_to_camera(&mut s, first).0, None);
+    let on = |phase| another_phone_is_on(&State { phase, ..State::default() }, second);
+    assert!(on(streaming(Source::Camera, Some(first))));
+    assert!(on(streaming(Source::PhoneScreen, Some(first))));
+    assert!(on(Phase::Asking { source: Source::Camera, device: Some(first) }), "asked from this PC");
+    // Its own stream at another size, one the user picked here, and nothing on.
+    assert!(!on(streaming(Source::Camera, Some(second))));
+    assert!(!on(Phase::Asking { source: Source::Camera, device: Some(second) }));
+    assert!(!on(Phase::Idle));
+    assert!(!on(Phase::Ended { reason: "no".into() }));
+    // A window or a file of this PC gives way, as before.
+    assert!(!on(streaming(Source::PcWindow, None)));
 }
 
 #[test]

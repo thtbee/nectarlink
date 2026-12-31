@@ -27,8 +27,8 @@ QtObject {
     signal requested()
     function open() { requested() }
     function guessArea() { return guessed }
-    function prepare(area, other, text, justNow, parts) {
-        lastPrepare = { area: area, other: other, text: text, justNow: justNow, parts: parts }
+    function prepare(area, other, text, justNow, parts, ask) {
+        lastPrepare = { area: area, other: other, text: text, justNow: justNow, parts: parts, ask: ask }
         preview = "Area: " + area + "\n" + text + ((parts & 16) ? "\nlog" : "")
     }
     function looksLikeContact(text) { return text.indexOf("@") >= 0 }

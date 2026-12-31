@@ -32,7 +32,8 @@ final class ContactBook: Sendable {
 
     // MARK: Browsing
 
-    func list(query: String?, offset: Int, limit: Int) -> [Contact] {
+    /// Fails when they can't be read, so a PC doesn't take that for a phone without contacts.
+    func list(query: String?, offset: Int, limit: Int) throws -> [Contact] {
         let all: [Entry]
         do {
             all = try entries.withLock { kept in
@@ -42,7 +43,7 @@ final class ContactBook: Sendable {
                 return read
             }
         } catch {
-            return []
+            throw ReadFailure.Failed(reason: "the contacts can't be read")
         }
         let store = CNContactStore()
         return Self.page(all, query: query, offset: offset, limit: limit).map { entry in

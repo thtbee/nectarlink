@@ -24,14 +24,19 @@ Rectangle {
     anchors.bottomMargin: 12 + (win.toolbarBottom ? win.strip : 0)
     height: Math.max(hint.implicitHeight + 20, 48)
     radius: Theme.radiusMd
-    visible: win.phase === "showing" && video.frameSize.width > 0 && !win.canControl && !win.info.app && !hintClose.closed
+    // It's there for as long as this says; it's seen until it has faded.
+    readonly property bool wanted: win.phase === "showing" && video.frameSize.width > 0 && !win.canControl && !win.info.app && !hintClose.closed
+    visible: wanted || opacity > 0
+    enabled: wanted
+    opacity: wanted ? 1 : 0
+    Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
     color: Qt.rgba(0, 0, 0, 0.72)
 
     // Not while the pointer or the keyboard is on it.
     Timer {
         objectName: "mirrorHintTimer"
         interval: 8000
-        running: hintBanner.visible && !hintHover.hovered && !notifyPhoneBtn.activeFocus && !hintClose.activeFocus
+        running: hintBanner.wanted && !hintHover.hovered && !notifyPhoneBtn.activeFocus && !hintClose.activeFocus
         onTriggered: hintClose.closed = true
     }
     HoverHandler { id: hintHover }
@@ -69,11 +74,9 @@ Rectangle {
         text: win.inputBlocked && win.info.iphone === true
             ? qsTranslate("MirrorWindow", "You can watch an iPhone's screen here, but not control it.")
             : win.inputBlocked
-            ? (win.deviceName.length > 0
-                ? qsTranslate("MirrorWindow", "%1 runs on HarmonyOS, which doesn't let NectarLink control its screen. You can still view it.").arg(win.deviceName)
-                : qsTranslate("MirrorWindow", "This phone runs on HarmonyOS, which doesn't let NectarLink control its screen. You can still view it."))
+            ? qsTranslate("MirrorWindow", "HarmonyOS only lets you view it here.")
               // Huawei's HDC tool can do it instead (#541).
-              + " " + qsTranslate("MirrorWindow", "To control it through Huawei's HDC tool, see Settings › Control.")
+              + " " + qsTranslate("MirrorWindow", "To control it, set up HDC in Settings › Control.")
             : qsTranslate("MirrorWindow", "To control the phone, turn on Assist in NectarLink's settings on the phone.")
     }
     Button {

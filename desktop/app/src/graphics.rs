@@ -3,6 +3,59 @@
 //! This PC's graphics cards and their drivers, for a problem report. Garbled
 //! or frozen mirroring and crashes in a driver often come down to these two
 //! (#1560, #1561, #1603), and asking for them cost a round trip each time.
+//! And whether this run draws with the card at all (#1838).
+
+use std::sync::OnceLock;
+
+/// What draws the app's windows in this run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Drawing {
+    /// The graphics card, or on Windows its own renderer without one.
+    Card,
+    /// The processor: the card's driver gave nothing to draw with, and the app
+    /// opened again for it (`core_stop`). Effects made with shaders stay empty.
+    DriverFailed,
+    /// The processor, as `QT_QUICK_BACKEND` asks.
+    Asked,
+}
+
+static DRAWING: OnceLock<Drawing> = OnceLock::new();
+
+/// Settles what draws the windows, before the first of them.
+pub fn choose_drawing(driver_failed: bool) {
+    let drawing = drawing_for(driver_failed, std::env::var("QT_QUICK_BACKEND").ok().as_deref());
+    let _ = DRAWING.set(drawing);
+    crate::bridge::native::ffi::choose_drawing(driver_failed);
+    match drawing {
+        Drawing::Card => {}
+        Drawing::DriverFailed => {
+            tracing::warn!("the graphics driver didn't work: the processor draws the windows in this run");
+        }
+        Drawing::Asked => tracing::info!("the processor draws the windows, as QT_QUICK_BACKEND asks"),
+    }
+}
+
+/// Ours counts before Qt's variable: whatever that asks for didn't work.
+fn drawing_for(driver_failed: bool, backend: Option<&str>) -> Drawing {
+    match backend {
+        _ if driver_failed => Drawing::DriverFailed,
+        Some("software") => Drawing::Asked,
+        _ => Drawing::Card,
+    }
+}
+
+pub fn drawing() -> Drawing {
+    DRAWING.get().copied().unwrap_or(Drawing::Card)
+}
+
+/// What a report says about it; nothing when the card draws.
+pub fn for_report(drawing: Drawing) -> Option<&'static str> {
+    match drawing {
+        Drawing::Card => None,
+        Drawing::DriverFailed => Some("processor, the graphics driver didn't work"),
+        Drawing::Asked => Some("processor, asked for with QT_QUICK_BACKEND"),
+    }
+}
 
 /// One line for each graphics card, such as
 /// `AMD Radeon RX 7600, driver v32.0.21025.1024`. Empty when the system can't say.
@@ -63,6 +116,16 @@ pub(crate) fn driver_version(version: i64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_driver_that_failed_counts_before_what_was_asked_for() {
+        for backend in [None, Some("software"), Some("rhi"), Some("")] {
+            assert_eq!(drawing_for(true, backend), Drawing::DriverFailed);
+        }
+        assert_eq!(drawing_for(false, Some("software")), Drawing::Asked);
+        assert_eq!(drawing_for(false, Some("rhi")), Drawing::Card);
+        assert_eq!(drawing_for(false, None), Drawing::Card);
+    }
 
     #[test]
     fn a_driver_version_reads_as_in_device_manager() {

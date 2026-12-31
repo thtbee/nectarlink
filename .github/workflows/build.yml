@@ -108,6 +108,8 @@ jobs:
         run: ./scripts/package.ps1
       - name: The release build has no dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py target/package/Nectarlink/nectarlink-desktop.exe
+      - name: The updater reads no feed but the project's
+        run: python3 scripts/check-no-test-feed.py (Get-Item target/package/updater/*.exe)
       - name: The release build names no folder of this machine
         run: python3 scripts/check-build-paths.py target/package/Nectarlink/nectarlink-desktop.exe target/package/Nectarlink/nectarlink-agent.exe target/package/Nectarlink/nectarlink_vcam.dll target/package/Nectarlink/nectarlink_credprov.dll target/package/Nectarlink/nectarlink_shellmenu.dll target/package/Nectarlink/nectarlink_thumbprov.dll
       - name: Check the packaged QML modules have what they import
@@ -122,7 +124,7 @@ jobs:
       - name: Keep the debug symbols
         shell: pwsh
         run: |
-          $pdbs = Get-ChildItem 'target/release' -Filter *.pdb -File
+          $pdbs = Get-ChildItem 'target/release', 'target/updater/release' -Filter *.pdb -File
           if (-not $pdbs) { throw 'no .pdb files in target/release' }
           $pdbs | ForEach-Object { $_.Name }
           Compress-Archive -Path $pdbs.FullName -DestinationPath "target/package/Nectarlink-$env:VERSION-windows-x64-symbols.zip"
@@ -185,6 +187,8 @@ jobs:
         run: ./scripts/package.ps1 -Arch arm64
       - name: The release build has no dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py target/package/Nectarlink/nectarlink-desktop.exe
+      - name: The updater reads no feed but the project's
+        run: python3 scripts/check-no-test-feed.py (Get-Item target/package/updater/*.exe)
       - name: The release build names no folder of this machine
         run: python3 scripts/check-build-paths.py target/package/Nectarlink/nectarlink-desktop.exe target/package/Nectarlink/nectarlink-agent.exe target/package/Nectarlink/nectarlink_vcam.dll target/package/Nectarlink/nectarlink_credprov.dll target/package/Nectarlink/nectarlink_shellmenu.dll target/package/Nectarlink/nectarlink_thumbprov.dll
       - name: Check the packaged QML modules have what they import
@@ -196,7 +200,7 @@ jobs:
       - name: Keep the debug symbols
         shell: pwsh
         run: |
-          $pdbs = Get-ChildItem 'target/aarch64-pc-windows-msvc/release' -Filter *.pdb -File
+          $pdbs = Get-ChildItem 'target/aarch64-pc-windows-msvc/release', 'target/updater/aarch64-pc-windows-msvc/release' -Filter *.pdb -File
           if (-not $pdbs) { throw 'no .pdb files in target/aarch64-pc-windows-msvc/release' }
           $pdbs | ForEach-Object { $_.Name }
           Compress-Archive -Path $pdbs.FullName -DestinationPath "target/package/Nectarlink-$env:VERSION-windows-arm64-symbols.zip"
@@ -206,6 +210,27 @@ jobs:
           path: |
             target/package/*-setup.exe
             target/package/*-symbols.zip
+
+  # The app above is built on x64, where it can't run: opened once on a real
+  # ARM machine, from its own installer.
+  windows-arm64-start:
+    name: Windows app (ARM64) starts
+    needs: windows-arm64
+    runs-on: windows-11-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: windows-arm64
+          path: target/package
+      - name: Install it, open its window and quit
+        shell: pwsh
+        run: ./scripts/smoke-start.ps1
 
   # The same packages for both architectures, each built and checked on its
   # own kind of machine: Ubuntu 24.04 on x86_64, and on 64-bit ARM (#356).
@@ -252,16 +277,26 @@ jobs:
           # The runner image's Microsoft repository sometimes answers 403; nothing here needs it.
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential pkg-config libgl1-mesa-dev libx11-dev libxcb1-dev \
-            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev wayland-protocols libfontconfig1-dev \
-            libfreetype-dev libdbus-1-dev libxtst-dev libavcodec-dev libavutil-dev \
-            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
-            qt6-l10n-tools file desktop-file-utils appstream rpm shellcheck \
-            libgstreamer-gl1.0-0 libpulse-dev libxcb-glx0 libxcb-icccm4 libxcb-image0 \
-            libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0 \
-            libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb1 libxkbcommon-x11-0 \
+          packages=(
+            build-essential pkg-config libgl1-mesa-dev libx11-dev libxcb1-dev
+            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev wayland-protocols libfontconfig1-dev
+            libfreetype-dev libdbus-1-dev libxtst-dev libavcodec-dev libavutil-dev
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+            qt6-l10n-tools file desktop-file-utils appstream rpm shellcheck
+            libgstreamer-gl1.0-0 libpulse-dev libxcb-glx0 libxcb-icccm4 libxcb-image0
+            libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0
+            libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb1 libxkbcommon-x11-0
             libxcb-xkb-dev libxcb-cursor0
+          )
+          # The runners' own mirror can be very slow (an hour for 96 MB on 29 December): then from the next one.
+          download() { sudo timeout -k 10 480 apt-get -o Acquire::Retries=3 install -y --no-install-recommends --download-only "${packages[@]}"; }
+          if ! download; then
+            echo "::warning::the package mirror is too slow; trying the next one"
+            [ ! -f /etc/apt/apt-mirrors.txt ] || sudo sed -i '/azure/d' /etc/apt/apt-mirrors.txt
+            sudo apt-get -o Acquire::Retries=3 update
+            download
+          fi
+          sudo apt-get install -y --no-install-recommends "${packages[@]}"
           # cxx-qt links with mold, lld or gold, whichever it finds; on arm64
           # gold hits an internal error with the Cortex-A53 erratum fix, so
           # give it lld there.
@@ -316,8 +351,13 @@ jobs:
           ./desktop/packaging/linux/build-rpm.sh
           ./desktop/packaging/linux/build-appimage.sh
           ./desktop/packaging/linux/build-tarball.sh
-          # The aarch64 CLI archive comes from the linux-arm64-cli job.
-          if [ "$(uname -m)" = x86_64 ]; then bash ./desktop/packaging/linux/build-cli-tarball.sh "$VERSION"; fi
+          # The aarch64 CLI archive comes from the linux-arm64-cli job. The widget for
+          # KDE Plasma is the same on both, so this one makes its file.
+          if [ "$(uname -m)" = x86_64 ]; then
+            bash ./desktop/packaging/linux/build-cli-tarball.sh "$VERSION"
+            python3 desktop/plasma/pack.py
+            test -s "dist/Nectarlink-$VERSION-plasma.plasmoid"
+          fi
           cp desktop/packaging/linux/install.sh dist/install.sh
       - name: The release build has no dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop
@@ -351,6 +391,14 @@ jobs:
             (cd /tmp && "$GITHUB_WORKSPACE"/dist/*.AppImage --appimage-extract "usr/$file" >/dev/null)
             test -e "/tmp/squashfs-root/usr/$file" || test -L "/tmp/squashfs-root/usr/$file"
           done
+      - name: Check the widget for KDE Plasma in each package
+        run: |
+          for file in metadata.json contents/locale/de/LC_MESSAGES/plasma_applet_org.nectarlink.phone.mo; do
+            widget=share/plasma/plasmoids/org.nectarlink.phone/$file
+            grep -F "./usr/$widget" /tmp/nectarlink-deb-files
+            grep -Fx "/usr/$widget" /tmp/nectarlink-rpm-files
+            grep -E "^Nectarlink-[^/]+/$widget\$" /tmp/nectarlink-tar-files
+          done
       - name: Check the license and notices in each package
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
@@ -364,6 +412,12 @@ jobs:
           done
           grep -q '^Third-party code inside Qt$' /tmp/squashfs-root/usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
           grep -q '^LayerShellQt$' /tmp/squashfs-root/usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
+          # What Qt's X11 plugin needs and many desktops don't have (#1595), with its license.
+          for lib in cursor.so.0 icccm.so.4 image.so.0 keysyms.so.1 render-util.so.0 util.so.1; do
+            (cd /tmp && "$GITHUB_WORKSPACE"/dist/*.AppImage --appimage-extract "usr/lib/libxcb-$lib" >/dev/null)
+            test -s "/tmp/squashfs-root/usr/lib/libxcb-$lib"
+            grep -Fxq "libxcb-$lib" /tmp/squashfs-root/usr/share/doc/nectarlink/THIRD-PARTY-NOTICES.txt
+          done
           ls -l dist
       - name: Check that each package starts
         # A package that doesn't start must not ship. The .deb goes into a
@@ -414,6 +468,12 @@ jobs:
           fi
           mkdir -p /tmp/tarball && tar -xzf dist/*.tar.gz -C /tmp/tarball
           /tmp/tarball/*/nectarlink-desktop --version
+      # Not in the container above: the .deb's dependencies hide what's missing (#1595, #1741).
+      - name: Check the portable download opens with only what install.sh installs
+        timeout-minutes: 10
+        run: |
+          command -v Xvfb >/dev/null || sudo apt-get install -y --no-install-recommends xvfb
+          bash desktop/packaging/linux/check-portable.sh dist
       - name: Check that install.sh installs and removes each package
         # The one-line install, from these files instead of GitHub: the .deb on
         # Ubuntu, the .rpm on Fedora, and the tarball in a home folder.
@@ -455,6 +515,7 @@ jobs:
             dist/*.AppImage.zsync
             dist/*.tar.gz
             dist/*-linux-x86_64-cli.tar.xz
+            dist/*.plasmoid
             dist/install.sh
 
   linux-arm64-cli:
@@ -539,7 +600,7 @@ jobs:
 
   android-signed:
     name: Android apps (signed)
-    needs: [windows, windows-arm64, linux, linux-arm64-cli, android, macos-app]
+    needs: [windows, windows-arm64, windows-arm64-start, linux, linux-arm64-cli, android, macos-app]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: ${{ inputs.signing-environment }}
@@ -593,6 +654,23 @@ jobs:
             sign "$RUNNER_TEMP/one.apk" "out/Nectarlink-${VERSION}-android-$keep.apk"
           done
           rm out/unsigned.apk
+      # Android only installs an update signed with the certificate the installed
+      # app has. This is 0.1.7's, from its published APK (apksigner verify
+      # --print-certs Nectarlink-0.1.7-android.apk), and nightlies and canaries have
+      # the same one. It's public; a fork that signs with its own key puts its own here.
+      - name: Check the APKs have the certificate installed apps have
+        env:
+          CERTIFICATE_SHA256: c7c09a125ca5320b1670e710e798486de08b318127243b2790f3ff13511924f1
+        run: |
+          set -euo pipefail
+          for apk in out/*.apk; do
+            found=$("$TOOLS/apksigner" verify --print-certs "$apk" | sed -n 's/^.*certificate SHA-256 digest: *//p' | sort -u)
+            if [ "$found" != "$CERTIFICATE_SHA256" ]; then
+              echo "::error::$apk is signed with ${found:-no certificate}, not with $CERTIFICATE_SHA256: no installed app could update to it"
+              exit 1
+            fi
+            echo "$apk: $found"
+          done
       - name: Forget the key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
@@ -717,7 +795,7 @@ jobs:
 
   macos:
     name: macOS DMG (universal)
-    needs: [windows, windows-arm64, linux, linux-arm64-cli, android, macos-app]
+    needs: [windows, windows-arm64, windows-arm64-start, linux, linux-arm64-cli, android, macos-app]
     runs-on: macos-latest
     timeout-minutes: 45
     environment: ${{ inputs.signing-environment }}

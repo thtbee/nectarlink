@@ -243,10 +243,20 @@ pub fn for_app_windows(device: DeviceId, open: bool) {
     }
 }
 
+/// Turned on here, the phone's sound has to be heard here. Sound that only comes
+/// along with app windows stays muted.
+fn ends_mute(quiet: bool, muted: bool) -> bool {
+    muted && !quiet
+}
+
 /// Asks `device` for its sound. `quiet`: for app windows, which work without
 /// it, so a phone that can't share it only says so in the log.
 fn start(device: DeviceId, name: String, quiet: bool) {
     let Some(node) = core_host::node() else { return };
+    // The mute of a mirror window may be long forgotten, and nothing on Home ends it.
+    if ends_mute(quiet, crate::mirror::muted()) {
+        crate::mirror::set_muted(false);
+    }
     let session = {
         let mut active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(current) = *active {
@@ -302,6 +312,8 @@ fn start(device: DeviceId, name: String, quiet: bool) {
             no_prompt: quiet,
             notification_key: None,
             camera: false,
+            monitor: None,
+            continue_open: false,
         };
         // The phone creates its remote volume session when the stream starts.
         // Tell it the saved level first, in the same ordered control stream,
@@ -333,9 +345,14 @@ fn start(device: DeviceId, name: String, quiet: bool) {
     });
 }
 
-/// The phone's answer to `mirror.start` when it shares no sound and asks
+/// The phone's answer to `mirror.start` when it shares nothing and asks
 /// nobody for it: core's `mirror.rs` sends this when the phone's app said no.
 const COULD_NOT_ASK: &str = "the phone couldn't ask";
+
+/// Whether the phone said it couldn't ask its user to share its sound or screen.
+pub(crate) fn could_not_ask(e: &Error) -> bool {
+    matches!(e, Error::Protocol(reason) if reason.ends_with(COULD_NOT_ASK))
+}
 
 /// What the person is told when `name` didn't start sharing its sound. Only
 /// the phone's own "couldn't ask" says so: a timeout or a dropped link has
@@ -345,11 +362,11 @@ fn start_problem(e: &Error, name: &str) -> String {
         Error::Denied => tr!("PhoneSound", "Mirroring is turned off for this phone."),
         Error::Unsupported => tr!("PhoneSound", "Update NectarLink on %1 to play its sound here.", name),
         Error::Offline | Error::NotPaired => tr!("PhoneSound", "The phone isn't connected."),
-        Error::Protocol(reason) if reason.ends_with(COULD_NOT_ASK) => {
+        e if could_not_ask(e) => {
             tracing::warn!(error = %e, "the phone couldn't ask to share its sound");
             tr!(
                 "PhoneSound",
-                "%1 couldn't ask to share its sound. Restart Elevated on the phone if it's running, or check that NectarLink can show notifications there.",
+                "%1 couldn't ask to share its sound. Restart Elevated there, or allow NectarLink's notifications.",
                 name
             )
         }
@@ -419,11 +436,7 @@ pub fn sink(device: &DeviceId) -> Option<Arc<dyn MirrorSink>> {
 fn cannot_play_message() -> String {
     #[cfg(target_os = "linux")]
     {
-        tr!(
-            "PhoneSound",
-            "The phone's sound can't play on this PC: it needs pacat, pw-play or aplay. Install \
-             pulseaudio-utils or pipewire-bin, then try again."
-        )
+        tr!("PhoneSound", "Install pulseaudio-utils or pipewire-bin to hear the phone here, then try again.")
     }
     #[cfg(not(target_os = "linux"))]
     {
@@ -629,6 +642,14 @@ mod tests {
         let asked = Session { quiet: false, ..quiet };
         assert!(!asked.waiting_quietly());
         assert_eq!(state_for(Some(asked), &SECOND), "asking");
+    }
+
+    #[test]
+    fn turning_the_sound_on_ends_an_old_mute() {
+        assert!(ends_mute(false, true));
+        // Coming along with app windows, it stays as their button says.
+        assert!(!ends_mute(true, true));
+        assert!(!ends_mute(false, false));
     }
 
     #[test]

@@ -71,6 +71,10 @@ fn dll_path() -> Option<PathBuf> {
 /// A DLL that LogonUI (SYSTEM) loads from anywhere a user can change would let
 /// that user become SYSTEM, so nothing else is ever registered. The virtual
 /// camera's DLL, which Windows' camera service loads, is held to the same.
+///
+/// Another program can have left its folder in Program Files open to everyone,
+/// so anywhere but in setup's default folder the folders above count too
+/// (setup locks the install folder itself).
 pub(crate) fn protected(path: &Path) -> bool {
     // From Windows, not the environment, which the user can set to anything.
     let Some(base) =
@@ -78,10 +82,15 @@ pub(crate) fn protected(path: &Path) -> bool {
     else {
         return false;
     };
-    path.is_file()
-        && path.parent().is_some_and(|dir| {
-            dir.to_string_lossy().to_lowercase().starts_with(&(base.to_string_lossy().to_lowercase() + "\\"))
-        })
+    path.is_file() && path.parent().is_some_and(|dir| protected_dir(dir, &base))
+}
+
+/// [`protected`] for the folder a DLL is in, with Program Files at `base`.
+pub(super) fn protected_dir(dir: &Path, base: &Path) -> bool {
+    use crate::platform::install_dir;
+    let lower = |path: &Path| path.to_string_lossy().to_lowercase();
+    lower(dir) == lower(&base.join(install_dir::FOLDER_NAME))
+        || (lower(dir).starts_with(&(lower(base) + "\\")) && install_dir::path_is_admin_only(dir))
 }
 
 /// Whether this copy of the app can register the provider: it sits next to

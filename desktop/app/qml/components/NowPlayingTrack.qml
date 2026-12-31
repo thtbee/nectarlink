@@ -7,7 +7,8 @@ import app.nectarlink
 Item {
     required property Item card
 
-    property alias trackSwitchAnim: trackSwitchAnim
+    // Another track: its title comes in.
+    function comeIn() { newTrack.come(LayoutMirroring.enabled ? -Theme.rowTravel : Theme.rowTravel, 0) }
     width: parent.width
     height: Math.max(cover.height, metaCol.height)
 
@@ -20,10 +21,7 @@ Item {
         radius: card.showExpandedControls ? Theme.radiusMd : Theme.radiusSm
         color: (card.art.length > 0 && artwork.status === Image.Ready) ? "transparent" : Theme.secondaryContainer
         scale: card.playing ? 1.0 : 0.95
-        Behavior on scale {
-            enabled: !Theme.reduceMotion
-            NumberAnimation { duration: 200; easing.type: Easing.OutBack }
-        }
+        Lively on scale {}
 
         Icon {
             anchors.centerIn: parent
@@ -77,7 +75,7 @@ Item {
         anchors.rightMargin: compactControls.visible ? 6 : 0
         anchors.verticalCenter: parent.verticalCenter
         spacing: card.showExpandedControls ? 3 : 1
-        transform: Translate { id: metaSlide; x: 0 }
+        Glide { id: newTrack }
         activeFocusOnTab: card.canOpenSourceApp || activeFocus
         Accessible.role: card.canOpenSourceApp ? Accessible.Button : Accessible.Grouping
         Accessible.name: card.canOpenSourceApp ? card.openAppLabel : ""
@@ -98,26 +96,6 @@ Item {
             enabled: card.canOpenSourceApp
             gesturePolicy: TapHandler.ReleaseWithinBounds
             onTapped: card.openSourceApp()
-        }
-
-        ParallelAnimation {
-            id: trackSwitchAnim
-            NumberAnimation {
-                target: metaCol
-                property: "opacity"
-                from: 0.25
-                to: 1.0
-                duration: 210
-                easing.type: Easing.OutCubic
-            }
-            NumberAnimation {
-                target: metaSlide
-                property: "x"
-                from: 8
-                to: 0
-                duration: 220
-                easing.type: Easing.OutCubic
-            }
         }
 
         Txt {

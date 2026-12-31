@@ -163,7 +163,7 @@ class GuardedPlatformTest {
     }
 
     @Test
-    fun `photos and texts that can't be read are an error, not an empty list`() {
+    fun `photos, texts, calls and contacts that can't be read are an error, not an empty list`() {
         val recorded = mutableListOf<String>()
         val guarded = GuardedPlatform(platformThrowing(IllegalStateException("Anna's text"))) { what, _ ->
             recorded += what
@@ -173,12 +173,14 @@ class GuardedPlatformTest {
             runCatching { guarded.photoList(null, null, "", 10u) }.exceptionOrNull(),
             runCatching { guarded.smsThreads(10u) }.exceptionOrNull(),
             runCatching { guarded.smsMessages("1", null, 10u) }.exceptionOrNull(),
+            runCatching { guarded.callLog(null, 10u) }.exceptionOrNull(),
+            runCatching { guarded.contacts(null, 0u, 10u) }.exceptionOrNull(),
         )
         for (err in errors) {
             assertTrue(err is ReadFailure.Failed)
             assertFalse((err as ReadFailure.Failed).reason.contains("Anna"))
         }
-        assertEquals(listOf("photoAlbums", "photoList", "smsThreads", "smsMessages"), recorded)
+        assertEquals(listOf("photoAlbums", "photoList", "smsThreads", "smsMessages", "callLog", "contacts"), recorded)
     }
 
     @Test
@@ -260,12 +262,13 @@ class GuardedPlatformTest {
         guarded.startRinging()
         assertFalse(guarded.setClipboard("hello"))
         assertEquals(emptyList<Any>(), guarded.phoneApps(false))
+        assertEquals(emptyList<Any>(), guarded.phoneAppIcons(emptyList()))
         guarded.linuxUnlockForget("pc", null)
         // "Allow once?" that fails to ask refuses (#862).
         assertFalse(guarded.proximityAllowOnce("pc", "Desk", "mirror"))
 
         assertEquals(
-            listOf("startRinging", "setClipboard", "phoneApps", "linuxUnlockForget", "proximityAllowOnce"),
+            listOf("startRinging", "setClipboard", "phoneApps", "phoneAppIcons", "linuxUnlockForget", "proximityAllowOnce"),
             recorded,
         )
     }

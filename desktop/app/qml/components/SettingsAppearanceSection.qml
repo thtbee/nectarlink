@@ -11,7 +11,6 @@ SettingsSection {
 
     settingsSection: "appearance"
     iconPath: page.category("appearance").icon
-    lightIcon: true
     title: page.sectionTitle("appearance")
     subtitle: page.category("appearance").subtitle
     groupLabel: page.groupLabelFor("appearance")
@@ -26,6 +25,7 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 ListRow {
                     width: parent.width
                     iconPath: Icons.palette
@@ -85,7 +85,7 @@ SettingsSection {
                     lightIcon: true
                     title: qsTranslate("SettingsPage", "Text size")
                     newKey: "text-size"
-                    description: qsTranslate("SettingsPage", "Makes text bigger without changing the rest.")
+                    description: qsTranslate("SettingsPage", "Only the text.")
                     Segmented {
                         options: [
                             { value: 100, label: qsTranslate("SettingsPage", "Default") },
@@ -106,7 +106,6 @@ SettingsSection {
                     lightIcon: true
                     title: qsTranslate("SettingsPage", "Font")
                     newKey: "font"
-                    description: qsTranslate("SettingsPage", "The theme's own font, the system's, or another one on this PC.")
                     Segmented {
                         // A picked family that's still installed; one that's
                         // gone reads as the theme's.
@@ -139,9 +138,7 @@ SettingsSection {
                     lightIcon: true
                     title: qsTranslate("SettingsPage", "Text")
                     newKey: "text-drawing"
-                    description: Qt.platform.os === "windows"
-                        ? qsTranslate("SettingsPage", "Sharp lines letters up with the screen's pixels. Smooth keeps their exact shapes. Automatic uses Sharp in Fluent and for Chinese and Japanese on Windows below 150% scale.")
-                        : qsTranslate("SettingsPage", "Sharp lines letters up with the screen's pixels. Smooth keeps their exact shapes. Automatic uses Smooth.")
+                    description: qsTranslate("SettingsPage", "Sharp lines letters up with the pixels. Smooth keeps their exact shapes.")
                     Segmented {
                         options: [
                             { value: "auto", label: qsTranslate("SettingsPage", "Automatic") },
@@ -189,12 +186,32 @@ SettingsSection {
                     iconPath: Icons.refresh
                     lightIcon: true
                     title: qsTranslate("SettingsPage", "Match the screen's refresh rate")
-                    description: qsTranslate("SettingsPage", "Scrolling and animations move as smoothly as this screen can show. Turn it off if they stutter.")
+                    description: qsTranslate("SettingsPage", "Smoother scrolling and animations. Turn it off if they stutter.")
                     readonly property string searchKeywords: qsTranslate("SettingsPage", "animations motion")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Match the screen's refresh rate")
                         checked: Preferences.smoothMotion
                         onToggled: (on) => Preferences.smoothMotion = on
+                    }
+                }
+                Divider { width: parent.width; visible: systemTitleBarRow.visible }
+                // #1847: Windows and macOS have one look for every window.
+                ListRow {
+                    id: systemTitleBarRow
+                    // settings:appearance:system-title-bar
+                    objectName: "system-title-bar"
+                    width: parent.width
+                    readonly property bool platformExcluded: Qt.platform.os !== "linux"
+                    visible: !platformExcluded
+                    iconPath: Icons.window
+                    lightIcon: true
+                    title: qsTranslate("SettingsPage", "System title bar")
+                    newKey: "system-title-bar"
+                    description: qsTranslate("SettingsPage", "Your desktop's own title bar and buttons on NectarLink's window.")
+                    Toggle {
+                        label: qsTranslate("SettingsPage", "System title bar")
+                        checked: Preferences.systemTitleBar
+                        onToggled: (on) => Preferences.systemTitleBar = on
                     }
                 }
                 // Hive's colors are fixed, and Fluent follows Windows' accent: no seed to pick.
@@ -489,7 +506,7 @@ SettingsSection {
                             ? qsTranslate("SettingsPage", "Still while Reduce motion is on.")
                             : (Qt.platform.os === "windows"
                                 ? qsTranslate("SettingsPage", "Still while animations are off in Windows.")
-                                : qsTranslate("SettingsPage", "Still while animations are off in system settings.")))
+                                : qsTranslate("SettingsPage", "Still while animations are off in your system.")))
                         : (Appearance.powerSaver
                             ? qsTranslate("SettingsPage", "Still while energy saver is on.")
                             : qsTranslate("SettingsPage", "The honeycomb breathes and pulses."))
@@ -534,7 +551,6 @@ SettingsSection {
                         iconPath: Icons.moon
                         lightIcon: true
                         title: qsTranslate("SettingsPage", "Pure black (AMOLED)")
-                        description: qsTranslate("SettingsPage", "Pitch-black #000000 surfaces.")
                         Toggle {
                             checked: Preferences.amoled
                             label: qsTranslate("SettingsPage", "Pure black (AMOLED)")
@@ -605,8 +621,8 @@ SettingsSection {
                 title: qsTranslate("SettingsPage", "Settings layout")
                 newKey: "settings-layout"
                 description: page.wideLayout
-                    ? qsTranslate("SettingsPage", "Sidebar shows one section at a time. One page lists every section, and each opens where it is.")
-                    : qsTranslate("SettingsPage", "Sidebar shows one section at a time. One page lists every section, and each opens where it is. A narrow window always shows one page.")
+                    ? qsTranslate("SettingsPage", "One section at a time, or all of them on one page.")
+                    : qsTranslate("SettingsPage", "One section at a time, or all of them on one page. A narrow window always shows one page.")
                 Segmented {
                     maxWidth: settingsLayoutRow.width
                     options: [
@@ -631,8 +647,8 @@ SettingsSection {
                 iconPath: Icons.home
                 title: qsTranslate("SettingsPage", "Home layout")
                 description: page.homeResetUndo
-                    ? qsTranslate("SettingsPage", "Every phone's Home is back to the default.")
-                    : qsTranslate("SettingsPage", "Each phone's Home keeps the cards you arranged. Customize it from Home.")
+                    ? qsTranslate("SettingsPage", "Every phone's Home is reset.")
+                    : qsTranslate("SettingsPage", "Arrange each phone's cards on Home.")
                 Row {
                     spacing: 8
                     Button {
@@ -666,7 +682,7 @@ SettingsSection {
                 iconPath: Icons.listBullets
                 lightIcon: true
                 title: qsTranslate("SettingsPage", "Sidebar pages")
-                description: qsTranslate("SettingsPage", "Drag page buttons in the sidebar to reorder them, or arrange and hide them here.")
+                description: qsTranslate("SettingsPage", "Reorder or hide them here, or drag them in the sidebar.")
                 Row {
                     spacing: 8
                     Button {

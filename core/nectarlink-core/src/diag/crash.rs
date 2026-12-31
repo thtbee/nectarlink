@@ -99,18 +99,21 @@ pub enum Ending {
 
 impl PreviousRun {
     /// Why a run that didn't quit ended, for the daily count, now that
-    /// `version` runs and it left no crash.
-    pub fn unclean_code(&self, version: &str) -> Code {
-        match self.ending {
+    /// `version` runs and it left no crash. `None` when that run couldn't have
+    /// said (0.1.7 and older): most of those ended with the PC, and counting
+    /// them as unexplained would put them on the version that runs now.
+    pub fn unclean_code(&self, version: &str) -> Option<Code> {
+        Some(match self.ending {
             Some(Ending::Shutdown) => Code::Shutdown,
             Some(Ending::Update) => Code::Update,
+            None if self.rebooted.is_none() => return None,
             // Nothing was said and the PC is a later start: the power went, a
             // blue screen, a held button.
             None if self.rebooted == Some(true) => Code::Power,
             // Setup ends a copy that doesn't quit in time, or another user's.
-            None if self.rebooted == Some(false) && self.version != version => Code::Update,
+            None if self.version != version => Code::Update,
             None => Code::Ok,
-        }
+        })
     }
 }
 
@@ -626,17 +629,20 @@ mod tests {
             ending: None,
             rebooted: Some(false),
         };
-        assert_eq!(gone.unclean_code("0.1.8"), Code::Ok, "Task Manager, or a crash nobody saw");
-        assert_eq!(gone.unclean_code("0.1.9"), Code::Update, "setup ended it");
+        assert_eq!(gone.unclean_code("0.1.8"), Some(Code::Ok), "Task Manager, or a crash nobody saw");
+        assert_eq!(gone.unclean_code("0.1.9"), Some(Code::Update), "setup ended it");
         let unknown = PreviousRun { rebooted: None, ..gone.clone() };
-        assert_eq!(unknown.unclean_code("0.1.9"), Code::Ok, "0.1.7 didn't say: no guess");
+        assert_eq!(unknown.unclean_code("0.1.9"), None, "0.1.7 couldn't say: not counted");
         let off = PreviousRun { rebooted: Some(true), ..gone.clone() };
-        assert_eq!(off.unclean_code("0.1.8"), Code::Power);
-        assert_eq!(off.unclean_code("0.1.9"), Code::Power, "updated only after the PC came back");
+        assert_eq!(off.unclean_code("0.1.8"), Some(Code::Power));
+        assert_eq!(off.unclean_code("0.1.9"), Some(Code::Power), "updated only after the PC came back");
         let told = PreviousRun { ending: Some(Ending::Shutdown), ..off.clone() };
-        assert_eq!(told.unclean_code("0.1.9"), Code::Shutdown);
+        assert_eq!(told.unclean_code("0.1.9"), Some(Code::Shutdown));
         let updating = PreviousRun { ending: Some(Ending::Update), ..gone };
-        assert_eq!(updating.unclean_code("0.1.8"), Code::Update);
+        assert_eq!(updating.unclean_code("0.1.8"), Some(Code::Update));
+        // What was said counts, also where the PC's time on can't be read.
+        let told_only = PreviousRun { rebooted: None, ..told };
+        assert_eq!(told_only.unclean_code("0.1.9"), Some(Code::Shutdown));
     }
 
     #[test]

@@ -17,7 +17,7 @@
 use std::{
     path::PathBuf,
     sync::{
-        Arc, Mutex, OnceLock,
+        Arc, Mutex,
         atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering},
         mpsc::{Receiver, SyncSender, TrySendError, sync_channel},
     },
@@ -41,9 +41,10 @@ use crate::{
     core_host,
     i18n::tr,
     platform::{
-        h264::{Decoder, to_bgrx},
+        h264::to_bgrx,
         vcam::{self, VirtualCameraHandle},
     },
+    second_phone,
     settings::Settings,
     state::Changes,
     webcam_sources::{self, StopSignal, WindowEntry},
@@ -247,7 +248,7 @@ fn previous_camera_file(name: &str) -> bool {
 
 #[cfg(windows)]
 fn camera_was_updated() -> bool {
-    static UPDATED: OnceLock<bool> = OnceLock::new();
+    static UPDATED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *UPDATED.get_or_init(|| {
         std::env::current_exe().ok().and_then(|exe| std::fs::read_dir(exe.parent()?).ok()).is_some_and(
             |entries| entries.flatten().any(|e| previous_camera_file(&e.file_name().to_string_lossy())),
@@ -260,9 +261,15 @@ fn camera_was_updated() -> bool {
 pub fn addon_status() -> String {
     // No mapping is normal until another app opens the camera. Offer troubleshooting only.
     #[cfg(windows)]
-    if state(|s| !s.mapping_global && s.vcam_handle.as_ref().and_then(|h| h.channel()).is_some())
-        && camera_was_updated()
-    {
+    if let Some(connected) = state(|s| {
+        s.vcam_handle.as_ref().and_then(|h| h.channel())?;
+        Some(s.mapping_global)
+    }) && crate::camera_demand::may_be_old_camera(
+        camera_was_updated(),
+        connected,
+        auto_start(),
+        auto_start::noticed(),
+    ) {
         return tr!("Webcam", "If other apps only show a still image after updating, restart your PC.");
     }
     #[cfg(any(target_os = "macos", target_os = "linux"))]

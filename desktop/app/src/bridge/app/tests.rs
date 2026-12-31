@@ -74,6 +74,9 @@ fn tray_summary_includes_battery_and_signal_strength() {
     };
     assert_eq!(format_tray_device_summary("Pixel 9", &b), "Pixel 9 · 85%, charging · Wi-Fi 3/4 · 5G 4/4");
 
+    let one = TrayBatteries::One("Pixel 9".into(), b);
+    assert_eq!(tray_battery_rows(Some(&one)), ["Pixel 9 · 85%, charging"]);
+
     let basic = nectarlink_core::Battery {
         level: 40,
         charging: false,
@@ -91,6 +94,13 @@ fn tray_summary_includes_battery_and_signal_strength() {
 
 fn many(devices: &[(&str, Option<(u8, bool)>)]) -> Option<TrayBatteries> {
     Some(TrayBatteries::Many(devices.iter().map(|&(name, battery)| (name.to_owned(), battery)).collect()))
+}
+
+#[test]
+fn tray_menu_omits_missing_batteries_and_keeps_names_literal() {
+    assert!(tray_battery_rows(None).is_empty());
+    let devices = many(&[("A&B\tPhone", Some((0, false))), ("Desk PC", None), ("Tab\n2", Some((100, true)))]);
+    assert_eq!(tray_battery_rows(devices.as_ref()), ["A&&B Phone · 0%", "Tab 2 · 100%, charging"]);
 }
 
 #[test]
@@ -112,7 +122,10 @@ fn the_tray_lists_every_connected_devices_battery() {
 
 #[test]
 fn the_tray_says_the_rest_as_it_did() {
-    let one = || Some(TrayBatteries::One("Pixel 9 · 64%".into()));
+    let one = || {
+        let battery = serde_json::from_str(r#"{"level":64,"charging":false}"#).unwrap();
+        Some(TrayBatteries::One("Pixel 9".into(), battery))
+    };
     assert_eq!(tray_tooltip(0, 0, None, None, 0, 127), "NectarLink · no devices paired");
     assert_eq!(tray_tooltip(2, 0, None, None, 0, 127), "NectarLink · not connected");
     assert_eq!(tray_tooltip(2, 1, None, None, 0, 127), "NectarLink · 1 device connected");
@@ -125,6 +138,7 @@ fn the_tray_says_the_rest_as_it_did() {
 fn a_full_tray_tooltip_cuts_names_before_it_leaves_devices_out() {
     let long = "The living room tablet with a very long name";
     let batteries = many(&[(long, Some((9, false))), (long, Some((80, true))), ("Pixel", Some((50, false)))]);
+    assert_eq!(tray_battery_rows(batteries.as_ref())[0], format!("{long} · 9%"));
     let text = tray_tooltip(3, 3, batteries.clone(), None, 0, 127);
     assert!(text.encode_utf16().count() <= 127, "{text}");
     let lines: Vec<&str> = text.lines().collect();

@@ -30,6 +30,9 @@ const UNPLUG_AFTER: Duration = Duration::from_secs(60);
 const TICK: Duration = Duration::from_millis(250);
 /// How long a reliable update waits for the controller to be plugged in.
 const PLUG_TIMEOUT: Duration = Duration::from_secs(5);
+/// How long after a phone unplugged its controller an update in a datagram is one that was
+/// still on its way, and plugs nothing in. A phone that comes back asks reliably.
+const LATE_AFTER_OFF: Duration = Duration::from_millis(500);
 /// One controller per phone, and never more than this (XInput has 4 slots).
 const MAX_PADS: usize = 4;
 
@@ -76,25 +79,43 @@ pub fn off(peer: DeviceId) {
     let _ = worker().send(Cmd::Off { peer });
 }
 
-struct Slot {
-    device: backend::Pad,
+/// What a controller's worker needs of it, so tests can plug in one that isn't there.
+trait Controller {
+    fn update(&mut self, pad: &PadState) -> Result<(), String>;
+}
+
+impl Controller for backend::Pad {
+    fn update(&mut self, pad: &PadState) -> Result<(), String> {
+        backend::Pad::update(self, pad)
+    }
+}
+
+struct Slot<D> {
+    device: D,
     pad: PadState,
     seen: Instant,
     released: bool,
 }
 
+/// The controllers plugged in, one per phone.
+struct Pads<D> {
+    slots: HashMap<DeviceId, Slot<D>>,
+    /// When a phone unplugged its controller, for [`LATE_AFTER_OFF`].
+    left: HashMap<DeviceId, Instant>,
+}
+
 fn run(rx: &Receiver<Cmd>) {
-    let mut pads: HashMap<DeviceId, Slot> = HashMap::new();
+    let mut pads = Pads { slots: HashMap::new(), left: HashMap::new() };
     loop {
         // Nothing to look after while there's no controller.
-        let next = if pads.is_empty() {
+        let next = if pads.slots.is_empty() {
             rx.recv().map_err(|_| RecvTimeoutError::Disconnected)
         } else {
             rx.recv_timeout(TICK)
         };
         match next {
             Ok(Cmd::Set { peer, pad, reply }) => {
-                let result = apply(&mut pads, peer, pad);
+                let result = pads.set(peer, pad, reply.is_some(), backend::Pad::plug_in, Instant::now);
                 if let Err(e) = &result {
                     tracing::debug!(peer = %peer.short(), error = %e, "controller not set");
                 }
@@ -102,16 +123,76 @@ fn run(rx: &Receiver<Cmd>) {
                     let _ = reply.send(result);
                 }
             }
-            Ok(Cmd::Off { peer }) => {
-                pads.remove(&peer);
-            }
+            Ok(Cmd::Off { peer }) => pads.off(peer, Instant::now()),
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => return,
         }
-        let now = Instant::now();
-        pads.retain(|_, slot| now.duration_since(slot.seen) < UNPLUG_AFTER);
-        for slot in pads.values_mut() {
-            if !slot.released && now.duration_since(slot.seen) >= RELEASE_AFTER {
+        pads.let_go_of_quiet(Instant::now());
+    }
+}
+
+impl<D: Controller> Pads<D> {
+    /// Sets `peer`'s controller to `pad`, with `plug_in` for a new one. `reliable` when the
+    /// phone waits for the answer, rather than a datagram.
+    fn set(
+        &mut self,
+        peer: DeviceId,
+        pad: PadState,
+        reliable: bool,
+        plug_in: impl FnOnce() -> Result<D, String>,
+        clock: impl Fn() -> Instant,
+    ) -> Result<(), String> {
+        if !pad.is_valid() {
+            return Err("invalid controller state".into());
+        }
+        let now = clock();
+        if let Some(slot) = self.slots.get_mut(&peer) {
+            slot.seen = now;
+            slot.released = false;
+            if slot.pad != pad {
+                if let Err(e) = slot.device.update(&pad) {
+                    // The driver may have restarted, and this controller with it:
+                    // the phone's next update plugs in a new one.
+                    self.slots.remove(&peer);
+                    return Err(e);
+                }
+                slot.pad = pad;
+            }
+            return Ok(());
+        }
+        self.left.retain(|_, at| now.saturating_duration_since(*at) < LATE_AFTER_OFF);
+        if !reliable && self.left.contains_key(&peer) {
+            return Ok(());
+        }
+        if self.slots.len() >= MAX_PADS {
+            return Err("already as many controllers as the PC takes".into());
+        }
+        let device = plug_in();
+        // That can take over a second. The other phones' updates wait in the queue
+        // meanwhile, so it doesn't count as their silence.
+        let took = clock().saturating_duration_since(now);
+        for slot in self.slots.values_mut() {
+            slot.seen += took;
+        }
+        let mut device = device?;
+        device.update(&pad)?;
+        self.left.remove(&peer);
+        self.slots.insert(peer, Slot { device, pad, seen: now, released: false });
+        Ok(())
+    }
+
+    /// Unplugs `peer`'s controller.
+    fn off(&mut self, peer: DeviceId, now: Instant) {
+        if self.slots.remove(&peer).is_some() {
+            self.left.insert(peer, now);
+        }
+    }
+
+    /// Lets go of everything on a controller whose phone went quiet, and in the end unplugs it.
+    fn let_go_of_quiet(&mut self, now: Instant) {
+        self.slots.retain(|_, slot| now.saturating_duration_since(slot.seen) < UNPLUG_AFTER);
+        for slot in self.slots.values_mut() {
+            if !slot.released && now.saturating_duration_since(slot.seen) >= RELEASE_AFTER {
                 slot.released = true;
                 if slot.pad != PadState::default() && slot.device.update(&PadState::default()).is_ok() {
                     slot.pad = PadState::default();
@@ -119,34 +200,6 @@ fn run(rx: &Receiver<Cmd>) {
             }
         }
     }
-}
-
-fn apply(pads: &mut HashMap<DeviceId, Slot>, peer: DeviceId, pad: PadState) -> Result<(), String> {
-    if !pad.is_valid() {
-        return Err("invalid controller state".into());
-    }
-    let now = Instant::now();
-    if let Some(slot) = pads.get_mut(&peer) {
-        slot.seen = now;
-        slot.released = false;
-        if slot.pad != pad {
-            if let Err(e) = slot.device.update(&pad) {
-                // The driver may have restarted, and this controller with it:
-                // the phone's next update plugs in a new one.
-                pads.remove(&peer);
-                return Err(e);
-            }
-            slot.pad = pad;
-        }
-        return Ok(());
-    }
-    if pads.len() >= MAX_PADS {
-        return Err("already as many controllers as the PC takes".into());
-    }
-    let mut device = backend::Pad::plug_in()?;
-    device.update(&pad)?;
-    pads.insert(peer, Slot { device, pad, seen: now, released: false });
-    Ok(())
 }
 
 #[cfg(windows)]
@@ -218,8 +271,10 @@ mod backend {
 
     const BTN_SOUTH: u16 = 0x130; // A
     const BTN_EAST: u16 = 0x131; // B
-    const BTN_NORTH: u16 = 0x133; // Y (evdev's X/Y naming follows positions)
-    const BTN_WEST: u16 = 0x134; // X
+    // By letter, as the kernel's Xbox driver (xpad) sends them and SDL reads them. The
+    // kernel's other names for these two, NORTH and WEST, are the wrong way round for it.
+    const BTN_X: u16 = 0x133;
+    const BTN_Y: u16 = 0x134;
     const BTN_TL: u16 = 0x136;
     const BTN_TR: u16 = 0x137;
     const BTN_SELECT: u16 = 0x13a;
@@ -250,8 +305,8 @@ mod backend {
     const BUTTONS: [(u16, u16); 11] = [
         (PadState::A, BTN_SOUTH),
         (PadState::B, BTN_EAST),
-        (PadState::X, BTN_WEST),
-        (PadState::Y, BTN_NORTH),
+        (PadState::X, BTN_X),
+        (PadState::Y, BTN_Y),
         (PadState::LB, BTN_TL),
         (PadState::RB, BTN_TR),
         (PadState::BACK, BTN_SELECT),
@@ -455,6 +510,17 @@ mod backend {
             assert_eq!(flip(0), 0);
         }
 
+        /// The codes xpad sends for an Xbox 360 controller, which SDL's mapping for
+        /// 045e:028e counts on: with X and Y swapped, a game does Y when X is pressed.
+        #[test]
+        fn face_buttons_have_the_codes_of_a_real_xbox_controller() {
+            let code = |bit| BUTTONS.iter().find(|(b, _)| *b == bit).map(|(_, code)| *code);
+            assert_eq!(code(PadState::A), Some(0x130));
+            assert_eq!(code(PadState::B), Some(0x131));
+            assert_eq!(code(PadState::X), Some(0x133));
+            assert_eq!(code(PadState::Y), Some(0x134));
+        }
+
         /// Reads one `input_event` from an evdev node.
         fn read_event(fd: c_int) -> Option<(u16, u16, i32)> {
             let mut ev = InputEvent { tv_sec: 0, tv_usec: 0, type_: 0, code: 0, value: 0 };
@@ -494,7 +560,7 @@ mod backend {
             assert!(fd >= 0, "open {dev:?}");
 
             pad.update(&PadState {
-                buttons: PadState::A | PadState::UP | PadState::RIGHT | PadState::START,
+                buttons: PadState::A | PadState::X | PadState::UP | PadState::RIGHT | PadState::START,
                 lt: 255,
                 lx: -32768,
                 ly: 32767,
@@ -511,6 +577,7 @@ mod backend {
 
             for expected in [
                 (EV_KEY, BTN_SOUTH, 1),
+                (EV_KEY, 0x133, 1),
                 (EV_KEY, BTN_START, 1),
                 (EV_ABS, ABS_Z, 255),
                 (EV_ABS, ABS_X, -32768),
@@ -523,6 +590,10 @@ mod backend {
                 assert!(seen.contains(&expected), "missing {expected:?} in {seen:?}");
             }
             assert!(!seen.iter().any(|&(t, c, _)| t == EV_KEY && c == BTN_EAST), "B was never pressed");
+            assert!(
+                !seen.iter().any(|&(t, c, v)| t == EV_KEY && c == 0x134 && v == 1),
+                "Y was never pressed"
+            );
         }
     }
 }
@@ -543,5 +614,149 @@ mod backend {
         pub fn update(&mut self, _pad: &PadState) -> Result<(), String> {
             Ok(())
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{cell::Cell, rc::Rc};
+
+    use super::*;
+
+    /// A controller that keeps what it was last told.
+    struct Fake(Rc<Cell<PadState>>);
+
+    impl Controller for Fake {
+        fn update(&mut self, pad: &PadState) -> Result<(), String> {
+            self.0.set(*pad);
+            Ok(())
+        }
+    }
+
+    /// A PC's controllers with a clock that only moves when told.
+    struct Pc {
+        pads: Pads<Fake>,
+        now: Cell<Instant>,
+        shown: HashMap<DeviceId, Rc<Cell<PadState>>>,
+    }
+
+    impl Pc {
+        fn new() -> Self {
+            Self {
+                pads: Pads { slots: HashMap::new(), left: HashMap::new() },
+                now: Cell::new(Instant::now()),
+                shown: HashMap::new(),
+            }
+        }
+
+        fn wait(&self, ms: u64) {
+            self.now.set(self.now.get() + Duration::from_millis(ms));
+        }
+
+        /// A datagram from `peer`, where plugging a new controller in takes `plug_ms`.
+        fn set(&mut self, peer: DeviceId, pad: PadState, plug_ms: u64) {
+            self.update(peer, pad, false, plug_ms);
+        }
+
+        fn update(&mut self, peer: DeviceId, pad: PadState, reliable: bool, plug_ms: u64) {
+            let shown = Rc::new(Cell::new(PadState::default()));
+            let now = &self.now;
+            let mut plugged = false;
+            let plug_in = || {
+                plugged = true;
+                now.set(now.get() + Duration::from_millis(plug_ms));
+                Ok(Fake(shown.clone()))
+            };
+            self.pads.set(peer, pad, reliable, plug_in, || now.get()).unwrap();
+            if plugged {
+                self.shown.insert(peer, shown);
+            }
+            self.pads.let_go_of_quiet(self.now.get());
+        }
+
+        fn quiet(&mut self) {
+            self.pads.let_go_of_quiet(self.now.get());
+        }
+
+        fn shows(&self, peer: DeviceId) -> PadState {
+            self.shown[&peer].get()
+        }
+
+        fn has(&self, peer: DeviceId) -> bool {
+            self.pads.slots.contains_key(&peer)
+        }
+    }
+
+    const ONE: DeviceId = DeviceId([1; 32]);
+    const TWO: DeviceId = DeviceId([2; 32]);
+
+    fn holding_a() -> PadState {
+        PadState { buttons: PadState::A, ..PadState::default() }
+    }
+
+    #[test]
+    fn another_phone_joining_slowly_keeps_what_the_first_one_holds() {
+        let mut pc = Pc::new();
+        pc.set(ONE, holding_a(), 0);
+        pc.wait(100);
+        pc.set(TWO, PadState::default(), 1_500);
+        assert_eq!(pc.shows(ONE), holding_a());
+        // The first phone really went quiet: it's still let go, a second after its last update.
+        pc.wait(899);
+        pc.quiet();
+        assert_eq!(pc.shows(ONE), holding_a());
+        pc.wait(1);
+        pc.quiet();
+        assert_eq!(pc.shows(ONE), PadState::default());
+    }
+
+    #[test]
+    fn a_phone_on_its_own_is_let_go_after_a_second_and_unplugged_after_a_minute() {
+        let mut pc = Pc::new();
+        pc.set(ONE, holding_a(), 300);
+        // Counted from before it was plugged in.
+        pc.wait(699);
+        pc.quiet();
+        assert_eq!(pc.shows(ONE), holding_a());
+        pc.wait(1);
+        pc.quiet();
+        assert_eq!(pc.shows(ONE), PadState::default());
+        pc.wait(100);
+        pc.set(ONE, holding_a(), 0);
+        assert_eq!(pc.shows(ONE), holding_a(), "back, on the same controller");
+        pc.wait(59_999);
+        pc.quiet();
+        assert!(pc.has(ONE));
+        pc.wait(1);
+        pc.quiet();
+        assert!(!pc.has(ONE));
+    }
+    #[test]
+    fn an_update_still_on_its_way_plugs_nothing_back_in() {
+        let mut pc = Pc::new();
+        pc.update(ONE, PadState::default(), true, 0);
+        pc.pads.off(ONE, pc.now.get());
+        pc.wait(499);
+        pc.set(ONE, holding_a(), 0);
+        assert!(!pc.has(ONE), "a datagram from before it left");
+        // Another phone isn't held up by it.
+        pc.set(TWO, holding_a(), 0);
+        assert!(pc.has(TWO));
+        pc.wait(1);
+        pc.set(ONE, holding_a(), 0);
+        assert!(pc.has(ONE), "half a second later it's one of a phone that plays");
+    }
+
+    #[test]
+    fn a_phone_that_comes_straight_back_plays_at_once() {
+        let mut pc = Pc::new();
+        pc.update(ONE, PadState::default(), true, 0);
+        pc.pads.off(ONE, pc.now.get());
+        pc.wait(10);
+        pc.update(ONE, PadState::default(), true, 0);
+        assert!(pc.has(ONE));
+        pc.wait(10);
+        pc.set(ONE, holding_a(), 0);
+        assert_eq!(pc.shows(ONE), holding_a());
     }
 }

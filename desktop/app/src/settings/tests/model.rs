@@ -141,7 +141,7 @@ fn round_trips_and_defaults() {
     assert!(flow_follow_clipboard());
     assert!(hide_cursor_on_phone(), "the PC's cursor hides while the mouse is on the phone");
     assert!(!nectar_island());
-    assert!(!stream_pc_audio_to_phone());
+    assert_eq!(saved_pc_audio(), (false, None));
 
     let settings = Settings {
         theme: Theme::Graphite,
@@ -152,6 +152,7 @@ fn round_trips_and_defaults() {
         fluent_backdrop: "mica_alt".into(),
         comb_motion: false,
         smooth_motion: !cfg!(windows),
+        system_title_bar: true,
         first_phone_off: "calls,messages".into(),
         close_to_tray: false,
         close_choice_made: true,
@@ -167,10 +168,12 @@ fn round_trips_and_defaults() {
         media_tray: true,
         media_tray_keep: true,
         media_tray_hover: "off".into(),
+        media_tray_wheel: "skip".into(),
         media_tray_left_click: "player_app".into(),
         media_tray_double_click: "flyout".into(),
         media_tray_middle_click: "previous".into(),
         media_tray_middle_double_click: "none".into(),
+        skip_seconds: 30,
         detailed_log: true,
         local_contacts_system: true,
         auto_clipboard: false,
@@ -194,6 +197,7 @@ fn round_trips_and_defaults() {
         boost_phone_speaker: true,
         pc_screen_resolution: 1080,
         pc_screen_fps: 60,
+        extra_monitor_follows: false,
         own_name: "Study PC".into(),
         language: "zh_CN".into(),
         layout_direction: "ltr".into(),
@@ -208,7 +212,9 @@ fn round_trips_and_defaults() {
         sync_dnd: true,
         notification_media: "pause".into(),
         enter_sends: true,
+        enter_sends_asked: true,
         right_click_long_press: true,
+        mirror_mouse: true,
         hide_mirror_toolbar: true,
         mirror_toolbar_bottom: true,
         mirror_toolbar_left: true,
@@ -246,6 +252,12 @@ fn round_trips_and_defaults() {
         )]),
         shared_hidden_apps: Some(vec!["com.example.shop".to_owned()]),
         shared_pinned_apps: Some(vec!["com.example.mail".to_owned()]),
+        app_groups: vec![AppGroup {
+            id: "updates".into(),
+            device: "abc".into(),
+            name: "Updates".into(),
+            apps: vec!["com.example.store".into(), "com.example.radio".into()],
+        }],
         apps_hide_off: vec!["abc".to_owned()],
         incognito_until: Some(1_800_000_000),
         home_layouts: {
@@ -294,9 +306,12 @@ fn round_trips_and_defaults() {
         webcam_file: Some(r"C:\Videos\clip.mp4".into()),
         phone_mic_output: Some("{0.0.0.00000000}.{cable}".into()),
         phone_mic_gain: 250,
+        phone_mic_auto_start: true,
         call_mic: Some("{0.0.1.00000000}.{headset}".into()),
+        call_speaker: Some("{0.0.0.00000000}.{headset}".into()),
         timeline_retention_days: 30,
         chat_retention_days: 7,
+        start_empty: "clipboard,chats".into(),
         continuity_photo_hotkey: "Ctrl+Alt+P".into(),
         continuity_scan_hotkey: "Ctrl+Alt+S".into(),
         command_palette_hotkey: "Ctrl+Shift+Space".into(),
@@ -308,6 +323,10 @@ fn round_trips_and_defaults() {
         beside_right_hotkey: "Ctrl+Alt+]".into(),
         beside_top_hotkey: "Ctrl+Alt+'".into(),
         lock_phone_hotkey: "Ctrl+Alt+K".into(),
+        mirror_back_hotkey: "Alt+B".into(),
+        mirror_home_hotkey: "Alt+H".into(),
+        mirror_recents_hotkey: "Alt+R".into(),
+        mirror_notifications_hotkey: "Alt+N".into(),
         local_api_enabled: true,
         local_api_port: 54321,
         local_api_private: true,
@@ -316,6 +335,7 @@ fn round_trips_and_defaults() {
         clipboard_auto_copy_received_files: false,
         open_shared_files: true,
         received_folder: Some(PathBuf::from(r"D:\Phone")),
+        phones_folder: Some(PathBuf::from("/mnt/phones")),
         screen_edge_drop: true,
         screen_edge_drop_side: "left".into(),
         sync_wifi_only: true,
@@ -331,6 +351,7 @@ fn round_trips_and_defaults() {
             id: "adb-1".into(),
             name: "Unlock".into(),
             command: "shell input text 4711".into(),
+            commands: Vec::new(),
         }],
         bluetooth_link: true,
         notification_history_days: 7,
@@ -338,6 +359,8 @@ fn round_trips_and_defaults() {
         mirror_quality: "sharper".into(),
         mirror_fps: 120,
         flow_follow_clipboard: false,
+        beside_places: Vec::new(),
+        beside_left_out: Vec::new(),
         phone_beside: String::new(),
         phone_beside_side: String::new(),
         phone_beside_last: "abc".into(),
@@ -370,6 +393,7 @@ fn round_trips_and_defaults() {
         menu_bar_status: false,
         automation_rules: Vec::new(),
         stream_pc_audio_to_phone: true,
+        pc_audio_phone: Some("phone".into()),
         pc_audio_phones: vec!["phone".into()],
         share_pc_storage: true,
         forward_pc_notifications_to_phone: true,
@@ -1061,10 +1085,14 @@ fn a_missing_or_unknown_value_is_the_default_and_a_chosen_one_is_kept() {
         // As before the media icon's clicks and hover were settings (#1100, #1241):
         // one click never waits for a second one.
         ("mediaTrayHover", json!("flyout"), Some("bogus"), json!("off")),
+        // It did nothing before it was a setting (#1854).
+        ("mediaTrayWheel", json!("none"), Some("bogus"), json!("skip")),
         ("mediaTrayLeftClick", json!("play_pause"), Some("bogus"), json!("player_app")),
         ("mediaTrayDoubleClick", json!("play_pause"), Some(""), json!("flyout")),
         ("mediaTrayMiddleClick", json!("next"), Some("bogus"), json!("play_pause")),
         ("mediaTrayMiddleDoubleClick", json!("previous"), Some("bogus"), json!("none")),
+        ("skipSeconds", json!(10), None, json!(5)),
+        ("skipSeconds", json!(10), None, json!(30)),
     ];
     for (key, default, unknown, chosen) in cases {
         assert_eq!(read_and_saved(json!({ "theme": "bloom" }), key), default, "{key} missing");
@@ -1082,4 +1110,87 @@ fn a_missing_or_unknown_value_is_the_default_and_a_chosen_one_is_kept() {
     assert_eq!(read_and_saved(json!({ "mediaTray": true, "trayHover": "off" }), "mediaTrayHover"), "flyout");
     // Its key in snake case is read too.
     assert_eq!(read_and_saved(json!({ "disconnect_alerts": true }), "disconnectAlerts"), true);
+}
+
+#[test]
+fn starting_empty_is_off_until_chosen_and_takes_only_what_it_knows() {
+    use nectarlink_core::StartEmpty;
+    let old: Settings = serde_json::from_str("{}").unwrap();
+    assert_eq!(start_empty(&old.start_empty), StartEmpty::default());
+    assert!(!start_empty(&old.start_empty).any());
+
+    let all = StartEmpty { clipboard: true, transfers: true, chats: true, timeline: true };
+    assert_eq!(start_empty(&START_EMPTY_KINDS.join(",")), all);
+    for (kind, expected) in [
+        ("clipboard", StartEmpty { clipboard: true, ..StartEmpty::default() }),
+        ("transfers", StartEmpty { transfers: true, ..StartEmpty::default() }),
+        ("chats", StartEmpty { chats: true, ..StartEmpty::default() }),
+        ("timeline", StartEmpty { timeline: true, ..StartEmpty::default() }),
+    ] {
+        assert_eq!(start_empty(kind), expected);
+    }
+    // The core has no notification history: this app deletes its own.
+    assert!(!start_empty("notifications").any());
+    for kind in START_EMPTY_KINDS {
+        assert!(starts_without(kind, kind) && !starts_without("", kind) && !starts_without("all", kind));
+    }
+    assert_eq!(normalize_start_empty("timeline,notifications"), "notifications,timeline");
+    // A later version's kind, or a broken value, deletes nothing here.
+    let odd = Settings { start_empty: "photos, timeline,,all".into(), ..Settings::default() }.sanitized();
+    assert_eq!(odd.start_empty, "timeline");
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join(FILE_NAME), r#"{ "startEmpty": true, "uiScale": 125 }"#).unwrap();
+    assert_eq!(Settings::load(dir.path()).start_empty, "");
+}
+
+fn beside(device: &str, side: &str, monitor: &str, off: bool) -> BesidePlace {
+    BesidePlace { device: device.into(), side: side.into(), monitor: monitor.into(), off }
+}
+
+/// 0.1.7 and older have one device and a side (#1807).
+#[test]
+fn the_one_device_beside_the_pc_becomes_a_place_and_older_versions_still_find_it() {
+    let read = |json: &str| serde_json::from_str::<Settings>(json).unwrap().sanitized();
+    let old = read(r#"{ "phoneBeside": "abc", "phoneBesideSide": "top" }"#);
+    assert_eq!(old.beside_places, [beside("abc", "top", "", false)], "the outermost monitor, as before");
+    assert_eq!((old.phone_beside.as_str(), old.phone_beside_side.as_str()), ("abc", "top"));
+    assert!(read("{}").beside_places.is_empty());
+    assert!(read(r#"{ "phoneBeside": "abc" }"#).beside_places.is_empty(), "no side: it was off");
+
+    // The first that's on is theirs.
+    let places = vec![beside("a", "left", "m1", true), beside("b", "right", "m2", false)];
+    let new = Settings { beside_places: places.clone(), ..Settings::default() }.sanitized();
+    assert_eq!((new.phone_beside.as_str(), new.phone_beside_side.as_str()), ("b", "right"));
+    let again = read(&serde_json::to_string(&new).unwrap());
+    assert_eq!(again.beside_places, places);
+    // An older version that saved the file left only its own.
+    let mut file = serde_json::to_value(&new).unwrap();
+    file.as_object_mut().unwrap().remove("besidePlaces");
+    assert_eq!(read(&file.to_string()).beside_places, [beside("b", "right", "", false)]);
+
+    // They don't know the bottom edge.
+    let below = vec![beside("a", "bottom", "m1", false), beside("b", "left", "m2", false)];
+    let new = Settings { beside_places: below.clone(), ..Settings::default() }.sanitized();
+    assert_eq!((new.phone_beside.as_str(), new.phone_beside_side.as_str()), ("b", "left"));
+    assert_eq!(new.beside_places, below);
+    // Nor does 0.1.7 know the top one.
+    let side = |places: &[BesidePlace]| place_for_older(places);
+    let above = [beside("a", "top", "m1", false), beside("b", "left", "m2", false)];
+    assert_eq!(side(&above), ("b".into(), "left".into()));
+    assert_eq!(side(&above[..1]), ("a".into(), "top".into()), "Nightlies do");
+    let under = [beside("a", "bottom", "m1", false), beside("b", "top", "m2", false)];
+    assert_eq!(side(&under), ("b".into(), "top".into()));
+}
+
+#[test]
+fn a_place_has_one_device_and_a_device_one_place() {
+    let kept = normalize_beside_places(vec![
+        beside(" a ", "left", "m1", false),
+        beside("a", "right", "m1", false),
+        beside("b", "left", "m1", false),
+        beside("b", "left", "m2", false),
+        beside("c", "under", "m1", false),
+        beside("", "top", "m1", false),
+    ]);
+    assert_eq!(kept, [beside("a", "left", "m1", false), beside("b", "left", "m2", false)]);
 }

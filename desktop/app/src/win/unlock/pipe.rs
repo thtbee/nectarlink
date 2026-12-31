@@ -206,6 +206,8 @@ fn serve_one(pipe: HANDLE, session: u32, user: &str) {
                 (wire::Status::PasswordFirst, Vec::new())
             }
             Some(asked) if asked == user && session_locked(session) => answer(user, None),
+            // Not locked, or Windows doesn't say: the account may well be set up.
+            Some(asked) if asked == user => (wire::Status::Failed, Vec::new()),
             Some(_) => (wire::Status::NotEnrolled, Vec::new()),
             None => (wire::Status::Failed, Vec::new()),
         }
@@ -218,6 +220,9 @@ fn serve_one(pipe: HANDLE, session: u32, user: &str) {
     } else {
         (status, password)
     };
+    if status == wire::Status::Ok {
+        forget_starts();
+    }
     let mut reply = wire::answer(status, Some(&password));
     wire::wipe(&mut password);
     let mut written = 0u32;

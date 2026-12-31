@@ -108,13 +108,14 @@ data class FeatureGuideEntry(
     @StringRes val whereTextRes: Int,
     val showMeTarget: GuideHighlightTarget?,
     val externalStepResIds: List<Int> = emptyList(),
-    @StringRes val needsSummaryRes: Int,
-    val whatYouNeedResIds: List<Int>,
+    /** The access it needs, by the names the badge uses: search finds the card by them in every language. */
+    val accessNameResIds: List<Int> = emptyList(),
+    /** What the badge doesn't say. Like the PC's steps, privacy and limits, only where there's something to say. */
+    val whatYouNeedResIds: List<Int> = emptyList(),
     val stepByStepPhoneResIds: List<Int>,
-    val stepByStepPcResIds: List<Int>,
-    val optionsExplainedResIds: List<Int>,
-    @StringRes val dataAndPrivacyRes: Int,
-    @StringRes val limitsRes: Int,
+    val stepByStepPcResIds: List<Int> = emptyList(),
+    @StringRes val dataAndPrivacyRes: Int? = null,
+    @StringRes val limitsRes: Int? = null,
     val evaluateBadge: (CoreState) -> FeatureLiveBadge,
     val evaluateFixAction: (CoreState) -> GuideFixAction?,
 )
@@ -130,14 +131,12 @@ object FeaturesGuideCatalog {
             area = FeatureArea.NotificationsCalls,
             titleRes = R.string.guide_notif_title,
             summaryRes = R.string.guide_notif_summary,
-            keywords = listOf("notifications", "alerts", "reply", "dismiss", "mirror", "toast"),
+            keywords = listOf("notifications", "alerts", "reply", "dismiss", "mirror", "toast", "permission"),
             whereTextRes = R.string.guide_notif_where,
             showMeTarget = GuideHighlightTarget.SETTINGS_NOTIFICATIONS,
-            needsSummaryRes = R.string.guide_notif_needs,
+            accessNameResIds = listOf(R.string.guide_req_notification_access),
             whatYouNeedResIds = listOf(
-                R.string.guide_notif_need_1,
                 R.string.guide_notif_need_2,
-                R.string.guide_notif_need_3,
             ),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_notif_phone_1,
@@ -146,10 +145,6 @@ object FeaturesGuideCatalog {
             stepByStepPcResIds = listOf(
                 R.string.guide_notif_pc_1,
                 R.string.guide_notif_pc_2,
-            ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_notif_opt_1,
-                R.string.guide_notif_opt_2,
             ),
             dataAndPrivacyRes = R.string.guide_notif_privacy,
             limitsRes = R.string.guide_notif_limits,
@@ -173,12 +168,11 @@ object FeaturesGuideCatalog {
             area = FeatureArea.NotificationsCalls,
             titleRes = R.string.guide_calls_title,
             summaryRes = R.string.guide_calls_summary,
-            keywords = listOf("calls", "phone", "dial", "ring", "hang up", "answer", "call log", "speakerphone"),
+            keywords = listOf("calls", "phone", "dial", "ring", "hang up", "answer", "call log", "speakerphone", "permission", "contacts"),
             whereTextRes = R.string.guide_calls_where,
             showMeTarget = GuideHighlightTarget.SETTINGS_CALLS_CONTACTS,
-            needsSummaryRes = R.string.guide_calls_needs,
+            accessNameResIds = listOf(R.string.guide_req_calls),
             whatYouNeedResIds = listOf(
-                R.string.guide_calls_need_1,
                 R.string.guide_calls_need_2,
             ),
             stepByStepPhoneResIds = listOf(
@@ -188,10 +182,6 @@ object FeaturesGuideCatalog {
             stepByStepPcResIds = listOf(
                 R.string.guide_calls_pc_1,
                 R.string.guide_calls_pc_2,
-            ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_calls_opt_1,
-                R.string.guide_calls_opt_2,
             ),
             dataAndPrivacyRes = R.string.guide_calls_privacy,
             limitsRes = R.string.guide_calls_limits,
@@ -215,26 +205,16 @@ object FeaturesGuideCatalog {
             area = FeatureArea.NotificationsCalls,
             titleRes = R.string.guide_media_title,
             summaryRes = R.string.guide_media_summary,
-            keywords = listOf("now playing", "media", "music", "audio", "speaker", "volume", "mute", "spotify", "youtube"),
+            keywords = listOf("now playing", "media", "music", "audio", "speaker", "volume", "mute", "spotify", "youtube", "permission", "stream"),
             whereTextRes = R.string.guide_media_where,
             showMeTarget = GuideHighlightTarget.HOME_PC_CARD,
-            needsSummaryRes = R.string.guide_media_needs,
-            whatYouNeedResIds = listOf(
-                R.string.guide_media_need_1,
-                R.string.guide_media_need_2,
-            ),
+            accessNameResIds = listOf(R.string.guide_req_notification_access),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_media_phone_1,
-                R.string.guide_media_phone_2,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_media_pc_1,
             ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_media_opt_1,
-                R.string.guide_media_opt_2,
-            ),
-            dataAndPrivacyRes = R.string.guide_media_privacy,
             limitsRes = R.string.guide_media_limits,
             evaluateBadge = { state ->
                 if (!state.notificationAccess) {
@@ -256,12 +236,11 @@ object FeaturesGuideCatalog {
             area = FeatureArea.Messages,
             titleRes = R.string.guide_sms_title,
             summaryRes = R.string.guide_sms_summary,
-            keywords = listOf("messages", "sms", "mms", "text", "chat", "contacts", "attachments"),
+            keywords = listOf("messages", "sms", "mms", "text", "chat", "contacts", "attachments", "permission"),
             whereTextRes = R.string.guide_sms_where,
             showMeTarget = GuideHighlightTarget.SETTINGS_CALLS_CONTACTS,
-            needsSummaryRes = R.string.guide_sms_needs,
+            accessNameResIds = listOf(R.string.guide_req_sms_contacts),
             whatYouNeedResIds = listOf(
-                R.string.guide_sms_need_1,
                 R.string.guide_sms_need_2,
             ),
             stepByStepPhoneResIds = listOf(
@@ -269,10 +248,6 @@ object FeaturesGuideCatalog {
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_sms_pc_1,
-            ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_sms_opt_1,
-                R.string.guide_sms_opt_2,
             ),
             dataAndPrivacyRes = R.string.guide_sms_privacy,
             limitsRes = R.string.guide_sms_limits,
@@ -296,10 +271,10 @@ object FeaturesGuideCatalog {
             area = FeatureArea.ClipboardFiles,
             titleRes = R.string.guide_clip_title,
             summaryRes = R.string.guide_clip_summary,
-            keywords = listOf("clipboard", "copy", "paste", "history", "clips", "text", "image"),
+            keywords = listOf("clipboard", "copy", "paste", "history", "clips", "text", "image", "background", "password managers"),
             whereTextRes = R.string.guide_clip_where,
             showMeTarget = GuideHighlightTarget.HOME_CLIPBOARD_HISTORY,
-            needsSummaryRes = R.string.guide_clip_needs,
+            accessNameResIds = listOf(R.string.guide_req_elevated),
             whatYouNeedResIds = listOf(
                 R.string.guide_clip_need_1,
                 R.string.guide_clip_need_2,
@@ -310,11 +285,6 @@ object FeaturesGuideCatalog {
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_clip_pc_1,
-            ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_clip_opt_1,
-                R.string.guide_clip_opt_2,
-                R.string.guide_clip_opt_3,
             ),
             dataAndPrivacyRes = R.string.guide_clip_privacy,
             limitsRes = R.string.guide_clip_limits,
@@ -342,18 +312,11 @@ object FeaturesGuideCatalog {
                 R.string.guide_tile_ext_2,
                 R.string.guide_tile_ext_3,
             ),
-            needsSummaryRes = R.string.guide_tile_needs,
-            whatYouNeedResIds = listOf(
-                R.string.guide_tile_need_1,
-            ),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_tile_phone_1,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_tile_pc_1,
-            ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_tile_opt_1,
             ),
             dataAndPrivacyRes = R.string.guide_tile_privacy,
             limitsRes = R.string.guide_tile_limits,
@@ -373,23 +336,15 @@ object FeaturesGuideCatalog {
             area = FeatureArea.ClipboardFiles,
             titleRes = R.string.guide_files_title,
             summaryRes = R.string.guide_files_summary,
-            keywords = listOf("send files", "files", "folders", "transfer", "send", "receive", "downloads", "usb", "wifi"),
+            keywords = listOf("send files", "files", "folders", "transfer", "send", "receive", "downloads", "usb", "wifi", "wi-fi", "ethernet"),
             whereTextRes = R.string.guide_files_where,
             showMeTarget = GuideHighlightTarget.HOME_PC_CARD,
-            needsSummaryRes = R.string.guide_files_needs,
-            whatYouNeedResIds = listOf(
-                R.string.guide_files_need_1,
-            ),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_files_phone_1,
                 R.string.guide_files_phone_2,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_files_pc_1,
-            ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_files_opt_1,
-                R.string.guide_files_opt_2,
             ),
             dataAndPrivacyRes = R.string.guide_files_privacy,
             limitsRes = R.string.guide_files_limits,
@@ -409,22 +364,14 @@ object FeaturesGuideCatalog {
             area = FeatureArea.ClipboardFiles,
             titleRes = R.string.guide_queue_title,
             summaryRes = R.string.guide_queue_summary,
-            keywords = listOf("send queue", "queue", "waiting to send", "offline", "retry", "cancel", "stage"),
+            keywords = listOf("send queue", "queue", "waiting to send", "offline", "retry", "cancel", "stage", "files", "links", "clips", "recordings"),
             whereTextRes = R.string.guide_queue_where,
             showMeTarget = GuideHighlightTarget.HOME_SEND_QUEUE,
-            needsSummaryRes = R.string.guide_queue_needs,
-            whatYouNeedResIds = listOf(
-                R.string.guide_queue_need_1,
-            ),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_queue_phone_1,
-                R.string.guide_queue_phone_2,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_queue_pc_1,
-            ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_queue_opt_1,
             ),
             dataAndPrivacyRes = R.string.guide_queue_privacy,
             limitsRes = R.string.guide_queue_limits,
@@ -451,21 +398,13 @@ object FeaturesGuideCatalog {
                 R.string.guide_share_ext_1,
                 R.string.guide_share_ext_2,
             ),
-            needsSummaryRes = R.string.guide_share_needs,
-            whatYouNeedResIds = listOf(
-                R.string.guide_share_need_1,
-            ),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_share_phone_1,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_share_pc_1,
             ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_share_opt_1,
-            ),
             dataAndPrivacyRes = R.string.guide_share_privacy,
-            limitsRes = R.string.guide_share_limits,
             evaluateBadge = { state ->
                 if (state.devices.none { it.online }) {
                     FeatureLiveBadge.ConnectPcToCheck
@@ -482,24 +421,17 @@ object FeaturesGuideCatalog {
             area = FeatureArea.ClipboardFiles,
             titleRes = R.string.guide_storage_title,
             summaryRes = R.string.guide_storage_summary,
-            keywords = listOf("storage in file explorer", "storage", "file explorer", "mount", "folders", "saf", "browse"),
+            keywords = listOf("storage in file explorer", "storage", "file explorer", "mount", "folders", "saf", "browse", "permission", "finder"),
             whereTextRes = R.string.guide_storage_where,
             showMeTarget = GuideHighlightTarget.SETTINGS_PHOTOS_STORAGE,
             // The Play build has picked folders only, no All files access (its *_play strings).
-            needsSummaryRes = if (BuildConfig.PLAY) R.string.guide_storage_needs_play else R.string.guide_storage_needs,
-            whatYouNeedResIds = listOf(
-                if (BuildConfig.PLAY) R.string.guide_storage_need_1_play else R.string.guide_storage_need_1,
-                R.string.guide_storage_need_2,
-            ),
+            accessNameResIds = listOf(if (BuildConfig.PLAY) R.string.guide_req_storage_play else R.string.guide_req_storage),
             stepByStepPhoneResIds = listOf(
                 if (BuildConfig.PLAY) R.string.guide_storage_phone_1_play else R.string.guide_storage_phone_1,
                 R.string.guide_storage_phone_2,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_storage_pc_1,
-            ),
-            optionsExplainedResIds = listOf(
-                if (BuildConfig.PLAY) R.string.guide_storage_opt_1_play else R.string.guide_storage_opt_1,
             ),
             dataAndPrivacyRes = R.string.guide_storage_privacy,
             limitsRes = R.string.guide_storage_limits,
@@ -528,21 +460,13 @@ object FeaturesGuideCatalog {
             keywords = listOf("browse pc files", "browse pc", "pc files", "download", "remote storage", "folders"),
             whereTextRes = R.string.guide_pc_files_where,
             showMeTarget = GuideHighlightTarget.HOME_PC_CARD,
-            needsSummaryRes = R.string.guide_pc_files_needs,
-            whatYouNeedResIds = listOf(
-                R.string.guide_pc_files_need_1,
-            ),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_pc_files_phone_1,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_pc_files_pc_1,
             ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_pc_files_opt_1,
-            ),
             dataAndPrivacyRes = R.string.guide_pc_files_privacy,
-            limitsRes = R.string.guide_pc_files_limits,
             evaluateBadge = { state ->
                 if (state.devices.none { it.online }) {
                     FeatureLiveBadge.ConnectPcToCheck
@@ -559,23 +483,16 @@ object FeaturesGuideCatalog {
             area = FeatureArea.ClipboardFiles,
             titleRes = R.string.guide_photos_title,
             summaryRes = R.string.guide_photos_summary,
-            keywords = listOf("photos", "gallery", "camera roll", "pictures", "images", "thumbnails"),
+            keywords = listOf("photos", "gallery", "camera roll", "pictures", "images", "thumbnails", "permission", "screenshots"),
             whereTextRes = R.string.guide_photos_where,
             showMeTarget = GuideHighlightTarget.SETTINGS_PHOTOS_STORAGE,
-            needsSummaryRes = R.string.guide_photos_needs,
-            whatYouNeedResIds = listOf(
-                R.string.guide_photos_need_1,
-            ),
+            accessNameResIds = listOf(R.string.guide_req_photos),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_photos_phone_1,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_photos_pc_1,
             ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_photos_opt_1,
-            ),
-            dataAndPrivacyRes = R.string.guide_photos_privacy,
             limitsRes = R.string.guide_photos_limits,
             evaluateBadge = { state ->
                 if (!state.photoAccess) {
@@ -600,18 +517,11 @@ object FeaturesGuideCatalog {
             keywords = listOf("timeline", "history", "activity", "log", "search", "resend"),
             whereTextRes = R.string.guide_timeline_where,
             showMeTarget = GuideHighlightTarget.HOME_TIMELINE,
-            needsSummaryRes = R.string.guide_timeline_needs,
-            whatYouNeedResIds = listOf(
-                R.string.guide_timeline_need_1,
-            ),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_timeline_phone_1,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_timeline_pc_1,
-            ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_timeline_opt_1,
             ),
             dataAndPrivacyRes = R.string.guide_timeline_privacy,
             limitsRes = R.string.guide_timeline_limits,
@@ -625,24 +535,16 @@ object FeaturesGuideCatalog {
             area = FeatureArea.ClipboardFiles,
             titleRes = R.string.guide_localsend_title,
             summaryRes = R.string.guide_localsend_summary,
-            keywords = listOf("localsend", "lan", "nearby", "unpaired", "share", "wifi"),
+            keywords = listOf("localsend", "lan", "nearby", "unpaired", "share", "wifi", "wi-fi"),
             whereTextRes = R.string.guide_localsend_where,
             showMeTarget = GuideHighlightTarget.SETTINGS_LOCALSEND,
-            needsSummaryRes = R.string.guide_localsend_needs,
-            whatYouNeedResIds = listOf(
-                R.string.guide_localsend_need_1,
-            ),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_localsend_phone_1,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_localsend_pc_1,
             ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_localsend_opt_1,
-            ),
             dataAndPrivacyRes = R.string.guide_localsend_privacy,
-            limitsRes = R.string.guide_localsend_limits,
             evaluateBadge = { FeatureLiveBadge.Available },
             evaluateFixAction = { null },
         ),
@@ -653,23 +555,20 @@ object FeaturesGuideCatalog {
             area = FeatureArea.MirroringCamera,
             titleRes = R.string.guide_mirror_title,
             summaryRes = R.string.guide_mirror_summary,
-            keywords = listOf("screen mirroring", "mirror", "screen", "cast", "display", "audio", "stream", "view pc screen"),
+            keywords = listOf("screen mirroring", "mirror", "screen", "cast", "display", "audio", "stream", "view pc screen", "capture", "see screen", "tablet"),
             whereTextRes = R.string.guide_mirror_where,
             showMeTarget = GuideHighlightTarget.SETTINGS_CONTROL,
-            needsSummaryRes = R.string.guide_mirror_needs,
+            accessNameResIds = listOf(R.string.guide_req_assist_or_elevated),
             whatYouNeedResIds = listOf(
-                R.string.guide_mirror_need_1,
                 R.string.guide_mirror_need_2,
             ),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_mirror_phone_1,
                 R.string.guide_mirror_phone_2,
+                R.string.guide_mirror_phone_3,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_mirror_pc_1,
-            ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_mirror_opt_1,
             ),
             dataAndPrivacyRes = R.string.guide_mirror_privacy,
             limitsRes = R.string.guide_mirror_limits,
@@ -692,21 +591,13 @@ object FeaturesGuideCatalog {
             keywords = listOf("app streams", "app window", "virtual display", "elevated", "wireless debugging", "shizuku", "apps"),
             whereTextRes = R.string.guide_apps_where,
             showMeTarget = GuideHighlightTarget.SETTINGS_CONTROL,
-            needsSummaryRes = R.string.guide_apps_needs,
-            whatYouNeedResIds = listOf(
-                R.string.guide_apps_need_1,
-                R.string.guide_apps_need_2,
-            ),
+            accessNameResIds = listOf(R.string.guide_req_elevated),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_apps_phone_1,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_apps_pc_1,
             ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_apps_opt_1,
-            ),
-            dataAndPrivacyRes = R.string.guide_apps_privacy,
             limitsRes = R.string.guide_apps_limits,
             evaluateBadge = { state ->
                 if (!state.hasElevatedCapability(NectarlinkServiceContract.CAP_APP_VIRTUAL_DISPLAY)) {
@@ -732,21 +623,14 @@ object FeaturesGuideCatalog {
             area = FeatureArea.MirroringCamera,
             titleRes = R.string.guide_webcam_title,
             summaryRes = R.string.guide_webcam_summary,
-            keywords = listOf("phone as webcam", "webcam", "camera", "video", "front", "back", "1080p", "4k"),
+            keywords = listOf("phone as webcam", "webcam", "camera", "video", "front", "back", "1080p", "4k", "permission", "lens", "resolution", "flashlight", "zoom"),
             whereTextRes = R.string.guide_webcam_where,
             showMeTarget = GuideHighlightTarget.HOME_PC_CARD,
-            needsSummaryRes = R.string.guide_webcam_needs,
-            whatYouNeedResIds = listOf(
-                R.string.guide_webcam_need_1,
-            ),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_webcam_phone_1,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_webcam_pc_1,
-            ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_webcam_opt_1,
             ),
             dataAndPrivacyRes = R.string.guide_webcam_privacy,
             limitsRes = R.string.guide_webcam_limits,
@@ -766,21 +650,14 @@ object FeaturesGuideCatalog {
             area = FeatureArea.MirroringCamera,
             titleRes = R.string.guide_continuity_title,
             summaryRes = R.string.guide_continuity_summary,
-            keywords = listOf("continuity camera", "scan document", "take photo", "camera", "scanner", "crop"),
+            keywords = listOf("continuity camera", "scan document", "take photo", "camera", "scanner", "crop", "permission"),
             whereTextRes = R.string.guide_continuity_where,
             showMeTarget = GuideHighlightTarget.HOME_PC_CARD,
-            needsSummaryRes = R.string.guide_continuity_needs,
-            whatYouNeedResIds = listOf(
-                R.string.guide_continuity_need_1,
-            ),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_continuity_phone_1,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_continuity_pc_1,
-            ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_continuity_opt_1,
             ),
             dataAndPrivacyRes = R.string.guide_continuity_privacy,
             limitsRes = R.string.guide_continuity_limits,
@@ -800,22 +677,15 @@ object FeaturesGuideCatalog {
             area = FeatureArea.MirroringCamera,
             titleRes = R.string.guide_recorder_title,
             summaryRes = R.string.guide_recorder_summary,
-            keywords = listOf("voice recorder", "voice", "recorder", "microphone", "audio", "notes", "markers", "m4a"),
+            keywords = listOf("voice recorder", "voice", "recorder", "microphone", "audio", "notes", "markers", "m4a", "permission", "voice notes", "offline"),
             whereTextRes = R.string.guide_recorder_where,
             showMeTarget = GuideHighlightTarget.HOME_PC_CARD,
-            needsSummaryRes = R.string.guide_recorder_needs,
-            whatYouNeedResIds = listOf(
-                R.string.guide_recorder_need_1,
-            ),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_recorder_phone_1,
                 R.string.guide_recorder_phone_2,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_recorder_pc_1,
-            ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_recorder_opt_1,
             ),
             dataAndPrivacyRes = R.string.guide_recorder_privacy,
             limitsRes = R.string.guide_recorder_limits,
@@ -835,24 +705,19 @@ object FeaturesGuideCatalog {
             area = FeatureArea.InputControl,
             titleRes = R.string.guide_remote_title,
             summaryRes = R.string.guide_remote_summary,
-            keywords = listOf("control pc", "touchpad", "trackpad", "mouse", "keyboard", "air mouse", "presentation", "laser", "remote", "dictate"),
+            keywords = listOf("control pc", "touchpad", "trackpad", "mouse", "keyboard", "air mouse", "presentation", "laser", "remote", "dictate", "customize", "shortcut", "f5", "pages", "video", "tv", "drawing", "voice dictation"),
             whereTextRes = R.string.guide_remote_where,
             showMeTarget = GuideHighlightTarget.HOME_PC_CARD,
-            needsSummaryRes = R.string.guide_remote_needs,
-            whatYouNeedResIds = listOf(
-                R.string.guide_remote_need_1,
-            ),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_remote_phone_1,
                 R.string.guide_remote_phone_2,
+                R.string.guide_remote_phone_3,
+                R.string.guide_remote_opt_2,
+                R.string.guide_remote_opt_3,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_remote_pc_1,
             ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_remote_opt_1,
-            ),
-            dataAndPrivacyRes = R.string.guide_remote_privacy,
             limitsRes = R.string.guide_remote_limits,
             evaluateBadge = { state ->
                 if (state.devices.none { it.online }) {
@@ -870,21 +735,15 @@ object FeaturesGuideCatalog {
             area = FeatureArea.InputControl,
             titleRes = R.string.guide_assist_title,
             summaryRes = R.string.guide_assist_summary,
-            keywords = listOf("assist", "accessibility", "input", "type from pc", "mouse", "keyboard", "control from pc"),
+            keywords = listOf("assist", "accessibility", "input", "type from pc", "mouse", "keyboard", "control from pc", "permission"),
             whereTextRes = R.string.guide_assist_where,
             showMeTarget = GuideHighlightTarget.SETTINGS_CONTROL,
-            needsSummaryRes = R.string.guide_assist_needs,
-            whatYouNeedResIds = listOf(
-                R.string.guide_assist_need_1,
-            ),
+            accessNameResIds = listOf(R.string.guide_req_assist_or_elevated),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_assist_phone_1,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_assist_pc_1,
-            ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_assist_opt_1,
             ),
             dataAndPrivacyRes = R.string.guide_assist_privacy,
             // Play installs aren't held back like a downloaded APK's (restricted settings).
@@ -916,22 +775,15 @@ object FeaturesGuideCatalog {
             area = FeatureArea.InputControl,
             titleRes = R.string.guide_elevated_title,
             summaryRes = R.string.guide_elevated_summary,
-            keywords = listOf("elevated", "wireless debugging", "adb", "shizuku", "power level", "background clipboard"),
+            keywords = listOf("elevated", "wireless debugging", "adb", "shizuku", "power level", "background clipboard", "root", "permission"),
             whereTextRes = R.string.guide_elevated_where,
             showMeTarget = GuideHighlightTarget.SETTINGS_CONTROL,
-            needsSummaryRes = R.string.guide_elevated_needs,
             whatYouNeedResIds = listOf(
                 R.string.guide_elevated_need_1,
             ),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_elevated_phone_1,
                 R.string.guide_elevated_phone_2,
-            ),
-            stepByStepPcResIds = listOf(
-                R.string.guide_elevated_pc_1,
-            ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_elevated_opt_1,
             ),
             dataAndPrivacyRes = R.string.guide_elevated_privacy,
             limitsRes = R.string.guide_elevated_limits,
@@ -953,24 +805,15 @@ object FeaturesGuideCatalog {
             area = FeatureArea.InputControl,
             titleRes = R.string.guide_deck_title,
             summaryRes = R.string.guide_deck_summary,
-            keywords = listOf("deck", "stream deck", "macros", "shortcuts", "cpu", "ram", "gauges", "buttons", "touchpad", "mouse"),
+            keywords = listOf("deck", "stream deck", "macros", "shortcuts", "cpu", "ram", "gauges", "buttons", "touchpad", "mouse", "system"),
             whereTextRes = R.string.guide_deck_where,
             showMeTarget = GuideHighlightTarget.HOME_PC_CARD,
-            needsSummaryRes = R.string.guide_deck_needs,
-            whatYouNeedResIds = listOf(
-                R.string.guide_deck_need_1,
-            ),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_deck_phone_1,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_deck_pc_1,
             ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_deck_opt_1,
-                R.string.guide_deck_opt_2,
-            ),
-            dataAndPrivacyRes = R.string.guide_deck_privacy,
             limitsRes = R.string.guide_deck_limits,
             evaluateBadge = { state ->
                 if (state.devices.none { it.online }) {
@@ -988,23 +831,12 @@ object FeaturesGuideCatalog {
             area = FeatureArea.InputControl,
             titleRes = R.string.guide_desk_title,
             summaryRes = R.string.guide_desk_summary,
-            keywords = listOf("desk mode", "desk clock", "standby", "clock", "oled", "nightstand", "always on"),
+            keywords = listOf("desk mode", "desk clock", "standby", "clock", "oled", "nightstand", "always on", "burn-in"),
             whereTextRes = R.string.guide_desk_where,
             showMeTarget = GuideHighlightTarget.HOME_PC_CARD,
-            needsSummaryRes = R.string.guide_desk_needs,
-            whatYouNeedResIds = listOf(
-                R.string.guide_desk_need_1,
-            ),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_desk_phone_1,
             ),
-            stepByStepPcResIds = listOf(
-                R.string.guide_desk_pc_1,
-            ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_desk_opt_1,
-            ),
-            dataAndPrivacyRes = R.string.guide_desk_privacy,
             limitsRes = R.string.guide_desk_limits,
             evaluateBadge = { state ->
                 if (state.devices.none { it.online }) {
@@ -1022,10 +854,9 @@ object FeaturesGuideCatalog {
             area = FeatureArea.PowerNetwork,
             titleRes = R.string.guide_wake_title,
             summaryRes = R.string.guide_wake_summary,
-            keywords = listOf("wake pc", "wake", "wol", "wake on lan", "power"),
+            keywords = listOf("wake pc", "wake", "wol", "wake on lan", "power", "bios"),
             whereTextRes = R.string.guide_wake_where,
             showMeTarget = GuideHighlightTarget.HOME_PC_CARD,
-            needsSummaryRes = R.string.guide_wake_needs,
             whatYouNeedResIds = listOf(
                 R.string.guide_wake_need_1,
                 R.string.guide_wake_need_2,
@@ -1036,10 +867,6 @@ object FeaturesGuideCatalog {
             stepByStepPcResIds = listOf(
                 R.string.guide_wake_pc_1,
             ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_wake_opt_1,
-            ),
-            dataAndPrivacyRes = R.string.guide_wake_privacy,
             limitsRes = R.string.guide_wake_limits,
             evaluateBadge = { state ->
                 if (state.devices.none { it.online }) {
@@ -1057,12 +884,11 @@ object FeaturesGuideCatalog {
             area = FeatureArea.PowerNetwork,
             titleRes = R.string.guide_quick_title,
             summaryRes = R.string.guide_quick_summary,
-            keywords = listOf("quick actions", "toggles", "ring", "lock", "sleep", "dnd", "do not disturb", "flashlight", "brightness", "widget"),
+            keywords = listOf("quick actions", "toggles", "ring", "lock", "sleep", "dnd", "do not disturb", "flashlight", "brightness", "widget", "permission"),
             whereTextRes = R.string.guide_quick_where,
             showMeTarget = GuideHighlightTarget.SETTINGS_SCREEN,
-            needsSummaryRes = R.string.guide_quick_needs,
+            accessNameResIds = listOf(R.string.guide_req_dnd, R.string.guide_req_write_settings, R.string.guide_req_elevated),
             whatYouNeedResIds = listOf(
-                R.string.guide_quick_need_1,
                 R.string.guide_quick_need_2,
                 R.string.guide_quick_need_3,
             ),
@@ -1071,9 +897,6 @@ object FeaturesGuideCatalog {
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_quick_pc_1,
-            ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_quick_opt_1,
             ),
             dataAndPrivacyRes = R.string.guide_quick_privacy,
             limitsRes = R.string.guide_quick_limits,
@@ -1104,22 +927,18 @@ object FeaturesGuideCatalog {
             area = FeatureArea.PowerNetwork,
             titleRes = R.string.guide_away_title,
             summaryRes = R.string.guide_away_summary,
-            keywords = listOf("connect over mobile data", "mobile data", "lte", "5g", "relay", "usb", "tethering", "adb", "network"),
+            keywords = listOf("connect over mobile data", "mobile data", "lte", "5g", "relay", "usb", "tethering", "adb", "network", "battery"),
             whereTextRes = R.string.guide_away_where,
             showMeTarget = GuideHighlightTarget.SETTINGS_CONNECTION,
-            needsSummaryRes = R.string.guide_away_needs,
+            accessNameResIds = listOf(R.string.guide_req_unrestricted_battery),
             whatYouNeedResIds = listOf(
                 R.string.guide_away_need_1,
-                R.string.guide_away_need_2,
             ),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_away_phone_1,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_away_pc_1,
-            ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_away_opt_1,
             ),
             dataAndPrivacyRes = R.string.guide_away_privacy,
             limitsRes = R.string.guide_away_limits,
@@ -1143,14 +962,10 @@ object FeaturesGuideCatalog {
             area = FeatureArea.PowerNetwork,
             titleRes = R.string.guide_doctor_title,
             summaryRes = R.string.guide_doctor_summary,
-            keywords = listOf("connection doctor", "battery", "background", "companion", "ble", "diagnostics", "troubleshooting"),
+            keywords = listOf("connection doctor", "battery", "background", "companion", "ble", "diagnostics", "troubleshooting", "bluetooth"),
             whereTextRes = R.string.guide_doctor_where,
             showMeTarget = GuideHighlightTarget.SETTINGS_BACKGROUND,
-            needsSummaryRes = R.string.guide_doctor_needs,
-            whatYouNeedResIds = listOf(
-                R.string.guide_doctor_need_1,
-                R.string.guide_doctor_need_2,
-            ),
+            accessNameResIds = listOf(R.string.guide_req_unrestricted_battery),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_doctor_phone_1,
                 R.string.guide_doctor_phone_2,
@@ -1158,11 +973,6 @@ object FeaturesGuideCatalog {
             stepByStepPcResIds = listOf(
                 R.string.guide_doctor_pc_1,
             ),
-            optionsExplainedResIds = listOf(
-                R.string.guide_doctor_opt_1,
-            ),
-            dataAndPrivacyRes = R.string.guide_doctor_privacy,
-            limitsRes = R.string.guide_doctor_limits,
             evaluateBadge = { state ->
                 if (!state.backgroundUnrestricted) {
                     FeatureLiveBadge.NeedsPermission(R.string.guide_req_unrestricted_battery)
@@ -1194,7 +1004,7 @@ object FeaturesGuideCatalog {
                 context.getString(entry.titleRes).lowercase().contains(q) ||
                 context.getString(entry.summaryRes).lowercase().contains(q) ||
                 context.getString(entry.whereTextRes).lowercase().contains(q) ||
-                context.getString(entry.needsSummaryRes).lowercase().contains(q) ||
+                (entry.accessNameResIds + entry.whatYouNeedResIds).any { context.getString(it).lowercase().contains(q) } ||
                 entry.keywords.any { it.lowercase().contains(q) }
             matchesArea && matchesQuery
         }

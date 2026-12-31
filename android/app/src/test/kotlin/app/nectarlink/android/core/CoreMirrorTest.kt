@@ -42,7 +42,7 @@ class CoreMirrorTest {
         clearVideo = { cleared += it },
     )
 
-    private fun start(id: String = PC): Job? = mirror.startPcMirror(
+    private fun start(id: String = PC, byPerson: Boolean = true): Job? = mirror.startPcMirror(
         id,
         maxSize = 1280,
         fps = 30,
@@ -53,6 +53,7 @@ class CoreMirrorTest {
         sound = false,
         window = null,
         camera = false,
+        byPerson = byPerson,
     )
 
     @Test
@@ -62,6 +63,28 @@ class CoreMirrorTest {
         assertTrue(startMayStillCome(NectarlinkException.Offline(), camera = false))
         assertFalse(startMayStillCome(NectarlinkException.Offline(), camera = true))
         assertFalse(startMayStillCome(NectarlinkException.Unsupported(), camera = false))
+    }
+
+    @Test
+    fun onlyAStopThereOrAnotherViewerIsAStop() {
+        for (code in listOf("STOPPED", "IN_USE")) assertTrue(saysStopped(NectarlinkException.Internal("$code: another device sees this screen")))
+        assertFalse(saysStopped(NectarlinkException.Internal("INTERNAL: STOPPED")))
+        assertFalse(saysStopped(NectarlinkException.Denied()))
+        assertFalse(saysStopped(NectarlinkException.Offline()))
+    }
+
+    @Test
+    fun aStopForSomethingElseHoldsNothing() {
+        // The PC closed its own window with this phone's screen, which is session 0 too.
+        mirror.stoppedThere(PC)
+        assertNull(mirror.held.value)
+        start()
+        mirror.stoppedThere("other")
+        assertNull(mirror.held.value)
+        mirror.stopPcMirror(PC)
+        mirror.stoppedThere(PC)
+        assertNull(mirror.held.value)
+        assertNull(captureFailed.value)
     }
 
     @Test

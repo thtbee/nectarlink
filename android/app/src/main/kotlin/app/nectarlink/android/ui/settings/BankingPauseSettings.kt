@@ -349,7 +349,7 @@ private fun AssistOnDemandOfferCard(onTurnOn: () -> Unit, onNotNow: () -> Unit) 
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Button(onClick = onTurnOn) { Text(stringResource(R.string.action_turn_on)) }
+                Button(onClick = onTurnOn) { Text(stringResource(R.string.banking_assist_offer_keep_off)) }
                 TextButton(onClick = onNotNow) { Text(stringResource(R.string.action_not_now)) }
             }
         }

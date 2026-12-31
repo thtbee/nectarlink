@@ -51,6 +51,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
+import app.nectarlink.android.files.ANY_FILE
+import app.nectarlink.android.files.pick
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.clipboard.SendActivity
@@ -252,9 +254,18 @@ internal fun PeerDeviceCardBody(
     val clipLabel = stringResource(R.string.action_send_clipboard)
     val chatLabel = stringResource(R.string.action_chat)
     val controlLabel = stringResource(R.string.peer_control)
+    val screenLabel = stringResource(R.string.see_screen)
 
     val tiles = active.mapNotNull { id ->
         when (id) {
+            HomeCardItemIds.PEER_SCREEN -> HomeTile(
+                id = id,
+                label = screenLabel,
+                icon = NectarIcons.Pref.Phone,
+                // An older app over there: it opens all the same, and says what to update.
+                enabled = device.online,
+                onClick = { context.startActivity(app.nectarlink.android.ui.phonescreen.PhoneScreenActivity.intent(context, device.id)) },
+            )
             HomeCardItemIds.PEER_RING -> HomeTile(
                 id = id,
                 label = ringLabel,
@@ -267,7 +278,7 @@ internal fun PeerDeviceCardBody(
                 label = filesLabel,
                 icon = NectarIcons.Send,
                 enabled = !device.online || device.has("pair.files"),
-                onClick = { pickFiles.launch(arrayOf("*/*")) },
+                onClick = { pickFiles.pick(context, ANY_FILE) },
             )
             HomeCardItemIds.PEER_SEND_CLIPBOARD -> HomeTile(
                 id = id,
@@ -287,7 +298,7 @@ internal fun PeerDeviceCardBody(
                 HomeTile(
                     id = id,
                     label = controlLabel,
-                    icon = NectarIcons.Desktop,
+                    icon = NectarIcons.Touchpad,
                     enabled = device.online,
                     onClick = { onRemote(device.id) },
                 )
@@ -484,7 +495,7 @@ internal fun TimelineCardBody(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (concealed) stringResource(R.string.clip_hidden) else timelineTitle(entry),
+                        text = if (concealed) stringResource(R.string.clip_hidden) else entryTitle(entry),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

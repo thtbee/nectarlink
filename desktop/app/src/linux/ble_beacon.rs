@@ -16,7 +16,7 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use nectarlink_core::{PcBeacon, beacon::FRAME_LEN};
-use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
+use zbus::{ObjectPath, OwnedObjectPath, OwnedVariant, Variant};
 
 pub const COMPANY_ID: u16 = 0xFFFF;
 
@@ -42,7 +42,7 @@ pub fn wake() {
     STOP_CV.notify_all();
 }
 
-type ManagedObjects = HashMap<OwnedObjectPath, HashMap<String, HashMap<String, OwnedValue>>>;
+type ManagedObjects = HashMap<OwnedObjectPath, HashMap<String, HashMap<String, OwnedVariant>>>;
 
 /// Keeps the beacon as `node` says ([`nectarlink_core::Node::beacon_frame`])
 /// and tells it what the adapter can do.
@@ -101,9 +101,9 @@ impl Advertisement {
     }
 
     #[zbus(property)]
-    fn manufacturer_data(&self) -> HashMap<u16, OwnedValue> {
+    fn manufacturer_data(&self) -> HashMap<u16, OwnedVariant> {
         let payload = *self.payload.lock().unwrap_or_else(|e| e.into_inner());
-        let bytes = OwnedValue::try_from(Value::from(payload.to_vec())).expect("byte arrays hold no fds");
+        let bytes = OwnedVariant::try_from(Variant::from(payload.to_vec())).expect("byte arrays hold no fds");
         HashMap::from([(COMPANY_ID, bytes)])
     }
 }
@@ -120,22 +120,19 @@ struct Beacon {
 }
 
 impl Beacon {
-    /// Connects with the beacon served. It has to be served from the builder:
-    /// adding it to a connection afterwards needs a tokio runtime.
-    fn serve(
-        builder: zbus::blocking::connection::Builder<'_>,
-    ) -> zbus::Result<(zbus::blocking::Connection, Self)> {
+    /// Connects with the beacon served, so BlueZ finds it from the first moment.
+    fn serve(builder: zbus::connection::Builder<'_>) -> zbus::Result<(super::dbus::Connection, Self)> {
         let released = Arc::new(AtomicBool::new(false));
         let payload = Arc::new(Mutex::new([0u8; FRAME_LEN]));
         let advertisement = Advertisement { payload: payload.clone(), released: released.clone() };
-        let conn = builder.serve_at(ADVERTISEMENT_PATH, advertisement)?.build()?;
+        let conn = super::dbus::Connection::open(builder.serve_at(ADVERTISEMENT_PATH, advertisement))?;
         Ok((conn, Self { adapter: None, registered: None, payload, released, last_error: None }))
     }
 
     /// Broadcasts `frame` on the adapter that can, or nothing.
     fn sync(
         &mut self,
-        conn: &zbus::blocking::Connection,
+        conn: &super::dbus::Connection,
         objects: &ManagedObjects,
         frame: Option<[u8; FRAME_LEN]>,
     ) {
@@ -155,7 +152,7 @@ impl Beacon {
             return;
         };
         *self.payload.lock().unwrap_or_else(|e| e.into_inner()) = frame;
-        let options: HashMap<&str, Value<'_>> = HashMap::new();
+        let options: HashMap<&str, Variant<'_>> = HashMap::new();
         let path = ObjectPath::from_static_str_unchecked(ADVERTISEMENT_PATH);
         match conn.call_method(
             Some(BLUEZ),
@@ -171,6 +168,9 @@ impl Beacon {
                 self.last_error = None;
             }
             Err(e) => {
+                // BlueZ can still take it after we stopped waiting for its answer, and would
+                // then refuse every later one.
+                unregister(conn, &adapter);
                 // Tried again on every check, so say it once.
                 let error = e.to_string();
                 if self.last_error.as_ref() != Some(&error) {
@@ -181,7 +181,7 @@ impl Beacon {
         }
     }
 
-    fn stop(&mut self, conn: &zbus::blocking::Connection) {
+    fn stop(&mut self, conn: &super::dbus::Connection) {
         if let Some(adapter) = self.adapter.take() {
             unregister(conn, &adapter);
         }
@@ -189,9 +189,9 @@ impl Beacon {
     }
 }
 
-fn unregister(conn: &zbus::blocking::Connection, adapter: &OwnedObjectPath) {
+fn unregister(conn: &super::dbus::Connection, adapter: &OwnedObjectPath) {
     let path = ObjectPath::from_static_str_unchecked(ADVERTISEMENT_PATH);
-    // Fails when the adapter is gone, which takes the beacon with it.
+    // Fails when the adapter is gone, which takes the beacon with it, or never had it.
     let _ = conn.call_method(
         Some(BLUEZ),
         adapter,
@@ -202,7 +202,7 @@ fn unregister(conn: &zbus::blocking::Connection, adapter: &OwnedObjectPath) {
 }
 
 /// Whether these interfaces are an adapter that is turned on.
-fn powered(ifaces: &HashMap<String, HashMap<String, OwnedValue>>) -> bool {
+fn powered(ifaces: &HashMap<String, HashMap<String, OwnedVariant>>) -> bool {
     ifaces
         .get(ADAPTER)
         .and_then(|props| props.get("Powered"))
@@ -243,7 +243,7 @@ fn health(objects: Option<&ManagedObjects>, beacon: Option<&Beacon>) -> PcBeacon
     }
 }
 
-fn managed_objects(conn: &zbus::blocking::Connection) -> Option<ManagedObjects> {
+fn managed_objects(conn: &super::dbus::Connection) -> Option<ManagedObjects> {
     let reply = conn
         .call_method(Some(BLUEZ), "/", Some("org.freedesktop.DBus.ObjectManager"), "GetManagedObjects", &())
         .ok()?;
@@ -251,9 +251,7 @@ fn managed_objects(conn: &zbus::blocking::Connection) -> Option<ManagedObjects> 
 }
 
 fn run_worker(frame: impl Fn() -> Option<[u8; FRAME_LEN]>, report: impl Fn(PcBeacon)) {
-    let served = zbus::blocking::connection::Builder::system()
-        .map(|b| b.method_timeout(super::BUS_ANSWER))
-        .and_then(Beacon::serve);
+    let served = Beacon::serve(zbus::connection::Builder::system().method_timeout(super::BUS_ANSWER));
     let (conn, mut beacon) = match served {
         Ok((conn, beacon)) => (conn, Some(beacon)),
         Err(e) => {
@@ -317,12 +315,12 @@ mod tests {
     use super::*;
     use crate::platform::test_bus::TestBus;
 
-    fn extract_string(val: &OwnedValue) -> Option<String> {
+    fn extract_string(val: &OwnedVariant) -> Option<String> {
         <&str>::try_from(val).ok().map(str::to_owned)
     }
 
-    fn extract_mfg_ffff(val: &OwnedValue) -> Option<Vec<u8>> {
-        let Value::Dict(dict) = &**val else {
+    fn extract_mfg_ffff(val: &OwnedVariant) -> Option<Vec<u8>> {
+        let Variant::Dict(dict) = &**val else {
             return None;
         };
         for (k, v) in dict.iter() {
@@ -331,10 +329,10 @@ mod tests {
                 continue;
             }
             let inner = match v {
-                Value::Value(inner) => inner.as_ref(),
+                Variant::Variant(inner) => inner.as_ref(),
                 other => other,
             };
-            if let Value::Array(bytes_arr) = inner {
+            if let Variant::Array(bytes_arr) = inner {
                 let mut out = Vec::with_capacity(bytes_arr.len());
                 for item in bytes_arr.iter() {
                     out.push(u8::try_from(item).ok()?);
@@ -400,6 +398,10 @@ mod tests {
     #[derive(Clone, Default)]
     struct FakeManager {
         calls: Arc<Mutex<Vec<String>>>,
+        /// It has a beacon, and refuses another.
+        taken: Arc<AtomicBool>,
+        /// It takes the beacon, but whoever asked has stopped waiting for the answer.
+        too_late: Arc<AtomicBool>,
     }
 
     impl FakeManager {
@@ -415,8 +417,11 @@ mod tests {
             #[zbus(header)] header: zbus::message::Header<'_>,
             #[zbus(connection)] conn: &zbus::Connection,
             path: OwnedObjectPath,
-            _options: HashMap<String, OwnedValue>,
+            _options: HashMap<String, OwnedVariant>,
         ) -> zbus::fdo::Result<()> {
+            if self.taken.swap(true, Ordering::SeqCst) {
+                return Err(zbus::fdo::Error::Failed("Already Exists".into()));
+            }
             let reply = conn
                 .call_method(
                     header.sender().map(|s| s.as_str()),
@@ -426,14 +431,18 @@ mod tests {
                     &("org.bluez.LEAdvertisement1",),
                 )
                 .await?;
-            let props: HashMap<String, OwnedValue> = reply.body().deserialize()?;
+            let props: HashMap<String, OwnedVariant> = reply.body().deserialize()?;
             let kind = props.get("Type").and_then(extract_string).unwrap_or_default();
             let data = props.get("ManufacturerData").and_then(extract_mfg_ffff);
             self.calls.lock().unwrap().push(format!("register {} {kind} {data:?}", path.as_str()));
+            if self.too_late.load(Ordering::SeqCst) {
+                return Err(zbus::fdo::Error::NoReply("timed out".into()));
+            }
             Ok(())
         }
 
         fn unregister_advertisement(&self, path: OwnedObjectPath) {
+            self.taken.store(false, Ordering::SeqCst);
             self.calls.lock().unwrap().push(format!("unregister {}", path.as_str()));
         }
     }
@@ -442,14 +451,7 @@ mod tests {
     fn beacon_registers_with_bluez_and_follows_its_adapter() {
         let Some(bus) = TestBus::start() else { return };
         let manager = FakeManager::default();
-        let bluez = bus
-            .connect()
-            .name(BLUEZ)
-            .unwrap()
-            .serve_at("/org/bluez/hci0", manager.clone())
-            .unwrap()
-            .build()
-            .unwrap();
+        let bluez = bus.open(|b| b.name(BLUEZ).serve_at("/org/bluez/hci0", manager.clone()));
         let (conn, mut beacon) = Beacon::serve(bus.connect()).unwrap();
         let frame = nectarlink_core::beacon::frame(&[0x5A; 32], 7);
         let register = format!("register {ADVERTISEMENT_PATH} broadcast {:?}", Some(frame.to_vec()));
@@ -479,9 +481,10 @@ mod tests {
         assert_eq!(manager.take(), [unregister.clone(), register.clone()]);
 
         // BlueZ dropped it, so it goes back.
+        manager.taken.store(false, Ordering::SeqCst);
         bluez
             .call_method(
-                conn.unique_name().map(|n| n.as_str()),
+                conn.inner().unique_name().map(|n| n.as_str()),
                 ADVERTISEMENT_PATH,
                 Some("org.bluez.LEAdvertisement1"),
                 "Release",
@@ -506,6 +509,27 @@ mod tests {
 
         beacon.stop(&conn);
         assert_eq!(manager.take(), [unregister]);
+    }
+
+    #[test]
+    fn a_beacon_bluez_took_after_the_wait_is_taken_back_and_works_the_next_time() {
+        let Some(bus) = TestBus::start() else { return };
+        let manager = FakeManager::default();
+        let _bluez = bus.open(|b| b.name(BLUEZ).serve_at("/org/bluez/hci0", manager.clone()));
+        let (conn, mut beacon) = Beacon::serve(bus.connect()).unwrap();
+        let on = adapter("/org/bluez/hci0", true, true);
+        let frame = nectarlink_core::beacon::frame(&[0x5A; 32], 7);
+        let register = format!("register {ADVERTISEMENT_PATH} broadcast {:?}", Some(frame.to_vec()));
+
+        manager.too_late.store(true, Ordering::SeqCst);
+        beacon.sync(&conn, &on, Some(frame));
+        assert_eq!(manager.take(), [register.clone(), format!("unregister {ADVERTISEMENT_PATH}")]);
+        assert_eq!(health(Some(&on), Some(&beacon)), PcBeacon::CantAdvertise);
+
+        manager.too_late.store(false, Ordering::SeqCst);
+        beacon.sync(&conn, &on, Some(frame));
+        assert_eq!(manager.take(), [register]);
+        assert_eq!(health(Some(&on), Some(&beacon)), PcBeacon::Broadcasting);
     }
 
     #[test]

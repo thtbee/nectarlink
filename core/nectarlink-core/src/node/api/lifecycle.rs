@@ -30,6 +30,36 @@ fn seal_chats(shared: std::sync::Weak<Shared>) {
     });
 }
 
+/// Deletes what the user wants gone at each start. One part that can't be deleted doesn't
+/// keep the others. Whether all of it went; what's left goes at the next start.
+fn start_empty(
+    what: crate::StartEmpty,
+    store: &Store,
+    clips: &crate::clipboard_history::ClipboardHistoryStore,
+) -> bool {
+    let mut all = true;
+    if what.clipboard {
+        match clips.start_empty() {
+            // The Timeline would show them as clips that aren't there any more.
+            Ok(removed) => {
+                for id in removed {
+                    let _ = store.delete_timeline_by_ref(&id);
+                }
+            }
+            Err(e) => {
+                tracing::warn!(error = %e, "can't start with an empty clipboard history");
+                all = false;
+            }
+        }
+    }
+    if let Err(e) = store.start_empty(what) {
+        tracing::warn!(error = %e, "can't start with an empty history");
+        all = false;
+    }
+    tracing::info!(?what, all, "started empty, as chosen");
+    all
+}
+
 impl Node {
     /// Loads or creates the device identity and trust store, starts
     /// networking, and begins reconnecting to paired devices.
@@ -37,7 +67,12 @@ impl Node {
         std::fs::create_dir_all(&config.data_dir)?;
         crate::store::keep_private(&config.data_dir);
         let protector = config.key_protector.clone().unwrap_or_else(identity::default_protector);
+        let new_key = !identity::has_device_key(&config.data_dir);
         let secret = identity::load_or_create(&config.data_dir, protector.as_ref())?;
+        if new_key {
+            // Before anything that can fail: the next start has a key already.
+            crate::clipboard_history::set_aside_unreadable(&config.data_dir, protector.clone());
+        }
         let store = Store::open(&config.data_dir)?;
         let relay_settings = store.relay_settings().unwrap_or_else(|err| {
             tracing::warn!(%err, "can't load relay settings; using defaults");
@@ -79,6 +114,8 @@ impl Node {
         for id in pruned {
             let _ = store.delete_timeline_by_ref(&id);
         }
+        let start_empty_failed =
+            config.start_empty.any() && !start_empty(config.start_empty, &store, &clipboard_history);
         let localsend =
             crate::localsend::LocalSendState::open(&config.data_dir, protector, config.localsend_port)?;
         #[cfg(feature = "test-support")]
@@ -87,62 +124,60 @@ impl Node {
         #[cfg(feature = "test-support")]
         let localsend = if config.localsend_multicast { localsend } else { localsend.without_multicast() };
 
+        // Read once here, off the runtime's threads: later callers are given the last
+        // reading while the next is under way.
+        let local_nets = Arc::<crate::usb_net::LocalNetworks>::default();
+        let networks = local_nets.settled().await.ips.clone();
         // A stable port lets paired devices reconnect to the addresses they
         // remember even where local discovery is blocked (guest Wi-Fi, some
         // routers and VPNs). Reuse the last one; take any free port if it's
         // gone, and remember that instead.
         let saved = if config.port == 0 { Ports::load(&config.data_dir) } else { None };
-        let wanted =
-            if config.port != 0 { Some(Ports { v4: config.port, v6: Some(config.port) }) } else { saved };
+        let first = if config.port == 0 && saved.is_none() {
+            config.first_port.map(|port| Ports { v4: port, v6: Some(port) })
+        } else {
+            None
+        };
+        let wanted = if config.port != 0 {
+            Some(Ports { v4: config.port, v6: Some(config.port) })
+        } else {
+            saved.or(first)
+        };
         #[cfg(feature = "test-support")]
         let pin_first_path =
             config.pin_first_path.then(|| Arc::new(std::sync::atomic::AtomicBool::new(true)));
-        let path_choice = crate::path_choice::PathChoice::new(config.usb_only);
-        // Right after a restart the previous process may still be letting go
-        // of the ports, so try them for a moment before taking others.
-        let mut bound = bind_endpoint(
-            &config,
-            secret.clone(),
-            wanted,
-            relay_map.clone(),
-            proxy,
-            &path_choice,
-            #[cfg(feature = "test-support")]
-            pin_first_path.clone(),
-        )
-        .await;
-        for _ in 0..PORT_RETRIES {
-            if bound.is_ok() || wanted.is_none() {
-                break;
-            }
-            tokio::time::sleep(PORT_RETRY_DELAY).await;
-            bound = bind_endpoint(
+        let path_choice = crate::path_choice::PathChoice::new(config.usb_only, local_nets.clone());
+        let bind = |ports| {
+            bind_endpoint(
                 &config,
                 secret.clone(),
-                wanted,
+                ports,
                 relay_map.clone(),
                 proxy,
                 &path_choice,
                 #[cfg(feature = "test-support")]
                 pin_first_path.clone(),
             )
-            .await;
+        };
+        // Right after a restart the previous process may still be letting go
+        // of the ports, so try them for a moment before taking others.
+        let mut bound = bind(wanted).await;
+        for _ in 0..PORT_RETRIES {
+            if bound.is_ok() || wanted.is_none() || first.is_some() {
+                break;
+            }
+            tokio::time::sleep(PORT_RETRY_DELAY).await;
+            bound = bind(wanted).await;
+        }
+        if let (Err(_), Some(first)) = (&bound, first) {
+            // Without IPv6 here, the port can still be had for the rest.
+            bound = bind(Some(Ports { v6: None, ..first })).await;
         }
         let endpoint = match bound {
             Ok(endpoint) => endpoint,
             Err(e) if config.port == 0 && wanted.is_some() => {
-                tracing::info!(error = %e, "saved ports unavailable; using others");
-                bind_endpoint(
-                    &config,
-                    secret.clone(),
-                    None,
-                    relay_map.clone(),
-                    proxy,
-                    &path_choice,
-                    #[cfg(feature = "test-support")]
-                    pin_first_path.clone(),
-                )
-                .await?
+                tracing::info!(error = %e, "wanted ports unavailable; using others");
+                bind(None).await?
             }
             Err(e) => return Err(e),
         };
@@ -174,6 +209,7 @@ impl Node {
                 device,
                 install_key,
                 account: config.account.as_deref().and_then(crate::identity::Account::new),
+                computer: config.computer.as_deref().and_then(crate::identity::Computer::new),
                 power: config.power,
                 extra_capabilities: config.capabilities.clone(),
                 battery: None,
@@ -190,7 +226,7 @@ impl Node {
             lan_seen: Mutex::new(HashMap::new()),
             lan_heard: Mutex::new(HashMap::new()),
             mdns_retried: Mutex::new(std::collections::HashSet::new()),
-            networks_seen: Mutex::new(None),
+            networks_seen: Mutex::new(Some(networks)),
             paired_localsend: Mutex::new(HashMap::new()),
             update_hints: Mutex::new(HashMap::new()),
             lan_discovery: Mutex::new(None),
@@ -198,7 +234,6 @@ impl Node {
             pairing_transport: transport_config(&config.transport, KEEP_ALIVE_INTERVAL, IDLE_TIMEOUT_SHORT),
             screen_interactive: std::sync::atomic::AtomicBool::new(true),
             disconnect_waits: Mutex::default(),
-            screen_on: Arc::new(Notify::new()),
             mdns_switch: Mutex::new(None),
             lan_wanted: std::sync::atomic::AtomicBool::new(false),
             lan_retrying: std::sync::atomic::AtomicBool::new(false),
@@ -216,7 +251,7 @@ impl Node {
             usb_only: path_choice.usb_only,
             local_network: std::sync::atomic::AtomicBool::new(true),
             mdns_addresses: Arc::default(),
-            local_nets: Default::default(),
+            local_nets,
             router_peers: Mutex::new(HashMap::new()),
             relay_settings: Mutex::new(relay_settings),
             relay_map,
@@ -239,11 +274,15 @@ impl Node {
             deck: Default::default(),
             mirror_stops: Mutex::new(HashMap::new()),
             outgoing_mirror_sessions: Mutex::new(HashMap::new()),
+            mirror_sends: Mutex::new(HashMap::new()),
             pc_mirror_sessions: Mutex::new(std::collections::HashSet::new()),
+            pc_monitors: Arc::default(),
             pc_control_sessions: Mutex::new(std::collections::HashSet::new()),
             pc_views: Mutex::new(HashMap::new()),
+            phone_screens: Default::default(),
             pc_camera_sessions: Mutex::new(std::collections::HashSet::new()),
             pc_camera_views: Mutex::new(std::collections::HashSet::new()),
+            pointer_guest: Default::default(),
             watch_offers: Mutex::new(HashMap::new()),
             webcam_stops: Mutex::new(HashMap::new()),
             mic_stops: Mutex::new(HashMap::new()),
@@ -251,6 +290,7 @@ impl Node {
             call_audio_stops: Mutex::new(HashMap::new()),
             call_audio_lost: Mutex::new(None),
             call_audio_app: Default::default(),
+            call_audio_carried: Mutex::new(HashMap::new()),
             call_audio_tests: Mutex::new(HashMap::new()),
             link_tests: Mutex::new(std::collections::HashSet::new()),
             remote: Mutex::new(Default::default()),
@@ -258,10 +298,14 @@ impl Node {
             unlock_requests: Mutex::new(crate::unlock::Requests::new()),
             unlock_prompts: Mutex::new(HashMap::new()),
             linux_unlock_activity: crate::linux_unlock::Activity::default(),
+            wifi_offers: Mutex::new(Default::default()),
             storage: Mutex::new(Default::default()),
             clipboard_history,
+            start_empty_failed: std::sync::atomic::AtomicBool::new(start_empty_failed),
             last_clip_suggestion: Mutex::new(None),
             exchanged_pictures: Default::default(),
+            outgoing_clips: Default::default(),
+            incoming_clips: Default::default(),
             private_clip_lifetime: config.private_clip_lifetime,
             localsend,
             usb_listener_port: std::sync::atomic::AtomicU16::new(0),
@@ -269,7 +313,9 @@ impl Node {
             usb_pending: Mutex::new(HashMap::new()),
             usb_peers: Arc::new(Mutex::new(HashMap::new())),
             bt_bridge_ports: path_choice.bluetooth,
+            usb_ended_ports: path_choice.ended,
             cable_only_there: path_choice.cable_only_there,
+            go_along: path_choice.go_along,
             bt_listener_port: std::sync::atomic::AtomicU16::new(0),
             usb_serials: Mutex::new(HashMap::new()),
             #[cfg(feature = "adb")]
@@ -300,6 +346,9 @@ impl Node {
                 config.downloads_dir.clone().unwrap_or_else(|| config.data_dir.join("received")),
             ),
             copied_on_from: config.copied_on_from.clone(),
+            picked_dirs: Mutex::new(
+                config.downloads_dir.iter().filter(|_| config.downloads_dir_picked).cloned().collect(),
+            ),
             incoming_targets: Mutex::new(HashMap::new()),
             pending_photo_fetches: Mutex::new(HashMap::new()),
             photo_reads: Default::default(),
@@ -541,6 +590,18 @@ impl Node {
     /// Where received files go from now on. Transfers already under way keep
     /// the folder they started with.
     pub fn set_downloads_dir(&self, dir: std::path::PathBuf) {
+        lock(&self.shared.picked_dirs).remove(&dir);
+        self.change_downloads_dir(dir);
+    }
+
+    /// [`Node::set_downloads_dir`] with a folder the user picked, which is never made
+    /// when it's gone ([`NodeConfig::downloads_dir_picked`]).
+    pub fn set_picked_downloads_dir(&self, dir: std::path::PathBuf) {
+        lock(&self.shared.picked_dirs).insert(dir.clone());
+        self.change_downloads_dir(dir);
+    }
+
+    fn change_downloads_dir(&self, dir: std::path::PathBuf) {
         let prev = {
             let mut guard = self.shared.downloads_dir.write().unwrap_or_else(|e| e.into_inner());
             if *guard == dir {
@@ -613,12 +674,7 @@ impl Node {
             }
         }
         if !enabled {
-            for session in self.shared.live_sessions() {
-                if !self.shared.is_connection_allowed(&session.conn) {
-                    tracing::info!(peer = %session.peer.short(), "closing non-LAN session after disabling away_mode");
-                    session.close(CLOSE_NORMAL, AWAY_OFF);
-                }
-            }
+            self.shared.close_disallowed(AWAY_OFF, "away mode was turned off");
             // Only what's dialled changes (remember_addrs keeps LAN addresses
             // now); the stored list keeps the others for turning it back on.
             if let Ok(peers) = self.shared.store.list_peers() {
@@ -651,13 +707,11 @@ impl Node {
         if was == enabled {
             return;
         }
+        for session in self.shared.live_sessions() {
+            session.settle_ways(&self.shared);
+        }
         if enabled {
-            for session in self.shared.live_sessions() {
-                if !self.shared.is_connection_allowed(&session.conn) {
-                    tracing::info!(peer = %session.peer.short(), "closing session after turning on USB only");
-                    session.close(CLOSE_NORMAL, USB_ONLY);
-                }
-            }
+            self.shared.close_disallowed(USB_ONLY, "USB only was turned on");
             self.shared.recheck_send_helpers();
             self.shared.recheck_visits();
             // A LAN-only server and announcer, which the cable doesn't need.
@@ -667,6 +721,10 @@ impl Node {
         }
         let shared = self.shared.clone();
         self.shared.runtime.spawn(async move {
+            // First: the cable may be pulled any moment.
+            for session in shared.live_sessions() {
+                shared.send_allows(&session).await;
+            }
             apply_internet_services(&shared).await;
             if let Ok(peers) = shared.store.list_peers() {
                 for peer in peers {
@@ -766,6 +824,16 @@ impl Node {
             return None;
         }
         self.shared.usb_nonces.allow(pc, nonce, std::time::Instant::now()).then(|| self.shared.id.to_string())
+    }
+
+    /// Phone: all it answers a PC's probe through adb with: [`Node::allow_usb_pairing`]'s
+    /// device ID, and this phone's signature on that PC's ID and `nonce`, which shows the PC
+    /// that the answer is this phone's own. Call it only where that may be called.
+    pub fn answer_adb_probe(&self, pc: &str, nonce: &str) -> Option<crate::AdbProbeAnswer> {
+        let phone = self.allow_usb_pairing(pc, nonce)?;
+        let pc: DeviceId = pc.parse().ok()?;
+        let signature = crate::usb::sign_probe(&self.shared.secret, &pc, nonce)?;
+        Some(crate::AdbProbeAnswer { phone, signature })
     }
 
     /// Phone: starts (once) the loopback listener the platform pipes each

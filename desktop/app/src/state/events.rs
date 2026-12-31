@@ -306,6 +306,8 @@ impl AppState {
             | NodeEvent::SmsChanged { .. }
             | NodeEvent::Mirroring { .. }
             | NodeEvent::MirrorNotice { .. }
+            | NodeEvent::PhoneScreenOver { .. }
+            | NodeEvent::PhoneScreenTouchBlocked { .. }
             | NodeEvent::MirrorEnded { .. }
             | NodeEvent::WakeInfoChanged { .. }
             | NodeEvent::DeckLayout { .. }
@@ -337,6 +339,10 @@ impl AppState {
             | NodeEvent::TooOldChanged { .. }
             | NodeEvent::NetworkStuck
             | NodeEvent::LanAnnouncementChanged
+            // crate::wifi_share
+            | NodeEvent::WifiOffered { .. }
+            | NodeEvent::WifiOfferEnded { .. }
+            | NodeEvent::WifiShareEnded { .. }
             // crate::phone_picture keeps it.
             | NodeEvent::Wallpaper { .. } => Changes::NONE,
             NodeEvent::CameraCaptureReceived { .. } => Changes::TIMELINE,

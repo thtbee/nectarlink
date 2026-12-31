@@ -7,6 +7,8 @@
 
 use std::path::Path;
 
+use nectarlink_core::DeviceId;
+
 use windows::{
     Win32::{
         Storage::EnhancedStorage::PKEY_Title,
@@ -32,27 +34,15 @@ pub const ARG: &str = "--task";
 /// start, so a new language shows from the next one).
 pub fn tasks() -> [(&'static str, String, String); 5] {
     [
-        ("send-files", tr!("JumpList", "Send files"), tr!("JumpList", "Choose files to send to your phone")),
-        (
-            "send-clipboard",
-            tr!("JumpList", "Send clipboard"),
-            tr!("JumpList", "Send what's copied on this PC to your phone"),
-        ),
+        ("send-files", tr!("JumpList", "Send files"), String::new()),
+        ("send-clipboard", tr!("JumpList", "Send clipboard"), String::new()),
         (
             "find-phone",
             tr!("JumpList", "Find phone"),
             tr!("JumpList", "Make your phone ring, even on silent"),
         ),
-        (
-            "take-photo",
-            tr!("JumpList", "Take photo with phone"),
-            tr!("JumpList", "Take a photo with your phone's camera and paste it here"),
-        ),
-        (
-            "open-timeline",
-            tr!("JumpList", "Open Timeline"),
-            tr!("JumpList", "Open your cross-device Timeline"),
-        ),
+        ("take-photo", tr!("JumpList", "Take photo with phone"), String::new()),
+        ("open-timeline", tr!("JumpList", "Open Timeline"), String::new()),
     ]
 }
 
@@ -69,20 +59,32 @@ pub fn build_task_arguments(action: &str, custom_data_dir: Option<&Path>) -> Str
     }
 }
 
-/// Registers the 5 user tasks in the Windows Taskbar Jump List for [`crate::win::toast::AUMID`].
+/// Registers the 5 user tasks, and the phones' `screens` with their names, in
+/// the Windows Taskbar Jump List for [`crate::win::toast::AUMID`].
 /// Only for the primary profile, as on Linux: there's one list for all of them, and another
 /// profile's would send the installed app's tasks to that one.
-pub fn register(custom_data_dir: Option<&Path>) {
+pub fn register(custom_data_dir: Option<&Path>, screens: &[(DeviceId, String)]) {
     if custom_data_dir.is_some() {
         return;
     }
     let Ok(exe) = std::env::current_exe() else { return };
-    if let Err(e) = try_register(&exe, custom_data_dir) {
+    if let Err(e) = try_register(&exe, custom_data_dir, screens) {
         tracing::debug!(error = %e, "couldn't update the taskbar Jump List");
     }
 }
 
-fn try_register(exe: &Path, custom_data_dir: Option<&Path>) -> windows::core::Result<()> {
+fn try_register(
+    exe: &Path,
+    custom_data_dir: Option<&Path>,
+    screens: &[(DeviceId, String)],
+) -> windows::core::Result<()> {
+    // A phone's screen has an icon of its own; the tasks have the app's.
+    let screen_icon = crate::core_host::try_data_dir().and_then(crate::app_shortcuts::screen_ico);
+    let screens = screens.iter().map(|(device, name)| {
+        (crate::app_shortcuts::task(device, crate::mirror::SCREEN_GEOMETRY), name.clone(), name.clone())
+    });
+    let screens: Vec<_> = screens.map(|entry| (entry, screen_icon.as_deref().unwrap_or(exe))).collect();
+    let tasks = tasks().into_iter().map(|(action, title, tip)| ((action.to_owned(), title, tip), exe));
     with_com(|| {
         // SAFETY: Standard Win32 Shell COM calls (`ICustomDestinationList`, `IObjectCollection`,
         // `IShellLinkW`, `IPropertyStore`) on an apartment-initialized thread.
@@ -97,13 +99,13 @@ fn try_register(exe: &Path, custom_data_dir: Option<&Path>) -> windows::core::Re
                 CoCreateInstance(&EnumerableObjectCollection, None, CLSCTX_INPROC_SERVER)?;
             let exe_h = HSTRING::from(exe.as_os_str());
 
-            for (action, title, description) in tasks() {
+            for ((action, title, description), icon) in tasks.chain(screens) {
                 let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
                 link.SetPath(&exe_h)?;
-                let args = build_task_arguments(action, custom_data_dir);
+                let args = build_task_arguments(&action, custom_data_dir);
                 link.SetArguments(&HSTRING::from(args.as_str()))?;
                 link.SetDescription(&HSTRING::from(description.as_str()))?;
-                link.SetIconLocation(&exe_h, 0)?;
+                link.SetIconLocation(&HSTRING::from(icon.as_os_str()), 0)?;
 
                 let store: IPropertyStore = link.cast()?;
                 store.SetValue(&PKEY_Title, &PROPVARIANT::from(title.as_str()))?;

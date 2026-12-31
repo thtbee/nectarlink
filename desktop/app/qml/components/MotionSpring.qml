@@ -10,15 +10,17 @@ import QtQuick
 // Read `value`; set `target` and it springs there from where it is, keeping
 // its speed. `velocity` can be set before a new target to hand over a
 // gesture's speed (a drag let go). `jump(to)` puts it somewhere at once.
-// `stiffness` and `damping` are the token springs' (docs/design/tokens.json:
-// snappy is 620 and 34); critical damping is 2 * sqrt(stiffness * mass).
+// `feel` is a token spring: Theme.springMove for what's large, springSmall for
+// what's small; critical damping is 2 * sqrt(stiffness * mass). Most movements
+// have a piece of their own: docs/technical/motion.md.
 FrameAnimation {
     id: spring
     property real target: 0
     property real value: 0
     property real velocity: 0
-    property real stiffness: 620
-    property real damping: 34
+    property var feel: null
+    property real stiffness: feel ? feel.stiffness : 620
+    property real damping: feel ? feel.damping : 34
     property real mass: 1
     // It stops once it's this close to the target, in the value's own
     // units, and slower than `restSpeed` units a second.
@@ -26,6 +28,9 @@ FrameAnimation {
     property real restSpeed: 0.01
     // Off: `value` follows `target` at once (reduced motion).
     property bool enabled: true
+    // Moves a first step in the very moment it's set off, so the next frame
+    // shows it. For what answers a click; not for what layouts feed.
+    property bool prompt: false
     signal settled()
 
     property bool _ready: false
@@ -50,8 +55,10 @@ FrameAnimation {
             return
         }
         if (!running) {
-            _fresh = true
+            _fresh = !prompt
             start()
+            if (prompt)
+                advance(1 / 120)
         }
     }
 
@@ -81,10 +88,25 @@ FrameAnimation {
             settled()
             return
         }
+        const next = step(value - target, velocity, t)
+        const y = next.y
+        const v = next.v
+        if (Math.abs(y) < restDistance && Math.abs(v) < restSpeed) {
+            stop()
+            velocity = 0
+            value = target
+            settled()
+            return
+        }
+        velocity = v
+        value = target + y
+    }
+
+    // Where something `y0` from its target and `v0` fast is `t` seconds later:
+    // { y, v }. For what moves several things by one clock (PageHost).
+    function step(y0, v0, t) {
         const w0 = Math.sqrt(stiffness / mass)
         const zeta = damping / (2 * Math.sqrt(stiffness * mass))
-        const y0 = value - target
-        const v0 = velocity
         let y = 0
         let v = 0
         if (Math.abs(zeta - 1) < 1e-3) {
@@ -110,15 +132,7 @@ FrameAnimation {
             y = c1 * e1 + c2 * e2
             v = c1 * r1 * e1 + c2 * r2 * e2
         }
-        if (Math.abs(y) < restDistance && Math.abs(v) < restSpeed) {
-            stop()
-            velocity = 0
-            value = target
-            settled()
-            return
-        }
-        velocity = v
-        value = target + y
+        return { y: y, v: v }
     }
 
     onTriggered: advance(frameTime)

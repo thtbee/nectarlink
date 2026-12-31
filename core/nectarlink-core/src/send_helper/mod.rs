@@ -201,8 +201,9 @@ impl Shared {
         let connections: Vec<_> =
             lock(&self.send_helpers.connections).iter().map(|(key, conn)| (*key, conn.clone())).collect();
         for (key, conn) in connections {
-            let allowed =
-                self.send_helper_of(&key).is_some_and(|peer| self.is_connection_of_allowed(peer, &conn));
+            let allowed = self
+                .send_helper_of(&key)
+                .is_some_and(|peer| self.is_connection_of_still_allowed(peer, &conn));
             if !allowed {
                 conn.close(VarInt::from_u32(CLOSE_NORMAL), NOT_HERE);
             }
@@ -214,7 +215,7 @@ impl Shared {
     async fn is_on_this_network(&self, peer: &DeviceId, conn: &Connection) -> bool {
         let direct = || {
             // "USB only" and the like count here too.
-            if !self.is_connection_of_allowed(*peer, conn) {
+            if !self.is_connection_of_still_allowed(*peer, conn) {
                 return false;
             }
             let paths = conn.paths();
@@ -225,6 +226,8 @@ impl Shared {
         };
         // A connection that just began may not have settled on its path yet.
         for _ in 0..20 {
+            // By the networks as they are now, not as they were before a change.
+            self.local_nets.settled_for_unlock().await;
             if direct() {
                 return true;
             }

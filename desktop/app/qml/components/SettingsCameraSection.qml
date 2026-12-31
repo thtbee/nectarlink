@@ -63,7 +63,7 @@ SettingsSection {
                     width: parent.width - 28 - bandButton.width - 20
                     role: "bodySmall"
                     wrapMode: Text.WordWrap
-                    text: qsTranslate("SettingsPage", "Apps see the webcam once the virtual camera add-on is set up.")
+                    text: qsTranslate("SettingsPage", "Set up the virtual camera add-on so apps can see the webcam.")
                 }
                 Button {
                     id: bandButton
@@ -90,6 +90,7 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 ListRow {
                     width: parent.width
                     iconPath: StrokeIcons.video
@@ -99,9 +100,9 @@ SettingsSection {
                         : Webcam.addonRegistered
                         ? qsTranslate("SettingsPage", "Registered for Zoom, Teams and Meet.")
                         : Webcam.addonNeedsProgramFiles
-                        ? qsTranslate("SettingsPage", "Needs NectarLink in its default folder, Program Files. Reinstall it there to use this; your settings and pairings stay.")
+                        ? qsTranslate("SettingsPage", "Needs NectarLink in Program Files, its default folder. Reinstall it there; your settings and pairings stay.")
                         : Webcam.addonNeedsSignedApp
-                        ? qsTranslate("SettingsPage", "Needs NectarLink signed with an Apple Developer ID, which this preview isn't yet. macOS only adds a camera from a signed app.")
+                        ? qsTranslate("SettingsPage", "Not in this preview yet. macOS only adds a camera from a signed app.")
                         : Qt.platform.os === "osx"
                         ? qsTranslate("SettingsPage", "One-time setup for Zoom, Teams and Meet. macOS asks you to approve it.")
                         : qsTranslate("SettingsPage", "One-time setup (admin required) for Zoom, Teams and Meet.")
@@ -153,7 +154,6 @@ SettingsSection {
                     stackBelow: true
                     iconPath: StrokeIcons.video
                     title: qsTranslate("SettingsPage", "Source")
-                    description: qsTranslate("SettingsPage", "What streams to the virtual camera.")
                     Segmented {
                         objectName: "webcamSourceSegmented"
                         options: [
@@ -257,7 +257,7 @@ SettingsSection {
                     title: qsTranslate("SettingsPage", "Window")
                     description: Webcam.pcWindowTitle.length > 0
                         ? Webcam.pcWindowTitle
-                        : qsTranslate("SettingsPage", "Choose an open window to stream.")
+                        : ""
                     // Listed each time this row shows, and again every
                     // few seconds while it stays up, so windows opened
                     // after NectarLink started or after the source was
@@ -354,7 +354,6 @@ SettingsSection {
                     visible: Webcam.source === "camera"
                     iconPath: StrokeIcons.flashlight
                     title: qsTranslate("SettingsPage", "Flashlight on with the back camera")
-                    description: qsTranslate("SettingsPage", "Turns the phone's flashlight on when the webcam starts with the back camera.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Flashlight on with the back camera")
                         checked: Webcam.torch
@@ -446,7 +445,10 @@ SettingsSection {
                         readonly property bool inView: {
                             if (!visible || height <= 0 || contentFlickable.contentHeight <= 0)
                                 return false
-                            const top = mapToItem(contentFlickable.contentItem, 0, 0).y - contentFlickable.contentY
+                            // Where it is, not where it's drawn on its way there.
+                            let top = -contentFlickable.contentY
+                            for (let p = settingsWebcamPreview; p && p !== contentFlickable.contentItem; p = p.parent)
+                                top += p.y
                             return top + height > 0 && top < contentFlickable.height
                         }
                         onInViewChanged: page.syncWebcamPreview()

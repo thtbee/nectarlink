@@ -19,9 +19,9 @@ for a peer, `webcam.start` is refused with `denied` (`4`), incoming `webcam`
 streams are reset with code `12`, and any active webcam stream with that peer
 is stopped immediately.
 
-A phone **never** starts streaming its camera silently: streaming starts only
-when the user starts it on the phone's Webcam screen or explicitly accepts a
-PC's request, and an ongoing `camera` foreground service notification with a
+Streaming starts when the user starts it on the phone's Webcam screen, accepts a
+PC's request, or has let that PC start the camera without asking (off by
+default). In every case an ongoing `camera` foreground service notification with a
 **Stop** button is shown the entire time.
 
 ## 2. Starting and stopping
@@ -49,7 +49,9 @@ bounds).
 
 The user may also start the webcam directly from the phone's Webcam screen
 without a prior `webcam.start` from the PC; in that case the phone opens the
-`webcam/video` stream directly to the selected PC.
+`webcam/video` stream directly to the selected PC. While another phone is that
+PC's webcam, or was asked to be, the PC resets the new stream with code `12` and
+asks its own user whether to switch.
 
 On Windows the PC can also send `webcam.start` by itself, when its user turned
 that on and an app opens the virtual camera (and `webcam.stop` when the last one
@@ -111,7 +113,8 @@ An updated phone prefers `h265` only when the connected receiver advertises
 `camera.virtual.hevc` and a hardware HEVC Main-profile surface encoder supports
 the requested dimensions and frame rate. Otherwise it uses `h264`. Windows
 advertises HEVC only when its installed Media Foundation decoder can initialize
-with a GPU device manager. The phone falls back to H.264 if the HEVC encoder
+with a GPU device manager on the graphics card that draws the app's windows. A
+second card that decodes HEVC doesn't count: its pictures would have to be copied. The phone falls back to H.264 if the HEVC encoder
 cannot start, or reconfigures the existing stream to H.264 after a HEVC drain error.
 
 For HEVC, `Config.codec` is `h265`, `Frame` and `Keyframe` contain Annex B HEVC

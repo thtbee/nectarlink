@@ -17,10 +17,8 @@ use std::{
 
 use anyhow::{Context, Result, bail};
 use zbus::{
-    Connection, MatchRule, MessageStream,
-    export::futures_core::Stream,
-    message::Type,
-    zvariant::{OwnedObjectPath, OwnedValue, Value},
+    Connection, MatchRule, MessageStream, OwnedObjectPath, OwnedVariant, Variant,
+    export::futures_core::Stream, message::Type,
 };
 
 use super::input::RemoteDesktopPortal;
@@ -33,10 +31,18 @@ const REQUEST: &str = "org.freedesktop.portal.Request";
 const SESSION: &str = "org.freedesktop.portal.Session";
 const INPUT_DEVICES: u32 = 3; // Keyboard and pointer.
 const TIMEOUT: Duration = Duration::from_secs(20);
+/// The same for a monitor's dialog, where there's a choice to think about.
+const MONITOR_TIMEOUT: Duration = Duration::from_secs(60);
+/// The portal's kinds of source (`AvailableSourceTypes`): a monitor the PC has...
+const SOURCE_MONITOR: u32 = 1;
+/// ... and a new virtual one, there for as long as it's shared.
+const SOURCE_VIRTUAL: u32 = 4;
+/// Where the choice for a monitor is kept, apart from the usual sharing's.
+const MONITOR_TOKEN: &str = "extra-monitor-restore-token";
 const CLOSE_TIMEOUT: Duration = Duration::from_millis(500);
 
-type Options<'a> = HashMap<&'static str, Value<'a>>;
-type Response = HashMap<String, OwnedValue>;
+type Options<'a> = HashMap<&'static str, Variant<'a>>;
+type Response = HashMap<String, OwnedVariant>;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct ScreenSource {
@@ -44,6 +50,47 @@ pub(crate) struct ScreenSource {
     pub(crate) node_id: u32,
     pub(crate) serial: Option<u64>,
     pub(crate) size: Option<(u32, u32)>,
+    /// Made by the desktop for this sharing, rather than a monitor of the PC.
+    pub(crate) made: bool,
+}
+
+/// What a sharing asks the portal for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Wanted {
+    /// The PC's monitors, controlled from the viewer when `input` says so.
+    Monitors { input: bool },
+    /// One screen for a viewer that uses it as a monitor of `size`: a new
+    /// virtual one, where the desktop makes them, or a monitor the PC has.
+    /// The PC's own mouse moves onto it, so the viewer's isn't asked for.
+    ExtraMonitor { size: (u32, u32) },
+}
+
+impl Wanted {
+    fn timeout(self) -> Duration {
+        match self {
+            Wanted::Monitors { .. } => TIMEOUT,
+            Wanted::ExtraMonitor { .. } => MONITOR_TIMEOUT,
+        }
+    }
+
+    /// The kinds of source to offer, from those the portal has.
+    fn source_types(self, available: u32) -> u32 {
+        match self {
+            Wanted::Monitors { .. } => SOURCE_MONITOR,
+            Wanted::ExtraMonitor { .. } => SOURCE_MONITOR | (available & SOURCE_VIRTUAL),
+        }
+    }
+}
+
+/// A new virtual screen's choice as it's kept: for the size it was made at, so a
+/// viewer with another monitor is asked again, as KDE's dialog sets the size.
+fn sized_token((width, height): (u32, u32), token: &str) -> String {
+    format!("{width}x{height} {token}")
+}
+
+/// The token of a choice kept by [`sized_token`], if it was made for this size.
+fn token_for((width, height): (u32, u32), kept: &str) -> Option<&str> {
+    kept.strip_prefix(&format!("{width}x{height} "))
 }
 
 /// Keep the portal's order (the first stream was already shared by default).
@@ -69,7 +116,8 @@ fn screen_sources(streams: Vec<(u32, Response)>) -> (Vec<ScreenSource>, bool) {
             .map(|(w, h)| (w as u32, h as u32));
         let serial =
             props.get("pipewire-serial").and_then(|v| u64::try_from(v).ok()).filter(|&serial| serial != 0);
-        screens.push(ScreenSource { id: next_source_id(), node_id, serial, size });
+        let made = source_type == Some(SOURCE_VIRTUAL);
+        screens.push(ScreenSource { id: next_source_id(), node_id, serial, size, made });
         view_only = non_monitor; // An explicit non-monitor is only accepted on its own.
     }
     (screens, view_only)
@@ -123,7 +171,7 @@ impl ScreenPortal {
     }
 
     pub(crate) async fn open(
-        input: bool,
+        wanted: Wanted,
         token_dir: &std::path::Path,
         cancelled: impl Fn() -> bool,
     ) -> Result<Self> {
@@ -131,9 +179,9 @@ impl ScreenPortal {
         let result = tokio::select! {
             biased;
             () = wait_for_cancel(&cancelled) => Err(anyhow::anyhow!("Wayland screen sharing was cancelled")),
-            () = tokio::time::sleep(TIMEOUT) => Err(anyhow::anyhow!("Timed out waiting for the Wayland screen sharing portal")),
+            () = tokio::time::sleep(wanted.timeout()) => Err(anyhow::anyhow!("Timed out waiting for the Wayland screen sharing portal")),
             result = async {
-                pending.insert(PortalRequest::connect().await?).start(input, token_dir).await
+                pending.insert(PortalRequest::connect().await?).start(wanted, token_dir).await
             } => result,
         };
         if let Some(pending) = pending
@@ -171,7 +219,7 @@ impl ScreenPortal {
             )
             .await
             .context("open the portal's PipeWire connection")?;
-        let remote: zbus::zvariant::OwnedFd = reply.body().deserialize()?;
+        let remote: zbus::OwnedFd = reply.body().deserialize()?;
         Ok(remote.into())
     }
 
@@ -240,7 +288,7 @@ struct PortalRequest {
 
 impl PortalRequest {
     async fn connect() -> Result<Self> {
-        let conn = zbus::connection::Builder::session()?
+        let conn = zbus::connection::Builder::session()
             .method_timeout(Duration::from_secs(3))
             .build()
             .await
@@ -250,29 +298,36 @@ impl PortalRequest {
         // lets the portal answer immediately.
         let rule = MatchRule::builder()
             .msg_type(Type::Signal)
-            .sender(PORTAL)?
-            .interface(REQUEST)?
-            .member("Response")?
-            .build();
+            .sender(PORTAL)
+            .interface(REQUEST)
+            .member("Response")
+            .build()?;
         let responses = MessageStream::for_match_rule(rule, &conn, None).await?;
         Ok(Self { conn, responses, sender, session: None, request: None, method: "" })
     }
 
-    async fn start(&mut self, input: bool, token_dir: &std::path::Path) -> Result<ScreenPortal> {
-        let input = input && self.input_available().await;
+    async fn start(&mut self, wanted: Wanted, token_dir: &std::path::Path) -> Result<ScreenPortal> {
+        let input = wanted == Wanted::Monitors { input: true } && self.input_available().await;
         let interface = if input { REMOTE_DESKTOP } else { SCREEN_CAST };
         // Ask once for the new multi-monitor grant; a token from the old
         // single-screen request could otherwise hide the chooser on upgrade.
-        let (token_name, legacy_token_name) = if input {
-            ("remote-desktop-monitors-restore-token", "remote-desktop-restore-token")
-        } else {
-            ("screencast-monitors-restore-token", "screencast-restore-token")
+        let (token_name, legacy_token_name) = match wanted {
+            Wanted::ExtraMonitor { .. } => (MONITOR_TOKEN, None),
+            Wanted::Monitors { .. } if input => {
+                ("remote-desktop-monitors-restore-token", Some("remote-desktop-restore-token"))
+            }
+            Wanted::Monitors { .. } => {
+                ("screencast-monitors-restore-token", Some("screencast-restore-token"))
+            }
         };
         let token_path = token_dir.join(token_name);
-        let restore = read_restore_token(&token_path);
-        let mut persist = Options::from([("persist_mode", Value::from(2u32))]);
+        let restore = read_restore_token(&token_path).and_then(|kept| match wanted {
+            Wanted::Monitors { .. } => Some(kept),
+            Wanted::ExtraMonitor { size } => token_for(size, &kept).map(str::to_owned),
+        });
+        let mut persist = Options::from([("persist_mode", Variant::from(2u32))]);
         if let Some(token) = restore.as_deref() {
-            persist.insert("restore_token", Value::from(token));
+            persist.insert("restore_token", Variant::from(token));
         }
 
         // The predicted paths also let cancellation close a request whose
@@ -280,32 +335,37 @@ impl PortalRequest {
         self.session = Some(self.path("session", "nectarlink_screen")?);
         let results = self
             .request(interface, "CreateSession", "create", |mut opts| {
-                opts.insert("session_handle_token", Value::from("nectarlink_screen"));
+                opts.insert("session_handle_token", Variant::from("nectarlink_screen"));
                 (opts,)
             })
             .await?;
         // session_handle was originally declared as a string by mistake.
         let handle = results.get("session_handle").context("missing portal session handle")?;
         let path = <&str>::try_from(handle)
-            .or_else(|_| <&zbus::zvariant::ObjectPath<'_>>::try_from(handle).map(|p| p.as_str()))?;
+            .or_else(|_| <&zbus::ObjectPath<'_>>::try_from(handle).map(|p| p.as_str()))?;
         let path = OwnedObjectPath::try_from(path)?;
         self.session = Some(path.clone());
 
         let rule = MatchRule::builder()
             .msg_type(Type::Signal)
-            .sender(PORTAL)?
-            .interface(SESSION)?
-            .member("Closed")?
-            .path(path.as_str())?
-            .build();
+            .sender(PORTAL)
+            .interface(SESSION)
+            .member("Closed")
+            .path(path.as_str())
+            .build()?;
         let closed = MessageStream::for_match_rule(rule, &self.conn, None).await?;
+        // Asked for only where it may be offered: a portal refuses a kind it doesn't have.
+        let available = match wanted {
+            Wanted::Monitors { .. } => 0,
+            Wanted::ExtraMonitor { .. } => self.portal_number(SCREEN_CAST, "AvailableSourceTypes").await,
+        };
         let mut sources = Options::from([
-            ("types", Value::from(1u32)),       // Monitor.
-            ("cursor_mode", Value::from(2u32)), // Embedded.
-            ("multiple", Value::from(true)),
+            ("types", Variant::from(wanted.source_types(available))),
+            ("cursor_mode", Variant::from(2u32)), // Embedded.
+            ("multiple", Variant::from(matches!(wanted, Wanted::Monitors { .. }))),
         ]);
         if input {
-            persist.insert("types", Value::from(INPUT_DEVICES));
+            persist.insert("types", Variant::from(INPUT_DEVICES));
             self.request(REMOTE_DESKTOP, "SelectDevices", "input", |mut opts| {
                 opts.extend(persist);
                 (&path, opts)
@@ -319,18 +379,17 @@ impl PortalRequest {
             (&path, opts)
         })
         .await?;
+        // Good for this one start. Whatever comes of it, also when the app ends
+        // meanwhile, a monitor that comes back by itself never opens the dialog twice.
+        if restore.is_some() && matches!(wanted, Wanted::ExtraMonitor { .. }) {
+            let _ = std::fs::remove_file(&token_path);
+        }
         let results = self.request(interface, "Start", "start", |opts| (&path, "", opts)).await?;
-        let token_saved = results
+        let token = results
             .get("restore_token")
             .and_then(|v| <&str>::try_from(v).ok())
             .and_then(usable_restore_token)
-            .is_some_and(|token| match save_restore_token(&token_path, token) {
-                Ok(()) => true,
-                Err(error) => {
-                    tracing::warn!(%error, "can't save the Wayland screen sharing permission");
-                    false
-                }
-            });
+            .map(str::to_owned);
         let input = input
             && results.get("devices").and_then(|v| u32::try_from(v).ok()).unwrap_or(0) & INPUT_DEVICES
                 == INPUT_DEVICES;
@@ -344,7 +403,25 @@ impl PortalRequest {
         if sources.is_empty() {
             bail!("the portal returned no monitor to share");
         }
-        remove_legacy_restore_token(&token_dir.join(legacy_token_name), token_saved);
+        let kept = match wanted {
+            Wanted::Monitors { .. } => token,
+            // Only a new screen is chosen for good. With a monitor of the PC kept, the
+            // dialog would never come back to offer one.
+            Wanted::ExtraMonitor { size } => {
+                token.filter(|_| sources[0].made).map(|token| sized_token(size, &token))
+            }
+        };
+        let token_saved = kept.is_some_and(|token| match save_restore_token(&token_path, &token) {
+            Ok(()) => true,
+            Err(error) => {
+                tracing::warn!(%error, "can't save the Wayland screen sharing permission");
+                false
+            }
+        });
+        if let Some(legacy) = legacy_token_name {
+            remove_legacy_restore_token(&token_dir.join(legacy), token_saved);
+        }
+        let view_only = view_only || matches!(wanted, Wanted::ExtraMonitor { .. });
         Ok(ScreenPortal {
             session: Some(PortalSession {
                 conn: self.conn.clone(),
@@ -361,6 +438,11 @@ impl PortalRequest {
     }
 
     async fn input_available(&self) -> bool {
+        self.portal_number(REMOTE_DESKTOP, "AvailableDeviceTypes").await & INPUT_DEVICES == INPUT_DEVICES
+    }
+
+    /// A number the portal says about itself; 0 when it doesn't.
+    async fn portal_number(&self, interface: &str, property: &str) -> u32 {
         let reply = self
             .conn
             .call_method(
@@ -368,14 +450,14 @@ impl PortalRequest {
                 DESKTOP,
                 Some("org.freedesktop.DBus.Properties"),
                 "Get",
-                &(REMOTE_DESKTOP, "AvailableDeviceTypes"),
+                &(interface, property),
             )
             .await;
         reply
             .ok()
-            .and_then(|reply| reply.body().deserialize::<OwnedValue>().ok())
+            .and_then(|reply| reply.body().deserialize::<OwnedVariant>().ok())
             .and_then(|value| u32::try_from(value).ok())
-            .is_some_and(|types| types & INPUT_DEVICES == INPUT_DEVICES)
+            .unwrap_or(0)
     }
 
     fn path(&self, kind: &str, token: &str) -> Result<OwnedObjectPath> {
@@ -390,11 +472,11 @@ impl PortalRequest {
         body: impl FnOnce(Options<'a>) -> B,
     ) -> Result<Response>
     where
-        B: serde::Serialize + zbus::zvariant::DynamicType,
+        B: serde::Serialize + zbus::DynamicType,
     {
         self.method = method;
         self.request = Some(self.path("request", token)?);
-        let opts = Options::from([("handle_token", Value::from(token))]);
+        let opts = Options::from([("handle_token", Variant::from(token))]);
         let reply = self
             .conn
             .call_method(Some(PORTAL), DESKTOP, Some(interface), method, &body(opts))
@@ -440,6 +522,12 @@ async fn close(conn: &Connection, interface: &str, path: &OwnedObjectPath) {
         conn.call_method(Some(PORTAL), path.as_str(), Some(interface), "Close", &()),
     )
     .await;
+}
+
+/// Whether a new screen of this size was chosen before, which the portal then
+/// makes again without its dialog.
+pub(crate) fn monitor_is_kept(size: (u32, u32), token_dir: &std::path::Path) -> bool {
+    read_restore_token(&token_dir.join(MONITOR_TOKEN)).is_some_and(|kept| token_for(size, &kept).is_some())
 }
 
 pub(super) fn read_restore_token(path: &std::path::Path) -> Option<String> {
@@ -506,23 +594,15 @@ mod tests {
         let path = OwnedObjectPath::try_from(format!("{DESKTOP}/session/1_2/nectarlink_screen")).unwrap();
         let (portal, mut calls) = runtime.block_on(async {
             // Stands in for the portal, to see the session closed.
-            let peer = zbus::connection::Builder::address(address)
-                .unwrap()
-                .name(PORTAL)
-                .unwrap()
-                .build()
-                .await
-                .unwrap();
-            let conn = zbus::connection::Builder::address(address).unwrap().build().await.unwrap();
+            let peer = zbus::connection::Builder::address(address).name(PORTAL).build().await.unwrap();
+            let conn = zbus::connection::Builder::address(address).build().await.unwrap();
             let rule = MatchRule::builder()
                 .msg_type(Type::Signal)
                 .interface(SESSION)
-                .unwrap()
                 .member("Closed")
-                .unwrap()
                 .path(path.as_str())
-                .unwrap()
-                .build();
+                .build()
+                .unwrap();
             let closed = MessageStream::for_match_rule(rule, &conn, None).await.unwrap();
             let portal = ScreenPortal {
                 session: Some(PortalSession {
@@ -568,7 +648,7 @@ mod tests {
                     85,
                     Response::from([
                         ("source_type".into(), 1u32.into()),
-                        ("size".into(), OwnedValue::try_from(Value::from((2560i32, 1440i32))).unwrap()),
+                        ("size".into(), OwnedVariant::try_from(Variant::from((2560i32, 1440i32))).unwrap()),
                         ("pipewire-serial".into(), 26_946u64.into()),
                     ]),
                 ),
@@ -597,6 +677,40 @@ mod tests {
         assert_eq!(sources[0].node_id, 12);
         assert!(screen_sources(vec![window(0)]).0.is_empty());
         assert!(screen_sources(vec![window(12), window(13)]).0.is_empty());
+    }
+
+    #[test]
+    fn a_new_virtual_screen_is_known_as_one() {
+        let one = |kind: u32| (12, Response::from([("source_type".into(), kind.into())]));
+        assert!(screen_sources(vec![one(SOURCE_VIRTUAL)]).0[0].made);
+        assert!(!screen_sources(vec![one(SOURCE_MONITOR)]).0[0].made);
+        assert!(!screen_sources(vec![(12, Response::new())]).0[0].made, "a portal that doesn't say");
+    }
+
+    #[test]
+    fn only_a_viewers_monitor_is_offered_a_new_screen_and_only_where_there_are_any() {
+        let monitor = Wanted::ExtraMonitor { size: (2560, 1600) };
+        assert_eq!(monitor.source_types(1 | 2 | 4), 1 | 4);
+        assert_eq!(monitor.source_types(1 | 2), 1, "a portal without them");
+        assert_eq!(monitor.source_types(0), 1, "one that doesn't say");
+        for input in [false, true] {
+            assert_eq!(Wanted::Monitors { input }.source_types(1 | 2 | 4), 1);
+        }
+    }
+
+    #[test]
+    fn a_new_screens_choice_counts_for_its_size_only() {
+        let kept = sized_token((2560, 1600), "3f2a-11");
+        assert_eq!(token_for((2560, 1600), &kept), Some("3f2a-11"));
+        assert_eq!(token_for((1920, 1080), &kept), None, "asked again for another monitor");
+        assert_eq!(token_for((256, 1600), &kept), None);
+        assert_eq!(token_for((2560, 1600), "3f2a-11"), None);
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(MONITOR_TOKEN);
+        save_restore_token(&path, &kept).unwrap();
+        assert_eq!(read_restore_token(&path).as_deref(), Some(kept.as_str()));
+        assert!(monitor_is_kept((2560, 1600), dir.path()));
+        assert!(!monitor_is_kept((1920, 1080), dir.path()), "its dialog would open");
     }
 
     #[test]

@@ -101,6 +101,13 @@ TestCase {
         compare(Format.macKeys("Alt+Up"), "⌥Up")
     }
 
+    function test_mac_keys_in_a_translated_text() {
+        compare(Format.withMacKeys("Undo (Ctrl+Z)"), "Undo (⌘Z)")
+        compare(Format.withMacKeys("Drücke Strg+K oder Strg+Umschalt+Z"), "Drücke ⌘K oder ⇧⌘Z")
+        compare(Format.withMacKeys("Mayús+Intro o Ctrl+Intro"), "⇧Intro o ⌘Intro")
+        compare(Format.withMacKeys("Maj+Entrée ou Ctrl+Entrée"), "⇧Entrée ou ⌘Entrée")
+    }
+
     function test_links_data() {
         const a = (url) => "<a href=\"" + url + "\">" + url + "</a>"
         return [

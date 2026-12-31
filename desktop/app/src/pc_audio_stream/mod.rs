@@ -122,6 +122,10 @@ mod imp {
         None
     }
 
+    pub fn speaker_phone() -> Option<nectarlink_core::DeviceId> {
+        None
+    }
+
     pub fn set_target(_phone: Option<nectarlink_core::DeviceId>) {}
 
     pub fn is_enabled() -> bool {

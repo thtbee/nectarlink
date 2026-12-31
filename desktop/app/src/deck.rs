@@ -216,6 +216,7 @@ pub fn init(data_dir: &Path) {
             // On a Mac what's held goes by the default output, whichever it is.
             #[cfg(not(target_os = "macos"))]
             crate::speakers::devices_changed();
+            crate::call_audio::outputs_changed();
             core_host::spawn(refresh_live_state());
             // A phone that looks at the outputs hears of it too (#1731).
             if let Some(node) = core_host::node() {
@@ -581,8 +582,19 @@ pub fn handle_set_audio_by_keys(
     handle_set_audio(peer, volume, muted)
 }
 
-/// Plays this PC's sound on `phone`, or stops (`None`), and remembers it.
+/// Plays this PC's sound on `phone`, or stops (`None`), and remembers it, also
+/// for the next start.
 pub fn play_on_phone(phone: Option<DeviceId>) {
+    play_on(phone, phone);
+}
+
+/// Plays this PC's sound on `phone` this time: it isn't on again after a restart.
+pub fn play_on_phone_once(phone: DeviceId) {
+    play_on(Some(phone), None);
+}
+
+/// Plays this PC's sound on `phone`, or stops, and saves it as on for `saved`.
+fn play_on(phone: Option<DeviceId>, saved: Option<DeviceId>) {
     let on = phone.is_some();
     crate::pc_audio_stream::set_target(phone);
     if on {
@@ -591,9 +603,12 @@ pub fn play_on_phone(phone: Option<DeviceId>) {
         // Silent there now, also for a phone that watches with sound.
         crate::pc_audio_stream::stop();
     }
-    let _ =
-        crate::settings::Settings::update(&core_host::host().data_dir, |s| s.stream_pc_audio_to_phone = on);
-    crate::settings::set_stream_pc_audio_to_phone(on);
+    let saved = saved.map(|phone| phone.to_string());
+    let _ = crate::settings::Settings::update(&core_host::host().data_dir, |s| {
+        s.stream_pc_audio_to_phone = saved.is_some();
+        s.pc_audio_phone.clone_from(&saved);
+    });
+    crate::settings::set_saved_pc_audio(saved.is_some(), saved);
     core_host::host().hub.changed(Changes::PREFS);
 }
 
@@ -777,6 +792,7 @@ fn execute_action(action: &DeckAction, peer: Option<DeviceId>) -> Result<(), Str
                 platform::shell::run_command(command)
             }
         }
+        DeckAction::AppGroup { group } => crate::mirror::open_group(group),
         DeckAction::RestartPc => platform::shell::restart(),
         DeckAction::ShutDownPc => platform::shell::shutdown(),
         // Runs through its tile, which knows whether it's on (execute_tile).
@@ -1008,22 +1024,36 @@ pub fn build_action(
         }
         deck_kinds::TYPE_TEXT => {
             if param.is_empty() {
-                return Err(tr!("Deck", "Enter the text snippet to type."));
+                return Err(tr!("Deck", "Enter the text to type."));
             }
             DeckAction::TypeText { text: param.to_owned() }
         }
         deck_kinds::LAUNCH_APP => {
             let unquoted = p.trim_matches('"');
             if unquoted.is_empty() {
-                return Err(tr!("Deck", "Choose an application (.exe or .lnk) on this PC."));
+                return Err(if cfg!(target_os = "macos") {
+                    tr!("Deck", "Choose an app on this Mac.")
+                } else {
+                    tr!("Deck", "Choose an application (.exe or .lnk) on this PC.")
+                });
             }
             DeckAction::LaunchApp { path: unquoted.to_owned() }
         }
         deck_kinds::RUN_COMMAND => {
             if p.is_empty() {
-                return Err(tr!("Deck", "Enter a command to run on this PC."));
+                return Err(if cfg!(target_os = "macos") {
+                    tr!("Deck", "Enter a command to run on this Mac.")
+                } else {
+                    tr!("Deck", "Enter a command to run on this PC.")
+                });
             }
             DeckAction::RunCommand { command: p.to_owned() }
+        }
+        deck_kinds::APP_GROUP => {
+            if p.is_empty() {
+                return Err(tr!("Deck", "Choose an app group."));
+            }
+            DeckAction::AppGroup { group: p.to_owned() }
         }
         deck_kinds::RESTART_PC => DeckAction::RestartPc,
         deck_kinds::SHUT_DOWN_PC => DeckAction::ShutDownPc,
@@ -1103,7 +1133,7 @@ pub fn build_macro_steps(json: &str) -> Result<Vec<nectarlink_core::MacroStep>, 
 pub fn build_toggle(json: &str) -> Result<DeckAction, String> {
     let sides: Vec<EditorStep> = serde_json::from_str(json).unwrap_or_default();
     let [on, off] = sides.as_slice() else {
-        return Err(tr!("Deck", "Choose what turning it on does, and what turning it off does."));
+        return Err(tr!("Deck", "Choose what turning it on and off does."));
     };
     let side = |step: &EditorStep, what: String| {
         let action = build_action(&step.kind, &step.param, step.ctrl, step.alt, step.shift, step.win)
@@ -1168,7 +1198,7 @@ pub fn save_tile(
         };
         if tile_id.is_empty() {
             if page.tiles.len() >= nectarlink_core::MAX_DECK_TILES_PER_PAGE {
-                err = Some(tr!("Deck", "This page already has the maximum number of tiles (24)."));
+                err = Some(tr!("Deck", "This page is full (24 tiles)."));
                 return;
             }
             let new_id = new_tile_id(&mut all_ids, None);
@@ -1267,6 +1297,10 @@ mod tests {
                 .unwrap();
         assert_eq!(app, DeckAction::LaunchApp { path: "C:\\Windows\\System32\\calc.exe".into() });
         assert!(build_action("launch_app", "C:\\script.bat", false, false, false, false).is_err());
+
+        let group = build_action("app_group", "g-1", false, false, false, false).unwrap();
+        assert_eq!(group, DeckAction::AppGroup { group: "g-1".into() });
+        assert!(build_action("app_group", "", false, false, false, false).is_err());
 
         let linux_bin = build_action("launch_app", "/usr/bin/firefox", false, false, false, false).unwrap();
         assert_eq!(linux_bin, DeckAction::LaunchApp { path: "/usr/bin/firefox".into() });

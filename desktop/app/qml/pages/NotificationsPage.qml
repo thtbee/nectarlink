@@ -109,8 +109,31 @@ Item {
         AppController.openGuideDoc("notifications")
     }
 
-    onDeviceFilterChanged: confirmClearAll = false
-    onSearchQueryChanged: confirmClearAll = false
+    // The tray menu's Clear phone notifications (#1885): the same question as the
+    // button here, about every phone.
+    readonly property bool clearAsked: page.active && AppController.clearNotificationsAsked
+    onClearAskedChanged: if (clearAsked) Qt.callLater(page.askToClearAll)
+    Component.onCompleted: if (clearAsked) Qt.callLater(page.askToClearAll)
+
+    function askToClearAll() {
+        if (!page.clearAsked)
+            return
+        AppController.clearNotificationsAsked = false
+        page.deviceFilter = ""
+        searchInput.text = ""
+        page.confirmClearAll = page.hasDismissible
+        if (page.confirmClearAll)
+            Qt.callLater(() => cancelClearButton.forceActiveFocus(Qt.TabFocusReason))
+    }
+
+    onDeviceFilterChanged: {
+        confirmClearAll = false
+        rowGlides.refill()
+    }
+    onSearchQueryChanged: {
+        confirmClearAll = false
+        rowGlides.refill()
+    }
 
     Binding {
         target: NotificationList
@@ -171,6 +194,7 @@ Item {
     PageColumn {
         id: headerCol
         spacing: 12
+        Glides {}
 
         // Search, then the page actions. The title bar names the page.
         Item {
@@ -446,21 +470,19 @@ Item {
                         ? qsTr("Notifications are turned off")
                         : qsTr("No notifications yet")
             body: page.hasAnyNotifications && page.hasActiveFilter
-                ? qsTr("Clear the search or filter to see your notifications.")
+                ? ""
                 : notHere ? qsTr("NectarLink can't show an iPhone's notifications on this PC yet.")
                 : DeviceList.count === 0
-                    ? qsTr("Pair your phone to view and dismiss notifications here.")
+                    ? qsTr("Pair a phone to see them here.")
                     : page.needsBluetooth
                         ? qsTr("They come over Bluetooth, with no app open on the iPhone. This is a preview.")
                     : page.needsNotificationAccess
-                        ? qsTr("Turn on Notification access in NectarLink on your phone to see alerts here.")
+                        ? qsTr("Turn on Notification access in NectarLink on your phone.")
                         : page.notificationsToggleOff
                             ? qsTr("Turn on Notifications for this phone in Settings.")
                             : page.notificationsAvailable
-                                ? (DeviceList.count > 1
-                                    ? qsTr("New alerts from your phones appear here as they arrive.")
-                                    : qsTr("New alerts from your phone appear here as they arrive."))
-                                : qsTr("Connect your phone to view notifications here.")
+                                ? ""
+                                : qsTr("Connect your phone to see them here.")
             offline: !page.hasAnyNotifications && !notHere && !Iphone.asleep(page.statusDeviceId) && !page.needsBluetooth && !page.notificationsAvailable && page.phoneOffline
 
             LockChip {
@@ -529,6 +551,32 @@ Item {
     // ---- Notifications list ----
     // Only the rows in view are made: a phone can hold a thousand.
     ScrollRail { flick: notificationList }
+    ListGlides { id: rowGlides; objectName: "rowGlides"; view: notificationList }
+    // The last ones are seen going too.
+    onVisibleRowCountChanged: {
+        if (visibleRowCount > 0 || !notificationList.shown || rowGlides.fresh) {
+            lastLeaves.stop()
+            cardLeaves.stop()
+            card.opacity = 1
+            notificationList.shown = visibleRowCount > 0
+        } else {
+            lastLeaves.restart()
+            cardLeaves.restart()
+        }
+    }
+    NumberAnimation {
+        id: cardLeaves
+        target: card
+        property: "opacity"
+        to: 0
+        duration: Theme.leaveTime
+        easing.type: Easing.InQuad
+    }
+    Timer {
+        id: lastLeaves
+        interval: Theme.leaveTime
+        onTriggered: notificationList.shown = page.visibleRowCount > 0
+    }
     ListView {
         id: notificationList
         objectName: "notificationsRepeater"
@@ -538,8 +586,13 @@ Item {
         width: headerCol.width
         x: headerCol.x
         boundsBehavior: Flickable.StopAtBounds
-        clip: true
-        visible: page.visibleRowCount > 0
+        // On their way down from under what opens above, they uncover it.
+        clip: !(rowGlides.offset < 0 && atYBeginning)
+        property bool shown: false
+        Component.onCompleted: shown = page.visibleRowCount > 0
+        visible: shown
+        // Going, they take no more clicks from what's under them.
+        enabled: page.visibleRowCount > 0
         spacing: 4
         cacheBuffer: 800
         model: page.notificationModel
@@ -557,26 +610,25 @@ Item {
 
         // The card the rows sit on, scrolling with them.
         Card {
+            id: card
+            objectName: "listCard"
             parent: notificationList.contentItem
             z: -1
             y: notificationList.originY
             width: notificationList.width
             height: Math.max(0, notificationList.contentHeight - Theme.contentPadding)
+            grows: !rowGlides.fresh
+            transform: Translate { y: rowGlides.offset }
         }
 
-        displaced: Transition {
-            enabled: !Theme.reduceMotion
-            NumberAnimation { properties: "y"; duration: Theme.fadeNormal; easing.type: Easing.OutCubic }
-            // One still fading in when it's moved on finishes that too.
-            NumberAnimation { property: "opacity"; to: 1; duration: Theme.fadeNormal }
-        }
-        add: Transition {
-            enabled: !Theme.reduceMotion
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.fadeNormal; easing.type: Easing.OutCubic }
-        }
+        remove: RowLeaves { on: !rowGlides.fresh }
 
         delegate: NotificationItem {
+            id: row
             required property int index
+            readonly property Glide glide: Glide { item: row; moves: !rowGlides.fresh }
+            // A group that opens has the rest of it come one after the other.
+            ListView.onAdd: if (!rowGlides.fresh) glide.come(0, Theme.rowTravel, isGroupChild ? Theme.stagger(groupIndex - 1) : 0)
             readonly property string draftKey: deviceId + "|" + key
             x: 8
             width: ListView.view ? ListView.view.width - 16 : 0
@@ -589,15 +641,29 @@ Item {
             onImageClicked: (image) => imagePreviewSheet.openFor(image, title.length > 0 ? title : appName)
             onNavigateRequested: (delta) => page.moveFocus(index, delta)
             onDismissedByKey: page.focusAfterDismiss(index)
+            // A reply being written is noted at each letter: a row that moves up is made
+            // anew while the old one is still on its way out.
+            property bool notesReply: false
+            function noteReply() {
+                if (!notesReply)
+                    return
+                if (replying)
+                    page.replyDrafts[draftKey] = { text: replyText, title: replyTitle }
+                else
+                    delete page.replyDrafts[draftKey]
+            }
+            onReplyTextChanged: noteReply()
+            onReplyingChanged: noteReply()
             Component.onCompleted: {
                 const draft = page.replyDrafts[draftKey]
-                if (draft === undefined)
-                    return
-                delete page.replyDrafts[draftKey]
-                replying = true
-                replyText = draft
+                if (draft !== undefined) {
+                    replyTitle = draft.title
+                    replying = true
+                    replyText = draft.text
+                    replyChanged = title !== draft.title
+                }
+                notesReply = true
             }
-            Component.onDestruction: if (replying && page) page.replyDrafts[draftKey] = replyText
         }
     }
 

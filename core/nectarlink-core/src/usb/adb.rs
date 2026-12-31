@@ -6,6 +6,8 @@ use super::*;
 const PROBE_AUTHORITY: &str = "app.nectarlink.adbprobe";
 /// The provider's column holding the phone's device ID.
 const PROBE_COLUMN: &str = "phone";
+/// The one holding its signature on the answer; 0.1.7 had none.
+const SIGNATURE_COLUMN: &str = "sig";
 /// Enough of `content query`'s output for an answer; an error's stack trace is cut short.
 pub(super) const PROBE_OUTPUT_LIMIT: usize = 1024;
 /// Android users probed at most, beyond the default one (work profiles, cloned apps).
@@ -88,14 +90,22 @@ pub(super) fn probe_command(user: Option<u32>, pc: &DeviceId, nonce: &str) -> St
     format!("content query {user}--uri content://{PROBE_AUTHORITY}/usb/{pc}/{nonce}")
 }
 
-/// The device a probe's answer names: `content query` prints `Row: 0 phone=<id>`. Anything
-/// else is no answer: `No result found.`, an error (`Could not find provider`, which the
+/// The device a probe's answer names: `content query` prints `Row: 0 phone=<id>, sig=<hex>`.
+/// Anything else is no answer: `No result found.`, an error (`Could not find provider`, which the
 /// app's own provider also gets while the phone is locked after a restart), or nothing.
 pub(super) fn probe_answer(output: &str) -> Option<DeviceId> {
-    let key = format!("{PROBE_COLUMN}=");
-    let at = output.find(&key)?;
-    let id: String = output[at + key.len()..].chars().take_while(char::is_ascii_alphanumeric).collect();
-    id.parse().ok()
+    probe_column(output, PROBE_COLUMN)?.parse().ok()
+}
+
+/// The signature in a probe's answer, unchecked. `None` from a phone app before it signed.
+pub(super) fn probe_signature(output: &str) -> Option<&str> {
+    probe_column(output, SIGNATURE_COLUMN)
+}
+
+fn probe_column<'a>(output: &'a str, column: &str) -> Option<&'a str> {
+    let (_, value) = output.split_once(&format!("{column}="))?;
+    let end = value.find(|c: char| !c.is_ascii_alphanumeric()).unwrap_or(value.len());
+    Some(&value[..end])
 }
 
 /// The Android user ids in `pm list users` (`UserInfo{10:Work:1030} running`).

@@ -12,6 +12,20 @@ fn only_program_files_counts_as_protected() {
 }
 
 #[test]
+fn a_folder_below_program_files_counts_only_when_nobody_else_can_swap_it() {
+    // The user's own temporary folder stands in for an open folder in Program Files.
+    let mine = tempfile::tempdir().unwrap();
+    let base = mine.path();
+    assert!(!protected_dir(&base.join("Some Game").join("Nectarlink"), base));
+    assert!(protected_dir(&base.join("nectarlink"), base), "setup's default folder");
+    assert!(!protected_dir(&base.join("Nectarlink2"), base));
+
+    let program_files = crate::platform::install_dir::default_dir().parent().unwrap().to_path_buf();
+    assert!(protected_dir(&program_files.join("Tools").join("Nectarlink"), &program_files));
+    assert!(!protected_dir(Path::new(r"C:\Program Files Extra\Nectarlink"), &program_files));
+}
+
+#[test]
 fn hex_round_trips_and_rejects_junk() {
     let bytes = [0u8, 1, 0xab, 0xff];
     assert_eq!(from_hex(&to_hex(&bytes)).as_deref(), Some(bytes.as_slice()));
@@ -72,6 +86,13 @@ fn only_windows_saying_unlocked_is_noted() {
 }
 
 #[test]
+fn only_windows_saying_unlocked_is_a_look_that_counts() {
+    assert_eq!(unlocked_logon(SessionState::Unlocked, LOGON), Some(LOGON));
+    assert_eq!(unlocked_logon(SessionState::Locked, LOGON), None);
+    assert_eq!(unlocked_logon(SessionState::Unknown, LOGON), None);
+}
+
+#[test]
 fn a_phone_hears_which_unlock_check_failed() {
     use FromPhoneRefusal::*;
     use SessionState::{Locked, Unknown, Unlocked};
@@ -99,6 +120,20 @@ fn a_phone_hears_which_unlock_check_failed() {
             );
         }
     }
+}
+
+#[test]
+fn phones_start_only_so_many_unlocks_in_a_row() {
+    let start = Instant::now();
+    let at = |seconds| start + Duration::from_secs(seconds);
+    let mut starts = Vec::new();
+    for seconds in [0, 30, 60] {
+        assert!(may_start(&mut starts, at(seconds)), "{seconds}");
+    }
+    assert!(!may_start(&mut starts, at(90)));
+    assert!(!may_start(&mut starts, at(299)), "being refused doesn't count, nor does it help");
+    assert!(may_start(&mut starts, at(300)), "the first is long enough ago");
+    assert!(!may_start(&mut starts, at(301)));
 }
 
 #[test]

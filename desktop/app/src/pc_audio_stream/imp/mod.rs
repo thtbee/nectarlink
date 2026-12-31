@@ -78,6 +78,12 @@ pub fn target() -> Option<nectarlink_core::DeviceId> {
     wanted().phone()
 }
 
+/// The phone that turned Phone as speaker on, if one did and it's on.
+pub fn speaker_phone() -> Option<nectarlink_core::DeviceId> {
+    let wanted = wanted();
+    wanted.speaker_phone.filter(|_| wanted.speaker)
+}
+
 /// Records which phone asked to be the speaker.
 pub fn set_target(phone: Option<nectarlink_core::DeviceId>) {
     wanted().set_speaker_phone(phone);
@@ -480,7 +486,7 @@ fn refused(peer: nectarlink_core::DeviceId) {
     let name = core_host::host().hub.read(|s| s.name_of(&peer)).unwrap_or_else(|| tr!("App", "your phone"));
     crate::bridge::app::show_message(tr!(
         "PcAudio",
-        "%1 isn't getting this PC's sound: Media is off for it. Turn it on in Settings, then try again.",
+        "Media is off for %1. Turn it on in Settings, then try again.",
         name
     ));
 }

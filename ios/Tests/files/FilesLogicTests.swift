@@ -167,8 +167,10 @@ struct SendViewTests {
     @Test func failuresAreAboutTheRightDevice() {
         #expect(TransferWords.failure("noSpace", incoming: true, pc: "PC") == "Not enough space on this iPhone.")
         #expect(TransferWords.failure("denied", incoming: false, pc: "PC") == "PC doesn't accept files from this iPhone.")
-        #expect(TransferWords.failure("other", detail: "File was modified before sending: a.txt", incoming: false, pc: "PC").contains("changed"))
-        #expect(!TransferWords.failure("other", detail: "File was deleted before sending: a.txt", incoming: false, pc: "PC").contains("a.txt"))
+        #expect(QueueWords.reason(.fileChanged(name: "a.txt"), pc: "PC").contains("changed"))
+        #expect(!QueueWords.reason(.fileGone(name: "a.txt"), pc: "PC").contains("a.txt"))
+        #expect(QueueWords.reason(.peerFull, pc: "PC") == "Not enough space on PC.")
+        #expect(QueueWords.reason(.expiredTwoWeeks, pc: "PC") == "It waited too long for PC and was dropped.")
         #expect(!TransferWords.failure("new", incoming: false, pc: "PC").isEmpty)
     }
 

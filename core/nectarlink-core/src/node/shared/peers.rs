@@ -47,8 +47,12 @@ impl Shared {
     /// show what's stored, never the message itself: what kind of device it is
     /// was settled when it was paired.
     pub(crate) fn peer_described_itself(&self, peer: &DeviceId, info: &DeviceInfo) -> crate::Result<()> {
+        let before = self.store.get_peer(peer)?.map(|p| p.info);
         self.update_peer_info(peer, info)?;
-        if let Some(stored) = self.store.get_peer(peer)?.map(|p| p.info) {
+        let now = self.store.get_peer(peer)?.map(|p| p.info);
+        if now != before
+            && let Some(stored) = now
+        {
             self.emit(NodeEvent::PeerInfoChanged { device: *peer, info: stored });
         }
         Ok(())
@@ -183,7 +187,8 @@ impl Shared {
             .filter(|(name, default)| toggles.get(*name).copied().unwrap_or(*default))
             .map(|(name, _)| (*name).to_owned())
             .collect();
-        let update = HelloUpdate { allows: Some(allows), ..Default::default() };
+        let update =
+            HelloUpdate { allows: Some(allows), usb_only: Some(self.usb_only()), ..Default::default() };
         if let Ok(env) = Envelope::new(types::HELLO_UPDATE, &update) {
             let _ = session.send(env).await;
         }
@@ -263,13 +268,14 @@ impl Shared {
         }
     }
 
-    /// Stores a newly paired device and starts keeping it connected. `account` tells it
-    /// from other accounts on the same computer (`PairConfirmed::account`).
+    /// Stores a newly paired device and starts keeping it connected. `place` tells it
+    /// from other accounts on the same computer, and from other computers with a copy of
+    /// its system.
     pub async fn complete_pairing(
         self: &Arc<Self>,
         peer: DeviceId,
         info: DeviceInfo,
-        account: Option<&str>,
+        place: &Place,
     ) -> Result<()> {
         // The version was for the pairing alone; each session says it.
         let info = DeviceInfo { app: None, ..info.sanitized() };
@@ -277,11 +283,11 @@ impl Shared {
         let mut reassigned_queue = false;
         // The same physical device paired again (after a reinstall it has a new identity):
         // move its history and queue to the new pairing and forget the old one. Only the
-        // install ID and the account decide; same-name devices (two family phones) stay
-        // separate. All in one step: if storing the new pairing fails, the old one is
+        // install ID, the account and the computer decide; same-name devices (two family
+        // phones) stay separate. All in one step: if storing the new pairing fails, the old one is
         // untouched.
         let online_peers: Vec<DeviceId> = self.live_sessions().into_iter().map(|s| s.peer).collect();
-        let replaced = self.store.upsert_peer_skipping(&peer, &info, account, paired_at, &online_peers)?;
+        let replaced = self.store.upsert_peer_skipping(&peer, &info, place, paired_at, &online_peers)?;
         for old in replaced {
             let _ = self.store.reassign_timeline(&old, &peer);
             let _ = self.store.reassign_send_queue_peer(&old, &peer);
@@ -329,7 +335,7 @@ impl Shared {
         }
         self.start_supervisor(peer);
         if reconnect_on {
-            self.wake_supervisor_for_reconnect_on(&peer);
+            self.wake_supervisor_for_pairing(&peer);
         } else {
             self.wake_supervisor(&peer);
         }
@@ -430,6 +436,10 @@ impl Shared {
             session.close(CLOSE_NORMAL, UNPAIRED);
         }
         if existed {
+            // They'd still have it, and would bring it back.
+            if let Err(e) = self.store.drop_copies() {
+                tracing::warn!(error = %e, "can't remove the copies of the database yet");
+            }
             self.renew_beacon_key().await;
         }
         if existed {
@@ -456,6 +466,7 @@ impl Shared {
         lock(&self.dial_failures).remove(peer);
         lock(&self.declined_by_peer).remove(peer);
         lock(&self.cable_only_there).remove(peer);
+        lock(&self.go_along).remove(peer);
         lock(&self.removed_by_peer).remove(peer);
         lock(&self.router_peers).remove(peer);
         lock(&self.matrices).remove(peer);
@@ -470,6 +481,7 @@ impl Shared {
         lock(&self.storage).forget_saves(peer);
         self.deck.forget_peer(peer);
         self.shown_calls.forget(peer);
+        self.sound_not_carried(peer);
         let peer_id = *peer;
         self.stop_local_ring_if(move |ring| ring.peer == peer_id).await;
         self.notifications.clear_peer(peer);

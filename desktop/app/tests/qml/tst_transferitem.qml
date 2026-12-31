@@ -47,6 +47,20 @@ Item {
             transfer.rate = rate
         }
 
+        function test_without_the_graphics_card_the_bar_shows() {
+            // A layer with an effect draws nothing then, and what it's on with it (#1838).
+            const layered = (item) => (item.layer.enabled && item.layer.effect !== null)
+                || Array.from(item.children).some(layered)
+            run(50 * 1024 * 1024, 1024 * 1024)
+            verify(layered(transfer))
+            Appearance.withoutCard = true
+            try {
+                verify(!layered(transfer))
+            } finally {
+                Appearance.withoutCard = false
+            }
+        }
+
         function test_one_line_has_sizes_speed_and_time_left() {
             run(80 * 1024 * 1024, 1024 * 1024)
             compare(transfer.detail(), "To Pixel · 80 MB of 100 MB · 20 s left · 1.0 MB/s")

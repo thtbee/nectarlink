@@ -20,6 +20,7 @@ internal object AnrTrace {
     private const val OUR_FRAMES = 3
     private const val FALLBACK_FRAMES = 5
     private const val MAX_LOCATION = 200
+    private const val BACKGROUND = "in the background"
     private val FRAME = Regex("""^\s+at ([^\s(]+)\(""")
 
     /**
@@ -79,6 +80,10 @@ internal object AnrTrace {
             "executing service" in text -> "service"
             "contentprovider" in text || "content provider" in text -> "content provider"
             "onstartjob" in text || "onstopjob" in text -> "job"
+            "failed to complete startup" in text -> "startup"
+            // Android ends an app that isn't on screen without asking, and says only this:
+            // nobody saw it freeze. Before Android 12 the dump doesn't say more (#1764).
+            text == "bg anr" -> BACKGROUND
             else -> "other"
         }
     }
@@ -114,7 +119,7 @@ internal object AnrTrace {
 
     private fun specificity(kind: String): Int = when (kind) {
         "other" -> 0
-        "input" -> 1
+        BACKGROUND, "input" -> 1
         else -> 2
     }
 

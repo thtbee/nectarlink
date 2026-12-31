@@ -23,6 +23,8 @@ const IPHONE: &[&str] = &[
     "photos.read",
     "photos.stream",
     "photos.delete.ask",
+    "photos.place",
+    "photos.trash-check",
     "contacts.read",
     "backup.contacts",
     "unlock.key",
@@ -408,6 +410,9 @@ fn an_iphone_and_an_android_phone_share_what_both_can() {
         assert_eq!(there.state(id), Some(FeatureState::Available), "{id}");
         assert_eq!(here.state(id), Some(FeatureState::Available), "{id}");
     }
+    // Neither shows the other its screen, whatever the Android phone could do.
+    assert_eq!(there.state("pair.screen"), LATER);
+    assert_eq!(here.state("pair.screen"), LATER);
     assert_eq!(there.state("pair.notifications"), NEVER);
     assert_eq!(there.state("pair.control"), NEVER);
     assert_eq!(here.state("pair.notifications"), LATER);

@@ -60,7 +60,7 @@ Item {
             Report.crashInside = "Windhawk"
             tryVerify(() => card.visible)
             verify(named(card, "Send") === null)
-            verify(named(card, "The crash happened inside Windhawk, which loads itself into other programs, not in NectarLink. If it keeps happening, update Windhawk or keep it out of NectarLink.") !== null)
+            verify(named(card, "The crash was in Windhawk, not in NectarLink. If it happens again, update Windhawk.") !== null)
             // It can still be looked at and reported by hand.
             verify(named(card, "Look first") !== null)
             press("Not now")

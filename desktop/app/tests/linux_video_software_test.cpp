@@ -58,11 +58,41 @@ static void sleeping_gpus_go_last()
     assert(candidates.size() == 1 && candidates[0].device == "/dev/dri/renderD129");
 }
 
+// Without dav1d and without a graphics card for it, AV1 has no decoder: it isn't
+// left to one that opens and then fails at every picture.
+static void av1_without_a_card_needs_dav1d()
+{
+    AVCodec own{}, dav1d{}, h264{};
+    own.name = "av1";
+    dav1d.name = "libdav1d";
+    h264.name = "h264";
+    assert(!DecoderSelection::decodes_in_software(&own));
+    assert(DecoderSelection::decodes_in_software(&dav1d) && DecoderSelection::decodes_in_software(&h264));
+
+    // This machine's own: with every card it has tried, only one that can work is left.
+    char error[256]{};
+    void* player = nectarlink_video_player_create("av1", error, sizeof(error));
+    if (api().find_decoder("libdav1d")) {
+        assert(player);
+    }
+    while (player && std::strcmp(nectarlink_video_decoder_backend(player), "software") != 0) {
+        if (!nectarlink_video_decoder_next_device(player, error, sizeof(error))) {
+            nectarlink_video_decoder_destroy(player);
+            player = nullptr;
+        }
+    }
+    if (player) {
+        assert(std::strcmp(static_cast<DecoderSelection*>(player)->codec->name, "av1") != 0);
+        nectarlink_video_decoder_destroy(player);
+    }
+}
+
 int main(int argc, char** argv)
 {
     if (argc == 2 && std::strcmp(argv[1], "cuda-stub") == 0)
         assert(video_devices(AV_HWDEVICE_TYPE_CUDA).empty());
     sleeping_gpus_go_last();
+    av1_without_a_card_needs_dav1d();
     const uint8_t keyframe[] = {
         0x00, 0x00, 0x00, 0x01, 0x67, 0x42, 0xc0, 0x0a, 0xd9, 0x04, 0x26, 0xc0, 0x44, 0x00, 0x00, 0x03, 0x00,
         0x04, 0x00, 0x00, 0x03, 0x00, 0xc8, 0x3c, 0x48, 0x99, 0x20, 0x00, 0x00, 0x00, 0x01, 0x68, 0xcb, 0x83,

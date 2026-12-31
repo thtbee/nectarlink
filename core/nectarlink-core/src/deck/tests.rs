@@ -6,6 +6,43 @@ fn step(action: DeckAction, delay_ms: u32) -> MacroStep {
     MacroStep { action, delay_ms }
 }
 
+/// One fetch for each PC takes on the layouts that come while it runs.
+#[test]
+fn pictures_are_fetched_once_each_by_one_fetch_at_a_time() {
+    let layout = |images: &[&str]| {
+        let tile = |image: &&str| DeckTile {
+            id: format!("tile-{image}"),
+            label: "Tile".into(),
+            icon: "star".into(),
+            color: "amber".into(),
+            kind: deck_kinds::SCREEN_OFF.into(),
+            needs_commands: false,
+            image: Some((*image).to_owned()),
+        };
+        let tiles = images.iter().map(tile).collect();
+        DeckLayout { pages: vec![DeckPage { id: "page".into(), name: "Page".into(), tiles }] }
+    };
+    let (deck, pc) = (Current::default(), DeviceId([7; 32]));
+    let mut tried = HashSet::new();
+    let next = |tried: &mut HashSet<String>| deck.next_to_fetch(pc, 1, tried);
+
+    deck.set_peer_layout(pc, layout(&["a", "b"]));
+    assert!(deck.start_fetching(pc, 1));
+    assert_eq!(next(&mut tried).as_deref(), Some("a"));
+    // A layout that comes meanwhile starts nothing: this fetch goes on with it.
+    deck.set_peer_layout(pc, layout(&["a", "c"]));
+    assert!(!deck.start_fetching(pc, 1));
+    assert_eq!(next(&mut tried).as_deref(), Some("c"), "`a` was asked for, `b` isn't wanted any more");
+    assert_eq!(tried.len(), 2);
+    assert_eq!(next(&mut tried), None);
+    // Over now, so the next layout starts another.
+    assert!(deck.start_fetching(pc, 1));
+    // A new session doesn't wait for the old one's, which then ends without ending the new.
+    assert!(deck.start_fetching(pc, 2));
+    deck.end_fetching(&pc, 1);
+    assert!(!deck.start_fetching(pc, 2));
+}
+
 #[test]
 fn plain_tiles_keep_their_kinds_alone_and_inside_other_tiles() {
     for (action, kind) in [
@@ -44,6 +81,27 @@ fn plain_tiles_keep_their_kinds_alone_and_inside_other_tiles() {
         let wire = restored.to_wire_layout().sanitized().unwrap();
         assert_eq!(wire.pages[0].tiles[0].kind, action.kind());
     }
+}
+
+#[test]
+fn an_app_group_tile_is_one_every_phone_knows() {
+    let group = DeckAction::AppGroup { group: "0b1c-updates".into() };
+    assert_eq!(group.kind(), deck_kinds::APP_GROUP);
+    let json = serde_json::to_string(&group).unwrap();
+    assert_eq!(json, r#"{"kind":"app_group","group":"0b1c-updates"}"#);
+    assert_eq!(serde_json::from_str::<DeckAction>(&json).unwrap(), group);
+    assert!(group.is_valid() && group.fits_in_macro() && !group.requires_commands_toggle());
+    assert!(!DeckAction::AppGroup { group: "../up".into() }.is_valid());
+
+    let mut config = DeckConfig::default_deck();
+    config.pages[0].tiles[0].action = group.clone();
+    config.pages[0].tiles[0].label = "Updates".into();
+    let kept = config.sanitized().unwrap();
+    assert_eq!(kept.pages[0].tiles[0].action, group, "the PC keeps what it is");
+    let wire = kept.to_wire_layout();
+    assert!(wire.is_valid());
+    assert_eq!(wire.pages[0].tiles[0].kind, deck_kinds::LAUNCH_APP);
+    assert_eq!(wire.pages[0].tiles[0].label, "Updates");
 }
 
 #[test]

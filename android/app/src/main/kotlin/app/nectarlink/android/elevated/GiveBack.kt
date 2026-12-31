@@ -18,7 +18,17 @@ internal object GiveBack {
         DoNotDisturb("dnd"),
         WriteSettings("write_settings"),
         UsageAccess("usage_access"),
+
+        /** Not one of [commands]: it goes after them all ([USB_DEBUGGING_OFF]). */
+        UsbDebugging("usb_debugging"),
     }
+
+    /**
+     * USB debugging off again, where the user turned it on through Elevated's switch
+     * (`Elevated.setUsbDebugging`). With Wireless debugging off too, Android then stops adbd
+     * and the helper with it, so nothing can come after.
+     */
+    const val USB_DEBUGGING_OFF = "settings put global adb_enabled 0"
 
     /**
      * The shell commands that give it back, on Android [sdk], with [given] the [Shared.key]s
@@ -40,7 +50,7 @@ internal object GiveBack {
         add("pm revoke $pkg android.permission.WRITE_SECURE_SETTINGS")
     }
 
-    /** Every command [commands] may give, the only ones the helper runs for `CW`. */
+    /** Every command [commands] may give and [USB_DEBUGGING_OFF], the only ones the helper runs for `CW`. */
     fun allowed(pkg: String): Set<String> =
-        commands(pkg, Int.MAX_VALUE, Shared.entries.map { it.key }.toSet()).toSet()
+        commands(pkg, Int.MAX_VALUE, Shared.entries.map { it.key }.toSet()).toSet() + USB_DEBUGGING_OFF
 }

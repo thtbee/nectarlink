@@ -158,6 +158,7 @@ fn mirror_input_round_trips_every_kind() {
         MirrorInputEvent::Key { key: "back".into() },
         MirrorInputEvent::Text { text: "héllo".into() },
         MirrorInputEvent::Gamepad { buttons: 0b101, lx: -100, ly: 100, rx: 0, ry: -32768, lt: 0, rt: 255 },
+        MirrorInputEvent::Mouse { x: 0.25, y: 0.75, buttons: 2, dx: 0.0, dy: 1.5, away: false },
     ]);
 }
 
@@ -436,12 +437,12 @@ fn queue_statuses_and_pairing_failures_keep_their_reasons() {
     assert_eq!(FfiQueueStatus::from(core::QueueStatus::Waiting), FfiQueueStatus::Waiting);
     assert_eq!(FfiQueueStatus::from(core::QueueStatus::Sending), FfiQueueStatus::Sending);
     assert_eq!(
-        FfiQueueStatus::from(core::QueueStatus::Failed { error: "offline".into() }),
-        FfiQueueStatus::Failed { error: "offline".into() }
+        FfiQueueStatus::from(core::QueueStatus::Failed { why: core::NotSent::Unreachable }),
+        FfiQueueStatus::Failed { why: FfiNotSent::Unreachable }
     );
     assert_eq!(
-        FfiQueueStatus::from(core::QueueStatus::Expired { error: "too old".into() }),
-        FfiQueueStatus::Expired { error: "too old".into() }
+        FfiQueueStatus::from(core::QueueStatus::Expired { why: core::NotSent::ExpiredDay }),
+        FfiQueueStatus::Expired { why: FfiNotSent::ExpiredDay }
     );
     use nectarlink_core::PairingFailure as F;
     assert_eq!(PairingFailure::from(F::Rejected), PairingFailure::Rejected);
@@ -600,6 +601,7 @@ fn every_core_error_maps_to_the_variant_the_app_acts_on() {
         (E::Denied, N::Denied),
         // The phone being away reads as a denial to the app.
         (E::PhoneAway, N::Denied),
+        (E::PointerBusy, N::Denied),
         (E::Declined, N::Declined),
         (E::Cancelled, N::Declined),
         (E::Timeout, N::Timeout),

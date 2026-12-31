@@ -3,7 +3,7 @@
 //! A pretend PipeWire with a phone and its calls, and a BlueZ that connects it,
 //! both on one private bus.
 
-use zbus::zvariant::OwnedValue;
+use zbus::OwnedVariant;
 
 use super::*;
 use crate::linux::tests::TestBus;
@@ -158,37 +158,32 @@ impl World {
     fn new() -> Option<World> {
         let bus = TestBus::start()?;
         let asked = Asked::default();
-        let bluez = Builder::address(bus.address.as_str())
-            .and_then(|b| b.serve_at("/", zbus::fdo::ObjectManager))
-            .and_then(|b| b.serve_at(DEVICE_PATH, FakeDevice(asked.clone())))
-            .and_then(|b| b.name(BLUEZ))
-            .and_then(|b| b.build())
-            .unwrap();
+        let builder = Builder::address(bus.address.as_str())
+            .serve_at("/", zbus::fdo::ObjectManager)
+            .serve_at(DEVICE_PATH, FakeDevice(asked.clone()))
+            .name(BLUEZ);
+        let bluez = Connection::open(builder).unwrap();
         Some(World { sound: None, _bluez: bluez, asked, bus })
     }
 
     fn start_sound(&mut self) {
-        let sound = Builder::address(self.bus.address.as_str())
-            .and_then(|b| b.serve_at(TELEPHONY_PATH, zbus::fdo::ObjectManager))
-            .and_then(|b| {
-                b.serve_at("/org/pipewire/Telephony/ag7", FakeGateway("11:22:33:44:55:66", Asked::default()))
-            })
-            .and_then(|b| b.name(TELEPHONY))
-            .and_then(|b| b.build())
-            .unwrap();
-        self.sound = Some(sound);
+        let builder = Builder::address(self.bus.address.as_str())
+            .serve_at(TELEPHONY_PATH, zbus::fdo::ObjectManager)
+            .serve_at("/org/pipewire/Telephony/ag7", FakeGateway("11:22:33:44:55:66", Asked::default()))
+            .name(TELEPHONY);
+        self.sound = Some(Connection::open(builder).unwrap());
     }
 
     /// The iPhone connects as a phone.
     fn gateway(&self) {
-        let server = self.sound.as_ref().unwrap().object_server();
-        server.at(GATEWAY_PATH, FakeGateway("a4:83:e7:12:34:56", self.asked.clone())).unwrap();
-        server.at(GATEWAY_PATH, zbus::fdo::ObjectManager).unwrap();
+        let sound = self.sound.as_ref().unwrap();
+        sound.serve_at(GATEWAY_PATH, FakeGateway("a4:83:e7:12:34:56", self.asked.clone()));
+        sound.serve_at(GATEWAY_PATH, zbus::fdo::ObjectManager);
     }
 
     fn rings(&self, n: u8, state: &str, number: &str) {
-        let server = self.sound.as_ref().unwrap().object_server();
-        server.at(call_path(n), FakeCall::new(state, number, &self.asked)).unwrap();
+        let sound = self.sound.as_ref().unwrap();
+        sound.serve_at(&call_path(n), FakeCall::new(state, number, &self.asked));
     }
 
     fn phone(&self) -> (LinuxPhone, Receiver<Heard>) {
@@ -283,7 +278,7 @@ fn every_state_of_a_call_has_a_stage() {
     let stage = |state: &str| {
         let props = HashMap::from([(
             "State".to_owned(),
-            OwnedValue::try_from(zbus::zvariant::Value::from(state)).unwrap(),
+            OwnedVariant::try_from(zbus::Variant::from(state)).unwrap(),
         )]);
         call(&path, &props).map(|c| c.stage)
     };

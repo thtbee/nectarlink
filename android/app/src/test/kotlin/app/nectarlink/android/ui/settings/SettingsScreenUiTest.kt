@@ -26,15 +26,18 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
+import app.nectarlink.android.core.StartEmptyKind
 import app.nectarlink.android.settings.CopiedSetting
 import app.nectarlink.android.settings.CopiedSettings
 import app.nectarlink.android.settings.SettingsFound
+import app.nectarlink.android.ui.Preferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import org.robolectric.annotation.GraphicsMode
@@ -90,6 +93,32 @@ class SettingsScreenUiTest {
                 onFix = onFix,
             )
         }
+    }
+
+    @Test
+    fun startingEmptyAsksOnceAndThenTakesEachKind() {
+        val context = RuntimeEnvironment.getApplication()
+        val all = StartEmptyKind.entries.toSet()
+        assertEquals(emptySet<StartEmptyKind>(), Preferences.startEmpty(context))
+        compose.setContent { MaterialTheme { SettingsCardColumn { StartEmptyRows(context) } } }
+        compose.onNodeWithText("Chats").assertDoesNotExist()
+
+        compose.onNodeWithText("Start empty").performClick()
+        compose.onNodeWithText("Start empty each time?").assertExists()
+        compose.onNodeWithText("Cancel").performClick()
+        assertEquals("nothing is chosen without a yes", emptySet<StartEmptyKind>(), Preferences.startEmpty(context))
+
+        compose.onNodeWithText("Start empty").performClick()
+        compose.onNodeWithText("Turn on").performClick()
+        assertEquals(all, Preferences.startEmpty(context))
+
+        compose.onNodeWithText("Timeline").performClick()
+        compose.onNodeWithText("Start empty each time?").assertDoesNotExist()
+        assertEquals(all - StartEmptyKind.TIMELINE, Preferences.startEmpty(context))
+
+        for (kind in listOf("Clipboard history", "Transfer history", "Chats")) compose.onNodeWithText(kind).performClick()
+        assertEquals("with nothing to clear it's off", emptySet<StartEmptyKind>(), Preferences.startEmpty(context))
+        compose.onNodeWithText("Chats").assertDoesNotExist()
     }
 
     @Test

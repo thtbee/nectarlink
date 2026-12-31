@@ -12,6 +12,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -51,6 +54,21 @@ internal class CoreMirror(
 
     @Volatile private var penFailureLogged = false
 
+    /** A PC that stopped showing its screen here ([stopped]), or refused to. */
+    data class Held(val pcId: String, val stopped: Boolean)
+
+    private val _held = MutableStateFlow<Held?>(null)
+
+    /** That PC isn't asked again until somebody here wants it to be: only a lost connection comes back by itself. */
+    val held: StateFlow<Held?> = _held.asStateFlow()
+
+    /** The PC whose screen or webcam a view here asked for. */
+    @Volatile private var viewing: String? = null
+
+    private fun isHeld(id: String) = _held.value?.pcId == id
+
+    private fun letGo(id: String) = _held.update { it?.takeIf { held -> held.pcId != id } }
+
     // Order just the screen requests, so a resumed view cannot overtake its stop
     // and a slow mirror reply does not hold up remote input.
     private fun enqueue(op: suspend (NectarlinkNode) -> Unit): Job? =
@@ -84,6 +102,7 @@ internal class CoreMirror(
      * session 0), or with [watch], what that PC player plays, with its sound (Play on phone).
      * With [sound] (Sound on phone), the PC's sound comes with its screen. With [camera], the
      * PC's webcam instead of its screen (`mirror.camera`): view only, without sound.
+     * [byPerson]: somebody here wants it now. Anything else doesn't ask a PC that's [held].
      */
     fun startPcMirror(
         id: String,
@@ -96,7 +115,34 @@ internal class CoreMirror(
         sound: Boolean,
         window: String?,
         camera: Boolean,
-    ): Job? = enqueue { node ->
+        byPerson: Boolean,
+    ): Job? {
+        if (byPerson) letGo(id)
+        if (isHeld(id)) {
+            captureFailed.value = id
+            return null
+        }
+        viewing = id.takeIf { watch == null }
+        return enqueue { node ->
+            // Stopped there while this waited its turn.
+            if (!byPerson && isHeld(id)) return@enqueue
+            start(node, id, maxSize, fps, bitrate, watch, display, clearCachedVideo, sound, window, camera)
+        }
+    }
+
+    private suspend fun start(
+        node: NectarlinkNode,
+        id: String,
+        maxSize: Int,
+        fps: Int,
+        bitrate: Int,
+        watch: String?,
+        display: Int?,
+        clearCachedVideo: Boolean,
+        sound: Boolean,
+        window: String?,
+        camera: Boolean,
+    ) {
         captureFailed.compareAndSet(id, null)
         if (secureScreen.value?.pcId == id) secureScreen.value = null
         if (clearCachedVideo) clearVideo(id)
@@ -113,13 +159,27 @@ internal class CoreMirror(
                 camera,
             )
         } catch (e: NectarlinkException) {
+            val stopped = saysStopped(e)
+            if (watch == null && (stopped || e is NectarlinkException.Denied)) _held.value = Held(id, stopped)
             if (window != null || !startMayStillCome(e, camera)) captureFailed.value = id
-            host.message(host.describe(e))
+            if (!stopped) host.message(host.describe(e))
         }
     }
 
+    /** `mirror.stop` from [id]: its user stopped sharing, or another device has its screen now. */
+    fun stoppedThere(id: String) {
+        if (viewing != id) return
+        _held.value = Held(id, stopped = true)
+        if (secureScreen.value?.pcId == id) secureScreen.value = null
+        captureFailed.value = id
+    }
+
+    /** The screen of [id] comes: allowed there after a refusal, say. */
+    fun shows(id: String) = letGo(id)
+
     /** Stops an active PC-to-phone screen mirror session (`mirror.stop`, session 0). */
     fun stopPcMirror(id: String) {
+        if (viewing == id) viewing = null
         captureFailed.compareAndSet(id, null)
         if (secureScreen.value?.pcId == id) secureScreen.value = null
         clearVideo(id)
@@ -134,7 +194,12 @@ internal class CoreMirror(
     }
 
     /** Sends a normalized touch, scroll, key, or text event to a paired PC during reverse mirroring. */
-    fun sendPcMirrorInput(id: String, input: MirrorInputEvent) {
+    fun sendPcMirrorInput(id: String, input: MirrorInputEvent) = send(id, input) { it.sendPcMirrorInput(id, input) }
+
+    /** The same for a phone or tablet whose screen shows here. */
+    fun sendPhoneScreenInput(id: String, input: MirrorInputEvent) = send(id, input) { it.phoneScreenInput(id, input) }
+
+    private fun send(id: String, input: MirrorInputEvent, op: suspend (NectarlinkNode) -> Unit) {
         val stamp = backlog.stamp()
         val typing = input is MirrorInputEvent.Key || input is MirrorInputEvent.Text
         // A finger's lift always goes, or the PC would keep its button down.
@@ -144,7 +209,7 @@ internal class CoreMirror(
                 InputDrops.note(id, InputDrops.SCREEN, "late")
                 if (typing) typingLost(id)
             } else {
-                runCatching { node.sendPcMirrorInput(id, input) }
+                runCatching { op(node) }
                     .onFailure {
                         InputDrops.failed(id, InputDrops.SCREEN, it)
                         if (typing) typingLost(id)
@@ -177,6 +242,10 @@ internal class CoreMirror(
         const val TAG = "Nectarlink"
     }
 }
+
+/** Whether [e] is a PC's answer that its user stopped sharing, or that another device has its screen (docs/protocol/mirror.md §9.2). */
+internal fun saysStopped(e: NectarlinkException): Boolean =
+    e is NectarlinkException.Internal && listOf("STOPPED:", "IN_USE:").any(e.reason::startsWith)
 
 /**
  * Whether [e] isn't a failure yet: a webcam the PC hasn't allowed is waiting on its prompt, and a

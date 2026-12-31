@@ -6,6 +6,7 @@ import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -18,6 +19,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.PairingState
 import app.nectarlink.android.ui.pairing.PairingActions
@@ -101,6 +106,85 @@ class WalkthroughTurnTest {
         compose.onAllNodesWithText("Continue").onFirst().performClick()
         compose.waitForIdle()
         assertEquals(WalkthroughStep.Permissions, step)
+    }
+
+    /** Paired later: the PC's code is scanned with the camera once setup is at its last page. */
+    @Test
+    fun aPairingAfterThePairStepShowsItsCodeToo() {
+        var state by mutableStateOf(CoreState())
+        var step by mutableStateOf(WalkthroughStep.Done)
+        compose.setContent {
+            MaterialTheme {
+                WalkthroughScreen(
+                    state = state,
+                    step = step,
+                    pairingActions = PAIRING,
+                    onStepChange = { step = it },
+                    onSkip = {},
+                    onFinishToHome = {},
+                    onOpenFeaturesGuide = {},
+                    onAccessChanged = {},
+                )
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(WalkthroughStep.Done, step)
+
+        state = state.copy(pairing = PairingState.Joining)
+        compose.waitForIdle()
+        assertEquals(WalkthroughStep.Pair, step)
+
+        state = state.copy(pairing = PairingState.Paired("Bee"))
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Continue").onFirst().performClick()
+        compose.waitForIdle()
+        assertEquals("the permissions were seen already", WalkthroughStep.PowerLevel, step)
+    }
+
+    /** Paired, and the phone locked without tapping Continue. */
+    @Test
+    fun thePairStepLooksForPcsOnlyWhileItShows() {
+        val screen = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry(this)
+        }
+        val looking = mutableListOf<Boolean>()
+        val actions = object : PairingActions by PAIRING {
+            override fun visible(open: Boolean) {
+                looking += open
+            }
+        }
+        var step by mutableStateOf(WalkthroughStep.Pair)
+        compose.runOnUiThread { screen.lifecycle.currentState = Lifecycle.State.RESUMED }
+        compose.setContent {
+            CompositionLocalProvider(LocalLifecycleOwner provides screen) {
+                MaterialTheme {
+                    WalkthroughScreen(
+                        state = CoreState(pairing = PairingState.Paired("Bee")),
+                        step = step,
+                        pairingActions = actions,
+                        onStepChange = { step = it },
+                        onSkip = {},
+                        onFinishToHome = {},
+                        onOpenFeaturesGuide = {},
+                        onAccessChanged = {},
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(listOf(true), looking)
+
+        compose.runOnUiThread { screen.lifecycle.currentState = Lifecycle.State.CREATED }
+        compose.waitForIdle()
+        assertEquals("the screen went off", listOf(true, false), looking)
+
+        compose.runOnUiThread { screen.lifecycle.currentState = Lifecycle.State.RESUMED }
+        compose.waitForIdle()
+        assertEquals(listOf(true, false, true), looking)
+
+        step = WalkthroughStep.PowerLevel
+        compose.waitForIdle()
+        assertEquals("the step was left", listOf(true, false, true, false), looking)
     }
 }
 

@@ -26,6 +26,10 @@ pub mod storage {
     pub const MAX_NAME_BYTES: usize = 255;
     /// Maximum bytes in a write upload ID.
     pub const MAX_ID_BYTES: usize = 64;
+    /// Most versions a `storage.write` may name in `replaces`.
+    pub const MAX_REPLACES: usize = 8;
+    /// The error code of a write refused because of its `replaces`.
+    pub const CHANGED: &str = "CHANGED";
     /// Target longest side of a storage thumbnail, in pixels.
     pub const THUMB_PX: u32 = 256;
     /// Maximum bytes in a `storage.thumb.data` JPEG payload.
@@ -145,6 +149,20 @@ pub struct StorageEntries {
     /// More entries follow: ask again with `offset` past these.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub more: bool,
+    /// What tells the storage the folder is on from another, such as an SD card with the same
+    /// name. Absent when the phone can't say, and from phones before 0.1.9.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub storage: Option<String>,
+}
+
+impl StorageEntries {
+    /// The longest [`Self::storage`] that counts.
+    pub const MAX_STORAGE_ID: usize = 64;
+
+    /// [`Self::storage`], unless it's none an app would send.
+    pub fn storage_id(&self) -> Option<&str> {
+        self.storage.as_deref().filter(|id| !id.is_empty() && id.len() <= Self::MAX_STORAGE_ID)
+    }
 }
 
 /// Body of `storage.read` on a `storage/read` stream (`docs/protocol/storage.md` §4.1).
@@ -180,6 +198,14 @@ pub struct StorageReadMeta {
     pub length: u64,
 }
 
+/// One version of a file on a device: its size and date there, as
+/// `storage.read.meta` and `storage.list` give them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StorageVersion {
+    pub size: u64,
+    pub modified: i64,
+}
+
 /// Body of `storage.write` on a `storage/write` stream (`docs/protocol/storage.md` §4.2).
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StorageWriteOffer {
@@ -190,6 +216,11 @@ pub struct StorageWriteOffer {
     pub modified: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blake3: Option<String>,
+    /// The versions of the file at `path` this may replace: with none in it,
+    /// nothing may be there. Left out, it replaces whatever is. Devices from
+    /// before 0.1.8 ignore it and always replace.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replaces: Option<Vec<StorageVersion>>,
 }
 
 impl std::fmt::Debug for StorageWriteOffer {
@@ -206,6 +237,7 @@ impl StorageWriteOffer {
         is_valid_storage_id(&self.id)
             && is_valid_storage_path(&self.path)
             && self.modified.is_none_or(|m| m >= 0)
+            && self.replaces.as_ref().is_none_or(|v| v.len() <= storage::MAX_REPLACES)
             && self.blake3.as_deref().is_none_or(is_valid_blake3_hex)
     }
 }

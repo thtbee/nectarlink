@@ -14,6 +14,7 @@ controller for a paired PC.
 | `input.gamepad` | desktop | Also plugs in a game controller for a phone's `pad` input (§3.1); offered with `input.inject` |
 | `input.gestures` | desktop | Also does touchpad `gesture` input (§3.2); offered with `input.inject` on Windows and Linux |
 | `input.positions` | desktop | Also types a key by where it is on the keyboard for `press` input (§3.4); offered with `input.inject` on Windows, and on Linux where key codes can be sent (uinput, X11, or a Wayland desktop with the RemoteDesktop portal) |
+| `input.hold` | desktop | Also keeps keys and mouse buttons down for `hold` input, and takes the keys that came with it (§3.5); offered with `input.inject` on Windows and macOS, and on Linux where `input.positions` is |
 | `input.magnifier` | desktop | Also zooms its screen with its magnifier for `magnify` input (§3.3); offered with `input.inject` on Windows, and on Linux under GNOME or KDE Plasma |
 
 Input is governed by the `remote_input` per-device toggle on the PC, which is
@@ -24,6 +25,10 @@ Input is governed by the `remote_input` per-device toggle on the PC, which is
 - The first time a phone asks while the toggle is off, the PC prompts the user
   once to allow or decline remote input for that phone. The user can also
   change the toggle at any time in the phone's device settings on the PC.
+- A prompt nobody answered closes after a minute. The PC shows it again when
+  the phone starts anew: its first request after 4 seconds without one, or
+  after 10 minutes if the connection was lost in between. A phone that keeps
+  asking (its remote is still open) doesn't bring it back.
 
 ## 2. Transport
 
@@ -67,10 +72,11 @@ t = "ok"            re = n
 
 **`remote.check`** verifies whether the PC currently accepts remote input from
 the sender. If `remote_input` is off, the PC replies with `DENIED` and shows
-its one-time prompt if it hasn't already asked for this phone.
+its one-time prompt if it hasn't already asked for this phone (or nobody
+answered, §1).
 
 **`remote.input`** executes a discrete input action (`button`, `scroll`,
-`text`, `key`, `slide`, or `laser`). Sending `type = "move"` in `remote.input`
+`text`, `key`, `slide`, `laser`, or one of §3.1 to §3.5). Sending `type = "move"` in `remote.input`
 is rejected with `BAD_MESSAGE`. Errors: `UNSUPPORTED` when the receiver does
 not offer `input.inject`, `DENIED` when `remote_input` is off for the sender
 or rate-limited, `BAD_MESSAGE` when values are out of bounds or name an
@@ -92,6 +98,7 @@ Input =
   | { type: "pad_off" }
   | { type: "gesture", gesture: Gesture }
   | { type: "magnify", action: "in" | "out" | "off" }
+  | { type: "hold",   n: uint32, keys?: [text], buttons?: [Button] }
 
 Button       = "left" | "right" | "middle"
 ButtonAction = "down" | "up" | "click"
@@ -120,6 +127,12 @@ SlideAction  = "next" | "previous" | "start" | "stop" | "black"
   - Modified keys: a single ASCII lowercase letter (`a` to `z`) or digit
     (`0` to `9`) when `mods` is non-empty (up to 4 modifiers from `ctrl`, `alt`,
     `shift`, `win`).
+  - Only to a PC that offers `input.hold`, with or without `mods`: `insert`,
+    `print_screen`, `volume_up`, `volume_down`, `volume_mute`,
+    `media_play_pause`, `media_next`, `media_previous`, and the signs `-`, `=`,
+    `[`, `]`, `;`, `'`, `,`, `.`, `/`, `\` and `` ` `` as themselves, and a
+    letter or digit with empty `mods`. Any other PC refuses them, so a phone
+    doesn't send them there, and sends a letter on its own as `text`.
   - Named shortcuts (with empty `mods`): `copy` (`Ctrl+C`), `paste`
     (`Ctrl+V`), `cut` (`Ctrl+X`), `undo` (`Ctrl+Z`), `select_all` (`Ctrl+A`),
     `task_view` (`Win+Tab`), `lock` (`Win+L`).
@@ -164,6 +177,11 @@ X, `0x8000` Y. A missing field is 0.
   come for 1 second, and unplugs the controller after 60 seconds, when the
   phone sends `pad_off` (control stream only), when the link drops, or when
   `remote_input` is turned off. Each phone gets its own controller, up to 4.
+- For 500 ms after it unplugged a phone's controller, the PC ignores that
+  phone's `pad` datagrams: they were still on their way. One on the control
+  stream plugs a controller in at once.
+- While it plays, the phone sends `remote.check` every 2 seconds: `DENIED`
+  tells it that `remote_input` was turned off, which datagrams can't.
 
 ### 3.2 Touchpad gestures (`gesture`)
 
@@ -184,7 +202,9 @@ and the PC does what its own touchpad would:
 
 The first `switcher_*` opens the app switcher and holds it open; the PC lets
 go of Alt on `switcher_done`, after 8 seconds without a `switcher_*`, when
-the link drops, or when `remote_input` is turned off.
+the link drops, or when `remote_input` is turned off. A Mac whose keyboard is
+on the PC (mirror.md §4.1) sends them for Command+Tab, and `switcher_done` when
+Command is let go.
 
 ### 3.3 Screen magnifier (`magnify`)
 
@@ -210,7 +230,7 @@ While zoomed, the view follows the pointer, so `move` input pans it.
   shortcuts (`view_zoom_in`, `view_zoom_out`, `view_actual_size`). Not
   offered on other desktops.
 - **macOS:** not offered. (A Mac takes pointer and keys once the user allowed
-  NectarLink under Accessibility, and answers `ACCESSIBILITY_REQUIRED` until then.)
+  NectarLink to use the mouse and keyboard, and answers `ACCESSIBILITY_REQUIRED` until then.)
 
 A PC that offers it but can't zoom right now (KWin's Zoom effect off)
 answers `UNSUPPORTED`; a phone says the magnifier isn't available on that
@@ -255,9 +275,59 @@ sender goes as `text`.
   it out where its language does nothing with it.
 - Implementations **MUST NOT** log `at`: it is what was typed.
 
+### 3.5 Keys and buttons that stay down (`hold`)
+
+Only to a PC that offers `input.hold`, under the same `remote_input` toggle as
+the rest; control stream only.
+
+Each `hold` is **everything** the phone has down on that PC now. The phone sends
+one on every change and again every 100 ms while anything is down, and an empty
+one once nothing is.
+
+- **`n`** counts up by at least 1 with each `hold` of a session. The PC ignores one
+  whose `n` isn't higher than the last, and any from a session that ended, so a
+  late one never presses a key again.
+- **`keys`**, at most 8: the named keys of `key` (`enter` to `win`, the ones that
+  came with `input.hold`, and the signs), the letters `a` to `z` and digits `0`
+  to `9`, and `ctrl`, `alt` and `shift`. No shortcut names. A letter is that
+  letter's key on the PC's keyboard language, and a digit the key it's printed
+  on, with Shift and Ctrl as on that keyboard. A sign gets the Shift or AltGr it
+  takes there, for that key alone. A name the PC doesn't know, or a key it
+  doesn't have, is left out and the rest counts. On a Mac the modifiers are the
+  ones `key` has: `ctrl` is Command, `win` Control and `alt` Option.
+- **`buttons`**, at most 3: mouse buttons. One the PC doesn't know is left out too.
+- More than that is `BAD_MESSAGE`, and changes nothing.
+- The PC answers `OK` once it took it, before the keys are down. The phone doesn't
+  wait for that before it sends what comes next.
+- The key pressed last repeats while it's down, as on the PC's own keyboard, with
+  the delay and rate set there: the phone sends no repeats. Modifiers, Print
+  Screen, mute and the media keys don't.
+
+The PC lets go of everything a phone holds:
+
+- when a `hold` hasn't come for 1 second. If the phone still holds it after
+  that, a later `hold` presses it again: not the first one, nor any within 50 ms
+  of it, which may have waited on a stalled link;
+- when the link drops, the phone is unpaired, or `remote_input` is turned off;
+- when NectarLink on the PC quits. Where the system leaves a key down after
+  the program that pressed it is gone (Windows, macOS, X11), a crash has to be
+  covered as well;
+- on Windows, at the lock screen, a UAC prompt or Ctrl+Alt+Del, and when an
+  administrator's window comes to the front: input doesn't get through there,
+  releases neither, so the PC lets go as soon as it does again. What was held
+  then stays up until the phone lets go of it and presses it anew.
+
+A key is down while any phone holds it: one letting go never lets go of
+another's. Other input (`key`, `press`, `text`, `gesture`) uses a modifier that's
+held and leaves it down, and `button` `up` and another PC's mouse leave a held
+button alone.
+
+Implementations **MUST NOT** log `keys`: they are what was typed.
+
 ## 4. Validation and rate limiting
 
 - The PC validates all bounds and key names before touching the OS input APIs.
 - Per-peer token buckets bound incoming rates (240 datagrams/s with burst 60;
   500 control requests/s with burst 500).
-- Implementations **MUST NOT** log typed `text` or a `press`'s key (v0 §11).
+- Implementations **MUST NOT** log typed `text`, a `press`'s key or a `hold`'s
+  keys (v0 §11).

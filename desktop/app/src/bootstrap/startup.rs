@@ -107,6 +107,12 @@ impl Platform for DesktopPlatform {
         }
         pc_mirror::start(*peer, options.clone())
     }
+    fn monitor_may_come_back(&self) -> bool {
+        crate::pc_viewers::someone_is_here()
+    }
+    fn screen_is_anothers(&self, peer: &nectarlink_core::DeviceId) -> bool {
+        pc_mirror::is_anothers(peer)
+    }
     #[cfg(windows)]
     fn mirror_windows(&self, previews: bool) -> Vec<nectarlink_core::MirrorWindow> {
         platform::browser::shareable_windows(previews)
@@ -121,17 +127,50 @@ impl Platform for DesktopPlatform {
         static SNAPSHOTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
         let capture = want_previews.then(|| SNAPSHOTS.try_lock().ok()).flatten();
         platform::browser::use_physical_pixels();
-        platform::displays::list()
+        let displays = platform::displays::list();
+        let labels = platform::displays::labels(&displays);
+        // One that nobody looked at is off the desktop, and comes back when it's asked for.
+        let away = platform::extra_monitor::away(&displays);
+        // Numbers for all or for none, as for those that are there.
+        let last = labels.iter().map(|label| label.number).max().flatten();
+        let place = |primary: bool, left: i32, top: i32| (!primary, left, top);
+        let mut all: Vec<_> = displays
             .into_iter()
-            .take(nectarlink_protocol::messages::mirror::MAX_DISPLAYS)
-            .map(|d| nectarlink_core::MirrorDisplay {
-                id: d.id(),
-                width: d.width(),
-                height: d.height(),
-                primary: d.primary,
-                preview: if capture.is_some() { pc_mirror::display_thumbnail(d) } else { Vec::new() },
+            .zip(labels)
+            .map(|(d, label)| {
+                let display = nectarlink_core::MirrorDisplay {
+                    id: platform::extra_monitor::id_of(d),
+                    width: d.width(),
+                    height: d.height(),
+                    primary: d.primary,
+                    preview: if capture.is_some() { pc_mirror::display_thumbnail(d) } else { Vec::new() },
+                    number: label.number,
+                    name: label.name,
+                    is_virtual: label.is_virtual,
+                };
+                (place(d.primary, d.rect.left, d.rect.top), display)
             })
-            .collect()
+            .collect();
+        all.extend(away.into_iter().zip(1..).filter_map(|(extra, further)| {
+            let area = extra.away?.area;
+            let display = nectarlink_core::MirrorDisplay {
+                id: extra.id,
+                width: area.width,
+                height: area.height,
+                primary: false,
+                preview: Vec::new(),
+                number: last
+                    .map(|last| last + further)
+                    .filter(|number| *number <= nectarlink_core::MirrorDisplay::MAX_NUMBER),
+                name: extra.name,
+                is_virtual: Some(true),
+            };
+            Some((place(false, area.left, area.top), display))
+        }));
+        // Each where it was before: of two alike, a viewer goes by that.
+        all.sort_by_key(|(place, _)| *place);
+        let most = nectarlink_protocol::messages::mirror::MAX_DISPLAYS;
+        all.into_iter().take(most).map(|(_, display)| display).collect()
     }
     /// Only the monitors this phone's Wayland portal session was granted, and
     /// without previews: the portal offers no way to look at them first.
@@ -206,7 +245,7 @@ impl Platform for DesktopPlatform {
         tracing::info!(peer = %peer.short(), "the phone asked to play its sound here");
         phone_sound::set_on(*peer, true);
     }
-    fn phone_screen_asked(&self, peer: &nectarlink_core::DeviceId) {
+    fn phone_offers_screen(&self, peer: &nectarlink_core::DeviceId) {
         tracing::info!(peer = %peer.short(), "the phone asked to show its screen here");
         mirror::start_from_phone(*peer);
     }
@@ -240,6 +279,13 @@ impl Platform for DesktopPlatform {
                 Ok(())
             }
         }
+    }
+    fn remote_hold(
+        &self,
+        peer: &nectarlink_core::DeviceId,
+        hold: nectarlink_core::RemoteHold,
+    ) -> Result<(), String> {
+        remote::hold(peer, hold)
     }
     fn deck_press(&self, peer: &nectarlink_core::DeviceId, tile: &str) -> Result<(), String> {
         deck::handle_press(peer, tile)
@@ -338,8 +384,14 @@ pub(crate) fn start_toasts() {
     platform::toast::start(icon, notifications::on_toast);
 }
 
+/// `--remove-user-entries`: [`remove_user_entries`] for the uninstaller.
+#[cfg(windows)]
+pub(crate) const REMOVE_USER_ENTRIES_ARG: &str = "--remove-user-entries";
+
 /// Removes what the app set up in Windows: the "Send to" entries and the
-/// notification sender registration.
+/// notification sender registration. The uninstaller runs this with
+/// administrator rights, and then the user's own things are left to a program
+/// with the user's own rights.
 pub(crate) fn uninstall() {
     tracing::info!("uninstalling");
     #[cfg(windows)]
@@ -347,6 +399,16 @@ pub(crate) fn uninstall() {
         tracing::warn!(error = %e, "can't remove Phone unlock");
     }
     let _ = platform::vcam::unregister_hklm();
+    #[cfg(windows)]
+    if platform::elevated::has_more_rights_than_the_user() {
+        let run = |exe: PathBuf| {
+            platform::elevated::run_as_the_user(&exe, REMOVE_USER_ENTRIES_ARG, Duration::from_secs(30))
+        };
+        if let Err(e) = std::env::current_exe().map_err(|e| e.to_string()).and_then(run) {
+            tracing::warn!(error = e, "can't remove this account's entries");
+        }
+        return;
+    }
     remove_user_entries();
 }
 
@@ -407,8 +469,11 @@ pub(crate) fn note_previous_run(diag_dir: &Path) {
             }
             None => {
                 let code = previous.unclean_code(version);
-                tracing::info!(version = %previous.version, code = code.as_str(), "the last run ended without quitting");
-                health::count(Feature::UncleanExit, code);
+                let why = code.map_or("not said", Code::as_str);
+                tracing::info!(version = %previous.version, code = why, "the last run ended without quitting");
+                if let Some(code) = code {
+                    health::count(Feature::UncleanExit, code);
+                }
             }
         })
         .ok();

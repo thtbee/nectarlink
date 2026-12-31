@@ -332,18 +332,6 @@ pub(super) fn release_home_summary() {
     });
 }
 
-/// An unpaired phone's Home layout (#476) goes with it, here and on disk.
-pub(super) fn forget_home_layout(device: &str) {
-    if crate::settings::with_home_layouts(|all| all.forget(device)) {
-        let forgotten = crate::settings::Settings::update(&core_host::host().data_dir, |s| {
-            s.home_layouts.forget(device);
-        });
-        if let Err(e) = forgotten {
-            tracing::warn!(error = %e, "can't forget an unpaired phone's Home layout");
-        }
-    }
-}
-
 fn watch_home(device: Option<DeviceId>) {
     crate::command_palette::set_preferred_device(device);
     home_store(|s| s.watched = device);

@@ -23,8 +23,11 @@ use nectarlink_core::{
 use crate::{
     platform,
     pointer_desk::{Desk, Point},
-    pointer_flow::{LagLog, Late, ms_since},
+    pointer_flow::{LagLog, Late, MouseOwner, ms_since},
 };
+
+/// Whose mouse is where: this PC's own at home or away, or another PC's here.
+pub static OWNER: MouseOwner = MouseOwner::new();
 
 /// How often the screens are looked at again while the mouse is here: one can
 /// be plugged in, removed or moved.
@@ -38,6 +41,8 @@ struct Here {
     edge: PointerEdge,
     desk: Desk,
     looked_at: Instant,
+    /// The screens are being looked at now, on another thread.
+    looking: bool,
     /// The one screen that PC was told of as its mouse came in.
     told: PointerScreen,
     /// Where it was last told the pointer is.
@@ -73,6 +78,13 @@ fn here() -> std::sync::MutexGuard<'static, Option<Here>> {
 /// This PC's screens now.
 fn desk() -> Option<Desk> {
     Desk::new(platform::input::pointer_screens())
+}
+
+/// Lights a Mac's display that sleeps: the moves alone don't. Can take a
+/// moment, so not on the way of one.
+fn light_screens() {
+    #[cfg(target_os = "macos")]
+    platform::input::user_is_here();
 }
 
 /// Whether input reaches this PC now: not while Windows shows its secure
@@ -122,17 +134,32 @@ fn let_go_when_ready() {
 
 /// The other PC's mouse comes in at `edge`, `along` (0 to 1) of the way along it.
 pub fn enter(from: &DeviceId, edge: PointerEdge, along: f32) -> Result<PointerScreen, String> {
+    if !OWNER.let_in(*from) {
+        return Err(nectarlink_core::POINTER_BUSY.into());
+    }
     crate::remote::forget_caps(*from);
-    enter_with(
+    let entered = enter_with(
         from,
         edge,
         along,
-        crate::remote::input_permission_ready,
+        || {
+            let ready = crate::remote::input_permission_ready();
+            if ready {
+                crate::core_host::spawn(async {
+                    let _ = tokio::task::spawn_blocking(light_screens).await;
+                });
+            }
+            ready
+        },
         crate::remote::notify_accessibility_needed_once,
         desk,
         let_go,
         platform::input::put_pointer_at,
-    )
+    );
+    if entered.is_err() {
+        OWNER.let_out(*from);
+    }
+    entered
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -163,6 +190,7 @@ fn enter_with(
             edge,
             desk,
             looked_at: Instant::now(),
+            looking: false,
             told,
             last_told: None,
             at,
@@ -183,7 +211,17 @@ pub fn moved(from: &DeviceId, moved: PointerMove) {
         return;
     }
     let came = Instant::now();
-    look_again(from, came, desk);
+    if look_due(from, came) {
+        // Never here: the moves behind this one would wait for it.
+        let from = *from;
+        crate::core_host::spawn(async move {
+            let look = move || {
+                looked(&from, came, desk());
+                light_screens();
+            };
+            let _ = tokio::task::spawn_blocking(look).await;
+        });
+    }
     if !input_ready() {
         // The pointer still goes where it's moved, so its mouse can leave.
         follow(from, moved);
@@ -193,36 +231,56 @@ pub fn moved(from: &DeviceId, moved: PointerMove) {
     #[cfg(windows)]
     platform::hidden_admin::input_comes();
     crate::remote::note_pointer_peer(*from);
-    moved_with(
-        from,
-        moved,
-        platform::input::put_pointer_at,
-        platform::input::mouse_button,
-        platform::input::scroll,
-        let_go,
-    );
+    let inject = || {
+        moved_with(
+            from,
+            moved,
+            platform::input::put_pointer_at,
+            crate::remote::mouse_button,
+            platform::input::scroll,
+            let_go,
+        );
+    };
+    #[cfg(not(target_os = "linux"))]
+    inject();
+    #[cfg(target_os = "linux")]
+    {
+        platform::input::with_its_buttons(inject);
+        if platform::input::pointer_refused() {
+            // The other PC hears that its mouse is gone when it asks where it is.
+            leave(from);
+            return;
+        }
+    }
     let late = took().note(ms_since(came), Instant::now());
     if let Some(late) = late {
         slow_here(late);
     }
 }
 
-/// Reads the screens again when it's time. When they changed, the pointer
-/// stays where it is, or goes to the nearest screen.
-fn look_again(from: &DeviceId, now: Instant, desk: impl FnOnce() -> Option<Desk>) {
-    {
-        let mut guard = here();
-        let Some(state) = guard.as_mut().filter(|s| s.from == *from) else { return };
-        if now.saturating_duration_since(state.looked_at) < LOOK_EVERY {
-            return;
-        }
-        state.looked_at = now;
-    }
-    // Outside the lock, as in `enter_with`. Without any screen (they can all
-    // be off for a moment) the ones it had stay.
-    let Some(desk) = desk() else { return };
+/// Whether it's time to read the screens again: then the caller has it done,
+/// and [`looked`] told with the same `now`. One look at a time.
+fn look_due(from: &DeviceId, now: Instant) -> bool {
     let mut guard = here();
-    if let Some(state) = guard.as_mut().filter(|s| s.from == *from && s.desk != desk) {
+    let Some(state) = guard.as_mut().filter(|s| s.from == *from) else { return false };
+    if state.looking || now.saturating_duration_since(state.looked_at) < LOOK_EVERY {
+        return false;
+    }
+    state.looked_at = now;
+    state.looking = true;
+    true
+}
+
+/// The screens as the look that was due at `due` found them. When they
+/// changed, the pointer stays where it is, or goes to the nearest screen with
+/// the next move.
+fn looked(from: &DeviceId, due: Instant, desk: Option<Desk>) {
+    let mut guard = here();
+    // One from before the mouse left and came back is out of date.
+    let Some(state) = guard.as_mut().filter(|s| s.from == *from && s.looked_at == due) else { return };
+    state.looking = false;
+    // Without any screen (they can all be off for a moment) the ones it had stay.
+    if let Some(desk) = desk.filter(|desk| *desk != state.desk) {
         state.at = desk.nearest(state.at);
         state.desk = desk;
         state.adrift = true;
@@ -313,6 +371,7 @@ pub fn clear_held_buttons() {
 /// The other PC's mouse went back: nothing stays held.
 pub fn leave(from: &DeviceId) {
     leave_with(from, let_go);
+    OWNER.let_out(*from);
     crate::remote::forget_pointer_peer(*from);
     crate::remote::forget_caps_soon(*from);
     let late = took().finish();
@@ -612,11 +671,15 @@ mod tests {
         let two = || Desk::new(vec![screen(0, 0, 1000, 500), screen(1000, 0, 1000, 500)]);
         enter_with(&peer, PointerEdge::Right, 0.0, || true, || {}, two, |_| {}, |_, _| {}).unwrap();
         let start = Instant::now();
-        look_again(&peer, start, || panic!("not looked at again so soon"));
+        assert!(!look_due(&peer, start), "not looked at again so soon");
         // Every screen off for a moment changes nothing.
-        look_again(&peer, start + LOOK_EVERY * 2, || None);
+        let first = start + LOOK_EVERY * 2;
+        assert!(look_due(&peer, first));
+        looked(&peer, first, None);
         assert_eq!(at(&peer).unwrap().x, 1999.0);
-        look_again(&peer, start + LOOK_EVERY * 4, || one(1000, 500));
+        let second = start + LOOK_EVERY * 4;
+        assert!(look_due(&peer, second));
+        looked(&peer, second, one(1000, 500));
         // The cursor is put there before the button goes down.
         let done = std::cell::RefCell::new(Vec::new());
         moved_with(
@@ -629,6 +692,31 @@ mod tests {
         );
         assert_eq!(*done.borrow(), ["999,0", "Down"]);
         assert_eq!(at(&peer).unwrap().x, 1999.0, "still the edge of the screen the other PC knows");
+        leave_with(&peer, |_| {});
+    }
+
+    #[test]
+    fn moves_go_on_while_the_screens_are_looked_at() {
+        let _lock = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        reset_test_state();
+        let peer = DeviceId([0x17; 32]);
+        let come_in = || {
+            enter_with(&peer, PointerEdge::Left, 0.0, || true, || {}, || one(1000, 500), |_| {}, |_, _| {})
+                .unwrap();
+        };
+        come_in();
+        let due = Instant::now() + LOOK_EVERY * 2;
+        assert!(look_due(&peer, due));
+        assert!(!look_due(&peer, due + LOOK_EVERY * 2), "one look at a time");
+        let mut landed = None;
+        moved_with(&peer, step(300, 20, 0), |x, y| landed = Some((x, y)), |_, _| {}, |_, _| {}, |_| {});
+        assert_eq!(landed, Some((300, 20)), "a slow look holds no move up");
+        // It left and came back meanwhile: that look says nothing about now.
+        leave_with(&peer, |_| {});
+        come_in();
+        looked(&peer, due, one(200, 100));
+        follow(&peer, step(600, 0, 0));
+        assert_eq!(at(&peer).unwrap().x, 600.0);
         leave_with(&peer, |_| {});
     }
 

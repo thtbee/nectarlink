@@ -12,7 +12,7 @@ use nectarlink_iphone_texts::{
     fake::{ADDRESS, Iphone, Pipe},
     runner::{self, Clock, Out, State},
 };
-use zbus::blocking::connection::Builder;
+use zbus::connection::Builder;
 
 use super::*;
 use crate::linux::tests::TestBus;
@@ -36,7 +36,7 @@ impl Profiles1 {
         &self,
         path: OwnedObjectPath,
         uuid: String,
-        options: HashMap<String, OwnedValue>,
+        options: HashMap<String, OwnedVariant>,
         #[zbus(header)] header: zbus::message::Header<'_>,
     ) {
         let from = header.sender().unwrap().to_string();
@@ -99,8 +99,8 @@ async fn hand_over(
     theirs.set_nonblocking(true).unwrap();
     std::thread::spawn(move || pass_on(ours, link));
     let device = ObjectPath::from_static_str_unchecked(DEVICE_PATH);
-    let fd = zbus::zvariant::Fd::from(std::os::fd::OwnedFd::from(theirs));
-    let none: HashMap<String, Value<'_>> = HashMap::new();
+    let fd = zbus::Fd::from(std::os::fd::OwnedFd::from(theirs));
+    let none: HashMap<String, Variant<'_>> = HashMap::new();
     conn.call_method(Some(to), path, Some("org.bluez.Profile1"), "NewConnection", &(device, fd, none)).await
 }
 
@@ -121,14 +121,12 @@ fn pass_on(mut socket: UnixStream, mut link: Box<dyn Stream>) {
 
 fn bluez(bus: &TestBus) -> (Connection, Arc<Core>) {
     let core = Arc::new(Core::default());
-    let conn = Builder::address(bus.address.as_str())
-        .and_then(|b| b.serve_at("/", zbus::fdo::ObjectManager))
-        .and_then(|b| b.serve_at("/org/bluez", Profiles1(core.clone())))
-        .and_then(|b| b.serve_at(DEVICE_PATH, Device(core.clone())))
-        .and_then(|b| b.name(BLUEZ))
-        .and_then(|b| b.build())
-        .unwrap();
-    (conn, core)
+    let builder = Builder::address(bus.address.as_str())
+        .serve_at("/", zbus::fdo::ObjectManager)
+        .serve_at("/org/bluez", Profiles1(core.clone()))
+        .serve_at(DEVICE_PATH, Device(core.clone()))
+        .name(BLUEZ);
+    (Connection::open(builder).unwrap(), core)
 }
 
 #[test]
@@ -188,8 +186,8 @@ fn an_iphone_that_brings_news_is_heard() {
         while packet(&mut link, &mut ours).is_ok() && packet(&mut ours, &mut link).is_ok() {}
     });
     let device = ObjectPath::from_static_str_unchecked(DEVICE_PATH);
-    let fd = zbus::zvariant::Fd::from(std::os::fd::OwnedFd::from(theirs));
-    let none: HashMap<String, Value<'_>> = HashMap::new();
+    let fd = zbus::Fd::from(std::os::fd::OwnedFd::from(theirs));
+    let none: HashMap<String, Variant<'_>> = HashMap::new();
     let body = (device, fd, none);
     conn.call_method(Some(to.as_str()), path.as_str(), Some("org.bluez.Profile1"), "NewConnection", &body)
         .unwrap();

@@ -294,6 +294,12 @@
       "needed_by": ["input.gestures: desktop"]
     },
     {
+      "id": "input.hold",
+      "doc": "With `input.inject`: keeps keys and mouse buttons down for a phone (`hold`), and takes Insert, Print Screen, the volume and media keys and signs as `key`",
+      "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["input.hold: desktop"]
+    },
+    {
       "id": "input.inject",
       "doc": "Accepts pointer, keyboard and presentation input. A phone or tablet offers it with Elevated, for another phone's touchpad and keyboard (pointer, buttons, wheel, keys and text, no presentation or controller)",
       "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
@@ -359,6 +365,11 @@
       "needed_by": ["media.phone_mic: phone"]
     },
     {
+      "id": "mirror.app_continue",
+      "doc": "With `mirror.virtual_display`: an app window can go on with what its app has open on the phone (`continue_open`), and gives it back when it closes",
+      "sent_by": ["phone/android"]
+    },
+    {
       "id": "mirror.app_profiles",
       "doc": "Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and `app_user`)",
       "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
@@ -368,6 +379,11 @@
       "doc": "With `mirror.apps.manage`: lists every app of its main user when a PC asks (preinstalled, without an icon, removed for the user), and takes removing an app for the user and restoring a preinstalled one",
       "sent_by": ["phone/android"],
       "needed_by": ["mirroring.app_list_all: phone"]
+    },
+    {
+      "id": "mirror.apps.icons",
+      "doc": "Sends sharper app icons, a batch at a time (`mirror.apps.icons`), and marks each app in `mirror.apps` with its icon's `icon_rev`",
+      "sent_by": ["phone/android"]
     },
     {
       "id": "mirror.apps.manage",
@@ -422,6 +438,12 @@
       "needed_by": ["pc.screen: peer"]
     },
     {
+      "id": "mirror.capture.phone",
+      "doc": "Can be asked to show its screen on another phone or tablet: its user answers each time",
+      "sent_by": ["phone/android"],
+      "needed_by": ["pair.screen: peer"]
+    },
+    {
       "id": "mirror.capture.sound",
       "doc": "Sends its sound with its screen to a phone that views it and asks (Sound on phone)",
       "sent_by": ["pc/windows", "pc/linux"]
@@ -443,6 +465,11 @@
       "needed_by": ["mirroring.control: phone"]
     },
     {
+      "id": "mirror.input.mouse",
+      "doc": "Takes the PC's mouse as a mouse (`mouse` in `mirror.input`), with hover and its own buttons",
+      "sent_by": ["phone/android"]
+    },
+    {
       "id": "mirror.listen",
       "doc": "Plays a mirrored phone's sound",
       "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
@@ -458,6 +485,11 @@
       "id": "mirror.lock",
       "doc": "Takes the `lock` key of `mirror.input` whenever mirroring is on for the PC, not only while it's mirrored or has the PC's mouse",
       "sent_by": ["phone/android"]
+    },
+    {
+      "id": "mirror.monitor",
+      "doc": "Serves another PC as one more monitor (`MirrorStart.monitor`): its screen pixel for pixel up to 3840, on Wayland also one made for it",
+      "sent_by": ["pc/windows", "pc/linux"]
     },
     {
       "id": "mirror.notification_link",
@@ -483,6 +515,11 @@
     {
       "id": "mirror.pointer.edges",
       "doc": "With `mirror.pointer`: takes the PC's mouse at its top or bottom edge too, for a PC that has it above or below",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
+      "id": "mirror.pointer.motion",
+      "doc": "With `mirror.pointer`: takes the moves of the PC's mouse as totals, in datagrams, so a lost packet holds up nothing, and evens out what a pause of the network held back",
       "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]
     },
     {
@@ -518,6 +555,12 @@
       "doc": "Takes a phone's `mirror.view.ask` and shows its screen as if its own user had asked for it",
       "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
       "needed_by": ["mirroring.view_from_phone: desktop"]
+    },
+    {
+      "id": "mirror.view.phone",
+      "doc": "Shows the screen of another phone or tablet, once that one's user allowed it",
+      "sent_by": ["phone/android"],
+      "needed_by": ["pair.screen: here"]
     },
     {
       "id": "mirror.virtual_display",
@@ -654,6 +697,11 @@
       "sent_by": ["phone/android", "phone/ios"]
     },
     {
+      "id": "photos.place",
+      "doc": "Sends photos and videos with the place they were taken still in them",
+      "sent_by": ["phone/android", "phone/ios"]
+    },
+    {
       "id": "photos.read",
       "doc": "Announces new photos and screenshots, lists albums and items, serves thumbnails, and sends files on request",
       "sent_by": ["phone/android", "phone/ios"],
@@ -678,7 +726,7 @@
     {
       "id": "photos.trash-check",
       "doc": "Says whether it can move photos to its trash: a phone with this and without `photos.trash` can't (unless it offers `photos.delete.ask`), and a PC doesn't offer Move",
-      "sent_by": ["phone/android"]
+      "sent_by": ["phone/android", "phone/ios"]
     },
     {
       "id": "presence.knows-sleep",
@@ -913,6 +961,12 @@
       "id": "wallpaper.send",
       "doc": "Sends its home-screen wallpaper to a PC that shows it on Home, or why it can't",
       "sent_by": ["phone/android"]
+    },
+    {
+      "id": "wifi.join",
+      "doc": "Shows its user a Wi-Fi network another device sends, and adds it when they agree",
+      "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
+      "needed_by": ["device.wifi_share: phone", "device.wifi_share: desktop"]
     }
   ]
 }

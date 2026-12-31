@@ -18,7 +18,7 @@ impl ClipboardHistoryStore {
         device_name: &str,
         incoming: bool,
     ) -> Option<(String, Vec<String>)> {
-        self.record_image_from(mime, bytes, device_name, incoming, None)
+        self.record_image_from(mime, bytes, (device_name, None), incoming, self.began())
     }
 
     /// Records an image clip received from `device` and returns
@@ -30,25 +30,25 @@ impl ClipboardHistoryStore {
         device_name: &str,
         device: DeviceId,
     ) -> Option<(String, Vec<String>)> {
-        self.record_image_from(mime, bytes, device_name, true, Some(device))
+        self.record_image_from(mime, bytes, (device_name, Some(device)), true, self.began())
     }
 
-    fn record_image_from(
+    pub(crate) fn record_image_from(
         &self,
         mime: &str,
         bytes: &[u8],
-        device_name: &str,
+        (device_name, device): (&str, Option<DeviceId>),
         incoming: bool,
-        device: Option<DeviceId>,
+        began: Began,
     ) -> Option<(String, Vec<String>)> {
         if bytes.is_empty() || bytes.len() > MAX_IMAGE_BYTES {
             return None;
         }
         let hash = fnv1a(bytes);
-        let now = now_unix();
+        let now = began.at;
         // Keep the index and image file together with respect to clear and delete.
         let mut s = self.lock_state();
-        if !s.enabled || s.incognito {
+        if !s.enabled || s.incognito || self.cleared_since(began) {
             return None;
         }
         if let Some(pos) = s.items.iter().position(|i| {
@@ -71,7 +71,7 @@ impl ClipboardHistoryStore {
                 s.items[pos].entry.device_id = device;
             }
             s.items[pos].entry.incoming = incoming;
-            if move_to_top && !pinned {
+            if move_to_top && !pinned && s.items[pos].entry.timestamp <= now {
                 let seq = alloc_seq(&mut s.next_seq);
                 s.items[pos].entry.timestamp = now;
                 s.items[pos].seq = seq;

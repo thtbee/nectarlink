@@ -967,16 +967,19 @@ fn daemon_forwarding() {
     let daemon = Running::start(&dir, &["daemon", "--config", config.to_str().unwrap()]);
     // It says it's running on stderr; then it answers on its control channel.
     let deadline = Instant::now() + READY_LIMIT;
-    while !daemon.stderr().contains("NectarLink is running as") {
-        assert!(Instant::now() < deadline, "the daemon didn't start:\n{}", daemon.stderr());
+    let id = loop {
+        // The whole line, which can come in pieces.
+        let said = daemon.stderr();
+        let id = said.split_once("NectarLink is running as Test Server (").and_then(|(_, rest)| {
+            let (line, _) = rest.split_once('\n')?;
+            Some(line.split_once(')')?.0.to_owned())
+        });
+        if let Some(id) = id {
+            break id;
+        }
+        assert!(Instant::now() < deadline, "the daemon didn't start:\n{said}");
         thread::sleep(Duration::from_millis(20));
-    }
-    let id = daemon
-        .stderr()
-        .split_once("Test Server (")
-        .and_then(|(_, rest)| rest.split_once(')'))
-        .map(|(id, _)| id.to_owned())
-        .expect("the daemon's ID");
+    };
     t.name(&id, "<server-id>");
     t.name(env!("CARGO_PKG_VERSION"), "<version>");
 
@@ -1500,6 +1503,7 @@ Device
   device.pc_screen_off           🔒 update the app on the PC · ~2 min
   device.links_to_pc             ✓ available
   device.links_to_phone          ✓ available
+  device.wifi_share              🔒 update the app on the phone · ~2 min
   toggles.dnd                    ✓ available
   toggles.ringer                 ✓ available
   toggles.flashlight             ✓ available
@@ -1577,6 +1581,7 @@ Input
   input.remote                   🔒 update the app on the PC · ~2 min
   input.gamepad                  🔒 update the app on the PC · ~2 min
   input.gestures                 🔒 update the app on the PC · ~2 min
+  input.hold                     🔒 update the app on the PC · ~2 min
   input.magnifier                🔒 update the app on the PC · ~2 min
   input.deck                     ✓ available
   input.pen                      🔒 update the app on the PC · ~2 min
@@ -1603,6 +1608,7 @@ recordings       on
 toggles          on
 pc_actions       on
 mirroring        on
+phone_screen     on
 webcam           on
 mic              on
 storage          off
@@ -1616,6 +1622,7 @@ pc_folders       off
 unlock           off
 backup           off
 contacts_backup  off
+wifi_share       on
 --- stderr
 
 ==> [pc] nectarlink toggle "Test Phone" storage on <==

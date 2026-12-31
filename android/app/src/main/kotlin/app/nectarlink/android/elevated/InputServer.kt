@@ -8,6 +8,7 @@ import android.view.InputEvent
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.MotionEvent
+import app.nectarlink.android.mirror.GuardedScreens
 import java.io.File
 import java.lang.reflect.Method
 import java.net.ServerSocket
@@ -36,6 +37,7 @@ internal const val COMPILE_APP_COMMAND = "cmd package compile -m speed-profile $
  * Lines from the app, positions in pixels:
  *   D x y / M x y / U x y   finger down, moved, up
  *   S x y dx dy             wheel, in notches
+ *   SF x y dx dy w h density the same as a finger that follows it ([WheelFinger])
  *   PG x y w h density 1/-1 a page down or up, as one finger's swipe ([PageSwipe])
  *   K keycode               a key, pressed and released
  *   T text                  typed text (what the keyboard map can type)
@@ -44,10 +46,10 @@ internal const val COMPILE_APP_COMMAND = "cmd package compile -m speed-profile $
  * Any of these after `@display ` goes to that display (an app window's).
  *
  * A connection whose first line is
- *   V width height dpi bitrate fps package [codec [userId]]
+ *   V width height dpi bitrate fps package [codec [userId [how...]]]
  * is an app window instead: the helper makes it a display of its own, runs
  * the app there and streams the display's video back on that connection
- * (see [AppDisplay]); a `K` line asks for a keyframe; closing the
+ * (see [AppDisplay]; how: [CONTINUE], [UNLESS_IN_FRONT]); a `K` line asks for a keyframe; closing the
  * connection closes the window.
  *
  * A first line of `A` streams the phone's sound instead, `CALL` carries the
@@ -77,6 +79,14 @@ object InputServer {
     internal const val QUIT = "QUIT"
     /** Control line `WD 1` / `WD 0`: arms or disarms the app watchdog ([AppWatchdog], #1165). */
     internal const val WATCHDOG = "WD"
+    /** Control line `AW <pid>` / `AW 0`: keeps the app's process unfrozen, or no longer ([KeepUnfrozen], #1784). */
+    private const val STAY_AWAKE = "AW"
+
+    internal fun stayAwakeLine(pid: Int): String = "$STAY_AWAKE $pid"
+
+    /** The process an `AW` line names, 0 for none. */
+    internal fun parseStayAwake(rest: String): Int = rest.trim().toIntOrNull()?.takeIf { it > 0 } ?: 0
+
     /** Command on a dedicated loopback connection to fetch a pending clipboard image (#1499). */
     internal const val CLIP_IMAGE_CMD = "CLIPIMG"
     /** Control-line prefix when a copied image is ready to fetch (#1499). */
@@ -99,6 +109,30 @@ object InputServer {
      */
     internal inline fun <T> pickupDevicesFor(play: Boolean, read: () -> List<T>): List<T> = if (play) emptyList() else read()
 
+    /**
+     * `VW <line>`: [line] comes from a phone or tablet that sees this screen (#1775). It isn't
+     * played on Android's [GuardedScreens], and meanwhile the helper tells the app of fingers on
+     * the phone's own glass, which the viewer's touches aren't.
+     */
+    internal const val VIEWER = "VW"
+    /** On a `V` line: go on with what the app has open on the phone. */
+    internal const val CONTINUE = "continue"
+    /** On a `V` line: not while the app is in front on the phone. */
+    internal const val UNLESS_IN_FRONT = "unless-in-front"
+    /** Nobody sees this screen any more. */
+    internal const val VIEWER_GONE = "VX"
+    /** Told to the app: someone touched the phone itself, at most once a second. Never where. */
+    internal const val TOUCHED_HERE = "VT"
+    /** Told to the app: the helper reads the phone's touchscreen now, and says [TOUCHED_HERE]. */
+    internal const val WATCHING = "VO"
+    /** Told to the app where the helper can't: a viewer's touch, key or text is played now. */
+    internal const val VIEWER_PLAYS = "VP"
+    /** Told to the app: a [VIEWER] line wasn't played. */
+    internal const val VIEWER_REFUSED = "VR"
+    private const val TOUCHED_EVERY_MS = 1_000L
+    private const val FRONT_TASKS = 16
+    private val VIEWER_LINES = setOf("D", "M", "U", "MT", "K", "T", "B")
+
     /** Told to the app: picking the phone up lights its screen, dark for the PC ([PhysicalInput]). */
     internal const val PICKUP = "PICKUP"
     /** Told to the app: the screen, dark for the PC, was picked up (lit) or went to sleep (lights when it wakes). */
@@ -106,6 +140,8 @@ object InputServer {
     /** Starts an info diagnostic line from the helper to the app's log (#1509). */
     internal const val DIAG = "IL\t"
     private const val MAX_DIAG_CHARS = 400
+    /** Control-line prefix for what became of keeping the app unfrozen, a [KeepUnfrozen.State]'s word (#1784). */
+    internal const val UNFROZEN = "KU\t"
     /** How often the helper checks whether it should still be there ([endWhenNotNeeded]). */
     private const val NEEDED_CHECK_MS = 30_000L
     /** How long one `MANAGE` command may take before the helper gives up on it. */
@@ -145,6 +181,28 @@ object InputServer {
     private val watchdogTracker = AppWatchdog.Tracker()
     private var watchdogThread: Thread? = null
     private var watchdogGeneration = 0L
+    private val keepUnfrozen by lazy {
+        KeepUnfrozen(
+            ShellFreezer,
+            HiberMode(
+                uid = {
+                    runForResult(HiberMode.UID_COMMAND, timeoutMs = HiberMode.COMMAND_MS)
+                        ?.let { (_, output) -> HiberMode.parseUid(output, PKG) }
+                },
+                run = { command -> runForResult(command, timeoutMs = HiberMode.COMMAND_MS)?.second },
+                note = HiberMode.NOTE,
+            ),
+            screenOn = { phoneInteractive?.invoke() },
+            now = SystemClock::elapsedRealtime,
+            tell = { state ->
+                System.err.println("keeping NectarLink unfrozen: ${state.word}")
+                tellApp(UNFROZEN + state.word)
+            },
+            log = ::diag,
+        )
+    }
+    /** The last use of Android's Stop button the watchdog heeded: an older exit never counts twice. */
+    @Volatile private var heededStop: String? = null
     @Volatile private var displayTurnedOff = false
     /** How the phone's screen went dark, while it is ([ScreenDark]); it comes back on the same way. */
     @Volatile private var darkWay: ScreenDark.Way? = null
@@ -344,13 +402,12 @@ object InputServer {
     // Rotate from the PC (#473): held while mirrored, then put back.
     private const val AUTO_ROTATE_PREFIX = "settings put system accelerometer_rotation "
     private const val ROTATION_PREFIX = "settings put system user_rotation "
-    private const val UNINSTALL_PREFIX = "pm uninstall "
 
     /**
      * Whether the app may run [cmd] through the helper: one of [allowedCommands],
      * a screen brightness, a ring, notification or alarm volume ([volumeCommand]), the screen's
-     * rotation, NectarLink's own notification access off and on ([listenerReconnectCommand]), or
-     * uninstalling another app (a PC asked, D349), never NectarLink itself.
+     * rotation, or NectarLink's own notification access off and on ([listenerReconnectCommand]).
+     * Apps are uninstalled through [manageAnswer] only, which names the user.
      */
     internal fun isAllowedCommand(cmd: String): Boolean {
         if (cmd in allowedCommands) return true
@@ -365,11 +422,6 @@ object InputServer {
         }
         if (cmd.startsWith(ROTATION_PREFIX)) {
             return cmd.removePrefix(ROTATION_PREFIX) in setOf("0", "1", "2", "3")
-        }
-        // The Play build uninstalls through Android's own dialog on the phone, never the shell.
-        if (cmd.startsWith(UNINSTALL_PREFIX) && !app.nectarlink.android.BuildConfig.PLAY) {
-            val pkg = cmd.removePrefix(UNINSTALL_PREFIX)
-            return app.nectarlink.services.client.NectarlinkServiceContract.isAllowedUninstallPackage(pkg)
         }
         return false
     }
@@ -447,14 +499,19 @@ object InputServer {
     }
 
     /**
-     * The commands that mark a conversation's received texts read: allow the
-     * write, make it, put the app-op back to the mode it had (`previousMode`,
+     * The commands that mark a conversation's received texts and picture messages
+     * (every text in a group is one) read: allow the write, make it, put the app-op back to the mode it had (`previousMode`,
      * from [parseAppOpMode]).
      */
     internal fun smsReadCommands(thread: Long, previousMode: String): List<Array<String>> = listOf(
         arrayOf("appops", "set", "com.android.shell", "WRITE_SMS", "allow"),
         arrayOf(
             "content", "update", "--uri", "content://sms/inbox",
+            "--bind", "read:i:1", "--bind", "seen:i:1",
+            "--where", "thread_id=$thread AND read=0",
+        ),
+        arrayOf(
+            "content", "update", "--uri", "content://mms/inbox",
             "--bind", "read:i:1", "--bind", "seen:i:1",
             "--where", "thread_id=$thread AND read=0",
         ),
@@ -1402,6 +1459,7 @@ object InputServer {
      * watching the clipboard) and waits for the app to connect again.
      */
     private fun letGoOfApp() {
+        keepUnfrozen.appGone()
         runCatching { PointerFlow.stop() }
         runCatching { UhidBridge.closeAll() }
         watchClipboard(false)
@@ -1512,13 +1570,22 @@ object InputServer {
             } else {
                 false
             }
+            // Also while a process runs: Android starts one again for the notification listener. With
+            // its service up too, the user has opened it since.
+            val stopExit = if (apkExists && !serviceRunning) {
+                runForResult(AppWatchdog.dumpsysExitInfoCommand(PKG), maxChars = WATCHDOG_DUMP_CHARS)
+                    ?.let { AppWatchdog.stopButtonExit(it.second, PKG) }
+                    ?.takeIf { it != heededStop }
+            } else {
+                null
+            }
             val (decision, nextDelay) = synchronized(watchdogLock) {
                 if (watchdogGeneration != gen) return
                 val decided = watchdogTracker.decide(
                     armed = watchdogArmed,
                     appConnected = controlOut != null,
                     apkExists = apkExists,
-                    forceStopped = forceStopped,
+                    forceStopped = forceStopped || stopExit != null,
                     processRunning = processRunning,
                     serviceRunning = serviceRunning,
                 )
@@ -1528,6 +1595,10 @@ object InputServer {
             when (decision) {
                 AppWatchdog.Decision.STOP -> {
                     if (forceStopped) System.err.println("watchdog: $PKG was force-stopped; leaving it off")
+                    if (stopExit != null) {
+                        heededStop = stopExit
+                        System.err.println("watchdog: $PKG was stopped in Android's active apps; leaving it off")
+                    }
                     return
                 }
                 AppWatchdog.Decision.WAIT_ALIVE -> {
@@ -1659,6 +1730,7 @@ object InputServer {
             } finally {
                 // No finger stays down on the phone once the app can't lift it (#739).
                 runCatching { injector.liftFingers(null) }
+                stopWatchingForHands()
                 if (controlOut === writer) {
                     controlOut = null
                     if (displayTurnedOff || screenOffAsked) runCatching { askScreenPower(true) }
@@ -1705,6 +1777,7 @@ object InputServer {
                 when {
                     // Takes up to a minute: the commands after it don't wait for that.
                     cmd == COMPILE_APP_COMMAND -> Thread { runAndTell(COMPILE_TIMEOUT_MS) }.start()
+                    cmd == KeepUnfrozen.GIVE_BACK -> tellApp("SW $seq ${if (keepUnfrozen.giveBackNow()) "ok" else "fail"}")
                     isGiveBackCommand(cmd) -> runAndTell(COMMAND_TIMEOUT_MS)
                     else -> tellApp("SW $seq fail")
                 }
@@ -2141,6 +2214,59 @@ object InputServer {
         }
         pickupWatch = watch
     }
+
+    /** Reading the phone's touchscreen while another phone uses its screen; under [panelLock]. */
+    @Volatile private var viewerWatch: PhysicalInput.Watch? = null
+    /** Tried since the last viewer came; the input thread's. */
+    @Volatile private var viewerWatched = false
+    @Volatile private var touchedToldAt = 0L
+
+    /** Tells the app when someone touches the phone itself, from a viewer's first touch until it's gone. */
+    private fun watchForHands() {
+        if (app.nectarlink.android.BuildConfig.PLAY || viewerWatched) return
+        viewerWatched = true
+        val watch = PhysicalInput.Watch(pickupDevices, PhysicalInput.eventSize(android.os.Process.is64Bit())) {
+            val now = SystemClock.uptimeMillis()
+            if (now - touchedToldAt >= TOUCHED_EVERY_MS) {
+                touchedToldAt = now
+                tellApp(TOUCHED_HERE)
+            }
+            // Goes on reading.
+            false
+        }
+        if (watch.start() == 0) {
+            watch.stop()
+            return
+        }
+        synchronized(panelLock) { viewerWatch = watch }
+        tellApp(WATCHING)
+    }
+
+    private fun stopWatchingForHands() {
+        synchronized(panelLock) {
+            viewerWatch?.stop()
+            viewerWatch = null
+        }
+        viewerWatched = false
+    }
+
+    /** Whether one of Android's [GuardedScreens] is in front. Yes when that can't be known. */
+    private fun guardedInFront(): Boolean = runCatching {
+        val manager = ShellContext.get().getSystemService(android.app.ActivityManager::class.java)
+        @Suppress("DEPRECATION") // The shell still sees every app's.
+        val tasks = manager.getRunningTasks(FRONT_TASKS).filter(::onOwnDisplay)
+        tasks.isEmpty() || tasks.filterIndexed { i, task -> i == 0 || shows(task) }
+            .any { GuardedScreens.guards(it.topActivity?.packageName, it.topActivity?.className) }
+    }.onFailure { System.err.println("can't tell what's in front: $it") }.getOrDefault(true)
+
+    /** Whether [task] is on the phone's own display, not in an app window on a PC, where Android says. */
+    private fun onOwnDisplay(task: Any): Boolean =
+        runCatching { task.javaClass.getField("displayId").getInt(task) }.getOrDefault(android.view.Display.DEFAULT_DISPLAY) in
+            setOf(android.view.Display.DEFAULT_DISPLAY, android.view.Display.INVALID_DISPLAY)
+
+    /** Whether [task] is on the screen too, beside the first (split screen), where Android says. */
+    private fun shows(task: Any): Boolean =
+        runCatching { task.javaClass.getField("isVisible").getBoolean(task) }.getOrDefault(false)
 
     /** Stops reading the phone's input. Under [panelLock]. */
     private fun stopPickupWatch() {
@@ -3159,6 +3285,7 @@ object InputServer {
         val userArg = parts.getOrNull(8)?.takeIf { it.isNotEmpty() }
         val userId = if (userArg != null) parseAppWindowUser(userArg) ?: return else 0
         if (pkg == "-" && userId != 0) return
+        val how = parts.drop(9)
         if (width !in 16..4096 || height !in 16..4096 || dpi !in 72..1000) return
         val profile = if (userId > 0) {
             val listed = lastSecondaryAppList ?: return
@@ -3210,7 +3337,16 @@ object InputServer {
             window.stop()
         }.start()
         try {
-            runCatching { window.run(pkg, client.getOutputStream(), userId, cloned = profile?.kind == "clone") }.onFailure { e ->
+            runCatching {
+                window.run(
+                    pkg,
+                    client.getOutputStream(),
+                    userId,
+                    cloned = profile?.kind == "clone",
+                    continues = CONTINUE in how,
+                    unlessInFront = UNLESS_IN_FRONT in how,
+                )
+            }.onFailure { e ->
                 // Reflection wraps the real failure; report the innermost one, with where it happened.
                 var cause: Throwable = e
                 while (cause.cause != null && cause.cause !== cause) cause = cause.cause!!
@@ -3327,12 +3463,26 @@ object InputServer {
 
     private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
 
+    /** The lines that press, type or move something: the wheel's finger goes before them. */
+    private val ENDS_WHEEL = setOf("D", "M", "U", "MT", MouseEvents.NAME, "S", "PG", "K", "Y", "T", "G", "FS", "FM")
+
     private class Injector {
         private val manager: Any
         private val inject: Method
         /** The PC's fingers down on each display (#739). */
         private val fingers = MultiTouch()
+        /** The finger that follows the PC's wheel, under [fingers]' lock like them. */
+        private val wheelFinger = WheelFinger()
+        private var wheelWatch: java.util.concurrent.ScheduledFuture<*>? = null
+        private val wheelTimer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
+            Thread(r, "wheel-finger").apply { isDaemon = true }
+        }
         private var lastGamepadButtons = 0
+        /** The PC's mouse as a mouse (#1856), under [fingers]' lock like them. */
+        private val mouse = MouseEvents()
+        private val setActionButton: Method? = runCatching {
+            MotionEvent::class.java.getMethod("setActionButton", Int::class.javaPrimitiveType)
+        }.getOrNull()
         private val setDisplayId: Method? = runCatching {
             InputEvent::class.java.getMethod("setDisplayId", Int::class.javaPrimitiveType)
         }.getOrNull()
@@ -3360,16 +3510,22 @@ object InputServer {
             }
             val parts = line.split(' ', limit = 2)
             val rest = parts.getOrElse(1) { "" }
+            // The wheel's finger never stays down beside a tap, a key or anything else the PC does.
+            if (parts[0] in ENDS_WHEEL) endWheel()
             when (parts[0]) {
                 // The first finger, as ever; `MT` names another (#739).
                 "D", "M", "U" -> MultiTouch.parseFirst(parts[0], rest)?.let { finger(display, it) }
                 "MT" -> MultiTouch.parse(rest)?.let { finger(display, it) }
+                MouseEvents.NAME -> MouseEvents.parse(rest)?.let { mouse(display, it) }
+                VIEWER -> if (display < 0) fromViewer(rest)
+                VIEWER_GONE -> if (display < 0) stopWatchingForHands()
                 // The mirroring on this line's display ended: its fingers lift.
                 "MX" -> liftFingers(display)
                 "S" -> {
                     val (x, y, dx, dy) = rest.split(' ').map { it.toFloat() }
                     scroll(display, x, y, dx, dy)
                 }
+                "SF" -> WheelFinger.parse(rest)?.let { wheel(display, it) }
                 "PG" -> PageSwipe.parse(rest)?.let { page(display, it) }
                 "K" -> key(display, rest.toInt())
                 "V" -> if (display < 0) stepVolumeTo(rest.toInt(), this)
@@ -3441,7 +3597,25 @@ object InputServer {
                 "X" -> if (display < 0) clearClipboard(rest)
                 "W" -> if (display < 0) watchClipboard(rest.trim() != "0")
                 WATCHDOG -> if (display < 0) setWatchdogArmed(rest.trim() != "0")
+                STAY_AWAKE -> if (display < 0) keepUnfrozen.want(parseStayAwake(rest))
             }
+        }
+
+        /** [line] from a phone or tablet that sees this screen. */
+        private fun fromViewer(line: String) {
+            // Only what a viewer sends: fingers, keys and text, on the phone's own screen.
+            if (line.substringBefore(' ') !in VIEWER_LINES) return
+            watchForHands()
+            if (GuardedScreens.matters(line)) {
+                if (guardedInFront()) {
+                    liftFingers(-1)
+                    reply(VIEWER_REFUSED)
+                    return
+                }
+                // Lines can wait here: the app's windows feel the touch when it's played.
+                if (viewerWatch == null) reply(VIEWER_PLAYS)
+            }
+            handle(line)
         }
 
         /** A line back to the app, on the connection that asked. */
@@ -3458,6 +3632,7 @@ object InputServer {
             is MotionEvent -> when {
                 event.actionMasked == MotionEvent.ACTION_SCROLL -> "scroll"
                 event.isFromSource(InputDevice.SOURCE_JOYSTICK) -> "gamepad"
+                event.isFromSource(InputDevice.SOURCE_MOUSE) -> "mouse"
                 else -> "touch"
             }
             else -> "event"
@@ -3499,13 +3674,65 @@ object InputServer {
 
         private fun finger(display: Int, line: MultiTouch.Line) = synchronized(fingers) {
             val now = SystemClock.uptimeMillis()
+            if (line.action == MultiTouch.DOWN) leaveMouse(display, now)
             fingers.handle(display, line, now).forEach { inject(display, it, now) }
         }
 
-        /** Lifts the PC's fingers on [on] (-1: the screen), or on every display when null. */
+        /**
+         * Lifts the PC's fingers on [on] (-1: the screen), or on every display when null, and
+         * takes its mouse away with any button it holds.
+         */
         fun liftFingers(on: Int?) = synchronized(fingers) {
+            endWheel()
             val now = SystemClock.uptimeMillis()
             for ((display, step) in fingers.liftAll(on)) inject(display, step, now)
+            leaveMouse(on, now)
+        }
+
+        /**
+         * The PC's mouse as a mouse. Beside a finger still down it only waits, unless it presses:
+         * Android takes one of the two at a time, and the finger is what's left over then.
+         */
+        private fun mouse(display: Int, line: MouseEvents.Line) = synchronized(fingers) {
+            if (fingers.anyDown(display)) {
+                if (line.buttons == 0) return@synchronized
+                liftFingers(display)
+            }
+            val now = SystemClock.uptimeMillis()
+            mouse.handle(display, line, now).forEach { inject(display, it, now) }
+        }
+
+        private fun leaveMouse(display: Int?, now: Long) {
+            for ((on, step) in mouse.leave(display, now)) inject(on, step, now)
+        }
+
+        private fun inject(display: Int, step: MouseEvents.Step, now: Long) {
+            val properties = arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_MOUSE })
+            val coords = arrayOf(
+                MotionEvent.PointerCoords().apply {
+                    x = step.x
+                    y = step.y
+                    pressure = if (step.buttonState != 0) 1f else 0f
+                    size = 1f
+                    // Wheel down is a negative vertical scroll on Android.
+                    setAxisValue(MotionEvent.AXIS_VSCROLL, -step.dy)
+                    setAxisValue(MotionEvent.AXIS_HSCROLL, step.dx)
+                },
+            )
+            val event = MotionEvent.obtain(
+                step.downTime, now, step.action, 1, properties, coords, 0, step.buttonState, 1f, 1f, 0, 0,
+                InputDevice.SOURCE_MOUSE, 0,
+            )
+            try {
+                if (step.actionButton != 0) {
+                    // Android refuses a button's event that doesn't say which: the press itself still goes.
+                    val setter = setActionButton ?: return
+                    setter.invoke(event, step.actionButton)
+                }
+                send(display, event)
+            } finally {
+                event.recycle()
+            }
         }
 
         /**
@@ -3517,6 +3744,50 @@ object InputServer {
             liftFingers(display)
             swipe.play(now = SystemClock::uptimeMillis, sleep = Thread::sleep) { action, x, y ->
                 finger(display, MultiTouch.Line(0, action, x, y))
+            }
+        }
+
+        /**
+         * The wheel as a finger that follows it. Beside a finger the PC holds down
+         * it would be the second of a pinch, so then it's the wheel as it is.
+         */
+        private fun wheel(display: Int, turn: WheelFinger.Turn) = synchronized(fingers) {
+            if (fingers.anyDown(display)) {
+                endWheel()
+                scroll(display, turn.x, turn.y, turn.dx, turn.dy)
+            } else {
+                try {
+                    val now = SystemClock.uptimeMillis()
+                    wheelFinger.turn(display, turn, now).forEach { inject(it.display, it.step, now) }
+                } finally {
+                    watchWheel()
+                }
+            }
+        }
+
+        /** A failure here holds up nothing that comes after it. */
+        private fun endWheel() = synchronized(fingers) {
+            val now = SystemClock.uptimeMillis()
+            playWheel(wheelFinger.end(), now)
+        }
+
+        private fun playWheel(steps: List<WheelFinger.Out>, now: Long) {
+            runCatching { steps.forEach { inject(it.display, it.step, now) } }
+                .onFailure { System.err.println("the wheel's finger: ${InputDiag.unwrapCause(it)}") }
+        }
+
+        /** Looks after the wheel's finger again when it's due, for as long as there is one. */
+        private fun watchWheel(): Unit = synchronized(fingers) {
+            wheelWatch?.cancel(false)
+            val at = wheelFinger.nextAt
+            wheelWatch = at?.let {
+                wheelTimer.schedule({
+                    synchronized(fingers) {
+                        val now = SystemClock.uptimeMillis()
+                        playWheel(wheelFinger.due(now), now)
+                        watchWheel()
+                    }
+                }, (it - SystemClock.uptimeMillis()).coerceAtLeast(1), java.util.concurrent.TimeUnit.MILLISECONDS)
             }
         }
 

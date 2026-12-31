@@ -16,6 +16,9 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
     if let Some(page) = id.strip_prefix("nav:") {
         return Some(PaletteUiAction::NavigatePage { page: page.to_owned(), device_index: None });
     }
+    if id.starts_with(SETTING_PREFIX) {
+        return Some(PaletteUiAction::OpenSetting { link: id });
+    }
     if let Some(idx_str) = id.strip_prefix("nav_device:")
         && let Ok(idx) = idx_str.parse::<usize>()
     {
@@ -84,7 +87,7 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
         core_host::spawn(core_host::refresh_wake());
         let msg = core_host::host().hub.read(|s| match s.wake.primary() {
             Some(adapter) if s.wake.state_str() == "enabled" => {
-                tr!("CommandPalette", "Wake-on-LAN is ready on %1 (phones can wake this PC).", adapter.label)
+                tr!("CommandPalette", "Phones can wake this PC through %1.", adapter.label)
             }
             Some(adapter) if s.wake.state_str() == "disabled" => {
                 tr!("CommandPalette", "Wake-on-LAN is off on %1. Check Settings.", adapter.label)
@@ -126,10 +129,16 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
         open_voice_recordings(dev);
         return None;
     }
+    if let Some(dev_str) = id.strip_prefix("action:wifi_share:")
+        && let Ok(dev) = dev_str.parse::<DeviceId>()
+    {
+        crate::wifi_share::open(dev);
+        return None;
+    }
     if let Some(dev_str) = id.strip_prefix("action:mirror_screen:")
         && let Ok(dev) = dev_str.parse::<DeviceId>()
     {
-        crate::mirror::start(dev);
+        crate::mirror::show(dev);
         return None;
     }
     if let Some(dev_str) = id.strip_prefix("action:type_on_phone:")
@@ -226,7 +235,7 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
 
     if let Some(path_str) = id.strip_prefix("timeline_open:") {
         crate::transfers::open_or(PathBuf::from(path_str), || {
-            show_message(tr!("CommandPalette", "That file is no longer in its saved location."));
+            show_message(tr!("CommandPalette", "That file isn't there any more."));
         });
         return None;
     }
@@ -260,11 +269,7 @@ fn open_voice_recordings(device: DeviceId) {
     crate::transfers::open(&folder);
     let phone_name =
         core_host::host().hub.read(|s| s.name_of(&device)).unwrap_or_else(|| tr!("App", "your phone"));
-    show_message(tr!(
-        "CommandPalette",
-        "Opened Recordings folder. Start a voice note in NectarLink on %1 to send it here.",
-        phone_name
-    ));
+    show_message(tr!("CommandPalette", "To record, start a voice note in NectarLink on %1.", phone_name));
 }
 
 fn execute_phone_toggle(rest: &str) {

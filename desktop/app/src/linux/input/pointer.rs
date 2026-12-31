@@ -17,6 +17,7 @@ pub fn move_relative(dx: f32, dy: f32) {
     if ix == 0 && iy == 0 {
         return;
     }
+    forget_aim();
     if with_uinput(|u| u.move_relative(ix, iy)) {
         return;
     }
@@ -39,31 +40,43 @@ pub fn move_relative(dx: f32, dy: f32) {
 }
 
 /// Whether the cursor can be put anywhere on X11's one desktop. On Wayland
-/// the Remote Desktop portal places it only on screens that are being shared,
-/// and Gamescope shows one screen.
+/// the Remote Desktop portal places it only on screens that are being shared
+/// ([`place_on_shared_screen`]), and Gamescope shows one screen.
 fn x11_desktop() -> bool {
     !has_wayland_display() && !gamescope_session()
 }
 
 /// The screens another PC's mouse moves over (D432, #1450), the main one
 /// first: all of them on X11 in pixels of its desktop, else the main one.
+/// GNOME and KDE Plasma take it on Wayland too, through XWayland ([`xwayland`]).
+/// None where nothing can put the cursor at a point: its clicks would land
+/// wherever this PC's own pointer is, so the mouse isn't let in.
 pub fn pointer_screens() -> Vec<Screen> {
+    if !x11_moves_the_pointer() && !ydotool_runs() {
+        return xwayland::screens();
+    }
+    xwayland::not_in_use();
     if x11_desktop() {
         let screens = x11_screens();
         if !screens.is_empty() {
             return screens;
         }
     }
-    let (w, h) = display_dimensions();
+    let (w, h) = pointer_screen();
     vec![Screen::new(0, 0, w, h, 1.0)]
 }
 
 /// Puts the cursor on the pixel (`x`, `y`) of [`pointer_screens`] (D432).
 pub fn put_pointer_at(x: i32, y: i32) {
+    if xwayland::in_use() {
+        xwayland::put(x, y);
+        return;
+    }
     if !x11_desktop() {
-        let (w, h) = display_dimensions();
+        let (w, h) = pointer_screen();
         let along = |at: i32, size: i32| at as f32 / (size - 1).max(1) as f32;
-        return move_absolute(along(x, w), along(y, h));
+        move_absolute(along(x, w), along(y, h));
+        return;
     }
     // SAFETY: `dpy` is the open display `with_xtest` holds.
     if with_xtest(|api, dpy| unsafe {
@@ -77,59 +90,68 @@ pub fn put_pointer_at(x: i32, y: i32) {
     }
 }
 
+/// Whether X11 input moves the pointer itself. On Wayland it moves only what
+/// XWayland takes for it; Gamescope's Xwayland hands it on.
+fn x11_moves_the_pointer() -> bool {
+    !has_wayland_display() || gamescope_session()
+}
+
 /// Moves the mouse cursor to normalized coordinates `(x, y)` on the primary
-/// display (`0.0..=1.0`).
-pub fn move_absolute(x: f32, y: f32) {
+/// display (`0.0..=1.0`). False when nothing here can put it there: then a
+/// press or a scroll meant for that point would land somewhere else.
+pub fn move_absolute(x: f32, y: f32) -> bool {
     if !x.is_finite() || !y.is_finite() {
-        return;
+        return false;
     }
-    let (w, h) = display_dimensions();
+    if gamescope_session() && mouse_to(x, y, button_held()) {
+        return true;
+    }
+    if place_on_shared_screen(x, y) {
+        return true;
+    }
+    let (w, h) = pointer_screen();
     let (px, py) = normalized_to_pixels(x, y, w, h);
-    if gamescope_session() && with_uinput_pointer((w, h), |p| p.move_to(px, py)) {
-        return;
-    }
-    if with_wayland_portal(|p| p.move_absolute(x, y, w, h)) {
-        return;
-    }
     let sx = px.to_string();
     let sy = py.to_string();
     if has_wayland_display() && run_quiet("ydotool", &["mousemove", "--absolute", "-x", &sx, "-y", &sy]) {
-        return;
+        return true;
     }
-    if with_xtest(|api, dpy| unsafe {
+    if !x11_moves_the_pointer() {
+        return false;
+    }
+    with_xtest(|api, dpy| unsafe {
         let _ = (api.fake_motion)(dpy, -1, px, py, 0);
-    }) {
-        return;
-    }
-    if !run_quiet("xdotool", &["mousemove", "--", &sx, &sy]) {
-        let _ = run_quiet("ydotool", &["mousemove", "--absolute", "-x", &sx, "-y", &sy]);
-    }
+    }) || run_quiet("xdotool", &["mousemove", "--", &sx, &sy])
+        || run_quiet("ydotool", &["mousemove", "--absolute", "-x", &sx, "-y", &sy])
 }
 
 /// Injects a normalized touch event (`0.0..=1.0`) from reverse PC mirroring as
-/// absolute mouse movement + left button press/release.
-pub fn mirror_touch(action: TouchAction, x: f32, y: f32) {
+/// absolute mouse movement + left button press/release. False when the pointer
+/// couldn't be put there to press or to move: then nothing is pressed. A release
+/// always goes out.
+pub fn mirror_touch(action: TouchAction, x: f32, y: f32) -> bool {
     if !x.is_finite() || !y.is_finite() {
-        return;
+        return false;
     }
     let down = match action {
-        TouchAction::Move => {
-            move_absolute(x, y);
-            return;
-        }
+        TouchAction::Move => return move_absolute(x, y),
         TouchAction::Down => true,
         TouchAction::Up => false,
     };
-    if let Ok(mut s) = STATE.lock() {
-        s.held_left = down;
-    }
-    let (w, h) = display_dimensions();
+    let held = button_held();
+    let held_left = {
+        let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        std::mem::replace(&mut s.held_left, down)
+    };
+    let (w, h) = pointer_screen();
     let (px, py) = normalized_to_pixels(x, y, w, h);
     let sx = px.to_string();
     let sy = py.to_string();
-    for path in touch_paths(gamescope_session(), has_wayland_display()) {
+    let gamescope = gamescope_session();
+    for path in touch_paths(gamescope, has_wayland_display()) {
         let done = match path {
-            TouchPath::UinputPointer => with_uinput_pointer((w, h), |p| p.press_at(px, py, BTN_LEFT, down)),
+            // One device, so the press can't land before the move.
+            TouchPath::UinputMouse => mouse_to(x, y, held) && with_uinput(|u| u.button(BTN_LEFT, down)),
             TouchPath::XTest => with_xtest(|api, dpy| unsafe {
                 let _ = (api.fake_motion)(dpy, -1, px, py, 0);
                 let _ = (api.fake_button)(dpy, 1, c_int::from(down), 0);
@@ -139,18 +161,31 @@ pub fn mirror_touch(action: TouchAction, x: f32, y: f32) {
                 run_quiet("xdotool", &["mousemove", "--", &sx, &sy, button, "1"])
             }
             TouchPath::MoveThenPress => {
-                move_absolute(x, y);
+                if !move_absolute(x, y) && down {
+                    STATE.lock().unwrap_or_else(|e| e.into_inner()).held_left = held_left;
+                    return false;
+                }
                 mouse_button(MouseButton::Left, if down { ButtonAction::Down } else { ButtonAction::Up });
                 true
             }
         };
         if done {
-            return;
+            if gamescope {
+                note_tap_path(path);
+            }
+            return true;
         }
     }
+    false
 }
 
-fn x11_button_num(button: MouseButton) -> c_uint {
+/// Whether the phone holds a mouse button down.
+fn button_held() -> bool {
+    let s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+    s.held_left || s.held_right || s.held_middle
+}
+
+pub(super) fn x11_button_num(button: MouseButton) -> c_uint {
     match button {
         MouseButton::Left => 1,
         MouseButton::Middle => 2,
@@ -171,6 +206,9 @@ pub fn mouse_button(button: MouseButton, action: ButtonAction) {
     {
         let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
         s.record_button(button, action);
+    }
+    if xwayland::takes_buttons() {
+        return xwayland::button(button, action);
     }
     let evdev_btn = evdev_button_code(button);
     if with_uinput(|u| match action {
@@ -229,9 +267,8 @@ pub fn mouse_button(button: MouseButton, action: ButtonAction) {
     }
 }
 
-/// Releases a single held mouse button: releases Gamescope's `UINPUT_POINTER`
-/// if active, never opens a Wayland portal consent prompt, and avoids XTest on
-/// Wayland.
+/// Releases a single held mouse button: never opens a Wayland portal consent
+/// prompt, and avoids XTest on Wayland, except in Gamescope's session.
 pub fn release_button(button: MouseButton) {
     {
         let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
@@ -254,20 +291,33 @@ pub fn reset_pointer_state() {
     STATE.lock().unwrap_or_else(|e| e.into_inner()).reset_remainders();
 }
 
+fn release_with_xtest(left: bool, right: bool, middle: bool) -> bool {
+    // SAFETY: `dpy` is the open display `with_xtest` holds.
+    with_xtest(|api, dpy| unsafe {
+        for (down, button) in [(left, 1), (middle, 2), (right, 3)] {
+            if down {
+                let _ = (api.fake_button)(dpy, button, 0, 0);
+            }
+        }
+    })
+}
+
 fn release_buttons_os(left: bool, right: bool, middle: bool) {
     if !left && !right && !middle {
         return;
     }
-    // A tap in Gamescope's session presses the uinput pointer's button. The
-    // kernel drops a release for a button that isn't down, so this is safe
-    // whichever device pressed it, and the other backends still run.
-    if let Some(pointer) = UINPUT_POINTER.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
-        let held = [(left, BTN_LEFT), (middle, BTN_MIDDLE), (right, BTN_RIGHT)];
-        let mut events: Vec<_> =
-            held.into_iter().filter(|&(down, _)| down).map(|(_, btn)| (EV_KEY, btn, 0)).collect();
-        events.push((EV_SYN, SYN_REPORT, 0));
-        let _ = pointer.write(&events);
+    for (down, button) in
+        [(left, MouseButton::Left), (right, MouseButton::Right), (middle, MouseButton::Middle)]
+    {
+        if down {
+            xwayland::let_go(button);
+        }
     }
+    // A tap from the phone's view of the screen doesn't go through uinput on X11: XTest
+    // pressed it, and only XTest lets it go. The X server drops a release too for a button
+    // its XTest pointer doesn't hold.
+    let xtest_released =
+        (gamescope_session() || !has_wayland_display()) && release_with_xtest(left, right, middle);
     if with_uinput(|u| {
         let mut ok = true;
         if left {
@@ -315,19 +365,7 @@ fn release_buttons_os(left: bool, right: bool, middle: bool) {
             return;
         }
     }
-    if !has_wayland_display()
-        && with_xtest(|api, dpy| unsafe {
-            if left {
-                let _ = (api.fake_button)(dpy, 1, 0, 0);
-            }
-            if middle {
-                let _ = (api.fake_button)(dpy, 2, 0, 0);
-            }
-            if right {
-                let _ = (api.fake_button)(dpy, 3, 0, 0);
-            }
-        })
-    {
+    if xtest_released {
         return;
     }
     if left && !run_quiet("xdotool", &["mouseup", "1"]) {
@@ -352,6 +390,9 @@ pub fn scroll(dx: f32, dy: f32) {
     };
     if nx == 0 && ny == 0 {
         return;
+    }
+    if xwayland::takes_buttons() {
+        return xwayland::scroll(nx, ny);
     }
     if with_uinput(|u| u.scroll(nx, ny)) {
         return;

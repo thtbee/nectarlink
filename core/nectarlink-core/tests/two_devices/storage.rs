@@ -75,6 +75,61 @@ async fn a_read_that_breaks_off_isnt_taken_for_a_whole_file() {
     assert_eq!(bytes.len(), 40);
 }
 
+/// The cable is pulled in the middle of a file and only mobile data is left: the rest stays on
+/// the phone while "Remote PC file access" is off, and goes on when Wi-Fi is back or it's on.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_rest_of_a_file_doesnt_go_over_mobile_data() {
+    use nectarlink_core::{FolderStorage, STORAGE_MOUNT, STORAGE_READ};
+    // More than the connection holds on its way.
+    const SIZE: u64 = 256 << 20;
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_MOUNT]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ]).await;
+    let root = tempfile::tempdir().unwrap();
+    std::fs::File::create(root.path().join("video.mp4")).unwrap().set_len(SIZE).unwrap();
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(root.path()));
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+
+    // How much of the file came, and whether that was all.
+    let read_with = async |then: &dyn Fn()| {
+        let opened = pc.node.storage_read_stream(phone_id, "video.mp4", 0, None).await;
+        let (_, mut recv) = opened.unwrap();
+        let mut got = recv.read_chunk(64 * 1024).await.unwrap().unwrap().len() as u64;
+        phone.node.storage_as_if_relayed(true);
+        then();
+        let whole = loop {
+            match recv.read_chunk(64 * 1024).await {
+                Ok(Some(chunk)) => got += chunk.len() as u64,
+                Ok(None) => break true,
+                Err(_) => break false,
+            }
+        };
+        phone.node.storage_as_if_relayed(false);
+        (got, whole)
+    };
+    let limit = Duration::from_secs(90);
+
+    let (got, whole) = tokio::time::timeout(limit, read_with(&|| ())).await.expect("it ends");
+    assert!(!whole && got < SIZE, "{got} bytes came");
+
+    let node = phone.node.clone();
+    let wifi_back = move || {
+        let node = node.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_secs(2)).await;
+            node.storage_as_if_relayed(false);
+        });
+    };
+    let came = tokio::time::timeout(limit, read_with(&wifi_back)).await.expect("it goes on");
+    assert_eq!(came, (SIZE, true));
+
+    phone.node.set_device_toggle(pc_id, "remote_files", true).unwrap();
+    let came = tokio::time::timeout(limit, read_with(&|| ())).await.expect("it goes on");
+    assert_eq!(came, (SIZE, true));
+}
+
 /// A whole file, or nothing at the place it was to go.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_phone_downloads_a_pcs_file_whole() {
@@ -463,13 +518,24 @@ async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_se
 
     // Sent as it comes in, with no file on the PC. One that breaks off changes nothing.
     std::fs::write(storage_root.path().join("Projects/live.txt"), b"old").unwrap();
-    let (pieces, arriving) = tokio::sync::mpsc::channel(4);
-    pieces.send(b"new ".to_vec()).await.unwrap();
-    pieces.send(b"text".to_vec()).await.unwrap();
-    drop(pieces);
+    let new_text = async || {
+        let (pieces, arriving) = tokio::sync::mpsc::channel(4);
+        pieces.send(b"new ".to_vec()).await.unwrap();
+        pieces.send(b"text".to_vec()).await.unwrap();
+        arriving
+    };
+    // Nor does one over a version the phone hasn't got.
+    let refused = with_timeout(
+        "write pieces over another version",
+        pc.node.storage_write_pieces(phone_id, "Projects/live.txt", 8, Vec::new(), new_text().await),
+    );
+    assert!(refused.await.unwrap_err().is_another_version());
+    assert_eq!(std::fs::read(storage_root.path().join("Projects/live.txt")).unwrap(), b"old");
+    let (meta, _) = pc.node.storage_read(phone_id, "Projects/live.txt", 0, Some(0)).await.unwrap();
+    let old = vec![nectarlink_core::StorageVersion { size: meta.size, modified: meta.modified }];
     let done = with_timeout(
         "write pieces",
-        pc.node.storage_write_pieces(phone_id, "Projects/live.txt", 8, arriving),
+        pc.node.storage_write_pieces(phone_id, "Projects/live.txt", 8, old, new_text().await),
     )
     .await
     .unwrap();
@@ -478,7 +544,9 @@ async fn phone_storage_lists_reads_ranges_writes_resumes_mutates_and_enforces_se
     let (pieces, arriving) = tokio::sync::mpsc::channel(4);
     pieces.send(b"cut".to_vec()).await.unwrap();
     drop(pieces);
-    assert!(pc.node.storage_write_pieces(phone_id, "Projects/live.txt", 8, arriving).await.is_err());
+    let now = vec![nectarlink_core::StorageVersion { size: done.size, modified: done.modified }];
+    let cut = pc.node.storage_write_pieces(phone_id, "Projects/live.txt", 8, now, arriving).await;
+    assert!(!cut.unwrap_err().is_another_version());
     assert_eq!(std::fs::read(storage_root.path().join("Projects/live.txt")).unwrap(), b"new text");
 
     // Only an empty folder, for a plain `rmdir`: one that got a file since stays.
@@ -699,4 +767,274 @@ async fn storage_streams_share_one_allow_once_and_stay_quiet_after_not_now() {
         1,
         "no new question within the quiet time"
     );
+}
+
+/// An upload that names what it may replace never takes the place of another
+/// version, also not of one that came while it was sent.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_upload_replaces_only_the_version_it_names() {
+    use nectarlink_core::{FolderStorage, STORAGE_MOUNT, STORAGE_READ, STORAGE_WRITE, StorageVersion};
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_MOUNT]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ, STORAGE_WRITE]).await;
+    let root = tempfile::tempdir().unwrap();
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(root.path()));
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+
+    let here = tempfile::tempdir().unwrap();
+    let mine = here.path().join("notes.txt");
+    std::fs::write(&mine, b"the PC's notes").unwrap();
+    let there = root.path().join("notes.txt");
+    let write = async |replaces: Vec<StorageVersion>| {
+        with_timeout("write", pc.node.storage_write_over(phone_id, "notes.txt", &mine, replaces)).await
+    };
+
+    // Nothing there: also fine where a version was expected.
+    let old = StorageVersion { size: 3, modified: 1_700_000_000_000 };
+    let done = write(vec![old]).await.unwrap();
+    std::fs::remove_file(&there).unwrap();
+    write(vec![]).await.unwrap();
+    assert_eq!(std::fs::read(&there).unwrap(), b"the PC's notes");
+
+    // The phone's own: refused, whatever was expected, and still whole.
+    std::fs::write(&there, b"written on the phone").unwrap();
+    for replaces in [vec![], vec![old], vec![StorageVersion { size: done.size, modified: done.modified }]] {
+        assert!(write(replaces).await.is_err());
+        assert_eq!(std::fs::read(&there).unwrap(), b"written on the phone");
+    }
+    // The version asked for a moment ago is replaced.
+    let (meta, _) = pc.node.storage_read(phone_id, "notes.txt", 0, Some(0)).await.unwrap();
+    write(vec![old, StorageVersion { size: meta.size, modified: meta.modified }]).await.unwrap();
+    assert_eq!(std::fs::read(&there).unwrap(), b"the PC's notes");
+
+    // What it holds is compared, not its date.
+    let same = async || {
+        with_timeout("compare", pc.node.storage_same_content(phone_id, "notes.txt", &mine)).await.unwrap()
+    };
+    let (meta, _) = pc.node.storage_read(phone_id, "notes.txt", 0, Some(0)).await.unwrap();
+    assert_eq!(same().await, Some(StorageVersion { size: meta.size, modified: meta.modified }));
+    std::fs::write(&there, b"the PC's NOTES").unwrap();
+    assert_eq!(same().await, None, "as long, but not the same");
+    std::fs::write(&there, b"longer than the PC's notes").unwrap();
+    assert_eq!(same().await, None);
+}
+
+/// A file much larger than what a connection carries ahead, with something of its own in each MiB.
+fn write_big(path: &std::path::Path, mark: u8) -> u64 {
+    use std::io::{Seek, SeekFrom, Write};
+    const MIB: u64 = 1024 * 1024;
+    let mut file = std::fs::File::create(path).unwrap();
+    for at in 0..96u64 {
+        file.seek(SeekFrom::Start(at * MIB)).unwrap();
+        file.write_all(&[mark, at as u8, 1, 2, 3]).unwrap();
+    }
+    file.set_len(96 * MIB + 7).unwrap();
+    96 * MIB + 7
+}
+
+fn same_files(a: &std::path::Path, b: &std::path::Path) -> bool {
+    let hash = |path: &std::path::Path| {
+        let mut hasher = blake3::Hasher::new();
+        std::io::copy(&mut std::fs::File::open(path).unwrap(), &mut hasher).unwrap();
+        hasher.finalize()
+    };
+    hash(a) == hash(b)
+}
+
+/// The connection drops in the middle of a large file: the copy waits, and goes on from there.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_save_goes_on_after_the_connection_dropped() {
+    use nectarlink_core::{FolderStorage, STORAGE_READ};
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ]).await;
+    let (root, into) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let film = root.path().join("film.mp4");
+    let size = write_big(&film, 1);
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(root.path()));
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+
+    let mut hold = pc.node.hold_at("fetch.read");
+    let started = pc.node.storage_save(phone_id, "film.mp4", into.path().to_path_buf(), u64::MAX);
+    let id = with_timeout("start", started).await.unwrap().transfer_id;
+    let now = || pc.node.storage_save_transfer(&id).expect("still listed");
+    with_timeout("some of it is here", hold.reached()).await;
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    eventually("offline", || pc.node.session_epoch(&phone_id).is_none()).await;
+    hold.release();
+    eventually("it waits", || now().state == TransferState::Waiting).await;
+    let had = now().done;
+    assert!(had > 0 && had < size, "cut off in the middle: {had} of {size}");
+    tokio::time::sleep(Duration::from_secs(1)).await;
+
+    // Never back to the start.
+    let mut events = pc.node.events();
+    phone.node.set_reconnect(pc_id, true).unwrap();
+    eventually("all of it is here", || now().state.is_finished()).await;
+    let TransferState::Done { saved } = now().state else { panic!("{:?}", now().state) };
+    while let Ok(event) = events.try_recv() {
+        if let NodeEvent::Transfer(t) = event {
+            assert!(t.id != id || t.done >= had, "{} after {had}", t.done);
+        }
+    }
+    assert!(same_files(&film, &saved[0]));
+    assert_eq!(std::fs::read_dir(into.path()).unwrap().count(), 1, "no part of it is left");
+}
+
+/// An update of the PC app waits while files go across, and not for one that hangs.
+#[tokio::test(flavor = "multi_thread")]
+async fn it_shows_when_part_of_a_file_last_went_across() {
+    use nectarlink_core::{FolderStorage, STORAGE_READ, STORAGE_WRITE};
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ, STORAGE_WRITE]).await;
+    let (root, here) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    // Several pieces of it.
+    std::fs::write(root.path().join("film.mp4"), vec![1; 512 * 1024]).unwrap();
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(root.path()));
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+
+    with_timeout("list", pc.node.storage_list(phone_id, "")).await.unwrap();
+    assert_eq!(pc.node.storage_moved_at(), None, "looking into a folder is no copy");
+
+    let part = here.path().join("film");
+    let file = tokio::fs::File::create(&part).await.unwrap();
+    let mut hold = pc.node.hold_at("fetch.read");
+    let looks = async {
+        with_timeout("some of it is here", hold.reached()).await;
+        let moved = pc.node.storage_moved_at();
+        assert!(moved.is_some());
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert_eq!(pc.node.storage_moved_at(), moved, "nothing comes while it hangs");
+        hold.release();
+        moved
+    };
+    let fetch = pc.node.storage_fetch(phone_id, "film.mp4", file, part.clone(), WAIT, || true);
+    let (fetched, first) = with_timeout("fetch", async { tokio::join!(fetch, looks) }).await;
+    assert_eq!(fetched.unwrap().version.size, 512 * 1024);
+    let fetched_at = pc.node.storage_moved_at();
+    assert!(fetched_at > first);
+
+    let sent = pc.node.storage_write_over(phone_id, "back.mp4", &part, vec![]);
+    with_timeout("send", sent).await.unwrap();
+    let sent_at = pc.node.storage_moved_at();
+    assert!(sent_at > fetched_at);
+    let same = with_timeout("compare", pc.node.storage_same_content(phone_id, "back.mp4", &part)).await;
+    assert!(same.unwrap().is_some());
+    assert!(pc.node.storage_moved_at() > sent_at);
+}
+
+/// What's here of a file that changed meanwhile doesn't go with what's there now, and a
+/// device that may not be used, or doesn't come back, ends the wait.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_fetch_ends_when_the_file_changed_or_nobody_comes_back() {
+    use nectarlink_core::{FolderStorage, STORAGE_READ};
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ]).await;
+    let (root, into) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let film = root.path().join("film.mp4");
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(root.path()));
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+
+    let fetch = async |name: &str, wait_for: Duration, may: bool| {
+        let part = into.path().join(name);
+        let file = tokio::fs::File::create(&part).await.unwrap();
+        pc.node.storage_fetch(phone_id, "film.mp4", file, part, wait_for, || may).await
+    };
+    // Whole, with its version and what it holds.
+    let size = write_big(&film, 1);
+    let whole = with_timeout("whole", fetch("whole", WAIT, true)).await.unwrap();
+    assert_eq!(whole.version.size, size);
+    assert!(same_files(&film, &into.path().join("whole")));
+    assert_eq!(whole.hash, blake3::hash(&std::fs::read(&film).unwrap()));
+
+    // Written over in place, as long as before, with the connection up all along.
+    let mut hold = pc.node.hold_at("fetch.read");
+    let written = async {
+        use std::io::{Seek, SeekFrom, Write};
+        with_timeout("some of it is here", hold.reached()).await;
+        let mut there = std::fs::OpenOptions::new().write(true).open(&film).unwrap();
+        there.seek(SeekFrom::Start(95 * 1024 * 1024)).unwrap();
+        there.write_all(&[9; 5]).unwrap();
+        there.set_modified(std::time::SystemTime::now() + Duration::from_secs(10)).unwrap();
+        hold.release();
+    };
+    let (ended, ()) = tokio::join!(fetch("written", WAIT, true), written);
+    assert!(matches!(ended, Err(Error::Protocol(_))), "{ended:?}");
+
+    // One that only got longer meanwhile, as a log does, arrives as it was. With something
+    // else in it as well, it's a mix.
+    let was = std::fs::read(&film).unwrap();
+    for (name, writes_over) in [("log", false), ("both", true)] {
+        let mut hold = pc.node.hold_at("fetch.read");
+        let grows = async {
+            use std::io::{Seek, SeekFrom, Write};
+            with_timeout("some of it is here", hold.reached()).await;
+            let mut there = std::fs::OpenOptions::new().write(true).open(&film).unwrap();
+            there.seek(SeekFrom::End(0)).unwrap();
+            there.write_all(b"one more line").unwrap();
+            if writes_over {
+                there.rewind().unwrap();
+                there.write_all(&[7; 5]).unwrap();
+            }
+            hold.release();
+        };
+        let (ended, ()) = tokio::join!(fetch(name, WAIT, true), grows);
+        if writes_over {
+            assert!(matches!(ended, Err(Error::Protocol(_))), "{ended:?}");
+        } else {
+            assert_eq!(ended.unwrap().version.size, size);
+            assert!(std::fs::read(into.path().join(name)).unwrap() == was);
+        }
+    }
+    // It got longer, and is gone before what came can be compared: it may be a mix.
+    let mut hold = pc.node.hold_at("fetch.read");
+    let mut longer = pc.node.hold_at("fetch.longer");
+    let goes = async {
+        use std::io::Write;
+        with_timeout("some of it is here", hold.reached()).await;
+        let mut there = std::fs::OpenOptions::new().append(true).open(&film).unwrap();
+        there.write_all(b"and one more").unwrap();
+        drop(there);
+        hold.release();
+        with_timeout("all of it is here", longer.reached()).await;
+        std::fs::remove_file(&film).unwrap();
+        longer.release();
+    };
+    let (ended, ()) = tokio::join!(fetch("gone", WAIT, true), goes);
+    assert!(matches!(ended, Err(Error::Protocol(_))), "{ended:?}");
+    write_big(&film, 1);
+
+    let mut hold = pc.node.hold_at("fetch.read");
+    let changed = async {
+        with_timeout("some of it is here", hold.reached()).await;
+        phone.node.set_reconnect(pc_id, false).unwrap();
+        eventually("offline", || pc.node.session_epoch(&phone_id).is_none()).await;
+        write_big(&film, 2);
+        phone.node.set_reconnect(pc_id, true).unwrap();
+        hold.release();
+    };
+    let (ended, ()) = tokio::join!(fetch("changed", WAIT, true), changed);
+    assert!(matches!(ended, Err(Error::Protocol(_))), "{ended:?}");
+    eventually("back", || pc.node.session_epoch(&phone_id).is_some()).await;
+
+    let mut hold = pc.node.hold_at("fetch.read");
+    let refused = async {
+        with_timeout("some of it is here", hold.reached()).await;
+        phone.node.set_reconnect(pc_id, false).unwrap();
+        eventually("offline", || pc.node.session_epoch(&phone_id).is_none()).await;
+        phone.node.set_reconnect(pc_id, true).unwrap();
+        hold.release();
+    };
+    let (ended, ()) = tokio::join!(fetch("refused", Duration::from_secs(3), false), refused);
+    assert!(matches!(ended, Err(Error::Offline)), "{ended:?}");
 }

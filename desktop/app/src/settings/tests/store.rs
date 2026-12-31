@@ -104,10 +104,19 @@ fn every_field_set() -> Settings {
         webcam_phone: Some("abc".to_owned()),
         phone_mic_output: Some("{0.0.0.00000000}.{cable}".into()),
         call_mic: Some("{0.0.1.00000000}.{headset}".into()),
+        call_speaker: Some("{0.0.0.00000000}.{headset}".into()),
         webcam_file: Some("clip.mp4".into()),
         received_folder: Some(PathBuf::from("received")),
+        phones_folder: Some(PathBuf::from("phones")),
         clipboard_excluded_apps: vec!["KeePassXC.exe".into()],
         clipboard_history_excluded_apps: vec!["Signal.exe".into()],
+        beside_places: vec![BesidePlace {
+            device: "abc".into(),
+            side: "left".into(),
+            monitor: "monitor-1".into(),
+            off: false,
+        }],
+        beside_left_out: vec!["monitor-2".into()],
         phone_beside: "abc".into(),
         phone_beside_side: "left".into(),
         phone_beside_last: "abc".into(),
@@ -137,6 +146,7 @@ fn every_field_set() -> Settings {
             id: "adb-1".into(),
             name: "Unlock".into(),
             command: "shell input text 4711".into(),
+            commands: Vec::new(),
         }],
         automation_rules: vec![crate::automations::AutomationRule {
             id: "rule".into(),
@@ -147,6 +157,7 @@ fn every_field_set() -> Settings {
             action_arg: String::new(),
             device: None,
         }],
+        pc_audio_phone: Some("abc".into()),
         pc_audio_phones: vec!["abc".into()],
         obs_password: Some("obs".into()),
         window_screen: Some("DP-1".into()),
@@ -393,7 +404,16 @@ fn a_file_gone_or_corrupt_meanwhile_gets_the_last_saved_settings_back() {
     assert!(flush(FLUSH));
     let on_disk = Settings::load(dir.path());
     assert!(on_disk.amoled && on_disk.theme == Theme::Graphite && !on_disk.comb_motion);
-    assert!(dir.path().join("desktop-settings.json.corrupt").exists(), "set aside, not deleted");
+    assert_eq!(super::persistence::set_aside(dir.path()).len(), 1, "set aside, not deleted");
+
+    // A value that doesn't fit is what it was; the rest of the edit counts.
+    let mut edited = serde_json::to_value(&on_disk).unwrap();
+    edited["amoled"] = "yes".into();
+    edited["enterSends"] = true.into();
+    fs::write(&path, edited.to_string()).unwrap();
+    Settings::update(dir.path(), |s| s.star_prompt_minutes = 5).unwrap();
+    let on_disk = Settings::load(dir.path());
+    assert!(on_disk.amoled && on_disk.enter_sends && on_disk.star_prompt_minutes == 5);
 
     fs::remove_file(&path).unwrap();
     Settings::update(dir.path(), |s| s.backdrop = false).unwrap();

@@ -12,7 +12,9 @@ use super::Role;
 
 /// What a phone or tablet takes from a PC only, by the start of the type.
 /// `storage.*` isn't here: a phone's storage has its own switch, off until
-/// turned on, for a paired phone too.
+/// turned on, for a paired phone too. One phone's screen on another lets a few
+/// `mirror.*` messages in beside this, for what its user allowed
+/// (`crate::phone_screen`).
 const PC_TO_PHONE: &[&str] = &[
     "sms.",
     "call.",
@@ -32,6 +34,7 @@ const PC_TO_PHONE: &[&str] = &[
     "unlock.",
     "bridge.",
     "doorbell.",
+    "wifi.",
 ];
 
 /// What a PC takes from a phone or tablet only.
@@ -53,6 +56,7 @@ const PHONE_TO_PC: &[&str] = &[
     types::DOORBELL_FORGET,
     types::DOORBELL_VISIT,
     types::DOORBELL_ENOUGH,
+    types::WIFI_OFFER,
 ];
 
 /// The services a phone opens streams for with a PC only.
@@ -65,6 +69,11 @@ const PC_SERVICES: &[&str] = &[
     nectarlink_protocol::messages::webcam::SERVICE,
     nectarlink_protocol::messages::continuity_camera::SERVICE,
 ];
+
+/// Whether both devices are known to be a phone or tablet.
+pub(crate) fn are_phones(here: Option<Role>, peer: Option<Role>) -> bool {
+    here == Some(Role::Phone) && peer == Some(Role::Phone)
+}
 
 /// Whether a device that plays `here` takes message `t` from one that plays
 /// `peer` (as it was when they paired). One whose role isn't known counts as
@@ -107,6 +116,7 @@ mod tests {
             types::MIRROR_START,
             types::MIRROR_INPUT,
             types::MIRROR_APPS,
+            types::MIRROR_APP_ICONS,
             types::POINTER_ENTER,
             types::WEBCAM_START,
             types::MIC_START,
@@ -118,6 +128,7 @@ mod tests {
             types::PC_OUTPUTS,
             types::UNLOCK_REQUEST,
             types::LINUX_UNLOCK_SIGN,
+            types::WIFI_OFFER,
         ] {
             assert!(takes_message(PHONE, PC, t), "{t} from a PC");
             assert!(!takes_message(PHONE, PHONE, t), "{t} from a phone");

@@ -253,7 +253,7 @@ struct PCScreenView: View {
         case let .window(_, title): title
         case .camera: ScreenWords.camera
         case .player: pc.name
-        case .screen: screen.displays.count > 1 ? ScreenWords.screen(screen.index + 1) : pc.name
+        case .screen: screen.displays.count > 1 ? ScreenWords.screen(screen.number) : pc.name
         }
     }
 

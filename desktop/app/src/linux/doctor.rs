@@ -4,14 +4,15 @@
 #![allow(unsafe_code)]
 
 use std::collections::HashMap;
-use std::fs::{self, OpenOptions};
+use std::fs;
 use std::io::Result;
 use std::net::Ipv4Addr;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, SystemTime};
 
-pub const DEFAULT_PORT: u16 = 7718;
+use nectarlink_core::DEFAULT_PORT;
+
 pub const MDNS_PORT: u16 = 5353;
 const LOCALSEND_PORT: u16 = 53317;
 
@@ -40,13 +41,30 @@ fn is_vpn(name: &str) -> bool {
     ["tun", "tap", "wg", "tailscale", "nordlynx", "ppp", "zt"].iter().any(|p| name.starts_with(p))
 }
 
+/// The ports phones reach this PC at, as the core remembers them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct NodePorts {
+    main: u16,
+    /// Another one for IPv6, once it was started with "Connect over mobile data" on.
+    ipv6: Option<u16>,
+}
+
+impl NodePorts {
+    /// Reads "<main> [<ipv6>]". Without it the app hasn't run yet.
+    fn parse(text: &str) -> Self {
+        let mut ports = text.split_whitespace().map(|port| port.parse::<u16>().ok().filter(|p| *p > 0));
+        let main = ports.next().flatten().unwrap_or(DEFAULT_PORT);
+        Self { main, ipv6: ports.next().flatten().filter(|ipv6| *ipv6 != main) }
+    }
+
+    fn in_use() -> Self {
+        let port_file = crate::core_host::host().data_dir.join("port");
+        Self::parse(&fs::read_to_string(port_file).unwrap_or_default())
+    }
+}
+
 pub fn active_node_port() -> u16 {
-    let port_file = crate::core_host::host().data_dir.join("port");
-    fs::read_to_string(port_file)
-        .ok()
-        .and_then(|s| s.trim().parse::<u16>().ok())
-        .filter(|&p| p > 0)
-        .unwrap_or(DEFAULT_PORT)
+    NodePorts::in_use().main
 }
 
 /// Where the ports this app (or install.sh) opened are noted, one a line: the
@@ -55,9 +73,24 @@ fn opened_file() -> std::path::PathBuf {
     crate::core_host::host().data_dir.join("firewall_verified")
 }
 
+/// The note for `ports`, which were opened now. Ones the note had before may be
+/// open still: they get a line of their own, for the uninstaller to close.
+fn opened_note(before: &str, ports: &[u16]) -> String {
+    let mut text: String = ports.iter().map(|port| format!("{port}\n")).collect();
+    let mut noted: Vec<u16> = Vec::new();
+    for port in before.split(|c: char| !c.is_ascii_digit()).filter_map(|port| port.parse().ok()) {
+        if !ports.contains(&port) && !noted.contains(&port) {
+            noted.push(port);
+            text.push_str(&format!("earlier {port}\n"));
+        }
+    }
+    text
+}
+
 fn record_opened(ports: &[u16]) {
-    let text: String = ports.iter().map(|port| format!("{port}\n")).collect();
-    let _ = fs::write(opened_file(), text);
+    let file = opened_file();
+    let before = fs::read_to_string(&file).unwrap_or_default();
+    let _ = fs::write(file, opened_note(&before, ports));
 }
 
 /// Whether `port` was opened, by the note in `opened`, and the firewall's
@@ -92,6 +125,22 @@ fn ask(program: &str, args: &[&str]) -> Option<String> {
     out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
+/// Whether `spec`, ports as firewalls write them (`7718`, `7718/udp`,
+/// `1025-65535/tcp`, `80,7000:8000/udp`), has `port` for `protocol`.
+fn covers(spec: &str, port: u16, protocol: &str) -> bool {
+    let (ports, only) = spec.split_once('/').map_or((spec, None), |(ports, only)| (ports, Some(only)));
+    only.is_none_or(|only| only.eq_ignore_ascii_case(protocol))
+        && ports.split(',').any(|range| {
+            let (first, last) = range.split_once(['-', ':']).unwrap_or((range, range));
+            matches!((first.parse::<u16>(), last.parse::<u16>()), (Ok(first), Ok(last)) if (first..=last).contains(&port))
+        })
+}
+
+/// What devices reach `port` with: LocalSend is HTTPS, NectarLink itself QUIC.
+fn protocol_of(port: u16) -> &'static str {
+    if port == LOCALSEND_PORT { "tcp" } else { "udp" }
+}
+
 pub fn parse_ufw_status_for_port(output: &str, port: u16) -> Option<Firewall> {
     let lower = output.to_ascii_lowercase();
     if lower.contains("status: inactive") {
@@ -101,13 +150,8 @@ pub fn parse_ufw_status_for_port(output: &str, port: u16) -> Option<Firewall> {
         return None;
     }
 
-    let port_str = port.to_string();
-    let port_tcp = format!("{port}/tcp");
-    let port_udp = format!("{port}/udp");
-    let port_colon = format!("{port}:");
-
-    let mut tcp_allowed = false;
-    let mut udp_allowed = false;
+    let protocol = protocol_of(port);
+    let mut allowed = false;
     let mut blocked = false;
 
     for line in output.lines() {
@@ -123,58 +167,91 @@ pub fn parse_ufw_status_for_port(output: &str, port: u16) -> Option<Firewall> {
         if tokens.len() < 2 {
             continue;
         }
-        let port_spec = tokens[0].to_ascii_lowercase();
-        let touches_port = port_spec == port_str
-            || port_spec == port_tcp
-            || port_spec == port_udp
-            || port_spec.starts_with(&port_colon);
-        if !touches_port {
+        if !covers(tokens[0], port, protocol) {
             continue;
         }
         let upper_line = trimmed.to_ascii_uppercase();
         if upper_line.contains("DENY") || upper_line.contains("REJECT") {
             // The first rule that fits decides, so one after ours does nothing.
-            blocked |= !(tcp_allowed && udp_allowed);
+            blocked |= !allowed;
         } else if upper_line.contains("ALLOW") {
-            if port_spec == port_str {
-                tcp_allowed = true;
-                udp_allowed = true;
-            } else if port_spec.ends_with("/tcp") {
-                tcp_allowed = true;
-            } else if port_spec.ends_with("/udp") {
-                udp_allowed = true;
-            }
+            allowed = true;
         }
     }
 
-    let allowed = !blocked && tcp_allowed && udp_allowed;
-    Some(Firewall { on: true, allowed, blocked })
+    Some(Firewall { on: true, allowed: allowed && !blocked, blocked })
+}
+
+/// One of a firewalld rich rule's settings: `port="1025-65535"`.
+fn rich_setting<'a>(rule: &'a str, name: &str) -> Option<&'a str> {
+    let rest = &rule[rule.find(&format!(" {name}=\""))? + name.len() + 3..];
+    rest.split('"').next()
 }
 
 pub fn parse_firewalld_output_for_port(state: &str, ports: &str, rich_rules: &str, port: u16) -> Firewall {
     if !state.trim().eq_ignore_ascii_case("running") {
         return Firewall { on: false, allowed: true, blocked: false };
     }
-    let port_tcp = format!("{port}/tcp");
-    let port_dash = format!("{port}-");
-    let port_attr = format!("port=\"{port}\"");
-
+    let protocol = protocol_of(port);
     let mut blocked = false;
-    let mut rich_allowed = false;
-    for line in rich_rules.lines() {
-        let lower = line.to_ascii_lowercase();
-        if lower.contains(&port_attr) {
-            if lower.contains("reject") || lower.contains("drop") {
-                blocked = true;
-            } else if lower.contains("accept") {
-                rich_allowed = true;
-            }
+    let mut allowed = ports.split_whitespace().any(|spec| covers(spec, port, protocol));
+    for rule in rich_rules.lines() {
+        // A forwarded or a source port says nothing about what comes in here.
+        let named = rule.contains(" port port=")
+            && rich_setting(rule, "port").is_some_and(|spec| covers(spec, port, protocol))
+            && rich_setting(rule, "protocol").is_none_or(|p| p.eq_ignore_ascii_case(protocol));
+        if named {
+            blocked |= rule.contains(" reject") || rule.contains(" drop");
+            allowed |= rule.contains(" accept");
         }
     }
+    Firewall { on: true, allowed: allowed && !blocked, blocked }
+}
 
-    let port_allowed =
-        ports.split_whitespace().any(|p| p.eq_ignore_ascii_case(&port_tcp) || p.starts_with(&port_dash));
-    Firewall { on: true, allowed: !blocked && (port_allowed || rich_allowed), blocked }
+/// What a zone (`firewall-cmd --zone=... --list-all`) does with `port`.
+fn parse_firewalld_zone(listed: &str, port: u16) -> Firewall {
+    let setting =
+        |name: &str| listed.lines().find_map(|line| line.trim().strip_prefix(name)).unwrap_or_default();
+    let rich = listed.split_once("rich rules:").map_or("", |(_, rules)| rules);
+    let mut found = parse_firewalld_output_for_port("running", setting("ports:"), rich, port);
+    // The "trusted" zone lets everything in.
+    found.allowed |= setting("target:").trim() == "ACCEPT" && !found.blocked;
+    found
+}
+
+/// The zones `interfaces` are in: the ones `firewall-cmd --get-active-zones`
+/// (`active`) names for them, and the default one for the rest. No interface
+/// means no network, and the default zone is the one that will count.
+fn zones_of(active: &str, default: &str, interfaces: &[String]) -> Vec<String> {
+    let mut zone_of: HashMap<&str, &str> = HashMap::new();
+    let mut zone = "";
+    for line in active.lines() {
+        if !line.starts_with(char::is_whitespace) {
+            // Newer versions add "(default)".
+            zone = line.split_whitespace().next().unwrap_or_default();
+        } else if let Some(names) = line.trim().strip_prefix("interfaces:") {
+            zone_of.extend(names.split_whitespace().map(|name| (name, zone)));
+        }
+    }
+    let default = default.trim();
+    let mut zones: Vec<String> = Vec::new();
+    let used = interfaces.iter().map(|name| *zone_of.get(name.as_str()).unwrap_or(&default));
+    for zone in used.chain(interfaces.is_empty().then_some(default)) {
+        // It becomes part of a command root runs.
+        let named =
+            !zone.is_empty() && zone.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'));
+        if named && !zones.iter().any(|z| z == zone) {
+            zones.push(zone.to_owned());
+        }
+    }
+    zones
+}
+
+/// The firewalld zones phones come in through.
+fn firewalld_zones() -> Vec<String> {
+    let active = ask("firewall-cmd", &["--get-active-zones"]).unwrap_or_default();
+    let default = ask("firewall-cmd", &["--get-default-zone"]).unwrap_or_default();
+    zones_of(&active, &default, &interfaces_with_ipv4().0)
 }
 
 fn check_ufw_config_fallback(port: u16) -> Option<Firewall> {
@@ -203,8 +280,13 @@ fn check_ufw_config_fallback(port: u16) -> Option<Firewall> {
 }
 
 fn is_service_active(service: &str) -> bool {
+    any_service_active(&[service])
+}
+
+fn any_service_active(services: &[&str]) -> bool {
     Command::new("systemctl")
-        .args(["is-active", "--quiet", service])
+        .args(["is-active", "--quiet"])
+        .args(services)
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status()
@@ -253,22 +335,22 @@ fn ufw(port: u16) -> Option<Firewall> {
         .filter(|ufw| ufw.on)
 }
 
-/// What firewalld says about `port`, if it's running.
+/// What firewalld says about `port`, if it's running: allowed only where every
+/// network this PC is on lets it in.
 fn firewalld(port: u16) -> Option<Firewall> {
-    let state = ask("firewall-cmd", &["--state"])?;
-    let ports = ask("firewall-cmd", &["--list-ports"]);
-    let rich = ask("firewall-cmd", &["--list-rich-rules"]);
-    let mut found = parse_firewalld_output_for_port(
-        &state,
-        ports.as_deref().unwrap_or_default(),
-        rich.as_deref().unwrap_or_default(),
-        port,
-    );
+    ask("firewall-cmd", &["--state"]).filter(|state| state.trim().eq_ignore_ascii_case("running"))?;
     // The note only counts while the rules themselves can't be read.
-    if (ports.is_none() || rich.is_none()) && !found.blocked {
-        found.allowed |= was_opened(&opened_file(), None, port);
-    }
-    found.on.then_some(found)
+    let noted = || Firewall { on: true, allowed: was_opened(&opened_file(), None, port), blocked: false };
+    let zones = firewalld_zones().into_iter().map(|zone| {
+        let listed = ask("firewall-cmd", &[&format!("--zone={zone}"), "--list-all"]);
+        listed.map_or_else(noted, |listed| parse_firewalld_zone(&listed, port))
+    });
+    let all = zones.reduce(|a, b| Firewall {
+        on: true,
+        allowed: a.allowed && b.allowed,
+        blocked: a.blocked || b.blocked,
+    });
+    Some(all.unwrap_or_else(noted))
 }
 
 /// The firewall that's on, and what it does with `port`.
@@ -276,27 +358,59 @@ fn active_firewall(port: u16) -> Option<(Kind, Firewall)> {
     ufw(port).map(|f| (Kind::Ufw, f)).or_else(|| firewalld(port).map(|f| (Kind::Firewalld, f)))
 }
 
+/// What nftables rules of the user's own do with `port`; `None` when they
+/// refuse something and don't name it, so nobody can tell from here.
+fn parse_nftables(ruleset: &str, port: u16) -> Option<Firewall> {
+    let refuses =
+        |line: &str| line.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| w == "drop" || w == "reject");
+    let names_port = |line: &str| {
+        let Some((before, after)) = line.split_once("dport ") else { return false };
+        // "th" is either protocol.
+        let protocol = before.split_whitespace().next_back().unwrap_or_default();
+        let ports = match after.trim_start().strip_prefix('{') {
+            Some(set) => set.split('}').next().unwrap_or_default(),
+            None => after.split_whitespace().next().unwrap_or_default(),
+        };
+        (protocol == "th" || protocol == protocol_of(port))
+            && ports.split(',').any(|spec| covers(spec.trim(), port, protocol_of(port)))
+    };
+    let rules: Vec<&str> = ruleset.lines().map(|line| line.split('#').next().unwrap_or_default()).collect();
+    if !rules.iter().any(|line| refuses(line)) {
+        return Some(Firewall { on: false, allowed: true, blocked: false });
+    }
+    // The first rule that fits decides.
+    let named = rules.iter().find(|line| names_port(line) && (refuses(line) || line.contains("accept")));
+    match named {
+        Some(rule) => Some(Firewall { on: true, allowed: !refuses(rule), blocked: refuses(rule) }),
+        None if ruleset.contains("policy drop") => {
+            Some(Firewall { on: true, allowed: false, blocked: false })
+        }
+        None => None,
+    }
+}
+
+/// Firewalls the app can't read. While one runs, nothing here says what it does.
+const OTHER_FIREWALLS: [&str; 7] =
+    ["iptables", "ip6tables", "netfilter-persistent", "ferm", "shorewall", "firehol", "firewalld"];
+
+/// An error means that it can't be told, not that there is none.
 pub fn firewall(_exe: &Path) -> Result<Firewall> {
     let port = active_node_port();
     if let Some((_, found)) = active_firewall(port) {
         return Ok(found);
     }
-
+    let unknown = || std::io::Error::other("a firewall is there that can't be read");
     // nftables on its own.
     if is_service_active("nftables") {
-        let ruleset =
-            ask("nft", &["list", "ruleset"]).or_else(|| fs::read_to_string("/etc/nftables.conf").ok());
-        if let Some(conf) = ruleset {
-            let lower = conf.to_ascii_lowercase();
-            let has_policy_drop = lower.contains("policy drop");
-            let has_port = lower.contains(&port.to_string());
-            if has_policy_drop || has_port {
-                let opened = was_opened(&opened_file(), None, port);
-                return Ok(Firewall { on: true, allowed: has_port || opened, blocked: false });
-            }
-        }
+        return ask("nft", &["list", "ruleset"])
+            .or_else(|| fs::read_to_string("/etc/nftables.conf").ok())
+            .and_then(|ruleset| parse_nftables(&ruleset, port))
+            .ok_or_else(unknown);
     }
-
+    // Without systemd, which ones run isn't known either.
+    if !has_command("systemctl") || any_service_active(&OTHER_FIREWALLS) {
+        return Err(unknown());
+    }
     Ok(Firewall { on: false, allowed: true, blocked: false })
 }
 
@@ -346,7 +460,7 @@ pub fn parse_nmcli_active_networks(active_stdout: &str, zones: &HashMap<String, 
         let Some((device, raw_name)) = dev_and_name.split_once(':') else {
             continue;
         };
-        if state != "activated" && state != "activating" {
+        if state != "activated" {
             continue;
         }
         if device == "lo"
@@ -394,11 +508,12 @@ fn interfaces_with_ipv4() -> (Vec<String>, Option<String>) {
                     continue;
                 };
                 let lower = name.to_ascii_lowercase();
-                if lower == "lo" {
-                    continue;
-                }
                 if is_vpn(&lower) {
                     vpn.get_or_insert_with(|| name.to_string());
+                    continue;
+                }
+                // A container's or a virtual machine's network is there without any other.
+                if super::wol::is_virtual_interface_name(name) {
                     continue;
                 }
                 if !ifa.ifa_addr.is_null() && i32::from((*ifa.ifa_addr).sa_family) == libc::AF_INET {
@@ -490,38 +605,10 @@ fn session_dbus_has_owner(bus_name: &str) -> bool {
     })
 }
 
-fn has_libxtst() -> bool {
-    const CANDIDATES: &[&str] = &[
-        "/usr/lib/x86_64-linux-gnu/libXtst.so.6",
-        "/lib/x86_64-linux-gnu/libXtst.so.6",
-        "/usr/lib64/libXtst.so.6",
-        "/usr/lib/libXtst.so.6",
-        "/usr/lib/aarch64-linux-gnu/libXtst.so.6",
-    ];
-    CANDIDATES.iter().any(|p| Path::new(p).exists()) || has_command("xdotool")
-}
-
-fn has_v4l2loopback() -> bool {
-    if Path::new("/sys/module/v4l2loopback").exists() {
-        return true;
-    }
-    for bin in ["modinfo", "/sbin/modinfo", "/usr/sbin/modinfo"] {
-        if Command::new(bin)
-            .arg("v4l2loopback")
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .is_ok_and(|s| s.success())
-        {
-            return true;
-        }
-    }
-    false
-}
-
 /// Linux-specific checks for features that need something installed or
 /// allowed first: `(id, title, ok, detail, fix)`. These don't stop the phone
-/// from connecting; the Doctor lists them after the connection checks.
+/// from connecting; the Doctor lists them after the connection checks. Each asks
+/// what the feature itself asks: a program that's installed isn't one that works.
 pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>)> {
     use crate::i18n::tr;
     let mut out = Vec::new();
@@ -552,7 +639,7 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
 
     // GNOME hides tray icons unless the AppIndicator extension is on.
     let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
-    if desktop.to_ascii_uppercase().contains("GNOME") {
+    if desktop.to_ascii_uppercase().contains("GNOME") && !crate::settings::hide_tray_icon() {
         check(
             "linux-appindicator",
             session_dbus_has_owner("org.kde.StatusNotifierWatcher"),
@@ -560,23 +647,28 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
             tr!("Doctor", "NectarLink can't show its icon in the top bar"),
             tr!(
                 "Doctor",
-                "GNOME shows app icons there only with the AppIndicator extension. Install it (gnome-shell-extension-appindicator) and turn it on in Extensions."
+                "Install the AppIndicator extension (gnome-shell-extension-appindicator), then turn it on in Extensions."
             ),
             None,
         );
     }
 
-    let uinput_writable = OpenOptions::new().write(true).open("/dev/uinput").is_ok();
-    let portal_available = session_dbus_has_owner("org.freedesktop.portal.Desktop");
-    let x11_xtst = std::env::var_os("DISPLAY").is_some_and(|v| !v.is_empty()) && has_libxtst();
     check(
         "linux-remote-input",
-        uinput_writable || portal_available || x11_xtst,
+        super::input::controls_everything(),
         tr!("Doctor", "Your phone can control this PC"),
         tr!("Doctor", "Your phone can't control this PC yet"),
+        tr!("Doctor", "Needs the desktop portal (xdg-desktop-portal) or access to /dev/uinput."),
+        None,
+    );
+    check(
+        "linux-gamepad",
+        crate::gamepad::is_supported() && super::pen::is_available(),
+        tr!("Doctor", "Your phone's gamepad and pen work here"),
+        tr!("Doctor", "Your phone's gamepad and pen don't work here yet"),
         tr!(
             "Doctor",
-            "The touchpad and keyboard on your phone need the desktop portal (xdg-desktop-portal) or access to /dev/uinput."
+            "They need access to /dev/uinput, which the .deb, the .rpm and the one-command install set up. Restart your PC after installing one."
         ),
         None,
     );
@@ -595,7 +687,7 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
     // do neither, so they alone don't make it ready (#1263).
     check(
         "linux-audio",
-        ["pacat", "paplay", "pw-play", "aplay"].into_iter().any(has_command),
+        super::audio_out::BACKENDS.into_iter().any(has_command),
         tr!("Doctor", "Sound is ready"),
         tr!("Doctor", "Calls and alerts can't play sound yet"),
         tr!("Doctor", "Install pipewire-pulse (or pulseaudio-utils) for call audio and Find my PC."),
@@ -606,10 +698,7 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
         has_command("parec") || has_command("pw-record"),
         tr!("Doctor", "Your phone can play this PC's sound"),
         tr!("Doctor", "Your phone can't play this PC's sound yet"),
-        tr!(
-            "Doctor",
-            "Phone as speaker records this PC's sound with parec or pw-record. Install pulseaudio-utils or pipewire-bin."
-        ),
+        tr!("Doctor", "Install pulseaudio-utils or pipewire-bin."),
         None,
     );
 
@@ -618,7 +707,8 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
     if std::env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty()) {
         check(
             "linux-screencast",
-            portal_available && crate::pc_mirror::pipewire_capture_installed(),
+            super::input::portal_offers("org.freedesktop.portal.ScreenCast", "AvailableSourceTypes")
+                && crate::pc_mirror::pipewire_capture_installed(),
             tr!("Doctor", "Your phone can show this PC's screen"),
             tr!("Doctor", "Showing this PC's screen needs one more step"),
             tr!(
@@ -631,10 +721,13 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
 
     check(
         "linux-v4l2loopback",
-        has_v4l2loopback(),
+        super::vcam::is_registered(),
         tr!("Doctor", "Phone as webcam is ready"),
         tr!("Doctor", "Phone as webcam needs one more step"),
-        tr!("Doctor", "Install v4l2loopback-dkms, then restart, so apps can use your phone as a camera."),
+        tr!(
+            "Doctor",
+            "Install v4l2loopback-dkms, then set up the virtual camera add-on in Settings › Camera."
+        ),
         None,
     );
 
@@ -644,24 +737,21 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
 const PRIVATE_NETWORKS: [&str; 3] = ["192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12"];
 const LINK_LOCAL: &str = "fe80::/10";
 
-/// The ports to open: the usual one, the one in use if that's another, and
-/// LocalSend's while it's on.
-fn ports_to_open(node_port: u16, localsend: bool) -> Vec<u16> {
-    let mut ports = vec![DEFAULT_PORT];
-    if node_port != DEFAULT_PORT && node_port != MDNS_PORT && node_port > 0 {
-        ports.push(node_port);
-    }
+/// The ports to open: the one in use, and LocalSend's while it's on.
+fn ports_to_open(node: NodePorts, localsend: bool) -> Vec<u16> {
+    let mut ports = vec![node.main];
     if localsend {
         ports.push(LOCALSEND_PORT);
     }
     ports
 }
 
-/// Each rule to add: a network, a port and its protocol.
-fn rules_to_add(ports: &[u16]) -> Vec<(&'static str, u16, &'static str)> {
+/// Each rule to add: a network, a port and its protocol. `ipv6` is a port only
+/// used over IPv6.
+fn rules_to_add(ports: &[u16], ipv6: Option<u16>) -> Vec<(&'static str, u16, &'static str)> {
     let mut rules = Vec::new();
     for network in PRIVATE_NETWORKS.into_iter().chain([LINK_LOCAL]) {
-        for &port in ports {
+        for port in ports.iter().copied().chain(ipv6.filter(|_| network == LINK_LOCAL)) {
             rules.push((network, port, "tcp"));
             rules.push((network, port, "udp"));
         }
@@ -673,8 +763,8 @@ fn rules_to_add(ports: &[u16]) -> Vec<(&'static str, u16, &'static str)> {
 /// Put before the rules that are there, since the first that fits decides and
 /// that may be one that denies. The IPv6 ones fail where ufw has IPv6 turned
 /// off, and then nothing comes in that way anyway.
-pub fn build_ufw_fix_script(ports: &[u16]) -> String {
-    rules_to_add(ports)
+pub fn build_ufw_fix_script(ports: &[u16], ipv6: Option<u16>) -> String {
+    rules_to_add(ports, ipv6)
         .into_iter()
         .map(|(network, port, protocol)| {
             let may_fail = if network == LINK_LOCAL { " || true" } else { "" };
@@ -684,30 +774,37 @@ pub fn build_ufw_fix_script(ports: &[u16]) -> String {
 }
 
 /// Added for good and to the running firewall, instead of reloading it, which
-/// would drop what other programs (Docker, say) added while it runs.
-pub fn build_firewalld_fix_script(ports: &[u16]) -> String {
-    rules_to_add(ports)
-        .into_iter()
-        .map(|(network, port, protocol)| {
+/// would drop what other programs (Docker, say) added while it runs. In each of
+/// `zones`, or the default one without any.
+pub fn build_firewalld_fix_script(ports: &[u16], ipv6: Option<u16>, zones: &[String]) -> String {
+    let zones: Vec<String> = match zones {
+        [] => vec![String::new()],
+        zones => zones.iter().map(|zone| format!("--zone={zone} ")).collect(),
+    };
+    zones
+        .iter()
+        .flat_map(|zone| rules_to_add(ports, ipv6).into_iter().map(move |rule| (zone, rule)))
+        .map(|(zone, (network, port, protocol))| {
             let family = if network == LINK_LOCAL { "ipv6" } else { "ipv4" };
             let rule = format!(
                 "--add-rich-rule='rule family=\"{family}\" source address=\"{network}\" port port=\"{port}\" protocol=\"{protocol}\" accept'"
             );
-            format!("firewall-cmd --permanent {rule}\nfirewall-cmd {rule}\n")
+            format!("firewall-cmd --permanent {zone}{rule}\nfirewall-cmd {zone}{rule}\n")
         })
         .collect()
 }
 
 pub fn fix_firewall(_exe: &Path) -> Result<bool> {
-    let port = active_node_port();
-    let ports = ports_to_open(port, localsend_on());
-    let script = match active_firewall(port) {
-        Some((Kind::Ufw, _)) => build_ufw_fix_script(&ports),
-        Some((Kind::Firewalld, _)) => build_firewalld_fix_script(&ports),
+    let node = NodePorts::in_use();
+    let mut ports = ports_to_open(node, localsend_on());
+    let script = match active_firewall(node.main) {
+        Some((Kind::Ufw, _)) => build_ufw_fix_script(&ports, node.ipv6),
+        Some((Kind::Firewalld, _)) => build_firewalld_fix_script(&ports, node.ipv6, &firewalld_zones()),
         None => return Ok(false),
     };
     match super::elevated::run_script(&script, &[]) {
         Ok(0) => {
+            ports.extend(node.ipv6);
             record_opened(&ports);
             Ok(true)
         }
@@ -802,7 +899,7 @@ Status: active
 
 To                         Action      From
 --                         ------      ----
-7718/tcp                   DENY        Anywhere
+7718/udp                   DENY        Anywhere
 ";
         assert_eq!(
             parse_ufw_status(blocked_output),
@@ -839,7 +936,7 @@ To                         Action      From
             Firewall { on: true, allowed: true, blocked: false }
         );
 
-        let rich = "rule family=\"ipv4\" source address=\"192.168.0.0/16\" port port=\"49152\" protocol=\"tcp\" accept\n";
+        let rich = "rule family=\"ipv4\" source address=\"192.168.0.0/16\" port port=\"49152\" protocol=\"udp\" accept\n";
         assert_eq!(
             parse_firewalld_output_for_port("running\n", "", rich, 49152),
             Firewall { on: true, allowed: true, blocked: false }
@@ -848,11 +945,13 @@ To                         Action      From
 
     #[test]
     fn builds_scoped_ufw_and_firewalld_scripts_with_dynamic_port() {
-        let ports = ports_to_open(45678, true);
-        assert_eq!(ports, [7718, 45678, 53317]);
-        assert_eq!(ports_to_open(DEFAULT_PORT, false), [7718]);
+        let node = NodePorts::parse("45678 45679");
+        let ports = ports_to_open(node, true);
+        assert_eq!(ports, [45678, 53317], "only what's used");
 
-        let ufw = build_ufw_fix_script(&ports);
+        let ufw = build_ufw_fix_script(&ports, node.ipv6);
+        assert!(ufw.contains("from fe80::/10 to any port 45679 proto udp"));
+        assert!(!ufw.contains("from 10.0.0.0/8 to any port 45679"));
         for port in ports {
             assert!(
                 ufw.contains(&format!("ufw prepend allow from 10.0.0.0/8 to any port {port} proto tcp\n"))
@@ -862,12 +961,114 @@ To                         Action      From
         // Only the IPv6 rules may fail.
         assert!(ufw.lines().all(|l| l.contains("fe80::/10") == l.ends_with("|| true")), "{ufw}");
 
-        let firewalld = build_firewalld_fix_script(&[7718, 45678]);
+        let firewalld = build_firewalld_fix_script(&[7718, 45678], None, &[]);
         let rule = "--add-rich-rule='rule family=\"ipv4\" source address=\"192.168.0.0/16\" port port=\"7718\" protocol=\"tcp\" accept'";
         assert!(firewalld.contains(&format!("firewall-cmd --permanent {rule}\nfirewall-cmd {rule}\n")));
         assert!(firewalld.contains("port=\"45678\""));
         assert!(firewalld.contains("family=\"ipv6\" source address=\"fe80::/10\""));
         assert!(!firewalld.contains("--reload"));
+        let zones = ["home".to_owned(), "work".to_owned()];
+        let firewalld = build_firewalld_fix_script(&[7718], None, &zones);
+        assert!(firewalld.contains(&format!("firewall-cmd --permanent --zone=work {rule}\n")));
+        assert!(firewalld.contains(&format!("firewall-cmd --zone=home {rule}\n")));
+    }
+
+    #[test]
+    fn port_ranges_and_lists_count() {
+        assert!(covers("1025-65535/udp", 7718, "udp") && !covers("1025-65535/udp", 7718, "tcp"));
+        assert!(covers("80,7000:8000/tcp", 7718, "tcp"));
+        assert!(covers("7718", 7718, "udp"));
+        for other in ["7719-8000", "77180", "Anywhere", "", "7718-", "8000-7000/udp"] {
+            assert!(!covers(other, 7718, "udp"), "{other}");
+        }
+        let ufw = "Status: active\n7000:8000/tcp ALLOW Anywhere\n7000:8000/udp ALLOW Anywhere\n";
+        assert!(parse_ufw_status_for_port(ufw, 7718).unwrap().allowed);
+    }
+
+    #[test]
+    fn nftables_says_yes_or_no_only_when_its_rules_do() {
+        let read = |rules: &str| {
+            parse_nftables(&format!("table inet filter {{\n chain input {{\n{rules}\n }}\n}}\n"), 7718)
+        };
+        let is = |on, allowed, blocked| Some(Firewall { on, allowed, blocked });
+        assert_eq!(read("type filter hook input priority 0; policy accept;"), is(false, true, false));
+        let drops = "type filter hook input priority 0; policy drop;";
+        assert_eq!(read(drops), is(true, false, false));
+        for open in ["udp dport 7718 accept", "udp dport { 53, 7000-8000 } accept", "th dport 7718 accept"] {
+            assert_eq!(read(&format!("{drops}\n{open}")), is(true, true, false), "{open}");
+        }
+        for not in ["tcp dport 7718 accept", "udp dport 77180 accept", "# udp dport 7718 accept"] {
+            assert_eq!(read(&format!("{drops}\n{not}")), is(true, false, false), "{not}");
+        }
+        assert_eq!(read("udp dport 7718 drop\nudp dport 7718 accept"), is(true, false, true));
+        assert_eq!(read("ip saddr 192.168.0.0/16 accept\nmeta l4proto udp reject"), None, "can't tell");
+    }
+
+    #[test]
+    fn a_firewalld_zone_is_read_whole() {
+        // Fedora Workstation's own, which lets every phone in.
+        let workstation = "\
+FedoraWorkstation (default, active)
+  target: default
+  interfaces: wlp2s0
+  services: dhcpv6-client samba-client ssh
+  ports: 1025-65535/udp 1025-65535/tcp
+  forward-ports: 
+  source-ports: 
+  rich rules: 
+";
+        let open = Firewall { on: true, allowed: true, blocked: false };
+        let closed = Firewall { on: true, allowed: false, blocked: false };
+        assert_eq!(parse_firewalld_zone(workstation, 7718), open);
+        assert_eq!(parse_firewalld_zone(workstation, LOCALSEND_PORT), open);
+        let public = "public\n  target: default\n  ports: \n  source-ports: 7718/udp\n  rich rules: \n";
+        assert_eq!(parse_firewalld_zone(public, 7718), closed);
+        let ours = "\trule family=\"ipv4\" source address=\"10.0.0.0/8\" port port=\"7718\" protocol=\"udp\" accept\n";
+        assert_eq!(parse_firewalld_zone(&format!("{public}{ours}"), 7718), open);
+        // NectarLink doesn't come in over TCP.
+        assert_eq!(parse_firewalld_zone(&format!("{public}{}", ours.replace("udp", "tcp")), 7718), closed);
+        let refused = format!("{workstation}{}", ours.replace("accept", "reject"));
+        assert_eq!(
+            parse_firewalld_zone(&refused, 7718),
+            Firewall { on: true, allowed: false, blocked: true }
+        );
+        assert_eq!(parse_firewalld_zone("trusted\n  target: ACCEPT\n  ports: \n", 7718), open);
+    }
+
+    #[test]
+    fn the_zones_that_count_are_the_ones_of_the_networks_in_use() {
+        let active = "docker\n  interfaces: docker0\nhome\n  interfaces: wlp2s0 enp3s0\npublic (default)\n  interfaces: eth1\n";
+        let zones = |interfaces: &[&str]| {
+            let interfaces: Vec<String> = interfaces.iter().map(|name| (*name).to_owned()).collect();
+            zones_of(active, "public\n", &interfaces)
+        };
+        assert_eq!(zones(&["wlp2s0", "enp3s0"]), ["home"]);
+        assert_eq!(zones(&["wlp2s0", "usb0"]), ["home", "public"]);
+        assert_eq!(zones(&[]), ["public"]);
+        assert!(zones_of("a;b\n  interfaces: x\n", "", &["x".to_owned()]).is_empty());
+    }
+
+    #[test]
+    fn reads_the_ports_the_core_remembers() {
+        let ports = |main, ipv6| NodePorts { main, ipv6 };
+        assert_eq!(NodePorts::parse("51234"), ports(51234, None));
+        // Two with "Connect over mobile data" on.
+        assert_eq!(NodePorts::parse("51234 51235\n"), ports(51234, Some(51235)));
+        assert_eq!(NodePorts::parse("7718 7718"), ports(7718, None));
+        assert_eq!(NodePorts::parse(""), ports(DEFAULT_PORT, None));
+        assert_eq!(NodePorts::parse("0 x"), ports(DEFAULT_PORT, None));
+    }
+
+    #[test]
+    fn ports_opened_before_stay_noted_for_the_uninstaller() {
+        let dir = tempfile::tempdir().unwrap();
+        let note = dir.path().join("note");
+        fs::write(&note, opened_note("7718\n53317\n", &[51234])).unwrap();
+        assert_eq!(fs::read_to_string(&note).unwrap(), "51234\nearlier 7718\nearlier 53317\n");
+        assert!(was_opened(&note, None, 51234));
+        assert!(!was_opened(&note, None, 7718), "nobody looked whether it still is");
+        let again = opened_note(&fs::read_to_string(&note).unwrap(), &[7718]);
+        assert_eq!(again, "7718\nearlier 51234\nearlier 53317\n");
     }
 
     #[test]

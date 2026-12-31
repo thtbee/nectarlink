@@ -42,6 +42,9 @@ first, each with a new token.
 The phone connects to the helper on its own loopback address and that port, and
 the two check each other with the token, as when it starts the helper itself. The helper runs while the PC holds its adb shell:
 until the phone asks again, the adb connection ends, or the PC's node stops.
+When the session goes on without the cable, the phone keeps the video and sound
+streams that helper fed open for up to 15 seconds and goes on in them, with a
+new `config` packet for video, once a helper started another way.
 
 ## 3. What the PC accepts
 
@@ -103,3 +106,44 @@ itself or through something that hands them on for it: another computer the
 phone's debugging lets in, or an app on the phone the user gave the shell to
 (Shizuku, an app paired to wireless debugging). NectarLink's own Elevated helper
 isn't one: it runs only its listed commands, and this isn't among them.
+
+## 5. A phone in adb shows which one it is
+
+A PC that runs its user's adb commands on a paired phone has to know which
+device in its adb that is. The device's own shell can't be trusted to say so: any
+device the user connected can print another's ID. So the provider's answer to
+`content query --uri content://app.nectarlink.adbprobe/usb/<PC's device ID>/<nonce>`
+([v0](v0.md) §9.3) also has the phone's signature:
+
+```
+Row: 0 phone=<Device ID>, sig=<128 lowercase hex digits>
+```
+
+`sig` is the Ed25519 signature, made with the phone's identity key (the one its
+Device ID is the public half of), over these 71 bytes:
+
+```
+"nectarlink-adb-phone-v0" || PC's Device ID (32 bytes) || nonce (16 bytes)
+```
+
+- The PC **MUST** make a new random nonce for each device it asks, each time, and
+  use it for nothing else. It **MUST** check `sig` against the Device ID it paired
+  with, not the one in `phone`, before it runs a command or sends a file.
+- The PC **MUST** ask, and later run commands, over adb's number for that one
+  connection (`host:transport-id:<n>`, `adb -t <n>`), not its serial, which another
+  device can have or get. With an adb server that gives no numbers (before 1.0.40)
+  it runs nothing.
+- An answer without `sig` is from an app older than 0.1.8, or from another device.
+  The PC runs nothing on it and says to update the phone's app.
+- The phone signs only for the shell or root, by the caller's UID, like the rest
+  of the answer.
+
+An older PC reads `phone` and ignores `sig`. No capability is needed: the answer
+shows by itself whether the phone can sign.
+
+What it shows is that something with a shell on the phone answered this PC's
+question just now. A device that also has such a shell itself (the phone's
+debugging lets it in, or it has root or Shizuku there) can pass the question on to
+the phone and the answer back, and be taken for it. It could already run commands
+on the phone, but would then also get what this PC meant for the phone. A phone
+that was itself taken over can answer anything.

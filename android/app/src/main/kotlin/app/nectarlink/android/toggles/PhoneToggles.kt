@@ -42,14 +42,17 @@ import kotlin.math.roundToInt
 /**
  * Reads, watches, and changes the phone's quick settings for paired PCs
  * (`docs/protocol/toggles.md`).
+ *
+ * [start], [stop] and what they watch run on [handler]'s thread, which Core keeps off the
+ * main one: each volume or brightness step reads a dozen settings from the system.
  */
 class PhoneToggles(
     context: Context,
+    private val handler: Handler = Handler(Looper.getMainLooper()),
     private val onChanged: (CorePhoneToggles) -> Unit,
     private val onCapabilitiesChanged: () -> Unit,
 ) {
     private val context = context.applicationContext
-    private val mainHandler = Handler(Looper.getMainLooper())
     private val audio = this.context.getSystemService(AudioManager::class.java)
     private val notifications = this.context.getSystemService(NotificationManager::class.java)
     private val camera = this.context.getSystemService(CameraManager::class.java)
@@ -75,7 +78,7 @@ class PhoneToggles(
         }
     }
 
-    private val settingsObserver = object : ContentObserver(mainHandler) {
+    private val settingsObserver = object : ContentObserver(handler) {
         override fun onChange(selfChange: Boolean) {
             schedulePush()
         }
@@ -94,7 +97,7 @@ class PhoneToggles(
         if (started) return
         started = true
         if (torchCameraId != null) {
-            runCatching { camera?.registerTorchCallback(torchCallback, mainHandler) }
+            runCatching { camera?.registerTorchCallback(torchCallback, handler) }
                 .onFailure { Log.w(TAG, "torch callback failed", it) }
         }
         runCatching {
@@ -124,7 +127,7 @@ class PhoneToggles(
             addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
             addAction(LocationManager.MODE_CHANGED_ACTION)
         }
-        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(context, receiver, filter, null, handler, ContextCompat.RECEIVER_NOT_EXPORTED)
         // The flashlight follows the webcam while it streams, so the PC hears when
         // the webcam starts, stops or switches its torch. Without this the PC kept
         // showing a torch from the last webcam session as on (#353).
@@ -141,8 +144,8 @@ class PhoneToggles(
     fun stop() {
         if (!started) return
         started = false
-        mainHandler.removeCallbacks(emitRunnable)
-        mainHandler.removeCallbacks(followUpRunnable)
+        handler.removeCallbacks(emitRunnable)
+        handler.removeCallbacks(followUpRunnable)
         webcamWatch?.cancel()
         webcamWatch = null
         if (torchCameraId != null) {
@@ -263,15 +266,15 @@ class PhoneToggles(
         if (ok && id != "pc_active") {
             pushIfChanged()
             schedulePush()
-            mainHandler.removeCallbacks(followUpRunnable)
-            mainHandler.postDelayed(followUpRunnable, FOLLOW_UP_MS)
+            handler.removeCallbacks(followUpRunnable)
+            handler.postDelayed(followUpRunnable, FOLLOW_UP_MS)
         }
         return ok
     }
 
     private fun schedulePush() {
-        mainHandler.removeCallbacks(emitRunnable)
-        mainHandler.postDelayed(emitRunnable, DEBOUNCE_MS)
+        handler.removeCallbacks(emitRunnable)
+        handler.postDelayed(emitRunnable, DEBOUNCE_MS)
     }
 
     @Synchronized

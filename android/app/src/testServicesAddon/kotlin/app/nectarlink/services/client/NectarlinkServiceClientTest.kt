@@ -102,7 +102,7 @@ class NectarlinkServiceClientTest {
         val allowed = setOf("app.nectarlink", "app.nectarlink.dev")
         assertTrue(NectarlinkServiceContract.isAllowedShellCommand("svc wifi enable", allowed))
         assertTrue(NectarlinkServiceContract.isAllowedShellCommand("settings put system screen_brightness 128", allowed))
-        assertTrue(NectarlinkServiceContract.isAllowedShellCommand("pm uninstall com.example.app", allowed))
+        assertFalse(NectarlinkServiceContract.isAllowedShellCommand("pm uninstall com.example.app", allowed))
         assertTrue(
             NectarlinkServiceContract.isAllowedShellCommand(
                 "am start -n app.nectarlink/${NectarlinkServiceContract.ALLOWED_BACKGROUND_ACTIVITY}",

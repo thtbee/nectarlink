@@ -46,6 +46,8 @@ pub mod qobject {
         /// With another PC, what to say of this PC's mouse and keyboard: ""
         /// (nothing), "ask" (a switch), "on" (it may use them already).
         #[qproperty(QString, pc_mirror_prompt_control)]
+        /// It asks to use the screen as a monitor.
+        #[qproperty(bool, pc_mirror_prompt_monitor, cxx_name = "pcMirrorPromptMonitor")]
         /// Device ID and name of a phone asking to play this PC's sound on
         /// itself, not allowed here yet ("" when none).
         #[qproperty(QString, pc_audio_prompt_device_id)]
@@ -115,6 +117,7 @@ pub struct PromptsRust {
     pc_mirror_prompt_camera: bool,
     pc_mirror_prompt_pc: bool,
     pc_mirror_prompt_control: QString,
+    pc_mirror_prompt_monitor: bool,
     pc_audio_prompt_device_id: QString,
     pc_audio_prompt_device_name: QString,
     ask_id: i32,
@@ -145,15 +148,23 @@ impl cxx_qt::Initialize for qobject::Prompts {
 
 impl qobject::Prompts {
     fn refresh(mut self: Pin<&mut Self>) {
-        let (ringing, ringing_devices, ask, pc_mirror_peer_name) = core_host::host().hub.read(|s| {
-            let ringing =
-                s.ringing_from.map(|id| s.name_of(&id).unwrap_or_else(|| id.short())).unwrap_or_default();
-            let ringing_devices: QStringList =
-                s.ringing_devices.iter().map(|id| QString::from(&id.to_string())).collect();
-            let ask = s.asks.open().map(|a| (a.id, a.kind, a.device.to_string(), s.distinct_name(&a.device)));
-            let pc_mirror_peer_name = crate::pc_mirror::active_peer().map(|id| s.distinct_name(&id));
-            (ringing, ringing_devices, ask, pc_mirror_peer_name)
-        });
+        tell_unanswered();
+        let (ringing, ringing_devices, ask, monitor_asked, pc_mirror_peer_name) =
+            core_host::host().hub.read(|s| {
+                let ringing =
+                    s.ringing_from.map(|id| s.name_of(&id).unwrap_or_else(|| id.short())).unwrap_or_default();
+                let ringing_devices: QStringList =
+                    s.ringing_devices.iter().map(|id| QString::from(&id.to_string())).collect();
+                let ask =
+                    s.asks.open().map(|a| (a.id, a.kind, a.device.to_string(), s.distinct_name(&a.device)));
+                let monitor = s
+                    .asks
+                    .open()
+                    .and_then(|a| a.options.as_ref())
+                    .is_some_and(|options| options.monitor.is_some());
+                let pc_mirror_peer_name = crate::pc_mirror::active_peer().map(|id| s.distinct_name(&id));
+                (ringing, ringing_devices, ask, monitor, pc_mirror_peer_name)
+            });
         let asked = |kinds: &[AskKind]| {
             let ask = ask.as_ref().filter(|(_, kind, ..)| kinds.contains(kind));
             ask.map(|(_, _, id, name)| (id.clone(), name.clone())).unwrap_or_default()
@@ -174,6 +185,7 @@ impl qobject::Prompts {
         let from_pc = super::parse_device(&QString::from(&mirror_prompt_id))
             .filter(|id| !mirror_prompt_camera && crate::pc_viewers::is_pc(id));
         self.as_mut().set_pc_mirror_prompt_pc(from_pc.is_some());
+        self.as_mut().set_pc_mirror_prompt_monitor(from_pc.is_some() && monitor_asked);
         self.as_mut().set_pc_mirror_prompt_control(QString::from(
             from_pc.map_or("", |id| crate::pc_viewers::control_in_question(&id)),
         ));
@@ -257,7 +269,7 @@ impl qobject::Prompts {
 
     pub fn allow_pc_audio_once(self: Pin<&mut Self>, device: &QString) {
         if let Some(ask) = allowed(device, AskKind::Sound) {
-            crate::deck::play_on_phone(Some(ask.device));
+            crate::deck::play_on_phone_once(ask.device);
         }
     }
 
@@ -274,6 +286,23 @@ impl qobject::Prompts {
 
     pub fn stop_pc_mirror(self: Pin<&mut Self>) {
         crate::pc_mirror::stop_all();
+    }
+}
+
+/// Tells the core which questions to control this PC nobody answered, so that they can
+/// come again.
+fn tell_unanswered() {
+    if !core_host::host().hub.read(|s| s.asks.has_unanswered_control()) {
+        return;
+    }
+    let Some(node) = core_host::node() else { return };
+    let mut unanswered = std::collections::HashMap::new();
+    core_host::host().hub.update(|s| {
+        unanswered = s.asks.take_unanswered_control();
+        Changes::NONE
+    });
+    for (device, seen) in unanswered {
+        node.remote_input_unanswered(&device, seen);
     }
 }
 

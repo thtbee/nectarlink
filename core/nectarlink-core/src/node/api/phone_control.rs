@@ -13,9 +13,18 @@ impl Node {
         crate::remote::check(&self.shared, &session).await
     }
 
+    /// Tells the core what became of [`NodeEvent::RemoteInputRequested`] when
+    /// the user didn't answer it: with `seen`, it was on screen until its time
+    /// was over, and comes again once `peer` starts anew; without, it never
+    /// came up, and comes again with `peer`'s next try.
+    pub fn remote_input_unanswered(&self, peer: &DeviceId, seen: bool) {
+        lock(&self.shared.remote).prompt_unanswered(peer, seen);
+    }
+
     /// Sends a remote input event to a paired PC.
     pub async fn remote_input(&self, peer: DeviceId, input: crate::RemoteInput) -> Result<()> {
         let session = self.connected(&peer)?;
+        crate::pointer::before_other_input(&session).await?;
         crate::remote::input(&self.shared, &session, input).await
     }
 
@@ -37,6 +46,20 @@ impl Node {
     pub async fn remote_pad(&self, peer: DeviceId, pad: crate::PadState) -> Result<()> {
         let session = self.connected(&peer)?;
         crate::remote::pad(&self.shared, &session, pad).await
+    }
+
+    /// Tells a paired PC every key ([`crate::held_keys`]) and mouse button this
+    /// phone has down on it now (`docs/protocol/remote.md` §3.5). To be called on
+    /// every change and again every 100 ms while anything is down. Returns once
+    /// it's queued; an error can be the PC's answer to the one before.
+    pub async fn remote_hold(
+        &self,
+        peer: DeviceId,
+        keys: Vec<String>,
+        buttons: Vec<crate::MouseButton>,
+    ) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::remote::hold(&self.shared, &session, keys, buttons)
     }
 
     /// Sends a laser pointer update to a paired PC (`x`, `y` in `0.0..=1.0`).
@@ -154,6 +177,7 @@ impl Node {
     /// Runs an action of a phone's notification; `reply` is the text for a
     /// reply action. A phone that can tell refuses with [`Error::NotFound`] when the
     /// notification shows another chat, or another button there, than it did here.
+    /// [`Error::Timeout`] for a reply that may have gone out without an answer.
     pub async fn run_notification_action(
         &self,
         peer: DeviceId,
@@ -161,19 +185,47 @@ impl Node {
         action: String,
         reply: Option<String>,
     ) -> Result<()> {
+        let asked = self.shared.notifications.shown_as(peer, &key, &action, reply.is_some());
+        self.act_on_notification(peer, key, action, reply, asked).await
+    }
+
+    /// [`run_notification_action`](Self::run_notification_action) from a pop-up that shows the
+    /// notification as it was before (`shown`): the phone refuses when it shows another chat now.
+    pub async fn run_notification_action_as_shown(
+        &self,
+        peer: DeviceId,
+        key: String,
+        action: String,
+        reply: Option<String>,
+        shown: &crate::NotificationShown,
+    ) -> Result<()> {
+        let asked = shown.asked(&action, reply.is_some());
+        self.act_on_notification(peer, key, action, reply, asked).await
+    }
+
+    /// Asks for `action`, with the chat and the button's title it was meant for (`asked`), for
+    /// a phone that can tell.
+    async fn act_on_notification(
+        &self,
+        peer: DeviceId,
+        key: String,
+        action: String,
+        reply: Option<String>,
+        asked: (Option<nectarlink_protocol::messages::NotifyActionChat>, Option<String>),
+    ) -> Result<()> {
         if let Some(result) = self.shared.bridged_notification(peer, &key, Some(&action)).await {
             return result;
         }
-        let (chat, label) = if self.shared.tells_chats_apart(&peer) {
-            self.shared.notifications.shown_as(peer, &key, &action, reply.is_some())
-        } else {
-            (None, None)
-        };
+        let (chat, label) = if self.shared.tells_chats_apart(&peer) { asked } else { (None, None) };
         let env = Envelope::new(
             types::NOTIFY_ACTION,
             &NotifyAction { key: key.clone(), action, reply: reply.clone(), chat, label },
         )?;
-        self.request(peer, env).await?.expect(types::OK)?;
+        let (answer, went_out) = self.request_tracked(peer, env).await;
+        // A reply that may have gone out isn't one that didn't.
+        answer
+            .map_err(|e| if reply.is_some() { crate::sms::unanswered(e, went_out) } else { e })?
+            .expect(types::OK)?;
         if let Some(text) = reply.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
             let now_ms = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

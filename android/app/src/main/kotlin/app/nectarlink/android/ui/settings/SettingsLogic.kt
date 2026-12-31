@@ -239,6 +239,9 @@ internal fun settingsLinkFor(target: GuideHighlightTarget, row: String? = null, 
 internal fun awayLinkFor(pcId: String): SettingsLink =
     SettingsLink(SettingsPage.Sub(SettingsSub.AWAY, pcId), SettingRow.AWAY_NOTIFY.key)
 
+/** Home's Share Wi-Fi: that PC's page for it. */
+internal fun wifiLinkFor(pcId: String): SettingsLink = SettingsLink(SettingsPage.Sub(SettingsSub.WIFI, pcId))
+
 /** A settings file opened with NectarLink: the row that imports one. */
 internal fun importLink(): SettingsLink =
     SettingsLink(SettingsPage.Section(SettingsSection.STORAGE), SettingRow.IMPORT_SETTINGS.key)

@@ -71,6 +71,15 @@ pub enum PowerLevel {
     NotApplicable,
 }
 
+/// What this phone answers a PC's probe through adb.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct AdbProbeAnswer {
+    /// This phone's device ID.
+    pub phone: String,
+    /// Its signature on the PC's ID and the nonce, as lowercase hex.
+    pub signature: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct Battery {
     /// 0-100.
@@ -517,6 +526,10 @@ pub struct PhoneApp {
     pub label: String,
     /// A small PNG icon (at most 8 KiB).
     pub icon: Option<Vec<u8>>,
+    /// The revision of this app's sharper icon (1 to 32 lowercase hex digits):
+    /// it changes when the icon does.
+    #[uniffi(default = None)]
+    pub icon_rev: Option<String>,
     /// Android user profile owning this app (`None` for the main user `0`).
     pub user_id: Option<u32>,
     /// Secondary profile kind (`"work"` or `"clone"`), or `None` for the main user.
@@ -548,6 +561,36 @@ impl std::fmt::Debug for PhoneApp {
             .field("system", &self.system)
             .field("removed", &self.removed)
             .field("no_launcher", &self.no_launcher)
+            .finish_non_exhaustive()
+    }
+}
+
+/// One app whose sharper icon a PC asks for (`mirror.apps.icons`).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct AppIconKey {
+    /// Package name.
+    pub pkg: String,
+    /// As [`PhoneApp::user_id`].
+    pub user_id: Option<u32>,
+}
+
+/// One app's sharper icon.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PhoneAppIcon {
+    pub pkg: String,
+    /// As [`PhoneApp::user_id`].
+    pub user_id: Option<u32>,
+    /// The icon's revision, as [`PhoneApp::icon_rev`].
+    pub rev: Option<String>,
+    /// A PNG, at most 96 px a side and 48 KiB; `None` when there's none to send.
+    pub png: Option<Vec<u8>>,
+}
+
+impl std::fmt::Debug for PhoneAppIcon {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PhoneAppIcon")
+            .field("pkg", &self.pkg)
+            .field("user_id", &self.user_id)
             .finish_non_exhaustive()
     }
 }
@@ -586,4 +629,9 @@ pub struct PcDisplay {
     /// The PC's main screen.
     pub primary: bool,
     pub preview: Vec<u8>,
+    /// What to call it: the number the PC's own display settings show, or its
+    /// place in the list from a PC that doesn't say.
+    pub number: u32,
+    /// The monitor's name, when the PC says it.
+    pub name: Option<String>,
 }

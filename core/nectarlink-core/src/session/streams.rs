@@ -28,6 +28,7 @@ pub(super) async fn writer(
     let mut buf = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
     let mut repeats = crate::traffic::RepeatGuard::default();
     while let Some(env) = outbox.recv().await {
+        session.written.fetch_add(1, Ordering::Relaxed);
         if let Some(start) = encode_outgoing_into(&env, &mut buf) {
             if env.re.is_none()
                 && let Some(id) = env.id
@@ -48,9 +49,19 @@ pub(super) async fn writer(
                 continue;
             }
             session.traffic.sent(&env.t, frame.len());
-            if let Err(e) = send.write_all(frame).await {
-                tracing::debug!(error = %e, "control stream write failed");
-                return;
+            // Piece by piece, so a large message on a slow link counts as it goes.
+            let mut rest = frame;
+            while !rest.is_empty() {
+                match send.write(rest).await {
+                    Ok(taken) => {
+                        rest = &rest[taken..];
+                        session.written.fetch_add(1, Ordering::Relaxed);
+                    }
+                    Err(e) => {
+                        tracing::debug!(error = %e, "control stream write failed");
+                        return;
+                    }
+                }
             }
         } else if let Some(answer) = unsent_request_answer(&env) {
             // The asker hears at once instead of waiting out its timeout.
@@ -160,6 +171,8 @@ pub(super) async fn datagrams(session: &Arc<Session>, shared: &Weak<Shared>) {
                     }
                 } else if bytes.first() == Some(&nectarlink_protocol::pen::DATAGRAM_TAG) {
                     crate::pen::handle_datagram(&shared, session, &bytes);
+                } else if bytes.first() == Some(&nectarlink_protocol::pointer::DATAGRAM_TAG) {
+                    crate::pointer::handle_datagram(session, &bytes);
                 } else {
                     crate::remote::handle_datagram(&shared, session.peer, &bytes);
                 }
@@ -177,18 +190,19 @@ pub(super) async fn datagrams(session: &Arc<Session>, shared: &Weak<Shared>) {
 const REACHABLE_WITHIN: Duration = Duration::from_millis(2000);
 
 /// After a network change: closes `session` if this network no longer allows
-/// it, and with `check_reachable`, if it doesn't answer a ping within
-/// [`REACHABLE_WITHIN`] and has gone quiet. A change that only added addresses
-/// passes `false` (#1418).
+/// it, or if it's gone. Once an address went away, it has [`REACHABLE_WITHIN`]
+/// to answer. With the same ones as before there's no reason to think it's
+/// gone, and right after a wake its first answer can take longer: then it has
+/// as long as at any heartbeat. One that only added addresses isn't asked (#1418).
 pub(crate) async fn probe_after_network_change(
     shared: &Arc<Shared>,
     session: &Arc<Session>,
-    check_reachable: bool,
+    change: NetworkChange,
 ) {
     if !session.is_alive() {
         return;
     }
-    if !shared.is_connection_allowed(&session.conn) {
+    if !shared.is_connection_allowed(&session.conn).await {
         tracing::info!(
             peer = %session.peer.short(),
             paths = %shared.path_kinds(&session.conn),
@@ -202,7 +216,11 @@ pub(crate) async fn probe_after_network_change(
     // and the answer can be queued behind a larger message. The probe closed
     // a working link each time either device saw a network event, so the
     // heartbeat, which allows for a slow link, watches it instead (#1220).
-    if !check_reachable || session.on_bluetooth() {
+    if change == NetworkChange::Added || session.on_bluetooth() {
+        return;
+    }
+    if change == NetworkChange::Same {
+        probe(session, &Arc::downgrade(shared), Instant::now()).await;
         return;
     }
     let probe_start = Instant::now();
@@ -309,7 +327,7 @@ pub(super) async fn heartbeat(session: &Arc<Session>, shared: &Weak<Shared>) {
         // Every look: a session that moved off the LAN while that isn't
         // allowed closes, whether or not anything is sent.
         if let Some(shared_arc) = shared.upgrade()
-            && !shared_arc.is_connection_allowed(&session.conn)
+            && !shared_arc.is_connection_allowed(&session.conn).await
         {
             tracing::info!(
                 peer = %session.peer.short(),
@@ -422,9 +440,21 @@ pub(super) async fn watch_paths(session: &Arc<Session>, shared: &Weak<Shared>) {
     let mut pending: Option<ConnectionPath> = None;
     let debounce = tokio::time::sleep(Duration::ZERO);
     tokio::pin!(debounce);
+    let settled = tokio::time::sleep(CABLE_SETTLES_WITHIN);
+    tokio::pin!(settled);
 
     loop {
         tokio::select! {
+            () = session.cable_went_in.notified() => {
+                session.settling.store(true, Ordering::Release);
+                settled.as_mut().reset(tokio::time::Instant::now() + CABLE_SETTLES_WITHIN);
+            }
+            () = &mut settled, if session.settling.load(Ordering::Acquire) => {
+                session.settling.store(false, Ordering::Release);
+                // Looked at below, and said if it isn't what's shown.
+                pending = Some(session.shown_path());
+                debounce.as_mut().reset(tokio::time::Instant::now());
+            }
             snapshot = snapshots.next() => {
                 let Some(paths) = snapshot else {
                     // The stream ends with the connection; stay parked so
@@ -439,8 +469,20 @@ pub(super) async fn watch_paths(session: &Arc<Session>, shared: &Weak<Shared>) {
                 let Some(shared_arc) = shared.upgrade() else {
                     return std::future::pending().await;
                 };
+                session.note_network_addr();
+                session.settle_ways(&shared_arc);
+                // The other device took it off the cable before it knew that only that's
+                // wanted here. An older one does so on its own account: the heartbeat looks.
+                if shared_arc.usb_only()
+                    && session.goes_along()
+                    && paths.iter().any(|p| p.is_selected())
+                    && !shared_arc.runs_on_cable_of(&session.peer, &session.conn)
+                {
+                    session.close(CLOSE_NORMAL, crate::node::USB_ONLY);
+                    continue;
+                }
                 let shown = shared_arc.link(&session.peer, None);
-                let path = session.path();
+                let path = session.shown_path();
                 if path_changed(&shown, path) {
                     if pending != Some(path) {
                         pending = Some(path);
@@ -462,7 +504,7 @@ pub(super) async fn watch_paths(session: &Arc<Session>, shared: &Weak<Shared>) {
                     continue;
                 }
                 let shown = shared_arc.link(&session.peer, None);
-                let path = session.path();
+                let path = session.shown_path();
                 if path_changed(&shown, path) {
                     if let Some(rtt) = transport_rtt_ms(session) {
                         session.rtt_ms.store(rtt, Ordering::Relaxed);
@@ -480,7 +522,7 @@ pub(super) async fn watch_paths(session: &Arc<Session>, shared: &Weak<Shared>) {
 fn set_rtt(session: &Arc<Session>, shared: &Weak<Shared>, rtt: u32) {
     let previous = session.rtt_ms.swap(rtt, Ordering::Relaxed);
     let Some(shared_arc) = shared.upgrade() else { return };
-    if link_news(previous, rtt, &shared_arc.link(&session.peer, None), session.path()) {
+    if link_news(previous, rtt, &shared_arc.link(&session.peer, None), session.shown_path()) {
         shared_arc.publish_online(session);
     }
 }

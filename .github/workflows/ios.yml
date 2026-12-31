@@ -95,7 +95,7 @@ jobs:
               [.artifacts[] | select(.expired | not) | .workflow_run
                | select(.repository_id == .head_repository_id)] | first | .id // empty'
           }
-          manifests=(Cargo.toml Cargo.lock rust-toolchain.toml third_party/netwatch third_party/iroh-mdns-address-lookup)
+          manifests=(Cargo.toml Cargo.lock rust-toolchain.toml third_party)
           core=ios-core-$(hash_of core scripts/build-ios-core.sh tools/xtask assets/fonts LICENSES docs/design/tokens.json \
             CHANGELOG.md docs/CHANGELOG.zh-CN.md "${manifests[@]}")
           deps=ios-deps-$(hash_of "${manifests[@]}")

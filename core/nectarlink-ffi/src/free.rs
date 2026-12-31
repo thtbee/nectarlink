@@ -44,6 +44,15 @@ pub fn log_input_not_sent(pc_id: String, kind: String, reason: String, count: u6
     tracing::info!(peer = %peer.short(), kind = %log_word(&kind), reason = %log_word(&reason), count, "input for a device was not sent");
 }
 
+/// Writes what became of keeping NectarLink unfrozen on a phone whose maker
+/// freezes apps (#1784) to the activity log at info level, so a report shows
+/// it. `state` is a fixed word from the app (`hiber_set`, `android_asked`...);
+/// anything else in it is left out.
+#[uniffi::export]
+pub fn log_kept_unfrozen(state: String) {
+    tracing::info!(state = %log_word(&state), "keeping NectarLink unfrozen");
+}
+
 /// A fixed word from the app for a log field: lowercase letters, digits and
 /// `_`, at most 32 of them.
 fn log_word(word: &str) -> String {

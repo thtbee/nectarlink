@@ -83,6 +83,67 @@ inline Summary summarize(std::vector<float> &samples, double refreshHz)
     return s;
 }
 
+// One switch between the main window's pages: what PageHost.qml said of it and
+// the frames presented meanwhile, all in ms from the click. Below zero, it
+// didn't come.
+struct PageSwitch {
+    double build = -1.0; // building the page began (not for one that's kept)
+    double built = -1.0;
+    double step = -1.0; // the fade's first step
+    double end = -1.0;  // and its end
+    std::vector<double> frames;
+    // Our own work for each of them, without the wait for the screen: laying
+    // out, syncing and recording it.
+    std::vector<double> work;
+};
+
+struct PageSwitchSummary {
+    double rail = -1.0;    // the first frame after the click: the rail answers
+    double build = 0.0;    // how long building took
+    double shown = -1.0;   // the first frame with something of the new page
+    double gap = 0.0;      // the longest time without a new frame, click to end
+    double longest = 0.0;  // the longest one from the fade's first step on
+    std::size_t fadeFrames = 0;
+    std::size_t longFrames = 0;
+    double work = 0.0;  // the most work for a frame that moves
+    double heavy = 0.0; // and for one that doesn't: before the first step, and after the end
+};
+
+// The first frame after the end still counts: it's the one that puts the old
+// page away.
+inline PageSwitchSummary summarizeSwitch(const PageSwitch &s, double refreshHz)
+{
+    PageSwitchSummary out;
+    if (s.build >= 0.0 && s.built >= s.build)
+        out.build = s.built - s.build;
+    const double limit = longFrameLimitMs(refreshHz);
+    double before = 0.0;
+    for (std::size_t i = 0; i < s.frames.size(); ++i) {
+        const double frame = s.frames[i];
+        const double took = frame - before;
+        const bool moves = s.step >= 0.0 && frame > s.step && (s.end < 0.0 || frame <= s.end);
+        if (i < s.work.size()) {
+            double &most = moves ? out.work : out.heavy;
+            most = (std::max)(most, s.work[i]);
+        }
+        if (out.rail < 0.0)
+            out.rail = frame;
+        out.gap = (std::max)(out.gap, took);
+        if (s.step >= 0.0 && frame > s.step) {
+            if (out.shown < 0.0)
+                out.shown = frame;
+            ++out.fadeFrames;
+            out.longest = (std::max)(out.longest, took);
+            if (took > limit)
+                ++out.longFrames;
+        }
+        before = frame;
+        if (s.end >= 0.0 && frame > s.end)
+            break;
+    }
+    return out;
+}
+
 // The intervals since the last drain. Full, it keeps the newest and counts
 // what it dropped. One writer and one reader, with the caller's lock held.
 class Ring

@@ -5,9 +5,10 @@ use super::*;
 
 const SCREEN: Bounds = Bounds { left: -1920, top: 0, right: 2560, bottom: 1440 };
 
-/// The edge of [`SCREEN`] at 100 %.
+/// The left or right edge of [`SCREEN`] at 100 %.
 fn at(zone: EdgeZone, dwell_ms: u32) -> FacingEdge {
-    FacingEdge { desk: SCREEN, screen: SCREEN, dpi: 96, zone, dwell_ms, at_top: AtTop::Nothing }
+    let free = (SCREEN.top, SCREEN.bottom);
+    FacingEdge { screen: SCREEN, dpi: 96, here: true, free, zone, dwell_ms, at_edge: AtEdge::Nothing }
 }
 
 #[test]
@@ -77,8 +78,8 @@ fn edge_watch_only_crosses_inside_the_configured_zone() {
     // Left monitor is shorter than the virtual desktop (1080 vs 1440):
     // zone is measured on that monitor's own vertical bounds.
     let left_monitor = Bounds { left: -1920, top: 0, right: 0, bottom: 1080 };
-    let mid50 = EdgeZone { position: ZonePosition::Middle, height_percent: 50 };
-    let edge = FacingEdge { screen: left_monitor, ..at(mid50, 200) };
+    let mid50 = EdgeZone { position: ZonePosition::Middle, height_percent: 50, ..EdgeZone::default() };
+    let edge = FacingEdge { screen: left_monitor, free: (0, 1080), ..at(mid50, 200) };
     let mut watch = EdgeWatch::new(Side::Left);
     // Pushes outside the middle 50% (270..810) never cross.
     for i in 0..5 {
@@ -440,8 +441,9 @@ fn the_corners_stay_on_the_pc() {
     assert_eq!(Path::from(2400, 150).go(8, -7, 8, 100).crosses_at_once(), None);
     // The smallest zone on a small screen still crosses below its corner.
     let small = Bounds { bottom: 300, ..SCREEN };
-    let top = EdgeZone { position: ZonePosition::Top, height_percent: MIN_ZONE_HEIGHT };
-    let edge = FacingEdge { screen: small, ..at(top, 0) };
+    let top =
+        EdgeZone { position: ZonePosition::Top, height_percent: MIN_ZONE_HEIGHT, ..EdgeZone::default() };
+    let edge = FacingEdge { screen: small, free: (0, 300), ..at(top, 0) };
     assert!(!over(5, edge));
     assert!(over(20, edge));
     assert!(!over(60, edge), "below the zone");
@@ -451,11 +453,28 @@ fn the_corners_stay_on_the_pc() {
 fn a_crossing_is_called_off_once_the_mouse_leaves_the_edge() {
     let edge = at(EdgeZone::default(), 0);
     assert!(!edge.left_by(Side::Right, EDGE + 9, 700), "still pushing");
-    assert!(!edge.left_by(Side::Right, EDGE - 3, 700), "a hand isn't that steady");
-    assert!(edge.left_by(Side::Right, EDGE - 8, 700));
-    assert!(!FacingEdge { dpi: 192, ..edge }.left_by(Side::Right, EDGE - 8, 700));
-    assert!(edge.left_by(Side::Left, SCREEN.left + 8, 700));
+    assert!(!edge.left_by(Side::Right, EDGE - 20, 700), "a hand isn't that steady");
+    assert!(edge.left_by(Side::Right, EDGE - 32, 700));
+    assert!(!FacingEdge { dpi: 192, ..edge }.left_by(Side::Right, EDGE - 32, 700));
+    assert!(FacingEdge { dpi: 192, ..edge }.left_by(Side::Right, EDGE - 64, 700));
+    assert!(edge.left_by(Side::Left, SCREEN.left + 32, 700));
     assert!(!edge.left_by(Side::Left, SCREEN.left - 2, 700));
+
+    // Retreating through NearEdge's filter still cancels at high DPI (150 %, 200 %, 500 %).
+    for dpi in [144, 192, 480] {
+        let scaled_edge = FacingEdge { dpi, ..edge };
+        let mut near = NearEdge::default();
+        let mut cancelled = false;
+        for dist in (0..=200).step_by(8) {
+            let move_seen = Seen { x: EDGE - dist, y: 700, ms: dist as u32, can_push: true };
+            for seen in near.pass(dist, move_seen).into_iter().flatten() {
+                if scaled_edge.left_by(Side::Right, seen.x, seen.y) {
+                    cancelled = true;
+                }
+            }
+        }
+        assert!(cancelled, "high-DPI retreat was suppressed by NearEdge at dpi={dpi}");
+    }
 
     // For the X, but the edge came first: it slides up into the corner long
     // before a phone shows its pointer.
@@ -486,8 +505,13 @@ fn back_from_the_phone_a_sweep_goes_over_again_at_once() {
 const TURNED: Bounds = Bounds { left: SCREEN.top, top: 0, right: SCREEN.bottom, bottom: 4480 };
 
 /// The top edge of [`TURNED`] at 100 %.
-fn over(at_top: AtTop, dwell_ms: u32) -> FacingEdge {
-    FacingEdge { desk: TURNED, screen: TURNED, at_top, ..at(EdgeZone::default(), dwell_ms) }
+fn over(at_edge: AtEdge, dwell_ms: u32) -> FacingEdge {
+    FacingEdge {
+        screen: TURNED,
+        free: (TURNED.left, TURNED.right),
+        at_edge,
+        ..at(EdgeZone::default(), dwell_ms)
+    }
 }
 
 impl Path {
@@ -505,8 +529,8 @@ impl Path {
         Some(over - reached)
     }
 
-    fn goes_up(&self, at_top: AtTop, dwell_ms: u32) -> Option<u32> {
-        self.crosses_up(&mut EdgeWatch::new(Side::Top), &over(at_top, dwell_ms))
+    fn goes_up(&self, at_edge: AtEdge, dwell_ms: u32) -> Option<u32> {
+        self.crosses_up(&mut EdgeWatch::new(Side::Top), &over(at_edge, dwell_ms))
     }
 }
 
@@ -527,7 +551,7 @@ fn over_nothing_the_top_edge_is_like_the_others() {
     for (i, hand) in hands.iter().enumerate() {
         for dwell in [0, 200, 400] {
             let aside = hand.crosses(&mut EdgeWatch::new(Side::Right), &at(EdgeZone::default(), dwell));
-            assert_eq!(hand.goes_up(AtTop::Nothing, dwell), aside, "{i}, {dwell} ms");
+            assert_eq!(hand.goes_up(AtEdge::Nothing, dwell), aside, "{i}, {dwell} ms");
         }
     }
 }
@@ -545,10 +569,9 @@ fn reaching_for_a_tab_or_a_title_stays_on_the_pc() {
         ),
     ];
     for (name, hand) in throws {
-        for at_top in [AtTop::Window, AtTop::HiddenBar] {
-            for dwell in [0, 200] {
-                assert_eq!(hand.goes_up(at_top, dwell), None, "{name}, {at_top:?}, {dwell} ms");
-            }
+        assert_eq!(hand.goes_up(AtEdge::Window, 200), None, "{name}, Window, 200 ms");
+        for dwell in [0, 200] {
+            assert_eq!(hand.goes_up(AtEdge::HiddenBar, dwell), None, "{name}, HiddenBar, {dwell} ms");
         }
     }
 }
@@ -558,22 +581,27 @@ fn a_push_that_goes_on_leaves_a_maximized_window() {
     let push = Path::from(2000, 700).go(12, 0, 8, 400);
     let slanted = Path::from(2000, 500).go(12, 3, 8, 400);
     let fast_mouse = Path::from(2300, 700).go(2, 0, 1, 2000);
-    for dwell in [0, 200] {
-        for hand in [&push, &slanted, &fast_mouse] {
-            let took = hand.goes_up(AtTop::Window, dwell).expect("it goes over");
-            assert!((300..=310).contains(&took), "{took} ms");
-            // A taskbar that hides there has had its time to come out.
-            let took = hand.goes_up(AtTop::HiddenBar, dwell).expect("it goes over");
-            assert!((700..=710).contains(&took), "{took} ms");
+    for hand in [&push, &slanted, &fast_mouse] {
+        let took = hand.goes_up(AtEdge::Window, 200).expect("it goes over");
+        assert!((300..=310).contains(&took), "{took} ms");
+        // Explicit "Instant" (0 ms) is respected over a window.
+        let instant = hand.goes_up(AtEdge::Window, 0).expect("instant goes over");
+        assert!(instant < 100, "instant took {instant} ms");
+        // A taskbar that hides there keeps its time to come out, even with Instant.
+        for dwell in [0, 200] {
+            let took = hand.goes_up(AtEdge::HiddenBar, dwell).expect("it goes over");
+            assert!((700..=710).contains(&took), "HiddenBar dwell={dwell}: {took} ms");
         }
     }
     // The user's own delay, when it's longer.
-    assert_eq!(push.goes_up(AtTop::Window, 1000), Some(1000));
+    assert_eq!(push.goes_up(AtEdge::Window, 1000), Some(1000));
     // Where Windows only says where the cursor ends up (remote desktop, virtual
     // machines), a push looks like a hand resting on a tab: it stays, however long.
-    assert_eq!(push.clamped().goes_up(AtTop::Window, 0), None);
-    assert_eq!(Path::from(2000, 700).go(12, 0, 8, 2000).clamped().goes_up(AtTop::Window, 0), None);
-    assert!(Path::from(2000, 700).go(12, 0, 8, 400).clamped().goes_up(AtTop::Nothing, 0).is_some());
+    let clamped = push.clamped();
+    assert_eq!(clamped.goes_up(AtEdge::Window, 200), None);
+    assert_eq!(clamped.goes_up(AtEdge::HiddenBar, 0), None);
+    assert_eq!(Path::from(2000, 700).go(12, 0, 8, 2000).clamped().goes_up(AtEdge::Window, 200), None);
+    assert!(Path::from(2000, 700).go(12, 0, 8, 400).clamped().goes_up(AtEdge::Nothing, 0).is_some());
 }
 
 #[test]
@@ -581,18 +609,19 @@ fn a_windows_buttons_are_a_corner_at_the_top() {
     let up_at = |x, edge: FacingEdge| {
         Path::from(2000, x).go(12, 0, 8, 400).crosses_up(&mut EdgeWatch::new(Side::Top), &edge).is_some()
     };
-    let window = over(AtTop::Window, 0);
+    let window = over(AtEdge::Window, 0);
     for x in [0, 100, 149, 1290, 1300, 1439] {
         assert!(!up_at(x, window), "{x}");
     }
     for x in [150, 700, 1289] {
         assert!(up_at(x, window), "{x}");
     }
-    assert!(up_at(100, over(AtTop::Nothing, 0)), "no buttons there");
-    assert!(!up_at(20, over(AtTop::Nothing, 0)), "still a corner");
+    assert!(up_at(100, over(AtEdge::Nothing, 0)), "no buttons there");
+    assert!(!up_at(20, over(AtEdge::Nothing, 0)), "still a corner");
     assert!(!up_at(290, FacingEdge { dpi: 192, ..window }), "as big to the eye at 200 %");
     // The smallest zone, at the right end, still has a way over.
-    let end = EdgeZone { position: ZonePosition::Bottom, height_percent: MIN_ZONE_HEIGHT };
+    let end =
+        EdgeZone { position: ZonePosition::Bottom, height_percent: MIN_ZONE_HEIGHT, ..EdgeZone::default() };
     assert_eq!(end.span(0, 1440), (1224, 1440));
     let small = FacingEdge { zone: end, ..window };
     assert!(!up_at(1200, small) && !up_at(1300, small));
@@ -602,7 +631,7 @@ fn a_windows_buttons_are_a_corner_at_the_top() {
 #[test]
 fn a_click_at_the_top_is_for_what_is_there() {
     let push = Path::from(EDGE - 2, 700).go(4, 0, 8, 200);
-    let edge = over(AtTop::Nothing, 200);
+    let edge = over(AtEdge::Nothing, 200);
     // Pressed, or let go after a drag, a title bar's or a file's.
     let mut watch = EdgeWatch::new(Side::Top);
     watch.pressed();
@@ -618,36 +647,33 @@ fn a_click_at_the_top_is_for_what_is_there() {
 
 #[test]
 fn a_crossing_at_the_top_is_called_off_like_any_other() {
-    let edge = over(AtTop::Nothing, 0);
+    let edge = over(AtEdge::Nothing, 0);
     assert!(!edge.left_by(Side::Top, 700, -9));
-    assert!(!edge.left_by(Side::Top, 700, 3));
-    assert!(edge.left_by(Side::Top, 700, 8));
+    assert!(!edge.left_by(Side::Top, 700, 20));
+    assert!(edge.left_by(Side::Top, 700, 32));
     assert!(edge.left_by(Side::Top, 5, 0), "into the corner");
-    assert!(over(AtTop::Window, 0).left_by(Side::Top, 1400, 0), "on to the X");
-    assert!(over(AtTop::Screen, 0).left_by(Side::Top, 700, 0), "on another screen");
+    assert!(over(AtEdge::Window, 0).left_by(Side::Top, 1400, 0), "on to the X");
+    assert!(FacingEdge { here: false, ..edge }.left_by(Side::Top, 700, 0), "on another screen");
 }
 
 #[test]
-fn the_top_edge_is_that_of_a_screen_with_none_above_it() {
-    let b = |left, top, width, height| Bounds { left, top, right: left + width, bottom: top + height };
-    // A laptop, and a monitor beside it that starts lower.
-    let (laptop, lower) = (b(0, 0, 1920, 1200), b(1920, 200, 2560, 1440));
-    let beside = [laptop, lower];
-    assert!(faces_up(&beside, laptop) && faces_up(&beside, lower));
-    // A move past the lower one's top edge is that one's, near the laptop too.
-    assert_eq!(screen_of(&beside, 1950, 140), Some(lower));
-    assert_eq!(screen_of(&beside, 1900, -40), Some(laptop));
-    assert_eq!(screen_of(&beside, 3000, 900), Some(lower));
-    assert_eq!(top_screen(&beside, 2000), Some(lower));
-    // One above the laptop, not as wide: only its own top edge counts.
-    let above = b(300, -1080, 1000, 1080);
-    let stacked = [laptop, above];
-    assert!(!faces_up(&stacked, laptop) && faces_up(&stacked, above));
-    assert_eq!(top_screen(&stacked, 100), Some(above), "the nearest there is");
-    assert_eq!(top_screen(&[], 100), None);
-    assert_eq!(screen_of(&[], 1, 1), None);
-    let covered =
-        FacingEdge { desk: laptop, screen: laptop, at_top: AtTop::Screen, ..over(AtTop::Screen, 0) };
+fn another_screen_is_not_on_the_way_to_the_edge() {
+    let elsewhere = FacingEdge { here: false, ..over(AtEdge::Nothing, 0) };
     let push = Path::from(2300, 100).go(12, 0, 8, 100);
-    assert_eq!(push.crosses_up(&mut EdgeWatch::new(Side::Top), &covered), None);
+    assert_eq!(push.crosses_up(&mut EdgeWatch::new(Side::Top), &elsewhere), None);
+    // From there straight to the edge isn't a sweep from far away.
+    let mut watch = EdgeWatch::new(Side::Right);
+    let edge = at(EdgeZone::default(), 0);
+    assert!(!watch.moved(-3000, 700, 1000, &FacingEdge { here: false, ..edge }));
+    assert!(!watch.moved(EDGE, 700, 1008, &edge));
+    assert!(!watch.moved(EDGE + 2, 700, 1016, &edge));
+}
+
+#[test]
+fn only_the_free_part_of_an_edge_crosses() {
+    // Another screen is against the top 400 px of it.
+    let edge = FacingEdge { free: (400, 1440), ..at(EdgeZone::default(), 200) };
+    let over = |y| Path::from(2400, y).go(12, 0, 8, 140).crosses(&mut EdgeWatch::new(Side::Right), &edge);
+    assert!(over(300).is_none() && over(410).is_none(), "and its corner");
+    assert!(over(440).is_some() && over(1400).is_some());
 }

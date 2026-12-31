@@ -31,8 +31,24 @@ pub const ACTION_DECLINE: &str = "decline";
 pub fn title(t: &Transfer) -> String {
     match t.names.as_slice() {
         [one] => one.clone(),
-        names if names.len() == t.files => tr!("Transfers", "%1 files", names.len()),
+        names if names.len() == t.files => file_count(names.len()),
         names => tr!("Transfers", "%1 items", names.len()),
+    }
+}
+
+/// "5 files".
+pub fn file_count(count: usize) -> String {
+    tr!("Transfers", "%1 files", count)
+}
+
+/// The files to send for `paths`, folders with everything in them, or why they can't be
+/// sent. Reads the disk.
+pub fn outgoing(paths: &[PathBuf]) -> Result<Vec<nectarlink_core::OutgoingFile>, String> {
+    match nectarlink_core::outgoing_paths(paths) {
+        Ok(files) if !files.is_empty() => Ok(files),
+        Ok(_) => Err(tr!("Transfers", "There's nothing to send in there.")),
+        Err(Error::TooLarge) => Err(tr!("Transfers", "That's too many files to send at once.")),
+        Err(e) => Err(describe(&e)),
     }
 }
 
@@ -69,13 +85,9 @@ enum Arrival {
 fn send_with_mode(device: DeviceId, paths: Vec<PathBuf>, arrival: Arrival, sent: Option<String>) {
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
-        let files = match tokio::task::spawn_blocking(move || nectarlink_core::outgoing_paths(&paths)).await {
-            Ok(Ok(files)) if !files.is_empty() => files,
-            Ok(Ok(_)) => return show_message(tr!("Transfers", "There's nothing to send in there.")),
-            Ok(Err(Error::TooLarge)) => {
-                return show_message(tr!("Transfers", "That's too many files to send at once."));
-            }
-            Ok(Err(e)) => return show_message(describe(&e)),
+        let files = match tokio::task::spawn_blocking(move || outgoing(&paths)).await {
+            Ok(Ok(files)) => files,
+            Ok(Err(why)) => return show_message(why),
             Err(_) => return,
         };
         let res = match arrival {
@@ -196,40 +208,35 @@ fn picker_problem(outcome: &str) -> Option<String> {
     }
 }
 
-// Old queue rows carry the original English messages. Match only generated
-// labels, keeping file names, links and other user text as supplied.
-pub(crate) fn queue_reason(reason: &str) -> String {
-    if let Some(name) = reason.strip_prefix("File was deleted before sending: ") {
-        return tr!("Transfers", "File was deleted before sending: %1", name);
-    }
-    if let Some(name) = reason.strip_prefix("File was modified before sending: ") {
-        return tr!("Transfers", "File was modified before sending: %1", name);
-    }
-    if let Some(name) = reason.strip_prefix("Cannot read source file: ") {
-        return tr!("Transfers", "Couldn't read the file: %1", name);
-    }
-    match reason {
-        "Refused by receiving device" => tr!("Transfers", "The other device refused it"),
-        "Device unreachable" => tr!("Transfers", "Device unreachable"),
-        "Not enough storage space on receiving device" => {
-            tr!("Transfers", "Not enough space on the other device")
+/// Why a queued item wasn't sent, in the user's language.
+pub(crate) fn queue_reason(why: &nectarlink_core::NotSent) -> String {
+    use nectarlink_core::NotSent;
+    match why {
+        NotSent::FileGone { name } => tr!("Transfers", "File was deleted before sending: %1", name),
+        NotSent::FileChanged { name } => tr!("Transfers", "File was modified before sending: %1", name),
+        NotSent::FileUnreadable { name } => tr!("Transfers", "Couldn't read the file: %1", name),
+        NotSent::Refused => tr!("Transfers", "The other device refused it"),
+        NotSent::Unreachable => tr!("Transfers", "Device unreachable"),
+        NotSent::PeerFull => tr!("Transfers", "Not enough space on the other device"),
+        NotSent::Interrupted => tr!("Transfers", "Interrupted by shutdown"),
+        NotSent::Damaged => tr!("Transfers", "The file arrived damaged. Send it again."),
+        NotSent::SharingOff => tr!("Transfers", "File sharing is disabled for this device"),
+        NotSent::FilesUnreadable => tr!("Transfers", "Couldn't read the files"),
+        NotSent::Failed => tr!("Transfers", "Couldn't send"),
+        NotSent::ShareAgain => {
+            tr!("Transfers", "NectarLink was closed before this was sent. Send it again.")
         }
-        "Interrupted by shutdown" => tr!("Transfers", "Interrupted by shutdown"),
-        "BLAKE3 integrity check failed" => tr!("Transfers", "The file arrived damaged. Send it again."),
-        "File sharing is disabled for this device" => {
-            tr!("Transfers", "File sharing is disabled for this device")
+        NotSent::NoRoomToKeep => {
+            tr!("Transfers", "There's no space on this PC to keep a copy for later. Send it again.")
         }
-        "Cannot read source files" => tr!("Transfers", "Couldn't read the files"),
-        "Failed to send" => tr!("Transfers", "Couldn't send"),
+        NotSent::GaveUp => tr!("Transfers", "The transfer didn't go through."),
+        NotSent::PausedOlder => tr!("Transfers", "Paused when NectarLink went back to an older version"),
         // A queued link that went out but got no answer: it may not have opened.
-        "Sent, but the device didn't answer" => tr!("Errors", "The device didn't answer in time."),
-        "Expired (camera requests expire after 2 minutes)" => {
-            tr!("Transfers", "Expired (camera requests expire after 2 minutes)")
-        }
-        "Expired (waited more than 24 hours)" => tr!("Transfers", "Expired (waited more than 24 hours)"),
-        "Expired (waited more than 7 days)" => tr!("Transfers", "Expired (waited more than 7 days)"),
-        "Expired (waited more than 14 days)" => tr!("Transfers", "Expired (waited more than 14 days)"),
-        _ => reason.to_owned(),
+        NotSent::NoAnswer => tr!("Errors", "The device didn't answer in time."),
+        NotSent::ExpiredRequest => tr!("Transfers", "Expired (after 2 minutes)"),
+        NotSent::ExpiredDay => tr!("Transfers", "Expired (waited more than 24 hours)"),
+        NotSent::ExpiredWeek => tr!("Transfers", "Expired (waited more than 7 days)"),
+        NotSent::ExpiredTwoWeeks => tr!("Transfers", "Expired (waited more than 14 days)"),
     }
 }
 
@@ -317,15 +324,15 @@ fn build_send_queue_snapshot(s: &crate::state::AppState) -> (String, i32, bool) 
             waiting_count = waiting_count.saturating_add(1);
         }
         let (status_str, reason) = match &item.status {
-            QueueStatus::Waiting => ("waiting", ""),
-            QueueStatus::Sending => ("sending", ""),
-            QueueStatus::Failed { error } => {
+            QueueStatus::Waiting => ("waiting", String::new()),
+            QueueStatus::Sending => ("sending", String::new()),
+            QueueStatus::Failed { why } => {
                 has_failed_or_expired = true;
-                ("failed", error.as_str())
+                ("failed", queue_reason(why))
             }
-            QueueStatus::Expired { error } => {
+            QueueStatus::Expired { why } => {
                 has_failed_or_expired = true;
-                ("expired", error.as_str())
+                ("expired", queue_reason(why))
             }
         };
         let (title, subtitle) = queue_labels(item);
@@ -360,7 +367,7 @@ fn build_send_queue_snapshot(s: &crate::state::AppState) -> (String, i32, bool) 
             "title": title,
             "subtitle": subtitle,
             "status": status_str,
-            "reason": queue_reason(reason),
+            "reason": reason,
             "totalBytes": item.bytes_total,
             "doneBytes": item.bytes_done,
             "progress": progress,
@@ -594,9 +601,27 @@ fn request_note(device: &str, folder: &str) -> String {
     }
 }
 
+/// LocalSend requests a notification asks about, by the transfer's ID.
+static ASKING: std::sync::Mutex<std::collections::BTreeSet<String>> =
+    std::sync::Mutex::new(std::collections::BTreeSet::new());
+
+/// Notes whether `id` waits for an answer now. `true` if it did and doesn't any
+/// more: its notification has nothing left to ask.
+fn answered(id: &str, waits: bool) -> bool {
+    let mut asking = ASKING.lock().unwrap_or_else(|e| e.into_inner());
+    if waits {
+        asking.insert(id.to_owned());
+        return false;
+    }
+    asking.remove(id)
+}
+
 /// A Windows notification when files from a phone or LocalSend peer are requested or saved.
 pub fn on_event(event: &NodeEvent) {
     let NodeEvent::Transfer(t) = event else { return };
+    if answered(&t.id, t.state == TransferState::Requested) {
+        toast::remove(TOAST_GROUP, &format!("req:{}", t.id));
+    }
     // Photos the user asked to open or copy say nothing about being saved.
     if t.direction != Direction::Incoming || crate::photos::handles(&t.id) || crate::photo_backup::claims(t) {
         return;
@@ -692,6 +717,14 @@ pub fn on_event(event: &NodeEvent) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_request_that_ended_takes_its_notification_away_once() {
+        assert!(!answered("ls_never-asked", false));
+        assert!(!answered("ls_asks", true));
+        assert!(answered("ls_asks", false), "accepted, declined or given up");
+        assert!(!answered("ls_asks", false), "its progress has nothing to take away");
+    }
 
     #[test]
     fn only_a_picker_that_never_opened_is_told() {
@@ -802,7 +835,8 @@ mod tests {
         s.transfers.push(make_transfer("t-wait-live"));
         s.send_queue.push(make_item("t-sending-queue", QueueStatus::Sending));
         s.send_queue.push(make_item("t-wait-live", QueueStatus::Waiting));
-        s.send_queue.push(make_item("t-failed", QueueStatus::Failed { error: "offline".into() }));
+        s.send_queue
+            .push(make_item("t-failed", QueueStatus::Failed { why: nectarlink_core::NotSent::Unreachable }));
         let (_, waiting, has_failed) = build_send_queue_snapshot(&s);
         assert_eq!(waiting, 2);
         assert!(has_failed);
@@ -812,6 +846,6 @@ mod tests {
 
     #[test]
     fn a_link_sent_without_an_answer_reads_as_no_answer() {
-        assert_eq!(queue_reason("Sent, but the device didn't answer"), "The device didn't answer in time.");
+        assert_eq!(queue_reason(&nectarlink_core::NotSent::NoAnswer), "The device didn't answer in time.");
     }
 }

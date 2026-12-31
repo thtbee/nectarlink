@@ -57,17 +57,19 @@ If you had always allowed an agent to send files before 0.1.8, it asks again unt
 Sending a text, replying in a chat or to a notification, pressing a
 notification's button, placing or answering a call, deleting
 anything (photos and phone files included), uninstalling a phone app, locking,
-sleeping or shutting down a PC, accepting files from a nearby LocalSend device
+sleeping or shutting down a PC, replacing a file on the phone, pressing a Deck tile
+that types text or runs a command, accepting files from a nearby LocalSend device
 and opening a link on your phone always show a window in NectarLink with exactly
 what will happen and to whom. **Deny** is the default. If you say
 no, the agent is told to stop. If an agent gets three no's in ten minutes, it's
-paused until you resume it.
+paused until you resume it. At most three of an agent's requests wait for you at a time.
 
 Copying photos or phone files to the PC,
 putting a file on the phone, making a folder or renaming or moving a file on
 the phone, dismissing a notification, opening a phone app on the PC, changing a
 quick setting, pressing a Deck tile, waking a PC and locking this PC ask the
-first time; you can choose **Always allow for this agent**. What you always allow is
+first time; you can choose **Always allow for this agent**. For the Deck that holds for
+the one tile, until you change what it does. What you always allow is
 listed under **Permissions**, where **Ask again** takes it back. Changing an area there
 does the same for everything in it.
 
@@ -91,6 +93,10 @@ NectarLink, no agent can read its texts either.
 
 - **Read-only for every agent** stops all of them from changing anything at once.
 - **Pause** stops one agent until you resume it. **Remove** deletes it and its key.
+- The window that asks stays open for two minutes, longer than an agent waits. If you
+  allow something after that, nothing happens by itself and NectarLink says so: the agent
+  has to ask again. A no counts all the same, and so do **Always allow** and **Always from
+  this folder**.
 - **Activity** lists what each agent did or tried, and what you answered, for all of
   them or one at a time. It records who and what, never the text of your messages. When
   an agent keeps asking for things it may not do, those calls share one line.

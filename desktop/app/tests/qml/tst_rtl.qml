@@ -111,6 +111,7 @@ Item {
             page: Item {
                 property var currentTiles: ["a", "b", "c", "d"].map((id) => ({ id: id, label: id, kind: "volume_up", icon: "" }))
                 property var currentPage: ({ id: "main" })
+                property var pagesList: [currentPage]
                 property var tileStates: ({})
                 property int draggedTileIndex: -1
                 property int dropTargetIndex: -1

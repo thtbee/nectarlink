@@ -137,8 +137,14 @@ impl IgnoreMatcher {
     /// is excluded from synchronization.
     pub fn is_ignored(&self, rel_path: &str, is_dir: bool) -> bool {
         let parts: Vec<&str> = rel_path.split('/').filter(|p| !p.is_empty()).collect();
-        if parts.is_empty() {
+        let Some(name) = parts.last() else {
             return false;
+        };
+        // What's in the phone's trash is never synced, whatever the rule says: the copy here
+        // would look like a new file, and deleting it would delete it there for good. On the
+        // PC too, so that one copied before isn't sent back once the phone's trash is empty.
+        if !is_dir && crate::storage::is_trash_name(name) {
+            return true;
         }
         // Gitignore invariant: once a user ignore rule excludes an ancestor
         // directory (such as `build/` or `.git/`), nothing inside it can be

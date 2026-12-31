@@ -78,16 +78,10 @@ pub(super) fn next_dial_backoff(
 }
 
 /// How long to wait before the next dial, given the backoff (before jitter).
-/// With the phone's screen off, waits at [`BACKOFF_MAX`] go on doubling up to
-/// [`BACKOFF_MAX_SCREEN_OFF`]; `quiet` is the next of those.
-pub(super) fn redial_wait(backoff: Duration, screen_on: bool, quiet: &mut Duration) -> Duration {
-    if screen_on || backoff < BACKOFF_MAX {
-        *quiet = BACKOFF_MAX;
-        return backoff;
-    }
-    let wait = *quiet;
-    *quiet = (wait * 2).min(BACKOFF_MAX_SCREEN_OFF);
-    wait
+/// What it grew to with the phone's screen off ([`screen_off_backoff`]) is
+/// for a screen that's still off.
+pub(super) fn redial_wait(backoff: Duration, screen_on: bool) -> Duration {
+    if screen_on { backoff.min(BACKOFF_MAX) } else { backoff }
 }
 
 /// Whether a wake at `now` may cut a wait short: at most once per
@@ -114,17 +108,14 @@ pub(super) fn backoff_after_failed_dial(
     if woken && reconnect_on { BACKOFF_MIN } else { next_dial_backoff(backoff, woken, now, last_wake_reset) }
 }
 
-/// The longest wait between dials while a phone's screen is off: each one wakes its radio,
-/// and a device that comes back is heard over mDNS, or dials itself.
-pub(super) const BACKOFF_SCREEN_OFF: Duration = Duration::from_secs(10 * 60);
-
 /// `next`, the backoff after a failed dial that waited `previous`, or a longer one with the
-/// screen off, once it's as long as it gets with the screen on.
+/// screen off, once it's as long as it gets with the screen on: it goes on doubling up to
+/// [`BACKOFF_MAX_SCREEN_OFF`].
 pub(super) fn screen_off_backoff(previous: Duration, next: Duration, screen_on: bool) -> Duration {
     if screen_on || next < BACKOFF_MAX || previous < BACKOFF_MAX {
         return next;
     }
-    (previous * 2).min(BACKOFF_SCREEN_OFF)
+    (previous * 2).min(BACKOFF_MAX_SCREEN_OFF)
 }
 
 /// How a wait before redialing ended ([`wait_before_redial`]).
@@ -309,12 +300,22 @@ pub(super) fn keeps_existing_session(is_usb: bool, existing: &Session, dialer: D
     }
 }
 
+/// Whether a session that comes up while another one with the same device, over `existing`,
+/// still works only moves the link: the cable was plugged in. Any other one that takes over
+/// says that the device lost the old one, or that its app started again.
+pub(super) fn moves_to_the_cable(is_usb: bool, existing: ConnectionPath) -> bool {
+    is_usb && !matches!(existing, ConnectionPath::Usb | ConnectionPath::UsbNetwork)
+}
+
 /// What wakes a peer's reconnect loop, and why ([`Supervisor`]).
 pub(super) struct DialSignals {
     pub(super) wake: Arc<Notify>,
     pub(super) own_change: Arc<std::sync::atomic::AtomicBool>,
     pub(super) reconnect_on: Arc<std::sync::atomic::AtomicBool>,
     pub(super) give_up_dial: Arc<std::sync::atomic::AtomicBool>,
+    /// The Reconnect came with a pairing: the other device dials just now too,
+    /// so it's no change on this device alone ([`DialView::own_change`]).
+    pub(super) by_pairing: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl DialSignals {
@@ -322,12 +323,13 @@ impl DialSignals {
     /// (`reconnect_on`). That is a change on this device whenever it lands,
     /// so it marks `own_change` again: the loop forgets changes made while
     /// connected once the session has ended, and a Reconnect turned on just
-    /// then would lose its mark with them and wait `DEFER_DIAL` to dial.
+    /// then would lose its mark with them and wait `DEFER_DIAL` to dial. One
+    /// that came with a pairing is a change on both, and marks nothing.
     fn take_reconnect_on(&self) -> bool {
         use std::sync::atomic::Ordering::Relaxed;
         let on = self.reconnect_on.swap(false, Relaxed);
         if on {
-            self.own_change.store(true, Relaxed);
+            self.own_change.store(!self.by_pairing.swap(false, Relaxed), Relaxed);
         }
         on
     }
@@ -351,11 +353,10 @@ pub(super) async fn maintain(
     cancel: CancellationToken,
 ) {
     use std::sync::atomic::Ordering::Relaxed;
-    let DialSignals { wake, own_change, reconnect_on, give_up_dial } = &signals;
+    let DialSignals { wake, own_change, reconnect_on, give_up_dial, .. } = &signals;
     let mut backoff = BACKOFF_MIN;
     let mut lan_timeouts = 0;
     let mut last_wake_reset: Option<std::time::Instant> = None;
-    let mut quiet = BACKOFF_MAX;
     // Set once this phone has given its PC the chance to dial through the cable.
     let mut waited_for_usb = false;
     loop {
@@ -478,8 +479,10 @@ pub(super) async fn maintain(
                 let Some(again) = shared.upgrade() else { return };
                 // Back to the top if it connected meanwhile, or if reconnecting was
                 // turned off while this waited (dialing then would connect for a moment
-                // and show this device online on the other side).
-                if again.session(&peer).is_some() || !again.reconnects(&peer) {
+                // and show this device online on the other side). Also if reconnecting was
+                // turned on meanwhile, as by pairing again: this wait was for an earlier
+                // time, and its dial would now cross the other device's.
+                if again.session(&peer).is_some() || !again.reconnects(&peer) || reconnect_on.load(Relaxed) {
                     continue;
                 }
                 dial_with_usb_interrupt(&again, peer, &signals, &mut lan_timeouts, backoff).await
@@ -494,30 +497,24 @@ pub(super) async fn maintain(
             continue;
         }
         let Some(node) = shared.upgrade() else { return };
-        let screen_on = node.screen_on.clone();
-        // Listening from before the look at the screen, so it can't come on in between.
-        let screen_on = screen_on.notified();
-        tokio::pin!(screen_on);
-        screen_on.as_mut().enable();
-        let wait = redial_wait(backoff, node.screen_interactive(), &mut quiet);
-        let wait = if node.sleeps_here() { open_redial_wait(wait, dialing.elapsed()) } else { wait };
+        let screen_on = node.screen_interactive();
+        let wait = redial_wait(backoff, screen_on);
+        let pause = if node.sleeps_here() { open_redial_wait(wait, dialing.elapsed()) } else { wait };
         drop(node);
         // Up to 20% jitter so many devices don't retry in lockstep.
-        let jitter = wait.mul_f64(rand::random::<f64>() * 0.2);
+        let jitter = pause.mul_f64(rand::random::<f64>() * 0.2);
         let woken = tokio::select! {
-            _ = tokio::time::sleep(wait + jitter) => false,
+            _ = tokio::time::sleep(pause + jitter) => false,
+            // Also when the screen comes on. A wake since the look at it is kept until here.
             _ = wake.notified() => true,
-            // Someone may be about to use the phone: one try now, at most as often as they turn it on.
-            _ = &mut screen_on, if wait > BACKOFF_MAX => false,
             _ = cancel.cancelled() => return,
         };
         // A Reconnect turned on while the dial was under way: its wake came
         // back after the dial failed (`await_dial_with_wake`).
         let reconnect = woken && signals.take_reconnect_on();
         let now = std::time::Instant::now();
-        let next = backoff_after_failed_dial(backoff, woken, reconnect, now, &mut last_wake_reset);
-        let screen_on = shared.upgrade().is_none_or(|n| n.screen_interactive());
-        backoff = screen_off_backoff(backoff, next, screen_on);
+        let next = backoff_after_failed_dial(wait, woken, reconnect, now, &mut last_wake_reset);
+        backoff = screen_off_backoff(wait, next, screen_on);
     }
 }
 
@@ -618,4 +615,18 @@ pub(super) fn closed_as_reconnect_off(conn: &Connection) -> bool {
         Some(iroh::endpoint::ConnectionError::ApplicationClosed(close))
             if close.error_code == VarInt::from_u32(CLOSE_NORMAL) && close.reason.as_ref() == RECONNECT_OFF
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_cable_plugged_in_moves_a_link_that_works() {
+        assert!(moves_to_the_cable(true, ConnectionPath::Lan));
+        assert!(!moves_to_the_cable(false, ConnectionPath::Lan), "its app started again");
+        assert!(!moves_to_the_cable(false, ConnectionPath::Usb), "the cable came out");
+        assert!(!moves_to_the_cable(true, ConnectionPath::Usb));
+        assert!(!moves_to_the_cable(true, ConnectionPath::UsbNetwork));
+    }
 }

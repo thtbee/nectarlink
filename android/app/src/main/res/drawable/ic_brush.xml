@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
+<!-- Material Symbols Rounded (brush, opsz=20, wght=400, FILL=0, Apache-2.0, google/material-design-icons@10ecc1479061). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M247 821Q202 821 162.5 800.5Q123 780 96 745Q127 743 149 722Q171 701 171 670Q171 622 204.15 589.5Q237.29 557 284.65 557Q332 557 364.5 589.96Q397 622.92 397 670Q397 733 353.5 777Q310 821 247 821ZM247 754Q281.65 754 306.32 729.33Q331 704.65 331 670Q331 651 317.5 637.5Q304 624 285 624Q266 624 252.5 637.5Q239 651 239 670Q239 692 234 712.5Q229 733 215 749Q223 751 231 752.5Q239 754 247 754ZM483 584 381 482 700 163Q714 149 734 149Q754 149 768 163L802 197Q816 211.45 816 230.73Q816 250 802 264ZM284 670Q284 670 284 670Q284 670 284 670Q284 670 284 670Q284 670 284 670Q284 670 284 670Q284 670 284 670Q284 670 284 670Q284 670 284 670Q284 670 284 670Q284 670 284 670Z" />
+</vector>

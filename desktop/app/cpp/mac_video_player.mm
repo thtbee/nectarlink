@@ -63,6 +63,8 @@ constexpr double kAheadSeconds = 20;
 constexpr NSUInteger kPiece = 256 * 1024;
 // Ticks without a change after which the timer rests.
 constexpr int kRestAfter = 120;
+// How long the picture of a jump is looked for, in seconds. There may be none, at the very end.
+constexpr double kPictureWithin = 10;
 
 double seconds(CMTime time)
 {
@@ -106,6 +108,8 @@ int quarterTurns(CGAffineTransform t)
     std::atomic<int64_t> _jump;
     std::atomic_int _jumps;
     std::atomic<double> _loadedAhead;
+    // Until when the picture of a jump is looked for; 0 once one came.
+    std::atomic<double> _pictureBy;
     float _volume;
     int _turns, _width, _height;
     bool _hasSound;
@@ -178,6 +182,10 @@ int quarterTurns(CGAffineTransform t)
         [self wake];
         return;
     }
+    // Tried again after it got shorter on the phone: from its start, not from a place it no longer has.
+    const int64_t length = int64_t(seconds(_asset.duration) * 1e6);
+    if (length > 0 && _jump >= length)
+        _jump = -1;
     _hasSound = sound.count > 0;
     _item = [AVPlayerItem playerItemWithAsset:_asset];
     _item.preferredForwardBufferDuration = kAheadSeconds;
@@ -241,6 +249,7 @@ int quarterTurns(CGAffineTransform t)
     _ended = false;
     _jump = to;
     const int number = ++_jumps;
+    _pictureBy = CACurrentMediaTime() + kPictureWithin;
     // Not open yet: it goes there first.
     if (!_ready)
         return;
@@ -254,6 +263,8 @@ int quarterTurns(CGAffineTransform t)
             if (!me || me->_jumps != number)
                 return;
             me->_jump = -1;
+            // Always: the picture that came meanwhile may be of the jump before.
+            me->_pictureBy = CACurrentMediaTime() + kPictureWithin;
             [me wake];
         }];
     [self wake];
@@ -408,6 +419,7 @@ int quarterTurns(CGAffineTransform t)
     if (!picture)
         return;
     _still = 0;
+    _pictureBy = 0;
     if (CVPixelBufferLockBaseAddress(picture, kCVPixelBufferLock_ReadOnly) == kCVReturnSuccess) {
         const auto *rows = static_cast<const uint8_t *>(CVPixelBufferGetBaseAddress(picture));
         if (rows && CVPixelBufferGetPixelFormatType(picture) == kCVPixelFormatType_32BGRA)
@@ -420,11 +432,14 @@ int quarterTurns(CGAffineTransform t)
 
 - (void)tell
 {
-    AVPlayer *player = _player;
-    AVPlayerItem *item = _item;
-    const double at = _ready ? seconds(player.currentTime) : 0;
+    // Until it's ready, the main queue still fills these in: asked once, so all of this goes by
+    // the same answer.
+    const bool ready = _ready;
+    AVPlayer *player = ready ? _player : nil;
+    AVPlayerItem *item = ready ? _item : nil;
+    const double at = ready ? seconds(player.currentTime) : 0;
     double loaded = 0;
-    if (_ready && _jump < 0) {
+    if (ready && _jump < 0) {
         for (NSValue *value in item.loadedTimeRanges) {
             const CMTimeRange range = value.CMTimeRangeValue;
             if (seconds(range.start) <= at + 0.5)
@@ -434,16 +449,21 @@ int quarterTurns(CGAffineTransform t)
     _loadedAhead = loaded;
 
     NLVideoNews news = {};
-    news.turns = _turns;
-    news.width = _width;
-    news.height = _height;
-    news.has_sound = _hasSound;
+    if (ready) {
+        news.turns = _turns;
+        news.width = _width;
+        news.height = _height;
+        news.has_sound = _hasSound;
+    }
     const int64_t jump = _jump;
-    news.duration_us = _ready ? int64_t(seconds(item.duration) * 1e6) : 0;
+    news.duration_us = ready ? int64_t(seconds(item.duration) * 1e6) : 0;
     news.position_us = jump >= 0 ? jump : int64_t(at * 1e6);
-    if (_failed || (_ready && (item.status == AVPlayerItemStatusFailed || player.status == AVPlayerStatusFailed)))
+    // The player's clock can run on for a moment before it says that the video ended.
+    if (jump < 0 && news.duration_us > 0)
+        news.position_us = std::min(news.position_us, news.duration_us);
+    if (_failed || (ready && (item.status == AVPlayerItemStatusFailed || player.status == AVPlayerStatusFailed)))
         news.phase = NLVideoFailed;
-    else if (!_ready)
+    else if (!ready)
         news.phase = NLVideoOpening;
     else if (_ended)
         news.phase = NLVideoEnded;
@@ -484,8 +504,9 @@ int quarterTurns(CGAffineTransform t)
             _calls.news(_calls.context, news);
         }
     }
-    // Nothing plays: rest until something changes.
-    if (++_still > kRestAfter && news.phase != NLVideoPlaying) {
+    // Nothing plays: rest until something changes. The picture of a jump comes when it's
+    // decoded, and nothing says so.
+    if (++_still > kRestAfter && news.phase != NLVideoPlaying && now > _pictureBy) {
         _resting = true;
         dispatch_source_set_timer(_timer, DISPATCH_TIME_FOREVER, DISPATCH_TIME_FOREVER, 0);
     }

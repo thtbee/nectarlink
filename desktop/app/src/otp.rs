@@ -7,6 +7,7 @@
 //! Codes are secrets: nothing here logs one.
 
 use std::{
+    collections::{HashMap, VecDeque},
     sync::{
         Mutex,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -14,10 +15,88 @@ use std::{
     time::{Duration, Instant},
 };
 
+use nectarlink_core::DeviceId;
+
 /// How long after it arrived the shortcut still types a code.
 pub const TYPE_WITHIN: Duration = Duration::from_secs(120);
 /// How long a code copied automatically stays on the clipboard.
 pub const CLEAR_AFTER: Duration = Duration::from_secs(45);
+
+/// How old a message may be for its code to be one that just came.
+const NEW_WITHIN_MS: i64 = 120_000;
+
+/// Which codes are new: an app may post its notification again hours later, and a text is
+/// reported again when it's seen and read. Their dates are the phones', whose clocks may run
+/// ahead or behind this PC's.
+#[derive(Default)]
+struct Arrivals {
+    /// The least that this PC's clock was past a phone's date: about how far apart the two are.
+    gaps: HashMap<DeviceId, i64>,
+    /// The last codes: the phone, what they came in, the code (its hash) and that one's date.
+    last: VecDeque<(DeviceId, String, u64, i64)>,
+}
+
+impl Arrivals {
+    const KEPT: usize = 50;
+
+    /// `device` dated something `when`, seen here at `now` (both ms).
+    fn saw(&mut self, device: DeviceId, when: i64, now: i64) {
+        if when > 0 {
+            let gap = self.gaps.entry(device).or_insert(now - when);
+            *gap = (*gap).min(now - when);
+        }
+    }
+
+    /// Whether `code`, in `from` (a notification's key, a conversation) dated `when`, just came.
+    fn is_new(&mut self, device: DeviceId, from: &str, code: &str, when: i64, now: i64) -> bool {
+        use std::hash::{DefaultHasher, Hash, Hasher};
+        self.saw(device, when, now);
+        let mut hash = DefaultHasher::new();
+        code.trim().hash(&mut hash);
+        let code = hash.finish();
+        // The same code asked for again comes with a later date.
+        let again = self
+            .last
+            .iter()
+            .any(|(d, f, c, at)| *d == device && f == from && *c == code && when <= *at + 10_000);
+        if again {
+            return false;
+        }
+        self.last.push_back((device, from.to_owned(), code, when));
+        if self.last.len() > Self::KEPT {
+            self.last.pop_front();
+        }
+        let age = now - when;
+        when <= 0
+            || age.abs() <= NEW_WITHIN_MS
+            || self.gaps.get(&device).is_some_and(|gap| age - gap <= NEW_WITHIN_MS)
+    }
+}
+
+static ARRIVALS: Mutex<Option<Arrivals>> = Mutex::new(None);
+
+fn arrivals<T>(f: impl FnOnce(&mut Arrivals) -> T) -> T {
+    f(ARRIVALS.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_default())
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
+}
+
+/// Whether `code` just came from `device` in `from`, dated `when` by the phone. Asked once for
+/// each: the second time it's known.
+pub fn just_came(device: DeviceId, from: &str, code: &str, when: i64) -> bool {
+    arrivals(|a| a.is_new(device, from, code, when, now_ms()))
+}
+
+/// The dates of all `device` shows now, after it connected: its clock may have been set since.
+pub fn clock_seen(device: DeviceId, dates: impl IntoIterator<Item = i64>) {
+    let now = now_ms();
+    arrivals(|a| {
+        a.gaps.remove(&device);
+        dates.into_iter().for_each(|when| a.saw(device, when, now));
+    });
+}
 
 /// The newest code from the phone, and when it arrived.
 static LATEST: Mutex<Option<(String, Instant)>> = Mutex::new(None);
@@ -148,6 +227,33 @@ pub fn type_latest() {
 
 #[cfg(test)]
 mod tests {
+    use nectarlink_core::DeviceId;
+
+    /// An app that posts its notification again doesn't bring back its old code.
+    #[test]
+    fn only_a_code_that_just_came_counts() {
+        let phone = DeviceId([1; 32]);
+        let hour = 3_600_000;
+        let now = 1_000 * hour;
+        let mut a = super::Arrivals::default();
+        assert!(a.is_new(phone, "k", "123456", now - 1_000, now));
+        assert!(!a.is_new(phone, "k", "123456", now - 1_000, now + 30_000), "seen on the phone");
+        assert!(!a.is_new(phone, "k", "123456", now - 1_000, now + 3 * hour), "posted again");
+        assert!(!a.is_new(phone, "other", "654321", now - 5 * hour, now), "an old one");
+        assert!(a.is_new(phone, "k", "123456", now + 60_000, now + 61_000), "asked for again");
+        assert!(a.is_new(phone, "k", "777777", now + 60_000, now + 61_000));
+
+        // A phone whose clock is ten minutes behind, or ahead.
+        for off in [-600_000, 600_000] {
+            let mut a = super::Arrivals::default();
+            a.saw(phone, now + off, now);
+            assert!(a.is_new(phone, "k", "123456", now + off + 5_000, now + 6_000));
+            assert!(!a.is_new(phone, "k", "111111", now + off - hour, now + 6_000));
+        }
+        let mut a = super::Arrivals::default();
+        assert!(a.is_new(phone, "k", "123456", 0, now), "no date to go by");
+    }
+
     use super::*;
 
     #[test]

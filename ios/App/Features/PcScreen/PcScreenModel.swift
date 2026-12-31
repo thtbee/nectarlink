@@ -105,6 +105,9 @@ final class PcScreenModel {
         (display.map { id in displays.firstIndex { $0.id == id } } ?? displays.firstIndex(where: \.primary)) ?? 0
     }
 
+    /// What to call it, as the PC's own settings do.
+    var number: Int { displays.indices.contains(index) ? Int(displays[index].number) : index + 1 }
+
     var aspect: Double {
         if let size, size.width > 0, size.height > 0 { return size.width / size.height }
         if displays.indices.contains(index), displays[index].height > 0 { return Double(displays[index].width) / Double(displays[index].height) }

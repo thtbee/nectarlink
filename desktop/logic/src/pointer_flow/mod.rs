@@ -17,20 +17,28 @@
 
 mod accents;
 mod keys;
+mod known;
 mod lag;
 mod mac_keys;
 mod motion;
+mod owner;
+mod pace;
 mod paging;
+mod places;
 mod positions;
 mod watch;
 mod zone;
 
 pub use accents::*;
 pub use keys::*;
+pub use known::*;
 pub use lag::*;
 pub use mac_keys::*;
 pub use motion::*;
+pub use owner::*;
+pub use pace::*;
 pub use paging::*;
+pub use places::*;
 pub use positions::*;
 pub use watch::*;
 pub use zone::*;

@@ -34,19 +34,14 @@ class SystemServiceBridgeTest {
             SystemServiceCommand.SetBrightness(128),
             SystemServiceBridge.parseCommand("settings put system screen_brightness 128", own),
         )
-        assertEquals(
-            SystemServiceCommand.UninstallPackage("com.example.app"),
-            SystemServiceBridge.parseCommand("pm uninstall com.example.app", own),
-        )
     }
 
     @Test
-    fun rejectsDisallowedCommandsAndOwnPackageUninstall() {
+    fun rejectsDisallowedCommandsAndUninstalls() {
         val own = "app.nectarlink"
-        assertNull(SystemServiceBridge.parseCommand("pm uninstall app.nectarlink", own))
-        assertNull(SystemServiceBridge.parseCommand("pm uninstall app.nectarlink.dev", own))
-        assertNull(SystemServiceBridge.parseCommand("pm uninstall app.nectarlink.services", own))
-        assertNull(SystemServiceBridge.parseCommand("pm uninstall sn.nectarlink.services", own))
+        // The service's own call doesn't say whose copy of an app it removes.
+        assertNull(SystemServiceBridge.parseCommand("pm uninstall com.example.app", own))
+        assertNull(SystemServiceBridge.parseCommand("pm uninstall --user 0 com.example.app", own))
         assertNull(SystemServiceBridge.parseCommand("am start -n app.nectarlink/app.nectarlink.android.MainActivity", own))
         assertNull(SystemServiceBridge.parseCommand("pm uninstall com.example; rm -rf /", own))
         assertNull(SystemServiceBridge.parseCommand("settings put system screen_brightness 300", own))

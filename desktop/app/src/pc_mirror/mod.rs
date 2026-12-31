@@ -21,6 +21,10 @@ mod imp {
         false
     }
 
+    pub fn is_anothers(_peer: &DeviceId) -> bool {
+        false
+    }
+
     pub fn is_camera_active() -> bool {
         false
     }

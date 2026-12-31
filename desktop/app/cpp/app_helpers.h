@@ -23,15 +23,24 @@ void prepare_qt_without_log();
 // before any other thread (frame_log.cpp).
 void set_qt_environment();
 void register_qt_main_thread();
+// A step of a switch between the main window's pages, for the frame log
+// (frame_log.cpp); nothing while that's off. GUI thread.
+void mark_page_switch(rust::Str phase, rust::Str pages);
 void prepare_qt_for_ui_check();
 void set_ui_scale(int32_t percent);
 void set_text_render_type(bool native);
 // Steps animations at the screen's own rate, or on Qt's 16 ms timer when off
 // (animation_pacer.cpp). After the app object is made; can change at any time.
 void pace_animations(bool on);
-// How long nothing in the app has moved: no frame in any window, no window
-// moved, no mouse button down (stillness.cpp). 0 before the app object is made.
+// Whether the pacer steps them now.
+bool animations_paced();
+// How long nothing in the app has moved: no animation, video or window, and no
+// wheel, touch or mouse button (stillness.cpp). 0 before the app object is made.
 int32_t still_for_ms();
+// Something moves right now, for `still_for_ms`. GUI thread.
+void note_movement();
+// How many steps the animation pacer has made: none are, while nothing moves.
+std::uint64_t animation_steps();
 // Whether QML's unused memory is freed in one go (frame_log.cpp).
 bool qml_collects_at_once();
 // Windows' own title bars take these colours (0xRRGGBB; below zero, the
@@ -108,6 +117,16 @@ void trim_memory_caches();
 // component caches when windows are unloaded.
 void register_qml_engine(QQmlEngine *engine);
 void register_qml_app_engine(QQmlApplicationEngine &engine);
+// Before the first window, once the app object is made (drawing.cpp): draws
+// this run with the processor, or with the graphics card and opens the app
+// again without it when its driver gives nothing to draw with.
+void choose_drawing(bool without_card);
+// Whether Qt Quick can draw with this PC's graphics driver, or Windows' own
+// renderer without one, tried with no window (trial.cpp).
+bool graphics_work();
+// Loads the QML at `url`, whose window isn't shown, and runs the event loop
+// for a second. Whether it made anything (trial.cpp).
+bool loads_hidden(QQmlApplicationEngine &engine, rust::Str url);
 // Debug builds only (`NECTARLINK_DEV_QML`, defined in app_helpers.cpp):
 // makes `engine` load the app's QML from `dir`, a copy or checkout of
 // desktop/app/qml, instead of the compiled module, and writes the module's
@@ -220,16 +239,19 @@ void linux_tray_setup(
     rust::Str find_phone_label,
     rust::Str open_link_label,
     rust::Str pause_notifications_label,
+    rust::Str clear_notifications_label,
     rust::Str show_island_label,
     rust::Str quit_label,
     bool hidden);
 void linux_tray_set_hidden(bool hidden);
 void linux_tray_set_tooltip(rust::Str tooltip);
+void linux_tray_set_batteries(rust::Slice<const rust::String> rows);
 void linux_tray_set_one_colour(bool one_colour, rust::Str icon_name, rust::Str icon_path);
 void linux_tray_set_badge(bool waiting);
 void linux_tray_set_sharing(rust::Str stop_label);
 void linux_tray_set_pause_label(rust::Str label);
 void linux_tray_set_find_phone_enabled(bool enabled);
+void linux_tray_set_can_clear(bool can);
 void linux_tray_set_island_hidden(bool hidden);
 void linux_tray_teardown();
 rust::String linux_tray_wait_action(uint32_t timeout_ms);
@@ -267,6 +289,9 @@ bool linux_clipboard_read(
     rust::String &html,
     rust::String &rtf,
     ImageBytes &png);
+// The clipboard's types, and its data of one of them, as Qt has them.
+rust::Vec<rust::String> linux_clipboard_formats();
+rust::Vec<uint8_t> linux_clipboard_data(rust::Str format);
 rust::Vec<rust::String> linux_clipboard_read_files();
 bool linux_clipboard_write_text(rust::Str text, rust::Str html, rust::Str rtf, bool is_private);
 bool linux_clipboard_write_image_png(rust::Slice<const uint8_t> png, rust::Slice<const uint8_t> jpeg);

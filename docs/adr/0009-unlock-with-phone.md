@@ -107,7 +107,9 @@ What each side holds:
   tries its next phone. The phone keeps its own count per PC too, so a
   PC that skips its limit still can't keep prompting, and a phone that lies
   about why it refused can only keep itself from being counted, never release
-  a key. The prompt names the PC as the phone knows it, not as the
+  a key. Phones can also start only three unlocks within five minutes without
+  one that works, whatever they answer, since each brings the PC's lock screen
+  up anew. The prompt names the PC as the phone knows it, not as the
   request says.
 - **Revocable:** unpairing, turning the feature off, changing the Windows
   password (which makes the ciphertext useless; the PC asks to re-enroll),
@@ -128,7 +130,8 @@ What each side holds:
   is locked. A Windows restart always asks for the real password once: when
   Windows signs in by itself after an update and locks the session ("use my
   sign-in info to finish setting up"), NectarLink answers only once Windows
-  has reported the session unlocked since that sign-in. It remembers that for
+  has reported the session unlocked for 30 seconds in a row since that sign-in
+  (it says "unlocked" for a moment before it locks by itself). It remembers that for
   the logon in a volatile registry value (gone at sign-out or restart) holding
   the session, its logon time and the user's SID, so a NectarLink restart or
   update inside the same logon doesn't ask again. It's noted only when Windows

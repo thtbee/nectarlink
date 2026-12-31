@@ -70,6 +70,7 @@ QtObject {
         opensInApp = false
         openInAppCalls = []
         pictures = ({})
+        shapes = ({})
         openPictureCalls = []
     }
 
@@ -95,6 +96,9 @@ QtObject {
     property var pictures: ({})
     property var openPictureCalls: []
     function picture(image) { return pictures[image] || "" }
+    // Their height for their width, where it's known before they've loaded.
+    property var shapes: ({})
+    function pictureShape(image) { return shapes[image] || 0 }
     function openPicture(image) { openPictureCalls = openPictureCalls.concat([image]) }
     function markSeen(device, key) { markSeenCalls = markSeenCalls.concat([{ device: device, key: key }]) }
     function canOpenInApp(device, key) { return opensInApp }

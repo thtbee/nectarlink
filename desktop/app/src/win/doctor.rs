@@ -24,8 +24,10 @@ use windows::{
         },
         Networking::{
             NetworkListManager::{
-                INetwork, INetworkListManager, NLM_ENUM_NETWORK_CONNECTED,
-                NLM_NETWORK_CATEGORY_DOMAIN_AUTHENTICATED, NLM_NETWORK_CATEGORY_PRIVATE, NetworkListManager,
+                INetwork, INetworkCostManager, INetworkListManager, NLM_CONNECTION_COST_FIXED,
+                NLM_CONNECTION_COST_OVERDATALIMIT, NLM_CONNECTION_COST_ROAMING, NLM_CONNECTION_COST_VARIABLE,
+                NLM_ENUM_NETWORK_CONNECTED, NLM_NETWORK_CATEGORY_DOMAIN_AUTHENTICATED,
+                NLM_NETWORK_CATEGORY_PRIVATE, NetworkListManager,
             },
             WinSock::AF_UNSPEC,
         },
@@ -145,6 +147,34 @@ pub fn networks() -> windows::core::Result<Vec<Network>> {
             Ok(networks)
         }
     })
+}
+
+/// Whether the PC's connection to the internet costs by the megabyte: a phone's hotspot, a mobile
+/// contract, or a network the user marked as metered. What Windows doesn't say counts as free.
+pub fn network_is_metered() -> bool {
+    let cost = with_com(|| -> windows::core::Result<u32> {
+        // SAFETY: COM calls on a live object, with an out pointer that lives across the call. No
+        // address asks about the internet as a whole.
+        unsafe {
+            let manager: INetworkCostManager =
+                CoCreateInstance(&NetworkListManager, None, CLSCTX_INPROC_SERVER)?;
+            let mut cost = 0;
+            manager.GetCost(&mut cost, std::ptr::null())?;
+            Ok(cost)
+        }
+    });
+    cost.is_ok_and(costs)
+}
+
+/// What Windows says a connection costs, as flags.
+fn costs(cost: u32) -> bool {
+    let paid = [
+        NLM_CONNECTION_COST_FIXED,
+        NLM_CONNECTION_COST_VARIABLE,
+        NLM_CONNECTION_COST_OVERDATALIMIT,
+        NLM_CONNECTION_COST_ROAMING,
+    ];
+    paid.iter().any(|flag| cost & flag.0 as u32 != 0)
 }
 
 /// What the network adapters say: whether one has a local address, and the
@@ -341,6 +371,23 @@ mod tests {
         let exe = std::env::current_exe().unwrap();
         firewall(&exe).expect("firewall rules");
         networks().expect("networks");
+        let _ = network_is_metered();
+    }
+
+    #[test]
+    fn only_a_network_that_costs_something_is_metered() {
+        const APPROACHING: u32 = 0x8_0000;
+        for (cost, metered) in [
+            (0, false),
+            (1, false),
+            (2, true),
+            (4, true),
+            (1 | 0x1_0000, true),
+            (1 | 0x4_0000, true),
+            (1 | APPROACHING, false),
+        ] {
+            assert_eq!(costs(cost), metered, "{cost:#x}");
+        }
         let _ = adapters();
         internet_interfaces().expect("route table");
     }

@@ -10,7 +10,7 @@ The **Photos** page on your PC gives you instant access to your phone's camera r
 
 | Requirement | Details |
 | :--- | :--- |
-| **Android Permission** | **Photos and videos on your PC** (`READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO` on Android 13+, or `READ_EXTERNAL_STORAGE` on Android 12 and earlier) in **Settings › Files and photos**. On Android 14+, you can grant full access (**Allow all**) or pick specific photos. |
+| **Android Permission** | **Photos and videos on your PC** (`READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO` on Android 13+, or `READ_EXTERNAL_STORAGE` on Android 12 and earlier) in **Settings › Files and photos**. On Android 14+, you can grant full access (**Allow all**) or pick specific photos. On Android 10 and later it also covers the place a photo was taken (`ACCESS_MEDIA_LOCATION`), so copies on your PC keep it; Android asks for both in one question. |
 | **Android Power Level** | `Standard` (works out of the box with no accessibility or developer setup). |
 | **Per-Device Toggle** | **Photos** (enabled by default in **Settings › Photos** on the PC). |
 | **Network** | Local network, USB cable, or **Connect over mobile data**. |
@@ -53,8 +53,8 @@ A video plays right in the viewer, read from the phone as it goes. Nothing is co
 The bar under the picture has the time bar, the volume and mute. HDR videos show in normal colors. Slow motion plays at the speed it's saved in.
 
 - **More** (`⋯`) › **Open in the default player** copies the video to the PC and opens it in your own player, as before. **Save** keeps a copy.
-- On Windows, videos in HEVC (H.265), which many phones film in, need Microsoft's **HEVC Video Extensions** from the Microsoft Store. On Linux it goes by your distribution's FFmpeg: some leave HEVC out. A video with surround sound, or sound other than AAC, opens in the default player there.
-- When the connection is too slow for the video, it waits for more and says so. Over the internet, a 4K video rarely plays without breaks: save it instead.
+- On Windows, videos in HEVC (H.265), which many phones film in, need Microsoft's **HEVC Video Extensions** from the Microsoft Store. On Linux it goes by your distribution's FFmpeg: some leave HEVC out, and AV1 needs dav1d in it or a graphics card that decodes AV1. A video with surround sound, or sound other than AAC, doesn't play in the viewer there. When a video can't play, the viewer says so and has a button, **Open in the default player**.
+- When the connection is too slow for the video, it waits for more and says so. Over the internet, a 4K video rarely plays without breaks: save it instead. A phone that's connected over Bluetooth only can't send a video: it needs Wi-Fi or a cable.
 - It pauses when a call pauses your PC's media (**Settings › Calls**), and when you go to another page.
 - An iPhone's videos play while NectarLink is open on it; it doesn't lock itself meanwhile. One that's only in iCloud comes to the iPhone first, which can take a while. An edited video plays with its edits.
 - Both apps need version 0.1.8. With an older phone app, **Play video** opens the default player.
@@ -72,7 +72,7 @@ You do not need to click Save before using a photo in another Windows program:
 1. Use the selection check mark or hold `Shift` or `Ctrl` while clicking to select up to **500** items. Right-click a selected item or press `Shift+F10` to open the Photos menu.
 2. On Windows, use **Copy** (`Ctrl+C`) to paste the original files into File Explorer. A supported single image can also paste into an image editor. Copy keeps the phone originals.
 3. Use **Save** to keep the originals on your PC, in the folder shown at the top of the page (click it to choose another), or **Save to folder…** under **More** (`⋯`) or in the Photos menu to choose a destination once. NectarLink fetches up to 200 items at a time and shows progress in the bottom-right card. When copying ends, the card stays open until you close it. It shows how many photos were copied, or how far a copy got if it stopped, and a **Show files** button that opens the folder with the copied files selected (on Linux, when the file manager supports selecting). If part of a batch cannot be saved to the chosen folder, the result reports what was saved and what remains.
-4. Use **Move** to save originals to the displayed destination and send them to the phone's trash. Move requires Android 11 or newer, an up-to-date NectarLink app, and **All files access**. NectarLink saves and verifies the destination before asking the phone to trash any originals.
+4. Use **Move** to save originals to the displayed destination and send them to the phone's trash. Move requires Android 11 or newer, an up-to-date NectarLink app, **All files access** (the Google Play version asks on the phone instead), and that NectarLink may read the place photos were taken. While it can't, the copies would lose that place, so nothing is copied or moved. NectarLink saves and verifies the destination before asking the phone to trash any originals.
 
 ### Photos from an iPhone
 
@@ -110,5 +110,7 @@ Whenever you take a new photo or capture a screenshot on your phone while connec
 
 ## Limits
 
+- **The place a photo was taken**: Android 10 and later removes it from what an app reads unless the app may see it. Phone apps before 0.1.8 didn't ask for that, so what they copied, moved or backed up to your PC has no place in it, unless the phone had **All files access** on Android 14 or later. After the update, open NectarLink on the phone once: if you had allowed all photos, Android adds it without a question (the Google Play version tells you about it first). If **Photos and videos on your PC** in the phone's settings then still shows **Allow** or **Allow all**, tap it. Photos backed up before stay as they are. To get them with their place, choose an empty folder for **Photo backup** and use **Back up everything again**; in the old folder you'd get a second copy beside each.
+- **Pictures you share or attach on the phone** go as Android hands them over. Photos picked with **Photos and videos** in a chat come from Android's photo picker, which always leaves the place out. To send one with its place, attach it with **Files**, or copy it from the **Photos** page on the PC.
 - **Android 14+ Partial Photo Access**: If you pick only some photos when Android asks, NectarLink sees only those. **Photos and videos on your PC** in the phone's settings then says **Only some photos are shared**, with **Allow all**.
 - **Cloud-Only Backed-Up Photos**: NectarLink reads photos stored locally on your phone's storage (`MediaStore`). Older photos that have been deleted from your phone's local storage by a cloud backup service (such as Google Photos "Free up space") are not on the device and will not appear unless downloaded back to the phone.

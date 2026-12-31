@@ -31,7 +31,7 @@ struct ScreenSourceSheet: View {
                 } else {
                     ForEach(Array(screen.displays.enumerated()), id: \.element.id) { index, display in
                         row(
-                            ScreenWords.screen(index + 1),
+                            ScreenWords.screen(Int(display.number)),
                             "\(display.width) × \(display.height)" + (display.primary && screen.displays.count > 1 ? " · " + String(localized: "screen.main", defaultValue: "main screen") : ""),
                             display.preview, isChosen: screen.source == .screen && index == screen.index
                         ) { screen.show(display: display.id) }

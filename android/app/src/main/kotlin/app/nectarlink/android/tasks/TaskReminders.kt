@@ -36,7 +36,7 @@ internal object TaskReminders {
         val app = context.applicationContext
         val store = DeskTaskStore.get(app)
         val round = store.remind(trigger)
-        schedule(app, store.tasks.value)
+        schedule(app) { store.tasks.value }
         for (task in round.quiet) TaskReminderNotifications.quiet(app, task)
         for (come in round.come) TaskReminderNotifications.show(app, come.task, come.late)
     }
@@ -46,7 +46,7 @@ internal object TaskReminders {
         val alerting = after.filter { it.alerting }.mapTo(HashSet()) { it.id }
         before.filter { it.alerting && it.id !in alerting }.forEach { TaskReminderNotifications.cancel(context, it.id) }
         val zone = ZoneId.systemDefault()
-        if (TaskReminderRules.next(before, zone) != TaskReminderRules.next(after, zone)) schedule(context, after)
+        if (TaskReminderRules.next(before, zone) != TaskReminderRules.next(after, zone)) schedule(context) { after }
     }
 
     /** Whether reminders come to the minute, whatever the phone is doing. */
@@ -62,15 +62,16 @@ internal object TaskReminders {
             Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.fromParts("package", context.packageName, null))
         }
 
+    // [newest] is read in here, once it's this one's turn: the alarm set last is for the newest list.
     // Not needed for either stand-in alarm; the exact one is only set once Android says it may be.
     @SuppressLint("MissingPermission", "ScheduleExactAlarm")
     @Synchronized
-    private fun schedule(context: Context, tasks: List<DeskTask>) {
+    private fun schedule(context: Context, newest: () -> List<DeskTask>) {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
         val due = TaskReminderReceiver.due(context)
         whileRunning?.let(alarms::cancel)
         whileRunning = null
-        val at = TaskReminderRules.next(tasks, ZoneId.systemDefault())
+        val at = TaskReminderRules.next(newest(), ZoneId.systemDefault())
         if (at == null) {
             alarms.cancel(due)
             return

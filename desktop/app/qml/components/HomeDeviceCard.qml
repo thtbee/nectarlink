@@ -28,6 +28,8 @@ HomeCardFrame {
     readonly property bool waking: canWake && Iphone.waking(home.deviceId)
     readonly property string removedLine: qsTranslate("HomePage", "Removed on %1. Pair again or remove it.").arg(home.name)
 
+    Binding { target: deviceFrame.page; property: "pictureLoading"; value: phoneArt.pictureLoading }
+
     Timer { id: tryAgain; interval: 6000 }
     // The one offline action: Reconnect after a Disconnect, else Troubleshoot.
     readonly property string offlineAction: home.reconnect && !reconnecting ? qsTranslate("HomePage", "Troubleshoot")

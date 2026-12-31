@@ -69,7 +69,7 @@ fn wall_ms() -> u64 {
 /// library's `Instant` stops while a phone sleeps.
 #[cfg(unix)]
 #[allow(unsafe_code)]
-fn uptime_ms() -> u64 {
+pub(crate) fn uptime_ms() -> u64 {
     #[cfg(any(target_os = "linux", target_os = "android"))]
     const CLOCK: libc::clockid_t = libc::CLOCK_BOOTTIME;
     #[cfg(not(any(target_os = "linux", target_os = "android")))]
@@ -89,7 +89,7 @@ fn uptime_ms() -> u64 {
 
 /// Windows counts sleep in `Instant` already.
 #[cfg(not(unix))]
-fn uptime_ms() -> u64 {
+pub(crate) fn uptime_ms() -> u64 {
     static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
     u64::try_from(START.get_or_init(std::time::Instant::now).elapsed().as_millis()).unwrap_or(u64::MAX)
 }

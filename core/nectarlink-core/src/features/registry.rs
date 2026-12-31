@@ -79,6 +79,13 @@ pub const ANDROID_PAIR_FEATURES: &[FeatureDef] = &[
         requires: &[peer(cap::INPUT_INJECT)],
         partial: None,
     },
+    // The other one's screen here, once someone allowed it there. Each time.
+    FeatureDef {
+        id: "pair.screen",
+        group: FeatureGroup::Mirroring,
+        requires: &[peer(cap::MIRROR_CAPTURE_PHONE), here(cap::MIRROR_VIEW_PHONE)],
+        partial: None,
+    },
 ];
 /// What two PCs do for each other (#432), from this PC's side: the other
 /// one's battery, ringing it, sending it the clipboard, files and links
@@ -220,6 +227,18 @@ pub const FEATURES: &[FeatureDef] = &[
         id: "device.links_to_phone",
         group: FeatureGroup::Device,
         requires: &[phone(cap::LINK_OPEN, UPDATE), Requirement::PhoneAllows("links")],
+        partial: None,
+    },
+    // One Wi-Fi network from either to the other (#1781).
+    FeatureDef {
+        id: "device.wifi_share",
+        group: FeatureGroup::Device,
+        requires: &[
+            phone(cap::WIFI_JOIN, UPDATE),
+            desktop(cap::WIFI_JOIN, UPDATE),
+            Requirement::PhoneAllows(crate::wifi_share::TOGGLE),
+            DeviceToggle(crate::wifi_share::TOGGLE),
+        ],
         partial: None,
     },
     FeatureDef {
@@ -860,6 +879,13 @@ pub const FEATURES: &[FeatureDef] = &[
         id: "input.gestures",
         group: FeatureGroup::Input,
         requires: &[desktop(cap::INPUT_GESTURES, UPDATE)],
+        partial: None,
+    },
+    // Keys and mouse buttons that stay down on the PC.
+    FeatureDef {
+        id: "input.hold",
+        group: FeatureGroup::Input,
+        requires: &[desktop(cap::INPUT_HOLD, UPDATE)],
         partial: None,
     },
     // The PC's screen magnifier, zoomed from the phone's remote.

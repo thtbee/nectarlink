@@ -27,7 +27,7 @@ TestCase {
         verify(!Links.allowed("https://discord.gg.evil.example/x"))
         verify(!Links.allowed("https://evil.example/?discord.gg"))
         verify(!Links.allowed("javascript:alert(1)"))
-        for (const key of ["discord", "x", "donate", "repo", "releases", "latestRelease", "privacy", "androidSdkTerms", "oemUsb"])
+        for (const key of ["discord", "x", "donate", "repo", "releases", "latestRelease", "privacy", "pcAsMonitor", "androidSdkTerms", "oemUsb"])
             verify(Links.allowed(Links.url(key)), key)
     }
 }

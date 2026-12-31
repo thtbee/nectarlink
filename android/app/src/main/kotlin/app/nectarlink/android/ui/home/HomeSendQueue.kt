@@ -40,7 +40,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
+import app.nectarlink.android.files.ANY_FILE
 import app.nectarlink.android.files.FileSizes
+import app.nectarlink.android.files.pick
 import app.nectarlink.android.ui.icons.NectarIconSize
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.core.Device
@@ -54,6 +56,7 @@ import app.nectarlink.android.ui.theme.hiveAmoledEdge
 import app.nectarlink.android.ui.theme.liquidGlassCard
 import app.nectarlink.android.core.QueueItemUi
 import app.nectarlink.android.core.formatQueueItemTitle
+import app.nectarlink.core.FfiNotSent
 import app.nectarlink.core.FfiQueueKind
 import app.nectarlink.core.FfiQueueStatus
 import app.nectarlink.core.Link
@@ -70,6 +73,7 @@ internal fun LocalSendPeerRow(
     onSendFiles: (pcId: String, uris: List<Uri>) -> Unit,
     onAllowUnencrypted: (id: String) -> Unit = {},
 ) {
+    val context = LocalContext.current
     var asking by remember { mutableStateOf(false) }
     val pickFiles = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) onSendFiles(peer.id, uris)
@@ -101,7 +105,7 @@ internal fun LocalSendPeerRow(
                 )
             }
             FilledTonalButton(
-                onClick = { if (peer.protocol == "http") asking = true else pickFiles.launch(arrayOf("*/*")) },
+                onClick = { if (peer.protocol == "http") asking = true else pickFiles.pick(context, ANY_FILE) },
             ) {
                 Text(stringResource(R.string.action_send_files))
             }
@@ -117,7 +121,7 @@ internal fun LocalSendPeerRow(
                     onClick = {
                         asking = false
                         onAllowUnencrypted(peer.id)
-                        pickFiles.launch(arrayOf("*/*"))
+                        pickFiles.pick(context, ANY_FILE)
                     },
                 ) { Text(stringResource(R.string.localsend_unencrypted_send)) }
             },
@@ -304,26 +308,28 @@ internal fun MoreRowsNote(count: Int) {
 }
 
 @Composable
-internal fun queueReason(reason: String): String = when {
-    reason == "Refused by receiving device" -> stringResource(R.string.queue_label_refused)
-    reason == "Device unreachable" -> stringResource(R.string.queue_label_unreachable)
-    reason == "Not enough storage space on receiving device" -> stringResource(R.string.queue_label_space)
-    reason == "Interrupted by shutdown" -> stringResource(R.string.queue_label_interrupted)
-    reason == "BLAKE3 integrity check failed" -> stringResource(R.string.queue_label_integrity)
-    reason == "File sharing is disabled for this device" -> stringResource(R.string.queue_label_disabled)
-    reason == "Cannot read source files" -> stringResource(R.string.queue_label_read_files)
-    reason == "Has to be shared again" -> stringResource(R.string.transfer_share_again)
-    reason == "Not enough storage space here to send it later" -> stringResource(R.string.transfer_no_space_to_wait)
-    reason == "Failed to send" -> stringResource(R.string.queue_label_send)
+internal fun queueReason(why: FfiNotSent): String = when (why) {
+    FfiNotSent.Refused -> stringResource(R.string.queue_label_refused)
+    FfiNotSent.Unreachable -> stringResource(R.string.queue_label_unreachable)
+    FfiNotSent.PeerFull -> stringResource(R.string.queue_label_space)
+    FfiNotSent.Interrupted -> stringResource(R.string.queue_label_interrupted)
+    FfiNotSent.Damaged -> stringResource(R.string.queue_label_integrity)
+    FfiNotSent.SharingOff -> stringResource(R.string.queue_label_disabled)
+    FfiNotSent.FilesUnreadable -> stringResource(R.string.queue_label_read_files)
+    FfiNotSent.ShareAgain -> stringResource(R.string.transfer_share_again)
+    FfiNotSent.NoRoomToKeep -> stringResource(R.string.transfer_no_space_to_wait)
+    // Only a PC goes back to an older version by itself.
+    FfiNotSent.GaveUp, FfiNotSent.PausedOlder -> stringResource(R.string.transfer_failed)
+    FfiNotSent.Failed -> stringResource(R.string.queue_label_send)
     // A queued link that went out but got no answer: it may not have opened.
-    reason == "Sent, but the device didn't answer" -> stringResource(R.string.error_timed_out)
-    reason == "Expired (camera requests expire after 2 minutes)" -> stringResource(R.string.queue_label_camera_expiry)
-    reason == "Expired (waited more than 24 hours)" -> stringResource(R.string.queue_label_day_expiry)
-    reason == "Expired (waited more than 7 days)" -> stringResource(R.string.queue_label_week_expiry)
-    reason.startsWith("File was deleted before sending: ") -> stringResource(R.string.queue_label_deleted, reason.substringAfter(": "))
-    reason.startsWith("File was modified before sending: ") -> stringResource(R.string.queue_label_modified, reason.substringAfter(": "))
-    reason.startsWith("Cannot read source file: ") -> stringResource(R.string.queue_label_read, reason.substringAfter(": "))
-    else -> reason
+    FfiNotSent.NoAnswer -> stringResource(R.string.error_timed_out)
+    FfiNotSent.ExpiredRequest -> stringResource(R.string.queue_label_camera_expiry)
+    FfiNotSent.ExpiredDay -> stringResource(R.string.queue_label_day_expiry)
+    // An iPhone gets two.
+    FfiNotSent.ExpiredWeek, FfiNotSent.ExpiredTwoWeeks -> stringResource(R.string.queue_label_week_expiry)
+    is FfiNotSent.FileGone -> stringResource(R.string.queue_label_deleted, why.name)
+    is FfiNotSent.FileChanged -> stringResource(R.string.queue_label_modified, why.name)
+    is FfiNotSent.FileUnreadable -> stringResource(R.string.queue_label_read, why.name)
 }
 
 @Composable
@@ -399,8 +405,8 @@ private fun SendQueueRow(
         } else {
             stringResource(R.string.send_queue_sending)
         }
-        is FfiQueueStatus.Failed -> stringResource(R.string.send_queue_failed_reason, queueReason(status.error))
-        is FfiQueueStatus.Expired -> stringResource(R.string.send_queue_expired_reason, queueReason(status.error))
+        is FfiQueueStatus.Failed -> stringResource(R.string.send_queue_failed_reason, queueReason(status.why))
+        is FfiQueueStatus.Expired -> stringResource(R.string.send_queue_expired_reason, queueReason(status.why))
     }
     val statusColor = when (status) {
         is FfiQueueStatus.Failed -> MaterialTheme.colorScheme.error

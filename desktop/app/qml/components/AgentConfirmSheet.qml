@@ -15,6 +15,10 @@ Sheet {
     property bool armed: false
     // Files that aren't in a folder agents may send from.
     readonly property bool outside: request !== null && request.outside === true
+    // The photos it's about: a picture's address each, "" for one that has none.
+    readonly property var photos: request !== null && request.photos ? request.photos : []
+    readonly property bool loading: request !== null && request.loading === true
+    readonly property int unseen: photos.filter(url => url === "").length
 
     AgentWords { id: words }
 
@@ -69,6 +73,66 @@ Sheet {
                     value: words.valueFor(modelData.label, modelData.value)
                 }
             }
+        }
+
+        Txt {
+            objectName: "agentPhotosLoading"
+            width: parent.width
+            muted: true
+            wrapMode: Text.WordWrap
+            visible: sheet.loading
+            text: qsTr("Getting the pictures from the phone…")
+        }
+        Flickable {
+            id: photosFlick
+            objectName: "agentPhotos"
+            width: parent.width
+            height: Math.min(contentHeight, 236)
+            contentHeight: photosFlow.height
+            visible: sheet.photos.length > 0
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentHeight > height
+            Flow {
+                id: photosFlow
+                width: parent.width
+                spacing: 8
+                Repeater {
+                    model: sheet.photos
+                    Rectangle {
+                        id: photo
+                        required property string modelData
+                        width: 74
+                        height: 74
+                        radius: Theme.radiusSm
+                        color: Theme.surfaceContainerHighest
+                        StrokeIcon {
+                            anchors.centerIn: parent
+                            width: 22
+                            height: 22
+                            visible: picture.status !== Image.Ready
+                            path: StrokeIcons.photo
+                            color: Theme.surfaceContentVariant
+                        }
+                        RoundedImage {
+                            id: picture
+                            anchors.fill: parent
+                            radius: photo.radius
+                            source: photo.modelData
+                            sourceSize: Qt.size(148, 148)
+                            fillMode: Image.PreserveAspectCrop
+                        }
+                    }
+                }
+            }
+            ScrollRail { flick: photosFlick; inset: 2 }
+        }
+        Txt {
+            objectName: "agentPhotosUnseen"
+            width: parent.width
+            wrapMode: Text.WordWrap
+            visible: sheet.unseen > 0
+            text: qsTr("No picture to show: %1. Deny it if you aren't sure which they are.").arg(sheet.unseen)
         }
 
         Rectangle {
@@ -152,12 +216,13 @@ Sheet {
             Button {
                 variant: "text"
                 visible: sheet.request !== null && sheet.request.canRemember
-                enabled: sheet.armed
+                enabled: sheet.armed && !sheet.loading
                 text: sheet.outside ? qsTr("Always from this folder") : qsTr("Always allow for this agent")
                 onClicked: Agents.answer(sheet.request.id, "always")
             }
             Button {
-                enabled: sheet.armed
+                objectName: "agentAllow"
+                enabled: sheet.armed && !sheet.loading
                 text: sheet.outside ? qsTr("Send once") : qsTr("Allow once")
                 onClicked: Agents.answer(sheet.request.id, "allow")
             }

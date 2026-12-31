@@ -360,11 +360,6 @@ class NectarlinkServiceClient(
         return call { it.setMusicVolume(index) } ?: false
     }
 
-    fun uninstallPackage(pkg: String): Boolean {
-        if (!NectarlinkServiceContract.isAllowedUninstallPackage(pkg, appContext.packageName)) return false
-        return call { it.uninstallPackage(pkg) } ?: false
-    }
-
     fun launchActivityFromBackground(pkg: String, activityClass: String): Boolean {
         if (!NectarlinkServiceContract.isAllowedBackgroundLaunch(
                 pkg,

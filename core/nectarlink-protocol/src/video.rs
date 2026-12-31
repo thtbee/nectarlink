@@ -9,6 +9,10 @@ use crate::{ProtocolError, frame::read_growing};
 
 /// The largest packet accepted (a keyframe at a high bitrate fits easily).
 pub const MAX_VIDEO_PACKET: usize = 8 << 20;
+/// The largest packet of sound accepted: a third of a second at 48 kHz stereo,
+/// where devices send 5 to 20 ms at a time. Packets wait in queues on their
+/// way to the speaker, so this is what bounds those.
+pub const MAX_SOUND_PACKET: usize = 64 * 1024;
 const HEADER: usize = 1 + 8;
 /// The length field and the header, read together.
 const PREFIX: usize = 4 + HEADER;
@@ -83,6 +87,21 @@ pub fn video_packet_header(
 pub async fn read_video_packet<R: AsyncRead + Unpin>(
     reader: &mut R,
 ) -> Result<Option<VideoPacket>, ProtocolError> {
+    read_packet(reader, MAX_VIDEO_PACKET).await
+}
+
+/// [`read_video_packet`] for a stream of sound, which has the same framing:
+/// nothing over [`MAX_SOUND_PACKET`].
+pub async fn read_sound_packet<R: AsyncRead + Unpin>(
+    reader: &mut R,
+) -> Result<Option<VideoPacket>, ProtocolError> {
+    read_packet(reader, MAX_SOUND_PACKET).await
+}
+
+async fn read_packet<R: AsyncRead + Unpin>(
+    reader: &mut R,
+    max: usize,
+) -> Result<Option<VideoPacket>, ProtocolError> {
     let mut prefix = [0u8; PREFIX];
     let mut filled = 0usize;
     while filled < PREFIX {
@@ -106,7 +125,7 @@ pub async fn read_video_packet<R: AsyncRead + Unpin>(
             if len < HEADER {
                 return Err(ProtocolError::BadLength);
             }
-            if len > MAX_VIDEO_PACKET {
+            if len > max {
                 return Err(ProtocolError::FrameTooLarge(len));
             }
         }
@@ -124,6 +143,22 @@ pub async fn read_video_packet<R: AsyncRead + Unpin>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn sound_packets_are_small() {
+        let packet = |len: usize| {
+            let mut bytes = video_packet_header(PacketKind::Frame, 7, len).unwrap().to_vec();
+            bytes.resize(bytes.len() + len, 1);
+            bytes
+        };
+        let most = MAX_SOUND_PACKET - HEADER;
+        let read = read_sound_packet(&mut packet(most).as_slice()).await.unwrap().unwrap();
+        assert_eq!((read.kind, read.time_us, read.data.len()), (PacketKind::Frame, 7, most));
+        // Refused by its length alone, before any of it is read.
+        let over = packet(most + 1);
+        assert!(matches!(read_sound_packet(&mut &over[..4]).await, Err(ProtocolError::FrameTooLarge(_))));
+        assert!(read_video_packet(&mut over.as_slice()).await.unwrap().is_some());
+    }
 
     #[tokio::test]
     async fn packets_round_trip() {

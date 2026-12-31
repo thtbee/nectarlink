@@ -27,6 +27,7 @@ libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = [
+    "Win32_Devices_Display",
     "Win32_Foundation",
     "Win32_Security",
     "Win32_System_JobObjects",

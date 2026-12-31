@@ -31,6 +31,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use nectarlink_update::second_place;
 use sha2::{Digest, Sha256};
 
 use crate::{core_host, platform::http, state::Changes, version};
@@ -59,6 +60,8 @@ pub struct Status {
     /// USB is turned off for this copy (`NECTARLINK_NO_ADB`, a development copy).
     pub usb_off: bool,
     pub tools: Tools,
+    /// Phones on a cable are looked for, but this PC has no adb ([`look_for_adb`]).
+    pub adb_missing: bool,
     /// An adb server answers.
     pub server: bool,
     pub phones: Vec<Phone>,
@@ -113,6 +116,61 @@ pub enum PhoneState {
     NoPermissions,
     /// adb sees it, but it doesn't answer; replugging usually helps.
     Offline,
+}
+
+/// What adb and Windows see on the USB cable, for the Connection Doctor.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Cable {
+    /// No phone, or one that only charges or has USB debugging off.
+    Empty,
+    /// Every phone on it can be used.
+    Ready,
+    /// A phone (its name, or its serial number) that can't be used yet.
+    NotReady { name: String, state: PhoneState },
+    /// An Android phone whose USB debugging Windows has no driver for.
+    NoDriver,
+}
+
+/// What's on the cable now, from the running adb server (blocking). `None`
+/// when adb didn't say.
+pub fn on_cable() -> Option<Cable> {
+    let devices = block_on(nectarlink_adb::list_devices(server())).ok()?;
+    Some(cable(&devices, driver_missing))
+}
+
+fn cable(devices: &[nectarlink_adb::AdbDevice], driver_missing: impl Fn() -> bool) -> Cable {
+    let phones: Vec<_> = devices.iter().filter_map(|d| Some((d, cable_state(d)?))).collect();
+    // The question on the phone goes first: answering it is all that's left to do.
+    let waiting = phones
+        .iter()
+        .find(|(_, state)| *state == PhoneState::Unauthorized)
+        .or_else(|| phones.iter().find(|(_, state)| *state != PhoneState::Ready));
+    match waiting {
+        Some((device, state)) => Cable::NotReady { name: adb_name_of(device), state: *state },
+        None if !phones.is_empty() => Cable::Ready,
+        None if driver_missing() => Cable::NoDriver,
+        None => Cable::Empty,
+    }
+}
+
+/// How a phone on a cable (or the emulator) stands with adb; `None` for phones adb
+/// reaches over Wi-Fi, and for states that aren't a phone's to use.
+fn cable_state(device: &nectarlink_adb::AdbDevice) -> Option<PhoneState> {
+    if nectarlink_adb::is_network_serial(&device.serial) {
+        return None;
+    }
+    match device.state.as_str() {
+        "device" => Some(PhoneState::Ready),
+        "unauthorized" | "authorizing" => Some(PhoneState::Unauthorized),
+        "no permissions" => Some(PhoneState::NoPermissions),
+        "offline" | "connecting" => Some(PhoneState::Offline),
+        _ => None,
+    }
+}
+
+/// What adb calls a phone: its model, or its serial number until it has said.
+fn adb_name_of(device: &nectarlink_adb::AdbDevice) -> String {
+    device.model.as_deref().unwrap_or(&device.serial).replace('_', " ")
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -251,6 +309,24 @@ pub fn watch(on: bool) {
     });
 }
 
+/// Looks whether this PC has adb, for a page that names it when it's missing. Off the
+/// caller's thread: `PATH` may lead to a slow drive.
+pub fn look_for_adb() {
+    let _ = std::thread::Builder::new().name("adb-look".into()).spawn(|| {
+        let missing = adb_missing(
+            core_host::adb_enabled(),
+            || nectarlink_adb::locate_adb().is_some(),
+            || nectarlink_adb::server_answers(server()),
+        );
+        update(|s| s.adb_missing = missing);
+    });
+}
+
+/// Not when Use USB debugging is off, nor when someone else's adb server answers.
+fn adb_missing(enabled: bool, installed: impl Fn() -> bool, answers: impl Fn() -> bool) -> bool {
+    enabled && !installed() && !answers()
+}
+
 /// One look: the tools, the adb server (started when it isn't running), and the phones.
 fn look(started_server_at: &mut Option<Instant>) {
     if !core_host::adb_enabled() {
@@ -290,19 +366,9 @@ fn look(started_server_at: &mut Option<Instant>) {
     let devices = block_on(nectarlink_adb::list_devices(server())).unwrap_or_default();
     let mut phones: Vec<Phone> = Vec::new();
     for device in devices {
-        // Phones on a cable, and the emulator; not phones adb reaches over Wi-Fi.
-        if nectarlink_adb::is_network_serial(&device.serial) {
-            continue;
-        }
-        let state = match device.state.as_str() {
-            "device" => PhoneState::Ready,
-            "unauthorized" | "authorizing" => PhoneState::Unauthorized,
-            "no permissions" => PhoneState::NoPermissions,
-            "offline" | "connecting" => PhoneState::Offline,
-            _ => continue,
-        };
+        let Some(state) = cable_state(&device) else { continue };
         let known = status().phones.into_iter().find(|p| p.serial == device.serial && p.known);
-        let fallback_name = device.model.as_deref().unwrap_or(&device.serial).replace('_', " ");
+        let fallback_name = adb_name_of(&device);
         let mut phone = known.unwrap_or(Phone {
             serial: device.serial.clone(),
             state,
@@ -468,7 +534,7 @@ fn tools_archive(repository: &str, host: &str) -> Option<Archive> {
             let file = element(body, "url")?;
             let size = element(body, "size")?.parse().ok()?;
             let sha1 = element(body, "checksum")?.to_ascii_lowercase();
-            if !crate::feed::is_plain_name(file)
+            if !nectarlink_update::feed::is_plain_name(file)
                 || sha1.len() != 40
                 || !sha1.bytes().all(|b| b.is_ascii_hexdigit())
             {
@@ -518,7 +584,10 @@ pub fn get_tools() {
                 tracing::info!(adb = %adb.display(), "downloaded Android's USB tools");
                 nectarlink_adb::set_fallback_adb(Some(adb));
                 nectarlink_adb::start_server(server());
-                update(|s| s.tools = Tools::Ready { own: true });
+                update(|s| {
+                    s.tools = Tools::Ready { own: true };
+                    s.adb_missing = false;
+                });
             }
             Err(e) => {
                 tracing::warn!(error = %e, "can't get Android's USB tools");
@@ -542,7 +611,7 @@ fn fetch_tools() -> Result<PathBuf, String> {
     let zip = cache.join(&archive.file);
     let total = archive.size;
     let mut last = Instant::now();
-    http::download(&format!("{DOWNLOADS}{}", archive.file), &zip, MAX_TOOLS, |done, _| {
+    http::download(&format!("{DOWNLOADS}{}", archive.file), &zip, MAX_TOOLS, &|| true, |done, _| {
         if last.elapsed() > Duration::from_millis(120) || done == total {
             last = Instant::now();
             update(|s| s.tools = Tools::Getting { done, total });
@@ -657,9 +726,9 @@ fn crc32(data: &[u8]) -> u32 {
 // ---- The phone app ----
 
 /// The newest phone app on this PC's update channel: (version, file).
-fn latest_apk() -> Result<(String, crate::feed::FeedFile), String> {
+fn latest_apk() -> Result<(String, nectarlink_update::feed::FeedFile), String> {
     let channel = crate::updater::channel();
-    let feed = crate::feed::fetch(channel)?.ok_or("no release feed")?;
+    let feed = crate::updater::read_feed(channel, &mut Default::default())?.ok_or("no release feed")?;
     if too_old(&feed.version, channel, env!("CARGO_PKG_VERSION")) {
         return Err(format!("the release feed offers {}, older than this app", feed.version));
     }
@@ -696,18 +765,24 @@ fn phone_app(serial: &str) -> Result<(String, PathBuf), Problem> {
     }
     let total = file.size;
     let mut last = Instant::now();
-    http::download(&file.url, &path, MAX_APK, |done, of| {
+    let wanted = second_place::Wanted {
+        version: &version,
+        name: &file.name,
+        url: &file.url,
+        sha256: &file.sha256,
+        size: file.size,
+    };
+    second_place::download(&wanted, &path, MAX_APK, http::HTTP, &|| true, |done, of| {
         if last.elapsed() > Duration::from_millis(120) {
             last = Instant::now();
             let total = if total > 0 { total } else { of };
             update(|s| s.job = Job::Downloading { serial: serial.to_owned(), done, total });
         }
     })
-    .map_err(Problem::Download)?;
-    if sha256_file(&path).ok().as_deref() != Some(file.sha256.as_str()) {
-        let _ = std::fs::remove_file(&path);
-        return Err(Problem::Damaged);
-    }
+    .map_err(|e| match e {
+        second_place::Failed::Damaged => Problem::Damaged,
+        second_place::Failed::Network(e) | second_place::Failed::Disk(e) => Problem::Download(e),
+    })?;
     Ok((version, path))
 }
 
@@ -864,6 +939,28 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_cable_shows_the_phone_that_needs_something() {
+        let see = |list: &str, driver: bool| cable(&nectarlink_adb::parse_devices_l(list), || driver);
+        let not_ready = |name: &str, state| Cable::NotReady { name: name.into(), state };
+
+        assert_eq!(see("", false), Cable::Empty);
+        assert_eq!(see("", true), Cable::NoDriver);
+        assert_eq!(see("192.168.1.40:5555 device model:Pixel_9", false), Cable::Empty, "that's over Wi-Fi");
+        assert_eq!(
+            see("SERIAL1 device model:Pixel_9", true),
+            Cable::Ready,
+            "a phone that works needs no driver"
+        );
+        let waiting = "SERIAL1 device model:Pixel_9\nSERIAL2 offline\nSERIAL3 unauthorized transport_id:3";
+        assert_eq!(see(waiting, false), not_ready("SERIAL3", PhoneState::Unauthorized));
+        assert_eq!(see("SERIAL2 offline", false), not_ready("SERIAL2", PhoneState::Offline));
+        assert_eq!(
+            see("SERIAL2 no permissions (user is not in the plugdev group)", false),
+            not_ready("SERIAL2", PhoneState::NoPermissions)
+        );
+    }
+
+    #[test]
     fn an_old_feed_on_this_builds_channel_is_refused() {
         use version::Channel::{Nightly, Stable};
         assert!(too_old("0.1.5", Stable, "0.1.6"), "an older release served again");
@@ -906,6 +1003,14 @@ mod tests {
         // A file name that's a path is never followed.
         let sneaky = REPOSITORY_SAMPLE.replace("platform-tools_r37.0.1-win.zip", "../evil.zip");
         assert_eq!(tools_archive(&sneaky, "windows"), None);
+    }
+
+    #[test]
+    fn adb_is_missing_only_where_it_is_wanted_and_nothing_answers() {
+        assert!(adb_missing(true, || false, || false));
+        assert!(!adb_missing(true, || true, || false));
+        assert!(!adb_missing(true, || false, || true));
+        assert!(!adb_missing(false, || false, || false));
     }
 
     /// A zip with one stored and one deflated entry, as platform-tools has.
@@ -1025,7 +1130,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("nectarlink-pt-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let zip = dir.join(&archive.file);
-        http::download(&format!("{DOWNLOADS}{}", archive.file), &zip, MAX_TOOLS, |_, _| {}).unwrap();
+        http::download(&format!("{DOWNLOADS}{}", archive.file), &zip, MAX_TOOLS, &|| true, |_, _| {})
+            .unwrap();
         let bytes = std::fs::read(&zip).unwrap();
         assert_eq!(sha1_smol::Sha1::from(&bytes).digest().to_string(), archive.sha1);
         let files = unzip(&bytes, wanted_entry).unwrap();

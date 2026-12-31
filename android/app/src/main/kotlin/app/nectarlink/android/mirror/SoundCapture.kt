@@ -39,6 +39,13 @@ class SoundCapture(
     private val pcPlaysOpus: Boolean = false,
     /** Called right when the PC stream closes, before the Elevated submix releases the speaker. */
     private val onStreamLost: () -> Unit = {},
+    /** Called for each packet that went to the PC, on the capture's thread. */
+    private val onSent: () -> Unit = {},
+    /**
+     * The helper a PC started over the cable (its number) ended: waits for another on the
+     * capture's thread, and says whether the sound may go on ([CableReturn]).
+     */
+    private val comesBack: (Long) -> Boolean = { false },
     /** Called once the sound stops (the PC stopped listening, or capture failed). */
     private val onEnded: () -> Unit = {},
 ) {
@@ -63,6 +70,9 @@ class SoundCapture(
     @Volatile
     var lastSoundAtMs = 0L
         private set
+
+    /** When the helper's first sound came (elapsed realtime, in nanoseconds), or 0. */
+    private var helperSoundAt = 0L
 
     private val endPauseGate = PhoneSoundPause.EndPauseGate()
 
@@ -154,6 +164,7 @@ class SoundCapture(
                     onStreamLost()
                     return
                 }
+                onSent()
             }
         } catch (e: Exception) {
             Log.w(TAG, "sound capture stopped", e)
@@ -173,7 +184,9 @@ class SoundCapture(
         try {
             var attempt = 0
             while (running) {
+                val helper = CableReturn.cableHelper()
                 val helperEnded = captureElevatedOnce(out)
+                if (helperEnded && running && sentSound && helper != null && comesBack(helper)) continue
                 if (!retryHelper(attempt, sentSound, helperEnded && running)) return
                 // The helper gave nothing: most likely the last session's capture
                 // still holds the phone's sound (#1327). One more try, after it lets go.
@@ -211,8 +224,9 @@ class SoundCapture(
             val input = sock.inputStream
             val packet = ByteArray(PACKET_BYTES)
             val gate = SilenceGate()
-            var configSent = false
-            var started = 0L
+            // Another helper's sound goes on in the same format and time.
+            var configSent = sentSound
+            var returned = sentSound
             while (running) {
                 var filled = 0
                 while (filled < packet.size && running) {
@@ -221,10 +235,14 @@ class SoundCapture(
                     filled += read
                 }
                 if (!running) return false
+                if (returned) {
+                    returned = false
+                    endPauseGate.playsAgain()
+                }
                 if (!configSent) {
                     configSent = true
                     sentSound = true
-                    started = SystemClock.elapsedRealtimeNanos()
+                    helperSoundAt = SystemClock.elapsedRealtimeNanos()
                     if (!out.config()) {
                         onStreamLost()
                         return false
@@ -233,11 +251,12 @@ class SoundCapture(
                 // Nothing goes out while the phone is silent (see SilenceGate).
                 if (!gate.shouldSend(packet)) continue
                 if (gate.lastPacketAudible) lastSoundAtMs = SystemClock.elapsedRealtime()
-                val time = (SystemClock.elapsedRealtimeNanos() - started) / 1000
+                val time = (SystemClock.elapsedRealtimeNanos() - helperSoundAt) / 1000
                 if (!out.send(packet, time)) {
                     onStreamLost()
                     return false
                 }
+                onSent()
             }
             return false
         } catch (e: Exception) {

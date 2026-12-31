@@ -70,6 +70,16 @@ pub fn allow(device: DeviceId, always: bool, control: bool) {
     }
 }
 
+/// Whether this PC is unlocked with its own user in front, for certain: a yes given
+/// for once is only worth something while the one who gave it can still be the one here.
+pub fn someone_is_here() -> bool {
+    #[cfg(target_os = "linux")]
+    if !crate::platform::tells_its_lock() || crate::platform::session_in_front() != Some(true) {
+        return false;
+    }
+    crate::platform::session_lock_state() == Some(false) && !crate::platform::session_locked()
+}
+
 /// Follows what other PCs ask. After `pc_mirror`, which puts the question up.
 pub fn on_event(event: &NodeEvent) {
     match event {

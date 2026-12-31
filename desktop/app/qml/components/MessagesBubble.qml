@@ -12,6 +12,9 @@ Item {
 
     id: bubble
     property var message
+    // The list is being filled anew (ListGlides).
+    property bool quiet: false
+    readonly property Glide glide: Glide { item: bubble; moves: !bubble.quiet }
     // The message before it (the page adds what is needed of it to each row).
     readonly property var previous: message.hasPrev ? ({ date: message.prevDate, sender: message.prevSender }) : null
     readonly property bool mine: message.outgoing
@@ -32,7 +35,7 @@ Item {
     // The time is under the last of a few that go together; one that isn't
     // sent yet, or wasn't, always says so.
     readonly property bool showMeta: message.joinsNext !== true
-        || message.status === "failed" || message.status === "pending"
+        || message.status === "failed" || message.status === "pending" || message.status === "unsure"
     height: day.height + sender.height + content.height + (showMeta ? meta.height + 6 : 0) + codeRow.height + 4
 
     HoverHandler { id: bubbleHover }
@@ -242,7 +245,9 @@ Item {
         anchors.verticalCenter: content.verticalCenter
         width: 18; height: 18
         radius: 9
-        visible: msgSel.active
+        visible: scale > 0
+        scale: msgSel.active ? 1 : 0
+        Lively on scale {}
         color: bubble.picked ? Theme.primary : "transparent"
         border.width: 2
         border.color: bubble.picked ? Theme.primary : Theme.outline
@@ -318,6 +323,7 @@ Item {
         color: bubble.message.status === "failed" ? Theme.error : Theme.surfaceContentVariant
         text: bubble.message.status === "failed" ? qsTranslate("MessagesPage", "Not sent")
             : bubble.message.status === "pending" ? qsTranslate("MessagesPage", "Sending…")
+            : bubble.message.status === "unsure" ? qsTranslate("MessagesPage", "May not have gone out. Check on the phone.")
             // The day is in the separator above.
             : bubble.time
     }

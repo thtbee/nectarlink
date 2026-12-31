@@ -33,11 +33,6 @@ internal fun WelcomeStepContent() {
         title = stringResource(R.string.walkthrough_welcome_title),
         subtitle = stringResource(R.string.walkthrough_welcome_subtitle),
     ) {
-        Text(
-            text = stringResource(R.string.walkthrough_welcome_card_heading),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-        )
         PrivacyPointRow(
             title = stringResource(R.string.walkthrough_welcome_tls_title),
             detail = stringResource(R.string.walkthrough_welcome_tls_body),

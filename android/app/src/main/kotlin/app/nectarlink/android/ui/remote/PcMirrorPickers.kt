@@ -29,6 +29,7 @@ import app.nectarlink.android.ui.SCREEN_RESOLUTIONS
 import app.nectarlink.android.ui.kit.TextButton
 import app.nectarlink.android.ui.rememberScreenFrameRates
 import app.nectarlink.android.ui.settings.AdaptiveChoice
+import app.nectarlink.core.PcDisplay
 import kotlinx.coroutines.flow.map
 
 /** Ask for a faster display only while the PC stream is actually visible. */
@@ -47,6 +48,12 @@ internal fun PcScreenRefreshRate(frameRate: Int, active: Boolean) {
         }
     }
 }
+
+/** The number the PC's own display settings show for its screen at [index], or its place in the list. */
+internal fun List<PcDisplay>.shownNumber(index: Int): Int = getOrNull(index)?.number?.toInt() ?: (index + 1)
+
+/** The monitor's name, when the PC says it, and its size. */
+internal fun PcDisplay.detail(): String = listOfNotNull(name, "$width × $height").joinToString(" · ")
 
 @Composable
 internal fun pcMirrorResolutionLabel(resolution: Int): String = stringResource(

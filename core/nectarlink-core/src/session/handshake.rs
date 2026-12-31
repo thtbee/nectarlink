@@ -21,6 +21,7 @@ pub(crate) fn local_hello(shared: &Shared, peer: &DeviceId) -> Hello {
         // Public (LocalSend announces it), and only told to paired devices.
         localsend: Some(shared.localsend.fingerprint().to_owned()),
         account: local.account_for(peer),
+        computer: local.computer_for(peer),
     }
 }
 

@@ -16,6 +16,9 @@ use std::{
     },
 };
 
+use super::audio::{AudioObjectID, CfString, is_alive, output_for_call};
+use crate::call_output::{Gone, Output};
+
 const BYTES_PER_SAMPLE: usize = 2;
 const START_MS: usize = 40;
 const MOST_MS: usize = 200;
@@ -26,6 +29,9 @@ const BUFFER_COUNT: usize = 4;
 const K_AUDIO_FORMAT_LINEAR_PCM: u32 = u32::from_be_bytes(*b"lpcm");
 const K_AUDIO_FORMAT_FLAG_IS_SIGNED_INTEGER: u32 = 1 << 2;
 const K_AUDIO_FORMAT_FLAG_IS_PACKED: u32 = 1 << 3;
+
+/// `kAudioQueueProperty_CurrentDevice`: the device's UID, as a CFString.
+const K_AUDIO_QUEUE_PROPERTY_CURRENT_DEVICE: u32 = u32::from_be_bytes(*b"aqcd");
 
 type OSStatus = i32;
 type AudioQueueRef = *mut c_void;
@@ -80,6 +86,12 @@ unsafe extern "C" {
         in_buffer: AudioQueueBufferRef,
         in_num_packet_descs: u32,
         in_packet_descs: *const c_void,
+    ) -> OSStatus;
+    fn AudioQueueSetProperty(
+        in_aq: AudioQueueRef,
+        in_id: u32,
+        in_data: *const c_void,
+        in_data_size: u32,
     ) -> OSStatus;
     fn AudioQueueStart(in_aq: AudioQueueRef, in_start_time: *const c_void) -> OSStatus;
     fn AudioQueueStop(in_aq: AudioQueueRef, in_immediate: u8) -> OSStatus;
@@ -182,6 +194,21 @@ impl Jitter {
 struct Shared {
     jitter: Mutex<Jitter>,
     stopping: AtomicBool,
+    /// The one device a call may play on, and who is told when it's gone.
+    only: Option<(AudioObjectID, Gone)>,
+}
+
+impl Shared {
+    /// Whether the device a call may play on is gone. Tells, every time: only
+    /// the first counts (`call_output`).
+    fn is_gone(&self) -> bool {
+        let Some((device, gone)) = &self.only else { return false };
+        let is_gone = !is_alive(*device);
+        if is_gone {
+            gone();
+        }
+        is_gone
+    }
 }
 
 /// Streams 16-bit signed little-endian PCM to the default macOS output device.
@@ -216,7 +243,10 @@ unsafe extern "C" fn output_callback(
         let cap = buf.m_audio_data_bytes_capacity as usize;
         if !buf.m_audio_data.is_null() && cap > 0 {
             let dst = unsafe { slice::from_raw_parts_mut(buf.m_audio_data.cast::<u8>(), cap) };
-            if let Ok(mut jitter) = shared.jitter.lock() {
+            // Silence rather than a call on whatever output the queue moved to.
+            if !shared.is_gone()
+                && let Ok(mut jitter) = shared.jitter.lock()
+            {
                 jitter.pull(dst);
             } else {
                 dst.fill(0);
@@ -234,6 +264,27 @@ impl Player {
     }
 
     pub fn start_on(_device: Option<String>, rate: u32, channels: u16) -> Result<Player> {
+        Self::start_with(None, rate, channels)
+    }
+
+    /// Plays a call's sound on the output chosen for calls. A chosen device is
+    /// never swapped for another: an error when it isn't there, and when it
+    /// goes away nothing plays any more and `gone` is told.
+    pub fn start_for_call(output: &Output, rate: u32, channels: u16, gone: Gone) -> Result<Player> {
+        let only = match output {
+            Output::Default | Output::Communications => None,
+            Output::Device(uid) => {
+                let device = output_for_call(uid)
+                    .ok_or_else(|| Error::new(ErrorKind::NotFound, "that output isn't there"))?;
+                let uid = CfString::new(uid)
+                    .ok_or_else(|| Error::new(ErrorKind::InvalidInput, "not a device's UID"))?;
+                Some((device, uid, gone))
+            }
+        };
+        Self::start_with(only, rate, channels)
+    }
+
+    fn start_with(only: Option<(AudioObjectID, CfString, Gone)>, rate: u32, channels: u16) -> Result<Player> {
         if rate == 0 || channels == 0 {
             return Err(Error::new(ErrorKind::InvalidInput, "rate and channels must be positive"));
         }
@@ -250,6 +301,10 @@ impl Player {
             m_bits_per_channel: 16,
             m_reserved: 0,
         };
+        let (uid, only) = match only {
+            Some((device, uid, gone)) => (Some(uid), Some((device, gone))),
+            None => (None, None),
+        };
         let shared = Arc::into_raw(Arc::new(Shared {
             jitter: Mutex::new(Jitter::with_buffer(
                 rate,
@@ -257,6 +312,7 @@ impl Player {
                 crate::settings::phone_sound_buffer_ms() as usize,
             )),
             stopping: AtomicBool::new(false),
+            only,
         }));
         let mut queue: AudioQueueRef = ptr::null_mut();
         // SAFETY: `asbd` and `queue` are stack-allocated with valid layout; `shared` stays live until `Drop`.
@@ -275,6 +331,27 @@ impl Player {
             // SAFETY: queue creation failed, so no callback holds `shared`.
             unsafe { drop(Arc::from_raw(shared)) };
             return Err(osstatus_err("AudioQueueNewOutput", status));
+        }
+        if let Some(uid) = uid {
+            let raw = uid.as_raw();
+            // SAFETY: the property takes a CFStringRef, which the queue retains;
+            // on failure the queue is disposed synchronously before freeing `shared`.
+            let status = unsafe {
+                let status = AudioQueueSetProperty(
+                    queue,
+                    K_AUDIO_QUEUE_PROPERTY_CURRENT_DEVICE,
+                    (&raw const raw).cast::<c_void>(),
+                    size_of::<*const c_void>() as u32,
+                );
+                if status != 0 {
+                    AudioQueueDispose(queue, 1);
+                    drop(Arc::from_raw(shared));
+                }
+                status
+            };
+            if status != 0 {
+                return Err(osstatus_err("AudioQueueSetProperty", status));
+            }
         }
         for _ in 0..BUFFER_COUNT {
             let mut buf: AudioQueueBufferRef = ptr::null_mut();

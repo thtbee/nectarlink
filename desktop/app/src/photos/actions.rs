@@ -2,6 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
 use super::*;
+use nectarlink_protocol::capabilities as cap;
 
 /// Sets the preferred destination folder for saving gallery items (`None`
 /// resets to `Downloads\Nectarlink`).
@@ -85,29 +86,42 @@ pub fn save_rotated(id: String, folder: Option<PathBuf>, quarter_turns: i32) {
 /// [`save_rotated`] does.
 pub fn move_items(ids: Vec<String>, phone: DeviceId, quarter_turns: i32) -> bool {
     let Some(node) = core_host::node() else { return false };
-    // A phone from Google Play asks before it moves them to the trash (photos.delete.ask):
-    // the copies are saved first, then the phone asks.
-    let asks = node.peer_offers(phone, nectarlink_protocol::messages::photos::DELETE_ASKS);
-    let says = node.peer_offers(phone, "photos.trash-check");
-    let refusal = if asks || (says && node.peer_offers(phone, "photos.trash")) {
-        None
-    } else if is_iphone(phone) {
-        Some(tr!("Photos", "The iPhone kept them."))
-    } else if says {
-        Some(tr!(
-            "Photos",
-            "The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later)."
-        ))
-    } else {
-        Some(tr!("Photos", "Update NectarLink on the phone to move originals. You can still save a copy."))
-    };
-    if let Some(refusal) = refusal {
-        show_message(refusal);
+    if let Some(why) = why_not_move(|cap| node.peer_offers(phone, cap)) {
+        // The reasons are about Android's settings.
+        show_message(if is_iphone(phone) { tr!("Photos", "The iPhone kept them.") } else { why });
         return false;
     }
     let turns = if ids.len() == 1 { crate::photo_exif::normalize_quarter_turns(quarter_turns) } else { 0 };
     // Moved as they are: the originals go to the phone's trash afterwards.
     download_items(ids, None, Some(phone), turns, false)
+}
+
+/// Why a phone that offers these can't have its photos moved, said before anything is
+/// copied; `None` when it can.
+pub(super) fn why_not_move(offers: impl Fn(&str) -> bool) -> Option<String> {
+    if !offers(cap::PHOTOS_TRASH_CHECK) {
+        return Some(tr!(
+            "Photos",
+            "Update NectarLink on the phone to move originals. You can still save a copy."
+        ));
+    }
+    // Android blanked the place in what it sends, and Move would trash the only whole one.
+    // Phone apps before 0.1.8 never say they send it.
+    if !offers(cap::PHOTOS_PLACE) {
+        return Some(tr!(
+            "Photos",
+            "The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that."
+        ));
+    }
+    // A phone from Google Play asks before it moves them to the trash (photos.delete.ask):
+    // the copies are saved first, then the phone asks.
+    if !offers(cap::PHOTOS_TRASH) && !offers(cap::PHOTOS_DELETE_ASK) {
+        return Some(tr!(
+            "Photos",
+            "The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later)."
+        ));
+    }
+    None
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

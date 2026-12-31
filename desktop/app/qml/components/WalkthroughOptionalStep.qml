@@ -63,7 +63,7 @@ ColumnLayout {
                             ? qsTranslate("WalkthroughPage", "Enabled in desktop notification settings.")
                             : qsTranslate("WalkthroughPage", "Enabled in Windows Settings."))
                         : (Qt.platform.os === "linux"
-                            ? qsTranslate("WalkthroughPage", "Notifications are muted or Do Not Disturb is active.")
+                            ? qsTranslate("WalkthroughPage", "Notifications are muted, or Do Not Disturb is on.")
                             : qsTranslate("WalkthroughPage", "Notifications are off for NectarLink in Windows Settings."))
                     role: "caption"
                     color: Theme.surfaceContentVariant
@@ -140,8 +140,8 @@ ColumnLayout {
                 Txt {
                     Layout.fillWidth: true
                     text: Qt.platform.os === "osx"
-                        ? qsTranslate("WalkthroughPage", "Keep NectarLink ready in the menu bar when you log in.")
-                        : qsTranslate("WalkthroughPage", "Keep NectarLink ready in the system tray when you sign in.")
+                        ? qsTranslate("WalkthroughPage", "Opens in the menu bar when you log in.")
+                        : qsTranslate("WalkthroughPage", "Opens in the tray when you sign in.")
                     role: "caption"
                     color: Theme.surfaceContentVariant
                     wrapMode: Text.WordWrap

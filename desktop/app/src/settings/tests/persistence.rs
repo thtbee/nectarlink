@@ -49,24 +49,181 @@ fn settings_and_token_files_are_private() {
     assert_eq!(fs::metadata(token).unwrap().permissions().mode() & 0o777, 0o600);
 }
 
+/// The settings files set aside in `dir`, by name.
+pub(super) fn set_aside(dir: &Path) -> Vec<PathBuf> {
+    let mut files: Vec<PathBuf> = fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.file_name().unwrap().to_string_lossy().starts_with("desktop-settings.old-"))
+        .collect();
+    files.sort();
+    files
+}
+
+/// The settings at the app's start, and what was wrong.
+fn start(dir: &Path) -> (Settings, Option<Trouble>) {
+    let _store = ScopedStore::new();
+    let settings = (*saved(dir)).clone();
+    let trouble = take_trouble();
+    assert_eq!(take_trouble(), None, "said once");
+    (settings, trouble)
+}
+
 #[test]
-fn missing_fields_take_defaults_and_corrupt_files_are_set_aside() {
+fn missing_fields_take_defaults() {
     let dir = tempfile::tempdir().unwrap();
     fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "graphite" }"#).unwrap();
-    let loaded = Settings::load(dir.path());
-    assert_eq!(loaded.theme, Theme::Graphite);
+    let (loaded, trouble) = start(dir.path());
+    assert_eq!((loaded.theme, trouble), (Theme::Graphite, None));
     assert_eq!(loaded.seed, "wallpaper");
+    assert!(set_aside(dir.path()).is_empty());
+}
 
-    fs::write(dir.path().join(FILE_NAME), "{ not json").unwrap();
-    assert_eq!(Settings::load(dir.path()), Settings::default());
-    let aside = dir.path().join("desktop-settings.json.corrupt");
-    assert!(aside.exists());
+#[test]
+fn a_value_that_doesnt_fit_costs_that_setting_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(FILE_NAME);
+    let rule = |id: &str| {
+        serde_json::json!({
+            "id": id, "phoneId": "abc", "phoneFolder": "DCIM", "pcFolder": "D:/Phone",
+            "mode": "two_way", "enabled": true,
+        })
+    };
+    let mut broken = rule("b");
+    broken["enabled"] = "yes".into();
+    let text = serde_json::json!({
+        "theme": "graphite",
+        "autoClipboard": "off",
+        "clipboardHistory": false,
+        "daily_count": 0,
+        "agentReadOnly": null,
+        "mirrorFps": "fast",
+        "webcamHeight": 1080,
+        "timelineRetentionDays": -1,
+        "notificationHistoryDays": "week",
+        "deviceNicknames": { "abc": "Work", "def": 7 },
+        "pinnedApps": { "abc": ["com.example.mail", 5], "def": "all" },
+        "besideOptions": { "abc": { "dwellMs": "long", "zoneHeight": 40 } },
+        "shelfGeometry": [1, 2, 3],
+        "folderSyncRules": [rule("a"), broken, rule("c")],
+        "fromANewerVersion": { "any": "thing" },
+    })
+    .to_string();
+    fs::write(&path, &text).unwrap();
 
-    // Not even text: set aside too, rather than written over by the next save.
-    fs::remove_file(&aside).unwrap();
-    fs::write(dir.path().join(FILE_NAME), [0xFF, 0xFE, 0x00]).unwrap();
-    assert_eq!(Settings::load(dir.path()), Settings::default());
-    assert_eq!(fs::read(&aside).unwrap(), [0xFF, 0xFE, 0x00]);
+    let read = Settings::load(dir.path());
+    assert!(set_aside(dir.path()).is_empty(), "only looked at");
+    assert_eq!(fs::read_to_string(&path).unwrap(), text);
+
+    let (s, trouble) = start(dir.path());
+    assert_eq!(s, read);
+    assert_eq!(trouble, Some(Trouble::SomeLost));
+    assert_eq!((s.theme, s.webcam_height, s.clipboard_history), (Theme::Graphite, 1080, false));
+    assert_eq!((s.mirror_fps, s.shelf_geometry), (60, None), "lost: the default");
+    assert!(!s.auto_clipboard && !s.daily_count && s.agent_read_only, "lost: the quieter side");
+    assert_eq!((s.timeline_retention_days, s.notification_history_days), (0, 30), "nothing is deleted");
+    assert_eq!(s.device_nicknames, [("abc".to_owned(), "Work".to_owned())].into());
+    assert_eq!(s.pinned_apps, [("abc".to_owned(), vec!["com.example.mail".to_owned()])].into());
+    assert_eq!(s.beside_options["abc"].zone_height, 40);
+    let rules: Vec<&str> = s.folder_sync_rules.iter().map(|rule| rule.id.as_str()).collect();
+    assert_eq!(rules, ["a", "c"], "a rule with a part missing goes whole");
+
+    // The original stays as it was, and the next start has nothing to say.
+    let aside = set_aside(dir.path());
+    assert_eq!(aside.len(), 1);
+    assert_eq!(fs::read_to_string(&aside[0]).unwrap(), text);
+    assert_eq!(start(dir.path()), (s, None));
+    assert_eq!(set_aside(dir.path()), aside);
+
+    // The next one that can't be read doesn't replace it.
+    fs::write(&path, r#"{ "uiScale": [] }"#).unwrap();
+    assert_eq!(start(dir.path()).1, Some(Trouble::SomeLost));
+    assert_eq!(set_aside(dir.path()).len(), 2);
+    assert_eq!(fs::read_to_string(&aside[0]).unwrap(), text);
+}
+
+#[test]
+fn an_app_missing_from_the_ones_kept_out_stops_the_clipboard() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(FILE_NAME);
+    fs::write(&path, r#"{ "clipboardExcludedApps": ["KeePassXC.exe", 3] }"#).unwrap();
+    let (s, _) = start(dir.path());
+    assert_eq!(s.clipboard_excluded_apps, ["KeePassXC.exe"]);
+    assert!(!s.auto_clipboard && !s.clipboard_history);
+}
+
+#[test]
+fn a_setting_under_two_names_is_the_newer_one() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join(FILE_NAME),
+        r#"{ "accent": "ocean", "seed": "honey", "autoClipboard": false }"#,
+    )
+    .unwrap();
+    let (s, trouble) = start(dir.path());
+    assert_eq!((s.seed.as_str(), s.auto_clipboard, trouble), ("honey", false, None));
+}
+
+#[test]
+fn half_a_file_gives_way_to_the_last_copy() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(FILE_NAME);
+    Settings::update(dir.path(), |s| {
+        s.auto_clipboard = false;
+        s.theme = Theme::Hive;
+    })
+    .unwrap();
+    Settings::update(dir.path(), |s| s.daily_count = false).unwrap();
+    let whole = fs::read(&path).unwrap();
+    // What a power cut can leave: a part of it, zeros, nothing at all, or no file.
+    for left in [Some(whole[..whole.len() / 2].to_vec()), Some(vec![0; whole.len()]), Some(Vec::new()), None]
+    {
+        match &left {
+            Some(bytes) => fs::write(&path, bytes).unwrap(),
+            None => fs::remove_file(&path).unwrap(),
+        }
+        let (s, trouble) = start(dir.path());
+        assert_eq!(trouble, Some(Trouble::FromCopy));
+        assert!(!s.auto_clipboard && !s.daily_count && s.theme == Theme::Hive);
+        assert_eq!(fs::read(&path).unwrap(), whole, "put right");
+        assert_eq!(start(dir.path()).1, None);
+    }
+    assert_eq!(set_aside(dir.path()).len(), 3);
+}
+
+#[test]
+fn a_broken_file_without_a_copy_shares_nothing() {
+    for bytes in [b"{ not json".as_slice(), b"[]", &[0xFF, 0xFE, 0x00]] {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(FILE_NAME), bytes).unwrap();
+        let (s, trouble) = start(dir.path());
+        assert_eq!(trouble, Some(Trouble::StartedOver));
+        assert!(!s.auto_clipboard && !s.clipboard_history && !s.daily_count);
+        assert_eq!(fs::read(&set_aside(dir.path())[0]).unwrap(), bytes);
+        assert_eq!(start(dir.path()), (s, None));
+    }
+}
+
+#[test]
+fn the_copy_follows_what_another_version_saved() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join(FILE_NAME);
+    Settings::update(dir.path(), |s| s.theme = Theme::Hive).unwrap();
+    // 0.1.7 ran meanwhile and saved the file, not the copy.
+    fs::write(&path, r#"{ "theme": "glass" }"#).unwrap();
+    assert_eq!(start(dir.path()).1, None);
+    fs::write(&path, "{").unwrap();
+    assert_eq!(start(dir.path()).0.theme, Theme::Glass);
+}
+
+#[test]
+fn only_so_many_files_are_set_aside() {
+    let dir = tempfile::tempdir().unwrap();
+    for n in 0..15 {
+        fs::write(dir.path().join(FILE_NAME), format!("{{ broken {n}")).unwrap();
+        start(dir.path());
+    }
+    assert_eq!(set_aside(dir.path()).len(), 10);
 }
 
 #[test]
@@ -398,10 +555,19 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
         webcam_phone: Some("abc".to_owned()),
         phone_mic_output: Some("{0.0.0.00000000}.{cable}".into()),
         call_mic: Some("{0.0.1.00000000}.{headset}".into()),
+        call_speaker: Some("{0.0.0.00000000}.{headset}".into()),
         webcam_file: Some("clip.mp4".into()),
         received_folder: Some(PathBuf::from("received")),
+        phones_folder: Some(PathBuf::from("phones")),
         clipboard_excluded_apps: vec!["KeePassXC.exe".into()],
         clipboard_history_excluded_apps: vec!["Signal.exe".into()],
+        beside_places: vec![BesidePlace {
+            device: "abc".into(),
+            side: "left".into(),
+            monitor: "monitor-1".into(),
+            off: false,
+        }],
+        beside_left_out: vec!["monitor-2".into()],
         phone_beside: "abc".into(),
         phone_beside_side: "left".into(),
         phone_beside_last: "abc".into(),
@@ -416,6 +582,7 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
                 mac_ctrl: "control".into(),
                 mac_win: "option".into(),
                 mac_alt: "option".into(),
+                ..Default::default()
             },
         )]),
         folder_sync_rules: vec![crate::folder_sync::FolderSyncRule {
@@ -429,11 +596,18 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
             ignore_patterns: vec!["*.tmp".into()],
             include_dotfiles: true,
         }],
+        app_groups: vec![AppGroup {
+            id: "updates".into(),
+            device: "abc".into(),
+            name: "Updates".into(),
+            apps: vec!["com.example.a".into()],
+        }],
         adb_commands: true,
         adb_saved_commands: vec![crate::adb_commands::SavedAdbCommand {
             id: "adb-1".into(),
             name: "Unlock".into(),
             command: "shell input text 4711".into(),
+            commands: Vec::new(),
         }],
         automation_rules: vec![crate::automations::AutomationRule {
             id: "rule".into(),
@@ -444,6 +618,7 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
             action_arg: String::new(),
             device: Some("abc".into()),
         }],
+        pc_audio_phone: Some("abc".into()),
         pc_audio_phones: vec!["abc".into()],
         obs_password: Some("obs".into()),
         window_screen: Some("DP-1".into()),
@@ -474,8 +649,20 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
     );
     assert_eq!(
         sorted_keys(&expected["besideOptions"]["abc"]),
-        ["dragToScroll", "dwellMs", "macAlt", "macCtrl", "macKeys", "macWin", "zoneHeight", "zonePosition"]
+        [
+            "dragToScroll",
+            "dwellMs",
+            "macAlt",
+            "macCtrl",
+            "macKeys",
+            "macWin",
+            "zoneFrom",
+            "zoneHeight",
+            "zonePosition",
+            "zoneTo"
+        ]
     );
+    assert_eq!(sorted_keys(&expected["besidePlaces"][0]), ["device", "monitor", "side"]);
     assert_eq!(
         sorted_keys(&expected["folderSyncRules"][0]),
         [
@@ -509,7 +696,7 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
     // known key and value comes back exactly as it was.
     let loaded = Settings::load(dir.path());
     assert_eq!(loaded, full);
-    assert!(!dir.path().join("desktop-settings.json.corrupt").exists());
+    assert!(set_aside(dir.path()).is_empty());
     loaded.save(dir.path()).unwrap();
     let saved: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
     assert_eq!(saved, expected);
@@ -551,7 +738,7 @@ fn a_write_cut_short_after_the_temp_file_keeps_the_old_file() {
     let tmp = Settings::path(dir.path()).with_extension("json.tmp");
     fs::write(&tmp, r#"{ "amoled": fal"#).unwrap();
     assert_eq!(Settings::load(dir.path()), before);
-    assert!(!dir.path().join("desktop-settings.json.corrupt").exists());
+    assert!(set_aside(dir.path()).is_empty());
     Settings::update(dir.path(), |s| s.comb_motion = false).unwrap();
     let after = Settings::load(dir.path());
     assert!(after.amoled, "the change before the crash is kept");

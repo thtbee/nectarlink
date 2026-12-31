@@ -1024,6 +1024,46 @@ async fn the_phone_hears_when_a_read_is_over() {
     phone.node.shutdown().await;
 }
 
+/// A phone reads so many parts for one PC at once, and one more is told that it's busy, not
+/// that it isn't allowed. The others come once the phone gets on.
+#[tokio::test(flavor = "multi_thread")]
+async fn one_read_too_many_hears_that_the_phone_is_busy() {
+    use nectarlink_core::{PHOTOS_READ, PHOTOS_SHOW, PHOTOS_STREAM};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[PHOTOS_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[PHOTOS_READ, PHOTOS_STREAM]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let video = phone.dir.path().join("VID_1.mp4");
+    std::fs::write(&video, data(5000, 3)).unwrap();
+    phone.platform.photos.lock().unwrap().insert("video:1".into(), video);
+    // The four that have their turn stop as they open the file, and twelve wait behind them.
+    let barrier = Arc::new(std::sync::Barrier::new(5));
+    *phone.platform.photo_barrier.lock().unwrap() = Some(barrier.clone());
+    let mut reads = tokio::task::JoinSet::new();
+    for _ in 0..17 {
+        let node = pc.node.clone();
+        reads.spawn(async move { node.photo_read(phone_id, "video:1", 0, 1000).await });
+    }
+    let first = with_timeout("one too many", reads.join_next()).await.unwrap().unwrap();
+    assert!(matches!(first, Err(Error::Busy)), "{first:?}");
+
+    let meet = || {
+        let barrier = barrier.clone();
+        tokio::task::spawn_blocking(move || barrier.wait())
+    };
+    with_timeout("four at the file", meet()).await.unwrap();
+    *phone.platform.photo_barrier.lock().unwrap() = None;
+    with_timeout("they go on", meet()).await.unwrap();
+    let mut came = 0;
+    while let Some(read) = with_timeout("the others", reads.join_next()).await {
+        assert_eq!(read.unwrap().unwrap().data.len(), 1000);
+        came += 1;
+    }
+    assert_eq!(came, 16);
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 /// A phone from before `photos.stream` is never asked.
 #[tokio::test(flavor = "multi_thread")]
 async fn an_older_phone_isnt_asked_for_parts() {

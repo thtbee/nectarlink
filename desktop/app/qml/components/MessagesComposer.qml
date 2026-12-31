@@ -34,14 +34,19 @@ Rectangle {
     function send() {
         if (!canSend)
             return
+        // The box holds the text of the conversation shown, or of the new message: only there
+        // does it go. If another one opened that isn't shown yet, it stays in the box.
+        const thread = page.composing ? "" : Messages.thread
+        if (page.draftKey !== page.deviceId + "|" + thread)
+            return
         if (page.composing) {
             const recipients = page.allComposeNumbers()
-            if (recipients.length === 0)
+            if (recipients.length === 0
+                    || !Messages.sendTo(page.deviceId, recipients.join(", "), page.composeName(), input.text))
                 return
-            Messages.sendTo(recipients.join(", "), input.text)
+        } else if (!Messages.send(page.deviceId, thread, input.text)) {
+            return
         }
-        else
-            Messages.send(input.text)
         // Your own message is where you look next, wherever you had scrolled to.
         messageList.positionViewAtBeginning()
         input.text = ""
@@ -50,6 +55,8 @@ Rectangle {
         page.composeRecipients = []
         chatHeader.toField.text = ""
     }
+    // It only fades in: growing with the text, it's in its place at once.
+    Glide { item: composer; comes: true; moves: false }
     anchors.bottom: parent.bottom
     anchors.margins: 16
     height: Math.min(Math.max(input.contentHeight + 22, 48), 160)
@@ -149,7 +156,7 @@ Rectangle {
                 elide: Text.ElideRight
                 width: input.width
                 text: composer.chatReplyDisabled
-                    ? qsTranslate("MessagesPage", "Replies are available while the notification is active on your phone")
+                    ? qsTranslate("MessagesPage", "Its notification is gone, so you can't reply")
                     : composer.isChat
                         ? qsTranslate("MessagesPage", "Reply in %1…").arg(Messages.currentAppName)
                         : composer.groupBlocked
@@ -183,8 +190,9 @@ Rectangle {
     Txt {
         anchors.right: parent.right
         anchors.rightMargin: 16
-        anchors.bottom: attachmentBar.visible ? attachmentBar.top : parent.top
-        anchors.bottomMargin: 4
+        anchors.bottom: parent.top
+        // Above the picture to send, which stands on the box.
+        anchors.bottomMargin: 4 + (attachmentBar.visible ? attachmentBar.height + 8 : 0)
         visible: !composer.isChat && input.text.length > 120
         role: "bodySmall"
         muted: true

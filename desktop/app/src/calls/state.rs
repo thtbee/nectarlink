@@ -106,6 +106,13 @@ pub fn log_available(device: DeviceId) -> bool {
     })
 }
 
+/// Whether `device`'s contacts can be shown here.
+pub fn contacts_available(device: DeviceId) -> bool {
+    core_host::host().hub.read(|s| {
+        s.matrices.get(&device).and_then(|m| m.state("contacts.read")) == Some(FeatureState::Available)
+    })
+}
+
 /// Opens the Calls page on `device` for a call's notification (a call that
 /// is ringing, in progress or missed is at the top of its log). False when
 /// the phone's call log can't be shown here.
@@ -147,7 +154,11 @@ pub fn on_event(event: &NodeEvent) {
             load_call_log(None);
         }
         NodeEvent::LinkChanged { device, link: LinkState::Online { .. } } if Some(*device) == page_device => {
-            if page_state(|s| !matches!(s.log_status, Status::Ready | Status::Loading)) {
+            // The phone doesn't say which calls came while it was away; on another path for
+            // the same connection nothing was missed.
+            if core_host::link_is_news(device)
+                || page_state(|s| !matches!(s.log_status, Status::Ready | Status::Loading))
+            {
                 load_call_log(None);
             }
             if page_state(|s| !matches!(s.contacts_status, Status::Ready | Status::Loading)) {
@@ -216,7 +227,7 @@ pub fn on_event(event: &NodeEvent) {
 pub(super) fn changed(device: DeviceId, call: &CallState) {
     match call.state.as_str() {
         "ringing" | "active" => note_call_ongoing(device, call),
-        "ended" => note_call_ended(device),
+        "ended" => crate::call_audio::call_over(device, &call.id),
         _ => {}
     }
     if call.state == "active" {
@@ -252,7 +263,9 @@ pub(super) fn changed(device: DeviceId, call: &CallState) {
             crate::call_audio::start(device);
         }
         core_host::host().hub.changed(Changes::CALLS);
-    } else if call.state == "ended" || in_progress(|c| c.get(&device).is_some_and(|c| c.id == call.id)) {
+    } else if in_progress(|c| is_call(c, device, &call.id)) {
+        // Over, or ringing again. Another call of the phone's, in an app or its own, goes on.
+        crate::call_audio::call_over(device, &call.id);
         finish(device);
     }
     match call.state.as_str() {
@@ -272,15 +285,25 @@ pub(super) fn changed(device: DeviceId, call: &CallState) {
             core_host::host().hub.changed(Changes::CALLS);
         }
         "ended" if call.missed => {
-            stop_ringing(device);
+            stop_ringing_call(device, &call.id);
             if !dnd_keeps_quiet(device, call) {
                 show_missed(device, call);
             }
             crate::badges::missed_call(device);
         }
         // Answered (here or on the phone) or over.
-        _ => stop_ringing(device),
+        _ => stop_ringing_call(device, &call.id),
     }
+    // PC media stays as the calls had it until the last one of this phone is over.
+    let others = ringing(|r| r.contains_key(&device)) || in_progress(|c| c.contains_key(&device));
+    if call.state == "ended" && !others {
+        note_call_ended(device);
+    }
+}
+
+/// Whether the call noted for `device` is `id`.
+pub(super) fn is_call(noted: &HashMap<DeviceId, CallState>, device: DeviceId, id: &str) -> bool {
+    noted.get(&device).is_some_and(|c| c.id == id)
 }
 
 /// Whether a call's pop-up stays off this PC because the phone's Do Not
@@ -322,7 +345,6 @@ fn now_ms() -> i64 {
 
 /// The call in progress is over (or out of reach).
 pub(super) fn finish(device: DeviceId) {
-    crate::call_audio::call_over(device);
     notified(|n| n.remove(&device));
     if let Some(call) = in_progress(|c| c.remove(&device)) {
         toast::remove(TOAST_GROUP, &format!("{ACTIVE}{}", key(device, &call.id)));
@@ -369,6 +391,13 @@ pub fn silence(device: DeviceId, id: Option<&str>) {
             }
         }
     });
+}
+
+/// Takes away the ringing call `id`: another one that rings goes on ringing.
+fn stop_ringing_call(device: DeviceId, id: &str) {
+    if ringing(|r| is_call(r, device, id)) {
+        stop_ringing(device);
+    }
 }
 
 fn stop_ringing(device: DeviceId) {

@@ -115,10 +115,9 @@ fn active_layout() -> Option<Layout> {
     };
     let sources = gnome("sources");
     if sources.len() > 1 && super::desktop_is(&["gnome", "unity", "ubuntu"]) {
-        // The one used last is the one in use; another input method isn't a layout.
-        return gnome("mru-sources").into_iter().next().flatten();
+        return gnome_source_in_use(&sources, &gnome("mru-sources")).and_then(GnomeSource::layout);
     }
-    let configured = detect_layouts(sources.into_iter().flatten().collect());
+    let configured = detect_layouts(sources.iter().filter_map(GnomeSource::layout).collect());
     if configured.len() < 2 {
         return configured.into_iter().next();
     }
@@ -344,9 +343,35 @@ fn each_layout(layouts: &str, variants: &str, model: &str, options: &str) -> Vec
         .collect()
 }
 
-/// GNOME: `[('xkb', 'de+nodeadkeys'), ('ibus', 'mozc-jp')]`, `None` for what
-/// isn't a layout. An empty list (`@a(ss) []`) means the system's layout.
-pub(crate) fn parse_gnome_sources(text: &str) -> Vec<Option<Layout>> {
+/// One of GNOME's input sources: `('xkb', 'de+nodeadkeys')` or `('ibus', 'mozc-jp')`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct GnomeSource {
+    kind: String,
+    id: String,
+}
+
+impl GnomeSource {
+    /// `None` for an input method, which isn't a layout.
+    fn layout(&self) -> Option<Layout> {
+        let (layout, variant) = self.id.split_once('+').unwrap_or((&self.id, ""));
+        (self.kind == "xkb" && !self.id.is_empty()).then(|| Layout {
+            layout: layout.into(),
+            variant: variant.into(),
+            ..Layout::default()
+        })
+    }
+}
+
+/// The source GNOME types with: the one used last that's still in `sources`,
+/// else the first. GNOME writes `used` (`mru-sources`) only when the user
+/// switches by hand, so it can be empty or name sources removed since.
+fn gnome_source_in_use<'a>(sources: &'a [GnomeSource], used: &[GnomeSource]) -> Option<&'a GnomeSource> {
+    used.iter().find_map(|last| sources.iter().find(|s| *s == last)).or_else(|| sources.first())
+}
+
+/// GNOME: `[('xkb', 'de+nodeadkeys'), ('ibus', 'mozc-jp')]`. An empty list
+/// (`@a(ss) []`) means the system's layout.
+pub(crate) fn parse_gnome_sources(text: &str) -> Vec<GnomeSource> {
     let mut sources = Vec::new();
     let mut rest = text;
     while let Some(start) = rest.find("('") {
@@ -354,12 +379,7 @@ pub(crate) fn parse_gnome_sources(text: &str) -> Vec<Option<Layout>> {
         let Some((kind, after)) = rest.split_once("', '") else { break };
         let Some((id, after)) = after.split_once("')") else { break };
         rest = after;
-        let (layout, variant) = id.split_once('+').unwrap_or((id, ""));
-        sources.push((kind == "xkb" && !id.is_empty()).then(|| Layout {
-            layout: layout.into(),
-            variant: variant.into(),
-            ..Layout::default()
-        }));
+        sources.push(GnomeSource { kind: kind.into(), id: id.into() });
     }
     sources
 }
@@ -542,8 +562,8 @@ mod tests {
     #[test]
     fn reads_every_layout_from_each_desktop() {
         let gnome = parse_gnome_sources("[('ibus', 'mozc-jp'), ('xkb', 'de+nodeadkeys'), ('xkb', 'us')]\n");
-        assert!(gnome[0].is_none(), "an input method isn't a layout");
-        let gnome: Vec<Layout> = gnome.into_iter().flatten().collect();
+        assert!(gnome[0].layout().is_none(), "an input method isn't a layout");
+        let gnome: Vec<Layout> = gnome.iter().filter_map(GnomeSource::layout).collect();
         assert_eq!(names(&gnome), [("de", "nodeadkeys"), ("us", "")]);
         assert!(parse_gnome_sources("@a(ss) []\n").is_empty());
 
@@ -560,6 +580,26 @@ mod tests {
 
         let xorg = "Section \"InputClass\"\n        Identifier \"system-keyboard\"\n        Option \"XkbLayout\" \"us,ch\"\n        Option \"XkbVariant\" \",fr\"\nEndSection\n";
         assert_eq!(names(&parse_xorg_keyboard(xorg)), [("us", ""), ("ch", "fr")]);
+    }
+
+    #[test]
+    fn gnome_types_with_the_source_used_last_that_is_still_there() {
+        let in_use = |sources: &str, used: &str| {
+            gnome_source_in_use(&parse_gnome_sources(sources), &parse_gnome_sources(used))
+                .map(|s| s.id.clone())
+        };
+        let two = "[('xkb', 'us'), ('xkb', 'de')]";
+        assert_eq!(in_use(two, "@a(ss) []").as_deref(), Some("us"), "never switched by hand");
+        assert_eq!(in_use(two, "[('xkb', 'de'), ('xkb', 'us')]").as_deref(), Some("de"));
+        assert_eq!(
+            in_use(two, "[('xkb', 'fr'), ('xkb', 'us')]").as_deref(),
+            Some("us"),
+            "French was removed"
+        );
+        let methods = "[('xkb', 'us'), ('ibus', 'mozc-jp')]";
+        assert_eq!(in_use(methods, "[('ibus', 'libpinyin'), ('xkb', 'us')]").as_deref(), Some("us"));
+        assert_eq!(in_use(methods, "[('ibus', 'mozc-jp')]").as_deref(), Some("mozc-jp"));
+        assert_eq!(in_use("@a(ss) []", "[('xkb', 'us')]"), None);
     }
 
     #[test]

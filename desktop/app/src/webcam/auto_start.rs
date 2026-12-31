@@ -11,13 +11,15 @@
 use nectarlink_vcam::in_use::{CameraWatch, Woke};
 
 use super::*;
-use crate::camera_demand::{Act, CameraDemand, Webcam};
+use crate::camera_demand::{Act, CameraDemand, Webcam, WhyNot};
 
 static DEMAND: Mutex<CameraDemand> = Mutex::new(CameraDemand::new());
 /// The running watch and the camera it's for (`None`: the DirectShow camera).
 static WATCH: Mutex<Option<Running>> = Mutex::new(None);
 /// An app waits for a picture and the phone's camera is about to be started.
 static ABOUT_TO_START: AtomicBool = AtomicBool::new(false);
+/// The camera has said that an app uses it, since this app started.
+static NOTICED: AtomicBool = AtomicBool::new(false);
 
 struct Running {
     watch: Arc<CameraWatch>,
@@ -35,6 +37,24 @@ fn running_watch() -> std::sync::MutexGuard<'static, Option<Running>> {
 /// The user, or a program they gave access, started or stopped the webcam.
 pub(super) fn by_hand() {
     demand(CameraDemand::by_hand);
+}
+
+/// The user started the webcam: with the switch on, something may have kept it from
+/// starting by itself, and an old camera file says nothing at all.
+pub(super) fn started_by_hand() {
+    if auto_start() {
+        tracing::info!(
+            use_noticed = noticed(),
+            camera_file_updated = camera_was_updated(),
+            "the webcam was started by hand while it may start by itself"
+        );
+    }
+    by_hand();
+}
+
+/// Whether the camera has said that an app uses it: one from before 0.1.8 can't.
+pub(super) fn noticed() -> bool {
+    NOTICED.load(Ordering::Relaxed)
 }
 
 /// Whether the idle picture should already say the camera is starting.
@@ -100,21 +120,32 @@ fn run(watch: &Arc<CameraWatch>, directshow: bool) {
         if woke == Woke::Closed {
             break;
         }
+        if woke == Woke::InUse && !NOTICED.swap(true, Ordering::Relaxed) {
+            // It's the new camera: Settings has nothing to say about an old one.
+            core_host::host().hub.changed(Changes::WEBCAM);
+        }
         let phone = phone_to_start();
         let webcam = Webcam {
             running: matches!(phase(), Phase::Asking { .. } | Phase::Streaming { .. }),
-            may_start: phone.is_some(),
+            may_start: phone.is_ok(),
             watched: crate::camera_window::is_open(),
         };
         let now = Instant::now();
-        let (act, waiting) = demand(|d| {
+        let (act, waiting, explain) = demand(|d| {
             let act = if woke == Woke::InUse { d.beat(now, webcam) } else { d.tick(now, webcam) };
-            (act, d.waiting())
+            (act, d.waiting(), act == Act::Nothing && d.explain(webcam))
         });
+        let why = if waiting { phone.err() } else { Some(WhyNot::Settled) };
+        if let Some(why) = why.filter(|_| explain) {
+            tracing::info!(
+                reason = why.as_str(),
+                "an app has the virtual camera open, and the phone's camera doesn't start for it"
+            );
+        }
         let about = waiting && webcam.may_start;
         let was_about = ABOUT_TO_START.swap(about, Ordering::AcqRel);
         match (act, phone) {
-            (Act::Start, Some(phone)) => {
+            (Act::Start, Ok(phone)) => {
                 tracing::info!("an app opened the virtual camera: starting the phone's camera");
                 start_source(Some(phone));
             }
@@ -152,18 +183,24 @@ fn run(watch: &Arc<CameraWatch>, directshow: bool) {
 
 /// The phone whose camera may start by itself now: the switch is on, the
 /// source is the phone's camera, and the phone is connected and allows it.
-fn phone_to_start() -> Option<DeviceId> {
-    if !auto_start() || effective_source() != Source::Camera {
-        return None;
+fn phone_to_start() -> Result<DeviceId, WhyNot> {
+    if !auto_start() {
+        return Err(WhyNot::SwitchOff);
+    }
+    if effective_source() != Source::Camera {
+        return Err(WhyNot::OtherSource);
     }
     let preferred = state(|s| s.preferred_phone);
-    let phone = core_host::host().hub.read(|app| {
+    let (phone, allowed) = core_host::host().hub.read(|app| -> Result<(DeviceId, bool), WhyNot> {
         let phone = phone_for_auto_start(&app.devices, preferred)?;
         let allowed = app.matrices.get(&phone).and_then(|m| m.state("camera.webcam"));
-        (allowed == Some(FeatureState::Available)).then_some(phone)
+        Ok((phone, allowed == Some(FeatureState::Available)))
     })?;
     // Bluetooth alone can't carry video.
-    (!crate::bridge::app::on_bluetooth(phone)).then_some(phone)
+    if crate::bridge::app::on_bluetooth(phone) {
+        return Err(WhyNot::BluetoothOnly);
+    }
+    if allowed { Ok(phone) } else { Err(WhyNot::NotAllowed) }
 }
 
 /// The chosen phone if it's connected. **Start webcam** falls back to another
@@ -172,11 +209,12 @@ fn phone_to_start() -> Option<DeviceId> {
 fn phone_for_auto_start(
     devices: &[crate::state::DeviceView],
     preferred: Option<DeviceId>,
-) -> Option<DeviceId> {
+) -> Result<DeviceId, WhyNot> {
     let chosen = preferred.filter(|id| devices.iter().any(|d| d.id == *id && !d.is_pc()));
     crate::state::phone_to_use(devices, chosen)
         .filter(|d| d.is_online() && chosen.is_none_or(|id| id == d.id))
         .map(|d| d.id)
+        .ok_or(if chosen.is_some() { WhyNot::ChosenPhoneAway } else { WhyNot::NoPhone })
 }
 
 #[cfg(test)]
@@ -221,12 +259,12 @@ mod tests {
         let other = device(4, DeviceKind::Phone, true);
         let all = [pc.clone(), away.clone(), near.clone(), other.clone()];
 
-        assert_eq!(phone_for_auto_start(&all, Some(other.id)), Some(other.id));
+        assert_eq!(phone_for_auto_start(&all, Some(other.id)), Ok(other.id));
         // The chosen phone is away: another one's camera doesn't turn on.
-        assert_eq!(phone_for_auto_start(&all, Some(away.id)), None);
+        assert_eq!(phone_for_auto_start(&all, Some(away.id)), Err(WhyNot::ChosenPhoneAway));
         // None chosen, or the chosen one was removed: as with Start webcam.
-        assert_eq!(phone_for_auto_start(&all, None), Some(near.id));
-        assert_eq!(phone_for_auto_start(&all, Some(DeviceId([9; 32]))), Some(near.id));
-        assert_eq!(phone_for_auto_start(&[pc, away], None), None);
+        assert_eq!(phone_for_auto_start(&all, None), Ok(near.id));
+        assert_eq!(phone_for_auto_start(&all, Some(DeviceId([9; 32]))), Ok(near.id));
+        assert_eq!(phone_for_auto_start(&[pc, away], None), Err(WhyNot::NoPhone));
     }
 }

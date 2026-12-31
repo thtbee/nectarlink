@@ -12,11 +12,7 @@ Column {
     width: parent.width
     spacing: 8
     visible: card.showExpandedControls
-    opacity: card.showExpandedControls ? 1.0 : 0.0
-    Behavior on opacity {
-        enabled: !Theme.reduceMotion
-        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
-    }
+    Glides {}
 
     Row {
         objectName: "expandedTransportRow"
@@ -30,10 +26,11 @@ Column {
             width: 36; height: 36
             iconSize: Theme.iconMd
             iconFilled: true
+            objectName: "rewindButton"
             iconPath: Icons.rewind10
-            label: qsTranslate("NowPlaying", "Rewind 10 seconds")
+            label: qsTranslate("NowPlaying", "Rewind %1 seconds").arg(Preferences.skipSeconds)
             enabled: card.canSeek && card.duration > 0
-            onClicked: card.skipBy(-10000)
+            onClicked: card.skipBy(-Preferences.skipSeconds * 1000)
         }
         IconButton {
             anchors.verticalCenter: parent.verticalCenter
@@ -73,10 +70,11 @@ Column {
             width: 36; height: 36
             iconSize: Theme.iconMd
             iconFilled: true
+            objectName: "forwardButton"
             iconPath: Icons.forward10
-            label: qsTranslate("NowPlaying", "Forward 10 seconds")
+            label: qsTranslate("NowPlaying", "Forward %1 seconds").arg(Preferences.skipSeconds)
             enabled: card.canSeek && card.duration > 0
-            onClicked: card.skipBy(10000)
+            onClicked: card.skipBy(Preferences.skipSeconds * 1000)
         }
     }
 

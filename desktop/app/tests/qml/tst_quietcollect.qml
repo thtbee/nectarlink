@@ -6,7 +6,8 @@ import app.nectarlink
 
 // QML's unused memory is freed while nothing moves: not during a scroll or an
 // animation, but soon after, once, and then nothing runs. The window's real
-// frames say what moves, as in the app (cpp/stillness.cpp).
+// frames say what moves, as in the app without the animation pacer
+// (cpp/stillness.cpp).
 Item {
     id: root
     width: 400

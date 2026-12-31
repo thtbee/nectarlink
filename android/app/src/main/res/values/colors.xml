@@ -4,4 +4,9 @@
 <resources>
     <!-- Bloom honey's page: its surfaceContainer (docs/design/tokens.json, ui/theme/Theme.kt). -->
     <color name="surface">#F5ECE4</color>
+    <!-- The sign on a phone that another one sees (mirror/ShownSign.kt): Bloom honey's primary, light and dark. -->
+    <color name="shown_sign">#8A5100</color>
+    <color name="shown_sign_text">#FFFFFF</color>
+    <color name="shown_sign_night">#FFB95F</color>
+    <color name="shown_sign_text_night">#4A2800</color>
 </resources>

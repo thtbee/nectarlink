@@ -242,6 +242,17 @@ pub fn output_devices() -> Vec<nectarlink_core::AudioOutputDevice> {
     endpoints(eRender, eConsole, "Speakers")
 }
 
+/// The name of the output Windows uses for calls, or `None` when there's none.
+pub fn call_output_name() -> Option<String> {
+    let _com = ComGuard::new();
+    // SAFETY: plain enumerator calls on this thread's apartment.
+    let device = unsafe {
+        let enumerator: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+        enumerator.GetDefaultAudioEndpoint(eRender, eCommunications).ok()?
+    };
+    device_friendly_name(&device)
+}
+
 /// This PC's active outputs, each with its own volume and mute, for a phone
 /// (#1731). Windows leaves out the ones that are unplugged or turned off.
 pub fn outputs() -> Vec<nectarlink_core::PcOutput> {

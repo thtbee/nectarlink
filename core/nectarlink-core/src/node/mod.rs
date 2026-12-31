@@ -42,7 +42,7 @@ use crate::{
         self, HomeRelay, RelayEdit, RelayEditError, RelayProbe, RelayRoute, RelaySettings, RelaySnapshot,
     },
     session::{self, CLOSE_DUPLICATE, CLOSE_NORMAL, REQUEST_TIMEOUT, Session},
-    store::Store,
+    store::{Place, Store},
     transfer,
 };
 
@@ -57,6 +57,7 @@ mod visit;
 
 pub(crate) use dial::closed_as_unpaired;
 use dial::*;
+pub(crate) use endpoint::NetworkChange;
 use endpoint::*;
 use lan::*;
 pub(crate) use queue::*;
@@ -185,6 +186,8 @@ pub(crate) struct LocalState {
     pub install_key: Option<crate::identity::InstallKey>,
     /// The account this app runs in, on a computer.
     pub account: Option<crate::identity::Account>,
+    /// The computer this app runs on, by its hardware.
+    pub computer: Option<crate::identity::Computer>,
     pub power: PowerLevel,
     pub extra_capabilities: Vec<String>,
     pub battery: Option<Battery>,
@@ -202,6 +205,11 @@ impl LocalState {
     /// The account this app runs in as `peer` sees it, if the app named one.
     pub fn account_for(&self, peer: &DeviceId) -> Option<String> {
         Some(self.install_key.as_ref()?.account_for(peer, self.account.as_ref()?))
+    }
+
+    /// The computer this app runs on as `peer` sees it, if the app named one.
+    pub fn computer_for(&self, peer: &DeviceId) -> Option<String> {
+        Some(self.install_key.as_ref()?.computer_for(peer, self.computer.as_ref()?))
     }
 
     /// The capabilities every build of this kind of device offers.
@@ -266,6 +274,8 @@ struct Supervisor {
     /// Set with a wake when a dial under way can't get through any more: this
     /// device's sockets are other ones now, or the other device moved.
     give_up_dial: Arc<std::sync::atomic::AtomicBool>,
+    /// Set when that Reconnect came with a pairing ([`DialSignals::by_pairing`]).
+    by_pairing: Arc<std::sync::atomic::AtomicBool>,
     cancel: CancellationToken,
 }
 
@@ -328,7 +338,7 @@ pub(crate) struct Shared {
     mdns_retried: Mutex<std::collections::HashSet<DeviceId>>,
     /// This device's addresses as the last network change found them, to
     /// tell a change that only brought an interface up from one that took
-    /// something away. `None` until the first change.
+    /// something away. At first as they were at the start.
     networks_seen: Mutex<Option<Arc<[netdev::ipnet::IpNet]>>>,
     /// Each paired device's LocalSend fingerprint, from its hello: the
     /// LocalSend nearby list leaves those devices out.
@@ -346,8 +356,6 @@ pub(crate) struct Shared {
     screen_interactive: std::sync::atomic::AtomicBool,
     /// What waits here for a device to disconnect ([`Node::set_waits_for_disconnect`]).
     disconnect_waits: Mutex<DisconnectWaits>,
-    /// Told when the screen comes on, for reconnect loops in a long wait.
-    screen_on: Arc<Notify>,
     /// Serializes starting, stopping, and cadence-swapping mDNS.
     /// Holds the last forced restart attempt across all peer supervisors.
     mdns_switch: Mutex<Option<std::time::Instant>>,
@@ -448,19 +456,31 @@ pub(crate) struct Shared {
     /// each with the generation token of its newest start so an older stream
     /// closing cannot clear a replacement share.
     pub(crate) outgoing_mirror_sessions: Mutex<HashMap<(DeviceId, u32), u64>>,
+    /// The screen and sound streams that are open to each peer now
+    /// (`crate::mirror::open`), so this side can end them itself. Unlike a
+    /// mirroring that was asked for, one of these always ends, so only they
+    /// keep a link from resting (`session/rest.rs`).
+    pub(crate) mirror_sends: Mutex<HashMap<DeviceId, Vec<crate::mirror::OpenSend>>>,
     /// Peers granted one-time reverse-mirror consent for the current session.
     pub(crate) pc_mirror_sessions: Mutex<std::collections::HashSet<DeviceId>>,
+    /// The PCs that use this one's screen as a monitor, and the ones that lost the
+    /// connection to it.
+    pub(crate) pc_monitors: Arc<Mutex<crate::mirror::MonitorViews>>,
     /// PCs allowed to use this PC's mouse and keyboard while they view its
     /// screen this once ([`Node::set_pc_control_session_allowed`]).
     pub(crate) pc_control_sessions: Mutex<std::collections::HashSet<DeviceId>>,
     /// The PCs whose screen this PC asked for or shows, each with the number
     /// of its newest ask, so the end of an older view doesn't end a newer one.
     pub(crate) pc_views: Mutex<HashMap<DeviceId, u64>>,
+    /// This phone's screen asked for or shown on another one, and the other way round.
+    pub(crate) phone_screens: Mutex<crate::phone_screen::PhoneScreens>,
     /// Phones allowed to view this PC's webcam for this connection only.
     pub(crate) pc_camera_sessions: Mutex<std::collections::HashSet<DeviceId>>,
     /// Phones whose view of this PC (session 0) is its webcam, not its screen,
     /// so stopping or revoking one leaves the other alone.
     pub(crate) pc_camera_views: Mutex<std::collections::HashSet<DeviceId>>,
+    /// Whose mouse is on this device (`pointer.*`).
+    pub(crate) pointer_guest: crate::pointer::Guest,
     /// Play on phone offers this PC made, by phone: the player and when.
     pub(crate) watch_offers: Mutex<HashMap<DeviceId, crate::media::WatchOffer>>,
     /// Stop signals for phone webcam streams arriving here, by phone.
@@ -477,6 +497,9 @@ pub(crate) struct Shared {
     /// On a phone: whether the sound it carries, or carried last, is an app's voice
     /// chat. Losing that says nothing about the phone call in progress.
     pub(crate) call_audio_app: std::sync::atomic::AtomicBool,
+    /// On a phone: the PCs it agreed to carry a call's sound for, with the call (none for an
+    /// app's voice chat).
+    pub(crate) call_audio_carried: Mutex<HashMap<DeviceId, Option<String>>>,
     /// Tests of a call's sound under way (no call), by peer, with their stop signals.
     pub(crate) call_audio_tests: Mutex<HashMap<DeviceId, Arc<tokio::sync::Notify>>>,
     /// Peers whose link test stream this device is answering now: one at a
@@ -492,14 +515,22 @@ pub(crate) struct Shared {
     /// keep asking this phone's owner.
     pub(crate) unlock_prompts: Mutex<HashMap<DeviceId, crate::unlock::Requests>>,
     pub(crate) linux_unlock_activity: crate::linux_unlock::Activity,
+    /// Wi-Fi networks on their way to and from peers (`crate::wifi_share`).
+    pub(crate) wifi_offers: Mutex<crate::wifi_share::Offers>,
     /// Per-peer prompt state and open folders for the storage service.
     pub(crate) storage: Mutex<crate::storage::StorageState>,
     /// Encrypted-at-rest history of the last 50 clips exchanged with peers.
     pub(crate) clipboard_history: crate::clipboard_history::ClipboardHistoryStore,
+    /// Something the user wants gone at each start is still here
+    /// ([`Node::take_start_empty_failed`]).
+    pub(crate) start_empty_failed: std::sync::atomic::AtomicBool,
     /// Smart suggestion for the most recently received text clip, if any.
     pub(crate) last_clip_suggestion: Mutex<Option<(DeviceId, crate::ClipSuggestion)>>,
     /// The pictures copied to and from other devices lately, so none goes round.
     pub(crate) exchanged_pictures: Arc<crate::clipboard::Exchanged>,
+    /// Which clip is the newest, on the way to each device and here.
+    pub(crate) outgoing_clips: crate::clipboard::Outgoing,
+    pub(crate) incoming_clips: crate::clipboard::Incoming,
     pub(crate) private_clip_lifetime: std::time::Duration,
     /// LocalSend v2.1 discovery, server, and outgoing transfers.
     pub(crate) localsend: crate::localsend::LocalSendState,
@@ -548,9 +579,17 @@ pub(crate) struct Shared {
     /// The ports of the tunnel probes that are running ([`Shared::probe_usb_tunnel`]):
     /// besides this node's own port, only they talk to a tunnel.
     pub(crate) usb_probe_ports: Mutex<std::collections::HashSet<u16>>,
-    /// The devices whose last word was that USB only is on there ([`USB_ONLY`]), until a
-    /// session comes up without a cable.
+    /// The devices whose last word was that USB only is on there ([`USB_ONLY`], or the hello
+    /// of their cable), until a session comes up without a cable: when the cable goes, a
+    /// session with one isn't taken to the network ([`Shared::leave_tunnel`]).
     pub(crate) cable_only_there: Arc<Mutex<std::collections::HashSet<DeviceId>>>,
+    /// The devices that take a session along when the cable goes in or out, as this one does
+    /// ([`Shared::leave_tunnel`]): the ones that say in `hello.update` whether USB only is on.
+    /// An older one closes its side at once, and must not be left with one that goes on.
+    /// For the choice of paths, also before a session said it (`Session::goes_along`).
+    pub(crate) go_along: Arc<Mutex<std::collections::HashSet<DeviceId>>>,
+    /// Bridge ports of tunnels that ended, while a session may still have a path through one.
+    pub(crate) usb_ended_ports: Arc<Mutex<std::collections::HashSet<u16>>>,
     /// Counts the connections ignored for not coming through the cable
     /// ([`Shared::waits_for_the_cable`]): each tunnel then hands over what it has again.
     pub(crate) ignored_greetings: tokio::sync::watch::Sender<u64>,
@@ -580,6 +619,9 @@ pub(crate) struct Shared {
     downloads_dir: std::sync::RwLock<std::path::PathBuf>,
     /// [`NodeConfig::copied_on_from`].
     pub(crate) copied_on_from: Option<std::path::PathBuf>,
+    /// The folders of this run that the user picked for received files, never made
+    /// when they're gone ([`Shared::folder_to_save_in`]).
+    picked_dirs: Mutex<std::collections::HashSet<std::path::PathBuf>>,
     /// Remembered save and staging folders for in-flight or paused incoming
     /// transfers (keyed by `(peer, offer_id)`), plus per-transfer destination overrides.
     pub(crate) incoming_targets: Mutex<HashMap<(DeviceId, String), IncomingTarget>>,
@@ -753,7 +795,7 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 const RECONNECT_OFF: &[u8] = b"reconnect off";
 /// The reason a device with USB only on gives for closing what isn't on the cable. The
 /// other device, which has no other word of the switch, then keeps to the cable too.
-const USB_ONLY: &[u8] = b"usb only";
+pub(crate) const USB_ONLY: &[u8] = b"usb only";
 /// A session this old isn't kept over one its own device greets with. A device greets only
 /// while it has no session, so the old one is over on its side (its app died without a
 /// word). Longer than a dial takes: one that began before the session came up can greet
@@ -845,6 +887,8 @@ impl ProtocolHandler for SessionProtocol {
         let takes = |remote: &nectarlink_protocol::messages::Hello| shared.takes_hello(&peer, &conn, remote);
         match session::handshake_listener(&conn, &hello, takes).await {
             Ok((send, recv, remote)) => {
+                // Asked anew, as the greeting took a while; `register_session` refuses it.
+                shared.is_connection_allowed(&conn).await;
                 shared.register_session(conn, peer, (send, recv), remote);
                 Ok(())
             }

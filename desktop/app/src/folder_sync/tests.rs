@@ -106,6 +106,18 @@ fn a_synced_copy_keeps_the_phones_date() {
 }
 
 #[test]
+fn a_date_no_pc_has_leaves_the_synced_copy_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("a.jpg");
+    std::fs::write(&path, b"x").unwrap();
+    // Microseconds where milliseconds belong, and the largest number there is.
+    for date in [1_700_000_000_000_000, i64::MAX] {
+        keep_phone_date(&path, date);
+        assert_eq!(std::fs::read(&path).unwrap(), b"x");
+    }
+}
+
+#[test]
 fn both_ways_a_deletion_on_either_side_goes_across() {
     let phone = vec![entry("keep.txt", 1, 1_000), entry("gone_from_pc.txt", 2, 2_000)];
     let pc = vec![entry("keep.txt", 1, 1_000), entry("gone_from_phone.txt", 3, 3_000)];
@@ -1126,13 +1138,16 @@ fn what_was_synced_before_carries_over() {
     // Kept by path, with one date for both sides, before 0.1.6.
     let saved: RuleBaselineMap =
         serde_json::from_str(r#"{"rule":{"Rock/Song.mp3":[5,1000]}}"#).map(keyed).unwrap();
-    assert_eq!(saved["rule"].get("rock/song.mp3"), Some(&same(5, 1_000)));
+    assert_eq!(saved["rule"].files.get("rock/song.mp3"), Some(&same(5, 1_000)));
     // Two files kept apart then share a key now: neither record stands for both.
     let saved: RuleBaselineMap =
         serde_json::from_str(r#"{"rule":{"Song.mp3":[5,1000],"song.mp3":[6,2000],"a.mp3":[1,1]}}"#)
             .map(keyed)
             .unwrap();
-    assert_eq!(saved["rule"].keys().collect::<Vec<_>>(), vec!["a.mp3"]);
+    assert_eq!(saved["rule"].files.keys().collect::<Vec<_>>(), vec!["a.mp3"]);
+
+    // Nothing vouches for these: what's missing comes back once.
+    assert!(!saved["rule"].vouched_for("p", None));
 
     let now = Synced::new(5, 2_000, 1_000);
     let text = serde_json::to_string(&HashMap::from([("rock/song.mp3", now)])).unwrap();
@@ -1146,6 +1161,48 @@ fn what_was_synced_before_carries_over() {
     assert_eq!(text, r#"{"rock/song.mp3":[5,2000,1000,true]}"#);
     let back: Baseline = serde_json::from_str(&text).unwrap();
     assert_eq!(back.get("rock/song.mp3"), Some(&marked));
+}
+
+#[test]
+fn records_say_which_version_wrote_them_and_what_they_are_about() {
+    let files = baseline([("a.txt", 5, 1_000)]);
+    let records = RuleRecords::new(files.clone(), "phone", Some(7));
+    let map = RuleBaselineMap::from([("new".into(), records.clone())]);
+    let mut text = serde_json::to_string(&map).unwrap();
+    // One rule's records can still be an older version's: its phone was away.
+    text.insert_str(1, r#""old":{"by":[5,1000],"files":[6,2000]},"#);
+    let back: RuleBaselineMap = serde_json::from_str(&text).unwrap();
+    assert_eq!(back["new"], records);
+    assert_eq!((&back["old"].by, back["old"].files.len()), (&None, 2));
+    let again: RuleBaselineMap = serde_json::from_str(&serde_json::to_string(&back).unwrap()).unwrap();
+    assert_eq!(again, back, "and stay so until its pass");
+
+    assert!(records.vouched_for("phone", Some(7)));
+    assert!(!records.vouched_for("phone", Some(8)), "another folder in its place");
+    assert!(!records.vouched_for("paired anew", Some(7)));
+    assert!(records.vouched_for("phone", None), "this file system doesn't say");
+    assert!(RuleRecords::new(files, "phone", None).vouched_for("phone", Some(7)));
+
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(folder_made(dir.path()), folder_made(dir.path()));
+    assert_eq!(folder_made(&dir.path().join("missing")), None);
+}
+
+#[test]
+fn what_doesnt_fit_waits_for_room_and_not_for_time() {
+    let mut backoff = Backoff::default();
+    let start = Instant::now();
+    let states = (Some((1, 1_000)), None);
+    backoff.no_room("r", "a.mp4", states, start);
+    assert!(backoff.had_no_room("r", "a.mp4", states) && !backoff.waiting("r", "a.mp4", states, start));
+    assert!(!backoff.had_no_room("r", "a.mp4", (Some((2, 1_000)), None)), "another version");
+    // The drive filled up halfway: it isn't brought over again at once.
+    backoff.failed("r", "a.mp4", states, start);
+    assert!(!backoff.had_no_room("r", "a.mp4", states));
+    backoff.no_room("r", "a.mp4", states, start);
+    assert!(backoff.had_no_room("r", "a.mp4", states) && backoff.waiting("r", "a.mp4", states, start));
+    backoff.succeeded("r", "a.mp4");
+    assert!(!backoff.had_no_room("r", "a.mp4", states));
 }
 
 #[test]
@@ -1420,6 +1477,15 @@ fn ignore_matcher_handles_dotfiles_default_explicit_opt_in_and_switch() {
     assert!(!all_dots.should_descend_dir(".git"));
     assert!(all_dots.is_ignored(".git/HEAD", false));
     assert!(all_dots.is_ignored(".scratch.tmp", false));
+
+    // The phone's trash never syncs, even when a pattern asks for it. Only files are in it.
+    for matcher in [&all_dots, &IgnoreMatcher::new(&pats(&["!.trashed-*"]), false)] {
+        assert!(matcher.is_ignored(".trashed-1700000000-a.jpg", false));
+        assert!(matcher.is_ignored("sub/.Trashed-1700000000-a.jpg", false));
+        assert!(!matcher.is_ignored(".trashed-notes.txt", false));
+    }
+    assert!(!all_dots.is_ignored(".trashed-1700000000-folder", true));
+    assert!(!all_dots.is_ignored(".trashed-1700000000-folder/a.jpg", false));
 }
 
 #[test]
@@ -1526,9 +1592,21 @@ struct TestStoragePlatform {
     storage: Option<nectarlink_core::FolderStorage>,
     /// Folders that can't be listed right now.
     locked: std::sync::Arc<Mutex<HashSet<String>>>,
+    /// It's from before 0.1.8: asked for an empty folder, it deletes any.
+    older: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    /// The IDs of the storages that folders at the top are on, if it's not the phone's own.
+    cards: std::sync::Arc<Mutex<HashMap<String, Option<String>>>>,
 }
 
 impl nectarlink_core::Platform for TestStoragePlatform {
+    fn storage_id(&self, path: &str) -> Option<String> {
+        if self.older.load(std::sync::atomic::Ordering::Relaxed) {
+            return None;
+        }
+        let top = path.split('/').next().unwrap_or(path);
+        let card = self.cards.lock().unwrap().get(top).cloned();
+        card.unwrap_or_else(|| Some("internal".into()))
+    }
     fn storage_list(
         &self,
         path: &str,
@@ -1542,6 +1620,9 @@ impl nectarlink_core::Platform for TestStoragePlatform {
         &self,
         path: &str,
     ) -> Result<nectarlink_core::StorageReadFile, nectarlink_core::StorageError> {
+        if self.locked.lock().unwrap().contains(path) {
+            return Err(nectarlink_core::StorageError::Failed("busy".into()));
+        }
         self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?.open_read(path)
     }
     fn storage_write(
@@ -1550,6 +1631,9 @@ impl nectarlink_core::Platform for TestStoragePlatform {
         staged: &Path,
         modified: Option<i64>,
     ) -> Result<nectarlink_core::StorageWriteDone, nectarlink_core::StorageError> {
+        if self.locked.lock().unwrap().contains(path) {
+            return Err(nectarlink_core::StorageError::Failed("busy".into()));
+        }
         self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?.write(path, staged, modified)
     }
     fn storage_mkdir(&self, path: &str) -> Result<(), nectarlink_core::StorageError> {
@@ -1563,8 +1647,24 @@ impl nectarlink_core::Platform for TestStoragePlatform {
     ) -> Result<(), nectarlink_core::StorageError> {
         self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?.rename(from, to, replace)
     }
+    /// As the phone app does with All files access (`PhoneStorage.kt`): a photo, video or
+    /// song goes to Android's trash, which renames it in its folder. One that's in there
+    /// already is deleted, and so is a folder with all it has. The listing shows both.
     fn storage_delete(&self, path: &str, confirmed: bool) -> Result<(), nectarlink_core::StorageError> {
-        self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?.delete(path, confirmed)
+        let storage = self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?;
+        let (folder, name) = path.rsplit_once('/').map_or(("", path), |(folder, name)| (folder, name));
+        let media = [".jpg", ".mp4", ".mp3"].iter().any(|ending| name.ends_with(ending));
+        if media && !name.starts_with(".trashed-") && storage.open_read(path).is_ok() {
+            let slash = if folder.is_empty() { "" } else { "/" };
+            return storage.rename(path, &format!("{folder}{slash}.trashed-1800000000-{name}"), false);
+        }
+        storage.delete(path, confirmed)
+    }
+    fn storage_remove_empty_folder(&self, path: &str) -> Result<(), nectarlink_core::StorageError> {
+        if self.older.load(std::sync::atomic::Ordering::Relaxed) {
+            return self.storage_delete(path, true);
+        }
+        self.storage.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?.remove_empty_folder(path)
     }
 }
 
@@ -1583,7 +1683,9 @@ fn pass<'a>(node: &'a Node, rule: &'a FolderSyncRule, phone_folder: &'a str, pc_
         pc_hostname: "TESTPC",
         retry_failed: true,
         first_pass: false,
-        pc_files: PcFiles { read_dir, remove: remove_file },
+        doubtful: false,
+        phone_away: false,
+        pc_files: PcFiles { read_dir, remove: remove_file, free_space: |_| None },
     }
 }
 
@@ -1602,21 +1704,26 @@ async fn wait_online_peer(events: &mut tokio::sync::broadcast::Receiver<NodeEven
 }
 
 /// A PC and a phone, paired and connected over real QUIC storage streams.
-struct Two {
-    pc: Node,
+pub(crate) struct Two {
+    pub(crate) pc: Node,
     phone: Node,
-    phone_id: DeviceId,
+    pub(crate) phone_id: DeviceId,
     /// The PC's synced folder.
     pc_sync: tempfile::TempDir,
     /// The phone's shared storage.
-    phone_root: tempfile::TempDir,
-    /// Folders the phone can't list right now.
+    pub(crate) phone_root: tempfile::TempDir,
+    /// Folders the phone can't list right now, and files it can't read or write.
     locked: std::sync::Arc<Mutex<HashSet<String>>>,
+    /// The phone's app is from before 0.1.8.
+    pub(crate) older: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    // Only the test with File Explorer changes them.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub(crate) cards: std::sync::Arc<Mutex<HashMap<String, Option<String>>>>,
     _state: [tempfile::TempDir; 2],
 }
 
 impl Two {
-    async fn start() -> Self {
+    pub(crate) async fn start() -> Self {
         nectarlink_core::stay_on_loopback();
         use nectarlink_core::{
             DeviceInfo, DeviceKind, FolderStorage, NodeConfig, PlainKeyProtector, STORAGE_READ, STORAGE_WRITE,
@@ -1626,6 +1733,8 @@ impl Two {
         let state = [tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap()];
         let phone_root = tempfile::tempdir().unwrap();
         let locked = Arc::new(Mutex::new(HashSet::new()));
+        let older = Arc::default();
+        let cards = Arc::default();
         let make_info = |name: &str, kind: DeviceKind| DeviceInfo {
             name: name.into(),
             kind,
@@ -1642,7 +1751,12 @@ impl Two {
         pc_cfg.lan_discovery = false;
         pc_cfg.away_mode = false;
         pc_cfg.key_protector = Some(Arc::new(PlainKeyProtector));
-        let platform = TestStoragePlatform { storage: None, locked: Arc::default() };
+        let platform = TestStoragePlatform {
+            storage: None,
+            locked: Arc::default(),
+            older: Arc::default(),
+            cards: Arc::default(),
+        };
         let pc = Node::start(pc_cfg, Arc::new(platform)).await.unwrap();
 
         // Phone advertises only the existing storage capabilities (compatible with older peers).
@@ -1655,6 +1769,8 @@ impl Two {
         let platform = TestStoragePlatform {
             storage: Some(FolderStorage::new(phone_root.path())),
             locked: locked.clone(),
+            older: Arc::clone(&older),
+            cards: Arc::clone(&cards),
         };
         let phone = Node::start(phone_cfg, Arc::new(platform)).await.unwrap();
 
@@ -1672,10 +1788,10 @@ impl Two {
         pc.set_device_toggle(phone_id, "storage", true).unwrap();
 
         let pc_sync = tempfile::tempdir().unwrap();
-        Two { pc, phone, phone_id, pc_sync, phone_root, locked, _state: state }
+        Two { pc, phone, phone_id, pc_sync, phone_root, locked, older, cards, _state: state }
     }
 
-    async fn stop(self) {
+    pub(crate) async fn stop(self) {
         self.pc.shutdown().await;
         self.phone.shutdown().await;
     }
@@ -1688,6 +1804,15 @@ mod passes;
 /// ignored files are never sent either way, explicit dotfile opt-in works,
 /// and a previously-synced file that becomes ignored is never deleted on
 /// either side even when `remove_deleted` is enabled.
+#[test]
+fn only_a_sync_that_takes_a_while_shows_its_progress() {
+    let (a_moment, a_while) = (Duration::from_millis(300), Duration::from_secs(5));
+    assert!(!worth_showing(a_moment, 0), "one edited note");
+    assert!(!worth_showing(a_moment, 40));
+    assert!(worth_showing(a_while, 40));
+    assert!(!worth_showing(a_while, 0), "it's done");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn two_device_folder_sync_skips_ignored_files_and_never_deletes_newly_ignored_files() {
     let two = Two::start().await;
@@ -1726,11 +1851,14 @@ async fn two_device_folder_sync_skips_ignored_files_and_never_deletes_newly_igno
     };
 
     // Pass 1: syncs eligible files and explicit dotfile, skips ignored and other dotfiles.
+    let started = std::time::Instant::now();
     let (report, baseline, _) = sync_rule_pass(
         &pass(pc, &rule, "Rime", pc_sync.path()),
         Baseline::new(),
+        |_| async { true },
         |_| GoOn::Yes,
-        |_, _, _| {},
+        // A few small files are over before anybody needs a notification.
+        |_, _, _| assert!(started.elapsed() >= Duration::from_secs(5), "a quick pass says nothing"),
     )
     .await;
     let baseline = baseline.expect("pass 1 completes");
@@ -1762,8 +1890,14 @@ async fn two_device_folder_sync_skips_ignored_files_and_never_deletes_newly_igno
     std::fs::remove_file(pc_sync.path().join("will_ignore_untouched.tmp")).unwrap();
     std::fs::write(phone_rime.join("will_ignore_edited.tmp"), b"edited on phone after ignore").unwrap();
 
-    let (report2, baseline2, _) =
-        sync_rule_pass(&pass(pc, &rule, "Rime", pc_sync.path()), baseline, |_| GoOn::Yes, |_, _, _| {}).await;
+    let (report2, baseline2, _) = sync_rule_pass(
+        &pass(pc, &rule, "Rime", pc_sync.path()),
+        baseline,
+        |_| async { true },
+        |_| GoOn::Yes,
+        |_, _, _| {},
+    )
+    .await;
     let baseline2 = baseline2.expect("pass 2 completes");
     assert_eq!(report2.copied, 0);
     assert_eq!(report2.removed, 0);
@@ -1784,9 +1918,14 @@ async fn two_device_folder_sync_skips_ignored_files_and_never_deletes_newly_igno
 
     // Pass 3: turning `include_dotfiles` on syncs remaining dotfiles both ways.
     rule.include_dotfiles = true;
-    let (report3, _, _) =
-        sync_rule_pass(&pass(pc, &rule, "Rime", pc_sync.path()), baseline2, |_| GoOn::Yes, |_, _, _| {})
-            .await;
+    let (report3, _, _) = sync_rule_pass(
+        &pass(pc, &rule, "Rime", pc_sync.path()),
+        baseline2,
+        |_| async { true },
+        |_| GoOn::Yes,
+        |_, _, _| {},
+    )
+    .await;
     assert_eq!(report3.failed, 0);
     assert_eq!(std::fs::read(phone_rime.join(".secret")).unwrap(), b"pc secret");
     assert_eq!(std::fs::read(pc_sync.path().join(".phone_hidden")).unwrap(), b"phone dot");

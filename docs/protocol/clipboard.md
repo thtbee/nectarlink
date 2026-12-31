@@ -14,7 +14,7 @@ Files on the clipboard are not part of this version.
 
 | ID | Offered by | Meaning |
 |---|---|---|
-| `clip.write` | phone | Accepts `clip.set` |
+| `clip.write` | both | Accepts `clip.set` |
 | `clip.share` | phone | Sends its clipboard when the user asks |
 | `clip.read.auto` | phone | Sends clipboard changes on its own (Elevated) |
 | `clip.image` | both | Accepts images (§3) |
@@ -75,15 +75,23 @@ PNG arrived; Android as a content URI from the app's own provider.
   `CanIncludeInClipboardHistory` set to 0 (what password managers use). On
   Android: clips marked `ClipDescription.EXTRA_IS_SENSITIVE`. With **Sync
   copied passwords** on (off by default), they're sent marked sensitive,
-  removed from the receiving clipboard after a minute, and never kept in
+  removed from the receiving clipboard after a minute where Android allows it
+  (it lets only the app in front, or Elevated, check what's there), and never kept in
   history.
 - **History-only exclusion (`no_history`).** When `no_history` is true on
   `clip.set` or `clip.image`, both the sender and receiver write the clip to
   the active clipboard as usual (without sensitive auto-clearing), but do not
   record it in clipboard history or `Timeline`. These clips go only to a
   connected device offering `clip.no_history` and never wait in the send queue.
+- **The newest clip stays.** An image can take a minute, while a text copied after it
+  arrives at once. A sender resets the stream of an image it sent by itself as soon as
+  something newer goes to that device (from 0.1.8). A receiver numbers clips as they begin
+  to arrive, and an image that's complete only after a newer clip was written stays off its
+  clipboard; it goes in the history as usual, and the answer is `ok`. It reads one image at
+  a time from each device, and puts one at a time on the clipboard.
 - **No echoes.** A device does not send text it just received with
-  `clip.set`, and does not send a received image by itself, to any device, also
+  `clip.set` (NectarLink on a PC: for 30 seconds, since other apps put it on the
+  clipboard again), and does not send a received image by itself, to any device, also
   not when another app has put it on the clipboard again. Such a copy often has
   other bytes (it was saved as a bitmap or JPEG, made smaller, or lost its
   transparency), so images **SHOULD** be compared by what they show. An image that

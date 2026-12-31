@@ -108,15 +108,15 @@ fn hidden_apps_are_kept_for_each_phone_and_shown_again_cleanly() {
     set_hidden_apps_all(std::collections::HashMap::new());
     set_app_hidden("phone", "com.a", true);
     set_app_hidden("phone", "com.a", true);
-    set_app_hidden("phone", "com.b@10", true);
+    set_app_hidden("phone", "com.b.10", true);
     set_app_hidden("tablet", "com.a", true);
-    assert_eq!(hidden_apps("phone"), ["com.a", "com.b@10"]);
+    assert_eq!(hidden_apps("phone"), ["com.a", "com.b.10"]);
     assert_eq!(hidden_apps("tablet"), ["com.a"]);
     set_app_hidden("phone", "", true);
     set_app_hidden("", "com.c", true);
     assert_eq!(hidden_apps("phone").len(), 2, "no blank key or phone");
     set_app_hidden("phone", "com.a", false);
-    set_app_hidden("phone", "com.b@10", false);
+    set_app_hidden("phone", "com.b.10", false);
     assert!(!hidden_apps_all().contains_key("phone"), "a phone with none is left out");
     assert_eq!(hidden_apps("tablet"), ["com.a"]);
     set_hidden_apps_all(std::collections::HashMap::new());
@@ -129,7 +129,7 @@ fn hiding_on_every_phone_joins_the_lists_and_leaves_each_phone_its_own() {
     let paired = keys(&["phone", "tablet"]);
     set_hidden_apps_all(
         [
-            ("phone".into(), keys(&["com.a", "com.b@10"])),
+            ("phone".into(), keys(&["com.a", "com.b.10"])),
             ("tablet".into(), keys(&["com.c", "com.a"])),
             ("gone".into(), keys(&["com.old"])),
         ]
@@ -139,14 +139,14 @@ fn hiding_on_every_phone_joins_the_lists_and_leaves_each_phone_its_own() {
     // On: joined, without the list of a phone that's no longer paired.
     set_hide_apps_everywhere(&paired, true);
     for device in ["phone", "tablet", "paired-later"] {
-        assert_eq!(hidden_apps(device), ["com.a", "com.b@10", "com.c"], "{device}");
+        assert_eq!(hidden_apps(device), ["com.a", "com.b.10", "com.c"], "{device}");
     }
     // Hiding and showing reach every phone. A work profile's copy is its own app.
     set_app_hidden("tablet", "com.d", true);
     set_app_hidden("tablet", "com.d", true);
     set_app_hidden("phone", "com.a", false);
     set_app_hidden("phone", "com.b", true);
-    assert_eq!(hidden_apps("phone"), ["com.b@10", "com.c", "com.d", "com.b"]);
+    assert_eq!(hidden_apps("phone"), ["com.b.10", "com.c", "com.d", "com.b"]);
     assert_eq!(hidden_apps("tablet"), hidden_apps("phone"));
     // On again changes nothing.
     set_hide_apps_everywhere(&paired, true);
@@ -155,7 +155,7 @@ fn hiding_on_every_phone_joins_the_lists_and_leaves_each_phone_its_own() {
     set_hide_apps_everywhere(&paired, false);
     assert_eq!(shared_hidden_apps(), None);
     for device in ["phone", "tablet", "gone"] {
-        assert_eq!(hidden_apps(device), ["com.b@10", "com.c", "com.d", "com.b"], "{device}");
+        assert_eq!(hidden_apps(device), ["com.b.10", "com.c", "com.d", "com.b"], "{device}");
     }
     set_app_hidden("phone", "com.c", false);
     assert_eq!(hidden_apps("tablet").len(), 4);
@@ -188,6 +188,44 @@ fn turned_off_apps_show_unless_left_out_for_that_phone() {
     assert_eq!(apps_hide_off_phones(), ["phone"]);
     set_apps_hide_off("phone", false);
     assert!(apps_hide_off_phones().is_empty());
+}
+
+fn group(id: &str, device: &str, name: &str, apps: &[&str]) -> AppGroup {
+    AppGroup {
+        id: id.into(),
+        device: device.into(),
+        name: name.into(),
+        apps: apps.iter().map(|a| (*a).to_owned()).collect(),
+    }
+}
+
+#[test]
+fn app_groups_are_kept_whole_or_not_at_all() {
+    let many: Vec<String> = (0..MAX_GROUP_APPS + 3).map(|n| format!("com.example.a{n}")).collect();
+    let many: Vec<&str> = many.iter().map(String::as_str).collect();
+    let kept = normalize_app_groups(vec![
+        group("a", "phone", "  Updates\n", &["com.a", "com.a", "not a key", "com.b.10"]),
+        group("a", "phone", "Twice", &["com.a"]),
+        group("b", "phone", " ", &["com.a"]),
+        group("c", "phone", "Empty", &[]),
+        group("d", "", "Nobody's", &["com.a"]),
+        group("not/an/id", "phone", "Odd", &["com.a"]),
+        group("e", "phone", "Many", &many),
+    ]);
+    assert_eq!(kept.len(), 2);
+    assert_eq!(kept[0], group("a", "phone", "Updates", &["com.a", "com.b.10"]));
+    assert_eq!(kept[1].apps.len(), MAX_GROUP_APPS, "as many as the phone opens");
+}
+
+#[test]
+fn an_app_group_follows_its_phone() {
+    let mut settings = Settings {
+        app_groups: vec![group("a", "old", "Updates", &["com.a"]), group("b", "tablet", "Work", &["com.b"])],
+        ..Settings::default()
+    };
+    assert!(settings.move_device("old", "new"));
+    assert_eq!(settings.app_groups[0].device, "new", "paired again");
+    assert_eq!(settings.app_groups[1].device, "tablet");
 }
 
 #[test]
@@ -461,6 +499,8 @@ fn set_runtime_values(s: &Settings) {
     set_media_tray_double_click(&s.media_tray_double_click);
     set_media_tray_middle_click(&s.media_tray_middle_click);
     set_media_tray_middle_double_click(&s.media_tray_middle_double_click);
+    set_media_tray_wheel(&s.media_tray_wheel);
+    set_skip_seconds(s.skip_seconds);
     set_clipboard_auto_copy_received_files(s.clipboard_auto_copy_received_files);
     set_open_shared_files(s.open_shared_files);
     set_enter_sends(s.enter_sends);
@@ -478,6 +518,7 @@ fn set_runtime_values(s: &Settings) {
     set_notification_badge_all(s.notification_badge_all);
     set_mirror_quality(&s.mirror_quality);
     set_pc_screen_quality(s.pc_screen_resolution, s.pc_screen_fps);
+    set_extra_monitor_follows(s.extra_monitor_follows);
     set_obs_settings(s.obs_port, s.obs_password.clone());
     set_nectar_island(s.nectar_island);
     set_nectar_island_calls(s.nectar_island_calls);
@@ -519,6 +560,8 @@ fn assert_runtime_values(s: &Settings) {
     assert_eq!(media_tray_double_click(), click(&s.media_tray_double_click));
     assert_eq!(media_tray_middle_click(), click(&s.media_tray_middle_click));
     assert_eq!(media_tray_middle_double_click(), click(&s.media_tray_middle_double_click));
+    assert_eq!(media_tray_wheel() == MediaTrayWheelAction::Skip, s.media_tray_wheel == "skip");
+    assert_eq!(skip_seconds(), s.skip_seconds);
     assert_eq!(clipboard_auto_copy_received_files(), s.clipboard_auto_copy_received_files);
     assert_eq!(open_shared_files(), s.open_shared_files);
     assert_eq!(enter_sends(), s.enter_sends);
@@ -544,6 +587,7 @@ fn assert_runtime_values(s: &Settings) {
     assert_eq!(mirror_quality(), crate::mirror::Quality::parse(&s.mirror_quality));
     #[cfg(any(windows, target_os = "linux"))]
     assert_eq!(pc_screen_quality(), (s.pc_screen_resolution, s.pc_screen_fps));
+    assert_eq!(extra_monitor_follows(), s.extra_monitor_follows);
     assert_eq!(obs_settings(), (s.obs_port, s.obs_password.clone()));
     assert_eq!(nectar_island(), s.nectar_island);
     assert_eq!(nectar_island_calls(), s.nectar_island_calls);
@@ -593,6 +637,8 @@ fn every_runtime_value_starts_at_the_default_and_reads_back_what_was_set() {
         media_tray_double_click: "open".into(),
         media_tray_middle_click: "none".into(),
         media_tray_middle_double_click: "page:photos".into(),
+        media_tray_wheel: "skip".into(),
+        skip_seconds: 15,
         clipboard_auto_copy_received_files: false,
         open_shared_files: true,
         enter_sends: true,
@@ -607,12 +653,14 @@ fn every_runtime_value_starts_at_the_default_and_reads_back_what_was_set() {
         adb_saved_commands: vec![crate::adb_commands::SavedAdbCommand {
             id: "adb-1".into(),
             name: "Model".into(),
-            command: "shell getprop ro.product.model".into(),
+            command: String::new(),
+            commands: vec!["shell getprop ro.product.model".into(), "shell id".into()],
         }],
         notification_badge_all: true,
         mirror_quality: "sharper".into(),
         pc_screen_resolution: 1080,
         pc_screen_fps: 60,
+        extra_monitor_follows: false,
         obs_port: 4460,
         obs_password: Some("sealed".into()),
         nectar_island: true,
@@ -682,6 +730,12 @@ fn every_runtime_value_starts_at_the_default_and_reads_back_what_was_set() {
     assert!(unpin_rail_device("abc"));
     assert!(!unpin_rail_device("abc"));
     assert!(rail_devices().is_empty());
+    let phone = nectarlink_core::DeviceId([7; 32]);
+    let id = phone.to_string();
+    assert_eq!(pc_audio_at_start(true, Some(&id)), (true, Some(phone)), "on the phone that turned it on");
+    assert_eq!(pc_audio_at_start(true, None), (true, None), "turned on here: the first that's connected");
+    assert_eq!(pc_audio_at_start(true, Some("abc")), (false, None), "never on another one instead");
+    assert_eq!(pc_audio_at_start(false, Some(&id)), (false, None));
     set_pc_audio_phones(vec!["abc".into(), "def".into()]);
     assert!(forget_pc_audio_phone("abc"));
     assert!(!forget_pc_audio_phone("abc"));
@@ -749,4 +803,32 @@ fn runtime_values_set_from_many_threads_at_once_all_stay() {
         assert_eq!(pinned_apps(&format!("phone{t}")).len(), MAX_PINNED_APPS);
         assert_eq!(nickname_for(&format!("phone{t}")), Some(format!("Phone {t}")));
     }
+}
+
+/// The fields older versions read are only for a file without places: here they'd
+/// bring the last device back.
+#[test]
+fn the_last_device_around_the_monitors_can_be_taken_away() {
+    // On Windows this starts and stops what follows the mouse, for the whole process.
+    let _turn = crate::input_share::ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+    let _store = ScopedStore::new();
+    let device = nectarlink_core::DeviceId([7; 32]).to_string();
+    let place = BesidePlace {
+        device: device.clone(),
+        side: "right".into(),
+        monitor: "m1".into(),
+        ..BesidePlace::default()
+    };
+    set_beside_places(vec![place.clone()]);
+    assert_eq!(beside_places(), [place]);
+    assert_eq!(
+        read_runtime(|s| (s.phone_beside.clone(), s.phone_beside_side.clone())),
+        (device, "right".into())
+    );
+    set_beside_places(Vec::new());
+    assert_eq!(beside_places(), []);
+    assert_eq!(read_runtime(|s| (s.phone_beside.clone(), s.phone_beside_side.clone())), Default::default());
+    // Nor does the file bring it back at the next start.
+    let saved = serde_json::to_string(&read_runtime(Settings::clone)).unwrap();
+    assert_eq!(serde_json::from_str::<Settings>(&saved).unwrap().sanitized().beside_places, []);
 }

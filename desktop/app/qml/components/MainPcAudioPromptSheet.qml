@@ -29,7 +29,7 @@ AskSheet {
         Txt {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: qsTranslate("MainWindow", "%1 asked to play everything this PC plays, calls included, on itself.").arg(Prompts.pcAudioPromptDeviceName)
+            text: qsTranslate("MainWindow", "Everything this PC plays, calls included.")
             role: "body"
             muted: true
             wrapMode: Text.WordWrap

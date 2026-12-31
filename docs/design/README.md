@@ -60,7 +60,7 @@ Open the HTML files in a browser and switch themes and Material You seeds at the
   the app; only its visual language is.
 - Both themes share the same components and layout; themes only change tokens.
 - Fonts are bundled (SIL OFL): Figtree (UI), Instrument Serif (Graphite display),
-  Space Mono (Graphite labels). No fonts from the web at runtime.
+  Space Mono (Graphite labels), Vazirmatn (Arabic and Persian letters, in those languages). No fonts from the web at runtime.
 - The iPhone app sets its text in San Francisco, which has the letters of every language the app
   speaks, and keeps Instrument Serif and Space Mono for Graphite's titles and labels where they have
   every letter of the text. Its icons are SF Symbols, its bars and sheets Apple's own glass; cards stay

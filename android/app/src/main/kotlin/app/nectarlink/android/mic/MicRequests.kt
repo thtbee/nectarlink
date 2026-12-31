@@ -18,6 +18,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.notifications.questionUri
 import app.nectarlink.android.ui.finishOverlay
 
 /**
@@ -44,13 +45,13 @@ object MicRequests {
         val start = PendingIntent.getActivity(
             context,
             pcId.hashCode(),
-            MicStartActivity.intent(context, pcId),
+            MicStartActivity.intent(context, pcId).setData(questionUri("mic", pcId)),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val decline = PendingIntent.getBroadcast(
             context,
             pcId.hashCode(),
-            Intent(context, MicDeclineReceiver::class.java).putExtra(MicStartActivity.EXTRA_PC, pcId),
+            Intent(context, MicDeclineReceiver::class.java).setData(questionUri("mic", pcId)).putExtra(MicStartActivity.EXTRA_PC, pcId),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val from = pcName.ifEmpty { context.getString(R.string.your_pc) }

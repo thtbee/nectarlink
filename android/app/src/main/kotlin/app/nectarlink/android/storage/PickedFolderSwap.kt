@@ -12,6 +12,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /** What [PickedFolderSwap] needs from a picked folder. Every failure is an [IOException]. */
 internal interface PickedDocs {
@@ -102,6 +103,29 @@ internal class PickedFolderSwap(
         }
     }
 
+    /**
+     * Clears up what the app's end left of earlier saves in a folder with these [children]
+     * (ID to name): unfinished copies go, and an old file that was moved aside gets its
+     * name back when nothing has it. Whether anything changed.
+     */
+    fun tidy(children: List<Pair<String, String>>): Boolean {
+        val taken = children.mapTo(HashSet()) { (_, name) -> PhoneStorage.nameKey(name) }
+        var changed = false
+        for ((id, name) in children) {
+            val (kind, save, end) = LEFTOVER.matchEntire(name)?.destructured ?: continue
+            // One going on right now.
+            if (save in started) continue
+            if (kind == "part") {
+                deleteQuietly(Doc(id))
+                changed = true
+            } else if (end.length < SHORTENED_TO - 1 && taken.add(PhoneStorage.nameKey(end))) {
+                // A longer name may have been cut, so nobody knows the whole of it.
+                changed = renamed(Doc(id), end, exact = false) || changed
+            }
+        }
+        return changed
+    }
+
     /** Gives [new] its [name] now that [old] is aside, or puts [old] back and throws. */
     private fun putInPlace(new: Doc, old: Doc, name: String, undoNew: () -> Unit) {
         if (renamed(new, name, exact = true)) {
@@ -188,14 +212,22 @@ internal class PickedFolderSwap(
     }
 
     // `.nectarlink` keeps them out of what the PC sees; the name at the end says whose they are.
-    private fun partName(name: String) = ".nectarlink-part-${newId()}-${shortened(name)}"
+    private fun partName(name: String) = ".nectarlink-part-${startedId()}-${shortened(name)}"
 
-    private fun oldName(name: String) = ".nectarlink-old-${newId()}-${shortened(name)}"
+    private fun oldName(name: String) = ".nectarlink-old-${startedId()}-${shortened(name)}"
+
+    private fun startedId(): String = newId().also { started += it }
 
     companion object {
+        /** The IDs of saves begun since the app started. Any other is left from before. */
+        private val started = ConcurrentHashMap.newKeySet<String>()
+
+        private val LEFTOVER = Regex("""\.nectarlink-(part|old)-([0-9a-f-]{36})-(.+)""", RegexOption.DOT_MATCHES_ALL)
+        private const val SHORTENED_TO = 60
+
         /** The end of a name, short enough to fit behind a prefix and an ID in 255 bytes. */
         private fun shortened(name: String): String {
-            var tail = name.takeLast(60)
+            var tail = name.takeLast(SHORTENED_TO)
             if (tail.first().isLowSurrogate()) tail = tail.drop(1)
             return tail
         }

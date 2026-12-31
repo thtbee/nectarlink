@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Additional permission: LICENSES/APP-STORE-EXCEPTION.md -->
+<!-- The square of Android's Recents button, drawn for NectarLink on the same grid as the other icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="72"
+        android:strokeLineJoin="round"
+        android:pathData="M282,240L678,240Q720,240 720,282L720,678Q720,720 678,720L282,720Q240,720 240,678L240,282Q240,240 282,240Z" />
+</vector>

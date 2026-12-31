@@ -3,9 +3,10 @@
 //! What's waiting on each paired device: texts that came in and weren't read
 //! here, and missed calls that weren't looked at. The navigation rail shows
 //! them for the device shown (on Messages and Calls) and the total of the
-//! others on the device button. Read again when a phone says a text arrived,
-//! a call was missed or it comes back online, and when a conversation is read
-//! here.
+//! others on the device button. Read again when a phone says its texts or its
+//! calls changed, a call was missed or it comes back online, each time only
+//! what changed: a chat's notification says nothing about either, and reading
+//! them for it would only keep a sleeping phone's link awake (#1729).
 //! Texts are counted by conversation: the rail says how many of those in the
 //! list have a badge there, so the two never disagree. Texts the phone still
 //! calls unread after they were read here don't count: only its own messaging
@@ -18,15 +19,21 @@
 //! Notifications page was last open, or a notification was opened here, not
 //! everything still on the phone. Settings can count everything instead.
 
-use std::{collections::HashMap, path::PathBuf, sync::Mutex};
+use std::{
+    collections::HashMap,
+    path::PathBuf,
+    sync::{
+        Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
+};
 
-use nectarlink_core::{DeviceId, LinkState, NodeEvent, state_file};
+use nectarlink_core::{CapabilityMatrix, DeviceId, Error, FeatureState, LinkState, NodeEvent, state_file};
 use serde::{Deserialize, Serialize};
 
 use crate::core_host;
 
-/// Conversations and calls read to count from.
-const THREADS: u32 = 40;
+/// Calls read to count from. As many conversations as the page lists.
 const CALLS: u32 = 25;
 /// Most texts of a conversation read to tell the new ones.
 const MESSAGES: u32 = 20;
@@ -88,6 +95,54 @@ struct Waiting {
     texts: Vec<Conversation>,
     /// When its missed calls were.
     missed: Vec<i64>,
+    /// Which [`read`] each is from.
+    texts_from: u64,
+    missed_from: u64,
+}
+
+impl Waiting {
+    /// Takes what the read with this number gave, unless a later one was here first.
+    fn take(&mut self, number: u64, texts: Option<Vec<Conversation>>, missed: Option<Vec<i64>>) {
+        if let Some(texts) = texts.filter(|_| number > self.texts_from) {
+            (self.texts, self.texts_from) = (texts, number);
+        }
+        if let Some(missed) = missed.filter(|_| number > self.missed_from) {
+            (self.missed, self.missed_from) = (missed, number);
+        }
+    }
+}
+
+/// What to read from a phone.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+struct Parts {
+    texts: bool,
+    calls: bool,
+}
+
+impl Parts {
+    /// Only what an earlier read couldn't get.
+    const OWED: Self = Self { texts: false, calls: false };
+    const TEXTS: Self = Self { texts: true, calls: false };
+    const CALLS: Self = Self { texts: false, calls: true };
+    const ALL: Self = Self { texts: true, calls: true };
+
+    fn and(self, other: Self) -> Self {
+        Self { texts: self.texts || other.texts, calls: self.calls || other.calls }
+    }
+
+    fn only(self, other: Self) -> Self {
+        Self { texts: self.texts && other.texts, calls: self.calls && other.calls }
+    }
+
+    fn without(self, other: Self) -> Self {
+        Self { texts: self.texts && !other.texts, calls: self.calls && !other.calls }
+    }
+
+    /// What a phone gives this PC now.
+    fn allowed(matrix: &CapabilityMatrix) -> Self {
+        let works = |feature| matrix.state(feature) == Some(FeatureState::Available);
+        Self { texts: works("messages.sms"), calls: works("calls.log") }
+    }
 }
 
 #[derive(Debug, Default)]
@@ -107,10 +162,42 @@ struct Badges {
     /// What the rail shows: texts, missed calls and active notifications, plus
     /// each device's total for texts and missed calls (JSON).
     shown: (u32, u32, u32, String),
-    /// Devices with something waiting, as last counted.
+    /// Devices with a text that counts, as last counted.
     pending: std::collections::HashSet<DeviceId>,
+    /// What couldn't be read from a phone last time, though it may give it: read with the
+    /// next thing.
+    owed: HashMap<DeviceId, Parts>,
+    /// What a phone doesn't let this PC read: read once it does.
+    refused: HashMap<DeviceId, Parts>,
     /// Devices about to be read again after a notification went.
     rechecking: std::collections::HashSet<DeviceId>,
+}
+
+impl Badges {
+    /// Notes how reading `parts` from a phone went, by what went wrong with each.
+    fn note_read(&mut self, device: DeviceId, parts: Parts, texts: Option<&Error>, calls: Option<&Error>) {
+        let failed = Parts { texts: texts.is_some(), calls: calls.is_some() };
+        let no = Parts {
+            texts: texts.is_some_and(crate::messages::refused),
+            calls: calls.is_some_and(crate::messages::refused),
+        };
+        let owed = self.owed.remove(&device).unwrap_or_default().and(failed.without(no));
+        if owed != Parts::default() {
+            self.owed.insert(device, owed);
+        }
+        let refused = self.refused.remove(&device).unwrap_or_default().without(parts).and(no);
+        if refused != Parts::default() {
+            self.refused.insert(device, refused);
+        }
+    }
+
+    /// What the phone refused before and gives now, to be read.
+    fn now_allowed(&mut self, matrix: &CapabilityMatrix) -> Parts {
+        let Some(refused) = self.refused.get_mut(&matrix.device) else { return Parts::default() };
+        let now = refused.only(Parts::allowed(matrix));
+        *refused = refused.without(now);
+        now
+    }
 }
 
 static BADGES: Mutex<Option<Badges>> = Mutex::new(None);
@@ -137,12 +224,37 @@ fn load(b: &mut Badges) {
     }
 }
 
+/// Writes what was looked at, one save after the other: it's asked for with the
+/// lock held, so the last one written is the newest.
+static SAVES: crate::worker::Worker = crate::worker::Worker::new("badges-save");
+
+/// Saves away from here: opening the Notifications page asks for it, and waiting
+/// for the disk would hold the page up.
 fn save(b: &Badges) {
     let Some(file) = file().filter(|_| b.kept.may_save()) else { return };
     let kept: HashMap<_, _> = b.remembered.iter().map(|(id, r)| (id.to_string(), r)).collect();
-    if let Err(e) = state_file::write_json(&file, &kept) {
-        tracing::debug!(error = %e, "can't save what was looked at");
+    match serde_json::to_vec(&kept) {
+        Ok(json) => write_later(file, json),
+        Err(e) => tracing::debug!(error = %e, "can't save what was looked at"),
     }
+}
+
+fn write_later(file: PathBuf, json: Vec<u8>) {
+    SAVES.run(move || {
+        if let Err(e) = state_file::write(&file, &json) {
+            tracing::debug!(error = %e, "can't save what was looked at");
+        }
+    });
+}
+
+/// Waits until what was asked to be saved is on the disk, for `within` at most.
+/// Whether it is. For quitting.
+pub fn flush(within: std::time::Duration) -> bool {
+    let (done, wait) = std::sync::mpsc::channel();
+    SAVES.run(move || {
+        let _ = done.send(());
+    });
+    wait.recv_timeout(within).is_ok()
 }
 
 /// The texts of one conversation that came in and weren't read here: when it
@@ -325,16 +437,33 @@ fn notifications_came(device: DeviceId, first_list: Option<&[nectarlink_core::No
 
 /// Reads a phone's conversations and calls again.
 pub fn refresh(device: DeviceId) {
+    read(device, Parts::ALL, false);
+}
+
+/// Reads `parts` from a phone again, and what an earlier read couldn't get.
+/// With `known`, a conversation that's as it was keeps the texts read before.
+fn read(device: DeviceId, parts: Parts, known: bool) {
+    static READS: AtomicU64 = AtomicU64::new(1);
     let Some(node) = core_host::node() else { return };
+    let parts = state(|b| b.owed.remove(&device)).unwrap_or_default().and(parts);
+    if parts == Parts::default() {
+        return;
+    }
+    let number = READS.fetch_add(1, Ordering::Relaxed);
     core_host::spawn(async move {
-        let threads = node.sms_threads(device, THREADS).await.ok();
-        let missed = node.call_log(device, None, CALLS).await.ok().map(|entries| {
+        let threads =
+            if parts.texts { Some(node.sms_threads(device, crate::messages::THREADS).await) } else { None };
+        let log = if parts.calls { Some(node.call_log(device, None, CALLS).await) } else { None };
+        let (threads, no_texts) = split(threads);
+        let (log, no_calls) = split(log);
+        let missed = log.map(|entries| {
             entries.into_iter().filter(|e| e.direction == "missed").map(|e| e.date).collect::<Vec<_>>()
         });
         // The first time, what's there is old.
         let chats: HashMap<String, i64> =
             node.chat_threads(device).into_iter().map(|t| (t.thread_id, t.updated_ms)).collect();
         state(|b| {
+            b.note_read(device, parts, no_texts.as_ref(), no_calls.as_ref());
             let r = b.remembered.entry(device).or_default();
             if let Some(threads) = &threads
                 && r.texts.is_none()
@@ -357,62 +486,95 @@ pub fn refresh(device: DeviceId) {
             missed = missed.as_ref().map(Vec::len),
             "read what's waiting on a phone"
         );
-        let conversations = match threads {
-            Some(threads) => Some(conversations(&node, device, threads).await),
-            None => None,
-        };
-        state(|b| {
-            let waiting = b.waiting.entry(device).or_default();
-            if let Some(texts) = conversations {
-                waiting.texts = texts;
-            }
-            if let Some(missed) = missed {
-                waiting.missed = missed;
-            }
-        });
+        // A missed call counts now: which texts are new can take a few more requests.
+        if missed.is_some() {
+            state(|b| b.waiting.entry(device).or_default().take(number, None, missed));
+            publish();
+        }
+        let Some(threads) = threads else { return };
+        let texts = conversations(&node, device, &threads, known).await;
+        state(|b| b.waiting.entry(device).or_default().take(number, Some(texts), None));
         publish();
+        // Last: it can take many requests, one after the other. It has them counted again
+        // when a chat turns out to be texts.
+        crate::messages::compare_chats(&node, device, &threads).await;
     });
 }
 
+/// What a read gave, and what went wrong with it.
+fn split<T>(read: Option<Result<T, Error>>) -> (Option<T>, Option<Error>) {
+    match read {
+        Some(Ok(got)) => (Some(got), None),
+        Some(Err(e)) => (None, Some(e)),
+        None => (None, None),
+    }
+}
+
 /// The phone's conversations, with the received texts that could be new in
-/// those that have something after what was read here.
+/// those that have something after what was read here. With `known`, those
+/// read before for a conversation that's as it was then aren't read again.
 async fn conversations(
     node: &nectarlink_core::Node,
     device: DeviceId,
-    threads: Vec<nectarlink_core::SmsThread>,
+    threads: &[nectarlink_core::SmsThread],
+    known: bool,
 ) -> Vec<Conversation> {
-    let base = state(|b| b.remembered.get(&device).and_then(|r| r.texts.clone())).unwrap_or_default();
+    let (base, before) = state(|b| {
+        let base = b.remembered.get(&device).and_then(|r| r.texts.clone()).unwrap_or_default();
+        let before = b.waiting.get(&device).filter(|_| known).map(|w| w.texts.clone()).unwrap_or_default();
+        (base, before)
+    });
     let seen = crate::messages::seen_for(device);
     let mut out = Vec::new();
     for t in threads {
         let base = if t.fresh.is_some() { 0 } else { base.get(&t.id).copied().unwrap_or(0) };
         let after = base.max(seen.get(&t.id).copied().unwrap_or(0));
-        let incoming = if t.unread > 0 && t.date > after {
-            node.sms_messages(device, t.id.clone(), None, t.unread.min(MESSAGES))
-                .await
-                .ok()
-                .map(|m| m.into_iter().filter(|m| !m.outgoing).map(|m| m.date).collect())
-        } else {
-            None
-        };
-        out.push(Conversation { id: t.id, date: t.date, unread: t.unread, fresh: t.fresh, incoming });
+        let mut c =
+            Conversation { id: t.id.clone(), date: t.date, unread: t.unread, fresh: t.fresh, incoming: None };
+        if could_count(&c, after) {
+            c.incoming = match read_before(&before, &c) {
+                Some(dates) => Some(dates),
+                None => node
+                    .sms_messages(device, c.id.clone(), None, c.unread.min(MESSAGES))
+                    .await
+                    .ok()
+                    .map(|m| m.into_iter().filter(|m| !m.outgoing).map(|m| m.date).collect()),
+            };
+        }
+        out.push(c);
     }
     out
+}
+
+/// Whether a conversation may have a text that counts, so which ones came in is
+/// worth reading: something after `after`, and not only texts the phone calls old.
+fn could_count(c: &Conversation, after: i64) -> bool {
+    c.unread > 0 && c.fresh != Some(0) && c.date > after
+}
+
+/// The received texts read `before` for a conversation that's still as it was then.
+fn read_before(before: &[Conversation], now: &Conversation) -> Option<Vec<i64>> {
+    before
+        .iter()
+        .find(|c| c.id == now.id && (c.date, c.unread, c.fresh) == (now.date, now.unread, now.fresh))
+        .and_then(|c| c.incoming.clone())
 }
 
 /// A call was missed on a phone: its log has it a moment later.
 pub fn missed_call(device: DeviceId) {
     core_host::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_secs(2)).await;
-        refresh(device);
+        read(device, Parts::CALLS, false);
     });
 }
 
-/// A notification went from a phone that has something waiting: it may have
+/// A notification went from a phone that has a text waiting: it may have
 /// been dealt with there (the messaging app's own "Mark as read" button, say),
 /// which changes its messages in an order that can't be told in advance. Read
-/// it again once it has settled. Only while something waits: notifications
-/// come and go all the time.
+/// the list again once it has settled: the phone also says when its texts
+/// change, so what a conversation holds is read again only if it looks
+/// different there. Only while a text waits: notifications come and go all the
+/// time.
 fn recheck_if_waiting(device: DeviceId) {
     let schedule = state(|b| b.pending.contains(&device) && b.rechecking.insert(device));
     if !schedule {
@@ -421,13 +583,32 @@ fn recheck_if_waiting(device: DeviceId) {
     core_host::spawn(async move {
         tokio::time::sleep(RECHECK_AFTER).await;
         state(|b| b.rechecking.remove(&device));
-        refresh(device);
+        read(device, Parts::TEXTS, true);
     });
 }
 
-pub fn on_event(event: &NodeEvent) {
+/// What of a phone changed with `event`, by its own word: its texts or its
+/// calls. A chat read from its notifications is in the store here, so nothing
+/// has to be read from the phone for it.
+fn changed_parts(event: &NodeEvent) -> Option<(DeviceId, Parts)> {
     match event {
-        NodeEvent::SmsChanged { device, .. } => refresh(*device),
+        NodeEvent::SmsChanged { device, thread: Some(thread) } if thread.starts_with("chat:") => {
+            Some((*device, Parts::OWED))
+        }
+        NodeEvent::SmsChanged { device, .. } => Some((*device, Parts::TEXTS)),
+        NodeEvent::CallLogChanged { device } => Some((*device, Parts::CALLS)),
+        _ => None,
+    }
+}
+
+pub fn on_event(event: &NodeEvent) {
+    if let Some((device, parts)) = changed_parts(event) {
+        read(device, parts, false);
+        // A chat counts from the store.
+        publish();
+        return;
+    }
+    match event {
         // Chats read from their notifications are counted from the store.
         NodeEvent::NotificationPosted { device, .. } => {
             notifications_came(*device, None);
@@ -448,12 +629,21 @@ pub fn on_event(event: &NodeEvent) {
         {
             refresh(*device);
         }
+        // Its texts or calls were allowed, there or here.
+        NodeEvent::Capabilities(matrix) => {
+            let parts = state(|b| b.now_allowed(matrix));
+            if parts != Parts::default() {
+                read(matrix.device, parts, false);
+            }
+        }
         NodeEvent::DeviceRemoved(device) => {
             state(|b| {
                 if b.remembered.remove(device).is_some() {
                     save(b);
                 }
                 b.waiting.remove(device);
+                b.owed.remove(device);
+                b.refused.remove(device);
                 if b.device == Some(*device) {
                     b.device = None;
                 }
@@ -464,8 +654,9 @@ pub fn on_event(event: &NodeEvent) {
     }
 }
 
-/// What's waiting on `device`: texts, then missed calls.
-fn counts(device: DeviceId, watched: bool) -> (u32, u32) {
+/// What's waiting on `device`: texts and chats, then missed calls, and whether
+/// any of the first are texts.
+fn counts(device: DeviceId, watched: bool) -> (u32, u32, bool) {
     // What the open conversation and the texts read here say is kept by
     // `messages`: asked outside this lock.
     let Some((texts, missed, r)) = state(|b| {
@@ -473,7 +664,7 @@ fn counts(device: DeviceId, watched: bool) -> (u32, u32) {
         let w = b.waiting.get(&device)?;
         Some((w.texts.clone(), w.missed.clone(), r))
     }) else {
-        return (0, 0);
+        return (0, 0, false);
     };
     let open = crate::messages::open_thread_of(device);
     let hidden = core_host::try_host()
@@ -481,7 +672,10 @@ fn counts(device: DeviceId, watched: bool) -> (u32, u32) {
         .unwrap_or_default();
     let local = crate::messages_local::read(device);
     let chats: Vec<_> = core_host::node()
-        .map(|node| crate::messages::chat_threads_to_count(&node, device))
+        .map(|node| {
+            let last = crate::messages::last_listed(texts.iter().map(|c| c.date));
+            crate::messages::chat_threads_to_count(&node, device, last, |id| texts.iter().any(|c| c.id == id))
+        })
         .unwrap_or_default()
         .into_iter()
         .filter(|ct| crate::messages::chat_app_visible(&ct.app))
@@ -499,6 +693,7 @@ fn counts(device: DeviceId, watched: bool) -> (u32, u32) {
     };
     let messages =
         total(&texts, r.texts.as_ref(), &seen, &chats, r.chats.is_some(), &hidden, open.as_deref(), &local);
+    let any_text = total(&texts, r.texts.as_ref(), &seen, &[], false, &hidden, open.as_deref(), &local) > 0;
     // On the Calls page what's missed is seen as it comes.
     let calls_seen = state(|b| {
         let seen = b.remembered.get(&device).and_then(|r| r.calls_seen)?;
@@ -514,7 +709,7 @@ fn counts(device: DeviceId, watched: bool) -> (u32, u32) {
         }
         Some(seen)
     });
-    (messages, calls_seen.map_or(0, |seen| unseen_missed(&missed, seen)))
+    (messages, calls_seen.map_or(0, |seen| unseen_missed(&missed, seen)), any_text)
 }
 
 /// Whether `n` was looked at: the same post (key and time) or, for a live
@@ -574,18 +769,20 @@ pub fn publish() {
 fn publish_now() {
     let (watched, devices) = state(|b| (b.device, b.remembered.keys().copied().collect::<Vec<_>>()));
     let mut totals = serde_json::Map::new();
-    let mut totals_devices = std::collections::HashSet::new();
+    let mut with_texts = std::collections::HashSet::new();
     let mut shown = (0, 0);
     let mut waiting = 0;
     for device in devices {
-        let (texts, missed) = counts(device, watched == Some(device));
+        let (texts, missed, any_text) = counts(device, watched == Some(device));
         if watched == Some(device) {
             shown = (texts, missed);
         }
         if texts + missed > 0 {
             totals.insert(device.to_string(), (texts + missed).into());
-            totals_devices.insert(device);
             waiting += texts + missed;
+        }
+        if any_text {
+            with_texts.insert(device);
         }
     }
     // The app's own icons, with every phone's texts and missed calls.
@@ -593,7 +790,7 @@ fn publish_now() {
     let notifications = active_notifications();
     let all = serde_json::Value::Object(totals).to_string();
     let changed = state(|b| {
-        b.pending = totals_devices.clone();
+        b.pending = with_texts;
         let now = (shown.0, shown.1, notifications, all.clone());
         let changed = b.shown != now;
         b.shown = now;
@@ -622,6 +819,31 @@ mod tests {
 
     fn conversation(id: &str, date: i64, unread: u32, incoming: Option<Vec<i64>>) -> Conversation {
         Conversation { id: id.into(), date, unread, fresh: None, incoming }
+    }
+
+    #[test]
+    fn saves_are_written_in_order_and_quitting_waits_for_them() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("badges.json");
+        for n in 0..20 {
+            write_later(file.clone(), format!("{{\"n\":{n}}}").into_bytes());
+        }
+        assert!(flush(std::time::Duration::from_secs(20)));
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), r#"{"n":19}"#);
+    }
+
+    /// A connection's first read is still at it when a text or a missed call comes and is read.
+    #[test]
+    fn an_older_read_never_takes_the_place_of_a_newer_one() {
+        let mut waiting = Waiting::default();
+        let texts = |date| Some(vec![conversation("1", date, 1, None)]);
+        waiting.take(2, texts(200), None);
+        waiting.take(3, None, Some(vec![300]));
+        waiting.take(1, texts(100), Some(Vec::new()));
+        assert_eq!((waiting.texts[0].date, &waiting.missed[..]), (200, &[300][..]));
+        // Each goes by its own: a read of the calls alone says nothing of the texts.
+        waiting.take(4, texts(400), None);
+        assert_eq!((waiting.texts[0].date, &waiting.missed[..]), (400, &[300][..]));
     }
 
     fn note_view(device_byte: u8, key: &str, app: &str, ongoing: bool) -> crate::state::NotificationView {
@@ -862,6 +1084,79 @@ mod tests {
         assert_eq!((count(true), count(false)), (1, 0));
     }
 
+    /// One notification of a chat costs no read from the phone, and what changed
+    /// there is read on its own (#1729).
+    #[test]
+    fn only_what_changed_on_the_phone_is_read_again() {
+        let device = DeviceId([7; 32]);
+        let texts =
+            |thread: Option<&str>| NodeEvent::SmsChanged { device, thread: thread.map(str::to_owned) };
+        assert_eq!(changed_parts(&texts(Some("chat:com.chat:maya"))), Some((device, Parts::OWED)));
+        assert_eq!(changed_parts(&texts(Some("12"))), Some((device, Parts::TEXTS)));
+        assert_eq!(changed_parts(&texts(None)), Some((device, Parts::TEXTS)));
+        assert_eq!(changed_parts(&NodeEvent::CallLogChanged { device }), Some((device, Parts::CALLS)));
+        let notification = note_view(7, "k", "com.chat", false).notification;
+        assert_eq!(changed_parts(&NodeEvent::NotificationPosted { device, notification }), None);
+        // What couldn't be read before comes along.
+        assert_eq!(Parts::CALLS.and(Parts::OWED), Parts::CALLS);
+        assert_eq!(Parts::CALLS.and(Parts::TEXTS), Parts::ALL);
+    }
+
+    /// What a phone doesn't allow isn't asked for at each chat's notification, and is read
+    /// once it's allowed.
+    #[test]
+    fn what_a_phone_refuses_is_read_once_its_allowed() {
+        let device = DeviceId([7; 32]);
+        let matrix = |works: &[&'static str]| CapabilityMatrix {
+            device,
+            features: works.iter().map(|id| (*id, FeatureState::Available)).collect(),
+        };
+        let (texts, calls) = ("messages.sms", "calls.log");
+        let mut b = Badges::default();
+        b.note_read(device, Parts::ALL, Some(&Error::Unsupported), Some(&Error::Denied));
+        assert_eq!(b.owed.get(&device), None);
+        assert_eq!(b.now_allowed(&matrix(&[])), Parts::default());
+        assert_eq!(b.now_allowed(&matrix(&[texts])), Parts::TEXTS);
+        assert_eq!(b.now_allowed(&matrix(&[texts])), Parts::default(), "once");
+        b.note_read(device, Parts::TEXTS, None, None);
+        assert_eq!(b.now_allowed(&matrix(&[texts, calls])), Parts::CALLS);
+
+        // One that didn't answer, or is busy, is asked with the next thing.
+        b.note_read(device, Parts::ALL, Some(&Error::Timeout), Some(&Error::Busy));
+        assert_eq!(b.owed.remove(&device), Some(Parts::ALL));
+        assert_eq!(b.now_allowed(&matrix(&[texts, calls])), Parts::default());
+        // Read after all: nothing is left to wait for.
+        b.note_read(device, Parts::ALL, None, Some(&Error::Unsupported));
+        b.note_read(device, Parts::ALL, None, None);
+        assert_eq!(b.now_allowed(&matrix(&[texts, calls])), Parts::default());
+        assert!(b.owed.is_empty());
+    }
+
+    #[test]
+    fn a_conversation_is_read_only_when_it_could_count_and_looks_different() {
+        let known = Conversation { fresh: Some(1), ..conversation("1", 300, 2, Some(vec![300, 200])) };
+        assert!(could_count(&known, 299));
+        assert!(!could_count(&known, 300), "read here");
+        // Left unread on the phone long ago: never counted, so never read.
+        let old = Conversation { fresh: Some(0), ..known.clone() };
+        assert!(!could_count(&old, 0));
+        assert_eq!(new_texts(&old, &HashMap::new(), &HashMap::new(), None), 0);
+        assert!(could_count(&conversation("1", 300, 2, None), 0), "the phone doesn't say which are new");
+
+        let before = [known.clone()];
+        let now = Conversation { incoming: None, ..known.clone() };
+        assert_eq!(read_before(&before, &now), Some(vec![300, 200]));
+        for changed in [
+            Conversation { date: 400, ..now.clone() },
+            Conversation { unread: 1, ..now.clone() },
+            Conversation { fresh: Some(2), ..now.clone() },
+            Conversation { id: "2".into(), ..now.clone() },
+        ] {
+            assert_eq!(read_before(&before, &changed), None);
+        }
+        assert_eq!(read_before(std::slice::from_ref(&now), &now), None, "couldn't be read before");
+    }
+
     #[test]
     fn missed_calls_count_until_looked_at() {
         assert_eq!(unseen_missed(&[100, 200, 300], 150), 2);
@@ -880,7 +1175,7 @@ mod tests {
                 let remembered =
                     Remembered { texts: Some(HashMap::new()), calls_seen: Some(10), ..Default::default() };
                 b.remembered.insert(device, remembered);
-                b.waiting.insert(device, Waiting { texts: Vec::new(), missed });
+                b.waiting.insert(device, Waiting { missed, ..Default::default() });
             }
         });
         publish_now();

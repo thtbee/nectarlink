@@ -104,8 +104,13 @@ Sheet {
             Column {
                 id: clipboardColumn
                 width: parent.width
+                // Results are there at once while you search, and a very long
+                // history as it's opened.
+                Glides {
+                    moves: clipboardSearch.query.length === 0 && ClipboardHistory.count <= 60
+                }
                 Repeater {
-                    model: clipboardSheet.opened ? ClipboardHistory : null
+                    model: clipboardSheet.seen ? ClipboardHistory : null
                     delegate: Item {
                         id: clipRow
                         required property int index
@@ -198,14 +203,11 @@ Sheet {
                                 border.width: 1
                                 border.color: Theme.outlineVariant
                                 clip: true
-                                Image {
+                                FittedImage {
                                     anchors.fill: parent
                                     anchors.margins: 4
                                     source: clipRow.imageDataUrl
-                                    sourceSize: Qt.size(360, 176)
-                                    fillMode: Image.PreserveAspectFit
-                                    asynchronous: true
-                                    mipmap: true
+                                    readSize: Qt.size(360, 176)
                                 }
                             }
                         }

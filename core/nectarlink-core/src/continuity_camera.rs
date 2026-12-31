@@ -14,6 +14,7 @@ use nectarlink_protocol::{
     },
     read_frame, write_frame,
 };
+use tokio::sync::Notify;
 
 use crate::{Error, NodeEvent, Result, error::net, node::Shared, session::Session};
 
@@ -29,33 +30,55 @@ const CHUNK_BYTES: usize = 64 * 1024;
 /// takes the photo or scan.
 const CAPTURE_WAIT: Duration = Duration::from_secs(10 * 60);
 
-/// Captures this device asked for and hasn't received: a result is saved
-/// only for one of these, never for a picture a phone sends unasked.
-static ASKED: std::sync::Mutex<Vec<(DeviceId, String, std::time::Instant)>> =
-    std::sync::Mutex::new(Vec::new());
+/// A capture this device asked for and hasn't received.
+struct Asked {
+    peer: DeviceId,
+    request_id: String,
+    at: std::time::Instant,
+    /// Ends the stream its picture is coming on, if one is.
+    arriving: Option<Arc<Notify>>,
+}
 
-fn asked() -> std::sync::MutexGuard<'static, Vec<(DeviceId, String, std::time::Instant)>> {
+impl Asked {
+    fn new(peer: DeviceId, request_id: String) -> Self {
+        Self { peer, request_id, at: std::time::Instant::now(), arriving: None }
+    }
+
+    fn is(&self, peer: &DeviceId, request_id: &str) -> bool {
+        self.peer == *peer && self.request_id == request_id
+    }
+}
+
+/// A result is saved only for one of these, never for a picture a phone sends
+/// unasked.
+static ASKED: std::sync::Mutex<Vec<Asked>> = std::sync::Mutex::new(Vec::new());
+
+fn asked() -> std::sync::MutexGuard<'static, Vec<Asked>> {
     let mut asked = ASKED.lock().unwrap_or_else(|e| e.into_inner());
-    asked.retain(|(_, _, at)| at.elapsed() < CAPTURE_WAIT);
+    asked.retain(|a| a.at.elapsed() < CAPTURE_WAIT);
     asked
 }
 
-/// Whether `request_id` to `peer` is outstanding. The picture is coming: it
-/// stays asked for until it's all here, so one cut off can be sent again.
-fn expects(peer: &DeviceId, request_id: &str) -> bool {
+/// The picture of `request_id` is coming from `peer`; `None` if it isn't
+/// outstanding. It stays asked for until it's all here, so one cut off can be
+/// sent again. One comes at a time, as each is held in memory: what this
+/// returns fires once a newer stream has taken this one's place.
+fn expects(peer: &DeviceId, request_id: &str) -> Option<Arc<Notify>> {
     let mut asked = asked();
-    let Some(entry) = asked.iter_mut().find(|(p, id, _)| p == peer && id == request_id) else {
-        return false;
-    };
-    entry.2 = std::time::Instant::now();
-    true
+    let entry = asked.iter_mut().find(|a| a.is(peer, request_id))?;
+    entry.at = std::time::Instant::now();
+    let replaced = Arc::new(Notify::new());
+    if let Some(older) = entry.arriving.replace(replaced.clone()) {
+        older.notify_one();
+    }
+    Some(replaced)
 }
 
 /// Takes the outstanding request `request_id` to `peer`, if there is one.
 fn take_asked(peer: &DeviceId, request_id: &str) -> bool {
     let mut asked = asked();
     let before = asked.len();
-    asked.retain(|(p, id, _)| !(p == peer && id == request_id));
+    asked.retain(|a| !a.is(peer, request_id));
     asked.len() < before
 }
 
@@ -88,7 +111,7 @@ pub(crate) async fn request_on_session(
         &CameraCaptureRequest { request_id: request_id.clone(), mode },
     )?;
     session.send(env).await?;
-    asked().push((session.peer, request_id, std::time::Instant::now()));
+    asked().push(Asked::new(session.peer, request_id));
     Ok(())
 }
 
@@ -363,12 +386,18 @@ async fn take_result(
     if !shared.toggle_on(&peer, TOGGLE) {
         return Err((ErrorCode::Denied, "photos sharing is turned off"));
     }
-    if !expects(&peer, &meta.request_id) {
+    let Some(replaced) = expects(&peer, &meta.request_id) else {
         return Err((ErrorCode::Denied, "no capture was asked for"));
-    }
+    };
 
     let size = usize::try_from(meta.size).map_err(|_| (ErrorCode::BadMessage, "image too large"))?;
-    let data = read_picture(recv, size, STALLED).await?;
+    let data = tokio::select! {
+        () = replaced.notified() => return Err((ErrorCode::Busy, "the picture is coming on another stream")),
+        // After this long it's no longer asked for.
+        data = tokio::time::timeout(CAPTURE_WAIT, read_picture(recv, size, STALLED)) => {
+            data.map_err(|_| (ErrorCode::Internal, "continuity camera transfer timed out"))??
+        }
+    };
     // Cancelled meanwhile, or sent twice at once.
     if !take_asked(&peer, &meta.request_id) {
         return Err((ErrorCode::Denied, "no capture was asked for"));
@@ -385,10 +414,12 @@ async fn take_result(
 
     let downloads_dir = shared.downloads_dir();
     let name = safe_name.clone();
-    let (saved, data) =
-        tokio::task::spawn_blocking(move || (save_capture(&downloads_dir, &name, &data), data))
-            .await
-            .map_err(|_| (ErrorCode::Internal, "can't save continuity camera capture"))?;
+    let saves = shared.clone();
+    let (saved, data) = tokio::task::spawn_blocking(move || {
+        (save_capture(&saves.folder_to_save_in(downloads_dir), &name, &data), data)
+    })
+    .await
+    .map_err(|_| (ErrorCode::Internal, "can't save continuity camera capture"))?;
     let saved_path = match saved {
         Ok(dest) => Some(dest),
         Err(e) => {
@@ -437,8 +468,9 @@ fn save_capture(dir: &std::path::Path, name: &str, data: &[u8]) -> std::io::Resu
     use std::io::Write;
     let _saving = crate::transfer::saving();
     std::fs::create_dir_all(dir)?;
-    let dest = crate::transfer::unique_path(dir, name);
-    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&dest)?;
+    let (dest, mut file) = crate::transfer::at_free_name(dir, name, |dest| {
+        std::fs::OpenOptions::new().write(true).create_new(true).open(dest)
+    })?;
     if let Err(e) = file.write_all(data) {
         drop(file);
         let _ = std::fs::remove_file(&dest);
@@ -488,12 +520,24 @@ mod tests {
     #[test]
     fn a_picture_cut_off_on_the_way_can_be_sent_again() {
         let pc_asked = DeviceId([77; 32]);
-        asked().push((pc_asked, "req".into(), std::time::Instant::now()));
-        assert!(expects(&pc_asked, "req"));
-        assert!(expects(&pc_asked, "req"), "still wanted after a first try");
-        assert!(!expects(&pc_asked, "other"));
+        asked().push(Asked::new(pc_asked, "req".into()));
+        assert!(expects(&pc_asked, "req").is_some());
+        assert!(expects(&pc_asked, "req").is_some(), "still wanted after a first try");
+        assert!(expects(&pc_asked, "other").is_none());
         assert!(take_asked(&pc_asked, "req"));
-        assert!(!expects(&pc_asked, "req"), "but only once it has all arrived");
+        assert!(expects(&pc_asked, "req").is_none(), "but only once it has all arrived");
+    }
+
+    #[tokio::test]
+    async fn a_picture_comes_on_one_stream_at_a_time() {
+        let pc_asked = DeviceId([78; 32]);
+        asked().push(Asked::new(pc_asked, "req".into()));
+        let first = expects(&pc_asked, "req").unwrap();
+        let second = expects(&pc_asked, "req").unwrap();
+        let soon = Duration::from_millis(50);
+        assert!(tokio::time::timeout(soon, first.notified()).await.is_ok(), "the older one ends");
+        assert!(tokio::time::timeout(soon, second.notified()).await.is_err());
+        assert!(take_asked(&pc_asked, "req"));
     }
 
     #[test]

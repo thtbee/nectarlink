@@ -71,6 +71,55 @@ Windows are named by their QML type, with `#2` and so on for a second one of the
 by their title. The file is only appended to; delete it between runs if you want one run per file.
 It isn't part of a problem report. Each window costs about 50 KB while the log is on.
 
+### Switching pages
+
+With the log on, each switch between the main window's pages gets a line too, in ms from the click:
+
+```text
+2026-12-29T10:00:07Z switch home>settings kept rail=6.9 build=0.0 new=27.4 move n=48 max=7.3 long=0 gap=19.6 work=1.4 heavy=9.8 settled=481.0
+2026-12-29T10:00:08Z rest steps=0 for=462
+```
+
+- **kept** or **built**: the page was there already, or had to be built (**build**).
+- **rail**: the first frame after the click. **new**: the first one with something of the new page.
+- **move**: the frames from the movement's first step to the one that puts the old page away, the
+  longest time between two of them, and how many were long.
+- **work**: the most time the app itself took for a frame that moves (layout, sync, recording),
+  without waiting for the screen. **heavy**: the same for the frames beside them, where nothing moves:
+  the one before the first step, which takes the pages' pictures, and the one after the end.
+- **gap**: the longest time without a new frame between the click and the end. No pauses are left out
+  here, so a build that holds everything up shows.
+- **settled**: the movement is over and nothing has started for 100 ms, so what waited for that starts now.
+
+A **rest** line follows when the next switch begins: how many steps the animation pacer made between
+250 ms after the last one had settled and then, over how many ms. It has to be 0: something animated
+at rest keeps the app drawing. Plain timers, such as Hive's comb's, don't count.
+
+`scripts\perf\page-switch.ps1` goes through the pages by itself and sums the lines up.
+
+## Opening the main window
+
+Each time the main window opens, from the tray or at the start, the app writes one line to
+`logs\nectarlink.log`, in release builds too:
+
+```text
+[PERF] main_open_built_ms=95 main_open_shown_ms=121 main_open_frame_ms=210 main_open_visible_ms=217 main_open_bare_ms=0 main_open_still_ms=640 cold=false forced=false
+```
+
+(The numbers are made up.) All of them count from when the app's own thread takes the click, or from the
+start of `main` with `cold=true`:
+
+- **built**: the window and its first page are made. **shown**: Windows was told to show it.
+- **frame**: its first frame is out. **visible**: it can be seen. On Windows it's cloaked until then
+  (`holdUntilDrawn` in `cpp/native_window.cpp`).
+- **bare**: how long it could be seen with nothing in it. It should be 0 on Windows.
+- **still**: nothing has moved since then. Left out if that didn't happen in 5 seconds.
+- **forced**: something else than a finished frame put it on screen: the time limit, minimizing it, or the
+  thread that watches over it. It should be `false` on a working PC.
+
+`scripts\ui-check.ps1 -Passes reopen, reopen-no-frame` opens and closes a test instance and fails when the
+window was on screen before its first frame, or stayed hidden.
+
 ## PresentMon
 
 [PresentMon](https://github.com/GameTechDev/PresentMon) records every present from the system's

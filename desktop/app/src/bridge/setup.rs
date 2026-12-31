@@ -53,6 +53,8 @@ pub mod qobject {
         #[qproperty(bool, dir_refused, cxx_name = "dirRefused")]
         /// Uninstalls: where the received files stay.
         #[qproperty(QString, received_folder, cxx_name = "receivedFolder")]
+        /// Uninstalls: whether a backup of texts and calls goes too.
+        #[qproperty(bool, has_texts_backup, cxx_name = "hasTextsBackup")]
         type Setup = super::SetupRust;
     }
 
@@ -99,6 +101,7 @@ pub struct SetupRust {
     dir_note: QString,
     dir_refused: bool,
     received_folder: QString,
+    has_texts_backup: bool,
 }
 
 static MODE: OnceLock<Mode> = OnceLock::new();
@@ -133,6 +136,7 @@ impl cxx_qt::Initialize for qobject::Setup {
             Some(Mode::Remove { installed }) => {
                 *INSTALLED_DIR.lock().unwrap_or_else(|e| e.into_inner()) = Some(installed.clone());
                 self.as_mut().set_received_folder(QString::from(&setup::received_folder_label()));
+                self.as_mut().set_has_texts_backup(setup::has_texts_backup());
                 self.as_mut().set_mode(QString::from("remove"));
             }
             _ => {
@@ -203,7 +207,7 @@ impl qobject::Setup {
         let placement = PLACEMENT.lock().unwrap_or_else(|e| e.into_inner()).clone();
         self.as_mut().set_step(QString::from(&tr!("Setup", "Waiting for permission")));
         let qt = self.qt_thread();
-        std::thread::spawn(move || {
+        let spawned = std::thread::Builder::new().name("setup".into()).spawn(move || {
             let report = |event: Event| {
                 if let Event::Step(step) = event {
                     let _ = qt.queue(move |mut o| {
@@ -242,6 +246,11 @@ impl qobject::Setup {
                 }
             });
         });
+        if let Err(e) = spawned {
+            tracing::warn!(error = %e, "can't start a thread for setup");
+            self.as_mut().set_phase(QString::from("failed"));
+            self.as_mut().set_message(QString::from(&tr!("Setup", "Couldn't start setup: %1", e)));
+        }
     }
 
     pub fn choose_dir(mut self: Pin<&mut Self>, url: &QString) {

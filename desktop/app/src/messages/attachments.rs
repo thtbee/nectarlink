@@ -84,7 +84,7 @@ pub fn format_attachment_size(bytes: usize) -> String {
     }
 }
 
-pub(super) fn url_to_path(raw: &str) -> PathBuf {
+pub(crate) fn url_to_path(raw: &str) -> PathBuf {
     let trimmed = raw.trim();
     let Some(rest) = trimmed.strip_prefix("file://") else {
         return PathBuf::from(trimmed);
@@ -354,20 +354,20 @@ pub fn is_attachable_name(name: &str) -> bool {
     )
 }
 
-/// Stages an image from the Windows clipboard (`Ctrl+V`) as an MMS attachment,
+/// Stages an image from the clipboard (`Ctrl+V`) as an MMS attachment,
 /// returning `true` when an image was on the clipboard.
 pub fn paste_clipboard_image() -> bool {
     // Ctrl+V still has to fall through to the text field when there's no image.
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     let Some(image) = crate::platform::clipboard::read_image_for_paste() else {
         return false;
     };
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos")))]
     let Some(png) = crate::platform::clipboard::read_image_png() else {
         return false;
     };
     let pending = prepare_from("Clipboard image.png".into(), move || {
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "macos"))]
         let png = match image {
             crate::platform::clipboard::Image::Png(bytes) => bytes,
             bitmap => bitmap.to_png().map_err(|_| tr!("PhonePicker", "That file can't be attached."))?,

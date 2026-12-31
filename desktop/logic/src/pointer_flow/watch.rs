@@ -60,8 +60,9 @@ const APPROACH_MOVES: usize = 512;
 /// X, and the corner of the taskbar. The screen holds the cursor there on two
 /// sides, so reaching for them looks like a push.
 const CORNER_DIP: i32 = 32;
-/// The same along the top over a window that reaches it: its three buttons, at
-/// either end (in Arabic they're on the left).
+/// The same along the top and bottom over a window that reaches it: its three
+/// buttons, at either end (in Arabic they're on the left), or Start and the
+/// clock on a taskbar.
 const BUTTONS_DIP: i32 = 150;
 /// How long the top edge is pushed at least over a window that reaches it
 /// (#1450). The hand throws the mouse up to its tabs, its menu and its title
@@ -76,37 +77,37 @@ const OVER_PAST_DIP: i32 = 24;
 const OVER_SLOPE: i64 = 50;
 /// How far back from the edge calls off a crossing the phone hasn't answered
 /// yet, at 100 %.
-const LET_GO_DIP: i32 = 8;
+const LET_GO_DIP: i32 = 32;
 
-/// What's along the top edge where the mouse is (#1450).
+/// What's along the top or bottom edge where the mouse is (#1450).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum AtTop {
+pub enum AtEdge {
     /// Nothing a push against it could be for.
     #[default]
     Nothing,
-    /// A window that reaches it (a maximized one, a taskbar at the top): its
-    /// title, tabs, menu or buttons.
+    /// A window that reaches it (a maximized one, the taskbar): its title, tabs,
+    /// menu or buttons, or what's on the taskbar.
     Window,
     /// A taskbar that hides there.
     HiddenBar,
-    /// Another screen, so it isn't the edge facing the device.
-    Screen,
 }
 
 /// The edge the mouse is watched at, as it is at the move seen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FacingEdge {
-    /// The PC's screens together.
-    pub desk: Bounds,
-    /// The screen the cursor is on, and its DPI (96 at 100 %).
+    /// The screen it's on, and its DPI (96 at 100 %).
     pub screen: Bounds,
     pub dpi: u32,
+    /// Whether the cursor is on that screen, or past this edge of it.
+    pub here: bool,
+    /// From where to where along it no other screen is against it.
+    pub free: (i32, i32),
     /// The part of the edge that sends the mouse over (#1462).
     pub zone: EdgeZone,
     /// How long it's pushed first (#1411).
     pub dwell_ms: u32,
-    /// For a device above the PC.
-    pub at_top: AtTop,
+    /// For a device above or below the PC.
+    pub at_edge: AtEdge,
 }
 
 /// What it takes to push against the edge.
@@ -121,51 +122,60 @@ struct Effort {
     slope: i64,
 }
 
+/// `dip` in the pixels of a screen with this DPI.
+fn scaled(dip: i32, dpi: u32) -> i32 {
+    let dpi = if dpi == 0 { 96 } else { dpi };
+    i32::try_from(i64::from(dip) * i64::from(dpi) / 96).unwrap_or(i32::MAX)
+}
+
+/// From where to where the mouse crosses, along an edge that's `free` from
+/// where to where: its zone without the screen's corners. `in_use`: over a
+/// window or a taskbar at the top or bottom, whose buttons are left alone too.
+pub fn crossing_part(free: (i32, i32), zone: EdgeZone, dpi: u32, in_use: bool) -> (i32, i32) {
+    let (start, end) = zone.span(free.0, free.1);
+    let corner = corner(end - start, dpi, in_use);
+    (start.max(free.0 + corner), end.min(free.1 - corner))
+}
+
+/// How much at each end of an edge is a corner, where the mouse crosses along
+/// `long` of it. Never so much of a small zone next to one that it couldn't be crossed.
+fn corner(long: i32, dpi: u32, in_use: bool) -> i32 {
+    if in_use { scaled(BUTTONS_DIP, dpi).min(long / 4 * 3) } else { scaled(CORNER_DIP, dpi).min(long / 4) }
+}
+
 impl FacingEdge {
     fn scaled(&self, dip: i32) -> i32 {
-        let dpi = if self.dpi == 0 { 96 } else { self.dpi };
-        i32::try_from(i64::from(dip) * i64::from(dpi) / 96).unwrap_or(i32::MAX)
+        scaled(dip, self.dpi)
     }
 
     /// How far (`x`, `y`) is from the edge on `side`: 0 on it, below 0 past it.
     fn distance(&self, side: Side, x: i32, y: i32) -> i32 {
-        match side {
-            Side::Left => x - self.desk.left,
-            Side::Right => self.desk.right - 1 - x,
-            Side::Top if self.at_top == AtTop::Screen => i32::MAX,
-            // Two side by side needn't start at the same height.
-            Side::Top => y - self.screen.top,
-        }
+        if self.here { side.distance(self.screen, x, y) } else { i32::MAX }
     }
 
     /// Whether a push against the edge on `side` could be for what's along it.
     fn in_use(&self, side: Side) -> bool {
-        side == Side::Top && matches!(self.at_top, AtTop::Window | AtTop::HiddenBar)
+        side.is_level() && matches!(self.at_edge, AtEdge::Window | AtEdge::HiddenBar)
     }
 
-    /// Whether `along` is in one of the screen's corners. Never so much of a
-    /// small zone next to one that it couldn't be crossed.
+    /// Whether `along` is in one of the screen's corners.
     fn in_corner(&self, side: Side, along: i32) -> bool {
-        let (from, to) = side.span(self.screen);
+        let (from, to) = self.free;
         let (start, end) = self.zone.span(from, to);
-        let corner = if self.in_use(side) {
-            self.scaled(BUTTONS_DIP).min((end - start) / 4 * 3)
-        } else {
-            self.scaled(CORNER_DIP).min((end - start) / 4)
-        };
+        let corner = corner(end - start, self.dpi, self.in_use(side));
         along < from + corner || along >= to - corner
     }
 
     /// Whether the edge sends the mouse over at `along`.
     fn crosses_at(&self, side: Side, along: i32) -> bool {
-        let (from, to) = side.span(self.screen);
-        self.zone.contains(along, from, to) && !self.in_corner(side, along)
+        let (from, to) = self.free;
+        (from..to).contains(&along) && self.zone.contains(along, from, to) && !self.in_corner(side, along)
     }
 
     fn effort(&self, side: Side) -> Effort {
         let dwell_ms = self.dwell_ms.min(MAX_DWELL_MS);
-        if self.in_use(side) {
-            let least = if self.at_top == AtTop::HiddenBar { OVER_HIDDEN_BAR_MS } else { OVER_WINDOW_MS };
+        if self.in_use(side) && (dwell_ms > 0 || self.at_edge == AtEdge::HiddenBar) {
+            let least = if self.at_edge == AtEdge::HiddenBar { OVER_HIDDEN_BAR_MS } else { OVER_WINDOW_MS };
             return Effort {
                 dwell_ms: dwell_ms.max(least),
                 gap_ms: INSTANT_PUSH_GAP_MS,
@@ -181,7 +191,8 @@ impl FacingEdge {
     /// it pushed there: it went back, or on into a corner. The phone takes a
     /// moment to show its pointer, and the mouse has moved on by then.
     pub fn left_by(&self, side: Side, x: i32, y: i32) -> bool {
-        self.distance(side, x, y) >= self.scaled(LET_GO_DIP) || self.in_corner(side, side.along(x, y))
+        let cancel = self.scaled(LET_GO_DIP).min(NEAR);
+        self.distance(side, x, y) >= cancel || self.in_corner(side, side.along(x, y))
     }
 }
 
@@ -242,7 +253,7 @@ impl EdgeWatch {
         self.clear_push();
     }
 
-    /// A mouse button went down, or is held. At the top (#1450) that's for what
+    /// A mouse button went down, or is held. At the top or bottom (#1450) that's for what
     /// is there, a tab or a window's title: the mouse has to leave the edge
     /// before it can go over.
     pub fn pressed(&mut self) {
@@ -273,6 +284,11 @@ impl EdgeWatch {
         let along = self.side.along(x, y);
         if !self.armed && distance >= REARM {
             self.armed = true;
+        }
+        if distance == i32::MAX {
+            // On another screen: not on the way here.
+            self.clear_push();
+            return false;
         }
         if distance > 0 {
             self.contact = None;
@@ -362,9 +378,10 @@ impl EdgeWatch {
     }
 }
 
-/// How near the edge (in pixels) a move matters to [`EdgeWatch`]: a push, and
-/// the way back to where another one counts ([`REARM`]).
-const NEAR: i32 = 2 * REARM;
+/// How near the edge (in pixels) a move matters to [`EdgeWatch`]: a push,
+/// the way back to where another one counts ([`REARM`]), and retreating past
+/// [`LET_GO_DIP`] at high DPI (up to 400 %) to cancel an in-flight handoff.
+pub(super) const NEAR: i32 = 128;
 
 /// A move of the PC's mouse as the hook sees it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -389,7 +406,7 @@ pub struct NearEdge {
 
 impl NearEdge {
     /// The moves to pass on now that `seen` happened, `from_edge` pixels from
-    /// the edge facing the phone, in order: it, when it's near that edge or
+    /// the nearest edge facing a device, in order: it, when it's near that edge or
     /// just left it, and before it the one it came from, which says how fast
     /// it got there.
     pub fn pass(&mut self, from_edge: i32, seen: Seen) -> [Option<Seen>; 2] {

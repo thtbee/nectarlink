@@ -74,3 +74,13 @@ fn a_new_rule_never_gets_an_id_in_use() {
     assert_ne!(second, first);
     assert!(new_rule_id("auto", std::iter::empty()).starts_with("auto-"));
 }
+
+/// A dock says several things in a row, and Windows can take longer for the first.
+#[test]
+fn an_older_read_of_the_monitors_is_never_shown_over_a_newer_one() {
+    let reads = super::Reads::new();
+    let (first, second) = (reads.next(), reads.next());
+    assert!(reads.is_newest(second));
+    assert!(!reads.is_newest(first));
+    assert!(reads.is_newest(reads.next()));
+}

@@ -82,6 +82,24 @@ class PcInputLettingGoTest {
     }
 
     @Test
+    fun aButtonHeldInTheMirrorCountsAsItComesUpOrIsLifted() {
+        fun mouse(buttons: Int) = MirrorInputEvent.Mouse(0.5f, 0.5f, buttons.toUByte(), 0f, 0f, false)
+        assertTrue(PcInput.takes(app, "pc", mouse(1), typing = false))
+        holdLong()
+        assertTrue(PcInput.takes(app, "pc", mouse(0), typing = false))
+        assertTrue(PcInput.answeredByPc(app))
+        pass(PcInput.PC_TAP_MS)
+        // Hovering presses nothing.
+        assertTrue(PcInput.takes(app, "pc", mouse(0), typing = false))
+        assertFalse(PcInput.answeredByPc(app))
+
+        assertTrue(PcInput.takes(app, "pc", mouse(2), typing = false))
+        holdLong()
+        PcInput.liftFingers()
+        assertTrue(PcInput.answeredByPc(app))
+    }
+
+    @Test
     fun aFingerCountsAsItComesUpOrIsLifted() {
         assertTrue(PcInput.takes(app, "pc", touch(TouchPhase.DOWN), typing = false))
         holdLong()

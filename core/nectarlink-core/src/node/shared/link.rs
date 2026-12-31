@@ -37,12 +37,20 @@ impl Shared {
     pub(crate) fn takes_message(&self, peer: &DeviceId, t: &str) -> bool {
         let (here, there) = self.roles(peer);
         features::takes_message(here, there, t)
+            || (features::are_phones(here, there) && self.phone_screen_takes(peer, t))
+    }
+
+    /// Whether this device and `peer` are phones or tablets both.
+    pub(crate) fn both_phones(&self, peer: &DeviceId) -> bool {
+        let (here, there) = self.roles(peer);
+        features::are_phones(here, there)
     }
 
     /// Whether this device takes a stream of service `svc` from a device of `peer`'s kind.
     pub(crate) fn takes_stream(&self, peer: &DeviceId, svc: &str) -> bool {
         let (here, there) = self.roles(peer);
         features::takes_stream(here, there, svc)
+            || (features::are_phones(here, there) && self.phone_screen_takes_stream(peer, svc))
     }
 
     /// The capabilities this device offers right now.
@@ -77,8 +85,15 @@ impl Shared {
     }
 
     pub(in crate::node) fn set_link(&self, peer: DeviceId, link: LinkState) {
+        self.say_link(peer, link, false);
+    }
+
+    /// [`Self::set_link`], said even when nothing in it changed if it's a `new_session`'s:
+    /// one that replaced another can have the same path and round trip, and the apps learn
+    /// of it only from this ([`Node::session_epoch`]).
+    pub(in crate::node) fn say_link(&self, peer: DeviceId, link: LinkState, new_session: bool) {
         let before = lock(&self.links).insert(peer, link.clone());
-        if before.as_ref() != Some(&link) {
+        if new_session || before.as_ref() != Some(&link) {
             // The way a device is connected changed, not just its round trip.
             let route = |link: &LinkState| match link {
                 LinkState::Online { path, .. } => Some(*path),
@@ -99,15 +114,24 @@ impl Shared {
     /// Publishes the session's current path and round-trip time, if it's
     /// still the peer's session (a replaced one has nothing to say).
     pub fn publish_online(&self, session: &Session) {
+        self.say_online(session, false);
+    }
+
+    /// [`Self::publish_online`] for a session just registered.
+    pub(in crate::node) fn publish_new_session(&self, session: &Session) {
+        self.say_online(session, true);
+    }
+
+    fn say_online(&self, session: &Session, new_session: bool) {
         // Worked out first: it can read this device's networks, and everything that
         // looks for a session waits for the lock.
-        let link = LinkState::Online { path: session.path(), rtt_ms: session.rtt_ms() };
+        let link = LinkState::Online { path: session.shown_path(), rtt_ms: session.rtt_ms() };
         let sessions = lock(&self.sessions);
         if sessions
             .get(&session.peer)
             .is_some_and(|current| std::ptr::eq(current.as_ref(), session) && current.is_alive())
         {
-            self.set_link(session.peer, link);
+            self.say_link(session.peer, link, new_session);
         }
     }
 
@@ -151,7 +175,7 @@ impl Shared {
         let Ok(peers) = self.store.list_peers() else { return false };
         let kept: Vec<DeviceId> = peers.into_iter().map(|p| p.id).filter(|id| self.reconnects(id)).collect();
         let paths: Vec<Option<ConnectionPath>> =
-            kept.iter().map(|id| self.session(id).map(|s| s.path())).collect();
+            kept.iter().map(|id| self.session(id).map(|s| s.shown_path())).collect();
         all_local(&paths)
     }
 
@@ -190,15 +214,13 @@ impl Shared {
 
     /// The routers this device's default interface sends through (an IPv4
     /// and an IPv6 one, usually), from the OS. Empty when the OS doesn't say.
+    /// Can take seconds ([`crate::usb_net::LocalNetworks::get`]).
     pub(crate) fn default_gateways(&self) -> Vec<crate::session::Gateway> {
-        // Fresher: the hotspot check (`is_current_gateway`) admits a peer at
-        // this router, and on a Mac nothing reports joining a new network.
         self.local_nets.get(crate::usb_net::LIVE_FRESH).gateways.clone()
     }
 
-    /// Forgets the cached [`own_networks`](Self::own_networks) (and the
-    /// gateways and USB networks read with them), so the next caller reads
-    /// them from the OS.
+    /// The cached [`own_networks`](Self::own_networks) (and the gateways and USB
+    /// networks read with them) are out of date: they're read from the OS again.
     pub(crate) fn forget_own_networks(&self) {
         self.local_nets.forget();
     }
@@ -227,11 +249,28 @@ impl Shared {
     /// PC with: a private, link-local or loopback address on one of this device's own
     /// networks (never a tailnet or CGNAT one, nor one behind a VPN), or one the peer announced over mDNS here that's also on one of this
     /// device's own subnets. An address announced here once but reached later from
-    /// elsewhere (a phone's mobile data address) doesn't count.
+    /// elsewhere (a phone's mobile data address) doesn't count. Nothing does between a
+    /// network change and the reading after it, so wait for that first
+    /// ([`crate::usb_net::LocalNetworks::settled`]).
     pub(crate) fn is_unlock_local_ip(&self, peer: &DeviceId, ip: std::net::IpAddr) -> bool {
+        self.local_nets.unchanged().is_some_and(|now| self.is_local_ip_on(peer, ip, &now.nets))
+    }
+
+    /// [`Self::is_unlock_local_ip`] by the networks as last read, for what only shows or
+    /// guesses where the peer is.
+    pub(crate) fn seems_local_ip(&self, peer: &DeviceId, ip: std::net::IpAddr) -> bool {
+        self.is_local_ip_on(peer, ip, &self.local_nets.recent().nets)
+    }
+
+    fn is_local_ip_on(
+        &self,
+        peer: &DeviceId,
+        ip: std::net::IpAddr,
+        nets: &[crate::usb_net::LocalNet],
+    ) -> bool {
         let ip = ip.to_canonical();
         if crate::session::is_private_lan_ip(ip) {
-            return crate::usb_net::on_own_network(ip, &self.local_nets.recent().nets);
+            return crate::usb_net::on_own_network(ip, nets);
         }
         if crate::session::is_tailnet_ip(ip) {
             return false;
@@ -246,17 +285,64 @@ impl Shared {
             })
     }
 
-    pub(crate) fn is_connection_allowed(&self, conn: &Connection) -> bool {
-        self.is_connection_of_allowed(crate::device_id(&conn.remote_id()), conn)
+    /// Whether `conn` may stay, on the network as it is now. Waits for that to be read.
+    pub(crate) async fn is_connection_allowed(&self, conn: &Connection) -> bool {
+        self.local_nets.settled().await;
+        let peer = crate::device_id(&conn.remote_id());
+        if let Some(allowed) = self.connection_allowed_by(peer, conn, None) {
+            return allowed;
+        }
+        // Fresher: the hotspot check (`is_current_gateway`) admits a peer at
+        // this router, and on a Mac nothing reports joining a new network.
+        let live = self.local_nets.within(crate::usb_net::LIVE_FRESH).await;
+        self.connection_allowed_by(peer, conn, Some(&live.gateways)).unwrap_or(false)
+    }
+
+    /// [`Self::is_connection_allowed`] by the networks as last read, for right after that
+    /// was asked.
+    pub(crate) fn is_connection_still_allowed(&self, conn: &Connection) -> bool {
+        self.is_connection_of_still_allowed(crate::device_id(&conn.remote_id()), conn)
     }
 
     /// The same for a connection of `peer` with a key that isn't its own: its share sheet's.
-    pub(crate) fn is_connection_of_allowed(&self, peer: DeviceId, conn: &Connection) -> bool {
+    pub(crate) fn is_connection_of_still_allowed(&self, peer: DeviceId, conn: &Connection) -> bool {
+        self.connection_allowed_by(peer, conn, Some(&self.local_nets.recent().gateways)).unwrap_or(false)
+    }
+
+    /// Closes the sessions this device doesn't allow any more: at once where that's
+    /// certain, the others once the networks were read.
+    pub(crate) fn close_disallowed(self: &Arc<Self>, reason: &'static [u8], why: &'static str) {
+        for session in self.live_sessions() {
+            let close = move |session: &Session| {
+                tracing::info!(peer = %session.peer.short(), why, "closing a session that isn't allowed any more");
+                session.close(CLOSE_NORMAL, reason);
+            };
+            if self.connection_allowed_by(session.peer, &session.conn, None) == Some(false) {
+                close(&session);
+                continue;
+            }
+            let shared = self.clone();
+            self.runtime.spawn(async move {
+                if !shared.is_connection_allowed(&session.conn).await {
+                    close(&session);
+                }
+            });
+        }
+    }
+
+    /// Whether `conn`, one of `peer`'s, is allowed with `gateways` as this device's routers.
+    /// `None` when it depends on them and they weren't given.
+    fn connection_allowed_by(
+        &self,
+        peer: DeviceId,
+        conn: &Connection,
+        gateways: Option<&[crate::session::Gateway]>,
+    ) -> Option<bool> {
         if self.usb_only() {
-            return self.runs_on_cable_of(&peer, conn);
+            return Some(self.runs_on_cable_of(&peer, conn));
         }
         if self.away_mode() || self.is_usb_connection(conn) {
-            return true;
+            return Some(true);
         }
         // Any direct LAN (or USB) path will do: a connection often reports its
         // relay path first while the direct one comes up.
@@ -272,10 +358,10 @@ impl Shared {
         let (usb, ip): (Vec<SocketAddr>, Vec<SocketAddr>) =
             direct.into_iter().partition(|a| self.is_usb_addr(a));
         if usb.iter().any(|a| self.is_usb_addr_for(&peer, a)) {
-            return true;
+            return Some(true);
         }
         if ip.is_empty() {
-            return false;
+            return Some(false);
         }
         // On the peer's hotspot, iroh keeps one direct path and may pick the
         // peer's mobile address over its hotspot one; that path still goes
@@ -289,11 +375,12 @@ impl Shared {
         // for an address that's allowed anyway.
         if ip.iter().any(|a| self.is_allowed_peer_ip(&peer, a.ip())) {
             note_router(&self.local_nets.recent().gateways);
-            return true;
+            return Some(true);
         }
-        let gateways = self.default_gateways();
-        note_router(&gateways);
-        lock(&self.router_peers).get(&peer).is_some_and(|g| crate::session::is_current_gateway(g, &gateways))
+        let gateways = gateways?;
+        note_router(gateways);
+        let seen = lock(&self.router_peers).get(&peer).copied();
+        Some(seen.is_some_and(|g| crate::session::is_current_gateway(&g, gateways)))
     }
 
     pub(crate) async fn wait_connection_allowed(&self, conn: &Connection) -> bool {
@@ -303,12 +390,12 @@ impl Shared {
         // Up to 200 ms for a direct path, not just for the first path of any kind; the
         // cable's can come up a while after one over Wi-Fi (`path_choice`).
         for _ in 0..if self.usb_only() { 200 } else { 20 } {
-            if self.is_connection_allowed(conn) {
+            if self.is_connection_allowed(conn).await {
                 return true;
             }
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
-        self.is_connection_allowed(conn)
+        self.is_connection_allowed(conn).await
     }
 
     /// Our direct addresses, for pairing links. Waits briefly for the

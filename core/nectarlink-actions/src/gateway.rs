@@ -23,7 +23,7 @@ use tokio::{sync::watch, time::Instant as TokioInstant};
 use crate::{
     ask::{self, Shown},
     check,
-    deck::TileEffects,
+    deck::{DeckTile, TileEffects},
     def::{Access, ActionDef, ConfirmRule, Grant, Scope, Target},
     error::{ActionError, Code},
     events::EventLog,
@@ -48,6 +48,13 @@ const DENIALS_TO_PAUSE: usize = 3;
 /// The action that presses a Deck tile, which the gateway checks tile by tile.
 const DECK_RUN: &str = "deck.run";
 
+/// The action that waits for events, holding its connection meanwhile.
+const EVENTS_WAIT: &str = "events.wait";
+/// How many calls of it one agent may have at a time.
+const WAITS_AT_ONCE: usize = 4;
+/// How many requests of one agent may wait for the user at a time.
+const ASKED_AT_ONCE: usize = 3;
+
 /// The action that sends files, which the folders the user chose are the answer for.
 const FILES_SEND: &str = "files.send";
 /// What the user can do about files that are asked about.
@@ -68,6 +75,8 @@ struct Review {
     shown: Shown,
     /// The files it sends from this PC, for an action that does.
     sending: Option<Sending>,
+    /// What "Always allow" is kept as, when not the action as a whole.
+    remember_as: Option<String>,
 }
 
 impl Review {
@@ -168,13 +177,203 @@ pub struct Switches {
     pub read_only: bool,
 }
 
+type Waitlist = Arc<Mutex<HashMap<String, Pending>>>;
+
 #[derive(Debug)]
 struct Pending {
     client_id: String,
     action: &'static str,
+    grant: Grant,
+    device: Option<String>,
     args_hash: String,
     decision: watch::Receiver<Option<Decision>>,
+    wait: Arc<Mutex<Wait>>,
     expires: TokioInstant,
+}
+
+/// Who waits for the answer to a confirmation.
+#[derive(Debug, Default)]
+struct Wait {
+    calls: usize,
+    answered: bool,
+}
+
+/// A call that waits for the answer; dropped, it doesn't any more.
+struct Waiting {
+    wait: Arc<Mutex<Wait>>,
+    gave_up: bool,
+}
+
+impl Waiting {
+    fn new(wait: Arc<Mutex<Wait>>) -> Waiting {
+        lock(&wait).calls += 1;
+        Waiting { wait, gave_up: false }
+    }
+
+    /// Stops waiting: whether the answer came at that very moment, and is this call's after all.
+    fn give_up(&mut self) -> bool {
+        let mut wait = lock(&self.wait);
+        if !std::mem::replace(&mut self.gave_up, true) {
+            wait.calls -= 1;
+        }
+        wait.answered
+    }
+}
+
+impl Drop for Waiting {
+    fn drop(&mut self) {
+        self.give_up();
+    }
+}
+
+/// When each client was last told no.
+type Denials = Arc<Mutex<HashMap<String, Vec<Instant>>>>;
+
+/// What an answer means from then on, done as soon as it comes: the window stays open longer
+/// than a call waits, and the user's no, or the folder they chose, counts either way.
+struct Answering {
+    store: Arc<Store>,
+    host: Arc<dyn ActionHost>,
+    denials: Denials,
+    client: Client,
+    action: &'static str,
+    /// The folder "Always from this folder" adds.
+    offer: Option<PathBuf>,
+    /// What "Always allow" is kept as, if it may be given.
+    remember: Option<String>,
+    pending: Waitlist,
+    wait: Arc<Mutex<Wait>>,
+    /// Its row in the activity log, for an answer no call waits for.
+    late: Activity,
+    started: Instant,
+}
+
+impl Answering {
+    /// Notes `answer`, then hands it to the calls that wait. An approval nobody waits for runs
+    /// nothing: the agent has to come back for it.
+    fn answered(self, answer: Decision, tx: &watch::Sender<Option<Decision>>) {
+        let mut paused = false;
+        let late = {
+            let mut wait = lock(&self.wait);
+            match answer {
+                Decision::AllowAlways => self.always(),
+                Decision::Deny => paused = denied(&self.store, &self.denials, &self.client),
+                Decision::Allow | Decision::Expired => {}
+            }
+            wait.answered = true;
+            let _ = tx.send(Some(answer));
+            wait.calls == 0
+        };
+        if paused {
+            // The rest of what it asks could only be refused.
+            withdraw(&self.pending, self.host.as_ref(), |p| p.client_id == self.client.id);
+        }
+        if late {
+            self.log_late(answer);
+        }
+    }
+
+    fn always(&self) {
+        if let Some(folder) = &self.offer
+            && let Err(e) = folders::add(&self.store, folder)
+        {
+            tracing::warn!(error = %e, "can't keep a folder agents may send from");
+        }
+        // The folder is all the window spoke of: an action with a question of its own still
+        // asks it, the next time.
+        if let Some(remember) = &self.remember {
+            let _ = self.store.change_client(&self.client.id, |c| {
+                // For a Deck tile that did something else before, only what it does now.
+                if let Some((tile, _)) = remember.rsplit_once('.').filter(|_| self.action == DECK_RUN) {
+                    c.remembered.retain(|kept| !kept.starts_with(&format!("{tile}.")));
+                }
+                c.remembered.insert(remember.clone());
+            });
+        }
+    }
+
+    fn log_late(self, answer: Decision) {
+        let (decision, error_code) = match answer {
+            Decision::Allow | Decision::AllowAlways => ("confirm_late", None),
+            Decision::Deny => (decision_of(Code::ConfirmDenied), Some(Code::ConfirmDenied.as_str())),
+            Decision::Expired => return,
+        };
+        // Removed since: its rows went with it.
+        if !matches!(self.store.client(&self.client.id), Ok(Some(_))) {
+            return;
+        }
+        let row = Activity {
+            ts: now(),
+            decision: decision.into(),
+            confirm: "pc".into(),
+            error_code,
+            duration_ms: self.started.elapsed().as_millis() as i64,
+            ..self.late
+        };
+        if let Err(e) = self.store.log_call(&row) {
+            tracing::warn!(error = %e, "agent activity not saved");
+        }
+        self.host.agent_called();
+        if answer != Decision::Deny {
+            self.host.allowed_late(&self.client.display_name);
+        }
+    }
+}
+
+/// Takes the requests `which` names off the user's screen, unanswered: they end as if nobody
+/// had approved them.
+fn withdraw(pending: &Waitlist, host: &dyn ActionHost, which: impl Fn(&Pending) -> bool) {
+    let ids: Vec<String> = lock(pending)
+        .iter()
+        .filter(|(_, p)| p.decision.borrow().is_none() && which(p))
+        .map(|(id, _)| id.clone())
+        .collect();
+    if !ids.is_empty() {
+        host.withdraw(&ids);
+    }
+}
+
+/// What "Always allow" for one of the Deck's tiles is kept as: for that tile, and for what it
+/// does now.
+fn tile_remembered_as(id: &str, tile: &DeckTile) -> String {
+    let short = |v: Value| args_hash(DECK_RUN, &v)[..16].to_owned();
+    let does = serde_json::to_value(&tile.action).unwrap_or_default();
+    format!("{DECK_RUN}#{}.{}", short(json!(id)), short(json!([id, does])))
+}
+
+/// One of an agent's calls that wait for events; dropped, it doesn't any more.
+struct EventsWait<'a> {
+    waits: &'a Mutex<HashMap<String, usize>>,
+    client: String,
+}
+
+impl Drop for EventsWait<'_> {
+    fn drop(&mut self) {
+        let mut waits = lock(self.waits);
+        if let Some(count) = waits.get_mut(&self.client) {
+            *count -= 1;
+            if *count == 0 {
+                waits.remove(&self.client);
+            }
+        }
+    }
+}
+
+/// Counts a denial; three in ten minutes pause the client. Whether that happened now.
+fn denied(store: &Store, denials: &Denials, client: &Client) -> bool {
+    let now = Instant::now();
+    let mut denials = lock(denials);
+    let list = denials.entry(client.id.clone()).or_default();
+    list.retain(|t| now.duration_since(*t) < DENIAL_WINDOW);
+    list.push(now);
+    if list.len() >= DENIALS_TO_PAUSE {
+        list.clear();
+        if let Ok(Some(c)) = store.change_client(&client.id, |c| c.paused = true) {
+            tracing::warn!(client = %c.label, "agent paused after repeated denials");
+            return true;
+        }
+    }
+    false
 }
 
 #[derive(Debug)]
@@ -185,8 +384,10 @@ pub struct Gateway {
     switches: RwLock<Switches>,
     limits: Mutex<RateLimiter>,
     refusals: Arc<Mutex<Refusals>>,
-    pending: Mutex<HashMap<String, Pending>>,
-    denials: Mutex<HashMap<String, Vec<Instant>>>,
+    pending: Waitlist,
+    denials: Denials,
+    /// The calls each agent has waiting for events.
+    waits: Mutex<HashMap<String, usize>>,
     actions: &'static [ActionDef],
     events: Arc<EventLog>,
     run_timeout: Duration,
@@ -210,8 +411,9 @@ impl Gateway {
             switches: RwLock::new(Switches::default()),
             limits: Mutex::new(RateLimiter::default()),
             refusals: Arc::new(Mutex::new(Refusals::default())),
-            pending: Mutex::new(HashMap::new()),
-            denials: Mutex::new(HashMap::new()),
+            pending: Waitlist::default(),
+            denials: Denials::default(),
+            waits: Mutex::new(HashMap::new()),
             actions,
             events: Arc::new(EventLog::new()),
             run_timeout: RUN_TIMEOUT,
@@ -233,7 +435,22 @@ impl Gateway {
         *self.switches.write().unwrap_or_else(|e| e.into_inner()) = switches;
         if !switches.enabled {
             lock(&self.pending).clear();
+        } else if switches.read_only {
+            withdraw(&self.pending, self.host.as_ref(), |p| p.grant.access == Access::Write);
         }
+    }
+
+    /// The user changed, paused or removed the agent `id`: what it may no longer do isn't
+    /// asked about any more.
+    pub fn client_changed(&self, id: &str) {
+        let client = self.store.client(id).ok().flatten();
+        let may = |p: &Pending| {
+            client.as_ref().is_some_and(|c| {
+                let device = c.devices.as_ref().zip(p.device.as_ref());
+                !c.paused && c.holds(p.grant) && device.is_none_or(|(may, device)| may.contains(device))
+            })
+        };
+        withdraw(&self.pending, self.host.as_ref(), |p| p.client_id == id && !may(p));
     }
 
     pub fn switches(&self) -> Switches {
@@ -373,7 +590,14 @@ impl Gateway {
         let review = self.review(client, def, &args, device, node.as_deref())?;
         lock(&self.limits).check(&client.id, def.rate, Instant::now()).map_err(too_many)?;
         record.reached = true;
-        let asked = Asked { args: &args, device, device_name: device_name.as_deref(), node: node.as_deref() };
+        let asked = Asked {
+            args: &args,
+            device,
+            device_name: device_name.as_deref(),
+            node: node.as_deref(),
+            row: record.row("confirm_pending".into(), None),
+            started: record.started,
+        };
         record.confirm = self.confirm(client, def, asked, review.as_ref(), confirmation_id).await?;
         // Access can change while the user is deciding: turning agent access
         // off, removing or pausing the agent, a new key, narrower scopes or
@@ -403,6 +627,7 @@ impl Gateway {
                 return Err(changed());
             }
         }
+        let _waits = (def.id == EVENTS_WAIT).then(|| self.wait_for_events(&client.id)).transpose()?;
         let ctx = Ctx {
             node,
             host: self.host.clone(),
@@ -417,6 +642,21 @@ impl Gateway {
             .await
             .map_err(|_| ActionError::new(Code::Timeout, "It took too long and was stopped."))??;
         Ok(wrap(def, out))
+    }
+
+    /// Counts one more call of `client`'s that waits for events: each holds a connection, and
+    /// they're shared by all agents.
+    fn wait_for_events(&self, client: &str) -> Result<EventsWait<'_>, ActionError> {
+        let mut waits = lock(&self.waits);
+        let count = waits.entry(client.to_owned()).or_default();
+        if *count >= WAITS_AT_ONCE {
+            return Err(ActionError::new(
+                Code::RateLimited,
+                format!("This agent already waits for events in {WAITS_AT_ONCE} calls. One is enough."),
+            ));
+        }
+        *count += 1;
+        Ok(EventsWait { waits: &self.waits, client: client.to_owned() })
     }
 
     /// Whether `client` holds what `def` needs, and isn't held back by
@@ -496,7 +736,9 @@ impl Gateway {
             if let Some(sending) = &sending {
                 shown.add_files(sending);
             }
-            return Ok(Some(Review { always_ask: false, shown, sending }));
+            // Nothing brings back a file on the phone that was replaced.
+            let always_ask = def.id == "storage.upload" && args.get("replace") == Some(&Value::Bool(true));
+            return Ok(Some(Review { always_ask, shown, sending, remember_as: None }));
         }
         let id = args.get("tile").and_then(Value::as_str).unwrap_or_default();
         let tile = self.host.deck_tile(id).ok_or_else(|| {
@@ -543,7 +785,12 @@ impl Gateway {
             }
         }
         let shown = Shown { target: Vec::new(), details: self.host.deck_tile_details(&tile) };
-        Ok(Some(Review { always_ask: effects.always_ask(), shown, sending: None }))
+        Ok(Some(Review {
+            always_ask: effects.always_ask(),
+            shown,
+            sending: None,
+            remember_as: Some(tile_remembered_as(id, &tile)),
+        }))
     }
 
     /// Asks the user when the rule says so. Returns how it was confirmed.
@@ -561,11 +808,12 @@ impl Gateway {
         let offer = review.and_then(|r| r.sending.as_ref()).and_then(Sending::offer);
         let rule =
             if outside || review.is_some_and(|r| r.always_ask) { ConfirmRule::Always } else { def.confirm };
+        let remember = review.and_then(|r| r.remember_as.clone()).unwrap_or_else(|| def.id.to_owned());
         match rule {
             ConfirmRule::Never => return Ok("none"),
             // Choosing the folder was the answer.
             ConfirmRule::FirstUse if def.id == FILES_SEND => return Ok("remembered"),
-            ConfirmRule::FirstUse if client.remembered.contains(def.id) => return Ok("remembered"),
+            ConfirmRule::FirstUse if client.remembered.contains(&remember) => return Ok("remembered"),
             _ => {}
         }
         // An approval covers what the window showed, not only the arguments.
@@ -576,62 +824,105 @@ impl Gateway {
             }
             None => args_hash(def.id, call.args),
         };
-        let mut decision = match confirmation_id {
-            Some(id) => {
-                let mut pending = lock(&self.pending);
-                prune_expired(&mut pending);
-                let p = pending.get(&id).ok_or_else(|| {
-                    ActionError::new(
-                        Code::NotFound,
-                        "That confirmation is unknown or has expired. Ask again.",
-                    )
-                })?;
-                if p.client_id != client.id || p.action != def.id || p.args_hash != hash {
-                    return Err(ActionError::invalid(
-                        "That confirmation was for a different request. Send the same arguments, or ask again without it.",
-                    ));
+        let mut decision = 'ask: {
+            match confirmation_id {
+                Some(id) => {
+                    let mut pending = lock(&self.pending);
+                    prune_expired(&mut pending);
+                    let p = pending.get(&id).ok_or_else(|| {
+                        ActionError::new(
+                            Code::NotFound,
+                            "That confirmation is unknown or has expired. Ask again.",
+                        )
+                    })?;
+                    if p.client_id != client.id || p.action != def.id || p.args_hash != hash {
+                        return Err(ActionError::invalid(
+                            "That confirmation was for a different request. Send the same arguments, or ask again without it.",
+                        ));
+                    }
+                    (id, p.decision.clone(), Waiting::new(p.wait.clone()))
                 }
-                (id, p.decision.clone())
-            }
-            None => {
-                let mut shown = review.map(|r| r.shown.clone()).unwrap_or_default();
-                ask::add_names(def.id, &mut shown, call.device, call.node).await;
-                let id = format!("cf_{}", data_encoding::HEXLOWER.encode(&rand::random::<[u8; 8]>()));
-                let request = ConfirmRequest {
-                    id: id.clone(),
-                    client: client.display_name.clone(),
-                    action: def.id.to_owned(),
-                    title: def.title.to_owned(),
-                    device: call.device_name.map(|name| untrusted::one_line(name, 80)),
-                    target: shown.target,
-                    details: shown.details,
-                    can_remember: rule == ConfirmRule::FirstUse || offer.is_some(),
-                    outside,
-                };
-                let (tx, rx) = watch::channel(None);
-                let answer = self.host.confirm(request, CONFIRM_EXPIRES_S);
-                tokio::spawn(async move {
-                    let _ = tx.send(Some(answer.await));
-                });
-                let mut pending = lock(&self.pending);
-                prune_expired(&mut pending);
-                pending.insert(
-                    id.clone(),
-                    Pending {
-                        client_id: client.id.clone(),
+                None => {
+                    let mut shown = review.map(|r| r.shown.clone()).unwrap_or_default();
+                    ask::add_names(def.id, &mut shown, call.device, call.node).await;
+                    // One look and one entry under the lock, so two calls at once share a window.
+                    let mut pending = lock(&self.pending);
+                    prune_expired(&mut pending);
+                    let open = |p: &Pending| *p.decision.borrow();
+                    let same = pending.iter().find(|(_, p)| {
+                        (&p.client_id, p.action, &p.args_hash) == (&client.id, def.id, &hash)
+                            && open(p) != Some(Decision::Expired)
+                    });
+                    if let Some((id, p)) = same {
+                        // The user is asked this already, or answered after the call stopped waiting.
+                        break 'ask (id.clone(), p.decision.clone(), Waiting::new(p.wait.clone()));
+                    }
+                    let asked =
+                        pending.values().filter(|p| p.client_id == client.id && open(p).is_none()).count();
+                    if asked >= ASKED_AT_ONCE {
+                        return Err(ActionError::new(
+                            Code::RateLimited,
+                            "The user has several requests of yours to answer already. Wait for those.",
+                        ));
+                    }
+                    let id = format!("cf_{}", data_encoding::HEXLOWER.encode(&rand::random::<[u8; 8]>()));
+                    let request = ConfirmRequest {
+                        id: id.clone(),
+                        client: client.display_name.clone(),
+                        action: def.id.to_owned(),
+                        title: def.title.to_owned(),
+                        device: call.device_name.map(|name| untrusted::one_line(name, 80)),
+                        target: shown.target,
+                        details: shown.details,
+                        can_remember: rule == ConfirmRule::FirstUse || offer.is_some(),
+                        outside,
+                        photos: call.device.zip(ask::photo_ids(def.id, call.args)),
+                    };
+                    let (tx, rx) = watch::channel(None);
+                    let answer = self.host.confirm(request, CONFIRM_EXPIRES_S);
+                    let wait = Arc::new(Mutex::new(Wait::default()));
+                    let waiting = Waiting::new(wait.clone());
+                    let answering = Answering {
+                        store: self.store.clone(),
+                        host: self.host.clone(),
+                        denials: self.denials.clone(),
+                        client: client.clone(),
                         action: def.id,
-                        args_hash: hash,
-                        decision: rx.clone(),
-                        expires: TokioInstant::now() + Duration::from_secs(CONFIRM_EXPIRES_S),
-                    },
-                );
-                (id, rx)
+                        offer,
+                        remember: (rule == ConfirmRule::FirstUse).then_some(remember),
+                        pending: self.pending.clone(),
+                        wait: wait.clone(),
+                        late: call.row,
+                        started: call.started,
+                    };
+                    tokio::spawn(async move {
+                        let answer = answer.await;
+                        answering.answered(answer, &tx);
+                    });
+                    pending.insert(
+                        id.clone(),
+                        Pending {
+                            client_id: client.id.clone(),
+                            action: def.id,
+                            grant: def.grant(),
+                            device: call.device.map(|d| d.to_string()),
+                            args_hash: hash,
+                            decision: rx.clone(),
+                            wait,
+                            expires: TokioInstant::now() + Duration::from_secs(CONFIRM_EXPIRES_S),
+                        },
+                    );
+                    (id, rx, waiting)
+                }
             }
         };
-        let answered = tokio::time::timeout(CONFIRM_WAIT, decision.1.wait_for(Option::is_some)).await;
+        let answered = tokio::time::timeout(CONFIRM_WAIT, decision.1.wait_for(Option::is_some))
+            .await
+            .map(|answer| answer.map(|v| *v));
         let value = match answered {
-            Ok(Ok(v)) => *v,
+            Ok(Ok(v)) => v,
             Ok(Err(_)) => Some(Decision::Expired),
+            Err(_) if decision.2.give_up() => *decision.1.borrow(),
             Err(_) => None,
         };
         let id = decision.0;
@@ -651,39 +942,23 @@ impl Gateway {
                 // Exactly once: requests sent in parallel with the same
                 // confirmation all see the answer, and only the one that takes
                 // it from `pending` may act on it.
-                if lock(&self.pending).remove(&id).is_none() {
+                // A no is for all of them.
+                if lock(&self.pending).remove(&id).is_none() && answer != Decision::Deny {
                     return Err(ActionError::new(
                         Code::NotFound,
                         "That confirmation was already used. Ask again.",
                     ));
                 }
                 match answer {
-                    Decision::Allow => Ok("pc"),
-                    Decision::AllowAlways => {
-                        if let Some(folder) = &offer
-                            && let Err(e) = folders::add(&self.store, folder)
-                        {
-                            tracing::warn!(error = %e, "can't keep a folder agents may send from");
-                        }
-                        // The folder is all the window spoke of: an action with a
-                        // question of its own still asks it, the next time.
-                        if rule == ConfirmRule::FirstUse {
-                            let _ = self.store.change_client(&client.id, |c| {
-                                c.remembered.insert(def.id.to_owned());
-                            });
-                        }
-                        Ok("pc")
-                    }
-                    Decision::Deny => {
-                        self.denied(client);
-                        Err(ActionError::new(
-                            Code::ConfirmDenied,
-                            because(
-                                outside,
-                                "The user said no. Don't try again or rephrase it; ask the user what they want instead.",
-                            ),
-                        ))
-                    }
+                    // What it means for later was seen to as it came ([`Answering`]).
+                    Decision::Allow | Decision::AllowAlways => Ok("pc"),
+                    Decision::Deny => Err(ActionError::new(
+                        Code::ConfirmDenied,
+                        because(
+                            outside,
+                            "The user said no. Don't try again or rephrase it; ask the user what they want instead.",
+                        ),
+                    )),
                     Decision::Expired => {
                         let expired = ActionError::new(
                             Code::ConfirmTimeout,
@@ -692,21 +967,6 @@ impl Gateway {
                         Err(if outside { expired.user_action(CHOOSE_FOLDERS) } else { expired })
                     }
                 }
-            }
-        }
-    }
-
-    /// Counts a denial; three in ten minutes pause the client.
-    fn denied(&self, client: &Client) {
-        let now = Instant::now();
-        let mut denials = lock(&self.denials);
-        let list = denials.entry(client.id.clone()).or_default();
-        list.retain(|t| now.duration_since(*t) < DENIAL_WINDOW);
-        list.push(now);
-        if list.len() >= DENIALS_TO_PAUSE {
-            list.clear();
-            if let Ok(Some(c)) = self.store.change_client(&client.id, |c| c.paused = true) {
-                tracing::warn!(client = %c.label, "agent paused after repeated denials");
             }
         }
     }
@@ -732,21 +992,7 @@ impl Gateway {
             Ok(_) => ("ok".to_owned(), None),
             Err(e) => (decision_of(e.code).to_owned(), Some(e.code.as_str())),
         };
-        let row = Activity {
-            id: 0,
-            ts: now(),
-            client_id: r.client.id.clone(),
-            client_name: r.client.display_name.clone(),
-            channel: r.channel.to_owned(),
-            action: r.action.clone(),
-            device: r.device.clone(),
-            summary: r.summary.clone(),
-            decision,
-            confirm: r.confirm.to_owned(),
-            error_code: code,
-            duration_ms: r.started.elapsed().as_millis() as i64,
-        };
-        if let Err(e) = self.store.log_call(&row) {
+        if let Err(e) = self.store.log_call(&r.row(decision, code)) {
             tracing::warn!(error = %e, "agent activity not saved");
         }
     }
@@ -783,12 +1029,14 @@ impl Gateway {
 }
 
 /// What a confirmation is about, beside what [`Gateway::review`] found.
-#[derive(Clone, Copy)]
 struct Asked<'a> {
     args: &'a Value,
     device: Option<DeviceId>,
     device_name: Option<&'a str>,
     node: Option<&'a Node>,
+    /// The call's activity row, for an answer that comes after it.
+    row: Activity,
+    started: Instant,
 }
 
 /// One call as the activity log will have it. Dropped before it's closed (the
@@ -809,6 +1057,24 @@ struct Record<'a> {
 }
 
 impl Record<'_> {
+    /// Its row in the activity log as it stands.
+    fn row(&self, decision: String, error_code: Option<String>) -> Activity {
+        Activity {
+            id: 0,
+            ts: now(),
+            client_id: self.client.id.clone(),
+            client_name: self.client.display_name.clone(),
+            channel: self.channel.to_owned(),
+            action: self.action.clone(),
+            device: self.device.clone(),
+            summary: self.summary.clone(),
+            decision,
+            confirm: self.confirm.to_owned(),
+            error_code,
+            duration_ms: self.started.elapsed().as_millis() as i64,
+        }
+    }
+
     fn close(&mut self, outcome: &Result<Value, ActionError>) {
         if std::mem::replace(&mut self.open, false) {
             self.gateway.audit(self, outcome);

@@ -35,12 +35,13 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 Txt { text: qsTranslate("SettingsPage", "From your phones"); role: "label"; muted: true; bottomPadding: 4 }
                 ListRow {
                     width: parent.width
                     iconPath: StrokeIcons.bell
                     title: qsTranslate("SettingsPage", "Quiet while this PC is locked")
-                    description: qsTranslate("SettingsPage", "No pop-ups while it's locked. Notifications still collect on Home.")
+                    description: qsTranslate("SettingsPage", "Notifications still collect on Home.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Quiet while this PC is locked")
                         checked: Preferences.quietWhenLocked
@@ -52,7 +53,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.lock
                     title: qsTranslate("SettingsPage", "Don't receive while this PC is locked")
-                    description: qsTranslate("SettingsPage", "The phone sends nothing until you unlock. Then Home shows what's still on the phone.")
+                    description: qsTranslate("SettingsPage", "After you unlock, Home shows what's still on the phone.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Don't receive while this PC is locked")
                         checked: Preferences.holdWhenLocked
@@ -65,7 +66,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.speaker
                     title: qsTranslate("SettingsPage", "Notification sound")
-                    description: qsTranslate("SettingsPage", "Play a sound when a notification pops up. Calls still ring.")
+                    description: qsTranslate("SettingsPage", "Calls ring either way.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Notification sound")
                         checked: Preferences.notificationSound
@@ -83,7 +84,7 @@ SettingsSection {
                     newKey: "notification-media"
                     title: qsTranslate("SettingsPage", "Media during notification sounds")
                     description: page.onMac ? qsTranslate("SettingsPage", "On a Mac, NectarLink can lower the volume but can't pause playback.")
-                        : qsTranslate("SettingsPage", "When a notification makes a sound on your phone, media here pauses or gets quieter for a moment. Needs Android 10 or later.")
+                        : qsTranslate("SettingsPage", "What music and videos here do when a notification sounds on your phone. Needs Android 10 or later.")
                     property string searchKeywords: qsTranslate("SettingsPage", "Pause media for notifications")
                     Segmented {
                         maxWidth: Math.max(180, notificationMediaRow.width - 32)
@@ -158,7 +159,7 @@ SettingsSection {
                     iconPath: StrokeIcons.pause
                     title: qsTranslate("SettingsPage", "Keep pop-ups paused after a restart")
                     newKey: "keep-popups-paused"
-                    description: qsTranslate("SettingsPage", "Pause pop-ups on Home stays on until you resume them, even when NectarLink or the PC restarts.")
+                    description: qsTranslate("SettingsPage", "Pause pop-ups on Home stays on until you turn it off.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Keep pop-ups paused after a restart")
                         checked: Preferences.keepPopupsPaused
@@ -182,7 +183,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.bell
                     title: qsTranslate("SettingsPage", "Open texts and calls here")
-                    description: qsTranslate("SettingsPage", "Clicking a text or call in the Notifications list opens its conversation in Messages or Calls, not the phone's app in a window.")
+                    description: qsTranslate("SettingsPage", "Clicking one in Notifications opens Messages or Calls, not the phone's app.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Open texts and calls here")
                         checked: Preferences.openNotificationsInApp
@@ -196,7 +197,7 @@ SettingsSection {
                     iconPath: StrokeIcons.bell
                     title: qsTranslate("SettingsPage", "Badge counts")
                     newKey: "badge-counts"
-                    description: qsTranslate("SettingsPage", "The number on Notifications in the sidebar. Opening Notifications, or a notification, counts as looking.")
+                    description: qsTranslate("SettingsPage", "The number on Notifications in the sidebar.")
                     Segmented {
                         options: [
                             { value: "new", label: qsTranslate("SettingsPage", "New since you looked") },
@@ -212,10 +213,10 @@ SettingsSection {
                     iconPath: StrokeIcons.bell
                     title: qsTranslate("SettingsPage", "Badge on the app icon")
                     description: Qt.platform.os === "windows"
-                        ? qsTranslate("SettingsPage", "Shows that texts or missed calls are waiting on the taskbar button and the tray icon.")
+                        ? qsTranslate("SettingsPage", "A mark on the taskbar button and tray icon when texts or missed calls are waiting.")
                         : Qt.platform.os === "osx"
-                            ? qsTranslate("SettingsPage", "Shows how many texts and missed calls are waiting on the Dock icon and the menu bar icon.")
-                            : qsTranslate("SettingsPage", "Shows how many texts and missed calls are waiting on the launcher icon and the tray icon, where the desktop has them.")
+                            ? qsTranslate("SettingsPage", "How many texts and missed calls are waiting, on the Dock and menu bar icons.")
+                            : qsTranslate("SettingsPage", "How many texts and missed calls are waiting, on the launcher and tray icons where your desktop shows it.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Badge on the app icon")
                         checked: Preferences.appIconBadge
@@ -238,10 +239,13 @@ SettingsSection {
                     }
                 }
                 Repeater {
-                    model: { try { return JSON.parse(NotificationList.apps) } catch (e) { return [] } }
+                    model: SyncModel {
+                        rows: { try { return JSON.parse(NotificationList.apps).map(a => Object.assign({ id: a.app }, a)) } catch (e) { return [] } }
+                    }
                     delegate: Column {
                         id: appRow
-                        required property var modelData
+                        required property string json
+                        readonly property var modelData: JSON.parse(json)
                         width: parent.width
                         Divider { width: parent.width }
                         NotificationAppRow {
@@ -286,6 +290,7 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 Txt { text: qsTranslate("SettingsPage", "Phone battery"); role: "label"; muted: true; bottomPadding: 4 }
                 ListRow {
                     width: parent.width
@@ -313,7 +318,6 @@ SettingsSection {
                         width: parent.width
                         iconPath: StrokeIcons.battery
                         title: qsTranslate("SettingsPage", "Low battery at")
-                        description: qsTranslate("SettingsPage", "Alert once when a phone gets down to this level.")
                         Segmented {
                             options: [5, 10, 15, 20, 30].map(v => ({ value: v, label: Format.percent(v) }))
                             value: Preferences.batteryLowThreshold
@@ -327,7 +331,7 @@ SettingsSection {
                         width: parent.width
                         iconPath: StrokeIcons.bolt
                         title: qsTranslate("SettingsPage", "Full charge target")
-                        description: qsTranslate("SettingsPage", "Alert once when a charging phone reaches this level. A phone with its own limits uses those.")
+                        description: qsTranslate("SettingsPage", "A phone with its own limits uses those.")
                         ChargeTargetPicker {
                             target: Preferences.batteryFullThreshold
                             onPicked: (val) => Preferences.batteryFullThreshold = Number(val)

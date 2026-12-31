@@ -29,38 +29,52 @@ Item {
             preview.screens = root.twoScreens
         }
 
-        function test_zone_rect_picks_outermost_screen_and_position() {
-            const leftWhole = preview.zoneRect("left", "whole", 50, root.twoScreens)
-            compare(leftWhole, Qt.rect(-1920, 0, 6, 1080))
+        // A phone on the right of the second screen, and a PC above the first.
+        readonly property var layout: ({
+            monitors: [
+                { id: "main", main: true, x: 0, y: 0, width: 3840, height: 2160 },
+                { id: "side", main: false, x: -1920, y: 0, width: 1920, height: 1080 }
+            ],
+            places: [
+                { device: "phone", side: "right", off: false, at: [{ monitor: "main", from: 0, to: 1 }] },
+                { device: "pc", side: "top", off: false,
+                  at: [{ monitor: "side", from: 0, to: 1 }, { monitor: "main", from: 0, to: 1 }] },
+                { device: "away", side: "left", off: false, at: [] },
+                { device: "off", side: "left", off: true, at: [{ monitor: "side", from: 0, to: 1 }] }
+            ]
+        })
 
-            const leftTop = preview.zoneRect("left", "top", 25, root.twoScreens)
-            compare(leftTop, Qt.rect(-1920, 0, 6, 270))
-
-            const leftMid = preview.zoneRect("left", "middle", 50, root.twoScreens)
-            compare(leftMid, Qt.rect(-1920, 270, 6, 540))
-
-            const rightBot = preview.zoneRect("right", "bottom", 25, root.twoScreens)
-            compare(rightBot, Qt.rect(2554, 1080, 6, 360))
-
-            compare(preview.zoneRect("", "whole", 50, root.twoScreens), Qt.rect(0, 0, 0, 0))
+        function test_the_zone_is_on_the_edge_of_its_own_screen() {
+            const zone = (x, side, from, to, position, percent) =>
+                preview.zoneRect(x, 0, side, from, to, { zonePosition: position, zoneHeight: percent }, root.twoScreens)
+            compare(zone(-1920, "left", 0, 1, "whole", 50), Qt.rect(-1920, 0, 6, 1080))
+            compare(zone(-1920, "left", 0, 1, "top", 25), Qt.rect(-1920, 0, 6, 270))
+            compare(zone(-1920, "left", 0, 1, "middle", 50), Qt.rect(-1920, 270, 6, 540))
+            // In the screen's own size, whatever its scaling makes of the monitor's.
+            compare(zone(0, "right", 0, 1, "bottom", 25), Qt.rect(2554, 1080, 6, 360))
+            compare(zone(-1920, "top", 0, 1, "middle", 50), Qt.rect(-1440, 0, 960, 6))
+            compare(zone(-1920, "top", 0, 1, "bottom", 25), Qt.rect(-480, 0, 480, 6))
+            compare(zone(-1920, "bottom", 0, 1, "top", 25), Qt.rect(-1920, 1074, 480, 6))
+            // Another screen is against its upper quarter.
+            compare(zone(0, "right", 0.25, 1, "whole", 50), Qt.rect(2554, 360, 6, 1080))
+            compare(zone(0, "right", 0.25, 1, "top", 50), Qt.rect(2554, 360, 6, 540))
+            // Where the user dragged it, of the free part.
+            const own = { zonePosition: "own", zoneFrom: 25, zoneTo: 75 }
+            compare(preview.zoneRect(0, 0, "right", 0.25, 1, own, root.twoScreens), Qt.rect(2554, 630, 6, 540))
+            compare(zone(77, "right", 0, 1, "whole", 50), Qt.rect(0, 0, 0, 0), "no such screen")
         }
 
-        function test_a_device_above_lights_up_the_top_of_a_screen_with_none_above() {
-            // Both of them have a top edge that crosses: the first is the main one.
-            compare(preview.zoneRect("top", "whole", 50, root.twoScreens), Qt.rect(-1920, 0, 1920, 6))
-            compare(preview.zoneRect("top", "top", 25, root.twoScreens), Qt.rect(-1920, 0, 480, 6))
-            compare(preview.zoneRect("top", "middle", 50, root.twoScreens), Qt.rect(-1440, 0, 960, 6))
-            compare(preview.zoneRect("top", "bottom", 25, root.twoScreens), Qt.rect(-480, 0, 480, 6))
-            const stacked = [
-                { virtualX: 0, virtualY: 0, width: 1920, height: 1080 },
-                { virtualX: 200, virtualY: -1080, width: 1920, height: 1080 }
-            ]
-            compare(preview.zoneRect("top", "whole", 50, stacked), Qt.rect(200, -1080, 1920, 6), "the upper one")
-            compare(preview.zoneRect("top", "whole", 50, []), Qt.rect(0, 0, 0, 0))
+        function test_only_a_device_that_is_there_lights_up() {
+            for (const device of ["away", "off", "nobody"]) {
+                preview.show(device, layout, {})
+                compare(preview.previewZone.width, 0, device)
+            }
+            preview.show("pc", layout, {})
+            compare(preview.previewZone, Qt.rect(0, 0, 2560, 6), "at the main one of its two")
         }
 
         function test_show_displays_briefly_and_hides_after_timeout() {
-            preview.show("right", "middle", 50)
+            preview.show("phone", layout, { zonePosition: "middle", zoneHeight: 50 })
             tryVerify(() => preview.window !== null && preview.window.visible)
             compare(preview.window.x, 2554)
             compare(preview.window.y, 360)
@@ -72,7 +86,7 @@ Item {
         }
 
         function test_hide_clears_immediately() {
-            preview.show("left", "top", 15)
+            preview.show("phone", layout, {})
             tryVerify(() => preview.window !== null && preview.window.visible)
             preview.hide()
             compare(preview.previewZone.width, 0)

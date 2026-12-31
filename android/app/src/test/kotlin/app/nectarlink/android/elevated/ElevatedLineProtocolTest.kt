@@ -129,9 +129,26 @@ class ElevatedLineProtocolTest {
         assertEquals("MT 2 D 100.0 400.0", helper.next())
         assertEquals("S 500.0 1000.0 -1.5 3.0", helper.next())
 
+        // The wheel as a finger, for a display of this density.
+        assertTrue(Elevated.handleOn(3, w, h, MirrorInputEvent.Scroll(0.5f, 0.5f, -1.5f, 3f), finger = 2.5f))
+        val wheel = helper.next()
+        assertEquals("@3 SF 500.0 1000.0 -1.5 3.0 1000.0 2000.0 2.5", wheel)
+        assertEquals(WheelFinger.Turn(500f, 1000f, -1.5f, 3f, w, h, 2.5f), WheelFinger.parse(wheel.removePrefix("@3 SF ")))
+
         // The helper's own parsers take them back.
         assertEquals(MultiTouch.Line(0, 'D', 500f, 500f), MultiTouch.parseFirst("D", "500.0 500.0"))
         assertEquals(MultiTouch.Line(2, 'D', 100f, 400f), MultiTouch.parse("2 D 100.0 400.0"))
+    }
+
+    @Test
+    fun theMouseGoesWholeAndTheHelperTakesItBack() {
+        val drag = MirrorInputEvent.Mouse(0.5f, 0.25f, 3u, 0f, 1.5f, false)
+        assertTrue(Elevated.handleOn(3, 1000f, 2000f, drag, finger = 2.5f))
+        assertTrue(Elevated.handleOn(null, 1000f, 2000f, MirrorInputEvent.Mouse(0f, 0f, 0u, 0f, 0f, true)))
+        val line = helper.next()
+        assertEquals("@3 MB 500.0 500.0 3 0.0 1.5 0", line)
+        assertEquals(MouseEvents.Line(500f, 500f, 3, 0f, 1.5f, false), MouseEvents.parse(line.removePrefix("@3 MB ")))
+        assertEquals("MB 0.0 0.0 0 0.0 0.0 1", helper.next())
     }
 
     @Test

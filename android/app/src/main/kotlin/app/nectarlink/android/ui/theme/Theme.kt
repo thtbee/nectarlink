@@ -567,11 +567,11 @@ fun NectarlinkTheme(
         }
     }
     val assets = context.assets
-    val fonts = remember(assets) { AppFonts(assets) }
+    val arabic = AppLanguage.readsRightToLeft(LocalConfiguration.current)
+    val fonts = remember(assets, arabic) { AppFonts(assets, arabic) }
     val currentShapes = remember(graphite, glass, hive) { shapes(graphite, glass, hive) }
     // Arabic or Persian from left to right: the layout turns, the words read as they always do.
-    val leftToRight = appearance.direction == Appearance.LEFT_TO_RIGHT &&
-        AppLanguage.readsRightToLeft(LocalConfiguration.current)
+    val leftToRight = appearance.direction == Appearance.LEFT_TO_RIGHT && arabic
     val reading = if (leftToRight) RIGHT_TO_LEFT_FROM_THE_LEFT else TextStyle.Default
     val currentTypography = remember(fonts, graphite, reading) { typography(fonts, graphite).reading(reading) }
     CompositionLocalProvider(

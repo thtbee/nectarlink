@@ -36,6 +36,10 @@ struct FakeHost {
     history: Mutex<Vec<(DeviceId, Notification)>>,
     /// Calls reported by the host, also cut-off ones.
     called: std::sync::atomic::AtomicUsize,
+    /// The agents told that an approval came too late.
+    late: Mutex<Vec<String>>,
+    /// The confirmations taken off the screen.
+    withdrawn: Mutex<Vec<String>>,
 }
 
 impl ActionHost for FakeHost {
@@ -77,6 +81,12 @@ impl ActionHost for FakeHost {
     }
     fn agent_called(&self) {
         self.called.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    }
+    fn allowed_late(&self, client: &str) {
+        self.late.lock().unwrap().push(client.to_owned());
+    }
+    fn withdraw(&self, ids: &[String]) {
+        self.withdrawn.lock().unwrap().extend_from_slice(ids);
     }
     fn deck_tile(&self, tile: &str) -> Option<DeckTile> {
         self.tiles.lock().unwrap().get(tile).cloned()
@@ -388,6 +398,138 @@ async fn one_approval_runs_the_action_once_however_many_requests_carry_it() {
     }
 }
 
+/// The window outlasts the call: what the user answers then still counts, but runs nothing.
+#[tokio::test(start_paused = true)]
+async fn an_answer_that_comes_late_still_counts() {
+    use nectarlink_actions::gateway::{CONFIRM_EXPIRES_S, CONFIRM_WAIT};
+    // Popped from the end: allowed once, always allowed, then no three times.
+    let host = FakeHost {
+        answers: Mutex::new(vec![
+            Decision::Deny,
+            Decision::Deny,
+            Decision::Deny,
+            Decision::AllowAlways,
+            Decision::Allow,
+        ]),
+        delay: CONFIRM_WAIT + CONFIRM_WAIT / 2,
+        ..Default::default()
+    };
+    let s = deck_setup(host, &[(Scope::Deck, Access::Write)]);
+    let decisions = || -> Vec<String> {
+        s.gw.store().activity(None, 20).unwrap().into_iter().map(|a| a.decision).collect()
+    };
+    let remembered = || remembers_a_tile(&s);
+    let pressed = || s.host.pressed.lock().unwrap().len();
+
+    assert_eq!(press(&s, "play").await.unwrap_err().code, Code::ConfirmationPending);
+    tokio::time::sleep(CONFIRM_WAIT).await;
+    assert!(s.host.pressed.lock().unwrap().is_empty(), "allowing late runs nothing");
+    assert!(!remembered());
+    assert_eq!(decisions(), ["confirm_late", "confirm_pending"]);
+    assert_eq!(s.host.late.lock().unwrap().len(), 1);
+    // Asked for again, that answer is its own, and is used up.
+    press(&s, "play").await.unwrap();
+    assert_eq!((pressed(), s.host.asked.lock().unwrap().len()), (1, 1));
+
+    assert_eq!(press(&s, "play").await.unwrap_err().code, Code::ConfirmationPending);
+    tokio::time::sleep(CONFIRM_WAIT).await;
+    assert_eq!(pressed(), 1);
+    assert!(remembered(), "always is for the next time");
+
+    // Three late no's pause the agent, one for each window.
+    tokio::time::sleep(Duration::from_secs(CONFIRM_EXPIRES_S)).await;
+    s.gw.store().change_client(&s.client_id, |c| c.remembered.clear()).unwrap();
+    for then in [Code::ConfirmDenied, Code::ConfirmDenied, Code::ClientPaused] {
+        assert_eq!(press(&s, "play").await.unwrap_err().code, Code::ConfirmationPending);
+        tokio::time::sleep(CONFIRM_WAIT).await;
+        assert_eq!(decisions()[0], "confirm_denied");
+        assert_eq!(press(&s, "play").await.unwrap_err().code, then);
+    }
+    assert_eq!(pressed(), 1);
+}
+
+/// An agent that comes back for its answer gets it, and a no is counted only once.
+#[tokio::test(start_paused = true)]
+async fn a_late_answer_waits_for_the_agent_and_counts_once() {
+    use nectarlink_actions::gateway::CONFIRM_WAIT;
+    let host = FakeHost {
+        answers: Mutex::new(vec![Decision::Allow, Decision::Deny]),
+        delay: CONFIRM_WAIT + CONFIRM_WAIT / 2,
+        ..Default::default()
+    };
+    let s = setup(host, &[(Scope::Messages, Access::Write)]);
+    for expected in [Some(Code::ConfirmDenied), None] {
+        let err = s.gw.invoke(&s.caller, "t.always", json!({ "body": "hi" })).await.unwrap_err();
+        let id = err.details.unwrap()["confirmation_id"].as_str().unwrap().to_owned();
+        tokio::time::sleep(CONFIRM_WAIT).await;
+        let args = json!({ "body": "hi", "confirmation_id": id });
+        assert_eq!(s.gw.invoke(&s.caller, "t.always", args).await.err().map(|e| e.code), expected);
+    }
+    assert!(s.gw.invoke(&s.caller, "t.read", json!({})).await.is_ok(), "one no, not two or three");
+}
+
+/// The same request made twice is one question, and only so many wait at a time.
+#[tokio::test(start_paused = true)]
+async fn an_agent_has_three_questions_open_at_most() {
+    let host = FakeHost { silent: true, ..Default::default() };
+    let s = setup(host, &[(Scope::Messages, Access::Write)]);
+    let ask = |body: &'static str| s.gw.invoke(&s.caller, "t.always", json!({ "body": body }));
+    let id = |e: nectarlink_actions::ActionError| e.details.unwrap()["confirmation_id"].clone();
+    let (a, again) = tokio::join!(ask("a"), ask("a"));
+    assert_eq!(id(a.unwrap_err()), id(again.unwrap_err()));
+    assert_eq!(s.host.asked.lock().unwrap().len(), 1);
+    let (a, b, c) = tokio::join!(ask("a"), ask("b"), ask("c"));
+    for asked in [a, b, c] {
+        assert_eq!(asked.unwrap_err().code, Code::ConfirmationPending);
+    }
+    assert_eq!(ask("d").await.unwrap_err().code, Code::RateLimited);
+    assert_eq!(s.host.asked.lock().unwrap().len(), 3);
+}
+
+/// What an agent may no longer do isn't asked about any more.
+#[tokio::test(start_paused = true)]
+async fn questions_go_when_the_agent_may_not_do_it_any_more() {
+    let changes: [fn(&Setup); 4] = [
+        |s| {
+            s.gw.store().change_client(&s.client_id, |c| c.paused = true).unwrap();
+            s.gw.client_changed(&s.client_id);
+        },
+        |s| {
+            s.gw.store().change_client(&s.client_id, |c| c.grants.clear()).unwrap();
+            s.gw.client_changed(&s.client_id);
+        },
+        |s| {
+            s.gw.store().delete_client(&s.client_id).unwrap();
+            s.gw.client_changed(&s.client_id);
+        },
+        |s| s.gw.set_switches(Switches { enabled: true, read_only: true }),
+    ];
+    for (n, change) in changes.into_iter().enumerate() {
+        let host = FakeHost { silent: true, ..Default::default() };
+        let s = setup(host, &[(Scope::Messages, Access::Write)]);
+        assert_eq!(code(&s, "t.always", json!({})).await, Code::ConfirmationPending);
+        s.gw.client_changed(&s.client_id);
+        assert!(s.host.withdrawn.lock().unwrap().is_empty(), "nothing changed");
+        change(&s);
+        let asked = s.host.asked.lock().unwrap()[0].id.clone();
+        assert_eq!(*s.host.withdrawn.lock().unwrap(), [asked], "change {n}");
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_agent_waits_for_events_in_four_calls_at_most() {
+    let s = setup_with(
+        FakeHost::default(),
+        &[(Scope::Devices, Access::Read)],
+        nectarlink_actions::registry::all(),
+    );
+    let wait = || s.gw.invoke(&s.caller, "events.wait", json!({ "wait_s": 5 }));
+    let (a, b, c, d, e) = tokio::join!(wait(), wait(), wait(), wait(), wait());
+    let refused: Vec<Code> = [a, b, c, d, e].into_iter().filter_map(|r| r.err()).map(|e| e.code).collect();
+    assert_eq!(refused, [Code::RateLimited]);
+    assert!(wait().await.is_ok(), "they're over");
+}
+
 #[tokio::test(start_paused = true)]
 async fn an_unanswered_confirmation_expires() {
     use nectarlink_actions::gateway::CONFIRM_EXPIRES_S;
@@ -540,6 +682,49 @@ async fn agent_plain_tile_is_remembered_after_allow_always() {
     assert_eq!(*s.host.pressed.lock().unwrap(), ["play", "play"]);
 }
 
+fn remembers_a_tile(s: &Setup) -> bool {
+    let client = s.gw.store().client(&s.client_id).unwrap().unwrap();
+    assert!(!client.remembered.contains("deck.run"), "never for the whole Deck");
+    client.remembered.iter().any(|r| r.starts_with("deck.run#"))
+}
+
+/// "Always allow" is for one tile, and for what it did then.
+#[tokio::test]
+async fn agent_other_and_changed_tiles_are_asked_about() {
+    let host = FakeHost::default();
+    host.answers.lock().unwrap().extend([Decision::AllowAlways; 3]);
+    let s = deck_setup(host, &[(Scope::Deck, Access::Write)]);
+    let set = |id: &str, action| {
+        s.host.tiles.lock().unwrap().insert(id.into(), DeckTile { label: "Play".into(), action });
+    };
+    set("mute", DeckAction::VolumeMute);
+    let asked = || s.host.asked.lock().unwrap().len();
+    press(&s, "play").await.unwrap();
+    press(&s, "mute").await.unwrap();
+    assert_eq!(asked(), 2);
+    set("play", DeckAction::OpenUrl { url: "https://example.com".into() });
+    press(&s, "play").await.unwrap();
+    press(&s, "play").await.unwrap();
+    press(&s, "mute").await.unwrap();
+    assert_eq!(asked(), 3);
+    let client = s.gw.store().client(&s.client_id).unwrap().unwrap();
+    assert_eq!(client.remembered.len(), 2, "the old answer for the changed tile is gone");
+}
+
+#[tokio::test]
+async fn agent_tile_that_types_is_asked_about_every_time() {
+    let host = FakeHost::default();
+    host.answers.lock().unwrap().extend([Decision::AllowAlways; 2]);
+    let s = deck_setup(host, &[(Scope::Deck, Access::Write)]);
+    let action = DeckAction::TypeText { text: "secret".into() };
+    s.host.tiles.lock().unwrap().insert("sign".into(), DeckTile { label: "Sign".into(), action });
+    press(&s, "sign").await.unwrap();
+    press(&s, "sign").await.unwrap();
+    let asked = s.host.asked.lock().unwrap();
+    assert_eq!(asked.len(), 2);
+    assert_eq!(asked[0].details, pairs(&[("Tile", "Sign"), ("Does", "Types text")]), "not what it types");
+}
+
 #[tokio::test]
 async fn agent_shut_down_tile_needs_pc_power() {
     let s = deck_setup(FakeHost::default(), &[(Scope::Deck, Access::Write)]);
@@ -574,8 +759,7 @@ async fn agent_shut_down_tile_always_asks() {
     }
     assert_eq!(*s.host.pressed.lock().unwrap(), ["play", "night", "night"]);
     // Only the plain tile's approval was kept.
-    let client = s.gw.store().client(&s.client_id).unwrap().unwrap();
-    assert!(client.remembered.contains("deck.run"));
+    assert!(remembers_a_tile(&s));
 }
 
 #[tokio::test]
