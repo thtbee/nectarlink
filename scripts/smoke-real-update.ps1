@@ -3,7 +3,7 @@
 <#
 .SYNOPSIS
   The update as it reaches a user's PC: installs a published version, lets it
-  run on the Nightly channel, starts its update task and waits until that has
+  run on the channel that has it, starts its update task and waits until that has
   found the new version in the signed feed, downloaded, checked and installed
   it. Then compares the PC with one where the new version was installed fresh.
   For CI (update-check.yml; needs admin; changes this PC and uses the real data
@@ -165,14 +165,17 @@ Write-Host "Installing $old, as published"
 $run = Start-Process (Get-Setup $old) -ArgumentList '/S' -Wait -PassThru
 Check "$old is installed" ($run.ExitCode -eq 0 -and (DisplayVersion) -eq $old)
 
-# The channel is a choice in Settings; the app passes it on to the task.
+# The channel is a choice in Settings; the app passes it on to the task. A release is taken from
+# Stable, where most people are. On Nightly the task could still find the newest nightly instead,
+# while GitHub's cache has the old stable feed.
+$channel = if ($To -match 'nightly') { 'nightly' } else { 'stable' }
 New-Item -ItemType Directory $data | Out-Null
 $settings = Join-Path $data 'desktop-settings.json'
-@{ updateChannel = 'nightly'; walkthroughCompleted = $true } | ConvertTo-Json | Set-Content $settings -Encoding utf8NoBOM
+@{ updateChannel = $channel; walkthroughCompleted = $true } | ConvertTo-Json | Set-Content $settings -Encoding utf8NoBOM
 $app = Start-Process $exe -ArgumentList '--minimized' -PassThru
 Start-Sleep 15
 Check "$old keeps running" (-not $app.HasExited)
-Check 'the task was told the channel' ((Get-Content (Join-Path $shared 'update-channel') -Raw).Trim() -eq 'nightly')
+Check 'the task was told the channel' ((Get-Content (Join-Path $shared 'update-channel') -Raw).Trim() -eq $channel)
 $identity = Join-Path $data 'identity.key'
 $identityHash = (Get-FileHash $identity -Algorithm SHA256).Hash
 # Setup asks a running copy to quit and come back. Older ones don't
@@ -234,7 +237,7 @@ Start-Sleep 10
 Check "$To keeps running" (-not $app.HasExited)
 Check 'the app that runs is the new one' ((Get-Item $app.Path).VersionInfo.ProductVersion -eq $To)
 Check "it kept this PC's identity" ((Get-FileHash $identity -Algorithm SHA256).Hash -eq $identityHash)
-Check 'it kept the channel' ((Get-Content $settings -Raw | ConvertFrom-Json).updateChannel -eq 'nightly')
+Check 'it kept the channel' ((Get-Content $settings -Raw | ConvertFrom-Json).updateChannel -eq $channel)
 $left = UpdateLeftovers
 Check "nothing of the update is left$(if ($left) { " ($($left -join ', '))" })" ($left.Count -eq 0)
 $others = OthersMayWrite
