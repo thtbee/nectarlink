@@ -453,4 +453,14 @@ class ReceiveDestinationTest {
             intent.data,
         )
     }
+
+    @Test
+    fun `Show in folder finds the folder a file came in`() {
+        val address = "content://${context.packageName}.files/downloads/Trip/Day 1/a.jpg"
+        assertEquals("primary:Download/Nectarlink/Trip/Day 1", ReceivedFolder.placeOf(context, address).documentId)
+        val path = ReceiveDestination.sharedStorage().resolve("Download/Nectarlink/Trip/a.jpg").path
+        assertEquals("primary:Download/Nectarlink/Trip", ReceivedFolder.placeOf(context, path).documentId)
+        val traversal = "content://${context.packageName}.files/downloads/../../a.jpg"
+        assertEquals(ReceivedFolder.defaultPlace(context), ReceivedFolder.placeOf(context, traversal))
+    }
 }

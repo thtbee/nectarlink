@@ -41,7 +41,7 @@ To save them somewhere else, tap **Save received files in** in Android **Setting
 
 When the folder can't be used, because the card is out, full, or the folder is gone, files go to `Download/Nectarlink` instead. The first notification after that says so, and so does the setting for as long as the folder can't be reached.
 
-The phone's notification for them has **Show in folder**, and tapping it after a folder came opens that folder. To have that open in your own file manager, pick it in Android **Settings › Files and photos › Show received files in**: the list has the apps on the phone that can show a folder. NectarLink remembers the app and opens `Download/Nectarlink`, the folder you picked for received files, or the folder you sent, in it. **Show in folder** on a received file in the Timeline uses it too. Until you pick one, or if that app is uninstalled, it's Android's Downloads list, or for files saved in a folder you picked, the phone's own file manager.
+The phone's notification for them has **Show in folder**, and tapping it after a folder came opens that folder. To have that open in your own file manager, pick it in Android **Settings › Files and photos › Show received files in**: the list has the apps on the phone that can show a folder. NectarLink remembers the app and opens `Download/Nectarlink`, the folder you picked for received files, or the folder you sent, in it. **Show in folder** on a received file in the Timeline uses it too. Until you pick one, or if that app is uninstalled, the folder opens in Android's own Files app. If the phone has none that can show a folder, another app that can opens it, and if there's no such app either, you get Android's Downloads list.
 
 ### Sending Files and Folders from Phone to PC
 
