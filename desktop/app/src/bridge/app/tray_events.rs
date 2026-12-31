@@ -299,6 +299,14 @@ pub(super) fn on_tray_event(qt: &CxxQtThread<qobject::AppController>, event: tra
         tray::TrayEvent::ScanDocument => crate::continuity_camera::start("scan"),
         tray::TrayEvent::OpenLinkOnPhone => crate::links::open_copied_link_on_phone(),
         tray::TrayEvent::ToggleNotificationsPause => toggle_notifications_pause(),
+        tray::TrayEvent::ClearNotifications => {
+            // It clears them on the phones too, so the page asks, as its own Clear all does.
+            let _ = qt.queue(|mut object| {
+                object.as_mut().set_clear_notifications_asked(true);
+                object.as_mut().set_current_page(QString::from("notifications"));
+                object.activate_requested();
+            });
+        }
         tray::TrayEvent::ShowIsland => {
             let _ = qt.queue(|object| object.island_show_requested());
         }

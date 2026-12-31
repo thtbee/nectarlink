@@ -140,6 +140,7 @@ struct LinuxTrayState {
     QPointer<QAction> findPhoneAction;
     QPointer<QAction> openLinkAction;
     QPointer<QAction> pauseAction;
+    QPointer<QAction> clearAction;
     QPointer<QAction> showIslandAction;
     QPointer<QAction> stopSharingAction;
     QList<QPointer<QAction>> batteryRows;
@@ -148,6 +149,8 @@ struct LinuxTrayState {
     QString stopSharingLabel;
     bool phoneActionsEnabled = false;
     bool islandHidden = false;
+    // A phone has notifications to clear.
+    bool canClear = false;
     // The icon is hidden in Settings (#1514): the menu stays, ready to show
     // the icon again with the tooltip kept here.
     bool hidden = false;
