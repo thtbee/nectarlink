@@ -787,7 +787,6 @@
     <string name="unlock_key_refused_text">Kho khóa bảo mật của điện thoại này đã từ chối khóa. Hãy gửi báo cáo từ NectarLink để chúng tôi xem xét.</string>
 <string name="mic_pc_toggle_hint_auto">PC này có thể bật micrô ngay, không cần chạm trên điện thoại.</string>
 <string name="start_without_asking_toggle">Bật máy ảnh và micrô mà không cần hỏi</string>
-<string name="start_without_asking_hint">PC này có thể bật chúng mà không cần chạm trên điện thoại.</string>
     <string name="mirror_ask_toggle">Hỏi trước khi chia sẻ màn hình</string>
     <string name="mirror_ask_hint">PC này chờ bạn chạm trước khi xem màn hình hoặc mở ứng dụng ở đây. Trước đó nó cũng không thể gõ hay dùng chuột của nó. Khi tắt, Elevated chia sẻ ngay.</string>
     <string name="manage_apps_toggle">Quản lý ứng dụng từ PC này</string>
@@ -1375,7 +1374,6 @@
 <string name="guide_notif_where">Cài đặt › Thông báo</string>
     <string name="guide_notif_need_2">Nếu bạn đã cài ứng dụng từ một tệp: Cho phép các chế độ cài đặt bị hạn chế trong Thông tin ứng dụng (Android 13+).</string>
 <string name="guide_notif_phone_1">Mở Cài đặt › Thông báo và chạm Cho phép.</string>
-    <string name="guide_notif_phone_2">Bật NectarLink trong phần truy cập thông báo của Android.</string>
 <string name="guide_notif_pc_1">Chúng hiện trong trung tâm thông báo của PC và trong NectarLink.</string>
 <string name="guide_notif_pc_2">Trả lời trên thẻ, hoặc bỏ qua để xóa trên cả hai thiết bị.</string>
     <string name="guide_notif_privacy">Chúng được mã hóa khi gửi đến PC và không được giữ trên điện thoại này.</string>
@@ -1417,7 +1415,6 @@
     <string name="guide_clip_phone_2">Mở Lịch sử bảng nhớ tạm trên Trang chủ để sao chép, ghim hoặc xóa các mục.</string>
 <string name="guide_clip_pc_1">Những gì bạn sao chép trên PC sẽ vào bảng nhớ tạm của điện thoại này.</string>
 <string name="guide_clip_privacy">Lịch sử được mã hóa trên điện thoại này. Những gì trình quản lý mật khẩu đánh dấu là nhạy cảm sẽ bị bỏ qua.</string>
-<string name="guide_clip_limits">Trên Android 10+, NectarLink cần Elevated để đọc bảng nhớ tạm trong nền.</string>
 <!-- 6. Send clipboard -->
 <string name="guide_tile_title">Gửi bảng nhớ tạm</string>
 <string name="guide_tile_summary">Gửi bảng nhớ tạm đến PC từ bất kỳ ứng dụng nào, bằng một ô Cài đặt nhanh.</string>
@@ -1536,12 +1533,10 @@
     <string name="guide_recorder_phone_2">Nhấn Thêm mốc để đánh dấu một thời điểm, và nhấn Gửi khi xong.</string>
 <string name="guide_recorder_pc_1">Bản ghi sẽ vào thư mục Tải xuống và Timeline trên PC.</string>
 <string name="guide_recorder_privacy">Chỉ dùng micrô khi đang ghi. Bản ghi nằm trong bộ nhớ riêng cho đến khi được gửi.</string>
-    <string name="guide_recorder_limits">Nếu PC ngoại tuyến, bản ghi âm chờ ở đây và được gửi khi PC kết nối lại.</string>
 <!-- 20. Control PC -->
 <string name="guide_remote_title">Điều khiển PC</string>
 <string name="guide_remote_summary">Dùng điện thoại làm bàn di chuột, bàn phím, mic đọc chính tả, air mouse hoặc điều khiển trình chiếu cho PC.</string>
     <string name="guide_remote_where">Trang chủ › Điều khiển › Điều khiển PC</string>
-    <string name="guide_remote_phone_1">Trên Trang chủ, chạm Điều khiển PC.</string>
     <string name="guide_remote_phone_2">Chuyển giữa Touchpad, Air Mouse, Trang chiếu, Màn hình và Bàn phím.</string>
 <string name="guide_remote_pc_1">Cho phép trên PC khi được hỏi.</string>
 <string name="guide_remote_limits">Air mouse cần điện thoại có con quay hồi chuyển.</string>
@@ -1966,7 +1961,6 @@
     <string name="settings_daily_count_body">Mỗi ngày một lần: phiên bản ứng dụng, nền tảng và mẫu máy, số lần mỗi tính năng hoạt động hoặc lỗi, và một ID ngẫu nhiên chỉ tạo ra cho số đếm này.</string>
     <string name="deck_confirm_restart_title">Khởi động lại %1$s?</string>
     <string name="deck_confirm_shut_down_title">Tắt %1$s?</string>
-    <string name="deck_confirm_power_text">Ứng dụng có dữ liệu chưa lưu vẫn có thể chặn việc này.</string>
     <string name="deck_confirm_restart">Khởi động lại</string>
     <string name="deck_confirm_shut_down">Tắt máy</string>
     <string name="deck_default_restart">Khởi động lại</string>
@@ -2263,7 +2257,6 @@
     <string name="disclosure_privacy_policy">Chính sách quyền riêng tư</string>
     <string name="apps_share_off">Các PC đã ghép nối không thấy ứng dụng của điện thoại này.</string>
     <string name="apps_share_on">Các PC đã ghép nối thấy ứng dụng của điện thoại này.</string>
-    <string name="settings_privacy_body">NectarLink gửi gì, gửi đến đâu và những gì ở lại trên thiết bị của bạn.</string>
     <string name="confirm_uninstall_title">Gỡ cài đặt %1$s?</string>
     <string name="confirm_uninstall_text">%1$s yêu cầu. Chạm để xác nhận trên điện thoại này.</string>
     <string name="confirm_trash_title">Chuyển ảnh và video vào thùng rác?</string>
@@ -2355,7 +2348,6 @@
     <string name="settings_relay_hint">Dùng cho dữ liệu di động khi bạn không có Wi-Fi.</string>
     <string name="settings_away_page_title">Khi bạn rời đi</string>
     <string name="settings_away_intro">Cho %1$s. Điện thoại tự biết khi bạn ở gần và giữ các giới hạn này.</string>
-    <string name="settings_device_intro">Những gì %1$s được làm trên điện thoại này.</string>
     <string name="settings_device_access">Những gì PC có thể dùng</string>
     <string name="device_use_notifications">Thông báo</string>
     <string name="device_use_notifications_hint">Hiện thông báo của điện thoại này ở đó để đọc, trả lời và xóa.</string>

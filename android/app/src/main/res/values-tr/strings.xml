@@ -794,7 +794,6 @@
     <string name="unlock_key_refused_text">Bu telefonun güvenli anahtar deposu anahtarı reddetti. İnceleyebilmemiz için NectarLink üzerinden bir rapor gönderin.</string>
     <string name="mic_pc_toggle_hint_auto">Bu bilgisayar, telefona dokunulmadan mikrofonu hemen açabilir.</string>
     <string name="start_without_asking_toggle">Kamerayı ve mikrofonu sormadan başlat</string>
-    <string name="start_without_asking_hint">Bu bilgisayar, telefona dokunulmadan bunları açabilir.</string>
     <string name="mirror_ask_toggle">Ekranımı paylaşmadan önce sor</string>
     <string name="mirror_ask_hint">Bu bilgisayar, ekranınızı görmeden veya burada bir uygulama açmadan önce dokunmanızı bekler. O zamana kadar yazamaz ve faresini de kullanamaz. Kapalıyken Elevated hemen paylaşır.</string>
     <string name="manage_apps_toggle">Uygulamaları bu bilgisayardan yönet</string>
@@ -1421,7 +1420,6 @@
     <string name="guide_notif_where">Ayarlar › Bildirimler</string>
     <string name="guide_notif_need_2">Uygulamayı bir dosyadan yüklediyseniz: Uygulama bilgileri bölümünde Kısıtlanmış ayarlara izin ver (Android 13+).</string>
     <string name="guide_notif_phone_1">Ayarlar › Bildirimler\'i açın ve İzin ver\'e dokunun.</string>
-    <string name="guide_notif_phone_2">Android\'in bildirim erişimi ayarında NectarLink\'i açın.</string>
     <string name="guide_notif_pc_1">Bilgisayarın bildirim merkezinde ve NectarLink\'te görünürler.</string>
     <string name="guide_notif_pc_2">Kartta yanıtlayın veya iki cihazdan da silmek için kapatın.</string>
     <string name="guide_notif_privacy">Bilgisayarlarınıza şifreli gider ve bu telefonda saklanmaz.</string>
@@ -1467,7 +1465,6 @@
     <string name="guide_clip_phone_2">Öğeleri kopyalamak, sabitlemek veya silmek için Ana Sayfa\'da Pano geçmişi\'ni açın.</string>
     <string name="guide_clip_pc_1">Bilgisayarda kopyaladıklarınız bu telefonun panosuna gelir.</string>
     <string name="guide_clip_privacy">Geçmiş bu telefonda şifrelidir. Parola yöneticilerinin hassas olarak işaretledikleri dışarıda bırakılır.</string>
-    <string name="guide_clip_limits">Android 10+ sürümünde NectarLink\'in panoyu arka planda okuması için Elevated gerekir.</string>
 
     <!-- 6. Send clipboard -->
     <string name="guide_tile_title">Panoyu gönder</string>
@@ -1599,13 +1596,11 @@
     <string name="guide_recorder_phone_2">Bir anı işaretlemek için İşaretçi ekle\'ye, bitince Gönder\'e dokunun.</string>
     <string name="guide_recorder_pc_1">Kayıtlar bilgisayarınızın İndirilenler klasörüne ve Timeline\'ına gelir.</string>
     <string name="guide_recorder_privacy">Mikrofonu yalnızca kayıt sırasında kullanır. Kayıtlar gönderilene kadar özel depolamada kalır.</string>
-    <string name="guide_recorder_limits">Bilgisayar çevrimdışıysa kayıt burada bekler ve bilgisayar yeniden bağlandığında gönderilir.</string>
 
     <!-- 20. Control PC -->
     <string name="guide_remote_title">Bilgisayarı kontrol et</string>
     <string name="guide_remote_summary">Telefonunuzu bilgisayarınız için dokunmatik yüzey, klavye, dikte mikrofonu, air mouse veya slayt kumandası olarak kullanın.</string>
     <string name="guide_remote_where">Ana Sayfa › Kontrol › Bilgisayarı kontrol et</string>
-    <string name="guide_remote_phone_1">Ana Sayfa\'da Bilgisayarı kontrol et\'e dokunun.</string>
     <string name="guide_remote_phone_2">Dokunmatik yüzey, Air mouse, Slaytlar, Ekran ve Klavye arasında geçiş yapın.</string>
     <string name="guide_remote_pc_1">Sorduğunda bilgisayarınızda izin verin.</string>
     <string name="guide_remote_limits">Air mouse için jiroskoplu bir telefon gerekir.</string>
@@ -2042,7 +2037,6 @@
     <string name="settings_daily_count_body">Günde bir kez: uygulama sürümü, platform ve model, her özelliğin kaç kez çalıştığı ya da başarısız olduğu ve yalnızca bu sayım için oluşturulan rastgele bir kimlik.</string>
     <string name="deck_confirm_restart_title">%1$s yeniden başlatılsın mı?</string>
     <string name="deck_confirm_shut_down_title">%1$s kapatılsın mı?</string>
-    <string name="deck_confirm_power_text">Kaydedilmemiş işi olan uygulamalar bunu hâlâ durdurabilir.</string>
     <string name="deck_confirm_restart">Yeniden başlat</string>
     <string name="deck_confirm_shut_down">Kapat</string>
     <string name="deck_default_restart">Yeniden başlat</string>
@@ -2339,7 +2333,6 @@
     <string name="disclosure_privacy_policy">Gizlilik politikası</string>
     <string name="apps_share_off">Eşleştirilmiş bilgisayarlar bu telefonun uygulamalarını göremez.</string>
     <string name="apps_share_on">Eşleştirilmiş bilgisayarlar bu telefonun uygulamalarını görebilir.</string>
-    <string name="settings_privacy_body">NectarLink\'in ne gönderdiği, nereye gittiği ve cihazlarınızda ne kaldığı.</string>
     <string name="confirm_uninstall_title">%1$s kaldırılsın mı?</string>
     <string name="confirm_uninstall_text">%1$s istedi. Bu telefonda onaylamak için dokunun.</string>
     <string name="confirm_trash_title">Fotoğraflar ve videolar çöp kutusuna taşınsın mı?</string>
@@ -2431,7 +2424,6 @@
     <string name="settings_relay_hint">Wi-Fi\'dan uzaktayken mobil veri için.</string>
     <string name="settings_away_page_title">Uzaktayken</string>
     <string name="settings_away_intro">%1$s için. Yakında olup olmadığınıza telefon karar verir ve bu sınırları uygular.</string>
-    <string name="settings_device_intro">%1$s bu telefonda neler yapabilir.</string>
     <string name="settings_device_access">Neleri kullanabilir</string>
     <string name="device_use_notifications">Bildirimler</string>
     <string name="device_use_notifications_hint">Bu telefonun bildirimlerini orada gösterir; okuyabilir, yanıtlayabilir ve temizleyebilirsiniz.</string>

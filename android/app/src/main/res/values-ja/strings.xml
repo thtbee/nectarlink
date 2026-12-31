@@ -789,7 +789,6 @@
     <string name="unlock_key_refused_text">このスマートフォンの安全なキー保存領域がキーを拒否しました。調査できるよう、NectarLinkからレポートを送ってください。</string>
     <string name="mic_pc_toggle_hint_auto">このPCは、スマートフォンをタップしなくても、すぐにマイクをオンにできます。</string>
     <string name="start_without_asking_toggle">確認なしでカメラとマイクを開始</string>
-    <string name="start_without_asking_hint">このPCは、スマートフォンをタップしなくてもオンにできます。</string>
     <string name="mirror_ask_toggle">画面を共有する前に確認する</string>
     <string name="mirror_ask_hint">このPCは、画面を見る前やここでアプリを開く前に、タップを待ちます。それまでは入力もPCのマウスの操作もできません。オフの場合、Elevatedはすぐに共有します。</string>
     <string name="manage_apps_toggle">このPCからアプリを管理</string>
@@ -1413,7 +1412,6 @@
     <string name="guide_notif_where">設定 › 通知</string>
     <string name="guide_notif_need_2">アプリをファイルからインストールした場合：アプリ情報の「制限付き設定を許可」（Android 13以降）。</string>
     <string name="guide_notif_phone_1">「設定」›「通知」を開き、「許可」をタップします。</string>
-    <string name="guide_notif_phone_2">Android の通知へのアクセスで NectarLink をオンにします。</string>
     <string name="guide_notif_pc_1">PCの通知センターとNectarLinkに表示されます。</string>
     <string name="guide_notif_pc_2">カードで返信するか、閉じると両方のデバイスから消えます。</string>
     <string name="guide_notif_privacy">暗号化されてPCに送られ、このスマートフォンには保存されません。</string>
@@ -1459,7 +1457,6 @@
     <string name="guide_clip_phone_2">ホームで「クリップボード履歴」を開くと、クリップのコピー、ピン留め、削除ができます。</string>
     <string name="guide_clip_pc_1">PCでコピーした内容が、このスマートフォンのクリップボードに入ります。</string>
     <string name="guide_clip_privacy">履歴はこのスマートフォンで暗号化されています。パスワードマネージャーが機密とした内容は含まれません。</string>
-    <string name="guide_clip_limits">Android 10以降では、バックグラウンドでクリップボードを読み取るのにElevatedが必要です。</string>
 
     <!-- 6. Send clipboard -->
     <string name="guide_tile_title">クリップボードを送信</string>
@@ -1591,13 +1588,11 @@
     <string name="guide_recorder_phone_2">「マーカーを追加」でその時点に印を付け、終わったら「送信」をタップします。</string>
     <string name="guide_recorder_pc_1">録音はPCの「ダウンロード」とTimelineに入ります。</string>
     <string name="guide_recorder_privacy">録音中だけマイクを使います。録音は送信されるまで専用ストレージに保存されます。</string>
-    <string name="guide_recorder_limits">PCがオフラインの場合、録音はここで待機し、再接続すると送信されます。</string>
 
     <!-- 20. Control PC -->
     <string name="guide_remote_title">PCの操作</string>
     <string name="guide_remote_summary">スマートフォンを、PCのタッチパッド、キーボード、音声入力用マイク、エアマウス、スライド用リモコンとして使えます。</string>
     <string name="guide_remote_where">ホーム › 操作 › PCの操作</string>
-    <string name="guide_remote_phone_1">ホームで「PCの操作」をタップします。</string>
     <string name="guide_remote_phone_2">タッチパッド、エアマウス、スライド、画面、キーボードを切り替えます。</string>
     <string name="guide_remote_pc_1">PCで確認が出たら許可してください。</string>
     <string name="guide_remote_limits">エアマウスには、ジャイロセンサー付きのスマートフォンが必要です。</string>
@@ -2030,7 +2025,6 @@
     <string name="settings_daily_count_body">1日1回、アプリのバージョン、プラットフォームと機種、各機能が成功・失敗した回数、このカウントのためだけに作られたランダムなIDを送ります。</string>
     <string name="deck_confirm_restart_title">%1$s を再起動しますか？</string>
     <string name="deck_confirm_shut_down_title">%1$s をシャットダウンしますか？</string>
-    <string name="deck_confirm_power_text">保存していない作業があるアプリが止めることもあります。</string>
     <string name="deck_confirm_restart">再起動</string>
     <string name="deck_confirm_shut_down">シャットダウン</string>
     <string name="deck_default_restart">再起動</string>
@@ -2327,7 +2321,6 @@
     <string name="disclosure_privacy_policy">プライバシーポリシー</string>
     <string name="apps_share_off">ペアリング済みのPCはこのスマートフォンのアプリを表示できません。</string>
     <string name="apps_share_on">ペアリング済みのPCはこのスマートフォンのアプリを表示できます。</string>
-    <string name="settings_privacy_body">NectarLinkが何を送り、どこに送られ、何がお使いのデバイスに残るか。</string>
     <string name="confirm_uninstall_title">%1$sをアンインストールしますか？</string>
     <string name="confirm_uninstall_text">%1$sからのリクエストです。タップしてこのスマートフォンで確認してください。</string>
     <string name="confirm_trash_title">写真と動画をゴミ箱に移動しますか？</string>
@@ -2419,7 +2412,6 @@
     <string name="settings_relay_hint">Wi-Fi がないときのモバイルデータ通信用です。</string>
     <string name="settings_away_page_title">離れているとき</string>
     <string name="settings_away_intro">%1$s 用です。近くにいるかはスマートフォンが判断し、この制限を守ります。</string>
-    <string name="settings_device_intro">%1$s がこのスマートフォンでできること。</string>
     <string name="settings_device_access">使用できるもの</string>
     <string name="device_use_notifications">通知</string>
     <string name="device_use_notifications_hint">このスマートフォンの通知をPCに表示し、確認、返信、消去できます。</string>

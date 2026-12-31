@@ -572,7 +572,6 @@ internal fun StoragePage(env: SettingsEnv) {
             LinkRow(
                 key = SettingRow.PRIVACY_POLICY.key,
                 title = stringResource(R.string.disclosure_privacy_policy),
-                hint = stringResource(R.string.settings_privacy_body),
                 onClick = { Link.open(context, Link.PRIVACY) },
             )
         }

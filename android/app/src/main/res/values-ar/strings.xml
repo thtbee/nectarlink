@@ -796,7 +796,6 @@
     <string name="unlock_key_refused_text">رفض مخزن المفاتيح الآمن في هذا الهاتف المفتاح. أرسل تقريرًا من NectarLink حتى نتمكن من فحص المشكلة.</string>
     <string name="mic_pc_toggle_hint_auto">يمكن لهذا الكمبيوتر تشغيل الميكروفون فورًا، دون النقر على الهاتف.</string>
     <string name="start_without_asking_toggle">تشغيل الكاميرا والميكروفون دون سؤال</string>
-    <string name="start_without_asking_hint">يمكن لهذا الكمبيوتر تشغيلهما دون النقر على الهاتف.</string>
     <string name="mirror_ask_toggle">السؤال قبل مشاركة شاشتي</string>
     <string name="mirror_ask_hint">ينتظر هذا الكمبيوتر نقرتك قبل أن يرى شاشتك أو يفتح تطبيقًا هنا. وحتى ذلك الحين لا يمكنه الكتابة ولا استخدام الماوس أيضًا. عند إيقاف هذا، تشارك Elevated فورًا.</string>
     <string name="manage_apps_toggle">إدارة التطبيقات من هذا الكمبيوتر</string>
@@ -1369,7 +1368,6 @@
     <string name="guide_notif_where">الإعدادات › الإشعارات</string>
     <string name="guide_notif_need_2">إذا ثبّتَّ التطبيق من ملف: \"السماح بالإعدادات المحظورة\" في معلومات التطبيق (Android 13 والإصدارات الأحدث).</string>
     <string name="guide_notif_phone_1">افتح الإعدادات › الإشعارات وانقر على سماح.</string>
-    <string name="guide_notif_phone_2">شغّل NectarLink في إعدادات الوصول إلى الإشعارات في Android.</string>
     <string name="guide_notif_pc_1">تظهر في مركز الإشعارات على الكمبيوتر وفي NectarLink.</string>
     <string name="guide_notif_pc_2">ردّ على البطاقة، أو تجاهلها لإزالتها من الجهازين.</string>
     <string name="guide_notif_privacy">تنتقل إلى أجهزة الكمبيوتر مشفّرة ولا تُحفظ على هذا الهاتف.</string>
@@ -1407,7 +1405,6 @@
     <string name="guide_clip_phone_2">افتح \"سجل الحافظة\" في الرئيسية لنسخ العناصر أو تثبيتها أو حذفها.</string>
     <string name="guide_clip_pc_1">ما تنسخه على الكمبيوتر يصل إلى حافظة هذا الهاتف.</string>
     <string name="guide_clip_privacy">السجل مشفّر على هذا الهاتف. ويُستثنى منه ما تصنّفه برامج إدارة كلمات المرور على أنه حساس.</string>
-    <string name="guide_clip_limits">على Android 10 والإصدارات الأحدث، يحتاج NectarLink إلى Elevated لقراءة الحافظة في الخلفية.</string>
     <string name="guide_tile_title">إرسال الحافظة</string>
     <string name="guide_tile_summary">أرسل حافظتك إلى الكمبيوتر من أي تطبيق، بمربع في الإعدادات السريعة.</string>
     <string name="guide_tile_where">لوحة الإعدادات السريعة في Android › إرسال الحافظة</string>
@@ -1511,11 +1508,9 @@
     <string name="guide_recorder_phone_2">انقر على \"إضافة علامة\" لتمييز لحظة، ثم على \"إرسال\" عند الانتهاء.</string>
     <string name="guide_recorder_pc_1">تصل التسجيلات إلى التنزيلات وإلى Timeline على الكمبيوتر.</string>
     <string name="guide_recorder_privacy">يستخدم الميكروفون أثناء التسجيل فقط. تبقى التسجيلات في مساحة تخزين خاصة حتى إرسالها.</string>
-    <string name="guide_recorder_limits">إذا كان الكمبيوتر غير متصل، ينتظر التسجيل هنا ويُرسل عند إعادة اتصاله.</string>
     <string name="guide_remote_title">التحكم بالكمبيوتر</string>
     <string name="guide_remote_summary">استخدم هاتفك كلوحة لمس أو لوحة مفاتيح أو ميكروفون للإملاء أو ماوس هوائي أو جهاز تحكم في الشرائح للكمبيوتر.</string>
     <string name="guide_remote_where">الرئيسية › التحكم › التحكم بالكمبيوتر</string>
-    <string name="guide_remote_phone_1">في الرئيسية، انقر على \"التحكم بالكمبيوتر\".</string>
     <string name="guide_remote_phone_2">بدّل بين لوحة اللمس والماوس الهوائي والشرائح والشاشة ولوحة المفاتيح.</string>
     <string name="guide_remote_pc_1">اسمح بذلك على الكمبيوتر عندما يسألك.</string>
     <string name="guide_remote_limits">يحتاج الماوس الهوائي إلى هاتف مزوّد بجيروسكوب.</string>
@@ -1828,7 +1823,6 @@
     <string name="settings_daily_count_body">مرة واحدة يوميًا: إصدار التطبيق والنظام الأساسي والطراز، وعدد مرات نجاح كل ميزة أو فشلها، ومعرّف عشوائي أُنشئ لهذا الإحصاء فقط.</string>
     <string name="deck_confirm_restart_title">هل تريد إعادة تشغيل %1$s؟</string>
     <string name="deck_confirm_shut_down_title">هل تريد إيقاف تشغيل %1$s؟</string>
-    <string name="deck_confirm_power_text">لا يزال بإمكان التطبيقات المفتوحة عليه التي تحتوي على عمل غير محفوظ أن توقف العملية.</string>
     <string name="deck_confirm_restart">إعادة التشغيل</string>
     <string name="deck_confirm_shut_down">إيقاف التشغيل</string>
     <string name="deck_default_restart">إعادة التشغيل</string>
@@ -2111,7 +2105,6 @@
     <string name="disclosure_privacy_policy">سياسة الخصوصية</string>
     <string name="apps_share_off">لا تستطيع أجهزة الكمبيوتر المقترنة رؤية تطبيقات هذا الهاتف.</string>
     <string name="apps_share_on">يمكن لأجهزة الكمبيوتر المقترنة رؤية تطبيقات هذا الهاتف.</string>
-    <string name="settings_privacy_body">ما يرسله NectarLink وأين يذهب وما يبقى على أجهزتك.</string>
     <string name="confirm_uninstall_title">هل تريد إلغاء تثبيت %1$s؟</string>
     <string name="confirm_uninstall_text">طلب %1$s ذلك. انقر للتأكيد على هذا الهاتف.</string>
     <string name="confirm_trash_title">هل تريد نقل الصور ومقاطع الفيديو إلى سلة المهملات؟</string>
@@ -2325,7 +2318,6 @@
     <string name="settings_relay_hint">لبيانات الجوال، عندما تكون بعيدًا عن Wi-Fi.</string>
     <string name="settings_away_page_title">عندما تكون بعيدًا</string>
     <string name="settings_away_intro">لجهاز %1$s. يحدد الهاتف متى تكون قريبًا ويطبّق هذه القيود.</string>
-    <string name="settings_device_intro">ما يمكن لـ %1$s فعله على هذا الهاتف.</string>
     <string name="settings_device_access">ما يمكنه استخدامه</string>
     <string name="device_use_notifications">الإشعارات</string>
     <string name="device_use_notifications_hint">يعرض إشعارات هذا الهاتف هناك، لقراءتها والرد عليها ومسحها.</string>

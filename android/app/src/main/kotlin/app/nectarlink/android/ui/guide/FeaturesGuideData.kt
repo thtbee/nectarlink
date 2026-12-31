@@ -140,7 +140,6 @@ object FeaturesGuideCatalog {
             ),
             stepByStepPhoneResIds = listOf(
                 R.string.guide_notif_phone_1,
-                R.string.guide_notif_phone_2,
             ),
             stepByStepPcResIds = listOf(
                 R.string.guide_notif_pc_1,
@@ -287,7 +286,6 @@ object FeaturesGuideCatalog {
                 R.string.guide_clip_pc_1,
             ),
             dataAndPrivacyRes = R.string.guide_clip_privacy,
-            limitsRes = R.string.guide_clip_limits,
             evaluateBadge = { state ->
                 if (state.devices.none { it.online }) {
                     FeatureLiveBadge.ConnectPcToCheck
@@ -688,7 +686,6 @@ object FeaturesGuideCatalog {
                 R.string.guide_recorder_pc_1,
             ),
             dataAndPrivacyRes = R.string.guide_recorder_privacy,
-            limitsRes = R.string.guide_recorder_limits,
             evaluateBadge = { state ->
                 if (state.devices.none { it.online }) {
                     FeatureLiveBadge.ConnectPcToCheck
@@ -709,7 +706,6 @@ object FeaturesGuideCatalog {
             whereTextRes = R.string.guide_remote_where,
             showMeTarget = GuideHighlightTarget.HOME_PC_CARD,
             stepByStepPhoneResIds = listOf(
-                R.string.guide_remote_phone_1,
                 R.string.guide_remote_phone_2,
                 R.string.guide_remote_phone_3,
                 R.string.guide_remote_opt_2,

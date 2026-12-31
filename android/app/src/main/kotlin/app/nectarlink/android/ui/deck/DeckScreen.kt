@@ -464,7 +464,7 @@ internal fun rememberDeckTilePress(
                     pcName,
                 ))
             },
-            text = { Text(stringResource(R.string.deck_confirm_power_text)) },
+            text = { Text(stringResource(R.string.restart_pc_text)) },
             confirmButton = {
                 TextButton(enabled = available, onClick = {
                     confirming = null

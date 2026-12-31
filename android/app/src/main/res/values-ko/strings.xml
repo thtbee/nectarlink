@@ -793,7 +793,6 @@
     <string name="unlock_key_refused_text">이 휴대폰의 보안 키 저장소에서 키를 거부했습니다. 원인을 확인할 수 있도록 NectarLink에서 문제 보고를 보내 주세요.</string>
     <string name="mic_pc_toggle_hint_auto">이 PC에서 휴대폰을 탭하지 않고도 마이크를 바로 켤 수 있습니다.</string>
     <string name="start_without_asking_toggle">묻지 않고 카메라와 마이크 시작</string>
-    <string name="start_without_asking_hint">이 PC에서 휴대폰을 탭하지 않고도 켤 수 있습니다.</string>
     <string name="mirror_ask_toggle">화면 공유 전에 확인</string>
     <string name="mirror_ask_hint">이 PC는 화면을 보거나 여기에서 앱을 열기 전에 탭을 기다립니다. 그때까지는 입력하거나 PC의 마우스를 쓸 수도 없습니다. 끄면 Elevated가 바로 공유합니다.</string>
     <string name="manage_apps_toggle">이 PC에서 앱 관리</string>
@@ -1417,7 +1416,6 @@
     <string name="guide_notif_where">설정 › 알림</string>
     <string name="guide_notif_need_2">파일로 앱을 설치했다면: 앱 정보에서 제한된 설정 허용(Android 13 이상).</string>
     <string name="guide_notif_phone_1">설정 › 알림을 열고 허용을 탭하세요.</string>
-    <string name="guide_notif_phone_2">Android의 알림 접근 설정에서 NectarLink를 켜세요.</string>
     <string name="guide_notif_pc_1">PC 알림 센터와 NectarLink에 표시됩니다.</string>
     <string name="guide_notif_pc_2">카드에서 답장하거나, 닫아서 두 기기에서 모두 지우세요.</string>
     <string name="guide_notif_privacy">암호화되어 PC로 전송되며 이 휴대폰에는 보관되지 않습니다.</string>
@@ -1463,7 +1461,6 @@
     <string name="guide_clip_phone_2">홈에서 클립보드 기록을 열어 클립을 복사, 고정, 삭제하세요.</string>
     <string name="guide_clip_pc_1">PC에서 복사한 내용이 이 휴대폰의 클립보드에 들어옵니다.</string>
     <string name="guide_clip_privacy">기록은 이 휴대폰에 암호화되어 있습니다. 비밀번호 관리자가 민감하다고 표시한 내용은 제외됩니다.</string>
-    <string name="guide_clip_limits">Android 10 이상에서 NectarLink가 백그라운드에서 클립보드를 읽으려면 Elevated가 필요합니다.</string>
 
     <!-- 6. Send clipboard -->
     <string name="guide_tile_title">클립보드 보내기</string>
@@ -1595,13 +1592,11 @@
     <string name="guide_recorder_phone_2">마커 추가를 탭해 순간을 표시하고, 끝나면 보내기를 탭하세요.</string>
     <string name="guide_recorder_pc_1">녹음은 PC의 다운로드 폴더와 Timeline에 저장됩니다.</string>
     <string name="guide_recorder_privacy">녹음 중에만 마이크를 사용합니다. 녹음은 전송될 때까지 비공개 저장공간에 보관됩니다.</string>
-    <string name="guide_recorder_limits">PC가 오프라인이면 녹음이 여기에서 대기하다가 다시 연결되면 전송됩니다.</string>
 
     <!-- 20. Control PC -->
     <string name="guide_remote_title">PC 제어</string>
     <string name="guide_remote_summary">휴대폰을 PC용 터치패드, 키보드, 받아쓰기 마이크, 에어 마우스 또는 슬라이드 리모컨으로 사용합니다.</string>
     <string name="guide_remote_where">홈 › 제어 › PC 제어</string>
-    <string name="guide_remote_phone_1">홈에서 PC 제어를 탭하세요.</string>
     <string name="guide_remote_phone_2">터치패드, 에어 마우스, 슬라이드, 화면, 키보드 사이를 전환하세요.</string>
     <string name="guide_remote_pc_1">PC에서 물으면 허용하세요.</string>
     <string name="guide_remote_limits">에어 마우스를 사용하려면 자이로스코프가 있는 휴대폰이 필요합니다.</string>
@@ -2034,7 +2029,6 @@
     <string name="settings_daily_count_body">하루에 한 번 앱 버전, 플랫폼 및 모델, 각 기능의 성공 및 실패 횟수, 이 집계만을 위해 만든 임의의 ID를 보냅니다.</string>
     <string name="deck_confirm_restart_title">%1$s을(를) 다시 시작할까요?</string>
     <string name="deck_confirm_shut_down_title">%1$s을(를) 종료할까요?</string>
-    <string name="deck_confirm_power_text">저장하지 않은 작업이 있는 앱이 이를 막을 수 있습니다.</string>
     <string name="deck_confirm_restart">다시 시작</string>
     <string name="deck_confirm_shut_down">시스템 종료</string>
     <string name="deck_default_restart">다시 시작</string>
@@ -2328,7 +2322,6 @@
     <string name="disclosure_privacy_policy">개인정보 처리방침</string>
     <string name="apps_share_off">페어링된 PC에서 이 휴대폰의 앱을 볼 수 없습니다.</string>
     <string name="apps_share_on">페어링된 PC에서 이 휴대폰의 앱을 볼 수 있습니다.</string>
-    <string name="settings_privacy_body">NectarLink가 보내는 정보, 전송되는 곳, 기기에 남는 정보.</string>
     <string name="confirm_uninstall_title">%1$s을(를) 제거할까요?</string>
     <string name="confirm_uninstall_text">%1$s에서 요청했습니다. 탭하여 이 휴대폰에서 확인하세요.</string>
     <string name="confirm_trash_title">사진 및 동영상을 휴지통으로 이동할까요?</string>
@@ -2420,7 +2413,6 @@
     <string name="settings_relay_hint">Wi-Fi가 없을 때 모바일 데이터에서 사용합니다.</string>
     <string name="settings_away_page_title">자리를 비울 때</string>
     <string name="settings_away_intro">%1$s용입니다. 가까이 있는지는 휴대폰이 판단하고 이 제한을 지킵니다.</string>
-    <string name="settings_device_intro">%1$s이(가) 이 휴대폰에서 할 수 있는 일입니다.</string>
     <string name="settings_device_access">사용할 수 있는 항목</string>
     <string name="device_use_notifications">알림</string>
     <string name="device_use_notifications_hint">이 휴대폰의 알림을 PC에 표시하여 읽고, 답장하고, 지울 수 있습니다.</string>
