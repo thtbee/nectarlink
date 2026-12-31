@@ -6,7 +6,8 @@
 //! gets ready and crashes, the others hang; `saves`: asked to quit, it takes 25 seconds to save) and
 //! `data=0|10|1` (the answer to `--can-use-data`).
 //!
-//! `--update` and `--sign <channel> <feed>` are the test's own: the first does what **Update** does.
+//! `--update`, `--go-back <version>` and `--sign <channel> <feed>` are the test's own: the first two
+//! do what **Update** and **Go back** do.
 
 #[cfg(not(all(windows, feature = "test-feed")))]
 fn main() {}
@@ -27,6 +28,7 @@ mod fake {
     use nectarlink_update::{
         installed,
         open::{OPEN_ARG, UPDATED_ARG},
+        previous,
         result::{self, Outcome},
         service, shared, swap, tasks, test_feed, watch,
         win::{scope, update_off},
@@ -74,6 +76,13 @@ mod fake {
             }
             [update_off::SET_UP_ARG] => set_up_choices(),
             ["--update"] => update(),
+            // What **Go back** does before the updater is started.
+            ["--go-back", version] => {
+                installed::go_on_at_next_sign_in(&dir()).unwrap();
+                let ask = shared::Ask::GoBack((*version).to_owned(), previous::Why::Asked);
+                shared::ask(&ask).unwrap();
+                ExitCode::SUCCESS
+            }
             _ => run(&args),
         }
     }
@@ -102,6 +111,10 @@ mod fake {
     fn run(args: &[&str]) -> ExitCode {
         let data = watch::data_dir().unwrap();
         std::fs::create_dir_all(&data).unwrap();
+        // As `starting` in the app's `updater/back.rs`.
+        if installed::under_way() || watch::is_watched() {
+            installed::go_on_at_next_sign_in(&dir()).unwrap();
+        }
         let once = behaviour("run") == "once";
         if !once {
             // The app does this too, but the watching mustn't rely on it getting that far.

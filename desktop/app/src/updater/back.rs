@@ -24,7 +24,22 @@ pub fn starting(data_dir: &Path) {
     trial::clear_leftover(data_dir);
     everyone::clear_leftover(data_dir);
     let _ = std::fs::remove_file(data_dir.join(RAN_WELL_FILE));
+    #[cfg(windows)]
+    if only_me()
+        && (nectarlink_update::installed::under_way() || nectarlink_update::watch::is_watched())
+        && let Some(dir) = install_dir()
+    {
+        go_on_at_next_sign_in(&dir);
+    }
     COUNTS.store(true, Ordering::Release);
+}
+
+/// Without tasks, nothing else goes on after a sign-in (`nectarlink_update::installed`).
+#[cfg(windows)]
+fn go_on_at_next_sign_in(dir: &Path) {
+    if let Err(e) = nectarlink_update::installed::go_on_at_next_sign_in(dir) {
+        tracing::warn!(error = e, "nothing goes on with an update at the next sign-in");
+    }
 }
 
 /// The core runs. With [`is_on_screen`] in any order.
@@ -215,6 +230,10 @@ pub fn go_back() -> Result<(), String> {
         // The version before finds the monitors as their user has them.
         crate::platform::extra_monitor::give_back();
         keep_waiting(open_again(true).map_err(|e| failed(&e))?);
+        // It may be cut off while files are swapped.
+        if let Some(dir) = exe.parent() {
+            go_on_at_next_sign_in(dir);
+        }
         if !exe.parent().is_some_and(|dir| ask_to_go_back(dir, &version, Why::Asked)) {
             cancel_opener();
             return Err(failed("the updater didn't start"));

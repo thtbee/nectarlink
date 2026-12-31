@@ -235,6 +235,26 @@ fn begin(dir: &Path, under: Under, version: &str, admin_only: bool) -> Result<()
     Ok(())
 }
 
+/// Where Windows keeps what it runs once at the account's next sign-in, and the name setup gives
+/// ours (`nectarlink.nsi`, `SIGN_IN`).
+const RUN_ONCE_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\RunOnce";
+const SIGN_IN: &str = "NectarLink Update";
+
+/// For a copy that's only one account's, which has no tasks: at the next sign-in the updater goes on
+/// with what was cut off, and with watching a new version. Setup sees to that for the first sign-in
+/// after an update, and the app, with this, for going back and for any later one. Never this
+/// program for itself: that looks like malware to a virus scanner, as with tasks.
+pub fn go_on_at_next_sign_in(dir: &Path) -> Result<(), String> {
+    if !scope::only_me() {
+        return Ok(());
+    }
+    registry::set_text(RUN_ONCE_KEY, SIGN_IN, &sign_in_command(dir))
+}
+
+fn sign_in_command(dir: &Path) -> String {
+    format!("\"{}\" {}", dir.join("updater").join(IN_USE).display(), crate::watch::SIGN_IN_ARG)
+}
+
 /// Swaps the files, also when that was cut off before (`resumed`), and then notes what's there now.
 fn go_on(dir: &Path, under: Under, resumed: bool) -> Result<Swapped, String> {
     let swapped = match under {
@@ -663,6 +683,16 @@ mod tests {
         flush_files(dir.path()).unwrap();
         assert_eq!(std::fs::read(dir.path().join("platforms").join("a.dll")).unwrap(), b"a");
         assert!(flush_files(&dir.path().join("missing")).is_err());
+    }
+
+    #[test]
+    fn the_next_sign_in_is_noted_as_setup_does_it() {
+        let setup = include_str!("../../installer/nectarlink.nsi");
+        assert!(setup.contains(r#"!define DISPLAY "NectarLink""#));
+        assert!(setup.contains(r#"!define SIGN_IN "${DISPLAY} Update""#) && SIGN_IN == "NectarLink Update");
+        assert!(setup.contains(&format!(r#"!define RUN_ONCE_KEY "{RUN_ONCE_KEY}""#)));
+        let command = sign_in_command(Path::new("$INSTDIR"));
+        assert!(setup.contains(&format!("\"${{SIGN_IN}}\" '{command}'")), "{command}");
     }
 
     #[test]
