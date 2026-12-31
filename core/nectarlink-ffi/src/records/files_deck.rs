@@ -260,6 +260,13 @@ pub struct StorageReadFile {
     pub modified: i64,
 }
 
+/// How much room one of this phone's storages has, in bytes.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct StorageSpace {
+    pub free: u64,
+    pub total: u64,
+}
+
 /// Result of writing a file into this phone's storage (`storage.write`).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct StorageWriteDone {

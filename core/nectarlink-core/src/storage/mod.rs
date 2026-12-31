@@ -18,8 +18,8 @@ use bytes::Bytes;
 use iroh::endpoint::{RecvStream, SendStream};
 pub use nectarlink_protocol::messages::{
     StorageChanged, StorageDelete, StorageEntries, StorageEntry, StorageList, StorageMkdir, StorageRead,
-    StorageReadMeta, StorageRename, StorageThumb, StorageThumbData, StorageVersion, StorageWriteAccept,
-    StorageWriteDone, StorageWriteOffer, is_valid_storage_dir_path, is_valid_storage_id,
+    StorageReadMeta, StorageRename, StorageSpace, StorageThumb, StorageThumbData, StorageVersion,
+    StorageWriteAccept, StorageWriteDone, StorageWriteOffer, is_valid_storage_dir_path, is_valid_storage_id,
     is_valid_storage_name, is_valid_storage_path,
     storage::{MOUNT as STORAGE_MOUNT, READ as STORAGE_READ, THUMB as STORAGE_THUMB, WRITE as STORAGE_WRITE},
 };
@@ -120,6 +120,8 @@ pub struct StorageFolder {
     /// What tells the storage it's on from another ([`crate::Platform::storage_id`]), if the
     /// other device says so.
     pub storage: Option<String>,
+    /// How much room that has ([`crate::Platform::storage_space`]), if it says so.
+    pub space: Option<StorageSpace>,
 }
 
 /// A background copy of a file from or to a phone's shared storage, started by
@@ -530,13 +532,15 @@ struct StorageEntriesRef<'a> {
     more: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     storage: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    space: Option<StorageSpace>,
 }
 
 /// Sanitizes, sorts, paginates, and frames a `storage.entries` reply so it
 /// fits within `max_frame_len`.
 fn build_storage_list_reply(
     raw_entries: Vec<StorageEntry>,
-    storage: Option<&str>,
+    (storage, space): (Option<&str>, Option<StorageSpace>),
     offset: u64,
     reply_to: Option<u64>,
     max_frame_len: usize,
@@ -561,7 +565,7 @@ fn build_storage_list_reply(
     let mut frame_buf = Vec::new();
     loop {
         let more = count < left;
-        let body = StorageEntriesRef { entries: &entries[..count], more, storage };
+        let body = StorageEntriesRef { entries: &entries[..count], more, storage, space };
         let candidate = Envelope::new(types::STORAGE_ENTRIES, &body)?.reply_to(reply_to);
         frame_buf.clear();
         candidate.write_cbor(&mut frame_buf);
@@ -604,22 +608,23 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             }
             shared.storage.lock().unwrap_or_else(|e| e.into_inner()).record_open_folder(peer, &req.path);
             let platform = shared.platform.clone();
-            let path = req.path;
+            let (path, first) = (req.path, req.offset == 0);
             let list = move || {
                 let before = platform.storage_id(&path);
                 let entries = platform.storage_list(&path)?;
                 // A card can be changed while it's read: then it's neither's list.
                 let storage = before.filter(|id| platform.storage_id(&path).as_ref() == Some(id));
-                Ok((entries, storage))
+                let space = if first { platform.storage_space(&path) } else { None };
+                Ok((entries, storage, space))
             };
             let res = tokio::task::spawn_blocking(list)
                 .await
                 .unwrap_or_else(|e| Err(StorageError::Failed(e.to_string())));
             match res {
-                Ok((raw_entries, storage)) => {
+                Ok((raw_entries, storage, space)) => {
                     let reply = build_storage_list_reply(
                         raw_entries,
-                        storage.as_deref(),
+                        (storage.as_deref(), space),
                         req.offset,
                         env.id,
                         MAX_FRAME_LEN,

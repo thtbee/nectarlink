@@ -70,6 +70,7 @@ import app.nectarlink.core.PointerPosition
 import app.nectarlink.core.PointerScreen
 import app.nectarlink.core.StorageEntry
 import app.nectarlink.core.StorageReadFile
+import app.nectarlink.core.StorageSpace
 import app.nectarlink.core.StorageWriteDone
 import app.nectarlink.core.TaskNotify
 import app.nectarlink.core.TouchPhase
@@ -864,6 +865,8 @@ internal class PhonePlatform(
     override fun storageList(path: String): List<StorageEntry> = storage().list(path)
 
     override fun storageId(path: String): String? = storage().idOf(path)
+
+    override fun storageSpace(path: String): StorageSpace? = storage().spaceOf(path)
 
     override fun storageOpenRead(path: String): StorageReadFile = storage().openRead(path)
 
