@@ -78,9 +78,9 @@ jobs:
             git fetch -q origin "refs/tags/$previous:refs/tags/$previous"
             built=$(git rev-list -n 1 "$previous")
             [ "$built" = "$commit" ] && no "main hasn't changed since $previous"
-            # Docs alone don't make a new build.
-            if git diff --name-only --no-renames "$built" "$commit" | bash .github/scripts/docs-only.sh; then
-              no "only docs changed since $previous"
+            # Docs or the iPhone app alone don't make a new build.
+            if git diff --name-only --no-renames "$built" "$commit" | bash .github/scripts/apps-unchanged.sh; then
+              no "only docs, the iPhone app or the report service changed since $previous"
             fi
           fi
 
