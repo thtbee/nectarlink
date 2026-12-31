@@ -166,8 +166,8 @@ fn format_data_subdir_path(path: &str, subdir: &str) -> String {
 /// `<data>\queue_staging\…\<file>.jpg` under transfer staging folders, and
 /// `<file>.jpg` anywhere else outside the app's own folders. A path is taken
 /// to run to the next quote, line break, `: `, `, `, `; ` or ` -> `, or to the
-/// end, since paths may have spaces in them; when that swallows words after a
-/// path, those go too, which errs on the side of writing less.
+/// end, since paths may have spaces in them ([`path_len`]); when that swallows
+/// words after a path, those go too, which errs on the side of writing less.
 fn collapse_paths(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut i = 0;
@@ -185,7 +185,7 @@ fn collapse_paths(text: &str) -> String {
             None
         };
         if let Some(kind) = start {
-            let len = path_len(rest);
+            let len = path_len(rest, text[..i].chars().next_back());
             let path = &rest[..len];
             if is_build_path(path) {
                 out.push_str(path);
@@ -229,6 +229,13 @@ fn path_start(text: &str) -> Option<PathPrefix> {
     if let Some(subdir) = data_user_subdir(text) {
         return Some(PathPrefix::DataSubdir(subdir));
     }
+    // Android's names for a file: `content://...`, `primary:Documents/a.pdf`, and those a
+    // save leaves beside it, which have its name at their end.
+    if ["content://", ".nectarlink-old-", ".nectarlink-part-"].iter().any(|start| text.starts_with(start))
+        || document_id(text)
+    {
+        return Some(PathPrefix::Other);
+    }
     // C:\ or C:/
     if b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/') {
         return Some(PathPrefix::Other);
@@ -245,6 +252,20 @@ fn path_start(text: &str) -> Option<PathPrefix> {
         }
     }
     None
+}
+
+/// Whether `text` starts with a document's ID as Android's own storage writes it: `primary:`,
+/// or an SD card's `1A2B-3C4D:`, and right after it the path.
+fn document_id(text: &str) -> bool {
+    let Some((volume, path)) = text.split_once(':') else { return false };
+    let card = || {
+        volume.len() == 9
+            && volume
+                .bytes()
+                .enumerate()
+                .all(|(at, b)| if at == 4 { b == b'-' } else { b.is_ascii_hexdigit() })
+    };
+    (volume == "primary" || card()) && path.starts_with(|c: char| !c.is_whitespace())
 }
 
 /// [`path_start`] for what follows `file://`: `/home/...`, `/C:/...` (or
@@ -269,17 +290,84 @@ fn is_build_path(path: &str) -> bool {
         || path.replace('\\', "/").contains("/.cargo/registry/")
 }
 
-/// How far the path at the start of `text` runs.
-fn path_len(text: &str) -> usize {
-    const ENDS: [&str; 6] = ["\"", "\n", ": ", ", ", "; ", " -> "];
+/// How far the path at the start of `text` runs, which comes after `before`: a path in
+/// quotes ends at the same quote. A comma, a semicolon or a quote can also be in a name
+/// (`Invoice, Dr Smith.pdf`): the path goes on when more of one follows it.
+fn path_len(text: &str, before: Option<char>) -> usize {
+    let mut from = 0;
+    while let Some(end) = next_end(&text[from..], before) {
+        let at = from + end.at;
+        if !end.maybe || !path_goes_on(&text[at + end.len..], before) {
+            return at;
+        }
+        from = at + end.len;
+    }
+    text.len()
+}
+
+/// Where a path may end.
+struct End {
+    at: usize,
+    len: usize,
+    /// It can be in a name as well.
+    maybe: bool,
+}
+
+/// The first place in `text` where a path that comes after `before` may end.
+fn next_end(text: &str, before: Option<char>) -> Option<End> {
+    let find = |end: &str, maybe| text.find(end).map(|at| End { at, len: end.len(), maybe });
     // One between two letters is in a name (`Mum's results.pdf`), not the end of a quote.
     let ends_quote = |at: usize| {
         let before = text[..at].chars().next_back();
         let after = text[at + 1..].chars().next();
         !(before.is_some_and(char::is_alphanumeric) && after.is_some_and(char::is_alphanumeric))
     };
-    let quote = text.match_indices('\'').map(|(at, _)| at).find(|at| ends_quote(*at));
-    ENDS.iter().filter_map(|end| text.find(end)).chain(quote).min().unwrap_or(text.len())
+    let quote = || {
+        let at = text.match_indices('\'').map(|(at, _)| at).find(|at| ends_quote(*at))?;
+        Some(End { at, len: 1, maybe: true })
+    };
+    [
+        find("\n", false),
+        find(": ", false),
+        find(" -> ", false),
+        find(", ", true),
+        find("; ", true),
+        find("\"", before != Some('"')),
+        if before == Some('\'') { quote() } else { None },
+    ]
+    .into_iter()
+    .flatten()
+    .min_by_key(|end| end.at)
+}
+
+/// Whether `rest`, up to where the path has to end, has more of it: another folder, or a
+/// file's name. Not when another path starts there, which is one of its own.
+fn path_goes_on(mut rest: &str, before: Option<char>) -> bool {
+    loop {
+        let end = next_end(rest, before);
+        let piece = &rest[..end.as_ref().map_or(rest.len(), |end| end.at)];
+        if path_start(piece.trim_start()).is_some() {
+            return false;
+        }
+        if piece.contains(['\\', '/']) || piece.split_whitespace().any(is_file_name) {
+            return true;
+        }
+        match end {
+            Some(end) if end.maybe => rest = &rest[end.at + end.len..],
+            _ => return false,
+        }
+    }
+}
+
+/// Whether `word` ends as a file's name does: `Smith.pdf`, but not `0.1.9`.
+fn is_file_name(word: &str) -> bool {
+    let word = word.trim_end_matches(|c: char| !c.is_alphanumeric());
+    word.rsplit_once('.').is_some_and(|(stem, ext)| {
+        !stem.is_empty()
+            && (1..=8).contains(&ext.len())
+            && ext.bytes().all(|b| b.is_ascii_alphanumeric())
+            && ext.bytes().any(|b| b.is_ascii_alphabetic())
+    })
 }
 
 /// `<file>.ext` for a path whose last part has a short plain extension,
@@ -620,6 +708,42 @@ mod tests {
             r"at /nectarlink-src\core\nectarlink-core\src\node\mod.rs:9:1",
         ] {
             assert_eq!(named(built), built);
+        }
+    }
+
+    #[test]
+    fn a_name_with_commas_semicolons_spaces_or_quotes_is_hidden_whole() {
+        for (line, masked) in [
+            (r"can't save D:\Docs\Invoice, Dr Smith.pdf (os error 5)", "can't save <file>"),
+            (r"open D:\Smith, John\cv.pdf: not found", "open <file>.pdf: not found"),
+            ("open /mnt/usb/a, b; c, d.txt: denied", "open <file>.txt: denied"),
+            ("open /mnt/usb/Plans; March/Old, new/x.odt, retrying", "open <file>.odt, retrying"),
+            ("can't read '/mnt/usb/The boys' trip.pdf' now", "can't read '<file>.pdf' now"),
+            ("open /mnt/usb/The boys' trip.pdf: denied", "open <file>.pdf: denied"),
+            (r#"open /mnt/usb/say "hi", Ann.txt: denied"#, "open <file>.txt: denied"),
+            // What follows a path stays, and a second path is one of its own.
+            ("open /mnt/usb/a.pdf, retrying in 5 s", "open <file>.pdf, retrying in 5 s"),
+            ("open /mnt/usb/a.pdf; version 0.1.9", "open <file>.pdf; version 0.1.9"),
+            ("copy /mnt/usb/a.pdf, /mnt/usb/b.txt", "copy <file>.pdf, <file>.txt"),
+            (r#"copy "/mnt/usb/a.pdf" to "/mnt/usb/b.txt""#, r#"copy "<file>.pdf" to "<file>.txt""#),
+        ] {
+            assert_eq!(collapse_paths(line), masked, "{line}");
+        }
+    }
+
+    #[test]
+    fn androids_names_for_a_file_are_hidden() {
+        for (line, masked) in [
+            (
+                "can't write: Missing file for primary:Docs/Dr Smith.pdf at /storage/x/y",
+                "can't write: Missing file for <file>",
+            ),
+            ("no access to content://com.app/tree/primary%3ADocs/document/a.pdf", "no access to <file>.pdf"),
+            ("Document 1A2B-3C4D:Private/cv.pdf: gone", "Document <file>.pdf: gone"),
+            ("it's kept as .nectarlink-old-0f3c-Dr Smith.pdf", "it's kept as <file>.pdf"),
+            ("primary: none, 12:30:01 and 1A2B-3C4D", "primary: none, 12:30:01 and 1A2B-3C4D"),
+        ] {
+            assert_eq!(collapse_paths(line), masked, "{line}");
         }
     }
 
