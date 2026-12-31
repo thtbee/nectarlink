@@ -70,6 +70,12 @@ const HASHES_FOR: Duration = Duration::from_secs(10 * 60);
 const FINISHED_SAVES_KEPT: usize = 64;
 const MAX_OPEN_FOLDERS_PER_PEER: usize = 256;
 const CHANGED_DEBOUNCE: Duration = Duration::from_millis(250);
+/// How long a file in the middle of its way waits for another path once the devices are only
+/// connected over the internet and files may not go there ([`REMOTE_FILES_TOGGLE`]). Pulling a
+/// cable at home can lead over a relay for a moment. Shorter than [`STREAM_TIMEOUT`], after which
+/// the other device gives up by itself.
+const OFF_RELAY_WITHIN: Duration = Duration::from_secs(15);
+const OFF_RELAY_CHECK: Duration = Duration::from_millis(250);
 
 /// Why a phone storage operation failed on the platform side.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -139,6 +145,9 @@ pub(crate) struct StorageState {
     finished_saves: VecDeque<String>,
     /// See [`crate::Node::storage_moved_at`].
     pub(crate) moved: Option<Instant>,
+    /// See [`crate::Node::storage_as_if_relayed`].
+    #[cfg(feature = "test-support")]
+    pub(crate) as_if_relayed: bool,
 }
 
 /// When a PC was last told that a folder changed, and whether it did again since.
@@ -357,6 +366,28 @@ fn pc_allows(shared: &Shared, peer: &DeviceId) -> Result<bool> {
     let toggles = shared.store.toggles(peer)?;
     let relay = shared.session(peer).is_some_and(|s| s.path() == crate::ConnectionPath::Relay);
     Ok(!relay || toggles.get(REMOTE_FILES_TOGGLE).copied() != Some(false))
+}
+
+/// Whether files may go to or from `session`'s peer over the path it has now. Asked for each piece
+/// of a file: a stream that began on the cable or on Wi-Fi goes on over a relay when that's what is
+/// left, which can be the phone's mobile data.
+fn path_allows(shared: &Shared, session: &Session) -> bool {
+    let relay = session.path() == crate::ConnectionPath::Relay;
+    #[cfg(feature = "test-support")]
+    let relay = relay || state(shared).as_if_relayed;
+    !relay || shared.toggle_on(&session.peer, REMOTE_FILES_TOGGLE)
+}
+
+/// Holds a file while `allowed` says no, for up to [`OFF_RELAY_WITHIN`]. Whether it may go on.
+async fn path_again(allowed: impl Fn() -> bool) -> bool {
+    let until = tokio::time::Instant::now() + OFF_RELAY_WITHIN;
+    while !allowed() {
+        if tokio::time::Instant::now() >= until {
+            return false;
+        }
+        tokio::time::sleep(OFF_RELAY_CHECK).await;
+    }
+    true
 }
 
 fn check_phone_allowed(
@@ -892,6 +923,14 @@ pub(crate) async fn serve_read(
             let _ = send.reset(iroh::endpoint::VarInt::from_u32(READ_BROKE_OFF));
             return;
         };
+        let goes_on = tokio::select! {
+            () = active.cancel.cancelled() => false,
+            goes_on = path_again(|| path_allows(&shared, session)) => goes_on,
+        };
+        if !goes_on {
+            let _ = send.reset(iroh::endpoint::VarInt::from_u32(READ_BROKE_OFF));
+            return;
+        }
         sent += bytes.len() as u64;
         if send.write_chunk(bytes).await.is_err() {
             return;
@@ -1120,6 +1159,15 @@ pub(crate) async fn serve_write(
     let mut piece: Vec<u8> = Vec::new();
     let mut received = have;
     while received < offer.size {
+        // Not taken from the stream, the rest waits on the other device.
+        let goes_on = tokio::select! {
+            () = active.cancel.cancelled() => false,
+            goes_on = path_again(|| path_allows(&shared, session)) => goes_on,
+        };
+        if !goes_on {
+            keep_piece(&mut file, &piece).await;
+            return;
+        }
         let read = tokio::select! {
             () = active.cancel.cancelled() => {
                 keep_piece(&mut file, &piece).await;
