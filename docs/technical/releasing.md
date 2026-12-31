@@ -203,13 +203,12 @@ curl -sI https://downloads.nectarlink.org/channels/nightly.sig.json
 which has to answer 200 without a redirect or a challenge page: the apps take neither.
 
 **When the repository moves** (to an organisation, say), the feeds go on naming files under
-`github.com/thtbee/nectarlink`: apps up to 0.1.8 drop any other address. `write-feed.py` writes them that
-way, and the address of the notes, whatever the repository is called. Apps after 0.1.8 take
-`github.com/<any owner>/nectarlink`, so the feeds can name the new one once hardly anybody has an older
-one. GitHub answers for the old address: `raw.githubusercontent.com` directly, a release's file with a
-redirect on HTTPS, which every version follows. That ends when somebody takes the old name. After that
-the apps take the files, and the feeds, from the second place. Those from before nightly.11 can't, and
-need the old address, so leave `thtbee/nectarlink` free.
+`github.com/thtbee/nectarlink`: the apps drop any other address. `write-feed.py` writes them that way, and
+the address of the notes, whatever the repository is called. GitHub answers for the old address:
+`raw.githubusercontent.com` directly, a release's file with a redirect on HTTPS, which every version
+follows. That ends when somebody takes the old name. After that the apps take the files, and the feeds, from
+the second place. Those from before nightly.11 can't, and need the old address, so leave `thtbee/nectarlink`
+free.
 
 ### Canary
 

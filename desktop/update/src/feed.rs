@@ -65,10 +65,10 @@ use crate::{
 
 /// Where the feeds are: `<FEEDS><channel>.sig.json`.
 const FEEDS: &str = "https://raw.githubusercontent.com/thtbee/nectarlink/channels/";
-/// Where the project's pages on GitHub are said to be when a feed doesn't say it properly.
+/// The project on GitHub: the only place a feed's notes and files may be. When the repository moves,
+/// GitHub sends this address on.
 const NOTES: &str = "https://github.com/thtbee/nectarlink/";
-/// Where the feeds say their files are, whatever the repository is called by now (`write-feed.py`):
-/// apps up to 0.1.8 take no other address.
+/// Where the feeds say their files are, whatever the repository is called by now (`write-feed.py`).
 pub const RELEASE_DOWNLOADS: &str = "https://github.com/thtbee/nectarlink/releases/download/";
 const SCHEMA: u32 = 1;
 
@@ -153,19 +153,14 @@ pub fn is_plain_name(name: &str) -> bool {
         && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '.' | '_'))
 }
 
-/// What of `url` comes after the project's address on GitHub, whoever the project belongs to there:
-/// it may move, and GitHub sends the old address on. `None` for any other address.
-pub fn on_github(url: &str) -> Option<&str> {
-    let (owner, rest) = url.strip_prefix("https://github.com/")?.split_once('/')?;
-    let plain = !owner.is_empty() && owner.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
-    rest.strip_prefix("nectarlink/").filter(|_| plain)
+/// Whether `url` is one of the project's pages or files on GitHub.
+pub fn on_github(url: &str) -> bool {
+    url.starts_with(NOTES)
 }
 
 /// Whether `url` is a file of one of the project's releases: the only ones a feed may name.
 pub fn is_release_download(url: &str) -> bool {
-    on_github(url)
-        .and_then(|rest| rest.strip_prefix("releases/download/"))
-        .is_some_and(|file| !file.contains(".."))
+    url.strip_prefix(RELEASE_DOWNLOADS).is_some_and(|file| !file.contains(".."))
 }
 
 /// Checks a feed's content; files that don't pass are dropped.
@@ -183,7 +178,7 @@ fn validated(mut feed: Feed, channel: Channel) -> Result<Feed, String> {
     if version::channel_of(&feed.version) != channel {
         return Err(format!("{} isn't a {} build", feed.version, channel.as_str()));
     }
-    if on_github(&feed.notes).is_none() {
+    if !on_github(&feed.notes) {
         feed.notes = format!("{NOTES}releases");
     }
     feed.oldest_ok = crate::previous::believable(feed.oldest_ok.filter(|v| v.len() <= 64), &feed.version);
@@ -613,28 +608,21 @@ mod tests {
     }
 
     #[test]
-    fn the_project_may_belong_to_somebody_else_on_github() {
-        let ours = "https://github.com/an-owner/nectarlink/releases/download/v0.1.9/x-x64-setup.exe";
-        for url in [ours, &format!("{RELEASE_DOWNLOADS}v0.1.9/x-x64-setup.exe")] {
-            assert!(is_release_download(url), "{url}");
-        }
+    fn a_feed_names_only_this_projects_releases() {
+        assert!(is_release_download(&format!("{RELEASE_DOWNLOADS}v0.1.9/x-x64-setup.exe")));
         for url in [
-            "http://github.com/an-owner/nectarlink/releases/download/v1/x",
-            "https://github.com.evil.example/an-owner/nectarlink/releases/download/v1/x",
-            "https://github.com/nectarlink/releases/download/v1/x",
-            "https://github.com//nectarlink/releases/download/v1/x",
-            "https://github.com/a@b/nectarlink/releases/download/v1/x",
-            "https://github.com/an-owner/nectarlink.evil/releases/download/v1/x",
-            "https://github.com/an-owner/nectarlink/raw/main/x",
-            "https://github.com/an-owner/nectarlink/releases/download/../x",
+            "http://github.com/thtbee/nectarlink/releases/download/v1/x",
+            "https://github.com.evil.example/thtbee/nectarlink/releases/download/v1/x",
+            "https://github.com/an-owner/nectarlink/releases/download/v1/x",
+            "https://github.com/thtbee/nectarlink.evil/releases/download/v1/x",
+            "https://github.com/thtbee/nectarlink/raw/main/x",
+            "https://github.com/thtbee/nectarlink/releases/download/../x",
         ] {
             assert!(!is_release_download(url), "{url}");
         }
-        let mut moved = feed("stable", "0.1.5");
-        moved.notes = "https://github.com/an-owner/nectarlink/releases/tag/v0.1.5".into();
-        moved.files[0].url = ours.into();
-        let checked = validated(moved.clone(), Channel::Stable).unwrap();
-        assert_eq!((&checked.notes, &checked.files[0].url), (&moved.notes, &moved.files[0].url));
+        let mut other = feed("stable", "0.1.5");
+        other.notes = "https://github.com/an-owner/nectarlink/releases/tag/v0.1.5".into();
+        assert_eq!(validated(other, Channel::Stable).unwrap().notes, format!("{NOTES}releases"));
     }
 
     #[test]
