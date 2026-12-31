@@ -70,7 +70,7 @@ internal const val COMPILE_APP_COMMAND = "cmd package compile -m speed-profile $
  *   PG x y w h density 1/-1 a page down or up, as one finger's swipe ([PageSwipe])
  *   K keycode               a key, pressed and released
  *   T text                  typed text (what the keyboard map can type)
- *   C command...            a shell command of a fixed set (see `allowed`)
+ *   C command...            a shell command of a fixed set (see [isAllowedCommand])
  *   P 0 / P 1               physical screen power off (0) or normal (1)
  * Any of these after `@display ` goes to that display (an app window's).
  *

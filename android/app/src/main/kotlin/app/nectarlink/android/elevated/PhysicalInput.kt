@@ -56,7 +56,7 @@ internal object PhysicalInput {
 
     private const val GETEVENT_MS = 2_000L
     private const val GETEVENT_CHARS = 256 * 1024
-    /** Where the helper's own uhid devices say they are (InputServer's `phys`). */
+    /** Where the helper's own uhid devices say they are ([UhidBridge]'s `phys`). */
     private const val OWN_UHID = "nectarlink/uhid"
 
     /** The phone's own keys that pick it up. */

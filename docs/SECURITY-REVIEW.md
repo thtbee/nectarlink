@@ -100,7 +100,7 @@ Anything running as your user can read `api-token.json`, so this API doesn't sep
 
 ## Surface 5: Elevated helper
 
-**Code:** `android/app/src/main/kotlin/app/nectarlink/android/elevated/{InputServer,Elevated,ShizukuShell}.kt`, `core/nectarlink-core/src/elevated_usb.rs`, `docs/protocol/elevated-usb.md`
+**Code:** `android/app/src/main/kotlin/app/nectarlink/android/elevated/{InputServer,HelperAllowedCommands,HelperApps,HelperClipboard,HelperGamepad,HelperPointer,HelperSms,HelperSound,Elevated,ShizukuShell}.kt`, `core/nectarlink-core/src/elevated_usb.rs`, `docs/protocol/elevated-usb.md`
 
 **What it is:** `InputServer`, from NectarLink's own APK, run through `app_process` as Android's `shell` user (UID 2000), started over Wireless Debugging, USB `adb` or Shizuku.
 
@@ -110,7 +110,7 @@ Anything running as your user can read `api-token.json`, so this API doesn't sep
 
 1. **Loopback and a token.** Android's SELinux blocks regular apps from `shell`'s Unix sockets, so the helper listens on `127.0.0.1:<ephemeral port>`. Every connection must send a 24-byte (48 hex characters) `SecureRandom` token as its first line, compared with `MessageDigest.isEqual`, or it's closed before any command is read. The helper ends when the shell that started it goes.
 2. **Fixed commands.** Lines are parsed as fixed verbs dispatched to Android APIs: finger and wheel events, keys, text, clipboard, gamepad, display power, app windows and device audio.
-3. **A short list of shell commands.** The `C` verb runs only what's in `allowed`: expanding the notification shade, Wi-Fi, Bluetooth, hotspot, brightness `0..255`, and the grants NectarLink needs for itself, each named exactly. Anything else is rejected.
+3. **A short list of shell commands.** The `C` verb runs only what `HelperAllowedCommands` allows: expanding the notification shade, Wi-Fi, Bluetooth, hotspot, brightness `0..255`, and the grants NectarLink needs for itself, each named exactly. Anything else is rejected.
 4. **Shizuku.** `ShizukuShell` answers only NectarLink's UID and Shizuku's, and runs only its checked grants and `InputServer`. When Shizuku runs as root, `RootToShell` starts `InputServer` as the shell user, only after a trial command ran as UID 2000 with none but the shell's groups, in the shell's SELinux context where the phone allows it, and the root process ends once the app has reached the helper.
 5. **Sensitive clips stay.** A clip marked `EXTRA_IS_SENSITIVE`, as password managers do, isn't read or sent.
 

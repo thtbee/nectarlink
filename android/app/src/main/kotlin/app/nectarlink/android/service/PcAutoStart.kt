@@ -59,7 +59,7 @@ object PcAutoStart {
      */
     internal const val MIRROR_OPEN_MS = 4_000L
 
-    /** The one shell command the helper runs for this (allowed by name in InputServer). */
+    /** The one shell command the helper runs for this (allowed by name in HelperAllowedCommands). */
     const val OPEN_COMMAND = "am start -n ${app.nectarlink.android.BuildConfig.APPLICATION_ID}/app.nectarlink.android.service.PcStartActivity"
 
     @Volatile private var pending: Pending? = null
