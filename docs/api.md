@@ -405,7 +405,8 @@ same as `id`. `appScope` stands for the app without naming it, as in
 
 Conversations, newest first, with unread counts: SMS and MMS from each
 connected Android phone (`"kind": "sms"`), and chats from notifications such as
-WhatsApp or Signal kept on this PC (`"kind": "chat"`). A phone that doesn't
+WhatsApp or Signal kept on this PC (`"kind": "chat"`), unless **Show chat apps in
+Messages** is off in NectarLink. A phone that doesn't
 answer within 5 seconds leaves its SMS out.
 
 The numbers are the ones the app shows. A conversation's `unread` is how many of

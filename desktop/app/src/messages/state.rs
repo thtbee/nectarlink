@@ -402,6 +402,11 @@ pub(crate) fn chat_app_visible(app: &str) -> bool {
     show_chat_apps() || SMS_APPS.contains(&app)
 }
 
+/// Whether Messages lists the chats of `app`, with the apps `hidden` on this PC.
+pub(crate) fn lists_chats_of(app: &str, hidden: &BTreeSet<String>) -> bool {
+    !hidden.contains(app) && chat_app_visible(app)
+}
+
 pub fn set_show_chat_apps(on: bool) {
     let prev = SHOW_CHAT_APPS.swap(on, Ordering::Relaxed);
     if prev == on {
