@@ -14,6 +14,7 @@ pub(super) fn mount_worker(mounted: &Arc<MountedDevice>) {
             "FUSE mount unavailable (ensure /dev/fuse and fusermount3 are installed)"
         );
         close_mount_point(&mounted.mount_path);
+        mounted.refused.store(true, Ordering::Release);
         *lock(&mounted.died_at) = Some(Instant::now());
         note_refused(&mounted.mount_path);
         return;
