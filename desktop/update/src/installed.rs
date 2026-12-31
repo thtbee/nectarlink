@@ -389,7 +389,10 @@ pub fn finish_here() -> ExitCode {
         }
         // Before looking: setup ends with nothing under way, or was ended.
         let setup_runs = process::setup_runs();
-        let Some(under) = Under::way() else { return ExitCode::SUCCESS };
+        let Some(under) = Under::way() else {
+            sweep(&dir);
+            return ExitCode::SUCCESS;
+        };
         let now = since.elapsed();
         if !setup_runs && now >= next_try {
             match finish_once(&dir, under) {
@@ -519,6 +522,19 @@ fn use_newest(dir: &Path) -> bool {
     used
 }
 
+/// Removes the updaters that made way for another ([`swap::replace`]) and still ran then. At each start
+/// and whenever the update task runs. Not while there's none in use: one of them may have to be.
+pub fn sweep(dir: &Path) {
+    if in_use(dir).is_none() {
+        return;
+    }
+    for file in std::fs::read_dir(dir.join("updater")).into_iter().flatten().flatten() {
+        if file.file_name().to_string_lossy().starts_with("nectarlink-updater.old") {
+            let _ = std::fs::remove_file(file.path());
+        }
+    }
+}
+
 /// What the updater answers to anything it doesn't know. [`works`] of every version asks for it.
 pub const DOESNT_KNOW: u8 = 64;
 
@@ -570,7 +586,7 @@ pub fn take_over(dir: &Path) -> bool {
     }
     let _ = registry::set_number(KEY, UPDATER_LEVEL, LEVEL);
     registry::remove(KEY, UPDATER);
-    // One that still runs goes with the next update.
+    // The one before mostly runs this very step, and can't delete itself: [`sweep`] does later.
     for file in std::fs::read_dir(dir.join("updater")).into_iter().flatten().flatten() {
         if !file.file_name().eq_ignore_ascii_case(IN_USE) {
             let _ = std::fs::remove_file(file.path());
@@ -582,6 +598,51 @@ pub fn take_over(dir: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The updater that hands over does it itself, so it's still running then.
+    #[test]
+    fn an_updater_that_made_way_while_it_ran_goes_once_it_has_ended() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("updater");
+        std::fs::create_dir(&folder).unwrap();
+        let used = folder.join(IN_USE);
+        let system = crate::win::admin_folder::windows_dir().unwrap().join("System32");
+        std::fs::copy(system.join("ping.exe"), &used).unwrap();
+        let mut runs = std::process::Command::new(&used)
+            .args(["-n", "120", "127.0.0.1"])
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        let new = folder.join("nectarlink-updater-b.exe");
+        std::fs::write(&new, "b").unwrap();
+        swap::replace(&new, &used).unwrap();
+        let count = || std::fs::read_dir(&folder).unwrap().count();
+        assert_eq!((std::fs::read(&used).unwrap().as_slice(), count()), (b"b".as_slice(), 2));
+        assert_eq!(
+            updaters_in(dir.path(), None),
+            std::slice::from_ref(&used),
+            "it's never taken for a new one"
+        );
+        sweep(dir.path());
+        assert_eq!(count(), 2, "it still runs");
+        runs.kill().unwrap();
+        runs.wait().unwrap();
+        // Nothing else could take the place of the one in use.
+        std::fs::rename(&used, &new).unwrap();
+        sweep(dir.path());
+        assert_eq!(count(), 2);
+        std::fs::rename(&new, &used).unwrap();
+        // Windows may let go of it a moment later.
+        for _ in 0..50 {
+            sweep(dir.path());
+            if count() == 1 {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        assert_eq!(updaters_in(dir.path(), None), [used]);
+        assert_eq!(count(), 1);
+    }
 
     #[test]
     fn an_updater_beside_the_one_in_use_comes_after_it_whatever_the_times_say() {
