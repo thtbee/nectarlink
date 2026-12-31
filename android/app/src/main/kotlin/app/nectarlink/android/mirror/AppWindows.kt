@@ -24,7 +24,7 @@ import app.nectarlink.android.elevated.AppDisplay
 import app.nectarlink.android.elevated.DesktopMode
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.elevated.ElevatedDisplayStream
-import app.nectarlink.android.elevated.InputServer
+import app.nectarlink.android.elevated.HelperApps
 import app.nectarlink.android.elevated.WheelAsFinger
 import app.nectarlink.core.AppIconKey
 import app.nectarlink.core.MirrorInputEvent
@@ -871,7 +871,7 @@ class AppWindows(
                     if (profile == myUser) continue
                     val userId = userIdOf(profile)
                     val profileKind = allowedKinds[userId] ?: continue
-                    if (InputServer.isExcludedProfileId(userId)) continue
+                    if (HelperApps.isExcludedProfileId(userId)) continue
                     val unavailable = runCatching {
                         userManager != null &&
                             (userManager.isQuietModeEnabled(profile) || !userManager.isUserUnlocked(profile))
@@ -879,7 +879,7 @@ class AppWindows(
                     val excludedType = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM &&
                         runCatching {
                             val userType = launcherApps?.getLauncherUserInfo(profile)?.userType.orEmpty()
-                            InputServer.isExcludedProfileType(userType)
+                            HelperApps.isExcludedProfileType(userType)
                         }.getOrDefault(false)
                     if (unavailable || excludedType) {
                         unavailableUsers += userId
@@ -907,7 +907,7 @@ class AppWindows(
                 for (entry in secondaryEntries) {
                     val userId = entry.userId
                     if (userId !in 1..MAX_APP_USER || userId in coveredUsers || userId in unavailableUsers ||
-                        InputServer.isExcludedProfileId(userId)
+                        HelperApps.isExcludedProfileId(userId)
                     ) continue
                     val pkg = entry.pkg
                     if (pkg == context.packageName || !seen.add(pkg to userId)) continue

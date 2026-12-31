@@ -33,8 +33,8 @@ class InputServerCommandsTest {
         """.trimIndent()
         val parents = mapOf(10 to 0, 11 to 0, 12 to 0, 13 to 20, 15 to 0, 16 to 0)
         assertEquals(
-            listOf(InputServer.OwnedProfile(10, "work")),
-            InputServer.parseOwnedSecondaryProfiles(users, ownerUserId = 0, profileParentId = parents::get),
+            listOf(HelperApps.OwnedProfile(10, "work")),
+            HelperApps.parseOwnedSecondaryProfiles(users, ownerUserId = 0, profileParentId = parents::get),
         )
     }
 
@@ -472,8 +472,8 @@ class InputServerCommandsTest {
               Max users: 4 (limit reached: false)
         """.trimIndent()
         assertEquals(
-            listOf(InputServer.OwnedProfile(999, "clone")),
-            InputServer.parseOwnedSecondaryProfiles(xiaomiDumpsys, ownerUserId = 0),
+            listOf(HelperApps.OwnedProfile(999, "clone")),
+            HelperApps.parseOwnedSecondaryProfiles(xiaomiDumpsys, ownerUserId = 0),
         )
 
         // AOSP UserManagerService.dumpUserLocked profile coverage (Work, Quiet Mode, Private Space, Clone, Locked, Secondary, Guest).
@@ -534,16 +534,16 @@ class InputServerCommandsTest {
         """.trimIndent()
         assertEquals(
             listOf(
-                InputServer.OwnedProfile(10, "work"),
-                InputServer.OwnedProfile(13, "clone"),
+                HelperApps.OwnedProfile(10, "work"),
+                HelperApps.OwnedProfile(13, "clone"),
             ),
-            InputServer.parseOwnedSecondaryProfiles(aospDumpsys, ownerUserId = 0),
+            HelperApps.parseOwnedSecondaryProfiles(aospDumpsys, ownerUserId = 0),
         )
-        assertTrue(InputServer.isExcludedProfileType("android.os.usertype.profile.PRIVATE"))
-        assertTrue(InputServer.isExcludedProfileType("com.samsung.android.knox.usertype.SECURE_FOLDER"))
-        assertTrue(InputServer.isExcludedProfileType("android.os.usertype.profile.SECURE_FOLDER"))
-        assertFalse(InputServer.isExcludedProfileType("android.os.usertype.profile.MANAGED"))
-        assertFalse(InputServer.isExcludedProfileType("android.os.usertype.profile.CLONE"))
+        assertTrue(HelperApps.isExcludedProfileType("android.os.usertype.profile.PRIVATE"))
+        assertTrue(HelperApps.isExcludedProfileType("com.samsung.android.knox.usertype.SECURE_FOLDER"))
+        assertTrue(HelperApps.isExcludedProfileType("android.os.usertype.profile.SECURE_FOLDER"))
+        assertFalse(HelperApps.isExcludedProfileType("android.os.usertype.profile.MANAGED"))
+        assertFalse(HelperApps.isExcludedProfileType("android.os.usertype.profile.CLONE"))
 
         // Generic One UI / Knox Secure Folder fallback when type & flags are generic MANAGED_PROFILE.
         val samsungFallbackDumpsys = """
@@ -575,20 +575,20 @@ class InputServerCommandsTest {
         """.trimIndent()
         assertEquals(
             listOf(
-                InputServer.OwnedProfile(10, "work"),
-                InputServer.OwnedProfile(95, "clone"),
-                InputServer.OwnedProfile(128, "clone"),
+                HelperApps.OwnedProfile(10, "work"),
+                HelperApps.OwnedProfile(95, "clone"),
+                HelperApps.OwnedProfile(128, "clone"),
             ),
-            InputServer.parseOwnedSecondaryProfiles(samsungFallbackDumpsys, ownerUserId = 0),
+            HelperApps.parseOwnedSecondaryProfiles(samsungFallbackDumpsys, ownerUserId = 0),
         )
-        assertTrue(InputServer.shouldExcludeSamsungProfile(150, "work", isSamsungDevice = false, reflectionResult = false))
-        assertTrue(InputServer.shouldExcludeSamsungProfile(10, "work", isSamsungDevice = true, reflectionResult = null))
-        assertFalse(InputServer.shouldExcludeSamsungProfile(10, "work", isSamsungDevice = true, reflectionResult = false))
-        assertFalse(InputServer.shouldExcludeSamsungProfile(95, "clone", isSamsungDevice = true, reflectionResult = null))
-        assertFalse(InputServer.shouldExcludeSamsungProfile(10, "work", isSamsungDevice = false, reflectionResult = false))
+        assertTrue(HelperApps.shouldExcludeSamsungProfile(150, "work", isSamsungDevice = false, reflectionResult = false))
+        assertTrue(HelperApps.shouldExcludeSamsungProfile(10, "work", isSamsungDevice = true, reflectionResult = null))
+        assertFalse(HelperApps.shouldExcludeSamsungProfile(10, "work", isSamsungDevice = true, reflectionResult = false))
+        assertFalse(HelperApps.shouldExcludeSamsungProfile(95, "clone", isSamsungDevice = true, reflectionResult = null))
+        assertFalse(HelperApps.shouldExcludeSamsungProfile(10, "work", isSamsungDevice = false, reflectionResult = false))
         assertEquals(
-            emptyList<InputServer.OwnedProfile>(),
-            InputServer.parseOwnedSecondaryProfiles("  UserInfo{0:Owner:c13} serialNo=0 isPrimary=true\n    State: RUNNING_UNLOCKED"),
+            emptyList<HelperApps.OwnedProfile>(),
+            HelperApps.parseOwnedSecondaryProfiles("  UserInfo{0:Owner:c13} serialNo=0 isPrimary=true\n    State: RUNNING_UNLOCKED"),
         )
 
         // Captured from Honor MagicOS (HONOR MLY-AN00, Android 17, #896/#1152): App Twin uses
@@ -621,8 +621,8 @@ class InputServerCommandsTest {
                 State: RUNNING_UNLOCKED
         """.trimIndent()
         assertEquals(
-            listOf(InputServer.OwnedProfile(128, "clone")),
-            InputServer.parseOwnedSecondaryProfiles(honorAppTwinDumpsys, ownerUserId = 0),
+            listOf(HelperApps.OwnedProfile(128, "clone")),
+            HelperApps.parseOwnedSecondaryProfiles(honorAppTwinDumpsys, ownerUserId = 0),
         )
 
         // Captured from `adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER --user 999`.
@@ -634,14 +634,14 @@ class InputServerCommandsTest {
         """.trimIndent()
         assertEquals(
             listOf("com.whatsapp"),
-            InputServer.parseQueryActivitiesPackages(activities),
+            HelperApps.parseQueryActivitiesPackages(activities),
         )
 
-        assertEquals(0, InputServer.parseAppWindowUser("0"))
-        assertEquals(999, InputServer.parseAppWindowUser("999"))
-        assertNull(InputServer.parseAppWindowUser("-1"))
-        assertNull(InputServer.parseAppWindowUser("100001"))
-        assertNull(InputServer.parseAppWindowUser("abc"))
+        assertEquals(0, HelperApps.parseAppWindowUser("0"))
+        assertEquals(999, HelperApps.parseAppWindowUser("999"))
+        assertNull(HelperApps.parseAppWindowUser("-1"))
+        assertNull(HelperApps.parseAppWindowUser("100001"))
+        assertNull(HelperApps.parseAppWindowUser("abc"))
 
         assertEquals(
             Elevated.SecondaryUserApp(10, "work", "com.slack", "Slack"),

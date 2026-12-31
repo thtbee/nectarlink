@@ -2852,7 +2852,7 @@ object Elevated {
         val noLauncher: Boolean,
     )
 
-    /** An `ALLAPPS` line ([InputServer.allAppLine]), or null when it isn't one. */
+    /** An `ALLAPPS` line ([HelperApps.allAppLine]), or null when it isn't one. */
     internal fun parseAllAppLine(line: String): AllApp? {
         val parts = line.split('\t', limit = 3)
         if (parts.size < 2) return null
@@ -2883,7 +2883,7 @@ object Elevated {
                     val out = ArrayList<AllApp>()
                     val seen = HashSet<String>()
                     val reader = socket.getInputStream().bufferedReader(Charsets.UTF_8)
-                    while (out.size < InputServer.MAX_ALL_APPS) {
+                    while (out.size < HelperApps.MAX_ALL_APPS) {
                         val line = reader.readLine() ?: break
                         parseAllAppLine(line)?.takeIf { seen.add(it.pkg) }?.let(out::add)
                     }

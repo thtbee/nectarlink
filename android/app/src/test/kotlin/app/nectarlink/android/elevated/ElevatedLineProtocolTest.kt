@@ -475,7 +475,7 @@ class ElevatedLineProtocolTest {
         assertEquals("OK", InputServer.MANAGE_DONE)
         assertEquals("NO", InputServer.MANAGE_REFUSED)
         assertEquals("FAIL", InputServer.MANAGE_FAILED)
-        assertEquals(100_000, InputServer.MAX_APP_USER)
+        assertEquals(100_000, HelperApps.MAX_APP_USER)
     }
 
     @Test
