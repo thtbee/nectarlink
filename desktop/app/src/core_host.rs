@@ -886,6 +886,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         use_received_folder();
         let mut config = NodeConfig::new(&data_dir, this_device(), env!("CARGO_PKG_VERSION"));
         config.account = this_account(&data_dir);
+        config.computer = crate::platform::computer_id();
         config.key_protector = Some(protector.clone());
         config.downloads_dir = Some(downloads_dir());
         config.adb_server = adb_enabled().then(nectarlink_core::configured_adb_server);

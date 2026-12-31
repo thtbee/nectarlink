@@ -209,6 +209,7 @@ impl Node {
                 device,
                 install_key,
                 account: config.account.as_deref().and_then(crate::identity::Account::new),
+                computer: config.computer.as_deref().and_then(crate::identity::Computer::new),
                 power: config.power,
                 extra_capabilities: config.capabilities.clone(),
                 battery: None,

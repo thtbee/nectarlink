@@ -42,7 +42,7 @@ use crate::{
         self, HomeRelay, RelayEdit, RelayEditError, RelayProbe, RelayRoute, RelaySettings, RelaySnapshot,
     },
     session::{self, CLOSE_DUPLICATE, CLOSE_NORMAL, REQUEST_TIMEOUT, Session},
-    store::Store,
+    store::{Place, Store},
     transfer,
 };
 
@@ -175,6 +175,8 @@ pub(crate) struct LocalState {
     pub install_key: Option<crate::identity::InstallKey>,
     /// The account this app runs in, on a computer.
     pub account: Option<crate::identity::Account>,
+    /// The computer this app runs on, by its hardware.
+    pub computer: Option<crate::identity::Computer>,
     pub power: PowerLevel,
     pub extra_capabilities: Vec<String>,
     pub battery: Option<Battery>,
@@ -192,6 +194,11 @@ impl LocalState {
     /// The account this app runs in as `peer` sees it, if the app named one.
     pub fn account_for(&self, peer: &DeviceId) -> Option<String> {
         Some(self.install_key.as_ref()?.account_for(peer, self.account.as_ref()?))
+    }
+
+    /// The computer this app runs on as `peer` sees it, if the app named one.
+    pub fn computer_for(&self, peer: &DeviceId) -> Option<String> {
+        Some(self.install_key.as_ref()?.computer_for(peer, self.computer.as_ref()?))
     }
 
     /// The capabilities every build of this kind of device offers.

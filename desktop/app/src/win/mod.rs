@@ -97,7 +97,7 @@ use windows::{
                 HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD,
                 RRF_RT_REG_SZ, RegGetValueW,
             },
-            SystemInformation::GetTickCount64,
+            SystemInformation::{GetSystemFirmwareTable, GetTickCount64, RSMB},
         },
         UI::{
             Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
@@ -175,6 +175,18 @@ pub fn machine_guid() -> Option<String> {
 /// [`machine_guid`].
 pub fn account_id() -> Option<String> {
     unlock::current_user_sid()
+}
+
+/// This PC by its hardware: the UUID in its firmware, which another PC with a copy of this
+/// Windows doesn't share, though its [`machine_guid`] and [`account_id`] are the same.
+#[allow(unsafe_code)]
+pub fn computer_id() -> Option<String> {
+    // SAFETY: without a buffer it only says how long the tables are.
+    let size = unsafe { GetSystemFirmwareTable(RSMB, 0, None) };
+    let mut tables = vec![0u8; usize::try_from(size).ok()?];
+    // SAFETY: writes at most the length of the buffer passed.
+    let read = unsafe { GetSystemFirmwareTable(RSMB, 0, Some(&mut tables)) };
+    nectarlink_desktop_logic::smbios::system_uuid(tables.get(..usize::try_from(read).ok()?)?)
 }
 
 #[allow(unsafe_code)]
@@ -515,6 +527,13 @@ pub fn with_com<T>(f: impl FnOnce() -> T) -> T {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn this_pc_says_the_same_id_each_time() {
+        let id = computer_id();
+        assert!(id.as_ref().is_none_or(|id| id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit())));
+        assert_eq!(id, computer_id());
+    }
 
     #[test]
     fn a_colorref_is_blue_green_red() {

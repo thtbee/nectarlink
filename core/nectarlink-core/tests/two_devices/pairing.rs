@@ -638,11 +638,17 @@ async fn a_reinstalled_phone_replaces_its_old_pairing() {
 /// A PC's app in the account `account` (`None`: a version that doesn't say), with its
 /// data in `dir`. Every account has the PC's one install ID.
 async fn pc_account(dir: tempfile::TempDir, account: Option<&str>) -> TestDevice {
+    pc_at(dir, account, None).await
+}
+
+/// [`pc_account`] on the PC whose hardware says it's `computer`.
+async fn pc_at(dir: tempfile::TempDir, account: Option<&str>, computer: Option<&str>) -> TestDevice {
     init_logging();
     let mut pc_info = info("pc", DeviceKind::Desktop);
     pc_info.install_id = Some("0123456789abcdef0123456789abcdef".into());
     let mut config = NodeConfig::new(dir.path(), pc_info, "0.0.1-test");
     config.account = account.map(str::to_owned);
+    config.computer = computer.map(str::to_owned);
     config.lan_discovery = false;
     config.away_mode = false;
     config.key_protector = Some(Arc::new(PlainKeyProtector));
@@ -709,6 +715,49 @@ async fn two_accounts_on_one_pc_stay_paired_and_a_reinstalled_one_is_replaced() 
     phone.node.shutdown().await;
 }
 
+/// Two PCs with a copy of one Windows: the same install ID and the same account. The first
+/// was paired by a version that didn't say which PC it is, and says so once it's updated.
+#[tokio::test(flavor = "multi_thread")]
+async fn two_pcs_with_a_copy_of_one_windows_stay_paired_and_a_reinstalled_one_is_replaced() {
+    const ACCOUNT: Option<&str> = Some("S-1-5-21-1-1001");
+    let new_dir = || tempfile::tempdir().unwrap();
+    let mut phone = device("phone", DeviceKind::Phone).await;
+    let phone_id = phone.node.device_id();
+    let mut first = pc_at(new_dir(), ACCOUNT, None).await;
+    let first_id = first.node.device_id();
+    pair_qr(&mut first, &mut phone).await;
+    first.node.shutdown().await;
+    wait_offline(&mut phone, first_id).await;
+
+    let mut first = pc_at(first.dir, ACCOUNT, Some("one")).await;
+    first.node.add_known_addrs(phone_id, &phone.node.direct_addrs().await);
+    wait_online(&mut first, phone_id).await;
+    wait_online(&mut phone, first_id).await;
+    first.node.shutdown().await;
+    wait_offline(&mut phone, first_id).await;
+
+    // The other PC shows the code: it says which it is in `pair.accept`.
+    let mut second = pc_at(new_dir(), ACCOUNT, Some("two")).await;
+    let second_id = second.node.device_id();
+    pair_qr(&mut second, &mut phone).await;
+    let sorted = |mut ids: Vec<nectarlink_core::DeviceId>| {
+        ids.sort_by_key(|id| id.0);
+        ids
+    };
+    assert_eq!(sorted(paired_with(&phone)), sorted(vec![first_id, second_id]), "both PCs stay paired");
+    second.node.shutdown().await;
+    wait_offline(&mut phone, second_id).await;
+
+    // The first PC's app reinstalled, and paired from there: it says so in `pair.done`.
+    let mut again = pc_at(new_dir(), ACCOUNT, Some("one")).await;
+    let again_id = again.node.device_id();
+    pair_nearby_from(&mut again, &mut phone).await;
+    assert_eq!(sorted(paired_with(&phone)), sorted(vec![again_id, second_id]), "only its own old entry goes");
+
+    again.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 /// A device's end of the pairing connection without an app behind it, to say what an app
 /// wouldn't, or what an older one does.
 async fn bare_end() -> iroh::Endpoint {
@@ -766,7 +815,8 @@ async fn join_bare_host(last: LastWord) -> (nectarlink_core::Result<()>, bool, O
         let conn = host.accept().await.unwrap().await.unwrap();
         let (mut send, mut recv) = conn.accept_bi().await.unwrap();
         hear(&mut recv).await.unwrap().expect(types::PAIR_REQUEST).unwrap();
-        let accept = PairAccept { device: info("Desktop", DeviceKind::Desktop), account: None };
+        let accept =
+            PairAccept { device: info("Desktop", DeviceKind::Desktop), account: None, computer: None };
         say(&mut send, Envelope::new(types::PAIR_ACCEPT, &accept).unwrap()).await;
         let done = hear(&mut recv).await.unwrap();
         done.expect(types::PAIR_DONE).unwrap();
