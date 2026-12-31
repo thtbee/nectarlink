@@ -46,6 +46,7 @@ mod tests {
             notification_key: None,
             camera: false,
             monitor: None,
+            continue_open: false,
         };
         assert!(screen.is_valid());
         // The PC's webcam: its screen session, view only, nothing else asked.
@@ -132,6 +133,15 @@ mod tests {
         ciborium::into_writer(&legacy_cbor, &mut legacy_bytes).unwrap();
         let decoded: MirrorStart = ciborium::from_reader(legacy_bytes.as_slice()).unwrap();
         assert_eq!(decoded.notification_key, None);
+        // Nor does one say to go on with what's open: the app starts anew.
+        assert!(!decoded.continue_open);
+
+        // Going on with what an app has open needs that app, and an older phone never sees it.
+        let goes_on = MirrorStart { continue_open: true, ..cloned_app.clone() };
+        assert!(goes_on.is_valid());
+        assert!(!MirrorStart { continue_open: true, ..plain.clone() }.is_valid(), "only an app");
+        let env = crate::Envelope::new(types::MIRROR_START, &goes_on).unwrap();
+        assert_eq!(env.body::<MirrorStart>().unwrap(), goes_on);
         assert!(decoded.is_valid());
 
         // The same for a window that's already open, which only an app window has.

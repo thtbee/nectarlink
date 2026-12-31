@@ -1877,6 +1877,7 @@ async fn a_link_doesnt_rest_while_the_phones_screen_is_shown() {
         notification_key: None,
         camera: false,
         monitor: None,
+        continue_open: false,
     };
     with_timeout("start", pc.node.mirror_start(phone_id, screen)).await.unwrap();
     phone.node.set_screen_interactive(false);
@@ -1924,6 +1925,7 @@ async fn a_link_rests_after_a_webcam_view_that_outlived_screen_sharing() {
         notification_key: None,
         camera: true,
         monitor: None,
+        continue_open: false,
     };
     with_timeout("view the webcam", phone.node.mirror_start(pc_id, webcam)).await.unwrap();
     let stream = Arc::new(with_timeout("open", pc.node.mirror_open(phone_id)).await.unwrap());
