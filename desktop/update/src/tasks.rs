@@ -203,7 +203,15 @@ mod tests {
             sources(&desktop.join(part), &mut files);
         }
         assert!(files.len() > 100, "{}", files.len());
-        for file in files.iter().filter(|file| !file.ends_with("update/src/tasks.rs")) {
+        // The task for administrator prompts is the user's own doing: it comes with the first phone
+        // they let in, after Windows' question, and nowhere else.
+        let prompts = "app/src/win/secure_desktop_service.rs";
+        let service = std::fs::read_to_string(desktop.join(prompts)).unwrap();
+        assert_eq!(service.matches("\"/Create\"").count(), 1);
+        assert!(service.contains(r#"["/Create", "/TN", tasks::PROMPTS, "/XML"]"#));
+        let elsewhere =
+            |file: &&std::path::PathBuf| !file.ends_with("update/src/tasks.rs") && !file.ends_with(prompts);
+        for file in files.iter().filter(elsewhere) {
             let text = String::from_utf8_lossy(&std::fs::read(file).unwrap()).to_lowercase();
             for way in ["schtasks", "/create\"", "register-scheduledtask", "itaskservice", "taskscheduler"] {
                 assert!(!text.contains(way), "{} has {way}", file.display());
