@@ -7,11 +7,12 @@ import android.app.Application
 import android.os.Bundle
 import app.nectarlink.android.clipboard.SendActivity
 import app.nectarlink.android.ui.MainActivity
+import app.nectarlink.android.widget.WidgetSetupActivity
 
 /**
  * Starts NectarLink again after Quit whenever the user opens it, however they
  * get there: the launcher, an app shortcut, a pairing link, a notification,
- * Recents, or the share sheet.
+ * Recents, the share sheet, or a widget's settings.
  *
  * It runs as the activity is created, so the app is running again before the
  * activity reads its state, and again as it starts, for a return from Recents.
@@ -39,6 +40,6 @@ internal class ResumeOnOpen(private val resume: () -> Unit) : Application.Activi
     override fun onActivityDestroyed(activity: Activity) {}
 
     companion object {
-        val USER_OPENED: Set<Class<out Activity>> = setOf(MainActivity::class.java, SendActivity::class.java)
+        val USER_OPENED: Set<Class<out Activity>> = setOf(MainActivity::class.java, SendActivity::class.java, WidgetSetupActivity::class.java)
     }
 }
