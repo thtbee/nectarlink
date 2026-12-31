@@ -47,7 +47,11 @@ pub struct Client {
     pub devices: Option<BTreeSet<String>>,
     /// Actions with a first-use confirmation the user allowed for good.
     pub remembered: BTreeSet<String>,
+    /// Paused by the user: nothing it asks for is done. Also an agent after three no's.
     pub paused: bool,
+    /// [`API_CLIENT`] after three no's: only what would ask the user is refused. The API's tools
+    /// are many, and one that asks too much doesn't stop another's buttons.
+    pub asks_paused: bool,
     pub created: i64,
     pub last_used: Option<i64>,
 }
@@ -465,13 +469,21 @@ const COLUMNS: &str =
 const PRUNE: &str = "DELETE FROM agent_activity WHERE client_id = ?1 AND id <= (
        SELECT id FROM agent_activity WHERE client_id = ?1 ORDER BY id DESC LIMIT 1 OFFSET ?2)";
 
+/// The `paused` column when only what asks is paused. An older version takes it for a pause.
+const ASKS_PAUSED: i64 = 2;
+
 fn save_client(conn: &Connection, c: &Client) -> Result<(), StoreError> {
+    let paused = match (c.paused, c.asks_paused) {
+        (true, _) => 1,
+        (false, true) => ASKS_PAUSED,
+        (false, false) => 0,
+    };
     let devices = c.devices.as_ref().map(|d| d.iter().cloned().collect::<Vec<_>>().join(","));
     let remembered = c.remembered.iter().cloned().collect::<Vec<_>>().join(",");
     conn.execute(
         "UPDATE agent_clients SET display_name = ?2, grants = ?3, devices = ?4, remembered = ?5,
            paused = ?6 WHERE id = ?1",
-        params![c.id, c.display_name, join_grants(&c.grants), devices, remembered, c.paused],
+        params![c.id, c.display_name, join_grants(&c.grants), devices, remembered, paused],
     )?;
     Ok(())
 }
@@ -480,6 +492,7 @@ fn row_client(r: &rusqlite::Row<'_>) -> rusqlite::Result<Client> {
     let grants: String = r.get(4)?;
     let devices: Option<String> = r.get(5)?;
     let remembered: String = r.get(6)?;
+    let paused: i64 = r.get(7)?;
     Ok(Client {
         id: r.get(0)?,
         label: r.get(1)?,
@@ -488,7 +501,8 @@ fn row_client(r: &rusqlite::Row<'_>) -> rusqlite::Result<Client> {
         grants: grants.split(',').filter_map(Grant::parse).collect(),
         devices: devices.map(|d| d.split(',').filter(|s| !s.is_empty()).map(str::to_owned).collect()),
         remembered: remembered.split(',').filter(|s| !s.is_empty()).map(str::to_owned).collect(),
-        paused: r.get(7)?,
+        paused: paused != 0 && paused != ASKS_PAUSED,
+        asks_paused: paused == ASKS_PAUSED,
         created: r.get(8)?,
         last_used: r.get(9)?,
     })
@@ -502,6 +516,25 @@ fn join_grants(grants: &BTreeSet<Grant>) -> String {
 mod tests {
     use super::*;
     use crate::def::{Access, Scope};
+
+    #[test]
+    fn a_pause_of_what_asks_is_told_from_the_users_own() {
+        let store = Store::in_memory().unwrap();
+        store.api_client().unwrap();
+        let after = |paused, asks_paused| {
+            store
+                .change_client(API_CLIENT, |c| {
+                    c.paused = paused;
+                    c.asks_paused = asks_paused;
+                })
+                .unwrap();
+            let c = store.api_client().unwrap();
+            (c.paused, c.asks_paused)
+        };
+        assert_eq!(after(false, true), (false, true));
+        assert_eq!(after(true, true), (true, false), "the user's own is all there is to say");
+        assert_eq!(after(false, false), (false, false));
+    }
 
     #[test]
     fn the_api_has_one_row_with_every_permission_and_keeps_what_was_allowed() {

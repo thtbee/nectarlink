@@ -70,8 +70,8 @@ The request waits for your answer, up to 45 seconds for each question (`/v1/send
 
 | Answer | Meaning |
 | --- | --- |
-| `403` `denied_by_user` | You said no. After three in ten minutes the API is paused |
-| `403` `paused` | The API is paused. **Resume** is under **Settings › AI agents** |
+| `403` `denied_by_user` | You said no. After three in ten minutes, what asks you is paused |
+| `403` `paused` | Paused. After three no's that's only what would ask you: what never asks, what you always allow and files from chosen folders go on. **Pause** under **Settings › AI agents** stops everything a tool does, but not reading. **Resume** there ends either |
 | `403` `denied` | Not allowed: the device's own permission is off, or the file holds keys or logins |
 | `409` `waiting_for_user` | No answer yet. The window stays for two minutes: send the same request again, and it goes once you allow it |
 | `409` `not_answered` | The window closed without an answer |

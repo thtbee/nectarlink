@@ -166,6 +166,29 @@ Item {
             verify(!root.find(card, i => i.text === "Only chosen devices" && i.visible))
         }
 
+        function test_the_row_says_which_pause_it_is_and_resume_ends_either() {
+            const show = (paused, asksPaused) => {
+                Agents.clients = JSON.stringify([{ id: "local_api", label: "local api", name: "Local automation API",
+                    api: true, preset: "custom", grants: [], devices: null, remembered: [], paused: paused,
+                    asksPaused: asksPaused, lastUsed: 5 }])
+            }
+            const titled = text => root.find(findChild(section, "agentClients"), i => i.title === text) !== null
+            const button = text => root.find(findChild(section, "agentClients"),
+                                             i => i.text === text && i.clicked !== undefined && i.visible)
+            Preferences.localApiEnabled = true
+            for (const [paused, asks, title] of [
+                    [false, true, "Local automation API · requests that ask you are paused"],
+                    [true, false, "Local automation API · paused"]]) {
+                show(paused, asks)
+                tryVerify(() => titled(title), 3000, title)
+                button("Resume").clicked()
+                compare(Agents.calls[Agents.calls.length - 1], ["setPaused", "local_api", false])
+            }
+            show(false, false)
+            tryVerify(() => titled("Local automation API"))
+            verify(button("Pause") !== null)
+        }
+
         function test_other_requests_say_nothing_about_folders() {
             ask([{ label: "to", value: "+15550100" }], [{ label: "message", value: "On my way" }])
             tryVerify(() => sheet.opened)

@@ -399,7 +399,8 @@ impl Drop for EventsWait<'_> {
     }
 }
 
-/// Counts a denial; three in ten minutes pause the client. Whether that happened now.
+/// Counts a denial; three in ten minutes pause the client, or for the local automation API
+/// what asks the user. Whether that happened now.
 fn denied(store: &Store, denials: &Denials, client: &Client) -> bool {
     let now = Instant::now();
     let mut denials = lock(denials);
@@ -408,7 +409,13 @@ fn denied(store: &Store, denials: &Denials, client: &Client) -> bool {
     list.push(now);
     if list.len() >= DENIALS_TO_PAUSE {
         list.clear();
-        if let Ok(Some(c)) = store.change_client(&client.id, |c| c.paused = true) {
+        if let Ok(Some(c)) = store.change_client(&client.id, |c| {
+            if c.is_api() {
+                c.asks_paused = true;
+            } else {
+                c.paused = true;
+            }
+        }) {
             tracing::warn!(client = %c.label, "agent paused after repeated denials");
             return true;
         }
@@ -710,7 +717,12 @@ impl Gateway {
             row: record.row("confirm_pending".into(), None),
             started: record.started,
         };
-        record.confirm = self.confirm(client, def, asked, review.as_ref(), confirmation_id).await?;
+        let confirmed = self.confirm(client, def, asked, review.as_ref(), confirmation_id).await;
+        if confirmed.as_ref().is_err_and(|e| e.code == Code::ClientPaused) {
+            // Nobody was asked: however often a tool tries, it can't fill the log.
+            record.reached = false;
+        }
+        record.confirm = confirmed?;
         // Access can change while the user is deciding: turning agent access
         // off, removing or pausing the agent, a new key, narrower scopes or
         // devices, read-only mode, or the device's own permission must win
@@ -928,6 +940,13 @@ impl Gateway {
             ConfirmRule::FirstUse if def.id == FILES_SEND => return Ok("remembered"),
             ConfirmRule::FirstUse if client.remembered.contains(&remember) => return Ok("remembered"),
             _ => {}
+        }
+        if client.asks_paused {
+            return Err(ActionError::new(
+                Code::ClientPaused,
+                "The user said no several times, so what needs their answer is paused in NectarLink.",
+            )
+            .user_action(RESUME));
         }
         // An approval covers what the window showed, not only the arguments.
         let hash = match review {
@@ -1206,11 +1225,14 @@ impl Drop for Record<'_> {
     }
 }
 
+/// What the user can do about a pause.
+const RESUME: &str = "Resume it in NectarLink: Settings > AI agents.";
+
 fn not_paused(client: Client) -> Result<Client, ActionError> {
     if client.paused {
         let what = if client.is_api() { "The local automation API" } else { "This agent" };
         return Err(ActionError::new(Code::ClientPaused, format!("{what} is paused in NectarLink."))
-            .user_action("Resume it in NectarLink: Settings > AI agents."));
+            .user_action(RESUME));
     }
     Ok(client)
 }
@@ -1261,6 +1283,7 @@ fn decision_of(code: Code) -> &'static str {
         Code::Denied => "toggle_denied",
         Code::DeviceNotAllowed => "device_denied",
         Code::RateLimited => "rate_limited",
+        Code::ClientPaused => "refused",
         Code::ConfirmDenied => "confirm_denied",
         Code::ConfirmTimeout => "confirm_timeout",
         Code::ConfirmationPending => "confirm_pending",
