@@ -2,6 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.unlock
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.hardware.biometrics.BiometricManager
@@ -21,7 +22,11 @@ import java.security.Signature
  * A finger and never a face: a face counts as soon as the owner looks at the phone, and Android's
  * Confirm button after it can be pressed by a computer with debugging access. Whether debugging is
  * on doesn't tell who can do that: a program once started that way goes on after it's turned off.
+ *
+ * AndroidX keeps the old fingerprint calls for itself by now, but nothing else asks for a finger
+ * alone. Its version is pinned, so an update that takes them away is seen here.
  */
+@SuppressLint("RestrictedApi")
 internal object FingerCheck {
     /** Android's own question would take a face or an iris on this phone too, and can't be told not to. */
     private fun takesMoreThanFingers(context: Context): Boolean =
