@@ -441,10 +441,11 @@ function CutOff {
     Set-ItemProperty 'HKLM:\Software\Nectarlink' -Name UpdatingAdminOnly -Value 1 -Type DWord
 }
 # Right after setup the updater that made way is still there: the task that waits beside setup runs
-# it, and no program can delete its own file. It has to be gone after the next start.
+# it, and no program can delete its own file. With a setup that was ended there can be two. They
+# have to be gone after the next start.
 function CheckWhole($what, [switch]$AfterSetup) {
     $after = @(InstalledFiles | Where-Object { $_ -notlike '*.dll.*.old *' -and
-        -not ($AfterSetup -and $_ -like 'updater\nectarlink-updater.old *') })
+        -not ($AfterSetup -and $_ -match '^updater\\nectarlink-updater\.old(\.\d+)? ') })
     $changed = @(Compare-Object $whole $after | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" })
     Check "$what$(if ($changed) { ": $($changed -join ', ')" })" ($changed.Count -eq 0)
     $left = @(UpdateLeftovers | Where-Object { $_ -notlike '*.dll.*.old' })
