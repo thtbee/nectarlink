@@ -32443,6 +32443,26 @@ What it needs
         <extracomment>That notification&apos;s text. %1: a number. The name in quotes is File Explorer&apos;s own menu entry</extracomment>
         <translation>«Всегда сохранять на этом устройстве» оставляет %1 ГБ свободными для Windows и продолжит, когда места станет больше. То, что уже здесь, остаётся.</translation>
     </message>
+    <message>
+        <source>Files in “%1” aren&apos;t on %2 any more</source>
+        <extracomment>A notification&apos;s title. %1: a folder that&apos;s still there, %2: the phone</extracomment>
+        <translation>Файлов из «%1» больше нет на %2</translation>
+    </message>
+    <message>
+        <source>What you downloaded stays on this PC. Delete it here if you don&apos;t need it.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>Загруженное остаётся на этом ПК. Удалите его здесь, если оно не нужно.</translation>
+    </message>
+    <message>
+        <source>“%1” is another file on %2 now</source>
+        <extracomment>A notification&apos;s title. %1: a file&apos;s name, %2: the phone. Another SD card has a different file with this name</extracomment>
+        <translation>«%1» теперь другой файл на %2</translation>
+    </message>
+    <message>
+        <source>The one you downloaded before is in %1.</source>
+        <extracomment>That notification&apos;s text. %1: a folder&apos;s path</extracomment>
+        <translation>Загруженный ранее файл находится в %1.</translation>
+    </message>
 </context>
 <context>
     <name>StoredData</name>

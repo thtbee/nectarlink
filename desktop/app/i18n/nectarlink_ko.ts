@@ -31737,6 +31737,26 @@ What it needs
         <extracomment>That notification&apos;s text. %1: a number. The name in quotes is File Explorer&apos;s own menu entry</extracomment>
         <translation>“이 디바이스에 항상 유지”는 Windows를 위해 %1GB를 비워 두며, 공간이 더 생기면 계속합니다. 여기에 있는 파일은 그대로 남습니다.</translation>
     </message>
+    <message>
+        <source>Files in “%1” aren&apos;t on %2 any more</source>
+        <extracomment>A notification&apos;s title. %1: a folder that&apos;s still there, %2: the phone</extracomment>
+        <translation>“%1”의 파일이 더 이상 %2에 없습니다</translation>
+    </message>
+    <message>
+        <source>What you downloaded stays on this PC. Delete it here if you don&apos;t need it.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>다운로드한 항목은 이 PC에 남습니다. 필요 없으면 여기에서 삭제하세요.</translation>
+    </message>
+    <message>
+        <source>“%1” is another file on %2 now</source>
+        <extracomment>A notification&apos;s title. %1: a file&apos;s name, %2: the phone. Another SD card has a different file with this name</extracomment>
+        <translation>“%1”은(는) 이제 %2에서 다른 파일입니다</translation>
+    </message>
+    <message>
+        <source>The one you downloaded before is in %1.</source>
+        <extracomment>That notification&apos;s text. %1: a folder&apos;s path</extracomment>
+        <translation>이전에 다운로드한 파일은 %1에 있습니다.</translation>
+    </message>
 </context>
 <context>
     <name>StoredData</name>

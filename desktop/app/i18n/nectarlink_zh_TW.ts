@@ -32318,6 +32318,26 @@ What it needs
         <extracomment>That notification&apos;s text. %1: a number. The name in quotes is File Explorer&apos;s own menu entry</extracomment>
         <translation>「一律保留在此裝置上」會為 Windows 保留 %1 GB 可用空間，有更多空間時會繼續。已在這裡的內容會保留。</translation>
     </message>
+    <message>
+        <source>Files in “%1” aren&apos;t on %2 any more</source>
+        <extracomment>A notification&apos;s title. %1: a folder that&apos;s still there, %2: the phone</extracomment>
+        <translation>「%1」中的檔案已不在 %2 上</translation>
+    </message>
+    <message>
+        <source>What you downloaded stays on this PC. Delete it here if you don&apos;t need it.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>你下載的內容會保留在這台電腦上。如果不需要，請在這裡刪除。</translation>
+    </message>
+    <message>
+        <source>“%1” is another file on %2 now</source>
+        <extracomment>A notification&apos;s title. %1: a file&apos;s name, %2: the phone. Another SD card has a different file with this name</extracomment>
+        <translation>「%1」現在是 %2 上的另一個檔案</translation>
+    </message>
+    <message>
+        <source>The one you downloaded before is in %1.</source>
+        <extracomment>That notification&apos;s text. %1: a folder&apos;s path</extracomment>
+        <translation>你之前下載的檔案在 %1。</translation>
+    </message>
 </context>
 <context>
     <name>StoredData</name>

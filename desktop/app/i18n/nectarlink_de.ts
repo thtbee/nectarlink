@@ -32412,6 +32412,26 @@ Voraussetzungen
         <extracomment>That notification&apos;s text. %1: a number. The name in quotes is File Explorer&apos;s own menu entry</extracomment>
         <translation>„Immer auf diesem Gerät behalten“ lässt %1 GB für Windows frei und macht weiter, sobald mehr Platz ist. Was hier ist, bleibt.</translation>
     </message>
+    <message>
+        <source>Files in “%1” aren&apos;t on %2 any more</source>
+        <extracomment>A notification&apos;s title. %1: a folder that&apos;s still there, %2: the phone</extracomment>
+        <translation>Dateien in „%1“ sind nicht mehr auf %2</translation>
+    </message>
+    <message>
+        <source>What you downloaded stays on this PC. Delete it here if you don&apos;t need it.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>Was du heruntergeladen hast, bleibt auf diesem PC. Lösche es hier, wenn du es nicht brauchst.</translation>
+    </message>
+    <message>
+        <source>“%1” is another file on %2 now</source>
+        <extracomment>A notification&apos;s title. %1: a file&apos;s name, %2: the phone. Another SD card has a different file with this name</extracomment>
+        <translation>„%1“ ist auf %2 jetzt eine andere Datei</translation>
+    </message>
+    <message>
+        <source>The one you downloaded before is in %1.</source>
+        <extracomment>That notification&apos;s text. %1: a folder&apos;s path</extracomment>
+        <translation>Die früher heruntergeladene liegt in %1.</translation>
+    </message>
 </context>
 <context>
     <name>StoredData</name>

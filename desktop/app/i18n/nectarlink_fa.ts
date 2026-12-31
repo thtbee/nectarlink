@@ -29694,6 +29694,26 @@ What it needs
         <extracomment>That notification&apos;s text. %1: a number. The name in quotes is File Explorer&apos;s own menu entry</extracomment>
         <translation>«Always keep on this device» %1 گیگابایت برای Windows خالی می‌گذارد و وقتی جای بیشتری باشد ادامه می‌دهد. آنچه اینجاست می‌ماند.</translation>
     </message>
+    <message>
+        <source>Files in “%1” aren&apos;t on %2 any more</source>
+        <extracomment>A notification&apos;s title. %1: a folder that&apos;s still there, %2: the phone</extracomment>
+        <translation>فایل‌هایی در «%1» دیگر روی %2 نیستند</translation>
+    </message>
+    <message>
+        <source>What you downloaded stays on this PC. Delete it here if you don&apos;t need it.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>آنچه دانلود کرده‌اید روی این کامپیوتر می‌ماند. اگر لازمش ندارید، اینجا حذفش کنید.</translation>
+    </message>
+    <message>
+        <source>“%1” is another file on %2 now</source>
+        <extracomment>A notification&apos;s title. %1: a file&apos;s name, %2: the phone. Another SD card has a different file with this name</extracomment>
+        <translation>«%1» حالا روی %2 فایل دیگری است</translation>
+    </message>
+    <message>
+        <source>The one you downloaded before is in %1.</source>
+        <extracomment>That notification&apos;s text. %1: a folder&apos;s path</extracomment>
+        <translation>فایلی که قبلاً دانلود کرده بودید در %1 است.</translation>
+    </message>
 </context>
 <context>
     <name>StoredData</name>
