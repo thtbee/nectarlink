@@ -5,6 +5,8 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kcmutils as KCM
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.plasmoid
+import org.kde.plasma.core as PlasmaCore
 import "../code/widget.js" as Widget
 
 KCM.SimpleKCM {
@@ -13,6 +15,7 @@ KCM.SimpleKCM {
     property string cfg_panelShows
     property string cfg_device
     property string cfg_deviceName
+    property alias cfg_showConnection: connection.checked
     property alias cfg_showRing: ring.checked
     property alias cfg_showClipboard: clipboard.checked
     property alias cfg_showFiles: files.checked
@@ -22,6 +25,7 @@ KCM.SimpleKCM {
     property string cfg_panelShowsDefault
     property string cfg_deviceDefault
     property string cfg_deviceNameDefault
+    property bool cfg_showConnectionDefault
     property bool cfg_showRingDefault
     property bool cfg_showClipboardDefault
     property bool cfg_showFilesDefault
@@ -35,11 +39,15 @@ KCM.SimpleKCM {
         return [{ id: "", name: i18nc("@item:inlistbox", "Whichever is connected") }].concat(found)
     }
 
+    // On the desktop it's always open, until it's made as small as an icon.
+    readonly property bool onDesktop: Plasmoid.formFactor === PlasmaCore.Types.Planar
+
     Agent { id: agent }
 
     Kirigami.FormLayout {
         QQC2.ComboBox {
-            Kirigami.FormData.label: i18nc("@label:listbox", "In the panel:")
+            Kirigami.FormData.label: page.onDesktop ? i18nc("@label:listbox what the widget shows", "When small:")
+                : i18nc("@label:listbox", "In the panel:")
             textRole: "name"
             valueRole: "value"
             model: [
@@ -53,7 +61,8 @@ KCM.SimpleKCM {
 
         QQC2.ComboBox {
             id: device
-            Kirigami.FormData.label: i18nc("@label:listbox", "Device in the panel:")
+            Kirigami.FormData.label: page.onDesktop ? i18nc("@label:listbox", "Device when small:")
+                : i18nc("@label:listbox", "Device in the panel:")
             // A long name doesn't widen the page.
             Layout.maximumWidth: Kirigami.Units.gridUnit * 18
             textRole: "name"
@@ -85,8 +94,12 @@ KCM.SimpleKCM {
         Item { Kirigami.FormData.isSection: true }
 
         QQC2.CheckBox {
-            id: ring
+            id: connection
             Kirigami.FormData.label: i18nc("@title:group", "When opened, show:")
+            text: i18nc("@option:check whether it's over Wi-Fi, USB and so on", "Connection")
+        }
+        QQC2.CheckBox {
+            id: ring
             text: i18nc("@option:check", "Ring")
         }
         QQC2.CheckBox {

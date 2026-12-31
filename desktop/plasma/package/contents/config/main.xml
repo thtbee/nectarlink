@@ -18,6 +18,9 @@
       <label>Its name, for the settings while NectarLink is closed</label>
       <default></default>
     </entry>
+    <entry name="showConnection" type="Bool">
+      <default>true</default>
+    </entry>
     <entry name="showRing" type="Bool">
       <default>true</default>
     </entry>

@@ -66,6 +66,7 @@ Item {
                 }
                 PlasmaComponents.Label {
                     Layout.fillWidth: true
+                    visible: text !== ""
                     text: item.dropping ? i18nc("@info while files are dragged over a device", "Drop to send here")
                         : item.note !== "" ? item.note : item.widget.connection(item.device)
                     textFormat: Text.PlainText

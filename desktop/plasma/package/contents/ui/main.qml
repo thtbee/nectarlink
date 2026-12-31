@@ -76,19 +76,23 @@ PlasmoidItem {
             bluetooth: i18n("Connected over Bluetooth"),
             relay: i18n("Connected over the internet"),
         }
-        const link = names[device.link] || i18n("Connected")
+        // Turned off, only what's out of the ordinary is left: charging, or away.
+        const link = Plasmoid.configuration.showConnection ? names[device.link] || i18n("Connected") : ""
         if (!Widget.charging(device))
             return link
         const minutes = device.battery.fullInMinutes
         const charge = !minutes ? i18n("charging")
             : minutes < 60 ? i18np("full in %1 minute", "full in %1 minutes", minutes)
             : i18nc("%1 hours, %2 minutes", "full in %1 h %2 min", Math.floor(minutes / 60), minutes % 60)
-        return i18nc("%1 is the connection, %2 the charging", "%1, %2", link, charge)
+        return link === "" ? charge.charAt(0).toUpperCase() + charge.slice(1)
+            : i18nc("%1 is the connection, %2 the charging", "%1, %2", link, charge)
     }
 
     function describe(device) {
-        const level = Widget.level(device)
-        return level < 0 ? connection(device) : i18nc("%1 is the charge, %2 the connection", "%1 · %2", percent(level), connection(device))
+        const level = Widget.level(device), link = connection(device)
+        if (level < 0 || link === "")
+            return level < 0 ? link : percent(level)
+        return i18nc("%1 is the charge, %2 the connection", "%1 · %2", percent(level), link)
     }
 
     function describeProblem(error, status) {

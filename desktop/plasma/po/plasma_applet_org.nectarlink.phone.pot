@@ -21,87 +21,102 @@ msgstr ""
 msgid "General"
 msgstr ""
 
-#: package/contents/ui/ConfigGeneral.qml:35
+#: package/contents/ui/ConfigGeneral.qml:39
 msgctxt "@item:inlistbox"
 msgid "Whichever is connected"
 msgstr ""
 
-#: package/contents/ui/ConfigGeneral.qml:42
+#: package/contents/ui/ConfigGeneral.qml:49
+msgctxt "@label:listbox what the widget shows"
+msgid "When small:"
+msgstr ""
+
+#: package/contents/ui/ConfigGeneral.qml:50
 msgctxt "@label:listbox"
 msgid "In the panel:"
 msgstr ""
 
-#: package/contents/ui/ConfigGeneral.qml:46
+#: package/contents/ui/ConfigGeneral.qml:54
 msgctxt "@item:inlistbox"
 msgid "Icon and percentage"
 msgstr ""
 
-#: package/contents/ui/ConfigGeneral.qml:47
+#: package/contents/ui/ConfigGeneral.qml:55
 msgctxt "@item:inlistbox"
 msgid "Icon"
 msgstr ""
 
-#: package/contents/ui/ConfigGeneral.qml:48
+#: package/contents/ui/ConfigGeneral.qml:56
 msgctxt "@item:inlistbox"
 msgid "Percentage"
 msgstr ""
 
-#: package/contents/ui/ConfigGeneral.qml:56
+#: package/contents/ui/ConfigGeneral.qml:64
+msgctxt "@label:listbox"
+msgid "Device when small:"
+msgstr ""
+
+#: package/contents/ui/ConfigGeneral.qml:65
 msgctxt "@label:listbox"
 msgid "Device in the panel:"
 msgstr ""
 
-#: package/contents/ui/ConfigGeneral.qml:89
+#: package/contents/ui/ConfigGeneral.qml:98
 msgctxt "@title:group"
 msgid "When opened, show:"
 msgstr ""
 
-#: package/contents/ui/ConfigGeneral.qml:90
+#: package/contents/ui/ConfigGeneral.qml:99
+msgctxt "@option:check whether it's over Wi-Fi, USB and so on"
+msgid "Connection"
+msgstr ""
+
+#: package/contents/ui/ConfigGeneral.qml:103
 msgctxt "@option:check"
 msgid "Ring"
 msgstr ""
 
-#: package/contents/ui/ConfigGeneral.qml:94
+#: package/contents/ui/ConfigGeneral.qml:107
 msgctxt "@option:check"
 msgid "Send clipboard"
 msgstr ""
 
-#: package/contents/ui/ConfigGeneral.qml:98
+#: package/contents/ui/ConfigGeneral.qml:111
 msgctxt "@option:check"
 msgid "Send files"
 msgstr ""
 
-#: package/contents/ui/ConfigGeneral.qml:102
+#: package/contents/ui/ConfigGeneral.qml:115
 msgctxt "@option:check"
 msgid "What's playing"
 msgstr ""
 
-#: package/contents/ui/DeviceItem.qml:69
+#: package/contents/ui/DeviceItem.qml:70
 msgctxt "@info while files are dragged over a device"
 msgid "Drop to send here"
 msgstr ""
 
-#: package/contents/ui/DeviceItem.qml:97
+#: package/contents/ui/DeviceItem.qml:98
 msgctxt "@action:button"
 msgid "Stop ringing"
 msgstr ""
 
-#: package/contents/ui/DeviceItem.qml:97
+#: package/contents/ui/DeviceItem.qml:98
 msgctxt "@action:button makes the phone ring"
 msgid "Ring"
 msgstr ""
 
-#: package/contents/ui/DeviceItem.qml:105
+#: package/contents/ui/DeviceItem.qml:106
 msgctxt "@action:button"
 msgid "Send clipboard"
 msgstr ""
 
-#: package/contents/ui/DeviceItem.qml:112
+#: package/contents/ui/DeviceItem.qml:113
 msgctxt "@action:button"
 msgid "Send files…"
 msgstr ""
 
-#: package/contents/ui/FullView.qml:56 package/contents/ui/main.qml:235
+#: package/contents/ui/FullView.qml:56 package/contents/ui/main.qml:239
 msgctxt "@action:button"
 msgid "Open NectarLink"
 msgstr ""
@@ -166,129 +181,129 @@ msgstr ""
 msgid "Connected over the internet"
 msgstr ""
 
-#: package/contents/ui/main.qml:79
+#: package/contents/ui/main.qml:80
 msgid "Connected"
 msgstr ""
 
-#: package/contents/ui/main.qml:83
+#: package/contents/ui/main.qml:84
 msgid "charging"
 msgstr ""
 
-#: package/contents/ui/main.qml:84
+#: package/contents/ui/main.qml:85
 msgid "full in %1 minute"
 msgid_plural "full in %1 minutes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: package/contents/ui/main.qml:85
+#: package/contents/ui/main.qml:86
 msgctxt "%1 hours, %2 minutes"
 msgid "full in %1 h %2 min"
 msgstr ""
 
-#: package/contents/ui/main.qml:86
+#: package/contents/ui/main.qml:88
 msgctxt "%1 is the connection, %2 the charging"
 msgid "%1, %2"
 msgstr ""
 
-#: package/contents/ui/main.qml:91
+#: package/contents/ui/main.qml:95
 msgctxt "%1 is the charge, %2 the connection"
 msgid "%1 · %2"
 msgstr ""
 
-#: package/contents/ui/main.qml:100
+#: package/contents/ui/main.qml:104
 msgid "NectarLink is starting"
 msgstr ""
 
-#: package/contents/ui/main.qml:102
+#: package/contents/ui/main.qml:106
 msgid "No device paired"
 msgstr ""
 
-#: package/contents/ui/main.qml:103
+#: package/contents/ui/main.qml:107
 msgid "Pair your phone in NectarLink, and it shows here."
 msgstr ""
 
-#: package/contents/ui/main.qml:111
+#: package/contents/ui/main.qml:115
 msgid "NectarLink isn't installed"
 msgstr ""
 
-#: package/contents/ui/main.qml:112
+#: package/contents/ui/main.qml:116
 msgid ""
 "This widget shows what the NectarLink app knows about your phone. If you "
 "have it as an AppImage, open it once."
 msgstr ""
 
-#: package/contents/ui/main.qml:116
+#: package/contents/ui/main.qml:120
 msgid "NectarLink is closed"
 msgstr ""
 
-#: package/contents/ui/main.qml:119
+#: package/contents/ui/main.qml:123
 msgid "Local automation API is off"
 msgstr ""
 
-#: package/contents/ui/main.qml:120
+#: package/contents/ui/main.qml:124
 msgid ""
 "The widget gets everything through it. Turn it on in NectarLink's Settings, "
 "under Connection."
 msgstr ""
 
-#: package/contents/ui/main.qml:124
+#: package/contents/ui/main.qml:128
 msgid "Update NectarLink"
 msgstr ""
 
-#: package/contents/ui/main.qml:125
+#: package/contents/ui/main.qml:129
 msgid "This widget needs NectarLink 0.1.8 or newer."
 msgstr ""
 
-#: package/contents/ui/main.qml:128
+#: package/contents/ui/main.qml:132
 msgid "NectarLink doesn't answer"
 msgstr ""
 
-#: package/contents/ui/main.qml:128
+#: package/contents/ui/main.qml:132
 msgid "Trying again…"
 msgstr ""
 
-#: package/contents/ui/main.qml:164
+#: package/contents/ui/main.qml:168
 msgid "That didn't work. Look in NectarLink."
 msgstr ""
 
-#: package/contents/ui/main.qml:181
+#: package/contents/ui/main.qml:185
 msgid "Only files on this PC can be sent."
 msgstr ""
 
-#: package/contents/ui/main.qml:186
+#: package/contents/ui/main.qml:190
 msgid "Sending %1 item"
 msgid_plural "Sending %1 items"
 msgstr[0] ""
 msgstr[1] ""
 
-#: package/contents/ui/main.qml:187
+#: package/contents/ui/main.qml:191
 msgid "%1 item goes when it's connected again"
 msgid_plural "%1 items go when it's connected again"
 msgstr[0] ""
 msgstr[1] ""
 
-#: package/contents/ui/main.qml:189
+#: package/contents/ui/main.qml:193
 msgid "Update NectarLink to send files from here."
 msgstr ""
 
-#: package/contents/ui/main.qml:191
+#: package/contents/ui/main.qml:195
 msgid "That's too much at once."
 msgstr ""
 
-#: package/contents/ui/main.qml:193
+#: package/contents/ui/main.qml:197
 msgid "NectarLink couldn't send that."
 msgstr ""
 
-#: package/contents/ui/main.qml:196
+#: package/contents/ui/main.qml:200
 msgid "Too many files at once. Send their folder instead."
 msgstr ""
 
-#: package/contents/ui/main.qml:225
+#: package/contents/ui/main.qml:229
 msgctxt "@title:window %1 is a device"
 msgid "Send to %1"
 msgstr ""
 
-#: package/contents/ui/main.qml:241
+#: package/contents/ui/main.qml:245
 msgctxt "@action:button"
 msgid "Open nectarlink.org"
 msgstr ""

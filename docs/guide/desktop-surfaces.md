@@ -251,7 +251,7 @@ The panel shows a phone that fills up with its battery, and the percentage. The 
 
 Drop files or folders on the icon to send them to the device it shows. Keep them over it for a moment and it opens: drop them on another device there. Files for a device that isn't connected go when it's back. Sending files needs NectarLink 0.1.8.
 
-Right-click it and pick **Configure NectarLink…** to choose what the panel shows (icon, percentage or both), which device it's about, and which buttons it has. **What's playing** is off, because Plasma's own media widget shows it already. For two phones, add the widget twice and pick one in each.
+Right-click it and pick **Configure NectarLink…** to choose what the panel shows (icon, percentage or both), which device it's about, whether it says how the device is connected, and which buttons it has. On the desktop the widget is always open, so the first two count only once you make it as small as an icon. **What's playing** is off, because Plasma's own media widget shows it already. For two phones, add the widget twice and pick one in each.
 
 A widget that came with a package is updated with it, and Plasma shows the new one after you sign in again. One you installed yourself with `kpackagetool6` hides the package's and stays as old as it is. To remove it, and get the package's back:
 
