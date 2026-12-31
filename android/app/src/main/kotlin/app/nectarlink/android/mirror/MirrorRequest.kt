@@ -135,6 +135,12 @@ object MirrorRequests {
         return request.copy(run = newest[request.pcId to request.soundOnly] ?: request.run)
     }
 
+    /**
+     * What each PC's last question was about. [waiting] forgets that with the answer, while Android's
+     * own question may still be up.
+     */
+    private val lastQuestion = java.util.concurrent.ConcurrentHashMap<String, MirrorRequest>()
+
     /** When each PC last asked, whether or not it had to (elapsed realtime). */
     private val lastAsked = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
@@ -211,6 +217,7 @@ object MirrorRequests {
         val asks = MirrorAsk.mustAsk(context, request.pcId)
         val asked = request to SystemClock.elapsedRealtime()
         waiting[pcId] = asked
+        lastQuestion[pcId] = request
         val text = text(context, request.soundOnly, asks)
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
@@ -478,7 +485,7 @@ object MirrorRequests {
 
     /** The PC stopped its request with number [run], or an earlier one: that one goes, and a newer one stays. */
     internal fun stopped(context: Context, pcId: String, run: ULong) {
-        if (endedBy(waiting[pcId]?.first?.run, run)) dismiss(context, pcId)
+        if (endedBy(lastQuestion[pcId]?.let(::numbered)?.run, run)) dismiss(context, pcId)
     }
 
     /** [activity] has the request of [pcId] on the screen; false when its PC doesn't wait any more, or had its no. */

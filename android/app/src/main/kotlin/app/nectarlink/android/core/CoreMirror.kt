@@ -155,13 +155,16 @@ internal class CoreMirror(
         camera: Boolean,
         byPerson: Boolean,
     ): Job? {
-        leaving.remove(id)?.cancel()
+        val left = leaving.remove(id)?.takeIf { it.isActive }
+        left?.cancel()
         if (byPerson) letGo(id)
         viewing = id.takeIf { watch == null }
         if (isHeld(id)) {
             if (!isAsking(id)) captureFailed.value = id
             return null
         }
+        // Not that view back, but another one: a yes to the question before would take its place.
+        if (left != null) tellStopped(id)
         return enqueue { node ->
             // Stopped there while this waited its turn.
             if (!byPerson && isHeld(id)) return@enqueue

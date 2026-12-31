@@ -1198,6 +1198,9 @@ class MirrorService : Service() {
         /** The PC that is being shown this phone's screen now, not only its sound. */
         fun sharesScreenWith(): String? = _session.value.takeIf { it.active && !it.soundOnly }?.pcId
 
+        /** Whether [pcId] has something here that began after its number [run]. */
+        fun outlives(pcId: String, run: ULong): Boolean = current?.let { it.pcId == pcId && !endedBy(it.run, run) } == true
+
         /** The PC stopped its mirroring with number [run], and those before it. */
         fun stop(pcId: String, run: ULong) {
             // Also one that waits for the session before it to end: that one is ending already.

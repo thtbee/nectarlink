@@ -610,8 +610,9 @@ pub trait Platform: Send + Sync + 'static {
     fn mirror_stop_requested(&self, _peer: &nectarlink_protocol::DeviceId, _session: u32) {}
 
     /// The same from a device that numbers its mirrorings (`MirrorStart::run`): it's for the one
-    /// with the number `run` and those before it, so one the app started since with a higher
-    /// number goes on. No stop for an earlier one comes here any more. With `asked_here` it's one
+    /// with the number `run` and those before it. One the app started since, with a higher number,
+    /// goes on: every stop comes here, also a late one, as a question about it may still be up. So
+    /// an app that offers `MIRROR_RUN` compares the numbers itself. With `asked_here` it's one
     /// that this device asked the other for, and the number is this device's own.
     fn mirror_run_stopped(
         &self,

@@ -486,14 +486,19 @@ internal class PhonePlatform(
     override fun mirrorRunStopped(pcId: String, session: UInt, run: ULong, askedHere: Boolean) {
         // The PC's screen, webcam or player isn't shown here any more. What it sees of this phone is.
         if (askedHere) return onPcScreenStopped(pcId)
-        InputService.forgetTyping()
         if (session != SCREEN) {
-            Elevated.forgetBlockedWindow(pcId, session)
             AppWindowRequests.forget(context, pcId, session, run)
+            // A late stop: the window has started over since, and its typing and fingers are its own.
+            if (appWindows.outlives(pcId, session, run)) return
+            InputService.forgetTyping()
+            Elevated.forgetBlockedWindow(pcId, session)
             appWindows.displayOf(pcId, session)?.let { Elevated.liftFingers(it) }
             return appWindows.close(pcId, session, run)
         }
-        PcInput.liftFingers()
+        if (!MirrorService.outlives(pcId, run)) {
+            InputService.forgetTyping()
+            PcInput.liftFingers()
+        }
         MirrorRequests.stopped(context, pcId, run)
         MirrorService.stop(pcId, run)
     }
