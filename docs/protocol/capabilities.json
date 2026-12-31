@@ -349,6 +349,11 @@
       "needed_by": ["media.phone_mic: phone"]
     },
     {
+      "id": "mirror.app_continue",
+      "doc": "With `mirror.virtual_display`: an app window can go on with what its app has open on the phone (`continue_open`), and gives it back when it closes",
+      "sent_by": ["phone/android"]
+    },
+    {
       "id": "mirror.app_profiles",
       "doc": "Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and `app_user`)",
       "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"]

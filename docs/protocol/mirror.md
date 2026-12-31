@@ -31,6 +31,7 @@ windows of their own (§6).
 | `mirror.apps.icons` | phone | Sends sharper app icons a batch at a time (`mirror.apps.icons`), and marks each app in `mirror.apps` with its icon's `icon_rev` (§6) |
 | `mirror.touch.multi` | phone | Holds several of the PC's fingers down at once (`pointer` on `touch`, §4): Elevated through the shell helper, not the system service or Assist |
 | `mirror.screen.pickup` | phone | Lights its own screen, turned off while mirroring, when it's touched (or a volume key is pressed), and says so with `mirror.notice` `screen_lit_here`: Elevated through the shell helper, where it can read the phone's touchscreen |
+| `mirror.app_continue` | phone | With `mirror.virtual_display`: an app window can go on with what its app has open on the phone, and gives it back (`continue_open`, §6; Elevated through the shell helper, Android 12+) |
 | `mirror.app_profiles` | phone and PC | Distinguishes owned secondary Android profile apps (`user_id`, `profile_kind`, and `app_user`) |
 | `mirror.listen` | PC | Plays a mirrored phone's sound |
 | `mirror.volume` | PC or phone | Plays the phone's sound at its own volume, and shares that volume both ways (`mirror.volume`) |
@@ -61,7 +62,7 @@ t = "mirror.start"     id = n   b = { max_size: uint, fps: uint, bitrate: uint, 
                                      ? stay_awake: bool, ? screen_off: bool, ? watch: text,
                                      ? sound_only: bool, ? display: uint, ? window: text,
                                      ? no_prompt: bool, ? notification_key: text, ? camera: bool,
-                                     ? monitor: { width: uint, height: uint } }
+                                     ? monitor: { width: uint, height: uint }, ? continue_open: bool }
 t = "mirror.stop"      id = n   b = { ? session: uint, ? reason: text }
 t = "mirror.power"              b = { ? stay_awake: bool, ? screen_off: bool }
 t = "mirror.rotate"             b = { ? landscape: bool }
@@ -665,6 +666,12 @@ window of its own, beside whatever the phone's screen shows:
   intent of the window's own app and user, on Android 12+, and never on the
   phone's own screen. When it can't (the notification is gone, or Android
   refuses), the app stays as it started.
+- `continue_open` on `mirror.start` with `app` (only to a phone offering
+  `mirror.app_continue`, which others ignore): when the app is open on the
+  phone's own screen, in full screen, the window takes that over instead of
+  starting the app beside it. When the window closes, the app goes back to the
+  phone, behind what the phone shows then. When there's nothing to take over,
+  the app starts as without it. `BAD_MESSAGE` without `app`.
 - `mirror.open_notification` (PC → phone, only to a phone offering
   `mirror.notification_link`): the same for a window `session` that's
   already open. Not answered; ignored for a window that isn't open.

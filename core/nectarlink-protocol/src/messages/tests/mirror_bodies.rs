@@ -35,6 +35,7 @@ mod tests {
             notification_key: None,
             camera: false,
             monitor: None,
+            continue_open: false,
         };
         assert!(sound.is_valid());
         assert!(!MirrorStart { audio: false, ..sound.clone() }.is_valid(), "the sound is the point");
@@ -82,6 +83,7 @@ mod tests {
             notification_key: None,
             camera: false,
             monitor: Some(monitor),
+            continue_open: false,
         };
         assert!(start.is_valid());
         let env = Envelope::new(types::MIRROR_START, &start).unwrap();
@@ -132,6 +134,7 @@ mod tests {
             notification_key: None,
             camera: false,
             monitor: None,
+            continue_open: false,
         };
         assert!(quiet.is_valid());
         // A newer phone reads it as sent.

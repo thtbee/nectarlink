@@ -716,6 +716,8 @@ pub struct MirrorOptions {
     /// The notification (its `StatusBarNotification.key`) whose click on the
     /// PC opened `app`: its screen opens in the window once the app is there.
     pub notification_key: Option<String>,
+    /// Go on with what `app` has open on the phone, and give it back when the window closes.
+    pub continue_open: bool,
 }
 
 /// What a PC asked the phone's camera to stream (`docs/protocol/webcam.md`).

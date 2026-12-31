@@ -22,6 +22,7 @@ fn screen_request() -> MirrorStart {
         notification_key: None,
         camera: false,
         monitor: None,
+        continue_open: false,
     }
 }
 
