@@ -18,6 +18,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.R
 import app.nectarlink.android.companion.PcCompanion
+import app.nectarlink.android.notifications.ownGroup
 
 /**
  * What a PC asks for that Android confirms on the phone in the Google Play
@@ -140,6 +141,7 @@ internal object PhoneConfirm {
             .setTimeoutAfter(TIMEOUT_MS)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setGroup(ownGroup(TAG, key))
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(TAG, key.hashCode(), notification) }
     }

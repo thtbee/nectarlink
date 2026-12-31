@@ -23,6 +23,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import app.nectarlink.android.R
+import app.nectarlink.android.notifications.ownGroup
 import app.nectarlink.core.CallSim
 
 /**
@@ -177,6 +178,7 @@ internal object AppDial {
             .setTimeoutAfter(TIMEOUT_MS)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setGroup(ownGroup(TAG))
             .build()
         return runCatching { NotificationManagerCompat.from(context).notify(TAG, NOTIFICATION_ID, notification) }.isSuccess
     }

@@ -33,6 +33,7 @@ import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.notifications.ownGroup
 import app.nectarlink.android.notifications.questionUri
 import app.nectarlink.android.ui.finishOverlay
 import app.nectarlink.android.ui.systemDialog
@@ -212,6 +213,7 @@ object MirrorRequests {
                 )
                 addAnswers(context, tapped, request.pcId.hashCode(), no)
             }
+            .setGroup(ownGroup(TAG, request.pcId))
             .build()
         val posted = notifications && runCatching {
             createChannel(context)
