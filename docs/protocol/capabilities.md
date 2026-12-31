@@ -68,7 +68,7 @@ rest on a server.
 | `notify.sensitive` | Forwards notifications Android hides as sensitive (e.g. one-time codes) | Elevated |
 | `notify.show` | Shows a paired phone's or tablet's notifications ([notifications service](notifications.md)) | app update |
 | `unlock.key` | Holds a wrapped unlock key for a paired Windows PC and releases it after a strong biometric ([unlock](unlock.md)) | app update (Android 11+ with a strong biometric) |
-| `input.secure_desktop` | Can answer a Windows PC's administrator prompts: it has a strong biometric to ask who is holding it ([administrator prompts](administrator-prompt.md)) | app update (Android 11+ with a strong biometric) |
+| `input.secure_desktop` | Can answer a Windows PC's administrator prompts: it has a strong fingerprint set up, which each Yes needs ([administrator prompts](administrator-prompt.md)) | app update (Android 11+ with a strong fingerprint) |
 | `unlock.linux.key` | Authorizes a paired Linux PC's session-unlock challenge with a biometric-backed signing key ([Linux session unlock](linux-unlock.md)) | Android 11 or newer with a strong biometric |
 | `sms.read` | Lists conversations and messages ([messages](sms.md)) | SMS permission |
 | `sms.send` | Sends texts when a PC asks ([messages](sms.md)) | SMS permission |
