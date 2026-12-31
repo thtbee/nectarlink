@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 
 use super::{
-    rules::{Runs, rules_of, runs},
+    rules::{Line, Runs, rules_of, runs},
     *,
 };
 
 pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &Weak<Shared>) {
     let slots = Slots::new();
+    let mut lines = Lines::new();
     let mut pace = Pace::new();
     let mut recv = tokio::io::BufReader::with_capacity(16 * 1024, recv);
     let mut frame = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
@@ -103,9 +104,29 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
         let ordered_start = env.t == types::MIRROR_START
             && shared.platform.ordered_pc_mirror_control()
             && env.body::<MirrorSession>().is_ok_and(|command| command.session == mirror::SCREEN);
-        if (is_background_rpc(&env.t) && !ordered_start)
-            || (asks_when_unsure(&env.t) && shared.proximity_may_ask(&session.peer))
+        let asks = asks_when_unsure(&env.t) && shared.proximity_may_ask(&session.peer);
+        if let Runs::Queued(line) = runs(&env.t)
+            && !asks
         {
+            let turn = lines.next(line);
+            let room = lines.room.clone().try_acquire_owned().ok();
+            let Some(room) = room.and_then(|slot| Some((slot, shared.message_memory.take(&env)?))) else {
+                // Too many wait already. None is turned away, a stop least of all: the stream
+                // waits with them.
+                turn.comes().await;
+                dispatch(&shared, session, env, None).await;
+                continue;
+            };
+            let session = session.clone();
+            tokio::spawn(async move {
+                turn.comes().await;
+                // As what's still to be read, it goes with its connection.
+                if session.is_alive() {
+                    dispatch(&shared, &session, env, None).await;
+                }
+                drop((turn, room));
+            });
+        } else if (is_background_rpc(&env.t) && !ordered_start) || asks {
             // Waiting for a slot would hold up heartbeats behind slow
             // requests, so past the limit a request is turned away instead.
             // An opt-out must reach the phone even when unrelated background requests are full.
@@ -186,7 +207,7 @@ pub(super) fn bad_message_reply(req_id: Option<u64>, msg_type: &str, err: &Error
 /// ("Allow once?", #862) while the phone can't tell if it's near its PC, and
 /// then runs beside it like [`is_background_rpc`].
 pub(super) fn asks_when_unsure(t: &str) -> bool {
-    runs(t) == Runs::InOrderOrAsks
+    matches!(runs(t), Runs::InOrderOrAsks | Runs::Queued(Line::PhoneToggles))
 }
 
 /// Whether a request runs on a task of its own, so it never stalls the control
@@ -425,6 +446,43 @@ pub(super) const MAX_STORAGE_RPCS: usize = 8;
 /// Whether a request is about the phone's folders: those share [`MAX_STORAGE_RPCS`].
 pub(super) fn is_storage_rpc(t: &str) -> bool {
     runs(t) == Runs::Folders
+}
+
+/// Requests that may wait in the [`Lines`] of one connection at a time.
+const MAX_QUEUED: usize = 32;
+
+/// What waits its turn beside one connection's control stream ([`Runs::Queued`]).
+pub(super) struct Lines {
+    /// Cancelled once the newest in each line is over.
+    last: HashMap<Line, CancellationToken>,
+    room: Arc<tokio::sync::Semaphore>,
+}
+
+impl Lines {
+    pub(super) fn new() -> Self {
+        Lines { last: HashMap::new(), room: Arc::new(tokio::sync::Semaphore::new(MAX_QUEUED)) }
+    }
+
+    /// The next place in `line`, given out in the order of the stream.
+    pub(super) fn next(&mut self, line: Line) -> Turn {
+        let over = CancellationToken::new();
+        let before = self.last.insert(line, over.clone());
+        Turn { before, _over: over.drop_guard() }
+    }
+}
+
+/// A place in one of the [`Lines`]. The next one's turn comes once it's dropped.
+pub(super) struct Turn {
+    before: Option<CancellationToken>,
+    _over: tokio_util::sync::DropGuard,
+}
+
+impl Turn {
+    pub(super) async fn comes(&self) {
+        if let Some(before) = &self.before {
+            before.cancelled().await;
+        }
+    }
 }
 
 /// The slots one peer's background requests run in.

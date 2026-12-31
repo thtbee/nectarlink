@@ -2,6 +2,7 @@
 # Checked and written by core/nectarlink-core/src/session/pinned.rs, which says how.
 #
 # beside        handled beside the control stream        asks          only while the phone asks its user first
+# queued        the same, one after another with others of its kind
 # folders       shares the slots of the phone's folders  live          never slowed down when many come
 # bluetooth     goes over a Bluetooth link too           state         the same one again and again is left out
 # visit-pc      a PC takes it in a visit                 visit-iphone  an iPhone takes it in a visit
@@ -93,12 +94,12 @@ call.log                     beside  -     -        -     bluetooth  -      -   
 call.log.changed             -       -     -        -     bluetooth  -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
 call.dial                    beside  -     -        -     bluetooth  -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
 call.sims                    beside  -     -        -     bluetooth  -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
-call.audio.start             -       -     -        -     -          -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
-call.audio.stop              -       -     -        -     -          -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
-call.audio.app.start         -       -     -        -     -          -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
+call.audio.start             queued  -     -        -     -          -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
+call.audio.stop              queued  -     -        -     -          -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
+call.audio.app.start         queued  -     -        -     -          -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
 call.audio.apps              beside  -     -        -     -          -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
-call.audio.test.start        -       -     -        -     -          -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
-call.audio.test.stop         -       -     -        -     -          -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
+call.audio.test.start        queued  -     -        -     -          -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
+call.audio.test.stop         queued  -     -        -     -          -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
 contacts.list                beside  -     -        -     bluetooth  -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
 contacts.changed             -       -     -        -     bluetooth  -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
 sms.threads                  beside  -     -        -     bluetooth  -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
@@ -145,24 +146,24 @@ remote.check                 -       -     -        -     bluetooth  -      -   
 remote.input                 -       -     -        live  bluetooth  -      -         -             phone<pc,phone,?  pc<pc,phone,?  ?<pc,phone,?
 remote.rumble                -       -     -        -     bluetooth  -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
 phone.toggles                -       -     -        -     bluetooth  state  -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
-phone.toggle.set             -       asks  -        -     bluetooth  -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
+phone.toggle.set             queued  asks  -        -     bluetooth  -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
 deck.layout                  -       -     -        -     bluetooth  state  -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
 deck.state                   -       -     -        -     bluetooth  state  -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
 deck.press                   -       -     -        -     bluetooth  -      -         -             phone<pc          pc<phone,?     ?<pc,phone,?
 deck.image                   -       -     -        -     bluetooth  -      -         -             phone<pc          pc<phone,?     ?<pc,phone,?
 deck.image.data              -       -     -        -     bluetooth  -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
-pc.audio.set                 -       -     -        -     bluetooth  -      -         -             phone<pc,phone,?  pc<phone,?     ?<pc,phone,?
+pc.audio.set                 queued  -     -        -     bluetooth  -      -         -             phone<pc,phone,?  pc<phone,?     ?<pc,phone,?
 bridge.state                 -       -     -        -     bluetooth  state  -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
 doorbell.setup               beside  -     -        -     bluetooth  -      -         -             phone<pc          pc<phone,?     ?<pc,phone,?
 doorbell.offer               -       -     -        -     bluetooth  -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
 doorbell.forget              -       -     -        -     bluetooth  -      -         -             phone<pc          pc<phone,?     ?<pc,phone,?
 pc.outputs.watch             -       -     -        -     bluetooth  -      -         -             phone<pc          pc<phone,?     ?<pc,phone,?
 pc.outputs                   -       -     -        -     bluetooth  -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
-pc.output.set                -       -     -        -     bluetooth  -      -         -             phone<pc,phone,?  pc<phone,?     ?<pc,phone,?
+pc.output.set                queued  -     -        -     bluetooth  -      -         -             phone<pc,phone,?  pc<phone,?     ?<pc,phone,?
 pc.backlights.watch          -       -     -        -     bluetooth  -      -         -             phone<pc          pc<phone,?     ?<pc,phone,?
 pc.backlights                -       -     -        -     bluetooth  -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
-pc.backlight.set             -       -     -        -     bluetooth  -      -         -             phone<pc,phone,?  pc<phone,?     ?<pc,phone,?
-pc.radio.set                 -       -     -        -     bluetooth  -      -         -             phone<pc,phone,?  pc<phone,?     ?<pc,phone,?
+pc.backlight.set             queued  -     -        -     bluetooth  -      -         -             phone<pc,phone,?  pc<phone,?     ?<pc,phone,?
+pc.radio.set                 queued  -     -        -     bluetooth  -      -         -             phone<pc,phone,?  pc<phone,?     ?<pc,phone,?
 storage.list                 beside  -     folders  -     -          -      -         -             phone<pc,phone,?  pc<pc,phone,?  ?<pc,phone,?
 storage.entries              -       -     -        -     -          -      -         -             phone<pc,phone,?  pc<pc,phone,?  ?<pc,phone,?
 storage.read                 -       -     -        -     -          -      -         -             phone<pc,phone,?  pc<pc,phone,?  ?<pc,phone,?

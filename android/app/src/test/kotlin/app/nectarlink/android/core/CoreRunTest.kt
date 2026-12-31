@@ -100,6 +100,25 @@ class CoreRunTest {
     }
 
     @Test
+    fun aPcThatIsSlowToSwitchARadioHoldsUpNoTap() {
+        settle(begin())
+        val run = runs.current!!
+        val switched = CompletableDeferred<Unit>()
+        val done = CopyOnWriteArrayList<String>()
+        val both = CompletableDeferred<Unit>()
+        run.queuePc(PcSetting.RADIOS) { switched.await(); done += "off" }
+        run.queuePc(PcSetting.RADIOS) { done += "on"; both.complete(Unit) }
+        val tapped = CompletableDeferred<Unit>()
+        run.queueRemote { tapped.complete(Unit) }
+        within { tapped.await() }
+        assertEquals(emptyList<String>(), done)
+
+        switched.complete(Unit)
+        within { both.await() }
+        assertEquals("one after another", listOf("off", "on"), done)
+    }
+
+    @Test
     fun aStartWhileTheFirstIsUnderWayStartsNoSecondNode() {
         val opening = CompletableDeferred<Unit>()
         val goOn = CompletableDeferred<Unit>()

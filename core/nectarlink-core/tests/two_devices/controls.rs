@@ -825,6 +825,21 @@ async fn a_phone_switches_the_pcs_wifi_and_bluetooth() {
     assert_eq!(pc.platform.pc_radio_changes.lock().unwrap().len(), 1);
 }
 
+/// A PC may take seconds to switch a radio: the phone's touchpad and everything else goes on.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_slow_radio_holds_nothing_up() {
+    use nectarlink_core::{DECK_ACTIONS, PC_RADIOS};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[DECK_ACTIONS, PC_RADIOS]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (node, pc_id) = (phone.node.clone(), pc.node.device_id());
+    let ask = async move { node.set_pc_radio(pc_id, None, Some(true)).await };
+    let (answers, switched) =
+        with_timeout("the radio", answers_during(&phone, &pc, "set_pc_radio", ask)).await;
+    assert!(answers, "the PC answered nothing while it switched the radio");
+    switched.unwrap();
+}
+
 /// A PC that doesn't offer `pc.radios` isn't asked.
 #[tokio::test]
 async fn a_pc_without_radio_controls_is_not_asked() {

@@ -30,6 +30,25 @@ pub(crate) enum Runs {
     Beside,
     /// Beside the stream, with the few slots all requests about the phone's folders share.
     Folders,
+    /// Beside the stream, each after the ones before it in the same [`Line`]: what waits for
+    /// the system, and whose order still matters (a start and its stop, a slider's levels).
+    Queued(Line),
+}
+
+/// What's handled one after another beside the stream ([`Runs::Queued`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum Line {
+    /// A PC's volumes and outputs.
+    Sound,
+    /// The brightness of a PC's screens: an external one answers slowly.
+    Screens,
+    /// A PC's Wi-Fi and Bluetooth, which can take seconds.
+    Radios,
+    /// Where a call's sound goes. The phone asks its Elevated helper first, which may take 6 s.
+    CallSound,
+    /// A phone's quick settings, some through its helper. While the phone may have to ask its
+    /// owner first they run as [`Runs::InOrderOrAsks`] does.
+    PhoneToggles,
 }
 
 /// Whether a Bluetooth link carries a message.
@@ -201,15 +220,15 @@ pub(crate) fn rules_of(t: &str) -> Option<Rules> {
         types::CALL_DIAL => rules(Beside, Light, PhoneFromPc),
         types::CALL_SIMS => rules(Beside, Light, PhoneFromPc),
         // A call's sound goes on streams.
-        types::CALL_AUDIO_START => rules(InOrder, Heavy, PhoneFromPc),
-        types::CALL_AUDIO_STOP => rules(InOrder, Heavy, PhoneFromPc),
-        types::CALL_AUDIO_APP_START => rules(InOrder, Heavy, PhoneFromPc),
+        types::CALL_AUDIO_START => rules(Queued(Line::CallSound), Heavy, PhoneFromPc),
+        types::CALL_AUDIO_STOP => rules(Queued(Line::CallSound), Heavy, PhoneFromPc),
+        types::CALL_AUDIO_APP_START => rules(Queued(Line::CallSound), Heavy, PhoneFromPc),
         // An app's voice chat can't move over Bluetooth, so no list of them. The phone asks its
         // Elevated helper, which may take 6 s.
         types::CALL_AUDIO_APPS => rules(Beside, Heavy, PhoneFromPc),
         // The call sound check plays sound both ways.
-        types::CALL_AUDIO_TEST_START => rules(InOrder, Heavy, PhoneFromPc),
-        types::CALL_AUDIO_TEST_STOP => rules(InOrder, Heavy, PhoneFromPc),
+        types::CALL_AUDIO_TEST_START => rules(Queued(Line::CallSound), Heavy, PhoneFromPc),
+        types::CALL_AUDIO_TEST_STOP => rules(Queued(Line::CallSound), Heavy, PhoneFromPc),
 
         types::CONTACTS_LIST => rules(Beside, Light, PhoneFromPc),
         types::CONTACTS_CHANGED => rules(InOrder, Light, PhoneFromPc),
@@ -272,14 +291,14 @@ pub(crate) fn rules_of(t: &str) -> Option<Rules> {
         types::REMOTE_RUMBLE => rules(InOrder, Light, PhoneFromPc),
 
         types::PHONE_TOGGLES => rules(InOrder, Light, PhoneFromPc).state(),
-        types::PHONE_TOGGLE_SET => rules(InOrderOrAsks, Light, PhoneFromPc),
+        types::PHONE_TOGGLE_SET => rules(Queued(Line::PhoneToggles), Light, PhoneFromPc),
 
         types::DECK_LAYOUT => rules(InOrder, Light, PhoneFromPc).state(),
         types::DECK_STATE => rules(InOrder, Light, PhoneFromPc).state(),
         types::DECK_PRESS => rules(InOrder, Light, PhoneAndPc),
         types::DECK_IMAGE => rules(InOrder, Light, PhoneAndPc),
         types::DECK_IMAGE_DATA => rules(InOrder, Light, PhoneFromPc),
-        types::PC_AUDIO_SET => rules(InOrder, Light, PcFromPhone),
+        types::PC_AUDIO_SET => rules(Queued(Line::Sound), Light, PcFromPhone),
 
         types::BRIDGE_STATE => rules(InOrder, Light, PhoneFromPc).state(),
         // Starting Bluetooth can take seconds.
@@ -289,11 +308,11 @@ pub(crate) fn rules_of(t: &str) -> Option<Rules> {
 
         types::PC_OUTPUTS_WATCH => rules(InOrder, Light, PhoneAndPc),
         types::PC_OUTPUTS => rules(InOrder, Light, PhoneFromPc),
-        types::PC_OUTPUT_SET => rules(InOrder, Light, PcFromPhone),
+        types::PC_OUTPUT_SET => rules(Queued(Line::Sound), Light, PcFromPhone),
         types::PC_BACKLIGHTS_WATCH => rules(InOrder, Light, PhoneAndPc),
         types::PC_BACKLIGHTS => rules(InOrder, Light, PhoneFromPc),
-        types::PC_BACKLIGHT_SET => rules(InOrder, Light, PcFromPhone),
-        types::PC_RADIO_SET => rules(InOrder, Light, PcFromPhone),
+        types::PC_BACKLIGHT_SET => rules(Queued(Line::Screens), Light, PcFromPhone),
+        types::PC_RADIO_SET => rules(Queued(Line::Radios), Light, PcFromPhone),
 
         // A device's folders. No kind of device is asked for here: a phone's storage has its own
         // switch, off until turned on, for a paired phone too.

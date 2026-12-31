@@ -24,6 +24,9 @@ import kotlinx.coroutines.withContext
 /** Something for the node, once its turn comes. */
 internal typealias NodeOp = suspend (NectarlinkNode) -> Unit
 
+/** What of a PC is set from here one after another ([CoreRun.queuePc]). */
+internal enum class PcSetting { SOUND, SCREENS, RADIOS }
+
 /**
  * One run of the core, from a start to its stop: the node, everything that works on it, and
  * what waits for it. All of it is this run's own, so a stop drops it as a whole and nothing of
@@ -69,7 +72,13 @@ internal class CoreRun(
      */
     private val remoteOps = Channel<NodeOp>(Channel.UNLIMITED)
 
-    // What waits for its turn in the two queues.
+    /**
+     * What a PC's system has to do, which may take it seconds: each kind in its own order, and
+     * none of it before what's typed or tapped meanwhile.
+     */
+    private val pcOps = PcSetting.entries.associateWith { Channel<NodeOp>(Channel.UNLIMITED) }
+
+    // What waits for its turn in the queues.
 
     /** Posted notifications that wait: a progress bar's next step replaces the one not sent yet. */
     val waitingPosts = WaitingUpdates<Notification>()
@@ -118,7 +127,11 @@ internal class CoreRun(
     /** Queues [op] for the node; false when it isn't up, or not any more. */
     fun queueRemote(op: NodeOp): Boolean = synchronized(lock) { node != null && remoteOps.trySend(op).isSuccess }
 
-    /** Works through both queues on [started], as long as the run lasts. */
+    /** Queues [op], which changes [setting] of a PC, for the node; false when it isn't up, or not any more. */
+    fun queuePc(setting: PcSetting, op: NodeOp): Boolean =
+        synchronized(lock) { node != null && pcOps.getValue(setting).trySend(op).isSuccess }
+
+    /** Works through the queues on [started], as long as the run lasts. */
     fun workQueues(started: NectarlinkNode) {
         scope.launch {
             for (op in notificationOps) {
@@ -133,6 +146,14 @@ internal class CoreRun(
                 backlog.sending()
                 runCatching { op(started) }.onFailure { Log.w(TAG, "remote input failed", it) }
                 backlog.answered()
+            }
+        }
+        for (ops in pcOps.values) {
+            scope.launch {
+                for (op in ops) {
+                    ensureActive()
+                    runCatching { op(started) }.onFailure { Log.w(TAG, "a PC's setting failed", it) }
+                }
             }
         }
     }

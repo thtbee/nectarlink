@@ -173,8 +173,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 {
                     Ok(()) => {
                         shared.call_audio_app.store(false, std::sync::atomic::Ordering::Relaxed);
-                        shared.sound_carried(peer, Some(call));
-                        Envelope::empty(types::OK)
+                        carried(shared, peer, Some(call)).await
                     }
                     Err(reason) => {
                         tracing::warn!(reason, "can't carry the call's sound");
@@ -207,8 +206,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 match asked {
                     Ok(()) => {
                         shared.call_audio_app.store(true, std::sync::atomic::Ordering::Relaxed);
-                        shared.sound_carried(peer, call);
-                        Envelope::empty(types::OK)
+                        carried(shared, peer, call).await
                     }
                     Err(reason) => {
                         tracing::warn!(reason, "can't carry the app's voice chat");
@@ -281,6 +279,21 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         _ => return Ok(false),
     }
     Ok(true)
+}
+
+/// The phone's platform took on the sound for `peer`, of the call `call` or of a voice chat: the
+/// answer to its `call.audio.start`. The call can have ended while the platform got ready, as
+/// hanging up doesn't wait for that. Then the sound stops again.
+async fn carried(shared: &Arc<Shared>, peer: DeviceId, call: Option<String>) -> Envelope {
+    shared.sound_carried(peer, call.clone());
+    // Looked at after it's noted, so an end from here on takes the note away.
+    if call.is_none_or(|id| shared.calls.find(&id).is_some()) {
+        return Envelope::empty(types::OK);
+    }
+    shared.sound_not_carried(&peer);
+    let platform = shared.platform.clone();
+    let _ = tokio::task::spawn_blocking(move || platform.call_audio_stop_requested(&peer)).await;
+    Envelope::error(ErrorCode::NotFound, "the call is over")
 }
 
 /// The PC opened its `uplink` stream (header already read): its microphone,
