@@ -47,7 +47,7 @@ Item {
     readonly property real actionsWidth: iconsOnly ? actions.leastWidth : tight ? actions.tightWidth : actions.wideWidth
     readonly property real actionsStart: width - endMargin - actionsWidth
     // For the title and the devices.
-    readonly property real middle: roomBeside(actionsWidth)
+    readonly property real middle: roomBeside(actionsWidth) - (sharingPill.keepsWords ? sharingPill.wordsWidth : 0)
     function roomBeside(buttons) {
         return width - endMargin - buttons - 16 - titleStart - (sharingPill.shown ? 16 + sharingPill.leastWidth : 0)
     }
@@ -199,7 +199,12 @@ Item {
             Math.min((parent.width - width) / 2, bar.actionsStart - width - 16))
         // The light and Stop alone, for a title bar with no room for the text.
         readonly property real leastWidth: 14 + 10 + 8 + stopSharing.width + 4
-        readonly property real fullWidth: Math.ceil(leastWidth + sharingLabel.implicitWidth + 12)
+        readonly property real fullWidth: Math.ceil(leastWidth + sharingWhole.implicitWidth + 12)
+        // Without the device's name. The devices fold for it, the title isn't cut for it.
+        readonly property real wordsWidth: Math.ceil(sharingWords.implicitWidth + 12)
+        readonly property bool keepsWords: shown && bar.roomBeside(bar.actionsWidth) - wordsWidth
+            >= bar.titleWidth + (bar.showDevices ? 12 + devices.leastWidth : 0)
+        readonly property string shortText: camera ? qsTranslate("MainWindow", "Sharing webcam") : qsTranslate("MainWindow", "Sharing screen")
         readonly property bool camera: Prompts.pcMirrorCamera
         readonly property string fullText: camera
             ? (Prompts.pcMirrorDeviceName.length > 0
@@ -210,7 +215,7 @@ Item {
                 : qsTranslate("MainWindow", "Sharing screen")
 
         height: 34
-        width: Math.max(leastWidth, Math.min(fullWidth, room))
+        width: fullWidth <= room ? fullWidth : Math.max(leastWidth, Math.min(leastWidth + wordsWidth, room))
         radius: height / 2
         x: rtl ? parent.width - width - offset : offset
         anchors.verticalCenter: parent.verticalCenter
@@ -264,8 +269,11 @@ Item {
                 color: Theme.error
             }
         }
+        Txt { id: sharingWhole; visible: false; role: "label"; text: sharingPill.fullText }
+        Txt { id: sharingWords; visible: false; role: "label"; text: sharingPill.shortText }
         Txt {
             id: sharingLabel
+            objectName: "sharingLabel"
             anchors.left: liveDot.right
             anchors.leftMargin: 8
             anchors.right: stopSharing.left
@@ -273,7 +281,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             // Rather none than "Sh…".
             visible: width >= Math.min(60, implicitWidth)
-            text: sharingPill.fullText
+            text: width >= sharingWhole.implicitWidth ? sharingPill.fullText : sharingPill.shortText
             role: "label"
             color: Theme.errorContainerContent
             elide: Text.ElideRight
