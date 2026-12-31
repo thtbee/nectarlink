@@ -70,7 +70,18 @@ Item {
     // Read again only when the displayed order or visibility changes, so badge
     // or page changes never rebuild the items or interrupt a drag.
     readonly property string shownKey: shownPages.join("\n")
-    onShownKeyChanged: dragFrom = -1
+    // The items stay as the pages change places; one that's new comes in.
+    SyncModel { id: listed }
+    property bool filled: false
+    function syncPages() { listed.sync(shownKey.split("\n").map(key => ({ id: key }))) }
+    onShownKeyChanged: {
+        dragFrom = -1
+        syncPages()
+    }
+    Component.onCompleted: {
+        syncPages()
+        filled = true
+    }
     readonly property int itemCount: shownPages.length
     readonly property int fullItemHeight: Theme.fluent ? 52 : 54
     readonly property int compactItemHeight: Theme.fluent ? 46 : 48
@@ -84,6 +95,7 @@ Item {
     implicitHeight: itemCount > 0 ? itemCount * itemHeight + (itemCount - 1) * spacing : 0
 
     property string hoveredNav: ""
+    property int builtCount: 0
 
     // The item being dragged (its slot in shownPages) and how far down it is.
     property int dragFrom: -1
@@ -258,7 +270,7 @@ Item {
     }
 
     // A move asked for by an item itself: run after its key/mouse handler
-    // returns, since changing the order rebuilds the items. Focus follows it.
+    // returns. Focus follows it.
     function moveSoon(pageKey, visibleTo, keepFocus) {
         Qt.callLater(() => {
             list.movePageToVisible(pageKey, visibleTo)
@@ -269,8 +281,11 @@ Item {
 
     function focusPage(pageKey) {
         const it = itemForPage(pageKey)
-        if (it)
-            it.forceActiveFocus(Qt.TabFocusReason)
+        if (!it)
+            return
+        it.forceActiveFocus(Qt.TabFocusReason)
+        // It had it all along, and is somewhere else now.
+        list.itemFocused(it)
     }
 
     property string menuPageKey: ""
@@ -369,17 +384,25 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         width: 78
         height: list.itemHeight
-        y: list.dragTo >= 0 ? list.dragTo * list.pitch : 0
+        y: dropPlace.value
+        MotionSpring {
+            id: dropPlace
+            target: list.dragTo >= 0 ? list.dragTo * list.pitch : 0
+            feel: Theme.springSmall
+            restDistance: 0.25
+            restSpeed: 5
+            enabled: !Theme.reduceMotion && dropIndicator.placed
+        }
         z: 0
         visible: list.dragFrom >= 0 && list.dragTo >= 0
+        // It starts under the item, then goes from place to place.
+        property bool placed: false
+        function settle() { placed = visible }
+        onVisibleChanged: Qt.callLater(dropIndicator.settle)
         radius: Theme.fluent ? 4 : Theme.radiusMd
         color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.14 : 0.10)
         border.width: 1
         border.color: Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.45)
-        Behavior on y {
-            enabled: !Theme.reduceMotion && list.dragFrom >= 0
-            NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-        }
         Rectangle {
             objectName: "navDropLine"
             visible: list.dragTo >= 0 && list.dragFrom >= 0 && list.dragTo !== list.dragFrom
@@ -392,25 +415,66 @@ Item {
         }
     }
 
+    // The mark of the page that's shown. It goes with its item while the pages
+    // are put in order.
+    Marker {
+        id: mark
+        objectName: "navMarker"
+        // By the page, not by the items' own `selected`: those change one
+        // after the other, and for a moment none is.
+        readonly property Item chosen: {
+            for (let i = 0; i < navRepeater.count && list.builtCount >= 0; ++i) {
+                const it = navRepeater.itemAt(i)
+                if (it && list.isSelected(it.pageKey))
+                    return it
+            }
+            return null
+        }
+        // One that's lifted has its own, over the frame it's lifted in.
+        opacity: chosen && chosen.lifted ? 0 : 1
+        z: 1
+        at: chosen ? {
+            key: chosen.pageKey,
+            x: chosen.x + chosen.markAt.x,
+            y: chosen.y + chosen.markAt.y,
+            width: chosen.markAt.width,
+            height: chosen.markAt.height
+        } : null
+        radius: Theme.fluent ? 1.5 : Theme.pill(chosen ? chosen.markAt.height : 32)
+        color: Theme.railMark
+        GlassRim {
+            visible: Theme.glass && width > 0 && height > 0
+            radius: mark.radius
+            strength: 1.1
+            sheen: 1.05
+        }
+    }
+
     Repeater {
         id: navRepeater
-        model: list.shownKey.length > 0 ? list.shownKey.split("\n") : []
+        onItemAdded: list.builtCount++
+        onItemRemoved: list.builtCount--
+        model: listed
         delegate: NavItem {
             id: nav
-            required property string modelData
+            required property string rid
             required property int index
+            readonly property string modelData: rid
             readonly property string pageKey: modelData
             readonly property bool dragged: list.dragFrom === index
 
             objectName: "navItem_" + modelData
             anchors.horizontalCenter: parent.horizontalCenter
-            y: dragged
-                ? list.dragY
-                : list.slotDuringDrag(index, list.dragFrom, list.dragTo) * list.pitch
+            y: dragged ? list.dragY : place.y
             z: dragged ? 4 : 1
-            Behavior on y {
-                enabled: !Theme.reduceMotion && !nav.dragged && list.dragFrom >= 0
-                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+            RailPlace {
+                id: place
+                item: nav
+                slot: list.slotDuringDrag(nav.index, list.dragFrom, list.dragTo)
+                pitch: list.pitch
+                held: nav.dragged
+                heldAt: list.dragY
+                fresh: list.filled
             }
 
             compact: list.compact
@@ -422,6 +486,7 @@ Item {
             badgeUrgent: modelData === "calls"
             busy: modelData === "adb" && AdbCommands.busy
             selected: list.isSelected(modelData)
+            marked: !dragged
             movable: list.isMovable(modelData)
             contextMenuEnabled: true
             lifted: dragged
@@ -484,7 +549,7 @@ Item {
         parent: list.Window.contentItem ? list.Window.contentItem : list
         anchors.fill: parent
         z: 70
-        visible: menu.opened
+        visible: menu.shown
         modalActive: menu.opened && visible
         initialFocus: menu
         closesWhenCovered: true

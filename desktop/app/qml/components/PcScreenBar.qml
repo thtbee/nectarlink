@@ -68,11 +68,22 @@ Rectangle {
             height: 32
             radius: Theme.pill(height)
             color: Qt.rgba(1, 1, 1, 0.11)
+            Marker {
+                readonly property Item shown: {
+                    const at = bar.win.screens.findIndex(s => s.shown)
+                    return at >= 0 && screenRepeater.count > at ? screenRepeater.itemAt(at) : null
+                }
+                at: shown ? { key: shown.modelData.id, x: screenRow.x + shown.x, y: screenRow.y + shown.y,
+                              width: shown.width, height: shown.height } : null
+                radius: Theme.pill(28)
+                color: "white"
+            }
             Row {
                 id: screenRow
                 x: 2
                 anchors.verticalCenter: parent.verticalCenter
                 Repeater {
+                    id: screenRepeater
                     model: bar.win.screens
                     delegate: Rectangle {
                         id: screen
@@ -81,7 +92,7 @@ Rectangle {
                         width: 32
                         height: 28
                         radius: Theme.pill(height)
-                        color: modelData.shown ? "white" : Qt.rgba(1, 1, 1, screenHover.hovered ? 0.14 : 0)
+                        color: Qt.rgba(1, 1, 1, screenHover.hovered && !modelData.shown ? 0.14 : 0)
                         border.width: Theme.focusVisible(screen) ? 2 : 0
                         border.color: Theme.primaryOnDark
                         activeFocusOnTab: true

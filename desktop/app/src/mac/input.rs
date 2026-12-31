@@ -11,7 +11,7 @@
 use std::{
     ffi::{c_ulong, c_void},
     sync::{
-        Mutex,
+        LazyLock, Mutex,
         atomic::{AtomicBool, Ordering},
     },
     time::Instant,
@@ -20,10 +20,12 @@ use std::{
 use nectarlink_core::{ButtonAction, KeyMod, MouseButton, PowerAction, SlideAction, TouchAction};
 
 use crate::mac_input::{
-    CLICK_GAP, EVENT_SOURCE_COMBINED_SESSION, EVENT_SOURCE_HID_SYSTEM, FIELD_MOUSE_CLICK_STATE,
-    FIELD_MOUSE_DELTA_X, FIELD_MOUSE_DELTA_Y, FLAG_COMMAND, HID_EVENT_TAP, InputState, KeyAction, KeyLayout,
-    Rect, SCROLL_UNIT_LINE, TextSegment, VK_RETURN, active_within_ms, button_event_type, clamp_to_displays,
-    display_size_points, motion_event_type, normalized_on_rect, resolve_key, slide_key, split_text_chunks,
+    CLICK_GAP, EVENT_LEFT_MOUSE_DOWN, EVENT_OTHER_MOUSE_DOWN, EVENT_RIGHT_MOUSE_DOWN,
+    EVENT_SOURCE_COMBINED_SESSION, EVENT_SOURCE_HID_SYSTEM, FIELD_MOUSE_CLICK_STATE, FIELD_MOUSE_DELTA_X,
+    FIELD_MOUSE_DELTA_Y, FIELD_MOUSE_EVENT_NUMBER, FLAG_COMMAND, HID_EVENT_TAP, InputState, KeyAction,
+    KeyLayout, Rect, SCROLL_UNIT_LINE, TextSegment, VK_RETURN, active_within_ms, button_event_type,
+    clamp_to_displays, display_size_points, motion_event_type, normalized_on_rect, presses_need_numbers,
+    resolve_key, slide_key, split_text_chunks, tap_strokes,
 };
 use crate::pointer_desk::Screen;
 
@@ -33,9 +35,9 @@ pub use held::*;
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
-struct CGPoint {
-    x: f64,
-    y: f64,
+pub(super) struct CGPoint {
+    pub(super) x: f64,
+    pub(super) y: f64,
 }
 
 #[repr(C)]
@@ -68,6 +70,8 @@ unsafe extern "C" {
     // This read-only CoreGraphics function accepts value arguments and has no
     // pointer or thread preconditions. It does not request Accessibility access.
     safe fn CGEventSourceSecondsSinceLastEventType(state_id: i32, event_type: u32) -> f64;
+    // As above: a number macOS keeps, read by value.
+    safe fn CGEventSourceCounterForEventType(state_id: i32, event_type: u32) -> u32;
     fn CGMainDisplayID() -> u32;
     fn CGDisplayIsAsleep(display: u32) -> u32;
     fn CGDisplayBounds(display: u32) -> CGRect;
@@ -234,6 +238,23 @@ fn main_display_bounds() -> Option<Rect> {
     Some(to_rect(unsafe { CGDisplayBounds(id) }))
 }
 
+/// Where a display is, in points.
+#[allow(unsafe_code)]
+pub(super) fn display_bounds(display: u32) -> Rect {
+    // SAFETY: a read-only query; one that's gone has no size.
+    to_rect(unsafe { CGDisplayBounds(display) })
+}
+
+/// Where the cursor is, in points.
+pub(super) fn cursor_at() -> Option<(f64, f64)> {
+    current_cursor_location().map(|at| (at.x, at.y))
+}
+
+/// (`x`, `y`), or the nearest point that's on a display.
+pub(super) fn on_a_display(x: f64, y: f64) -> (f64, f64) {
+    clamp_to_displays(x, y, &active_display_bounds())
+}
+
 #[allow(unsafe_code)]
 fn active_display_bounds() -> Vec<Rect> {
     const MAX_DISPLAYS: usize = 32;
@@ -272,12 +293,25 @@ fn current_cursor_location() -> Option<CGPoint> {
     }
 }
 
+/// How many presses of a mouse button macOS has counted since it started, for
+/// the number of the next one. `None` where a click needs none.
+fn presses_counted() -> Option<i64> {
+    static NEEDED: LazyLock<bool> = LazyLock::new(|| presses_need_numbers(&super::os_version()));
+    NEEDED.then(|| {
+        [EVENT_LEFT_MOUSE_DOWN, EVENT_RIGHT_MOUSE_DOWN, EVENT_OTHER_MOUSE_DOWN]
+            .map(|press| i64::from(CGEventSourceCounterForEventType(EVENT_SOURCE_HID_SYSTEM, press)))
+            .iter()
+            .sum()
+    })
+}
+
 #[allow(unsafe_code)]
 fn post_mouse_event(
     event_type: u32,
     button: u32,
     point: CGPoint,
     click_state: Option<i64>,
+    number: Option<i64>,
     delta: Option<(i64, i64)>,
 ) {
     with_event_source(|source| {
@@ -291,6 +325,9 @@ fn post_mouse_event(
             if let Some(clicks) = click_state {
                 CGEventSetIntegerValueField(ev, FIELD_MOUSE_CLICK_STATE, clicks);
             }
+            if let Some(number) = number {
+                CGEventSetIntegerValueField(ev, FIELD_MOUSE_EVENT_NUMBER, number);
+            }
             if let Some((dx, dy)) = delta {
                 CGEventSetIntegerValueField(ev, FIELD_MOUSE_DELTA_X, dx);
                 CGEventSetIntegerValueField(ev, FIELD_MOUSE_DELTA_Y, dy);
@@ -302,36 +339,34 @@ fn post_mouse_event(
     });
 }
 
+/// Presses the key and lets go of it, with the modifiers in `flags` around it.
 #[allow(unsafe_code)]
 fn post_key(virtual_key: u16, flags: u64) -> bool {
     // A phone has it down: it stays so.
     if is_code_held(virtual_key) {
         return true;
     }
-    let flags = flags | flags_held();
     with_event_source(|source| {
-        // SAFETY: CoreGraphics keyboard event creation, flag assignment, posting,
-        // and release with null-checked pointers.
-        unsafe {
-            let down = CGEventCreateKeyboardEvent(source, virtual_key, true);
-            let up = CGEventCreateKeyboardEvent(source, virtual_key, false);
-            if down.is_null() || up.is_null() {
-                if !down.is_null() {
-                    CFRelease(down.cast_const());
+        // Read in here, where no other event comes between.
+        let held = flags_held();
+        note_let_go(flags & !held);
+        let mut posted = true;
+        for (code, down, flags) in tap_strokes(virtual_key, flags, held) {
+            // SAFETY: `source` is null or a live CGEventSourceRef; the event is null-checked
+            // and released.
+            unsafe {
+                let event = CGEventCreateKeyboardEvent(source, code, down);
+                if event.is_null() {
+                    // The rest goes all the same: what's down comes up.
+                    posted = false;
+                    continue;
                 }
-                if !up.is_null() {
-                    CFRelease(up.cast_const());
-                }
-                return false;
+                CGEventSetFlags(event, flags);
+                CGEventPost(HID_EVENT_TAP, event);
+                CFRelease(event.cast_const());
             }
-            CGEventSetFlags(down, flags);
-            CGEventSetFlags(up, flags);
-            CGEventPost(HID_EVENT_TAP, down);
-            CGEventPost(HID_EVENT_TAP, up);
-            CFRelease(down.cast_const());
-            CFRelease(up.cast_const());
-            true
         }
+        posted
     })
 }
 
@@ -391,7 +426,7 @@ pub fn put_pointer_at(x: i32, y: i32) {
 fn move_to((tx, ty): (f64, f64)) {
     let prev = current_cursor_location();
     let now = Instant::now();
-    let (held, click_state, delta) = {
+    let (held, click_state, number, delta) = {
         let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
         let delta = prev.map(|p| {
             let from = s.resolve_cursor_pos((p.x, p.y), now);
@@ -400,11 +435,11 @@ fn move_to((tx, ty): (f64, f64)) {
         if let Some(p) = prev {
             s.record_injected_move(now, (p.x, p.y), (tx, ty));
         }
-        (s.held_buttons(), s.drag_click_state(), delta)
+        (s.held_buttons(), s.drag_click_state(), s.drag_press_number(), delta)
     };
     let (event_type, button) = motion_event_type(held);
     let clicks = (held != 0 && click_state > 0).then_some(click_state);
-    post_mouse_event(event_type, button, CGPoint { x: tx, y: ty }, clicks, delta);
+    post_mouse_event(event_type, button, CGPoint { x: tx, y: ty }, clicks, number, delta);
 }
 
 /// Moves the cursor to normalized coordinates `(x, y)` (`0.0..=1.0`) on the main display.
@@ -436,16 +471,16 @@ pub fn move_relative(dx: f32, dy: f32) {
     };
     let displays = active_display_bounds();
     let now = Instant::now();
-    let (held, click_state, target) = {
+    let (held, click_state, number, target) = {
         let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
         let from = s.resolve_cursor_pos((cur.x, cur.y), now);
         let (tx, ty) = clamp_to_displays(from.0 + f64::from(ix), from.1 + f64::from(iy), &displays);
         s.record_injected_move(now, (cur.x, cur.y), (tx, ty));
-        (s.held_buttons(), s.drag_click_state(), CGPoint { x: tx, y: ty })
+        (s.held_buttons(), s.drag_click_state(), s.drag_press_number(), CGPoint { x: tx, y: ty })
     };
     let (event_type, button) = motion_event_type(held);
     let clicks = (held != 0 && click_state > 0).then_some(click_state);
-    post_mouse_event(event_type, button, target, clicks, Some((i64::from(ix), i64::from(iy))));
+    post_mouse_event(event_type, button, target, clicks, number, Some((i64::from(ix), i64::from(iy))));
 }
 
 /// Not offered on macOS.
@@ -464,55 +499,58 @@ pub fn mouse_button(button: MouseButton, action: ButtonAction) {
     let now = Instant::now();
     match action {
         ButtonAction::Down => {
-            let (pos, clicks) = {
+            let counted = presses_counted();
+            let (pos, clicks, number) = {
                 let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
                 let (x, y) = s.resolve_cursor_pos((os_pos.x, os_pos.y), now);
                 let clicks = s.mouse_down(button, (x, y), now);
-                (CGPoint { x, y }, clicks)
+                (CGPoint { x, y }, clicks, s.number_press(button, counted))
             };
             let (event_type, cg_btn) = button_event_type(button, true);
-            post_mouse_event(event_type, cg_btn, pos, Some(clicks), None);
+            post_mouse_event(event_type, cg_btn, pos, Some(clicks), number, None);
         }
         ButtonAction::Up => {
-            let (pos, clicks) = {
+            let (pos, clicks, number) = {
                 let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
                 let (x, y) = s.resolve_cursor_pos((os_pos.x, os_pos.y), now);
                 let clicks = s.mouse_up(button);
-                (CGPoint { x, y }, clicks)
+                (CGPoint { x, y }, clicks, s.press_number(button))
             };
             let (event_type, cg_btn) = button_event_type(button, false);
-            post_mouse_event(event_type, cg_btn, pos, Some(clicks), None);
+            post_mouse_event(event_type, cg_btn, pos, Some(clicks), number, None);
         }
         ButtonAction::Click => {
-            let (pos, clicks) = {
+            let counted = presses_counted();
+            let (pos, clicks, number) = {
                 let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
                 let (x, y) = s.resolve_cursor_pos((os_pos.x, os_pos.y), now);
                 let clicks = s.mouse_down(button, (x, y), now);
-                (CGPoint { x, y }, clicks)
+                (CGPoint { x, y }, clicks, s.number_press(button, counted))
             };
             let (down_type, cg_btn) = button_event_type(button, true);
-            post_mouse_event(down_type, cg_btn, pos, Some(clicks), None);
+            post_mouse_event(down_type, cg_btn, pos, Some(clicks), number, None);
             std::thread::sleep(CLICK_GAP);
             let up_now = Instant::now();
             let up_os = current_cursor_location().unwrap_or(pos);
-            let (up_pos, up_clicks) = {
+            let (up_pos, up_clicks, number) = {
                 let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
                 let (x, y) = s.resolve_cursor_pos((up_os.x, up_os.y), up_now);
                 let clicks = s.mouse_up(button);
-                (CGPoint { x, y }, clicks)
+                (CGPoint { x, y }, clicks, s.press_number(button))
             };
             let (up_type, cg_btn) = button_event_type(button, false);
-            post_mouse_event(up_type, cg_btn, up_pos, Some(up_clicks), None);
+            post_mouse_event(up_type, cg_btn, up_pos, Some(up_clicks), number, None);
         }
     }
 }
 
 /// Releases a single mouse button and clears its tracked held flag.
 pub fn release_button(button: MouseButton) {
-    {
+    let number = {
         let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
         let _ = s.take_held_button(button);
-    }
+        s.press_number(button)
+    };
     if !can_inject() {
         return;
     }
@@ -520,7 +558,7 @@ pub fn release_button(button: MouseButton) {
         return;
     };
     let (event_type, cg_btn) = button_event_type(button, false);
-    post_mouse_event(event_type, cg_btn, pos, Some(1), None);
+    post_mouse_event(event_type, cg_btn, pos, Some(1), number, None);
 }
 
 /// Forgets the click count, last click and sub-pixel move and scroll of the

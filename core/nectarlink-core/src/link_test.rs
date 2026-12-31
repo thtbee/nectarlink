@@ -94,7 +94,7 @@ pub enum ThroughputSkipped {
 /// a relay too.
 pub(crate) async fn run(shared: &Arc<Shared>, peer: DeviceId, over_relay: bool) -> Result<LinkTest> {
     let session = shared.session(&peer).ok_or(Error::Offline)?;
-    let path = session.path();
+    let path = session.carried_by();
     let (rtts, sent) = round_trips(&session).await;
     let samples = u32::try_from(rtts.len()).unwrap_or(u32::MAX);
     let lost = sent.saturating_sub(samples);
@@ -104,7 +104,7 @@ pub(crate) async fn run(shared: &Arc<Shared>, peer: DeviceId, over_relay: bool) 
     // The path now, not when the pings began: the session can move to a
     // relay in between (Wi-Fi lost with away mode on).
     let on_this_network = session.selected_direct_addr().map(|addr| shared.is_lan_peer_ip(&peer, addr.ip()));
-    let skipped = match path_skip(session.path(), on_this_network, over_relay) {
+    let skipped = match path_skip(session.carried_by(), on_this_network, over_relay) {
         Some(why) => Some(why),
         None if !shared.offers(&peer, diag::LINK_TEST)? => Some(ThroughputSkipped::Unsupported),
         None => None,
@@ -250,7 +250,7 @@ impl<'a> PathGuard<'a> {
         }
         if self.checked.elapsed() >= PATH_CHECK_EVERY {
             self.checked = Instant::now();
-            self.tripped = session.path() == ConnectionPath::Relay;
+            self.tripped = session.carried_by() == ConnectionPath::Relay;
         }
         self.tripped
     }

@@ -65,13 +65,13 @@ SettingsSection {
         // Every paired device, stacked. By ID: a phone coming near or
         // going would otherwise make its card, and its switch, again.
         Repeater {
-            model: settingsLogic.deviceIds.length > 0 ? settingsLogic.deviceIds.split(",") : []
+            model: SyncModel { rows: settingsLogic.deviceIds.split(",") }
             delegate: Card {
                 id: deviceCard
                 // The device's ID.
-                required property string modelData
-                readonly property var device: settingsLogic.device(modelData) || ({})
-                readonly property string deviceId: modelData
+                required property string rid
+                readonly property var device: settingsLogic.device(rid) || ({})
+                readonly property string deviceId: rid
                 readonly property string name: device.name || ""
                 readonly property bool online: Boolean(device.online)
                 readonly property bool isPc: device.role === "pc"
@@ -85,6 +85,7 @@ SettingsSection {
                 Column {
                     width: parent.width
                     spacing: 14
+                    Glides {}
                     Row {
                         width: parent.width
                         spacing: 12

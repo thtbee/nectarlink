@@ -31,6 +31,7 @@ Column {
     visible: hdc !== null
     width: parent ? parent.width : 0
 
+    Glides {}
     Divider { width: parent.width }
     ListRow {
         width: parent.width
@@ -49,6 +50,7 @@ Column {
         width: parent.width
         visible: root.on
 
+        Glides {}
         Divider { width: parent.width }
         ListRow {
             width: parent.width

@@ -285,6 +285,9 @@ pub(super) fn migrate(conn: &Connection) -> Result<(), OpenError> {
         for sql in &MIGRATIONS[current..] {
             tx.execute_batch(sql)?;
         }
+        // What it says is about the schema before: cut off right after this, an older version would
+        // open one it doesn't know.
+        tx.execute("DELETE FROM meta WHERE key = ?1", [READABLE_FROM])?;
         tx.pragma_update(None, "user_version", MIGRATIONS.len() as i64)?;
         tx.commit()?;
         tracing::info!(from = current, to = MIGRATIONS.len(), "upgraded the database");
@@ -321,20 +324,32 @@ struct PeerRow {
     id: DeviceId,
     kind: String,
     install_id: String,
-    /// Which account on its computer, once it said ([`account_key`]).
-    account: Option<String>,
+    /// Which account on which computer, once it said ([`account_key`], [`computer_key`]).
+    place: Place,
     paired_at: i64,
     last_seen: Option<i64>,
 }
 
 /// Whether two entries with one install ID can be told to be the same app, paired again
 /// after a reinstall, and not two accounts on one computer (or an app that keeps its
-/// data in another folder), which are both still in use.
+/// data in another folder) or two computers with a copy of one system, which are both
+/// still in use.
 ///
 /// `None`: at least one is a computer that didn't say which account it is (0.1.7 and
-/// older). Each of a phone's profiles has an install ID of its own.
+/// older), or only one said which computer it is (the other is on 0.1.8 or older). Each
+/// of a phone's profiles has an install ID of its own.
+fn same_place(a: &PeerRow, b: &PeerRow) -> Option<bool> {
+    let account = same_account(a, b);
+    match (&a.place.computer, &b.place.computer) {
+        (Some(a), Some(b)) if a != b => Some(false),
+        (Some(_), Some(_)) | (None, None) => account,
+        _ => account.filter(|same| !same),
+    }
+}
+
+/// The account's part of [`same_place`].
 fn same_account(a: &PeerRow, b: &PeerRow) -> Option<bool> {
-    match (&a.account, &b.account) {
+    match (&a.place.account, &b.place.account) {
         (Some(a), Some(b)) => Some(a == b),
         _ if matches!(kind_from_str(&a.kind), DeviceKind::Phone | DeviceKind::Tablet) => Some(true),
         _ => None,
@@ -360,19 +375,20 @@ pub(super) fn cleanup_peers_in_tx(
                 id: DeviceId(arr),
                 kind: r.get(1)?,
                 install_id: r.get(2)?,
-                account: None,
+                place: Place::default(),
                 paired_at: r.get(3)?,
                 last_seen: r.get(4)?,
             })
         })?;
         mapped.collect::<rusqlite::Result<Vec<_>>>()?
     };
-    let mut account_of = conn.prepare("SELECT value FROM meta WHERE key = ?1")?;
+    let mut kept = conn.prepare("SELECT value FROM meta WHERE key = ?1")?;
     let rows = rows
         .into_iter()
         .map(|row| {
-            let account = account_of.query_row([account_key(&row.id)], |r| r.get(0)).optional()?;
-            Ok(PeerRow { account, ..row })
+            let account = kept.query_row([account_key(&row.id)], |r| r.get(0)).optional()?;
+            let computer = kept.query_row([computer_key(&row.id)], |r| r.get(0)).optional()?;
+            Ok(PeerRow { place: Place { account, computer }, ..row })
         })
         .collect::<rusqlite::Result<Vec<_>>>()?;
     let same_install = |a: &PeerRow, b: &PeerRow| a.install_id == b.install_id && a.kind == b.kind;
@@ -383,7 +399,7 @@ pub(super) fn cleanup_peers_in_tx(
     let keep = keep_id.and_then(|keep| rows.iter().find(|r| r.id == *keep));
     if let Some(keep) = keep {
         for old in rows.iter().filter(|r| r.id != keep.id && !skip_ids.contains(&r.id)) {
-            if same_install(keep, old) && same_account(keep, old) != Some(false) {
+            if same_install(keep, old) && same_place(keep, old) != Some(false) {
                 merge_peer(conn, &old.id, &keep.id)?;
                 replaced.push(old.id);
             }
@@ -395,7 +411,7 @@ pub(super) fn cleanup_peers_in_tx(
     // connected when the other was paired, so it's most likely another account.
     let mut groups: Vec<Vec<&PeerRow>> = Vec::new();
     for row in rows.iter().filter(|r| !replaced.contains(&r.id)) {
-        match groups.iter_mut().find(|g| same_install(g[0], row) && same_account(g[0], row) == Some(true)) {
+        match groups.iter_mut().find(|g| same_install(g[0], row) && same_place(g[0], row) == Some(true)) {
             Some(group) => group.push(row),
             None => groups.push(vec![row]),
         }
@@ -450,6 +466,7 @@ fn merge_peer(conn: &Connection, stale: &DeviceId, winner: &DeviceId) -> rusqlit
     // What unpairing removes of its settings too.
     conn.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(stale)])?;
     conn.execute("DELETE FROM meta WHERE key = ?1", [account_key(stale)])?;
+    conn.execute("DELETE FROM meta WHERE key = ?1", [computer_key(stale)])?;
     conn.execute("DELETE FROM peers WHERE id = ?1", [stale.as_bytes().as_slice()])?;
     // What the app keeps for the device is still under its old identity.
     conn.execute("DELETE FROM meta WHERE key = ?1", [replaced_by_key(winner)])?;

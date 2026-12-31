@@ -188,7 +188,9 @@ impl Pacer {
 /// sound stream to one that asked for the sound too.
 pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -> Result<MirrorStream> {
     let allowed = || {
-        if is_local_desktop(shared) {
+        if shared.both_phones(&session.peer) {
+            !audio && shared.phone_screen_may_send(&session.peer)
+        } else if is_local_desktop(shared) {
             pc_mirror_allowed(shared, &session.peer)
                 || pc_camera_allowed(shared, &session.peer)
                 || crate::media::watch_open(shared, &session.peer)
@@ -205,6 +207,12 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -
     write_frame(&mut send, &Envelope::new(types::STREAM, &header)?.to_cbor()).await?;
     let paced = !audio && peer_reports(shared, &session.peer);
     let on_end = if !audio {
+        // A phone's screen on another phone is told apart from one on a PC.
+        let (title, target) = if shared.both_phones(&session.peer) {
+            (crate::phone_screen::SHOWN_TITLE, crate::phone_screen::TIMELINE_TARGET)
+        } else {
+            ("Screen mirroring", "mirror")
+        };
         shared
             .record_timeline(crate::timeline::NewTimelineEntry {
                 kind: crate::TimelineKind::Session,
@@ -212,9 +220,9 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -
                 device_name: shared.peer_name(&session.peer),
                 incoming: false,
                 timestamp: crate::now_unix(),
-                title: "Screen mirroring".into(),
+                title: title.into(),
                 detail: String::new(),
-                target: "mirror".into(),
+                target: target.into(),
                 size_bytes: 0,
                 duration_secs: 0,
                 ref_id: None,
@@ -237,6 +245,16 @@ pub(crate) async fn open(shared: &Arc<Shared>, session: &Session, audio: bool) -
         return Err(Error::Denied);
     }
     Ok(stream)
+}
+
+/// Tests only: a stream as [`open`]'s, which nothing here checks.
+#[cfg(feature = "test-support")]
+pub(crate) async fn open_unchecked(session: &Session, audio: bool) -> Result<MirrorStream> {
+    let (mut send, recv) = session.open_bi().await?;
+    let op = if audio { mirror::OP_AUDIO } else { mirror::OP_VIDEO };
+    let header = StreamHeader { svc: mirror::SERVICE.into(), op: op.into(), v: mirror::VERSION };
+    write_frame(&mut send, &Envelope::new(types::STREAM, &header)?.to_cbor()).await?;
+    Ok(MirrorStream::spawn_stream(send, recv, audio, false, None, None))
 }
 
 /// Ends a [`MirrorStream`] from this side, whoever holds it.

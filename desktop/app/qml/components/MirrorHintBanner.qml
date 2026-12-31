@@ -24,14 +24,19 @@ Rectangle {
     anchors.bottomMargin: 12 + (win.toolbarBottom ? win.strip : 0)
     height: Math.max(hint.implicitHeight + 20, 48)
     radius: Theme.radiusMd
-    visible: win.phase === "showing" && video.frameSize.width > 0 && !win.canControl && !win.info.app && !hintClose.closed
+    // It's there for as long as this says; it's seen until it has faded.
+    readonly property bool wanted: win.phase === "showing" && video.frameSize.width > 0 && !win.canControl && !win.info.app && !hintClose.closed
+    visible: wanted || opacity > 0
+    enabled: wanted
+    opacity: wanted ? 1 : 0
+    Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
     color: Qt.rgba(0, 0, 0, 0.72)
 
     // Not while the pointer or the keyboard is on it.
     Timer {
         objectName: "mirrorHintTimer"
         interval: 8000
-        running: hintBanner.visible && !hintHover.hovered && !notifyPhoneBtn.activeFocus && !hintClose.activeFocus
+        running: hintBanner.wanted && !hintHover.hovered && !notifyPhoneBtn.activeFocus && !hintClose.activeFocus
         onTriggered: hintClose.closed = true
     }
     HoverHandler { id: hintHover }

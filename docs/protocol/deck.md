@@ -193,6 +193,7 @@ Errors for `pc.audio.set`:
     - `"type_text"` (text snippet typed into the focused field)
     - `"launch_app"` (`.exe` or `.lnk` picked on the PC, launched via `ShellExecuteW` without arguments)
     - `"run_command"` (command written on the PC; requires the per-device `commands` toggle)
+    - An app group (#1085): opens a group of a phone's apps in windows on the PC. It goes to phones as `"launch_app"`, which every version knows, with the name the user gave it. Which phone and which apps stay on the PC.
     - `"macro"` (1..=16 steps run in order, each one of the kinds above except `"macro"`, with a pause of up to 10 s after it and 30 s in all; the PC answers the press at once and runs the steps after; `needs_commands` when a step runs a command)
     - `"toggle"` (on and off in turn, #640: one action turns it on, another turns it off, each one of the parameterized or plain kinds above except `"macro"`; a press runs the side for the tile's state and, when that ran, turns the tile over. The PC keeps which toggles are on across restarts and reports them in `deck.state` `toggles_on`, so a phone shows the tile lit while it's on; `needs_commands` when a side runs a command. A phone that doesn't know the kind drops the tile.)
   - Power: `"restart_pc"`, `"shut_down_pc"`. A phone asks the user before it sends the press. Neither can be a macro step or a side of a toggle.

@@ -129,8 +129,13 @@ impl PrimaryInstance {
         std::thread::Builder::new()
             .name("single-instance".into())
             .spawn(move || {
-                for s in listener.incoming().flatten() {
-                    if received_wake(s) {
+                for incoming in listener.incoming() {
+                    let Ok(stream) = incoming else {
+                        // Out of sockets or the like: don't spin while it lasts.
+                        std::thread::sleep(Duration::from_millis(100));
+                        continue;
+                    };
+                    if received_wake(stream) {
                         on_activate();
                     }
                 }

@@ -8,6 +8,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.view.KeyEvent
 import app.nectarlink.android.mirror.PcInput
+import app.nectarlink.android.mirror.PhoneScreenShare
 import app.nectarlink.core.DeviceInput
 import app.nectarlink.core.MirrorInputEvent
 import kotlin.math.roundToInt
@@ -54,6 +55,9 @@ object DeviceControl {
 
     /** Handles [input]; false when Elevated can't take it now. Not on the main thread. */
     fun handle(context: Context, input: DeviceInput): Boolean {
+        // While another phone sees this screen every touchpad rests, whichever device's: that one
+        // may only do what its question said, and nobody does it for it.
+        if (PhoneScreenShare.state.value.shown != null) return true
         // Taken, but it presses nothing on NectarLink's own screens.
         if (!PcInput.takesFromTouchpad(context, input)) return true
         main.removeCallbacks(idle)

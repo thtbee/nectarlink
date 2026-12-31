@@ -84,6 +84,7 @@ pub fn activate_flyout_window(title: &str) {
 /// something is.
 pub(super) fn sync_mouse_hook() {
     let outside = WATCH_FLYOUT_OUTSIDE.with(Cell::get);
+    let media_wheel = WATCH_MEDIA_WHEEL.with(Cell::get);
     tray_hook::set(tray_hook::Watch {
         wheel: WATCH_WHEEL.with(Cell::get),
         outside,
@@ -91,14 +92,22 @@ pub(super) fn sync_mouse_hook() {
         flyout: FLYOUT_RECT.with(Cell::get),
         // Asked only while it matters: a click on the media icon (#911)
         // plays or pauses what the flyout shows, so it leaves it open (#1067).
-        media_icon: if outside {
+        media_icon: if outside || media_wheel {
             super::media_tray::icon_rect().unwrap_or(tray_hook::NO_RECT)
         } else {
             tray_hook::NO_RECT
         },
+        media_wheel,
         shelf_outside: WATCH_SHELF_OUTSIDE.with(Cell::get),
         shelf: SHELF_RECT.with(Cell::get),
     });
+}
+
+/// Watches the wheel over the media tray icon (#1854), whose place is asked for
+/// again each time, or stops.
+pub(crate) fn watch_media_wheel(on: bool) {
+    WATCH_MEDIA_WHEEL.with(|w| w.set(on));
+    sync_mouse_hook();
 }
 
 pub(super) fn maybe_unhook_mouse(hwnd: HWND) {

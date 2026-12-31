@@ -46,6 +46,8 @@ Item {
             tryCompare(sheet, "visible", false)
             Preferences.besideMonitors = allMonitors
             Preferences.besideEdges = allEdges
+            sheet.onMac = false
+            AppController.accessibilityGrantedForTest = true
             Preferences.besidePlaces = "[]"
             Preferences.besideOptions = "{}"
         }
@@ -146,6 +148,20 @@ Item {
             // From left to right above a monitor.
             Preferences.putBeside("phone", "m3", "top")
             compare(zone.options.map((o) => o.label), ["Whole edge", "Left", "Middle", "Right"])
+        }
+
+        function test_a_mac_says_its_new_and_asks_for_the_permission() {
+            verify(!part("macIsNew").visible && !part("macMouseNotAllowed").visible)
+            sheet.onMac = true
+            AppController.accessibilityGrantedForTest = false
+            sheet.refresh()
+            verify(part("macIsNew").text.indexOf("Control+Option+Esc") >= 0)
+            verify(part("macIsNew").visible && part("macMouseNotAllowed").visible)
+            const calls = AppController.openAccessibilitySettingsCalls
+            part("macMouseAllow").clicked()
+            compare(AppController.openAccessibilitySettingsCalls, calls + 1)
+            AppController.accessibilityGrantedForTest = true
+            tryVerify(() => !part("macMouseNotAllowed").visible, 3000, "gone once it's allowed")
         }
 
         // The ends of the part that crosses, dragged along the edge (#1807).

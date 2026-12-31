@@ -25,12 +25,16 @@ pub(crate) async fn list(
     }
     // Page by page: a folder of thousands of photos doesn't fit one answer.
     let mut all: Vec<StorageEntry> = Vec::new();
+    let mut storage: Option<String> = None;
     let complete = loop {
         let offset = all.len() as u64;
         let req = Envelope::new(types::STORAGE_LIST, &StorageList { path: path.clone(), offset })?;
         let reply = session.request(req, REQUEST_TIMEOUT).await?;
         let body: StorageEntries = reply.expect_body(types::STORAGE_ENTRIES)?;
         let got = body.entries.len();
+        let on = body.storage_id().map(str::to_owned);
+        // Pages of two storages aren't one folder's.
+        storage = if offset == 0 { on } else { storage.filter(|id| on.as_ref() == Some(id)) };
         all.extend(body.entries);
         if !body.more {
             break true;
@@ -40,7 +44,7 @@ pub(crate) async fn list(
         }
     };
     let entries = all.into_iter().filter_map(StorageEntry::sanitized).collect();
-    Ok(StorageFolder { entries, complete })
+    Ok(StorageFolder { entries, complete, storage })
 }
 
 pub(crate) async fn mkdir(shared: &Arc<Shared>, session: &Arc<Session>, path: String) -> Result<()> {
@@ -575,16 +579,17 @@ pub(crate) async fn same_content(
             .map_err(|_| Error::Offline)?;
         let Some(chunk) = chunk else { break };
         got += chunk.len() as u64;
+        note_moved(shared);
         hasher.update(&chunk);
     }
     if got != meta.size {
         return Err(Error::Offline);
     }
-    let (here_size, here) = tokio::task::spawn_blocking(move || {
+    let hashing = tokio::task::spawn_blocking(move || {
         crate::transfer::hash_whole_file(std::fs::File::open(source)?).map(|(_, size, hash)| (size, hash))
-    })
-    .await
-    .map_err(|e| Error::Internal(e.to_string()))??;
+    });
+    let (here_size, here) =
+        still_moving(shared, HASHES_FOR, hashing).await.map_err(|e| Error::Internal(e.to_string()))??;
     let same = here_size == got && hasher.finalize().to_hex().eq_ignore_ascii_case(&here);
     Ok(same.then_some(StorageVersion { size: meta.size, modified: meta.modified }))
 }
@@ -759,7 +764,7 @@ pub(crate) async fn write_with_id(
     }
 
     let platform = shared.platform.clone();
-    let (std_file, size, file_mtime, digest) =
+    let hashing =
         tokio::task::spawn_blocking(move || -> Result<(std::fs::File, u64, Option<i64>, String)> {
             let f = match source {
                 FileSource::Path(p) => std::fs::File::open(&p)?,
@@ -780,9 +785,9 @@ pub(crate) async fn write_with_id(
                 .and_then(|d| i64::try_from(d.as_millis()).ok());
             let (f, size, digest) = crate::transfer::hash_whole_file(f)?;
             Ok((f, size, mtime, digest))
-        })
-        .await
-        .map_err(|e| Error::Internal(e.to_string()))??;
+        });
+    let (std_file, size, file_mtime, digest) =
+        still_moving(shared, HASHES_FOR, hashing).await.map_err(|e| Error::Internal(e.to_string()))??;
 
     let modified = modified.or(file_mtime);
     let offer = StorageWriteOffer { id, path, size, modified, blake3: Some(digest), replaces };
@@ -832,6 +837,7 @@ pub(crate) async fn write_with_id(
             let bytes = chunk?;
             sent += bytes.len() as u64;
             send.write_chunk(bytes).await.map_err(|_| Error::Offline)?;
+            note_moved(shared);
             if let Some(progress) = progress {
                 progress.send_replace(sent);
             }
@@ -843,7 +849,7 @@ pub(crate) async fn write_with_id(
         return Err(Error::Offline);
     }
 
-    end_write(send, recv, size).await
+    still_moving(shared, answer_wait(size), end_write(send, recv, size)).await
 }
 
 /// Whether an offer the phone turned down is worth making again right away. A

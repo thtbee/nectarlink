@@ -197,6 +197,16 @@ pub fn start(data_dir: PathBuf, platform: Arc<dyn Platform>) -> std::io::Result<
     Ok(host)
 }
 
+/// The host for a test in a process of its own, with the node it makes in the host's
+/// runtime. It never counts as ready, so nothing of the app starts by itself.
+#[cfg(all(test, windows))]
+pub(crate) fn start_for_test<T>(data_dir: PathBuf, make: impl Future<Output = (Node, T)>) -> T {
+    let host = set_host(core_runtime().unwrap(), data_dir, CoreStatus::Starting);
+    let (node, made) = host.runtime.block_on(make);
+    host.node.set(node).unwrap();
+    made
+}
+
 fn core_runtime() -> std::io::Result<Runtime> {
     tokio::runtime::Builder::new_multi_thread()
         .worker_threads(WORKER_THREADS)
@@ -872,9 +882,11 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         // The core can start before the settings are applied: its name is read here.
         crate::settings::set_own_name(settings.own_name.clone());
         crate::settings::set_received_folder(settings.received_folder.clone());
+        crate::settings::set_phones_folder(settings.phones_folder.clone());
         use_received_folder();
         let mut config = NodeConfig::new(&data_dir, this_device(), env!("CARGO_PKG_VERSION"));
         config.account = this_account(&data_dir);
+        config.computer = crate::platform::computer_id();
         config.key_protector = Some(protector.clone());
         config.downloads_dir = Some(downloads_dir());
         config.adb_server = adb_enabled().then(nectarlink_core::configured_adb_server);
@@ -1030,6 +1042,9 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     host.started.notify_waiters();
     if has_online_device() {
         notify_online_waiters();
+        // One that connected before the events were listened to: nobody else tells the mouse.
+        #[cfg(any(windows, target_os = "macos"))]
+        crate::pointer_out::look_again();
     }
 
     host.runtime.spawn(async {
@@ -1210,7 +1225,7 @@ const FOLLOWERS: &[Follower] = &[
 /// Told after the link changes.
 const LATE_FOLLOWERS: &[Follower] = &[
     ("agents", crate::agents::on_event),
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     ("pointer_out", crate::pointer_out::on_event),
     #[cfg(windows)]
     ("edge_drop", crate::platform::edge_drop::on_event),

@@ -52,7 +52,8 @@ _KNOWN = re.compile(
     r"(?:get\.scoop\.sh|sh\.rustup\.rs|nixos\.org/nix/install|get\.docker\.com"
     r"|raw\.githubusercontent\.com/homebrew/install/head/install\.sh"
     r"|raw\.githubusercontent\.com/thtbee/nectarlink/main/desktop/packaging/linux/install\.sh"
-    r"|github\.com/thtbee/nectarlink/releases/latest/download/install\.sh)(?=[\s\"'`)|;]|$)",
+    r"|github\.com/thtbee/nectarlink/releases/latest/download/install\.sh"
+    r"|downloads\.nectarlink\.org/(?:v[0-9.]+(?:-nightly\.[0-9]+)?/)?install\.sh)(?=[\s\"'`)|;]|$)(?![^\n|;]*https?:)",
     re.I,
 )
 _RUN = re.compile(r"(?<![\w-])(iex|invoke-expression)(?![\w-])|\[scriptblock\]\s*::\s*create", re.I)
@@ -61,12 +62,23 @@ _FETCH = re.compile(
     r"|downloadstring|downloaddata|net\.webclient|system\.net\.http",
     re.I,
 )
+# PowerShell takes -EncodedCommand under any unambiguous prefix (-en, -enco,
+# ...), and with a slash from cmd (/enc), not only -e, -ec and -enc. The
+# flag and the value can also be quoted: powershell -enc "...".
 _ENCODED = re.compile(
-    r"(?:powershell|pwsh)(?:\.exe)?\b[^\n]{0,200}?\s-(?:e|ec|enc|encodedcommand)\s+[A-Za-z0-9+/=]{40,}", re.I
+    r"(?<![\w-])(?:powershell|pwsh)(?:\.exe)?(?![\w.-])[^\n]{0,200}?\s+[\"']?[-/]"
+    r"(?:e|ec|en(?:c(?:o(?:d(?:e(?:d(?:c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?)?)?)?)?)?)?)"
+    r"[\"']?\s+[\"']?[A-Za-z0-9+/=]{40,}",
+    re.I,
 )
 _MSHTA = re.compile(r"(?<![\w-])mshta(?:\.exe)?\s+[\"']?(?:https?:|\\\\)", re.I)
 _MSIEXEC = re.compile(r"(?<![\w-])msiexec(?:\.exe)?\b[^\n]{0,80}?\s[\"']?https?:", re.I)
-_PIPED = re.compile(r"(?<![\w-])(?:curl|wget)\b[^\n|]{0,300}\|\s*(?:sudo\s+)?(?:ba|z|da)?sh(?![\w-])", re.I)
+_PIPED = re.compile(
+    r"(?<![\w-])(?:curl|wget)\b[^\n|]{0,300}\|\s*(?:sudo\s+(?:-[-\w=]+\s+)*)?(?:ba|z|da)?sh(?![\w-])"
+    # bash -c "$(curl ...)", bash <(curl ...)
+    r"|(?<![\w-])(?:ba|z|da)?sh\b[^\n]{0,80}?[$<]\(\s*(?:curl|wget)(?![\w-])",
+    re.I,
+)
 # curl -o a.exe ... && a.exe
 _SAVED = re.compile(
     r"(?<![\w-])(?:curl|wget|irm|iwr|invoke-restmethod|invoke-webrequest)(?:\.exe)?\b[^\n]{0,300}?"

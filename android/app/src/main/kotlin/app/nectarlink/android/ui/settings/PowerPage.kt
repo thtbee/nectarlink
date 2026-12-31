@@ -62,8 +62,10 @@ import app.nectarlink.android.elevated.PairingCodeActivity
 import app.nectarlink.android.elevated.PairingNotification
 import app.nectarlink.android.elevated.ShizukuElevated
 import app.nectarlink.android.mirror.AssistListing
+import app.nectarlink.android.photos.RecentPhotos
 import app.nectarlink.android.storage.PhoneStorage
 import app.nectarlink.android.ui.Disclosures
+import app.nectarlink.android.ui.PermissionPrompts
 import app.nectarlink.android.ui.rememberNotificationAction
 import app.nectarlink.android.ui.icons.NectarIcons
 import app.nectarlink.android.ui.theme.LocalReducedMotion
@@ -337,16 +339,26 @@ internal fun RestrictedNote(asks: PermissionRequests) {
     }
 }
 
-/** Photos and videos: all, some picked (Select photos), or none. */
+/** Photos and videos: all, some picked (Select photos), or none; or all without the place they were taken. */
 @Composable
 internal fun SettingsCardScope.PhotosPermissionRow(granted: Boolean, partial: Boolean, asks: PermissionRequests) {
+    val context = LocalContext.current
+    val answers by PermissionPrompts.answers.collectAsStateWithLifecycle()
+    val whole = remember(granted, partial, answers) { RecentPhotos.readsPlaces(context) }
+    val all = granted && !partial && whole
     PermissionRow(
         key = SettingRow.PERM_PHOTOS.key,
         title = stringResource(R.string.photos_title),
-        granted = granted && !partial,
-        offText = stringResource(if (partial) R.string.photos_partial else R.string.photos_off),
+        granted = all,
+        offText = stringResource(
+            when {
+                partial -> R.string.photos_partial
+                granted -> R.string.photos_no_place
+                else -> R.string.photos_off
+            },
+        ),
         actionLabel = if (partial) stringResource(R.string.action_select_photos) else null,
-        onClick = { if (granted && !partial) asks.appInfo() else asks.photos() },
+        onClick = { if (all) asks.appInfo() else asks.photos() },
     )
 }
 
@@ -578,10 +590,16 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
         return
     }
     var steps by remember { mutableStateOf(false) }
+    // Shizuku or Shevery, whichever this phone has: the texts name it.
+    var shizukuApp by remember { mutableStateOf(ShizukuElevated.App.Shizuku) }
+    val shizukuName = stringResource(shizukuApp.label)
     val methods by produceState<List<ElevatedMethod>>(emptyList(), context) {
-        value = withContext(Dispatchers.IO) {
-            ElevatedMethod.available(ShizukuElevated.installed(context), Elevated.isRootAvailable())
+        val (app, available) = withContext(Dispatchers.IO) {
+            val app = ShizukuElevated.app(context)
+            app to ElevatedMethod.available(app != null, Elevated.isRootAvailable())
         }
+        if (app != null) shizukuApp = app
+        value = available
     }
     val failure = (state as? Elevated.State.Failed)?.reason
     val shizukuFailure = failure == Elevated.Reason.ShizukuNotRunning ||
@@ -600,7 +618,7 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
             }
             ElevatedMethod.Shizuku -> scope.launch {
                 Disclosures.startingElevated(context)
-                if (!Elevated.setUpWithShizuku() && !ShizukuElevated.running()) openShizuku(context)
+                if (!Elevated.setUpWithShizuku() && !ShizukuElevated.running()) openShizuku(context, shizukuApp)
             }
             ElevatedMethod.Root -> scope.launch {
                 Disclosures.startingElevated(context)
@@ -616,24 +634,25 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
         is Elevated.State.Failed -> R.string.settings_elevated_state_stopped to StepMark.WARN
     }
     val detail = when (state) {
-        Elevated.State.NotSetUp -> R.string.elevated_not_set_up
-        Elevated.State.Waiting -> if (Elevated.usesShizuku()) R.string.elevated_shizuku_waiting else R.string.elevated_waiting
-        Elevated.State.Starting -> R.string.elevated_starting
+        Elevated.State.NotSetUp -> stringResource(R.string.elevated_not_set_up)
+        Elevated.State.Waiting ->
+            if (Elevated.usesShizuku()) stringResource(R.string.elevated_shizuku_waiting, shizukuName) else stringResource(R.string.elevated_waiting)
+        Elevated.State.Starting -> stringResource(R.string.elevated_starting)
         Elevated.State.Running -> when {
-            Elevated.rootActive -> R.string.elevated_running_root
-            Elevated.shizukuActive -> R.string.elevated_running_shizuku
+            Elevated.rootActive -> stringResource(R.string.elevated_running_root)
+            Elevated.shizukuActive -> stringResource(R.string.elevated_running_shizuku, shizukuName)
             else -> null // The state says On.
         }
         is Elevated.State.Failed -> when (state.reason) {
-            Elevated.Reason.NotPaired -> R.string.elevated_not_paired
-            Elevated.Reason.RootDenied -> R.string.elevated_root_failed
-            Elevated.Reason.RootNoGroups -> R.string.elevated_root_no_groups
-            Elevated.Reason.ShizukuNotRunning -> R.string.elevated_shizuku_not_running
-            Elevated.Reason.ShizukuDenied -> R.string.elevated_shizuku_denied
-            Elevated.Reason.ShizukuRoot -> R.string.elevated_shizuku_root
-            else -> R.string.elevated_failed
+            Elevated.Reason.NotPaired -> stringResource(R.string.elevated_not_paired)
+            Elevated.Reason.RootDenied -> stringResource(R.string.elevated_root_failed)
+            Elevated.Reason.RootNoGroups -> stringResource(R.string.elevated_root_no_groups)
+            Elevated.Reason.ShizukuNotRunning -> stringResource(R.string.elevated_shizuku_not_running, shizukuName)
+            Elevated.Reason.ShizukuDenied -> stringResource(R.string.elevated_shizuku_denied, shizukuName)
+            Elevated.Reason.ShizukuRoot -> stringResource(R.string.elevated_shizuku_root, shizukuName)
+            else -> stringResource(R.string.elevated_failed)
         }
-    }?.let { stringResource(it) }
+    }
     PowerStep(
         key = SettingRow.POWER_ELEVATED.key,
         number = POWER_STEPS,
@@ -654,7 +673,7 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
                             option.name to stringResource(
                                 when (option) {
                                     ElevatedMethod.WirelessDebugging -> R.string.elevated_method_wireless
-                                    ElevatedMethod.Shizuku -> R.string.elevated_method_shizuku
+                                    ElevatedMethod.Shizuku -> shizukuApp.label
                                     ElevatedMethod.Root -> R.string.elevated_method_root
                                 },
                             )
@@ -665,10 +684,10 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
                     )
                     when (method) {
                         ElevatedMethod.WirelessDebugging -> null
-                        ElevatedMethod.Shizuku -> R.string.elevated_shizuku_hint
-                        ElevatedMethod.Root -> R.string.elevated_root_hint
+                        ElevatedMethod.Shizuku -> stringResource(R.string.elevated_shizuku_hint, shizukuName)
+                        ElevatedMethod.Root -> stringResource(R.string.elevated_root_hint)
                     }?.let {
-                        Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 // Wraps: the buttons don't fit side by side on every phone.
@@ -688,7 +707,7 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
                                 scope.launch {
                                     Disclosures.startingElevated(context)
                                     if (Elevated.usesShizuku()) {
-                                        if (!Elevated.start() && !ShizukuElevated.running()) openShizuku(context)
+                                        if (!Elevated.start() && !ShizukuElevated.running()) openShizuku(context, shizukuApp)
                                         return@launch
                                     }
                                     requestNotifications(WirelessAction.Retry)
@@ -702,7 +721,7 @@ private fun SettingsCardScope.ElevatedStep(env: SettingsEnv, state: Elevated.Sta
                     }
                     if (methods.isNotEmpty() && (state == Elevated.State.Waiting || state is Elevated.State.Failed)) {
                         if (viaShizuku && ElevatedMethod.Shizuku in methods) {
-                            OutlinedButton(onClick = { openShizuku(context) }) { Text(stringResource(R.string.elevated_open_shizuku)) }
+                            OutlinedButton(onClick = { openShizuku(context, shizukuApp) }) { Text(stringResource(R.string.elevated_open_shizuku, shizukuName)) }
                         } else {
                             OutlinedButton(onClick = {
                                 Disclosures.before(context, Disclosures.Kind.Elevated) {

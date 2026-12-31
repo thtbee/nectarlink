@@ -169,6 +169,17 @@ Item {
             compare(PhoneFiles.prepared.length, 0)
         }
 
+        function test_a_file_listed_twice_moves_no_other() {
+            const rows = ["IMG_1.jpg", "IMG_1.jpg", "IMG_2.jpg", "report.pdf"].map(name => PhoneFiles.row(name, false, false))
+            PhoneFiles.fill("Download", rows)
+            compare(pane.rows.map(r => r.name), ["IMG_1.jpg", "IMG_2.jpg", "report.pdf"])
+            waitForTheList()
+            const area = root.shownRow(pane, "Download/report.pdf")
+            verify(area)
+            mouseClick(area, 20, 20)
+            compare(pane.selectedPaths, ["Download/report.pdf"])
+        }
+
         function test_nothing_comes_over_while_another_job_runs() {
             PhoneFiles.job = "save"
             const area = startRowDrag("Download/IMG_1.jpg")
@@ -459,6 +470,32 @@ Item {
             compare(field.text, "New folder")
             find(pane, "filesNameSheet").accept()
             compare(PhoneFiles.madeFolders, ["New folder"])
+        }
+
+        // The list can turn to another device by itself while a sheet or the
+        // picker is open: what's confirmed there was meant for the one before.
+        function test_a_name_and_picked_files_stay_with_their_device() {
+            // (The picker itself would open a window of the system's.)
+            const files = ["file:///C:/a.txt"]
+            try {
+                const sheet = find(pane, "filesNameSheet")
+                pane.startNewFolder()
+                verify(sheet.opened)
+                pane.filesPickedFor = "phone"
+                pane.deviceId = "tablet"
+                verify(!sheet.opened, "New folder closes")
+                pane.sendPicked(files)
+                compare(PhoneFiles.uploaded, [])
+                // Back on the first, at its top folder: not where it was picked.
+                pane.deviceId = "phone"
+                pane.sendPicked(files)
+                compare(PhoneFiles.uploaded, [])
+                pane.filesPickedFor = "phone"
+                pane.sendPicked(files)
+                compare(PhoneFiles.uploaded, files)
+            } finally {
+                pane.deviceId = "phone"
+            }
         }
 
         function test_save_takes_whats_picked() {

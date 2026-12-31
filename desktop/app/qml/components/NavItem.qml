@@ -26,6 +26,13 @@ FocusScope {
     onMovableChanged: if (!movable && mouse) mouse.cancelDrag()
     // Lifted while being dragged to a new position.
     property bool lifted: false
+    // Whoever holds the items draws the mark of the selected one (a Marker),
+    // which goes from one to the other. Off: the item has its own.
+    property bool marked: false
+    // Where that mark goes, in this item.
+    readonly property rect markAt: Theme.fluent
+        ? Qt.rect(LayoutMirroring.enabled ? width - 5 : 2, (height - 16) / 2, 3, 16)
+        : Qt.rect(pill.x, pill.y, pill.width, pill.height)
     // Its context menu is open.
     property bool menuActive: false
     // Whether right-click, Shift+F10 and Menu open a context menu on this button.
@@ -115,7 +122,7 @@ FocusScope {
             height: mouse.pressed ? 10 : 16
             radius: 1.5
             color: Theme.primary
-            opacity: item.selected ? 1 : 0
+            opacity: item.selected && !item.marked ? 1 : 0
             Behavior on height { enabled: !Theme.reduceMotion; NumberAnimation { duration: 167; easing.type: Easing.OutCubic } }
             Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 167 } }
         }
@@ -129,21 +136,20 @@ FocusScope {
         radius: Theme.pill(height)
         color: "transparent"
         scale: item.lifted ? 1.04 : (mouse.pressed ? Theme.pressScale : 1.0)
-        Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        Lively on scale {}
 
         Rectangle {
             id: pillFill
             anchors.centerIn: parent
             height: parent.height
-            width: item.selected ? parent.width : (item.activeHover || item.menuActive ? 42 : 24)
+            readonly property bool chosen: item.selected && !item.marked
+            width: chosen ? parent.width : (item.activeHover || item.menuActive ? 42 : 24)
             radius: parent.radius
             visible: !Theme.fluent
-            color: item.selected
-                ? (Theme.glass
-                    ? Qt.tint(Qt.rgba(1, 1, 1, Theme.dark ? 0.16 : 0.78), Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, Theme.dark ? 0.26 : 0.18))
-                    : Theme.indicator)
+            color: chosen
+                ? Theme.railMark
                 : (Theme.glass ? Qt.rgba(1, 1, 1, Theme.dark ? 0.12 : 0.42) : Theme.surfaceContent)
-            opacity: item.selected ? 1.0 : (item.activeHover || item.menuActive ? (Theme.glass ? 0.85 : 0.08) : 0.0)
+            opacity: chosen ? 1.0 : item.selected ? 0 : (item.activeHover || item.menuActive ? (Theme.glass ? 0.85 : 0.08) : 0.0)
             border.width: 0
             Behavior on width {
                 enabled: !Theme.reduceMotion
@@ -159,7 +165,7 @@ FocusScope {
             }
 
             GlassRim {
-                visible: Theme.glass && item.selected && width > 0 && height > 0
+                visible: Theme.glass && pillFill.chosen && width > 0 && height > 0
                 radius: pillFill.radius
                 strength: item.activeHover ? 1.35 : 1.1
                 sheen: 1.05

@@ -134,22 +134,23 @@ Sheet {
 
         Column {
             width: parent.width
+            Glides {}
             Repeater {
                 id: pageRepeater
-                model: sheet.opened ? sheet.shownKey.split("\n") : []
+                model: SyncModel { rows: sheet.seen ? sheet.shownKey.split("\n") : [] }
                 delegate: Item {
                     id: pageRow
-                    required property string modelData
+                    required property string rid
                     required property int index
-                    readonly property string pageKey: modelData
-                    readonly property bool pinned: modelData === "home" || modelData === "settings"
-                    readonly property int movableIndex: sheet.visibleMovable.indexOf(modelData)
-                    readonly property string pageName: sheet.labelFor(modelData)
-                    readonly property bool hiddenByUser: !pinned && sheet.userHidden.indexOf(modelData) >= 0
+                    readonly property string pageKey: rid
+                    readonly property bool pinned: rid === "home" || rid === "settings"
+                    readonly property int movableIndex: sheet.visibleMovable.indexOf(rid)
+                    readonly property string pageName: sheet.labelFor(rid)
+                    readonly property bool hiddenByUser: !pinned && sheet.userHidden.indexOf(rid) >= 0
                     readonly property alias upBtn: upButton
                     readonly property alias downBtn: downButton
 
-                    objectName: "railPageRow_" + modelData
+                    objectName: "railPageRow_" + rid
                     width: parent.width
                     height: 44
 
@@ -168,7 +169,7 @@ Sheet {
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
                             size: Theme.iconMd
-                            name: sheet.iconFor(pageRow.modelData)
+                            name: sheet.iconFor(pageRow.rid)
                             color: pageRow.pinned || pageRow.hiddenByUser ? Theme.surfaceContentVariant : Theme.surfaceContent
                         }
                         Txt {
@@ -204,32 +205,32 @@ Sheet {
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 2
                             Toggle {
-                                objectName: "railPageShown_" + pageRow.modelData
+                                objectName: "railPageShown_" + pageRow.rid
                                 anchors.verticalCenter: parent.verticalCenter
                                 compact: true
                                 label: qsTr("Show %1 in the sidebar").arg(pageRow.pageName)
                                 checked: !pageRow.hiddenByUser
-                                onToggled: (on) => Preferences.setRailPageHidden(pageRow.modelData, !on)
+                                onToggled: (on) => Preferences.setRailPageHidden(pageRow.rid, !on)
                             }
                             Item { width: 6; height: 1 }
                             IconButton {
                                 id: upButton
-                                objectName: "railPageUp_" + pageRow.modelData
+                                objectName: "railPageUp_" + pageRow.rid
                                 iconPath: Icons.arrowUp
                                 iconSize: 16
                                 enabled: !pageRow.pinned && pageRow.movableIndex > 0
                                 label: qsTr("Move %1 up").arg(pageRow.pageName)
-                                onClicked: sheet.movePage(pageRow.modelData, -1)
+                                onClicked: sheet.movePage(pageRow.rid, -1)
                             }
                             IconButton {
                                 id: downButton
-                                objectName: "railPageDown_" + pageRow.modelData
+                                objectName: "railPageDown_" + pageRow.rid
                                 iconPath: Icons.arrowDown
                                 iconSize: 16
                                 enabled: !pageRow.pinned && pageRow.movableIndex >= 0
                                     && pageRow.movableIndex < sheet.visibleMovable.length - 1
                                 label: qsTr("Move %1 down").arg(pageRow.pageName)
-                                onClicked: sheet.movePage(pageRow.modelData, 1)
+                                onClicked: sheet.movePage(pageRow.rid, 1)
                             }
                         }
                     }

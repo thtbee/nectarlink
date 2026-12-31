@@ -247,7 +247,7 @@ impl Os for Windows {
         }
     }
 
-    fn hold(&self, screen: Bounds) -> (i32, i32) {
+    fn hold(&self, screen: Bounds) -> Option<(i32, i32)> {
         let (x, y) = ((screen.left + screen.right) / 2, (screen.top + screen.bottom) / 2);
         PARK_X.store(x, Ordering::Relaxed);
         PARK_Y.store(y, Ordering::Relaxed);
@@ -256,7 +256,7 @@ impl Os for Windows {
         ON_PHONE.store(true, Ordering::Release);
         // A touchpad's scrolling goes to the window under the cursor.
         catch_scroll(Some((x, y)));
-        (x, y)
+        Some((x, y))
     }
 
     fn hold_again(&self) -> Option<(i32, i32)> {
@@ -1082,12 +1082,14 @@ mod tests {
         while rx.try_recv().is_ok() {}
 
         ON_PHONE.store(true, Ordering::Release);
+        assert!(crate::updater::in_use(|| false), "an update waits while the mouse is over there");
         assert!(hooked(WM_LBUTTONDOWN, park, OWN) && !hooked(WM_LBUTTONUP, park, OWN));
         assert!(hooked(WM_MOUSEMOVE, (x, y), OWN));
         assert!(rx.try_recv().is_err(), "none of it goes to the phone");
         assert!(hooked(WM_LBUTTONDOWN, park, 0) && hooked(WM_LBUTTONUP, park, 0));
         assert!(matches!(rx.try_recv(), Ok(Event::Button(1, true))));
         ON_PHONE.store(false, Ordering::Release);
+        assert!(!crate::updater::in_use(|| false) && crate::updater::in_use(|| true));
         crate::pointer_out::listen(None);
     }
     use crate::pointer_out::Mods;

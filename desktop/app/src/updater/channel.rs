@@ -104,7 +104,9 @@ fn write_machine_auto(on: bool, chosen: bool) {
 fn write_machine_auto(_on: bool, _chosen: bool) {}
 
 pub fn set_auto(on: bool) {
-    AUTO.store(on, Ordering::Relaxed);
+    if !AUTO.swap(on, Ordering::Relaxed) && on {
+        check_soon();
+    }
 }
 
 /// Whether a newer release installs by itself at a quiet moment.

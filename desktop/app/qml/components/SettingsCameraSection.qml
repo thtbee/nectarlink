@@ -90,6 +90,7 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 ListRow {
                     width: parent.width
                     iconPath: StrokeIcons.video
@@ -444,7 +445,10 @@ SettingsSection {
                         readonly property bool inView: {
                             if (!visible || height <= 0 || contentFlickable.contentHeight <= 0)
                                 return false
-                            const top = mapToItem(contentFlickable.contentItem, 0, 0).y - contentFlickable.contentY
+                            // Where it is, not where it's drawn on its way there.
+                            let top = -contentFlickable.contentY
+                            for (let p = settingsWebcamPreview; p && p !== contentFlickable.contentItem; p = p.parent)
+                                top += p.y
                             return top + height > 0 && top < contentFlickable.height
                         }
                         onInViewChanged: page.syncWebcamPreview()

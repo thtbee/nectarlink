@@ -262,7 +262,9 @@ impl AppState {
         kind: AskKind,
         options: Option<nectarlink_core::MirrorStart>,
     ) -> Changes {
-        if self.asks.add(device, kind, options, Instant::now()) { Changes::REMOTE } else { Changes::NONE }
+        let changed = self.asks.add(device, kind, options, Instant::now());
+        // `Prompts` tells the core of one that isn't shown.
+        if changed || self.asks.has_unanswered_control() { Changes::REMOTE } else { Changes::NONE }
     }
 
     /// Takes away what a device asked about `kind`.
@@ -302,8 +304,14 @@ impl AppState {
         if self.pairing == next {
             return Changes::NONE;
         }
-        // It goes with the QR code it was shown beside.
-        if !matches!(next, PairingView::Starting | PairingView::Hosting { .. }) {
+        // It goes with the QR code it was shown beside, but not when that one only runs out:
+        // `Pairing` puts a new one there, and the device still waits for an answer.
+        if !matches!(
+            next,
+            PairingView::Starting
+                | PairingView::Hosting { .. }
+                | PairingView::Failed(PairingFailure::Expired)
+        ) {
             self.pairing_ask = None;
         }
         self.pairing = next;

@@ -17,6 +17,7 @@ use windows::{
 
 pub mod admin_folder;
 pub mod elevated;
+pub mod hold;
 pub mod http;
 pub mod permissions;
 pub mod process;

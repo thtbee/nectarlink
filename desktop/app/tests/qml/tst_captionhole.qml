@@ -4,7 +4,7 @@ import QtQuick
 import QtTest
 import app.nectarlink
 
-// The main window drags by its top 68 px (NativeWindow's captionHeight, the top
+// The main window drags by its top 48 px (NativeWindow's captionHeight, the top
 // bar). Window-level overlays can reach up there in a short window: a tall
 // sheet's card starts 24 px from the top, the device menu's 18 px. Their cards
 // are caption holes, so a press on them is theirs, not a window move; the scrim
@@ -18,7 +18,7 @@ Item {
     // WM_NCHITTEST order (native_window.cpp hitTest, past the resize border):
     // maximize button, below the band, a visible hole under the point, else drag.
     component FakeWindow: QtObject {
-        property real captionHeight: 68
+        property real captionHeight: Theme.topBarHeight
         property var holes: []
         function addCaptionHole(item) {
             if (holes.indexOf(item) < 0)
@@ -124,7 +124,7 @@ Item {
             sheet.open()
             tryCompare(sheetCard, "opacity", 1)
             const top = sheetCard.mapToItem(null, 0, 0).y
-            verify(top < 68, "a tall sheet reaches the band (top " + top + ")")
+            verify(top < Theme.topBarHeight, "a tall sheet reaches the band (top " + top + ")")
             compare(fake.hit(320, top + 6), "client", "the card's title row is the sheet's")
             compare(fake.hit(10, top + 6), "caption", "the scrim beside the card still drags")
             compare(fake.hit(320, 80), "client")

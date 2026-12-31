@@ -13,6 +13,10 @@ Item {
     id: page
     property bool active: true
     property bool externalDeviceBar: false
+    // The picture on the phone shown is on its way (HomeDeviceCard).
+    property bool pictureLoading: false
+    // The webcam card that asked for the picture last (HomeWebcamCard).
+    property Item previewCard: null
     property int current: AppController.currentDevice
     Connections {
         target: AppController
@@ -147,15 +151,53 @@ Item {
         if (current >= DeviceList.count) current = 0
         if (AppController.currentDevice !== current)
             AppController.currentDevice = current
+        showRow()
     }
-    onCurrentDeviceIdChanged: HomeDiscovery.watchHomeSummary(visible ? currentDeviceId : "")
+    onCurrentDeviceIdChanged: {
+        HomeDiscovery.watchHomeSummary(visible ? currentDeviceId : "")
+        turnTo(currentDeviceId)
+    }
+    readonly property bool videoShown: Webcam.phase === "streaming"
+    // Another device's page comes from the side its pill is on, and the one
+    // before goes to the other, as a picture. Its page is there until then.
+    property string turnedTo: ""
+    property int shownRow: 0
+    property int leavingRow: -1
+    property int way: 1
+    function turnTo(deviceId) {
+        const from = DeviceList.rowOf(turnedTo), to = DeviceList.rowOf(deviceId)
+        turnedTo = deviceId
+        const glide = pageGlides.glideOf(devicePages)
+        if (glide && page.visible && from >= 0 && to >= 0 && from !== to) {
+            way = (to > from) !== page.LayoutMirroring.enabled ? 1 : -1
+            glide.come(way * Theme.pageTravel, 0)
+        }
+    }
+    function showRow() {
+        if (shownRow === current)
+            return
+        const win = page.Window.window
+        const before = page.visible && !videoShown && Theme.pictures && win && win.placing !== true ? deviceRows.itemAt(shownRow) : null
+        if (before && before.item) {
+            leavingRow = shownRow
+            leavingPage.go(before)
+        } else {
+            leavingPage.stop()
+        }
+        shownRow = current
+    }
+    // One of the cards above the device's is done with: it goes, the others
+    // close the gap, and then `then`.
+    function leaveCard(card, then) { pageGlides.leave(card, then) }
     onVisibleChanged: HomeDiscovery.watchHomeSummary(visible ? currentDeviceId : "")
+    Component.onCompleted: shownRow = current
     Component.onDestruction: {
         HomeDiscovery.watchHomeSummary("")
     }
     Connections {
         target: DeviceList
         function onCountChanged() {
+            leavingPage.stop()
             if (page.current >= DeviceList.count)
                 page.current = Math.max(0, DeviceList.count - 1)
         }
@@ -195,17 +237,65 @@ Item {
     Flickable {
         id: homeFlick
         anchors.fill: parent
-        contentHeight: column.height + Theme.contentPadding * 2
+        contentHeight: column.height + Theme.pageTop + Theme.contentPadding
         boundsBehavior: Flickable.StopAtBounds
         clip: true
 
+        // The device's page that's left, on its way out: what of it is in view.
+        ShaderEffectSource {
+            id: leavingPage
+            objectName: "homeLeavingPage"
+            property real part: 0
+            function go(loader) {
+                const top = column.y + devicePages.y
+                const from = Math.max(0, homeFlick.contentY - top)
+                const seen = Math.min(loader.height, homeFlick.contentY + homeFlick.height - top) - from
+                if (seen <= 0 || loader.width <= 0) {
+                    stop()
+                    return
+                }
+                sourceItem = loader
+                sourceRect = Qt.rect(0, from, loader.width, seen)
+                width = loader.width
+                height = seen
+                x = column.x + devicePages.x
+                y = top + from
+                goes.restart()
+                scheduleUpdate()
+            }
+            function stop() {
+                goes.stop()
+                sourceItem = null
+                page.leavingRow = -1
+            }
+            live: false
+            visible: goes.running
+            opacity: 1 - part
+            transform: Translate { x: Theme.reduceMotion ? 0 : -page.way * leavingPage.part * Theme.leaveTravel }
+            NumberAnimation {
+                id: goes
+                target: leavingPage
+                property: "part"
+                from: 0
+                to: 1
+                duration: Theme.leaveTime
+                easing.type: Easing.InQuad
+                onFinished: leavingPage.stop()
+            }
+        }
         Column {
             id: column
             readonly property real maxContentWidth: 1680
             width: Math.min(parent.width - Theme.contentPadding * 2, maxContentWidth)
             x: Math.round((parent.width - width) / 2)
-            y: Theme.contentPadding
+            y: Theme.pageTop
             spacing: Theme.gutter
+            // The cards make room for each other. Not with the webcam's picture
+            // among them: a video is never drawn into a picture of its own.
+            Glides {
+                id: pageGlides
+                moves: !page.videoShown
+            }
 
             // Gentle "What's new" banner for returning or upgraded users.
             HomeWhatsNewCard {
@@ -249,94 +339,101 @@ Item {
             }
 
             // Keep role bindings on cheap loaders; only the selected row owns a grid.
-            Repeater {
-                model: DeviceList
-                delegate: Loader {
-                    id: deviceRow
-                    required property int index
-                    required property string deviceId
-                    required property string name
-                    required property string rawName
-                    required property bool hasNickname
-                    required property string kind
-                    required property string osVersion
-                    required property string model
-                    required property bool online
-                    required property string path
-                    required property int rttMs
-                    required property int battery
-                    required property bool charging
-                    required property string batteryPlugged
-                    required property int batteryFullIn
-                    required property int batteryUnplugAt
-                    required property int batteryPlugInAt
-                    required property int cellBars
-                    required property string cellType
-                    required property int wifiBars
-                    required property string power
-                    required property real lastSeen
-                    required property real pairedAt
-                    required property string accent
-                    required property string screen
-                    required property bool reconnect
-                    required property bool removedByPeer
-                    required property string proximity
-                    required property string proximityReason
-                    required property bool notifyHeldAway
-                    required property string os
-                    active: index === page.current
-                    visible: active
-                    width: column.width
-                    sourceComponent: page.isPc(kind, os) ? pcPage : phonePage
-                    Component {
-                        id: phonePage
-                        DeviceHome {
-                            deviceId: deviceRow.deviceId
-                            name: deviceRow.name
-                            rawName: deviceRow.rawName
-                            hasNickname: deviceRow.hasNickname
-                            kind: deviceRow.kind
-                            osVersion: deviceRow.osVersion
-                            model: deviceRow.model
-                            online: deviceRow.online
-                            path: deviceRow.path
-                            rttMs: deviceRow.rttMs
-                            battery: deviceRow.battery
-                            charging: deviceRow.charging
-                            batteryPlugged: deviceRow.batteryPlugged
-                            batteryFullIn: deviceRow.batteryFullIn
-                            batteryUnplugAt: deviceRow.batteryUnplugAt
-                            batteryPlugInAt: deviceRow.batteryPlugInAt
-                            cellBars: deviceRow.cellBars
-                            cellType: deviceRow.cellType
-                            wifiBars: deviceRow.wifiBars
-                            power: deviceRow.power
-                            lastSeen: deviceRow.lastSeen
-                            pairedAt: deviceRow.pairedAt
-                            accent: deviceRow.accent
-                            screen: deviceRow.screen
-                            reconnect: deviceRow.reconnect
-                            removedByPeer: deviceRow.removedByPeer
-                            proximity: deviceRow.proximity
-                            proximityReason: deviceRow.proximityReason
-                            notifyHeldAway: deviceRow.notifyHeldAway
+            Column {
+                id: devicePages
+                objectName: "homeDevicePages"
+                width: parent.width
+                visible: DeviceList.count > 0
+                Repeater {
+                    id: deviceRows
+                    model: DeviceList
+                    delegate: Loader {
+                        id: deviceRow
+                        required property int index
+                        required property string deviceId
+                        required property string name
+                        required property string rawName
+                        required property bool hasNickname
+                        required property string kind
+                        required property string osVersion
+                        required property string model
+                        required property bool online
+                        required property string path
+                        required property int rttMs
+                        required property int battery
+                        required property bool charging
+                        required property string batteryPlugged
+                        required property int batteryFullIn
+                        required property int batteryUnplugAt
+                        required property int batteryPlugInAt
+                        required property int cellBars
+                        required property string cellType
+                        required property int wifiBars
+                        required property string power
+                        required property real lastSeen
+                        required property real pairedAt
+                        required property string accent
+                        required property string screen
+                        required property bool reconnect
+                        required property bool removedByPeer
+                        required property string proximity
+                        required property string proximityReason
+                        required property bool notifyHeldAway
+                        required property string os
+                        active: index === page.shownRow || index === page.leavingRow
+                        visible: index === page.shownRow
+                        width: column.width
+                        sourceComponent: page.isPc(kind, os) ? pcPage : phonePage
+                        Component {
+                            id: phonePage
+                            DeviceHome {
+                                deviceId: deviceRow.deviceId
+                                name: deviceRow.name
+                                rawName: deviceRow.rawName
+                                hasNickname: deviceRow.hasNickname
+                                kind: deviceRow.kind
+                                osVersion: deviceRow.osVersion
+                                model: deviceRow.model
+                                online: deviceRow.online
+                                path: deviceRow.path
+                                rttMs: deviceRow.rttMs
+                                battery: deviceRow.battery
+                                charging: deviceRow.charging
+                                batteryPlugged: deviceRow.batteryPlugged
+                                batteryFullIn: deviceRow.batteryFullIn
+                                batteryUnplugAt: deviceRow.batteryUnplugAt
+                                batteryPlugInAt: deviceRow.batteryPlugInAt
+                                cellBars: deviceRow.cellBars
+                                cellType: deviceRow.cellType
+                                wifiBars: deviceRow.wifiBars
+                                power: deviceRow.power
+                                lastSeen: deviceRow.lastSeen
+                                pairedAt: deviceRow.pairedAt
+                                accent: deviceRow.accent
+                                screen: deviceRow.screen
+                                reconnect: deviceRow.reconnect
+                                removedByPeer: deviceRow.removedByPeer
+                                proximity: deviceRow.proximity
+                                proximityReason: deviceRow.proximityReason
+                                notifyHeldAway: deviceRow.notifyHeldAway
+                            }
                         }
-                    }
-                    Component {
-                        id: pcPage
-                        PcHome {
-                            deviceId: deviceRow.deviceId
-                            name: deviceRow.name
-                            kind: deviceRow.kind
-                            os: deviceRow.os
-                            online: deviceRow.online
-                            path: deviceRow.path
-                            rttMs: deviceRow.rttMs
-                            battery: deviceRow.battery
-                            charging: deviceRow.charging
-                            lastSeen: deviceRow.lastSeen
-                            reconnect: deviceRow.reconnect
-                            removedByPeer: deviceRow.removedByPeer
+                        Component {
+                            id: pcPage
+                            PcHome {
+                                deviceId: deviceRow.deviceId
+                                name: deviceRow.name
+                                kind: deviceRow.kind
+                                os: deviceRow.os
+                                online: deviceRow.online
+                                path: deviceRow.path
+                                rttMs: deviceRow.rttMs
+                                battery: deviceRow.battery
+                                charging: deviceRow.charging
+                                lastSeen: deviceRow.lastSeen
+                                reconnect: deviceRow.reconnect
+                                removedByPeer: deviceRow.removedByPeer
+                            }
                         }
                     }
                 }
@@ -358,9 +455,10 @@ Item {
     // with the default app upon arrival.
     DropArea {
         id: drop
+        objectName: "homeDrop"
         anchors.fill: parent
         // Not while Home is arranged: a file dropped then does nothing.
-        enabled: page.currentCanReceive && !page.editing
+        enabled: page.currentCanReceive && !page.editing && DeviceList.count > 0
         onEntered: (drag) => drag.accepted = drag.hasUrls
         onDropped: (drag) => {
             if (drag.hasUrls) {
@@ -454,6 +552,7 @@ Item {
                        && home.feature("files.send").state !== "locked"
                        && home.feature("files.send").state !== "unsupported")
             when: home.visible
+            restoreMode: Binding.RestoreNone
         }
 
         // Re-read capabilities whenever any matrix changes.
@@ -515,6 +614,8 @@ Item {
         }
 
         spacing: Theme.gutter
+        // The cards go down for the bar over them, and back up.
+        Glides { moves: !page.videoShown }
 
         // How the user arranged this phone's Home (#476).
         HomeLayoutController {
@@ -770,6 +871,7 @@ Item {
                 cardId: "webcam"
                 controller: arrange
                 home: home
+                page: homeRefs.pageItem
                 column: homeRefs.column
                 grid: grid
                 homeFlick: homeRefs.homeFlick
@@ -945,6 +1047,7 @@ Item {
         required property bool removedByPeer
 
         spacing: Theme.gutter
+        Glides {}
 
         // Dropped files go to this PC, as they do to a phone on screen.
         Binding { target: page; property: "currentDeviceId"; value: pcHome.deviceId; when: pcHome.visible; restoreMode: Binding.RestoreNone }
@@ -957,6 +1060,7 @@ Item {
                        && pcHome.feature("pc.files").state !== "locked"
                        && pcHome.feature("pc.files").state !== "unsupported")
             when: pcHome.visible
+            restoreMode: Binding.RestoreNone
         }
 
         function feature(id) {
@@ -1151,6 +1255,7 @@ Item {
         Column {
             width: parent.width
             spacing: 4
+            Glides {}
             Item {
                 width: parent.width
                 height: Math.max(transfersHeader.height, clearTransfers.height)
@@ -1307,7 +1412,7 @@ Item {
             const top = frame.mapToItem(column, 0, 0).y
             const room = homeFlick.height
             if (top < homeFlick.contentY || top + Math.min(frame.height, room) > homeFlick.contentY + room)
-                homeFlick.contentY = Math.max(0, Math.min(top - Theme.contentPadding, homeFlick.contentHeight - room))
+                homeFlick.contentY = Math.max(0, Math.min(top - Theme.pageTop, homeFlick.contentHeight - room))
             frame.flash()
         })
     }

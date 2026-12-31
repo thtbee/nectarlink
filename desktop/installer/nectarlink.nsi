@@ -136,6 +136,8 @@ Var UnpackOnly
 Var Unpacked
 ; This setup put its updater in the folder: it goes again when the update doesn't.
 Var NewUpdater
+; The version before has none.
+Var FirstUpdater
 
 !macro Progress line
   ${If} $Progress != ""
@@ -398,13 +400,20 @@ FunctionEnd
 !macroend
 
 ; Waits for every copy of the app to close, by image name, and ends any
-; still open after 5 seconds, or 15 when one was asked: quitting takes up to 10.
+; still open after 5 seconds, or 45 when one was asked: it may first save a
+; recording, for up to 30, and quitting takes up to 10.
 !macro WaitForApp
-  StrCpy $R0 0
   StrCpy $R2 25
   ${If} $HeardAsk == 1
-    StrCpy $R2 75
+    StrCpy $R2 225
   ${EndIf}
+  !insertmacro WaitForAppUpTo $R2
+!macroend
+
+; The same for so many turns, of about a quarter of a second each.
+!macro WaitForAppUpTo TURNS
+  StrCpy $R2 ${TURNS}
+  StrCpy $R0 0
   ${Do}
     nsExec::Exec '"$SYSDIR\cmd.exe" /d /s /c ""$SYSDIR\tasklist.exe" /FI "IMAGENAME eq ${EXE}" /NH | "$SYSDIR\find.exe" /I "${EXE}""'
     Pop $R1
@@ -639,6 +648,85 @@ FunctionEnd
   ${EndIf}
 !macroend
 
+; Windows notes for each app when it last let go of the camera: 0 while it has
+; it open. $1: 1 when an app of anyone signed in does. One that crashed can
+; stay at 0; then it counts as open, which only means a restart.
+!define CAMERA_USE_KEY "Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\webcam"
+!macro LookForCameraUse KEY
+  StrCpy $R4 0
+  ${Do}
+    ClearErrors
+    EnumRegKey $R5 HKU "${KEY}" $R4
+    ${If} ${Errors}
+    ${OrIf} $R5 == ""
+      ${Break}
+    ${EndIf}
+    ; HKEY_USERS, RRF_RT_REG_QWORD.
+    System::Call 'advapi32::RegGetValueW(p 0x80000003, w "${KEY}\$R5", w "LastUsedTimeStop", i 0x48, p 0, *l .r2, *i 8) i .r3'
+    ${If} $3 == 0
+    ${AndIf} $2 == 0
+      StrCpy $1 1
+      ${Break}
+    ${EndIf}
+    IntOp $R4 $R4 + 1
+  ${Loop}
+!macroend
+
+Function CameraInUse
+  StrCpy $1 0
+  StrCpy $R3 0
+  ${Do}
+    ClearErrors
+    EnumRegKey $R6 HKU "" $R3
+    ${If} ${Errors}
+    ${OrIf} $R6 == ""
+      ${Break}
+    ${EndIf}
+    !insertmacro LookForCameraUse "$R6\${CAMERA_USE_KEY}"
+    ${If} $1 == 0
+      ; Apps that didn't come from the Store, by their path.
+      !insertmacro LookForCameraUse "$R6\${CAMERA_USE_KEY}\NonPackaged"
+    ${EndIf}
+    ${If} $1 != 0
+      ${Break}
+    ${EndIf}
+    IntOp $R3 $R3 + 1
+  ${Loop}
+FunctionEnd
+
+; Windows' camera service keeps the webcam's old DLL loaded for as long as it
+; runs, so apps would get the old camera until the next restart. With the new
+; files in place it's stopped, so it lets go of it: Windows starts it again by
+; itself when an app opens a camera. Never while one has a camera open, which
+; may be another one in a call.
+Function LetCameraServiceGo
+  FindFirst $R3 $R4 "$INSTDIR\nectarlink_vcam.dll.*.old"
+  FindClose $R3
+  ${If} $R4 == ""
+    Return
+  ${EndIf}
+  Call CameraInUse
+  ${If} $1 != 0
+    !insertmacro UpdateLog "a camera is in use; the webcam is updated at the next restart"
+    Return
+  ${EndIf}
+  nsExec::Exec '"$SYSDIR\sc.exe" stop FrameServer'
+  Pop $0
+  nsExec::Exec '"$SYSDIR\sc.exe" stop FrameServerMonitor'
+  Pop $0
+  ; It takes a moment to end. What's still held after 5 seconds goes at the
+  ; next restart.
+  StrCpy $R5 0
+  ${Do}
+    Delete "$INSTDIR\nectarlink_vcam.dll.*.old"
+    ${IfNot} ${FileExists} "$INSTDIR\nectarlink_vcam.dll.*.old"
+    ${OrIf} $R5 >= 20
+      ${Break}
+    ${EndIf}
+    Sleep 250
+    IntOp $R5 $R5 + 1
+  ${Loop}
+FunctionEnd
 ; How this went, for Settings, problem reports and the daily count
 ; (desktop/app/src/updater/result.rs, which has the names).
 !macro UpdateResult OUTCOME
@@ -681,14 +769,17 @@ FunctionEnd
 !macro StopUnlessInPlace
   ${If} $0 == 3
   ${OrIf} $0 == 4
-    !insertmacro StopSetup "${FILES_ERROR}" "some files were in use" "in_use"
+    !insertmacro StopFailedSetup "${FILES_ERROR}" "some files were in use" "in_use"
   ${ElseIf} $0 != 0
-    !insertmacro StopSetup "${SWAP_ERROR}" "the updater ended with $0" "other"
+    ; Counting it takes $0.
+    StrCpy $R8 $0
+    !insertmacro StopFailedSetup "${SWAP_ERROR}" "the updater ended with $R8" "other"
   ${EndIf}
 !macroend
 
-; Setup stops here, with the old version as it was: says why, and opens it
-; again when it was asked to open the new one.
+; Setup stops here, with a whole version in place: says why, and opens that
+; when it was asked to open the new one.
+!define FAILED_CHECK "the folder didn't pass its check"
 !macro StopSetup REASON LOG OUTCOME
   !insertmacro Progress "error ${REASON}"
   ; Before the log: whoever waits for its last line reads this next.
@@ -704,6 +795,32 @@ FunctionEnd
   SetErrorLevel 2
   Quit
 !macroend
+
+; StopSetup for an update that failed, and may fail the same way each time.
+!macro StopFailedSetup REASON LOG OUTCOME
+  Call CountFailedUpdate
+  !insertmacro StopSetup "${REASON}" "${LOG}" "${OUTCOME}"
+!macroend
+
+; The installed folder didn't pass its check, so update.log may be a link to
+; another file: that one goes and a new one is made, never written through. The
+; app waits closed until it's there, up to 10 minutes. Not in a folder that
+; isn't the installed one: nothing in it changes.
+; The number at the end makes it another text than the last time, or the app
+; wouldn't see that there's something new (updater/prompt.rs).
+Function LogFailedCheck
+  ${If} $INSTDIR != $PreviousDir
+    Return
+  ${EndIf}
+  Delete "$INSTDIR\update.log"
+  ; GENERIC_WRITE, CREATE_NEW, FILE_FLAG_OPEN_REPARSE_POINT.
+  System::Call 'kernel32::CreateFileW(w "$INSTDIR\update.log", i 0x40000000, i 0, p 0, i 1, i 0x00200000, p 0) p .r9'
+  ${If} $9 != -1
+    System::Call 'kernel32::GetTickCount() i .r0'
+    FileWrite $9 "setup stopped: ${FAILED_CHECK} ($0)$\r$\n"
+    FileClose $9
+  ${EndIf}
+FunctionEnd
 
 ; Keeps a file in the shared downloads folder that only administrators can
 ; change or delete. Windows turns only an empty folder into a junction, and
@@ -733,6 +850,186 @@ Function KeepUpdatesFolder
     FindClose $5
   ${EndIf}
   ClearErrors
+FunctionEnd
+
+; $1: 1 when the version installed now is one from before 0.1.8, else 0.
+Function UpdatesOldVersion
+  StrCpy $1 0
+  ReadRegStr $0 HKLM "${UNINSTALL_KEY}" "DisplayVersion"
+  ${If} $0 == ""
+    Return
+  ${EndIf}
+  ; Without "-nightly.3".
+  ${WordFind} "$0" "-" "+1" $0
+  ${VersionCompare} "$0" "0.1.8" $1
+  ${If} $1 == 2 ; The second one is newer.
+    StrCpy $1 1
+  ${Else}
+    StrCpy $1 0
+  ${EndIf}
+FunctionEnd
+
+; 0.1.7 and older keep no note of an update that failed: with too little free
+; space they'd close for it and open again about every minute while nobody is
+; at the PC. So they install none by themselves for now: they, and the task,
+; go by this file (updater/channel.rs, legacy_auto_file). "Update" still works,
+; with an administrator. HELD_OFF is what this writes; an "off" somebody chose
+; has no line end, and stays.
+!define AUTO_FILE "$APPDATA\${APP}\update-auto"
+!define HELD_OFF "off$\r$\n"
+Function HoldAutoUpdates
+  Call UpdatesOldVersion
+  ${If} $1 != 1
+    Return
+  ${EndIf}
+  !insertmacro RemoveIfLink "$APPDATA\${APP}"
+  ClearErrors
+  FileOpen $3 "${AUTO_FILE}" r
+  ${IfNot} ${Errors}
+    FileRead $3 $4 16
+    FileClose $3
+    StrCpy $4 $4 3
+    ${If} $4 == "off"
+      Return
+    ${EndIf}
+    Delete "${AUTO_FILE}"
+  ${EndIf}
+  ; The note first: without it the file would stay for good.
+  WriteRegDWORD HKLM "Software\${APP}" "AutoUpdatesHeld" 1
+  CreateDirectory "$APPDATA\${APP}"
+  ; GENERIC_WRITE, CREATE_NEW, FILE_FLAG_OPEN_REPARSE_POINT: users may add files
+  ; here, so never one that's there already, nor through a link.
+  System::Call 'kernel32::CreateFileW(w "${AUTO_FILE}", i 0x40000000, i 0, p 0, i 1, i 0x00200000, p 0) p .r3'
+  ${If} $3 != -1
+    FileWrite $3 "${HELD_OFF}"
+    FileClose $3
+  ${EndIf}
+FunctionEnd
+
+; The same for any other reason that stays, such as a virus scanner that takes
+; one of the new files each time. It may also pass, so not before the third
+; time. FailedUpdates goes once an update is in its place. A setup for another
+; folder than the installed one is no update.
+Function CountFailedUpdate
+  ${If} $INSTDIR != $PreviousDir
+    Return
+  ${EndIf}
+  Call UpdatesOldVersion
+  ${If} $1 != 1
+    Return
+  ${EndIf}
+  ReadRegDWORD $0 HKLM "Software\${APP}" "FailedUpdates"
+  IntOp $0 $0 + 1
+  WriteRegDWORD HKLM "Software\${APP}" "FailedUpdates" $0
+  ${If} $0 >= 3
+    Call HoldAutoUpdates
+  ${EndIf}
+FunctionEnd
+
+; There was room this time.
+Function ReleaseAutoUpdates
+  ReadRegDWORD $0 HKLM "Software\${APP}" "AutoUpdatesHeld"
+  ${If} $0 == 1
+    ClearErrors
+    FileOpen $3 "${AUTO_FILE}" r
+    ${IfNot} ${Errors}
+      FileRead $3 $4 16
+      FileClose $3
+      ${If} $4 == "${HELD_OFF}"
+        Delete "${AUTO_FILE}"
+      ${EndIf}
+    ${EndIf}
+    DeleteRegValue HKLM "Software\${APP}" "AutoUpdatesHeld"
+  ${EndIf}
+FunctionEnd
+
+; The tasks for updates (desktop/update/src/tasks.rs has their definitions). Setup
+; registers them once: they run updater\nectarlink-updater.exe, whichever version's
+; that is, so a later update finds them as they should be and leaves them alone. The
+; updater itself never does: a program that registers tasks for itself looks like
+; malware to a virus scanner, and Defender said so of 0.1.8-nightly.10. By hand
+; ($Progress) they're made again, in case somebody changed them.
+; Raise the number whenever a definition changes.
+!define TASKS_LEVEL 1
+Var TasksThere
+!macro FindTask NAME
+  nsExec::Exec '"$SYSDIR\schtasks.exe" /Query /TN "${NAME}"'
+  Pop $0
+  ${If} $0 != 0
+    StrCpy $TasksThere 0
+  ${EndIf}
+!macroend
+Function FindTasks
+  StrCpy $TasksThere 0
+  ReadRegStr $0 HKLM "Software\${APP}" "TasksFor"
+  ${If} $0 == "${TASKS_LEVEL} $INSTDIR"
+  ${AndIf} $Progress == ""
+    StrCpy $TasksThere 1
+    !insertmacro FindTask "${UPDATE_TASK}"
+    !insertmacro FindTask "${FINISH_TASK}"
+    !insertmacro FindTask "${WATCH_TASK}"
+  ${EndIf}
+FunctionEnd
+
+; Registers the task NAME from FILE, which the updater wrote. $4: 0 when it couldn't.
+!macro RegisterTask NAME FILE
+  nsExec::Exec '"$SYSDIR\schtasks.exe" /Create /TN "${NAME}" /XML "$PLUGINSDIR\${FILE}" /F'
+  Pop $0
+  ${If} $0 != 0
+    StrCpy $4 0
+  ${EndIf}
+!macroend
+
+; The one that finishes an update that was cut off, before the first file moves. The
+; others, which need the new version, come at the end.
+Function RegisterFinishTask
+  ${If} $AdminOnly == 1
+    Call FindTasks
+    ${If} $TasksThere != 1
+      DeleteRegValue HKLM "Software\${APP}" "TasksFor"
+      !insertmacro RunUpdater '--task-files --dir "$INSTDIR" --to "$PLUGINSDIR"'
+      !insertmacro RegisterTask "${FINISH_TASK}" "finish.xml"
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
+
+; The update didn't go in, and the version that stays doesn't know this updater.
+Function DropFirstUpdater
+  nsExec::Exec '"$SYSDIR\schtasks.exe" /End /TN "${FINISH_TASK}"'
+  Pop $0
+  nsExec::Exec '"$SYSDIR\schtasks.exe" /Delete /TN "${FINISH_TASK}" /F'
+  Pop $0
+  StrCpy $1 0
+  ${Do}
+    Delete "$INSTDIR\updater\nectarlink-updater.exe"
+    ${IfNot} ${FileExists} "$INSTDIR\updater\nectarlink-updater.exe"
+      ${Break}
+    ${EndIf}
+    Sleep 200
+    IntOp $1 $1 + 1
+  ${LoopWhile} $1 < 25
+  ClearErrors
+FunctionEnd
+
+Function RegisterTasks
+  ${If} $AdminOnly != 1
+    ; Updates ask for permission in this folder (see the top of this file).
+    nsExec::Exec '"$SYSDIR\schtasks.exe" /Delete /TN "${UPDATE_TASK}" /F'
+    Pop $0
+    nsExec::Exec '"$SYSDIR\schtasks.exe" /Delete /TN "${FINISH_TASK}" /F'
+    Pop $0
+    nsExec::Exec '"$SYSDIR\schtasks.exe" /Delete /TN "${WATCH_TASK}" /F'
+    Pop $0
+    DeleteRegValue HKLM "Software\${APP}" "TasksFor"
+  ${ElseIf} $TasksThere != 1
+    StrCpy $4 1
+    !insertmacro RegisterTask "${FINISH_TASK}" "finish.xml"
+    !insertmacro RegisterTask "${UPDATE_TASK}" "update.xml"
+    !insertmacro RegisterTask "${WATCH_TASK}" "watch.xml"
+    ${If} $4 == 1
+      WriteRegStr HKLM "Software\${APP}" "TasksFor" "${TASKS_LEVEL} $INSTDIR"
+    ${EndIf}
+  ${EndIf}
 FunctionEnd
 
 Function OpenApp
@@ -888,9 +1185,14 @@ FunctionEnd
     ${EndIf}
   !endif
   ${If} $0 != 0
+    !ifdef __UNINSTALL__
     !insertmacro Progress "error ${reason}"
     SetErrorLevel 2
     Quit
+    !else
+    Call LogFailedCheck
+    !insertmacro StopFailedSetup "${reason}" "${FAILED_CHECK}" "other"
+    !endif
   ${EndIf}
 !macroend
 
@@ -899,6 +1201,9 @@ Section "Install"
     InitPluginsDir
     StrCpy $AppDir "$PLUGINSDIR\app"
   ${Else}
+    ; Updates come when nobody uses the PC, which is also when it goes to sleep:
+    ; not before setup ends. ES_CONTINUOUS | ES_SYSTEM_REQUIRED.
+    System::Call 'kernel32::SetThreadExecutionState(i 0x80000001)'
     ReadRegStr $PreviousDir HKLM "Software\${APP}" "InstallDir"
     ReadRegStr $FromVersion HKLM "${UNINSTALL_KEY}" "DisplayVersion"
     ReadRegDWORD $R0 HKLM "Software\${APP}" "Updating"
@@ -946,6 +1251,7 @@ Section "Install"
       ${EndIf}
     ${EndIf}
     ${If} ${Errors}
+      Call HoldAutoUpdates
       !insertmacro StopSetup "${SPACE_ERROR}" "not enough free space" "no_space"
     ${EndIf}
     ; The default folder is admin-only. Elsewhere: the setup window's check
@@ -1070,6 +1376,7 @@ Section "Install"
       ClearErrors
       Call CheckSpace
       ${If} ${Errors}
+        Call HoldAutoUpdates
         !insertmacro StopSetup "${SPACE_ERROR}" "not enough free space" "no_space"
       ${EndIf}
     ${EndIf}
@@ -1077,7 +1384,7 @@ Section "Install"
       RMDir /r "$INSTDIR\new"
     ${EndIf}
     !insertmacro DeleteSetAside ""
-    ; From a nightly of 0.1.8, cut off there.
+    ; From 0.1.8, cut off there.
     Delete "$INSTDIR\finish-update.cmd"
     StrCpy $AppDir "$INSTDIR\new"
   ${EndIf}
@@ -1109,7 +1416,7 @@ Section "Install"
   ${If} $R6 == 1
   ${OrIfNot} ${FileExists} "$INSTDIR\new\${EXE}"
     RMDir /r "$INSTDIR\new"
-    !insertmacro StopSetup "${UNPACK_ERROR}" "couldn't unpack the files" "unpack"
+    !insertmacro StopFailedSetup "${UNPACK_ERROR}" "couldn't unpack the files" "unpack"
   ${EndIf}
   ${If} $UnpackOnly == 1
     ; On the disk before the note that it's all there.
@@ -1120,10 +1427,16 @@ Section "Install"
     SetErrorLevel 0
     Quit
   ${EndIf}
+  ; Before the swap: cut off in there, no setup may come for a while.
+  Call ReleaseAutoUpdates
   ; Unpacking takes a while: somebody may have opened the app again meanwhile.
   !insertmacro QuitRunningApp "Update"
   ; Beside the one that's in use, which may be running this setup.
   CreateDirectory "$INSTDIR\updater"
+  StrCpy $FirstUpdater 0
+  ${IfNot} ${FileExists} "$INSTDIR\updater\nectarlink-updater.exe"
+    StrCpy $FirstUpdater 1
+  ${EndIf}
   StrCpy $NewUpdater 0
   ${IfNot} ${FileExists} "$INSTDIR\updater\${UPDATER_NAME}"
     StrCpy $NewUpdater 1
@@ -1131,22 +1444,27 @@ Section "Install"
   ; Under its own name only once it's whole and on the disk: cut off before that,
   ; the tasks would run half a program. One that's there may not be whole either.
   ; If it can't be replaced it runs, and so it is.
+  ; With the time it's written, not the time it was built: of several, the last one counts.
   ClearErrors
+  SetDateSave off
   File "/oname=$INSTDIR\updater\${UPDATER_NAME}.part" "${UPDATER}"
+  SetDateSave on
   ${If} ${Errors}
     Delete "$INSTDIR\updater\${UPDATER_NAME}.part"
     RMDir "$INSTDIR\updater"
     RMDir /r "$INSTDIR\new"
-    !insertmacro StopSetup "${UNPACK_ERROR}" "couldn't unpack the updater" "unpack"
+    !insertmacro StopFailedSetup "${UNPACK_ERROR}" "couldn't unpack the updater" "unpack"
   ${EndIf}
   Call FlushDrive
   ; MOVEFILE_REPLACE_EXISTING and MOVEFILE_WRITE_THROUGH.
   System::Call 'kernel32::MoveFileExW(w "$INSTDIR\updater\${UPDATER_NAME}.part", w "$INSTDIR\updater\${UPDATER_NAME}", i 9)'
   Delete "$INSTDIR\updater\${UPDATER_NAME}.part"
-  ; Puts "new" in place by renaming. Cut off, it goes on at the next start.
+  Call RegisterFinishTask
+  ; Puts "new" in place by renaming. Cut off, the task goes on with it.
   ; It stays noted as cut off until --register below.
   !insertmacro RunUpdater '--swap --dir "$INSTDIR" --to ${DISPLAY_VERSION} --oldest-ok ${OLDEST_OK} --admin-only $AdminOnly'
   ${If} $0 != 0
+    StrCpy $R7 $0
     ; Still under way: not even the old files could all be put back, or something
     ; ended the updater. It goes on later, and needs what's in "new".
     ReadRegDWORD $R0 HKLM "Software\${APP}" "Updating"
@@ -1154,10 +1472,14 @@ Section "Install"
       RMDir /r "$INSTDIR\new"
       ${If} $NewUpdater == 1
         Delete "$INSTDIR\updater\${UPDATER_NAME}"
-        ; Only when it's empty.
-        RMDir "$INSTDIR\updater"
       ${EndIf}
+      ${If} $FirstUpdater == 1
+        Call DropFirstUpdater
+      ${EndIf}
+      ; Only when it's empty.
+      RMDir "$INSTDIR\updater"
     ${EndIf}
+    StrCpy $0 $R7
     !insertmacro StopUnlessInPlace
   ${EndIf}
   ; Everything in the folder gets its owner below, and nobody else can open
@@ -1167,6 +1489,8 @@ Section "Install"
   ${EndIf}
   ; Windows' camera service and LogonUI may still have the old webcam and
   ; sign-in DLLs loaded.
+  !insertmacro DeleteSetAside ""
+  Call LetCameraServiceGo
   !insertmacro DeleteSetAside "/REBOOTOK"
 
   ; The one from before goes back with its version.
@@ -1179,9 +1503,7 @@ Section "Install"
     nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /setowner *S-1-5-32-544 /T'
     Pop $0
     ${If} $0 != 0
-      !insertmacro Progress "error ${INSTALL_FOLDER_ERROR}"
-      SetErrorLevel 2
-      Quit
+      !insertmacro StopSetup "${INSTALL_FOLDER_ERROR}" "couldn't lock the folder" "other"
     ${EndIf}
   ${EndIf}
 
@@ -1215,12 +1537,12 @@ Section "Install"
   nsExec::Exec '"$SYSDIR\icacls.exe" "$APPDATA\${APP}\updates" /L /reset'
   nsExec::Exec '"$SYSDIR\icacls.exe" "$APPDATA\${APP}\updates" /L /inheritance:r /grant *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(RX,WD,AD) *S-1-5-32-545:(OI)(CI)(IO)M'
   Call KeepUpdatesFolder
-  ; The task that runs the updater as SYSTEM, where only administrators can
-  ; change this folder, and the place where each account keeps its "off" for
-  ; updates that install by themselves (desktop/update/src/win/update_off.rs).
-  ; Elsewhere updates ask for permission (see the top of this file). Without
-  ; the task they do too.
+  ; The new updater, the place where each account keeps its "off" for updates
+  ; that install by themselves (desktop/update/src/win/update_off.rs), and the
+  ; task that runs the updater as SYSTEM, where only administrators can change
+  ; this folder. Without the task updates ask for permission.
   !insertmacro RunUpdater '--register --dir "$INSTDIR" --admin-only $AdminOnly'
+  Call RegisterTasks
 
   !insertmacro Progress "step shortcuts"
   CreateShortCut "$SMPROGRAMS\${DISPLAY}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0 "" "" "Your phone, on your PC"
@@ -1247,10 +1569,11 @@ Section "Install"
   ; Windows allows for an unsigned one only with Developer Mode on. Why it
   ; didn't register goes to sparse-package.log (#84). The update task runs as
   ; SYSTEM, which Windows doesn't allow to register per-user packages; the
-  ; app registers it when reopened after an update.
+  ; app registers it when reopened after an update. So setup goes on after a
+  ; minute: security software can hold PowerShell up without a word (#80).
   Delete "$INSTDIR\sparse-package.log"
   System::Call 'kernel32::SetEnvironmentVariableW(w "NECTARLINK_INSTDIR", w "$INSTDIR")'
-  nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$env:PSModulePath = \"$$PSHOME\Modules\"; if (-not [Security.Principal.WindowsIdentity]::GetCurrent().IsSystem) { try { Add-AppxPackage -Register \"$$env:NECTARLINK_INSTDIR\AppxManifest.xml\" -ExternalLocation $$env:NECTARLINK_INSTDIR -ErrorAction Stop } catch { $$_ | Out-File -Encoding utf8 -LiteralPath \"$$env:NECTARLINK_INSTDIR\sparse-package.log\" } }"'
+  nsExec::Exec /TIMEOUT=60000 '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$env:PSModulePath = \"$$PSHOME\Modules\"; if (-not [Security.Principal.WindowsIdentity]::GetCurrent().IsSystem) { try { Add-AppxPackage -Register \"$$env:NECTARLINK_INSTDIR\AppxManifest.xml\" -ExternalLocation $$env:NECTARLINK_INSTDIR -ErrorAction Stop } catch { $$_ | Out-File -Encoding utf8 -LiteralPath \"$$env:NECTARLINK_INSTDIR\sparse-package.log\" } }"'
   ; Registering adds the package's read access and turns the folder's
   ; inheritance back on, which in a chosen folder can let in what the
   ; folder above allows. Keep what it added, inherit nothing.
@@ -1258,9 +1581,7 @@ Section "Install"
     nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /inheritance:r'
     Pop $0
     ${If} $0 != 0
-      !insertmacro Progress "error ${INSTALL_FOLDER_ERROR}"
-      SetErrorLevel 2
-      Quit
+      !insertmacro StopSetup "${INSTALL_FOLDER_ERROR}" "couldn't lock the folder" "other"
     ${EndIf}
   ${EndIf}
 
@@ -1307,7 +1628,6 @@ Section "Install"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 
   WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayName" "${DISPLAY}"
-  WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayVersion" "${DISPLAY_VERSION}"
   WriteRegStr HKLM "${UNINSTALL_KEY}" "Publisher" "The NectarLink Authors"
   WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\${EXE}"
   WriteRegStr HKLM "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
@@ -1354,6 +1674,11 @@ Section "Uninstall"
   ${If} $AdminOnly == 1
   ${AndIf} ${FileExists} "$INSTDIR\${EXE}"
     ExecWait '"$INSTDIR\${EXE}" --uninstall'
+    ; It gives up on its helper after 30 seconds, but that goes on: taking a very full
+    ; phone's folder out of File Explorer takes longer. While it runs, the app's files could
+    ; only be noted for the next restart, under names a new install has again by then.
+    ; About two minutes: the removal window waits five in all, and clears what's left.
+    !insertmacro WaitForAppUpTo 480
   ${EndIf}
 
   !insertmacro Progress "step cleanup"
@@ -1390,6 +1715,7 @@ Section "Uninstall"
   ${EndIf}
   Delete "$APPDATA\${APP}\updates\*.exe"
   Delete "$APPDATA\${APP}\updates\*.part"
+  Delete "$APPDATA\${APP}\updates\update.sig.json"
   Delete "$APPDATA\${APP}\update-channel"
   Delete "$APPDATA\${APP}\update-auto"
   Delete "$APPDATA\${APP}\update-trial"

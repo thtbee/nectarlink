@@ -70,7 +70,14 @@ QtObject {
         pcWindowTitle = title
         selectedPcWindows.push({ id: id, title: title })
     }
-    function setPreviewVisible(owner, on) { if (owner === "window") windowPreview = on }
+    // Whether Home wants the picture, as the last call said.
+    property bool homePreview: false
+    function setPreviewVisible(owner, on) {
+        if (owner === "window")
+            windowPreview = on
+        else if (owner === "home")
+            homePreview = on
+    }
     function openWindow(device) { openedFor = device }
     function closeWindow() { closeCalls++ }
     function windowPlace() { return place }

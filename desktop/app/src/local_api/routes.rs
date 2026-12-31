@@ -103,7 +103,7 @@ fn handle_get_devices() -> Reply {
 }
 
 #[derive(Debug, Default, Deserialize)]
-struct SendPayload {
+pub(super) struct SendPayload {
     #[serde(default)]
     pub(super) device: Option<String>,
     #[serde(default)]
@@ -129,20 +129,14 @@ async fn handle_post_send(body: &[u8]) -> (u16, &'static str, Value) {
     let Ok(target) = target_device(payload.device.as_deref()) else { return no_device() };
     let Some(node) = try_node() else { return unavailable() };
     let Some(device) = target else { return no_device() };
-    if !payload.paths.is_empty() {
-        let paths: Vec<PathBuf> = payload.paths.iter().map(PathBuf::from).collect();
-        match tokio::task::spawn_blocking(move || nectarlink_core::outgoing_paths(&paths)).await {
-            Ok(Ok(outgoing)) if !outgoing.is_empty() => {
-                if let Err(err) = node.send_files(device, outgoing).await {
-                    return core_send_error(err);
-                }
-            }
-            Ok(Ok(_)) => {}
-            Ok(Err(err)) => return core_send_error(err),
-            Err(_) => {
-                return (500, "Internal Server Error", json!({ "ok": false, "error": "send_failed" }));
-            }
-        }
+    let outgoing = match files_to_send(&payload).await {
+        Ok(outgoing) => outgoing,
+        Err(reply) => return reply,
+    };
+    if !outgoing.is_empty()
+        && let Err(err) = node.send_files(device, outgoing).await
+    {
+        return core_send_error(err);
     }
     if let Some(url) = payload.url.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         crate::links::send_to(device, url.to_owned());
@@ -154,6 +148,26 @@ async fn handle_post_send(body: &[u8]) -> (u16, &'static str, Value) {
     }
 
     (200, "OK", json!({ "ok": true }))
+}
+
+/// The files behind `payload`'s paths. None of them is an error (an empty
+/// folder, a link), unless a URL or a text goes along.
+pub(super) async fn files_to_send(
+    payload: &SendPayload,
+) -> Result<Vec<nectarlink_core::OutgoingFile>, Reply> {
+    let paths: Vec<PathBuf> = payload.paths.iter().map(PathBuf::from).collect();
+    let files = match tokio::task::spawn_blocking(move || nectarlink_core::outgoing_paths(&paths)).await {
+        Ok(Ok(files)) => files,
+        Ok(Err(err)) => return Err(core_send_error(err)),
+        Err(_) => {
+            return Err((500, "Internal Server Error", json!({ "ok": false, "error": "send_failed" })));
+        }
+    };
+    let more = [&payload.url, &payload.text].into_iter().flatten().any(|s| !s.trim().is_empty());
+    if files.is_empty() && !more {
+        return Err((400, "Bad Request", json!({ "ok": false, "error": "nothing_to_send" })));
+    }
+    Ok(files)
 }
 
 fn core_send_error(err: nectarlink_core::Error) -> (u16, &'static str, Value) {

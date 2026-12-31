@@ -16,6 +16,8 @@ import app.nectarlink
 Item {
     id: page
     property bool active: false
+    // The switch to this page is over (PageHost).
+    property bool settled: active
     // "Reset Home on all devices" ran, and its Undo is still offered (#476).
     property bool homeResetUndo: false
     // The section the sidebar shows, and the one a link or search opened last.
@@ -245,6 +247,7 @@ Item {
 
     // ---- Search (#522): every row's title and description, in every section, folded or not ----
     property string searchQuery: ""
+    readonly property bool searching: searchQuery.trim().length > 0
     property var searchResults: []
     // The first ones, or all once asked for.
     readonly property int firstResults: 12
@@ -308,19 +311,20 @@ Item {
     }
 
     // Opening Settings builds only the section on screen; the others build
-    // in the background once it has drawn (SettingsSection.prefetch). Built
+    // in the background once it has drawn and the switch to it is over
+    // (SettingsSection.prefetch): in its fade they'd take the frames. Built
     // ahead in idle time (PageHost.preload), it waits until it's first shown:
     // every section built at startup cost tens of MB for a page that may
     // never open.
     property bool buildRest: false
     Connections {
         target: page.Window.window
-        enabled: !page.buildRest && page.active
+        enabled: !page.buildRest && page.active && page.settled
         function onFrameSwapped() { page.buildRest = true }
     }
     // A window that never draws (hidden) still gets there.
     Timer {
-        running: !page.buildRest && page.active
+        running: !page.buildRest && page.active && page.settled
         interval: 500
         onTriggered: page.buildRest = true
     }
@@ -677,15 +681,10 @@ Item {
         if (onePage)
             return
         contentFlickable.contentY = 0
-        if (!Theme.reduceMotion) {
-            // The same values sectionAnim starts from, so nothing jumps.
-            column.opacity = 0.45
-            sectionTranslate.y = 5
-            Qt.callLater(() => sectionAnim.restart())
-        } else {
-            column.opacity = 1.0
-            sectionTranslate.y = 0
-        }
+        // The way you went in the list beside it.
+        const at = categories.findIndex((c) => c.id === currentSection)
+        turn.come(0, (at < turn.last ? -1 : 1) * Theme.pageTravel)
+        turn.last = at
     }
     Component.onCompleted: {
         if (active) {
@@ -789,21 +788,18 @@ Item {
         try { return JSON.parse(ContactsBackup.phones || "[]") } catch (e) { return [] }
     }
     readonly property string contactsBackupPhoneIds: contactsBackupPhones.filter((p) => p.allowed || p.exists).map((p) => p.id).join(",")
-    // Folder sync and automation rules. Their rows are made from how many
-    // there are, which changes only when a rule comes or goes, and read
-    // their rule by position: turning one on or off doesn't make the rows
-    // (and the switch in each) again.
+    // Folder sync and automation rules. Their rows are made from the rules'
+    // IDs, and look their rule up: turning one on or off doesn't make the
+    // rows (and the switch in each) again, and when one goes the others stay.
     readonly property var folderSyncRules: {
         try { return JSON.parse(Preferences.folderSyncRulesJson || "[]") } catch (e) { return [] }
     }
-    readonly property int folderSyncRuleCount: folderSyncRules.length
     readonly property var folderSyncNotes: {
         try { return JSON.parse(FolderSync.notes || "{}") } catch (e) { return ({}) }
     }
     readonly property var automationRules: {
         try { return JSON.parse(Preferences.automationRulesJson || "[]") } catch (e) { return [] }
     }
-    readonly property int automationRuleCount: automationRules.length
     readonly property string unlockDescription: qsTr("Uses the phone's fingerprint sensor. An administrator approves it once.")
 
     OnDemand {
@@ -886,6 +882,16 @@ Item {
         title: qsTr("Save received files in")
         currentFolder: Preferences.folderUrl(Preferences.receivedFolder)
             onAccepted: Preferences.chooseReceivedFolder(selectedFolder.toString())
+        }
+    }
+
+    OnDemand {
+        id: phonesFolderPicker
+        FolderPicker {
+            what: "phones_folder"
+            title: qsTr("Show the phones' folders in")
+            currentFolder: Preferences.folderUrl(Preferences.phonesFolder)
+            onAccepted: Preferences.choosePhonesFolder(selectedFolder.toString())
         }
     }
 
@@ -1096,9 +1102,9 @@ Item {
         // On the right in a right-to-left language, as the pages follow.
         anchors.left: parent.left
         anchors.leftMargin: Theme.contentPadding
-        y: Theme.contentPadding
+        y: Theme.pageTop
         width: 232
-        height: parent.height - Theme.contentPadding * 2
+        height: parent.height - Theme.pageTop - Theme.contentPadding
         groups: page.groups
         categories: page.categories
         currentSection: page.currentSection
@@ -1116,9 +1122,9 @@ Item {
     Rectangle {
         visible: !page.onePage
         x: page.rtl ? categoryRail.x - 16 - width : categoryRail.x + categoryRail.width + 16
-        y: Theme.contentPadding
+        y: Theme.pageTop
         width: 1
-        height: parent.height - Theme.contentPadding * 2
+        height: parent.height - Theme.pageTop - Theme.contentPadding
         color: Theme.outlineVariant
         opacity: 0.6
     }
@@ -1132,9 +1138,21 @@ Item {
         y: 0
         width: page.onePage ? parent.width : parent.width - Theme.contentPadding - categoryRail.width - 33
         height: parent.height
-        contentHeight: column.height + Theme.contentPadding * 2
+        contentHeight: column.height + Theme.pageTop + Theme.contentPadding
         boundsBehavior: Flickable.StopAtBounds
         clip: true
+
+        // A row went while it was scrolled to the end, which took the view back
+        // with it: what's above goes along from where it was seen.
+        property real wasAt: 0
+        property real wasLong: 0
+        onContentYChanged: {
+            const by = contentY - wasAt
+            wasAt = contentY
+            if (by < 0 && contentHeight < wasLong && contentY > 0 && contentY >= contentHeight - height - 1 && !page.searching)
+                turn.shift(0, by)
+        }
+        onContentHeightChanged: wasLong = contentHeight
 
         // Overlay the column without taking a row in its layout (#522).
         Rectangle {
@@ -1160,34 +1178,22 @@ Item {
             }
         }
 
+        // Another section takes this one's place.
+        Glide {
+            id: turn
+            property int last: 0
+            item: column
+        }
         Column {
             id: column
             width: Math.min(840, contentFlickable.width - Theme.contentPadding * 2)
             // At the same edge as every page's column (PageColumn).
             x: LayoutMirroring.enabled ? contentFlickable.width - width - Theme.contentPadding : Theme.contentPadding
-            y: Theme.contentPadding
+            y: Theme.pageTop
             spacing: page.onePage ? 0 : Theme.gutter
-            transform: Translate { id: sectionTranslate; y: 0 }
-
-            ParallelAnimation {
-                id: sectionAnim
-                NumberAnimation {
-                    target: column
-                    property: "opacity"
-                    from: 0.45
-                    to: 1.0
-                    duration: 120
-                    easing.type: Easing.OutCubic
-                }
-                NumberAnimation {
-                    target: sectionTranslate
-                    property: "y"
-                    from: 5
-                    to: 0
-                    duration: 135
-                    easing.type: Easing.OutCubic
-                }
-            }
+            // On one page: the sections below one that opens make room. Not at
+            // each letter of a search.
+            Glides { moves: page.onePage && !page.searching }
 
             // The page's heading on one page; the section's in the sidebar layout.
             Column {
@@ -1198,6 +1204,7 @@ Item {
                     width: parent.width
                     text: page.onePage ? qsTr("Settings") : page.activeCategoryObj.title
                     role: "headline"
+                    height: linesHeight
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
                     Accessible.role: Accessible.Heading
@@ -1291,9 +1298,14 @@ Item {
             Item { width: 1; height: page.onePage ? 12 : 0; visible: page.onePage }
 
             Card {
+                id: resultsCard
                 width: parent.width
-                visible: page.searchQuery.trim().length > 0
+                visible: page.searching
                 enabled: !searchDelay.running
+                // They come once, with the first letter; then they're as many as there are.
+                grows: false
+                Glide { id: results; item: resultsCard }
+                onVisibleChanged: if (visible && page.active) results.come(0, Theme.rowTravel)
                 Column {
                     width: parent.width
                     Txt {
@@ -1439,6 +1451,7 @@ Item {
                 settingsLogic: settingsLogic
                 receivedFolderPicker: receivedFolderPicker
                 recordingsFolderPicker: recordingsFolderPicker
+                phonesFolderPicker: phonesFolderPicker
                 folderSyncSheet: folderSyncSheet
             }
 
@@ -1655,6 +1668,7 @@ Item {
                 Preferences.saveBesideOption(deviceCard.deviceId, JSON.stringify(next))
             }
             width: parent ? parent.width : 0
+            Glides {}
             // A HarmonyOS phone controlled through Huawei's HDC tool (#541):
             // shown only for phones that can't take this PC's input themselves.
             HdcControl {
@@ -1669,6 +1683,8 @@ Item {
                 objectName: "besideThisPcRow"
                 width: parent.width
                 readonly property bool platformExcluded: !settingsLogic.sendsMouse
+                // A Mac's own names for the keys. Not Format.withKeys: Ctrl isn't Command here.
+                property bool macKeys: page.onMac
                 visible: !platformExcluded && deviceCard.peerCanTakePointer
                 iconPath: StrokeIcons.desktop
                 title: qsTr("Beside this PC")
@@ -1678,7 +1694,11 @@ Item {
                         ? qsTr("Update NectarLink on that PC to use this edge.")
                         : qsTr("Update NectarLink on this phone to use this edge."))
                     : deviceCard.isPc
-                    ? qsTr("Move the mouse over that edge to use that PC. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time.")
+                    ? (macKeys
+                        ? qsTr("Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.")
+                        : qsTr("Move the mouse over that edge to use that PC. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time."))
+                    : macKeys
+                    ? qsTr("Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.")
                     : qsTr("Move the mouse over that edge to use the phone. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.")
                 Row {
                     spacing: 10
@@ -1734,32 +1754,51 @@ Item {
                 iconPath: StrokeIcons.history
                 title: qsTr("Edge delay")
                 readonly property string howLong: qsTr("How long to push against the edge.")
-                description: deviceCard.isLevel && deviceCard.besideDwellMs < 300
+                description: deviceCard.isLevel && deviceCard.besideDwellMs > 0 && deviceCard.besideDwellMs < 300
                     ? howLong + "\n" + qsTr("Longer over a maximized window or the taskbar, so you can reach what's there.")
                     : howLong
-                ValueSlider {
-                    objectName: "besideDwellSlider"
-                    width: 200
-                    from: 0
-                    to: 2000
-                    step: 100
-                    value: deviceCard.besideDwellMs
-                    label: qsTr("Edge delay")
-                    valueText: deviceCard.besideDwellMs === 0
-                        ? qsTr("Instant")
-                        : qsTr("%1 s").arg((deviceCard.besideDwellMs / 1000).toFixed(1))
-                    onMoved: (v) => deviceCard.saveBeside({ dwellMs: v })
+                Row {
+                    spacing: 10
+                    Txt {
+                        id: dwellText
+                        objectName: "besideDwellText"
+                        anchors.verticalCenter: parent.verticalCenter
+                        // As wide as its widest text, so the slider stays put while it's dragged.
+                        width: Math.ceil(Math.max(dwellMetrics.advanceWidth(qsTr("Instant")),
+                                                  dwellMetrics.advanceWidth(qsTr("%1 s").arg("2.0")))) + 2
+                        horizontalAlignment: Text.AlignRight
+                        role: "bodySmall"
+                        muted: true
+                        text: dwellSlider.valueText
+                        FontMetrics { id: dwellMetrics; font: dwellText.font }
+                    }
+                    ValueSlider {
+                        id: dwellSlider
+                        objectName: "besideDwellSlider"
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 200
+                        from: 0
+                        to: 2000
+                        step: 100
+                        value: deviceCard.besideDwellMs
+                        label: qsTr("Edge delay")
+                        valueText: deviceCard.besideDwellMs === 0
+                            ? qsTr("Instant")
+                            : qsTr("%1 s").arg((deviceCard.besideDwellMs / 1000).toFixed(1))
+                        onMoved: (v) => deviceCard.saveBeside({ dwellMs: v })
+                    }
                 }
             }
-            // Which key is which on a Mac (Discussion #432).
+            // Which key is which on a Mac (Discussion #432). From another Mac
+            // they are what they are.
             Divider {
                 width: parent.width
-                visible: settingsLogic.sendsMouse && deviceCard.isBeside && deviceCard.isMac
+                visible: settingsLogic.sendsMouse && !page.onMac && deviceCard.isBeside && deviceCard.isMac
             }
             ListRow {
                 objectName: "besideMacKeysRow"
                 width: parent.width
-                readonly property bool platformExcluded: !settingsLogic.sendsMouse || !deviceCard.isMac
+                readonly property bool platformExcluded: !settingsLogic.sendsMouse || page.onMac || !deviceCard.isMac
                 visible: !platformExcluded && deviceCard.isBeside
                 iconPath: StrokeIcons.keyboard
                 title: qsTr("Keys on that Mac")
@@ -1790,7 +1829,7 @@ Item {
                     id: macKeyRow
                     required property var modelData
                     width: deviceCard.width
-                    readonly property bool platformExcluded: !settingsLogic.sendsMouse || !deviceCard.isMac
+                    readonly property bool platformExcluded: !settingsLogic.sendsMouse || page.onMac || !deviceCard.isMac
                         || deviceCard.macKeys !== "own"
                     visible: !platformExcluded && deviceCard.isBeside
                     subRow: true
@@ -1827,13 +1866,14 @@ Item {
                 }
             }
             // The PC's cursor out of sight while the mouse is over there (#1329).
+            // macOS lets only the app in front hide it: there it stays at the edge.
             Divider {
                 width: parent.width
-                visible: settingsLogic.sendsMouse && deviceCard.isBeside
+                visible: settingsLogic.sendsMouse && !page.onMac && deviceCard.isBeside
             }
             ListRow {
                 width: parent.width
-                readonly property bool platformExcluded: !settingsLogic.sendsMouse
+                readonly property bool platformExcluded: !settingsLogic.sendsMouse || page.onMac
                 visible: !platformExcluded && deviceCard.isBeside
                 iconPath: StrokeIcons.eyeOff
                 title: deviceCard.isPc
@@ -2088,6 +2128,7 @@ Item {
         Column {
             width: parent.width
             spacing: 12
+            Glides {}
             Txt {
                 width: parent.width
                     text: sheet.editId.length > 0 ? qsTr("Edit synced folder") : qsTr("Sync folders")
@@ -2441,6 +2482,7 @@ Item {
         Column {
             width: parent.width
             spacing: 10
+            Glides {}
             Txt { role: "headline"; text: qsTr("Network interface") }
             Repeater {
                     model: [{ name: "", direct: false }].concat(sheet.options)
@@ -2523,6 +2565,7 @@ Item {
         Column {
             width: parent.width
             spacing: 12
+            Glides {}
             Txt { width: parent.width; text: qsTr("Phone's hotspot network"); role: "headline"; wrapMode: Text.WordWrap }
             Txt {
                 width: parent.width
@@ -2592,6 +2635,7 @@ Item {
     OnDemand {
         id: monitorsSheet
         MonitorsSheet {
+            onMac: page.onMac
             devices: settingsLogic.devices.filter((d) => {
                 void settingsLogic.revision
                 return d.role !== "pc" || Preferences.besidePlaces.indexOf(d.id) >= 0 || AppController.peerTakesPointer(d.id)

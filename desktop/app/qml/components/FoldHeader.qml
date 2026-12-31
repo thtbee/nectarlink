@@ -182,7 +182,7 @@ Item {
         path: StrokeIcons.chevronDown
         color: Theme.surfaceContentVariant
         rotation: header.open ? 180 : 0
-        Behavior on rotation { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        Lively on rotation {}
     }
 
     // A line under a folded header; an open one has its cards under it.

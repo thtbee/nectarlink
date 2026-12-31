@@ -39,6 +39,7 @@ SettingsSection {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 // The right-hand time on Home's Now playing card (#658).
                 ListRow {
                     width: parent.width
@@ -119,6 +120,25 @@ SettingsSection {
                         ]
                         value: ["controls", "full"].indexOf(Preferences.mediaLayout) >= 0 ? Preferences.mediaLayout : "compact"
                         onPicked: (v) => Preferences.mediaLayout = v
+                    }
+                }
+                Divider { width: parent.width }
+                // One length for every skip: the buttons in Now playing, and the
+                // tray icons' clicks and wheel (#1830, #1854).
+                ListRow {
+                    id: skipByRow
+                    objectName: "skip-by"
+                    width: parent.width
+                    iconPath: Icons.forward10
+                    title: qsTranslate("SettingsPage", "Skip by")
+                    description: page.onMac
+                        ? qsTranslate("SettingsPage", "How far the skip buttons in Now playing go.")
+                        : qsTranslate("SettingsPage", "How far the skip buttons in Now playing go, and skips from the tray icons.")
+                    Segmented {
+                        maxWidth: Math.max(180, skipByRow.width - 32)
+                        options: [5, 10, 15, 30].map((n) => ({ value: n, label: qsTranslate("SettingsPage", "%1 s").arg(n) }))
+                        value: String(Preferences.skipSeconds)
+                        onPicked: (val) => Preferences.skipSeconds = Number(val)
                     }
                 }
                 Divider { width: parent.width }
@@ -312,6 +332,29 @@ SettingsSection {
                                 onRunningChanged: if (!running) meter.width = 0
                             }
                         }
+                    }
+                }
+
+                ListRow {
+                    id: micAutoStartRow
+                    objectName: "micAutoStartRow"
+                    width: parent.width
+                    visible: PhoneMic.autoStartSupported
+                    newKey: "mic-auto-start"
+                    iconPath: StrokeIcons.mic
+                    title: qsTranslate("SettingsPage", "Start when an app opens the microphone")
+                    description: qsTranslate("SettingsPage", "Stops when the last app closes it. The phone asks first, unless you let this PC start its microphone without asking.")
+                    // Into speakers there's no microphone for an app to open.
+                    readonly property bool intoSpeakers: PhoneMic.output.length > 0 && !PhoneMic.cable
+                    reason: intoSpeakers
+                        ? qsTranslate("SettingsPage", "Choose a virtual audio cable or microphone under Output first.")
+                        : ""
+                    Toggle {
+                        objectName: "micAutoStartToggle"
+                        label: qsTranslate("SettingsPage", "Start when an app opens the microphone")
+                        enabled: checked || !micAutoStartRow.intoSpeakers
+                        checked: PhoneMic.autoStart
+                        onToggled: (on) => PhoneMic.setStartWithApps(on)
                     }
                 }
 

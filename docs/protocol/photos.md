@@ -146,6 +146,13 @@ on the phone instead and answers 0 at once; once the user confirms, the items go
 `photos.changed` follows. The PC then says to confirm on the phone, and Move saves the
 copies before the phone asks.
 
+Android 10 and later blanks the place in photos and videos an app reads without the media
+location permission, and gives no error. A phone that sends them whole offers
+`photos.place` (since 0.1.8). One that can't offers neither `photos.trash` nor
+`photos.delete.ask`, so a PC from 0.1.7 on doesn't Move: that would trash the only whole
+original. A PC from 0.1.8 on also doesn't Move from a phone without `photos.place`, which an
+older phone app never offers. `photos.delete` by itself works as before.
+
 Errors: `DENIED` when photos are off for the PC, `INTERNAL` when the phone couldn't delete them.
 
 ### 2.8 Reading a part of a file

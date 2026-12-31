@@ -31,6 +31,7 @@ const QUITS_WITHIN: u32 = 30_000;
 pub fn run(app: u32, shown: bool) -> ExitCode {
     let Some(dir) = installed::own_folder() else { return ExitCode::FAILURE };
     wait_for_the_update(&dir);
+    wait_for_the_files();
     wait_for_the_app(app);
     crate::watch::open_and_watch(&dir, shown)
 }
@@ -49,6 +50,16 @@ fn wait_for_the_update(dir: &Path) {
         if std::fs::read(&log).is_ok_and(|text| result::setup_is_over(&text, before)) {
             return;
         }
+        std::thread::sleep(Duration::from_secs(1));
+    }
+}
+
+/// While files are still being swapped, by the task that finishes what was cut off, the app would
+/// start with half of each version. Not for ever: a file may be held for long.
+fn wait_for_the_files() {
+    const LONGEST: Duration = Duration::from_secs(5 * 60);
+    let mut started = Awake::start();
+    while installed::under_way() && started.elapsed() < LONGEST {
         std::thread::sleep(Duration::from_secs(1));
     }
 }

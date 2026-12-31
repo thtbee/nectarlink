@@ -209,9 +209,11 @@ pub fn go_back() -> Result<(), String> {
         let (version, _) = kept_version().ok_or_else(|| failed("it isn't kept any more"))?;
         let exe = std::env::current_exe().map_err(|e| failed(&e.to_string()))?;
         let before = result::last_so_far();
-        let opener = open_again(true).map_err(|e| failed(&e))?;
+        // An automatic update may be with the task right now: that one goes first.
+        let _turn = hand_over_turn(false).ok_or_else(|| failed("an update is under way"))?;
+        keep_waiting(open_again(true).map_err(|e| failed(&e))?);
         if !exe.parent().is_some_and(|dir| ask_to_go_back(dir, &version, Why::Asked)) {
-            opener.cancel();
+            cancel_opener();
             return Err(failed("the updater didn't start"));
         }
         // This copy is asked to quit meanwhile, which ends this wait too.
@@ -225,7 +227,7 @@ pub fn go_back() -> Result<(), String> {
                 break;
             }
         }
-        opener.cancel();
+        cancel_opener();
         nectarlink_update::shared::withdraw_ask();
         Err(failed("the updater refused, or a file was held"))
     }

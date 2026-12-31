@@ -26,6 +26,7 @@ pub mod media_sessions;
 #[path = "../linux/mp4.rs"]
 pub mod mp4;
 pub mod net;
+pub mod pointer_hooks;
 pub mod programs;
 pub mod radios;
 pub mod share;
@@ -78,6 +79,11 @@ pub fn machine_guid() -> Option<String> {
 pub fn account_id() -> Option<String> {
     // SAFETY: takes nothing and never fails.
     Some(unsafe { libc::getuid() }.to_string())
+}
+
+/// This Mac by its hardware: [`machine_guid`] is its serial number already.
+pub fn computer_id() -> Option<String> {
+    None
 }
 
 /// How long this Mac has been running, in seconds, sleep included.
@@ -150,6 +156,20 @@ pub fn session_lock_state() -> Option<bool> {
 /// every one.
 pub fn session_locked() -> bool {
     session_lock_state().unwrap_or(false)
+}
+
+/// Whether another user's session is on the screen (fast user switching).
+/// `false` when macOS doesn't say.
+#[allow(unsafe_code)]
+pub(crate) fn another_session_shown() -> bool {
+    let dictionary = unsafe { CGSessionCopyCurrentDictionary() };
+    if dictionary.is_null() {
+        return false;
+    }
+    let shown = dictionary_bool(dictionary, "kCGSSessionOnConsoleKey");
+    // SAFETY: CGSessionCopyCurrentDictionary returns one reference we own.
+    unsafe { CFRelease(dictionary) };
+    shown == Some(false)
 }
 
 /// The lock decision on its own, so it can be tested without CoreFoundation.
@@ -292,6 +312,11 @@ pub fn system_dark() -> bool {
     unsafe { nl_mac_dark() }
 }
 
+/// Whether the desktop is shown somewhere else: macOS doesn't say.
+pub fn remote_session() -> bool {
+    false
+}
+
 /// Whether Reduce Motion is enabled.
 #[allow(unsafe_code)]
 pub fn reduce_motion() -> bool {
@@ -318,6 +343,8 @@ unsafe extern "C" {
     fn nl_mac_os_version(major: *mut i64, minor: *mut i64, patch: *mut i64);
     /// `mac_system.mm`: the serial number, NUL-terminated in `out`.
     fn nl_mac_serial_number(out: *mut std::ffi::c_char, size: usize) -> bool;
+    /// `mac_system.mm`: keeps macOS from slowing the app down in the background. Any thread.
+    fn nl_mac_no_nap(on: bool);
     /// `mac_system.mm`: on battery now, and has a battery.
     fn nl_mac_power(on_battery: *mut bool, has_battery: *mut bool);
 }

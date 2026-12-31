@@ -15,6 +15,6 @@ Column {
 
     width: Math.max(0, Math.min(maxWidth, room - Theme.contentPadding * 2))
     x: LayoutMirroring.enabled ? room - width - Theme.contentPadding : Theme.contentPadding
-    y: Theme.contentPadding
+    y: Theme.pageTop
     spacing: Theme.gutter
 }

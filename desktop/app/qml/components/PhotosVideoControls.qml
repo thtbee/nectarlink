@@ -114,10 +114,7 @@ Item {
             width: 14; height: 14; radius: 7
             color: Theme.graphite ? Theme.surfaceContent : Theme.primary
             scale: timeBar.lively ? 1 : 0
-            Behavior on scale {
-                enabled: !Theme.reduceMotion
-                NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic }
-            }
+            Lively on scale {}
         }
         Rectangle {
             anchors.fill: parent

@@ -10,6 +10,10 @@ Item {
 
     id: row
     property var thread
+    // The list is being filled anew (ListGlides).
+    property bool quiet: false
+    readonly property Glide glide: Glide { item: row; moves: !row.quiet }
+    ListView.onAdd: if (!quiet) glide.come(0, Theme.rowTravel)
     readonly property bool selected: thread.id === Messages.thread
     // Chosen among others to delete, mark unread...
     readonly property bool picked: threadSel.has(thread.id)
@@ -100,7 +104,9 @@ Item {
         y: face.y - 4
         width: 22; height: 22
         radius: 11
-        visible: threadSel.active
+        visible: scale > 0
+        scale: threadSel.active ? 1 : 0
+        Lively on scale {}
         color: row.picked ? Theme.primary : Theme.surface
         border.width: 2
         border.color: row.picked ? Theme.primary : Theme.outline
@@ -186,6 +192,8 @@ Item {
                 anchors.right: parent.right
                 anchors.verticalCenter: snippet.verticalCenter
                 visible: row.fresh > 0
+                scale: row.fresh > 0 ? 1 : 0
+                Lively on scale {}
                 width: Math.max(20, count.implicitWidth + 10)
                 height: 20
                 radius: 10

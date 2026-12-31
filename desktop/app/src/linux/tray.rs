@@ -48,6 +48,8 @@ pub enum TrayEvent {
     /// Open the link on the clipboard on the phone.
     OpenLinkOnPhone,
     ToggleNotificationsPause,
+    /// Clear every phone's notifications: the Notifications page asks first.
+    ClearNotifications,
     ShowIsland,
     /// A phone views this PC: end it.
     StopSharing,
@@ -81,6 +83,7 @@ pub struct MenuLabels {
     pub open_link: String,
     pub pause_notifications: String,
     pub resume_notifications: String,
+    pub clear_notifications: String,
     pub show_island: String,
     pub quit: String,
 }
@@ -546,6 +549,7 @@ pub(crate) fn parse_tray_helper_action(line: &str) -> Option<TrayEvent> {
         "FIND_PHONE" => Some(TrayEvent::FindPhone),
         "OPEN_LINK" => Some(TrayEvent::OpenLinkOnPhone),
         "PAUSE_NOTIFICATIONS" => Some(TrayEvent::ToggleNotificationsPause),
+        "CLEAR_NOTIFICATIONS" => Some(TrayEvent::ClearNotifications),
         "SHOW_ISLAND" => Some(TrayEvent::ShowIsland),
         "STOP_SHARING" => Some(TrayEvent::StopSharing),
         "QUIT" => Some(TrayEvent::Quit),
@@ -649,6 +653,7 @@ impl Tray {
                 &labels.find_phone,
                 &labels.open_link,
                 &labels.pause_notifications,
+                &labels.clear_notifications,
                 &labels.show_island,
                 &labels.quit,
                 is_hidden(),
@@ -729,6 +734,12 @@ impl Tray {
         })
     }
 
+    pub fn set_batteries(&self, rows: &[String]) {
+        if !cfg!(test) {
+            crate::bridge::native::ffi::linux_tray_set_batteries(rows);
+        }
+    }
+
     pub fn set_tooltip(&self, text: &str) {
         if let Ok(mut guard) = self.tooltip.lock() {
             *guard = text.to_string();
@@ -752,6 +763,13 @@ impl Tray {
         }
         if !cfg!(test) {
             crate::bridge::native::ffi::linux_tray_set_find_phone_enabled(enabled);
+        }
+    }
+
+    /// Whether "Clear phone notifications" is offered (there are some).
+    pub fn set_can_clear_notifications(&self, can: bool) {
+        if !cfg!(test) {
+            crate::bridge::native::ffi::linux_tray_set_can_clear(can);
         }
     }
 

@@ -2,8 +2,12 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Which build a feed offers this install, and which one the updater takes.
 
+use std::path::Path;
+
 use crate::{
+    download::{holds_installer, read_left_feed},
     feed::{self, RELEASE_DOWNLOADS},
+    second_place,
     version::{self, Channel, is_newer},
 };
 
@@ -22,25 +26,86 @@ pub struct Update {
     pub size: u64,
 }
 
+impl Update {
+    /// Its installer, to be downloaded.
+    pub fn wanted(&self) -> second_place::Wanted<'_> {
+        second_place::Wanted {
+            version: &self.version,
+            name: &self.installer_name,
+            url: &self.installer_url,
+            sha256: &self.sha256,
+            size: self.size,
+        }
+    }
+}
+
+/// What a check that gave up `soon` found, or else what `left` gives, if neither place `answered`,
+/// or else what one with more `patience` finds.
+pub fn or_left(
+    soon: Result<Option<Update>, String>,
+    answered: bool,
+    left: impl FnOnce() -> Result<Update, String>,
+    patience: impl FnOnce() -> Result<Option<Update>, String>,
+) -> Result<Option<Update>, String> {
+    let error = match soon {
+        Ok(found) => return Ok(found),
+        Err(e) => e,
+    };
+    if answered {
+        return patience();
+    }
+    match left() {
+        Ok(update) => {
+            tracing::info!(error, "neither place answered; the app's download is signed for");
+            Ok(Some(update))
+        }
+        Err(left) => patience().map_err(|e| format!("{e}; the app's download: {left}")),
+    }
+}
+
+/// The update in the download folder `dir`, by the signed feed that lies there: newer than
+/// `current`, from a feed `channel` reads, and only if the very installer the feed names lies
+/// beside it. With the oldest version that feed allows.
+pub fn left_update(
+    dir: &Path,
+    channel: Channel,
+    current: &str,
+    suffixes: &[&str],
+    keys: &[nectarlink_feed_signature::PublicKeys<'_>],
+) -> Result<(Update, Option<String>), String> {
+    let signed = read_left_feed(dir).map_err(|e| format!("no feed: {e}"))?;
+    let found = feed::read_left(&signed, feeds_for(channel), keys)?;
+    let update = feed_update_for(&found, current, suffixes).ok_or("nothing newer for this PC")?;
+    if !holds_installer(dir, &update).map_err(|e| format!("no installer: {e}"))? {
+        return Err("not the installer its feed names".into());
+    }
+    Ok((update, found.oldest_ok))
+}
+
+/// The feeds an install on `channel` reads.
+fn feeds_for(channel: Channel) -> &'static [Channel] {
+    match channel {
+        Channel::Stable => &[Channel::Stable],
+        Channel::Nightly => &[Channel::Stable, Channel::Nightly],
+    }
+}
+
 /// From the channel feeds: Stable reads the stable feed, Nightly both (a
 /// release newer than the last nightly is for nightly installs too). Only
-/// signed feeds count (feed.rs), so there's no other way to learn of a build:
-/// one would let whoever can change the releases get around the signature.
+/// signed feeds count (feed.rs), wherever they come from, so there's no
+/// other way to learn of a build: one would let whoever can change the releases
+/// get around the signature.
 ///
 /// `fetch` reads one channel's feed.
 pub fn latest_for(
     channel: Channel,
     current: &str,
     suffixes: &[&str],
-    fetch: impl Fn(Channel) -> Result<Option<feed::Feed>, String>,
+    mut fetch: impl FnMut(Channel) -> Result<Option<feed::Feed>, String>,
 ) -> Result<Option<Update>, String> {
-    let feeds: &[Channel] = match channel {
-        Channel::Stable => &[Channel::Stable],
-        Channel::Nightly => &[Channel::Stable, Channel::Nightly],
-    };
     let mut newest: Option<Update> = None;
     let mut failed = None;
-    for &feed_channel in feeds {
+    for &feed_channel in feeds_for(channel) {
         match fetch(feed_channel) {
             Ok(Some(found)) => {
                 if let Some(update) = feed_update_for(&found, current, suffixes)

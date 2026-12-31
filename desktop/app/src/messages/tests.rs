@@ -15,6 +15,75 @@ fn text(id: &str, body: &str, date: i64, outgoing: bool, status: Option<&str>) -
     }
 }
 
+/// Then an empty answer is asked for again (`calls::asked_twice`).
+#[test]
+fn only_texts_of_the_phone_in_the_open_conversation_could_be_emptied() {
+    let mut s = super::State {
+        generation: 4,
+        thread: Some("1".into()),
+        messages: vec![text("sms:1", "Hi", 10, false, None)],
+        ..super::State::default()
+    };
+    assert!(super::shows_texts(&s, 4, "1"));
+    assert!(!super::shows_texts(&s, 3, "1"), "another phone's since");
+    assert!(!super::shows_texts(&s, 4, "2"), "another conversation since");
+    s.messages = vec![text("local:1", "Hi", 10, true, Some("failed"))];
+    assert!(!super::shows_texts(&s, 4, "1"), "one sent from here stays anyway");
+}
+
+#[test]
+fn an_open_conversation_that_could_not_be_read_is_told_from_an_empty_one() {
+    let failed = Error::Protocol("no answer".into());
+    let mut s = State {
+        status: Status::Ready,
+        thread: Some("1".into()),
+        threads: vec![sms_thread("1", "Ada", "+100", "Hi", 10)],
+        ..State::default()
+    };
+    note_unreadable(&mut s, &failed, false);
+    assert!(s.read_failed);
+    assert_eq!(s.status, Status::Ready, "the others are still there");
+    note_unreadable(&mut s, &Error::Timeout, false);
+    assert!(s.read_failed);
+    assert_eq!(s.status, Status::Ready, "too late for one, the others still open and send");
+    s.leave_thread();
+    assert!(!s.read_failed, "nothing of the next one");
+
+    // One sent from here isn't the phone's.
+    s.thread = Some("1".into());
+    s.messages = vec![text("local:1", "Hi", 10, true, Some("failed"))];
+    note_unreadable(&mut s, &failed, false);
+    assert!(s.read_failed);
+
+    // With its texts here, nothing is missing.
+    s.messages.push(text("sms:1", "Hi", 5, false, None));
+    note_unreadable(&mut s, &failed, true);
+    assert!(!s.read_failed);
+}
+
+#[test]
+fn a_list_the_phone_is_late_with_leaves_the_one_shown_usable() {
+    let after = |threads: Vec<SmsThread>, status, error| {
+        let mut s = State { status, threads, ..State::default() };
+        note_unlisted(&mut s, error);
+        assert!(s.threads_error.is_some(), "asked for again when that can help");
+        s.status
+    };
+    let listed = || vec![sms_thread("1", "Ada", "+100", "Hi", 10)];
+    for error in [Error::Timeout, Error::Busy, Error::Protocol("no answer".into())] {
+        assert_eq!(after(listed(), Status::Ready, error), Status::Ready);
+    }
+    // Connected again, and late with the first list since.
+    assert_eq!(after(listed(), Status::Offline, Error::Timeout), Status::Ready);
+    // These are about the phone, not about one answer.
+    assert_eq!(after(listed(), Status::Ready, Error::Denied), Status::Off);
+    assert_eq!(after(listed(), Status::Ready, Error::Unsupported), Status::Unsupported);
+    assert_eq!(after(listed(), Status::Ready, Error::Offline), Status::Offline);
+    // With nothing shown, the page says why.
+    assert_eq!(after(Vec::new(), Status::Loading, Error::Timeout), Status::Offline);
+    assert_eq!(after(Vec::new(), Status::Loading, Error::Busy), Status::Failed);
+}
+
 #[test]
 fn a_part_that_is_not_a_picture_counts_as_an_attachment() {
     let part = |id: &str| super::SmsPart { id: id.into(), mime: "image/jpeg".into(), size: 10 };
@@ -850,6 +919,15 @@ fn what_was_done_to_a_conversation_shows_in_its_row() {
     assert_eq!(fresh["snippet"].as_str(), Some("new text"));
 }
 
+#[test]
+fn texts_deleted_on_the_phone_go_here_too() {
+    let shown = || ["30", "20", "10"].map(|id| sms_text(id, "hello", id.parse().unwrap(), false)).to_vec();
+    let ids = |texts: Vec<SmsMessage>| texts.into_iter().map(|m| m.id).collect::<Vec<_>>();
+    let page = [sms_text("30", "hello", 30, false), sms_text("20", "hello", 20, false)];
+    assert_eq!(ids(older_than_page(&mut shown(), &page)), ["10"], "read before, and not in the page");
+    assert!(older_than_page(&mut shown(), &[]).is_empty(), "the phone has none left");
+}
+
 /// Tests that set the page's state take turns: it's one for the whole app.
 static PAGE_STATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
@@ -1234,4 +1312,52 @@ fn starting_without_chats_takes_their_pictures() {
         std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name().into_string().unwrap()).collect();
     left.sort();
     assert_eq!(left, ["call-1.jpg", "sms-seen-a.json"]);
+}
+
+#[test]
+fn leaving_a_conversation_and_stale_pages_preserve_loading_older() {
+    let mut s = super::State {
+        generation: 3,
+        thread: Some("1".into()),
+        loading_older: true,
+        older_load: 1,
+        more: true,
+        ..super::State::default()
+    };
+
+    // Switching away clears the previous conversation's in-flight older-page flag
+    // and invalidates its request token.
+    s.leave_thread();
+    assert!(!s.loading_older);
+
+    // In the newly opened conversation, stale older-page responses from another
+    // conversation or generation must not clear its active `loading_older` flag.
+    s.thread = Some("2".into());
+    s.older_load = s.older_load.wrapping_add(1);
+    let b_token = s.older_load;
+    s.loading_older = true;
+    assert!(!super::accept_messages_page(&mut s, 3, "1", Some(1)));
+    assert!(s.loading_older);
+    assert!(!super::accept_messages_page(&mut s, 2, "2", Some(b_token)));
+    assert!(s.loading_older);
+
+    // A refresh of the active conversation leaves `loading_older` on until its own load finishes.
+    assert!(super::accept_messages_page(&mut s, 3, "2", None));
+    assert!(s.loading_older);
+    assert!(super::accept_messages_page(&mut s, 3, "2", Some(b_token)));
+    assert!(!s.loading_older);
+
+    // A -> B -> A reopen sequence: leaving A and reopening A must reject the
+    // earlier visit's in-flight older-page reply (same generation and thread ID)
+    // so it cannot clear the reopened visit's load or merge duplicate IDs.
+    s.leave_thread();
+    s.thread = Some("1".into());
+    assert!(!super::accept_messages_page(&mut s, 3, "1", Some(1)));
+    s.older_load = s.older_load.wrapping_add(1);
+    let reopened_token = s.older_load;
+    s.loading_older = true;
+    assert!(!super::accept_messages_page(&mut s, 3, "1", Some(1)));
+    assert!(s.loading_older);
+    assert!(super::accept_messages_page(&mut s, 3, "1", Some(reopened_token)));
+    assert!(!s.loading_older);
 }

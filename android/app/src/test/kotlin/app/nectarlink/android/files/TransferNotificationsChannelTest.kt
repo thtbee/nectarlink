@@ -8,6 +8,8 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.content.ContextWrapper
+import android.net.Uri
+import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.links.LinkNotifications
 import app.nectarlink.android.media.PcMedia
@@ -213,5 +215,91 @@ class TransferNotificationsChannelTest {
         } finally {
             scope.cancel()
         }
+    }
+
+    @Test
+    fun `received notification shows Open and Show in folder for ordinary files without duplicating for handoff`() {
+        val (app, nm) = appWithPermission()
+        val openLabel = app.getString(R.string.clip_action_open)
+        val folderLabel = app.getString(R.string.timeline_action_folder)
+        val installLabel = app.getString(R.string.transfer_install)
+        val place = ReceivedFolder.defaultPlace(app)
+
+        fun receivedTransfer(id: String, names: List<String>, files: UInt, openOnArrival: Boolean = false) = Transfer(
+            id = id,
+            deviceId = "pc",
+            direction = TransferDirection.INCOMING,
+            names = names,
+            files = files,
+            total = 2048uL,
+            done = 2048uL,
+            status = TransferStatus.Done(saved = emptyList()),
+            recording = false,
+            markers = emptyList(),
+            openOnArrival = openOnArrival,
+            shareOnArrival = false,
+        )
+
+        // Ordinary received file: both Open and Show in folder actions.
+        TransferNotifications.received(
+            context = app,
+            transfer = receivedTransfer("tx-recv-img", listOf("photo.png"), 1u),
+            files = listOf(ReceivedFiles.Published(Uri.parse("content://media/external/downloads/1"), "photo.png", "image/png", place)),
+            pcName = "Work PC",
+            into = null,
+            isSafeDocument = { false },
+        )
+        val ordinaryActions = shadowOf(nm).allNotifications.single().actions?.map { it.title?.toString() }.orEmpty()
+        assertEquals(listOf(openLabel, folderLabel), ordinaryActions)
+
+        // Safe handoff document: Open appears once alongside Show in folder.
+        nm.cancelAll()
+        TransferNotifications.received(
+            context = app,
+            transfer = receivedTransfer("tx-recv-doc", listOf("report.pdf"), 1u, openOnArrival = true),
+            files = listOf(ReceivedFiles.Published(Uri.parse("content://media/external/downloads/2"), "report.pdf", "application/pdf", place)),
+            pcName = "Work PC",
+            into = null,
+            isSafeDocument = { true },
+        )
+        val handoffActions = shadowOf(nm).allNotifications.single().actions?.map { it.title?.toString() }.orEmpty()
+        assertEquals(listOf(openLabel, folderLabel), handoffActions)
+
+        // Folder transfer (not all files named): tap opens folder directly, no extra Open or Show in folder action.
+        nm.cancelAll()
+        TransferNotifications.received(
+            context = app,
+            transfer = receivedTransfer("tx-recv-dir", listOf("photo.png"), 2u),
+            files = listOf(
+                ReceivedFiles.Published(Uri.parse("content://media/external/downloads/3"), "photo.png", "image/png", place, folder = "Trip"),
+                ReceivedFiles.Published(Uri.parse("content://media/external/downloads/4"), "note.txt", "text/plain", place, folder = "Trip"),
+            ),
+            pcName = "Work PC",
+            into = null,
+            isSafeDocument = { false },
+        )
+        val folderActions = shadowOf(nm).allNotifications.single().actions?.map { it.title?.toString() }.orEmpty()
+        assertEquals(emptyList<String>(), folderActions)
+
+        // Single APK: Install + Show in folder on non-Play builds (never Open), no actions on Play builds.
+        nm.cancelAll()
+        TransferNotifications.received(
+            context = app,
+            transfer = receivedTransfer("tx-recv-apk", listOf("app.apk"), 1u),
+            files = listOf(
+                ReceivedFiles.Published(
+                    Uri.parse("content://media/external/downloads/5"),
+                    "app.apk",
+                    TransferNotifications.APK_MIME,
+                    place,
+                ),
+            ),
+            pcName = "Work PC",
+            into = null,
+            isSafeDocument = { false },
+        )
+        val apkActions = shadowOf(nm).allNotifications.single().actions?.map { it.title?.toString() }.orEmpty()
+        val expectedApkActions = if (BuildConfig.PLAY) emptyList() else listOf(installLabel, folderLabel)
+        assertEquals(expectedApkActions, apkActions)
     }
 }

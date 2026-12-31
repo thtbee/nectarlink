@@ -94,8 +94,9 @@ rest on a server.
 | `photos.read` | Announces new photos and screenshots, lists albums and items, serves thumbnails, and sends files on request ([photos](photos.md)) | photos permission |
 | `photos.stream` | Sends a byte range of a photo or video, so a PC plays a video without copying it first (`photos.read`, [photos](photos.md)) | photos permission (0.1.8) |
 | `photos.trash-check` | Says whether it can move photos to its trash: a phone with this and without `photos.trash` can't (unless it offers `photos.delete.ask`), and a PC doesn't offer Move | photos permission |
-| `photos.trash` | Moves photos and videos to its trash without asking on the phone (`photos.delete`, [photos](photos.md)) | photos permission, All files access, Android 11+ |
-| `photos.delete.ask` | Moves photos a PC deletes to the trash only after the user confirms on the phone; `photos.delete` answers `0` at once ([photos](photos.md)) | the Google Play build |
+| `photos.place` | Sends photos and videos with the place they were taken still in them ([photos](photos.md)) | photos permission; on Android 10+ also the media location permission, or All files access on Android 14+ (0.1.8) |
+| `photos.trash` | Moves photos and videos to its trash without asking on the phone (`photos.delete`, [photos](photos.md)) | photos permission, All files access, Android 11+, and since 0.1.8 `photos.place` |
+| `photos.delete.ask` | Moves photos a PC deletes to the trash only after the user confirms on the phone; `photos.delete` answers `0` at once ([photos](photos.md)) | the Google Play build, and since 0.1.8 `photos.place` |
 | `mirror.apps.icons` | Sends sharper app icons a batch at a time (`mirror.apps.icons`), and marks each app in `mirror.apps` with its icon's `icon_rev` ([mirroring](mirror.md) §6) | app update |
 | `mirror.apps.uninstall` | Uninstalls an app a PC asks for, answering once it's gone ([mirroring](mirror.md)) | Elevated; Google Play build: once the app list is allowed |
 | `mirror.apps.uninstall.ask` | With `mirror.apps.uninstall`: asks the user first in Android's own dialog, so the PC says to confirm on the phone | the Google Play build |
@@ -105,11 +106,15 @@ rest on a server.
 | `mirror.pace` | Reports video packets as they arrive, and paces what it sends by those reports ([mirroring](mirror.md) §3) | app update |
 | `mirror.decode.hevc` | Decodes H.265 screen-mirroring streams | app update |
 | `mirror.input` | Accepts touch, key and scroll input while mirrored | Assist |
+| `mirror.input.mouse` | Takes the PC's mouse as a mouse (`mouse` in `mirror.input`), with hover and its own buttons ([mirroring](mirror.md) §4) | Elevated |
 | `mirror.lock` | Takes the `lock` key of `mirror.input` whenever mirroring is on for the PC, not only while it's mirrored or has the PC's mouse ([mirroring](mirror.md) §4) | Assist on Android 9+, or Elevated |
+| `mirror.capture.phone` | Another phone or tablet can ask for its screen; its user answers each time ([mirroring](mirror.md) §10) | app update |
+| `mirror.view.phone` | Shows another phone's or tablet's screen ([mirroring](mirror.md) §10) | app update |
 | `mirror.touch.multi` | Holds several of the PC's fingers down at once (`pointer` on a `mirror.input` touch), injected as one multi-touch gesture ([mirroring](mirror.md)) | Elevated |
 | `mirror.screen.pickup` | Lights its own screen, turned off while mirroring, when it's picked up, and tells the PC (`mirror.notice` `screen_lit_here`, [mirroring](mirror.md)) | Elevated |
 | `mirror.virtual_display` | Runs apps on displays of their own, shown in windows on the PC ([mirroring](mirror.md)) | Elevated, Android 11+ |
 | `mirror.notification_link` | Opens a notification's own screen in its app's window when it's clicked on the PC (`notification_key`, `mirror.open_notification`, [mirroring](mirror.md) §6) | Elevated, Android 12+ |
+| `mirror.app_continue` | An app window can go on with what its app has open on the phone, and gives it back when it closes (`continue_open`, [mirroring](mirror.md) §6); Android 12 or newer, with Elevated through the shell helper | app update; offered with `mirror.virtual_display` |
 | `mirror.resize.dpi` | Sizes an app window's display by the `dpi` a PC puts in `mirror.resize`, so the PC sends its window's real pixels; a PC sends a phone without it twice the window's logical size and no `dpi` ([mirroring](mirror.md) §2) | app update; offered with `mirror.virtual_display` |
 | `mirror.audio` | Streams all audio while mirrored | Elevated |
 | `mirror.audio.playback` | Streams audio from apps that allow playback capture | app update |

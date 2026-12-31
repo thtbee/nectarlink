@@ -25,6 +25,9 @@ class SecretTextTest {
             "sk-proj-0123456789abcdefghij",
             "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.dBjftJeZ4CVP",
             "-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----",
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nabc\n-----END PGP PRIVATE KEY BLOCK-----",
+            // As long as an RSA key is.
+            "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\n" + "abcd".repeat(1_700),
         )) {
             assertTrue(text, looksSecret(text))
         }
@@ -50,6 +53,7 @@ class SecretTextTest {
             "4111 1111 1111 1112",
             "What is the password for the Wi-Fi?",
             "Password is required",
+            "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nabc\n-----END PGP PUBLIC KEY BLOCK-----",
         )) {
             assertFalse(text, looksSecret(text))
         }

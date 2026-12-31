@@ -69,6 +69,9 @@ pub(crate) struct Reading {
 pub(crate) struct LocalNetworks {
     state: Mutex<State>,
     source: fn() -> Reading,
+    /// Ports of this computer that stand for a peer on a USB network in tests.
+    #[cfg(feature = "test-support")]
+    pub(crate) usb_ports: Mutex<std::collections::HashSet<u16>>,
 }
 
 #[derive(Debug, Default)]
@@ -98,7 +101,12 @@ impl State {
 
 impl Default for LocalNetworks {
     fn default() -> Self {
-        Self { state: Mutex::default(), source: read }
+        Self {
+            state: Mutex::default(),
+            source: read,
+            #[cfg(feature = "test-support")]
+            usb_ports: Mutex::default(),
+        }
     }
 }
 
@@ -208,12 +216,16 @@ impl LocalNetworks {
     #[cfg(test)]
     pub(crate) fn reading_from(source: fn() -> Reading, last: Reading) -> Arc<Self> {
         let cached = Some(Cached { at: Instant::now(), changes: 0, reading: Arc::new(last) });
-        Arc::new(Self { state: Mutex::new(State { cached, ..State::default() }), source })
+        Arc::new(Self { state: Mutex::new(State { cached, ..State::default() }), source, ..Self::default() })
     }
 
     /// Whether `addr`, a direct path's remote address, is reached through
     /// one of this device's USB network adapters.
     pub(crate) fn on_usb_network(self: &Arc<Self>, addr: SocketAddr) -> bool {
+        #[cfg(feature = "test-support")]
+        if self.usb_ports.lock().unwrap_or_else(|e| e.into_inner()).contains(&addr.port()) {
+            return true;
+        }
         on_usb_network(addr, &self.recent().nets)
     }
 }
@@ -522,7 +534,7 @@ mod tests {
             let index = READS.fetch_add(1, Ordering::SeqCst) + 1;
             Reading { nets: vec![net("10.0.0.2/24", index, false)], ips: Arc::new([]), gateways: Vec::new() }
         }
-        let networks = Arc::new(LocalNetworks { state: Mutex::default(), source });
+        let networks = Arc::new(LocalNetworks { source, ..LocalNetworks::default() });
         for _ in 0..20 {
             assert_eq!(networks.recent().nets[0].index, 1);
         }

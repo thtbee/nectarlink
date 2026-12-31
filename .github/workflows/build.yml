@@ -277,16 +277,26 @@ jobs:
           # The runner image's Microsoft repository sometimes answers 403; nothing here needs it.
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
           sudo apt-get -o Acquire::Retries=3 update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential pkg-config libgl1-mesa-dev libx11-dev libxcb1-dev \
-            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev wayland-protocols libfontconfig1-dev \
-            libfreetype-dev libdbus-1-dev libxtst-dev libavcodec-dev libavutil-dev \
-            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
-            qt6-l10n-tools file desktop-file-utils appstream rpm shellcheck \
-            libgstreamer-gl1.0-0 libpulse-dev libxcb-glx0 libxcb-icccm4 libxcb-image0 \
-            libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0 \
-            libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb1 libxkbcommon-x11-0 \
+          packages=(
+            build-essential pkg-config libgl1-mesa-dev libx11-dev libxcb1-dev
+            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev wayland-protocols libfontconfig1-dev
+            libfreetype-dev libdbus-1-dev libxtst-dev libavcodec-dev libavutil-dev
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+            qt6-l10n-tools file desktop-file-utils appstream rpm shellcheck
+            libgstreamer-gl1.0-0 libpulse-dev libxcb-glx0 libxcb-icccm4 libxcb-image0
+            libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0
+            libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb1 libxkbcommon-x11-0
             libxcb-xkb-dev libxcb-cursor0
+          )
+          # The runners' own mirror can be very slow (an hour for 96 MB on 29 December): then from the next one.
+          download() { sudo timeout -k 10 480 apt-get -o Acquire::Retries=3 install -y --no-install-recommends --download-only "${packages[@]}"; }
+          if ! download; then
+            echo "::warning::the package mirror is too slow; trying the next one"
+            [ ! -f /etc/apt/apt-mirrors.txt ] || sudo sed -i '/azure/d' /etc/apt/apt-mirrors.txt
+            sudo apt-get -o Acquire::Retries=3 update
+            download
+          fi
+          sudo apt-get install -y --no-install-recommends "${packages[@]}"
           # cxx-qt links with mold, lld or gold, whichever it finds; on arm64
           # gold hits an internal error with the Cortex-A53 erratum fix, so
           # give it lld there.
@@ -341,8 +351,13 @@ jobs:
           ./desktop/packaging/linux/build-rpm.sh
           ./desktop/packaging/linux/build-appimage.sh
           ./desktop/packaging/linux/build-tarball.sh
-          # The aarch64 CLI archive comes from the linux-arm64-cli job.
-          if [ "$(uname -m)" = x86_64 ]; then bash ./desktop/packaging/linux/build-cli-tarball.sh "$VERSION"; fi
+          # The aarch64 CLI archive comes from the linux-arm64-cli job. The widget for
+          # KDE Plasma is the same on both, so this one makes its file.
+          if [ "$(uname -m)" = x86_64 ]; then
+            bash ./desktop/packaging/linux/build-cli-tarball.sh "$VERSION"
+            python3 desktop/plasma/pack.py
+            test -s "dist/Nectarlink-$VERSION-plasma.plasmoid"
+          fi
           cp desktop/packaging/linux/install.sh dist/install.sh
       - name: The release build has no dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop
@@ -375,6 +390,14 @@ jobs:
             mkdir -p "/tmp/squashfs-root/usr/$(dirname "$file")"
             (cd /tmp && "$GITHUB_WORKSPACE"/dist/*.AppImage --appimage-extract "usr/$file" >/dev/null)
             test -e "/tmp/squashfs-root/usr/$file" || test -L "/tmp/squashfs-root/usr/$file"
+          done
+      - name: Check the widget for KDE Plasma in each package
+        run: |
+          for file in metadata.json contents/locale/de/LC_MESSAGES/plasma_applet_org.nectarlink.phone.mo; do
+            widget=share/plasma/plasmoids/org.nectarlink.phone/$file
+            grep -F "./usr/$widget" /tmp/nectarlink-deb-files
+            grep -Fx "/usr/$widget" /tmp/nectarlink-rpm-files
+            grep -E "^Nectarlink-[^/]+/$widget\$" /tmp/nectarlink-tar-files
           done
       - name: Check the license and notices in each package
         env:
@@ -492,6 +515,7 @@ jobs:
             dist/*.AppImage.zsync
             dist/*.tar.gz
             dist/*-linux-x86_64-cli.tar.xz
+            dist/*.plasmoid
             dist/install.sh
 
   linux-arm64-cli:

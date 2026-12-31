@@ -23,15 +23,24 @@ void prepare_qt_without_log();
 // before any other thread (frame_log.cpp).
 void set_qt_environment();
 void register_qt_main_thread();
+// A step of a switch between the main window's pages, for the frame log
+// (frame_log.cpp); nothing while that's off. GUI thread.
+void mark_page_switch(rust::Str phase, rust::Str pages);
 void prepare_qt_for_ui_check();
 void set_ui_scale(int32_t percent);
 void set_text_render_type(bool native);
 // Steps animations at the screen's own rate, or on Qt's 16 ms timer when off
 // (animation_pacer.cpp). After the app object is made; can change at any time.
 void pace_animations(bool on);
-// How long nothing in the app has moved: no frame in any window, no window
-// moved, no mouse button down (stillness.cpp). 0 before the app object is made.
+// Whether the pacer steps them now.
+bool animations_paced();
+// How long nothing in the app has moved: no animation, video or window, and no
+// wheel, touch or mouse button (stillness.cpp). 0 before the app object is made.
 int32_t still_for_ms();
+// Something moves right now, for `still_for_ms`. GUI thread.
+void note_movement();
+// How many steps the animation pacer has made: none are, while nothing moves.
+std::uint64_t animation_steps();
 // Whether QML's unused memory is freed in one go (frame_log.cpp).
 bool qml_collects_at_once();
 // Windows' own title bars take these colours (0xRRGGBB; below zero, the
@@ -230,16 +239,19 @@ void linux_tray_setup(
     rust::Str find_phone_label,
     rust::Str open_link_label,
     rust::Str pause_notifications_label,
+    rust::Str clear_notifications_label,
     rust::Str show_island_label,
     rust::Str quit_label,
     bool hidden);
 void linux_tray_set_hidden(bool hidden);
 void linux_tray_set_tooltip(rust::Str tooltip);
+void linux_tray_set_batteries(rust::Slice<const rust::String> rows);
 void linux_tray_set_one_colour(bool one_colour, rust::Str icon_name, rust::Str icon_path);
 void linux_tray_set_badge(bool waiting);
 void linux_tray_set_sharing(rust::Str stop_label);
 void linux_tray_set_pause_label(rust::Str label);
 void linux_tray_set_find_phone_enabled(bool enabled);
+void linux_tray_set_can_clear(bool can);
 void linux_tray_set_island_hidden(bool hidden);
 void linux_tray_teardown();
 rust::String linux_tray_wait_action(uint32_t timeout_ms);

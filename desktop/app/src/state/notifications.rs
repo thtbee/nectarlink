@@ -212,6 +212,16 @@ impl AppState {
         }
     }
 
+    /// What Clear all takes: the notifications of `device`, or of every phone, that
+    /// the phone lets go, but for apps hidden here.
+    pub fn dismissible(&self, device: Option<DeviceId>) -> impl Iterator<Item = &NotificationView> {
+        self.notifications.iter().filter(move |n| {
+            device.is_none_or(|id| n.device == id)
+                && !n.notification.ongoing
+                && self.app_rule(&n.notification.app) != AppRule::Hidden
+        })
+    }
+
     /// Records a user-initiated dismissal so the feed can offer Undo.
     pub fn record_dismissed(&mut self, views: Vec<NotificationView>, label: String) -> Changes {
         if views.is_empty() {

@@ -217,15 +217,17 @@ pub fn install(
 }
 
 /// The installer's switches. NSIS takes `/D=` last and unquoted, spaces and all.
+/// `/PROGRESS=` goes right before it: NSIS reads an apostrophe in the user's name
+/// as a quote, and finds no switch after it.
 #[cfg(any(windows, test))]
 fn install_params(desktop_shortcut: bool, placement: Option<&Placement>, progress: &Path) -> String {
-    let mut params = format!("/S /DESKTOP={} /PROGRESS={}", u8::from(desktop_shortcut), progress.display());
+    let mut params = format!("/S /DESKTOP={}", u8::from(desktop_shortcut));
     if let Some(placement) = placement {
-        params.push_str(&format!(
-            " /ADMINONLY={} /D={}",
-            u8::from(placement.admin_only),
-            placement.dir.display()
-        ));
+        params.push_str(&format!(" /ADMINONLY={}", u8::from(placement.admin_only)));
+    }
+    params.push_str(&format!(" /PROGRESS={}", progress.display()));
+    if let Some(placement) = placement {
+        params.push_str(&format!(" /D={}", placement.dir.display()));
     }
     params
 }
@@ -287,6 +289,18 @@ pub fn received_folder_label() -> String {
         None if cfg!(windows) => "Downloads\\Nectarlink".into(),
         None => "Downloads/Nectarlink".into(),
     }
+}
+
+/// Whether this PC has a backup of a phone's texts and calls, which goes with
+/// the user's data: maybe the only copy, when the phone is gone.
+pub fn has_texts_backup() -> bool {
+    user_data_dir().is_some_and(|data| holds_texts_backup(&data))
+}
+
+fn holds_texts_backup(data_dir: &Path) -> bool {
+    std::fs::read_dir(crate::texts_backup::dir_in(data_dir)).is_ok_and(|files| {
+        files.flatten().any(|file| file.path().extension().is_some_and(|e| e.eq_ignore_ascii_case("db")))
+    })
 }
 
 pub fn remove_user_data() {
@@ -603,13 +617,27 @@ mod tests {
 
     #[test]
     fn a_chosen_folder_goes_last_for_nsis() {
-        let progress = Path::new("p.txt");
-        assert_eq!(install_params(true, None, progress), "/S /DESKTOP=1 /PROGRESS=p.txt");
+        let progress = Path::new(r"C:\Users\O'Brien\p.txt");
+        assert_eq!(install_params(true, None, progress), r"/S /DESKTOP=1 /PROGRESS=C:\Users\O'Brien\p.txt");
         let placement = Placement { dir: PathBuf::from(r"D:\My Apps\Nectarlink"), admin_only: false };
         assert_eq!(
             install_params(false, Some(&placement), progress),
-            r"/S /DESKTOP=0 /PROGRESS=p.txt /ADMINONLY=0 /D=D:\My Apps\Nectarlink"
+            r"/S /DESKTOP=0 /ADMINONLY=0 /PROGRESS=C:\Users\O'Brien\p.txt /D=D:\My Apps\Nectarlink",
+            "nothing is looked for after the apostrophe"
         );
+    }
+
+    #[test]
+    fn a_texts_backup_is_found_before_its_folder_goes() {
+        let data = tempfile::tempdir().unwrap();
+        assert!(!holds_texts_backup(data.path()), "never backed up");
+        let dir = data.path().join("texts-backup");
+        std::fs::create_dir(&dir).unwrap();
+        // What a deleted backup can leave.
+        std::fs::write(dir.join("phone.export"), "x").unwrap();
+        assert!(!holds_texts_backup(data.path()));
+        std::fs::write(dir.join("phone.db"), "x").unwrap();
+        assert!(holds_texts_backup(data.path()));
     }
 
     #[test]

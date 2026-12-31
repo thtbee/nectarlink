@@ -26,6 +26,11 @@ pub mod ffi {
         /// is unavailable so the caller can fall back to `video_frame`.
         #[allow(dead_code)]
         fn video_gpu_frame(stream: &str, width: u32, height: u32, epoch: u64, handle: usize) -> bool;
+        /// The graphics card (its LUID) that draws the stream's window, or
+        /// any stream's while its own hasn't drawn; 0 when none has. Windows
+        /// only. Any thread.
+        #[allow(dead_code)]
+        fn video_card(stream: &str) -> u64;
         /// The stream ended: its views go blank. Any thread.
         fn video_clear(stream: &str);
 
@@ -53,8 +58,11 @@ pub mod ffi {
         /// Steps animations at the screen's own rate, or on Qt's 16 ms timer
         /// when off. After the app object is made; can change at any time.
         fn pace_animations(on: bool);
-        /// How long nothing in the app has moved, in ms: no frame in any
-        /// window, no window moved, no mouse button down.
+        /// A step of a switch between the main window's pages, for the frame
+        /// log. Nothing while that's off.
+        fn mark_page_switch(phase: &str, pages: &str);
+        /// How long nothing in the app has moved, in ms: no animation, video
+        /// or window, and no wheel, touch or mouse button.
         fn still_for_ms() -> i32;
         /// Whether QML's unused memory is freed in one go.
         fn qml_collects_at_once() -> bool;
@@ -258,6 +266,7 @@ pub mod ffi {
             find_phone_label: &str,
             open_link_label: &str,
             pause_notifications_label: &str,
+            clear_notifications_label: &str,
             show_island_label: &str,
             quit_label: &str,
             hidden: bool,
@@ -268,6 +277,9 @@ pub mod ffi {
 
         #[allow(dead_code)]
         fn linux_tray_set_tooltip(tooltip: &str);
+
+        #[allow(dead_code)]
+        fn linux_tray_set_batteries(rows: &[String]);
 
         /// The theme icon `icon_name` when `one_colour` (the color one,
         /// `icon_path`, if the theme doesn't have it), else the color one.
@@ -288,6 +300,9 @@ pub mod ffi {
 
         #[allow(dead_code)]
         fn linux_tray_set_find_phone_enabled(enabled: bool);
+
+        #[allow(dead_code)]
+        fn linux_tray_set_can_clear(can: bool);
 
         #[allow(dead_code)]
         fn linux_tray_set_island_hidden(hidden: bool);

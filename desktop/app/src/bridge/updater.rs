@@ -125,9 +125,6 @@ static BUSY: AtomicBool = AtomicBool::new(false);
 /// The install that's running: how far its download is (as
 /// `update_progress`) and what it's doing (as `update_status`).
 static INSTALLING: Mutex<Option<(f64, String)>> = Mutex::new(None);
-/// The install that's running started by itself. Until the user asks for it too, it isn't in
-/// [`INSTALLING`] and nothing shows it.
-static BY_ITSELF: Mutex<bool> = Mutex::new(false);
 
 fn updater() -> Option<CxxQtThread<qobject::Updater>> {
     UPDATER.get()?.lock().unwrap_or_else(|e| e.into_inner()).clone()
@@ -135,10 +132,6 @@ fn updater() -> Option<CxxQtThread<qobject::Updater>> {
 
 fn installing() -> MutexGuard<'static, Option<(f64, String)>> {
     INSTALLING.lock().unwrap_or_else(|e| e.into_inner())
-}
-
-fn by_itself() -> MutexGuard<'static, bool> {
-    BY_ITSELF.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 /// Runs `f` on the Updater, on the Qt thread, if QML has one.
@@ -153,20 +146,17 @@ pub(crate) fn busy() -> bool {
     BUSY.load(Ordering::Acquire)
 }
 
+/// Whether an update is being downloaded or installed now (any thread).
+pub(crate) fn installing_now() -> bool {
+    installing().is_some()
+}
+
 /// Downloads and starts the update (from the app or its notification),
 /// showing how far the download is. The app quits for the installer only
 /// once the download is checked; until then it keeps working.
-/// One that installs by itself already goes on for the user.
 pub fn install_update_in_background() {
-    {
-        // Held: it doesn't end in between.
-        let by_itself = by_itself();
-        if BUSY.swap(true, Ordering::AcqRel) {
-            if *by_itself && installing().is_none() {
-                show_install(-1.0, tr!("App", "Installing. NectarLink reopens by itself."));
-            }
-            return;
-        }
+    if BUSY.swap(true, Ordering::AcqRel) {
+        return;
     }
     show_install(-1.0, tr!("App", "Downloading the update…"));
     let spawned = nectarlink_core::threads::spawn("update-install", move || {
@@ -184,7 +174,7 @@ pub fn install_update_in_background() {
         })
         .unwrap_or_else(|_| Err(tr!("App", "The update couldn't be installed. Try again.")));
         match result {
-            Ok(()) => show_install(-1.0, tr!("App", "Installing. NectarLink reopens by itself.")),
+            Ok(()) => handed_over(),
             Err(message) => {
                 install_failed();
                 emit_toast(message);
@@ -195,25 +185,6 @@ pub fn install_update_in_background() {
         install_failed();
         emit_toast(tr!("App", "The update couldn't be installed. Try again."));
     }
-}
-
-/// An update starts to install by itself. False when something else is at work.
-pub(crate) fn begin_by_itself() -> bool {
-    let mut by_itself = by_itself();
-    if BUSY.swap(true, Ordering::AcqRel) {
-        return false;
-    }
-    *by_itself = true;
-    true
-}
-
-/// That update stopped. Whether the user asked for it meanwhile.
-pub(crate) fn end_by_itself() -> bool {
-    let mut by_itself = by_itself();
-    *by_itself = false;
-    let asked = installing().is_some();
-    install_failed();
-    asked
 }
 
 /// The install's progress (-1: not known) and what it's doing, for the
@@ -227,19 +198,18 @@ fn show_install(progress: f64, status: String) {
     });
 }
 
+/// The update is with whoever installs it, and this copy waits to quit.
+pub(crate) fn handed_over() {
+    show_install(-1.0, tr!("App", "Installing. NectarLink reopens by itself."));
+}
+
 /// The new version is unpacked, and tried before it's installed. Only shown when the user asked
 /// for the update.
 #[cfg(windows)]
 pub(crate) fn trying() {
-    if installing().is_some() {
+    if installing_now() {
         show_install(-1.0, tr!("App", "Trying the new version…"));
     }
-}
-
-/// Whether the user asked for the update that's being installed, and so gets the window back.
-#[cfg(any(windows, test))]
-pub(crate) fn asked_for() -> bool {
-    installing().is_some()
 }
 
 /// The installer that was started stopped, and this copy goes on. `why`: for the user.
@@ -303,11 +273,7 @@ impl cxx_qt::Initialize for qobject::Updater {
             // An install started from its notification before QML asked for
             // the Updater shows where it is; otherwise nothing is downloading
             // (0 would show an empty bar).
-            // One that installs by itself isn't shown: Update can still be
-            // clicked, and goes on with it. Each lock is let go before the next.
-            let shown = installing().is_some();
-            let unseen = *by_itself();
-            self.as_mut().set_update_busy(shown || (busy() && !unseen));
+            self.as_mut().set_update_busy(busy());
             let install = installing().clone();
             match install {
                 Some((progress, status)) => {
@@ -382,10 +348,6 @@ impl qobject::Updater {
 
     pub fn go_back(self: Pin<&mut Self>) {
         if BUSY.swap(true, Ordering::AcqRel) {
-            // Nothing shows that one.
-            if *by_itself() {
-                emit_toast(crate::updater::couldnt_go_back());
-            }
             return;
         }
         show_install(-1.0, tr!("App", "Going back. NectarLink reopens by itself."));
@@ -413,31 +375,5 @@ impl qobject::Updater {
     pub fn mark_whats_new_seen(mut self: Pin<&mut Self>) {
         nectarlink_core::whats_new::mark_seen(&core_host::host().data_dir);
         self.as_mut().set_whats_new_pending(false);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn an_install_the_user_asked_for_is_known_until_it_stops() {
-        // One test: there's one install at a time.
-        assert!(!asked_for());
-        show_install(-1.0, String::new());
-        assert!(asked_for());
-        install_failed();
-        assert!(!asked_for());
-
-        assert!(begin_by_itself());
-        assert!(busy() && !asked_for());
-        assert!(!begin_by_itself(), "one at a time");
-        // A click goes on with it, instead of starting another.
-        install_update_in_background();
-        assert!(asked_for());
-        assert!(end_by_itself(), "the click isn't lost");
-        assert!(!busy() && !asked_for());
-        assert!(begin_by_itself());
-        assert!(!end_by_itself(), "nobody asked");
     }
 }

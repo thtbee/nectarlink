@@ -9,11 +9,13 @@ import app.nectarlink
 HomeCardFrame {
     id: webcamFrame
     required property Item home
+    required property Item page
     required property Item column
     required property HomeGrid grid
     required property Flickable homeFlick
 
     ownHeader: true
+    video: available
     readonly property bool isThisPhone: home.webcamOn
     available: isThisPhone
     restingNote: qsTranslate("HomePage", "Shows while the phone is this PC's webcam")
@@ -26,9 +28,18 @@ HomeCardFrame {
         && webcamFrame.Window.window !== null && webcamFrame.Window.window.visible
         && webcamFrame.Window.window.visibility !== Window.Minimized
     property bool asked: false
+    // A window or a video file shows on every phone's Home, and going from one to
+    // another the new card can ask before the old one lets go: only the last to ask
+    // turns the picture off.
     function requestPreview(wanted) {
         if (asked === wanted) return
         asked = wanted
+        if (wanted)
+            page.previewCard = webcamFrame
+        else if (page && page.previewCard && page.previewCard !== webcamFrame)
+            return
+        else if (page)
+            page.previewCard = null
         Webcam.setPreviewVisible("home", wanted)
     }
     onPreviewWantedChanged: requestPreview(previewWanted)

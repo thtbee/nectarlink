@@ -239,6 +239,10 @@ pub const MIC_LISTEN: &str = "mic.listen";
 /// phone.
 pub const MIC_STREAM: &str = "mic.stream";
 
+/// With `mirror.virtual_display`: an app window can go on with what its app has open on the phone
+/// (`continue_open`), and gives it back when it closes. Sent by phone/android.
+pub const MIRROR_APP_CONTINUE: &str = "mirror.app_continue";
+
 /// Distinguishes apps in the phone's secondary Android profiles (`user_id`, `profile_kind`, and
 /// `app_user`). Sent by phone/android, pc/windows, pc/linux, pc/macos.
 pub const MIRROR_APP_PROFILES: &str = "mirror.app_profiles";
@@ -288,6 +292,10 @@ pub const MIRROR_CAPTURE: &str = "mirror.capture";
 /// pc/windows, pc/linux. Needed by pc.screen: peer.
 pub const MIRROR_CAPTURE_PC: &str = "mirror.capture.pc";
 
+/// Can be asked to show its screen on another phone or tablet: its user answers each time. Sent by
+/// phone/android. Needed by pair.screen: peer.
+pub const MIRROR_CAPTURE_PHONE: &str = "mirror.capture.phone";
+
 /// Sends its sound with its screen to a phone that views it and asks (Sound on phone). Sent by
 /// pc/windows, pc/linux.
 pub const MIRROR_CAPTURE_SOUND: &str = "mirror.capture.sound";
@@ -302,6 +310,10 @@ pub const MIRROR_DISPLAYS: &str = "mirror.displays";
 /// Accepts touch, key and scroll input while mirrored. Sent by phone/android, pc/windows, pc/linux.
 /// Needed by mirroring.control: phone.
 pub const MIRROR_INPUT: &str = "mirror.input";
+
+/// Takes the PC's mouse as a mouse (`mouse` in `mirror.input`), with hover and its own buttons.
+/// Sent by phone/android.
+pub const MIRROR_INPUT_MOUSE: &str = "mirror.input.mouse";
 
 /// Plays a mirrored phone's sound. Sent by pc/windows, pc/linux, pc/macos. Needed by
 /// mirroring.audio: desktop, mirroring.limit.audio_some_apps: desktop, mirroring.sound: desktop.
@@ -367,6 +379,10 @@ pub const MIRROR_TOUCH_MULTI: &str = "mirror.touch.multi";
 /// desktop, mirroring.app_windows: desktop, mirroring.key_mapping: desktop, camera.webcam_screen:
 /// desktop, pc.screen: here.
 pub const MIRROR_VIEW: &str = "mirror.view";
+
+/// Shows the screen of another phone or tablet, once that one's user allowed it. Sent by
+/// phone/android. Needed by pair.screen: here.
+pub const MIRROR_VIEW_PHONE: &str = "mirror.view.phone";
 
 /// Runs apps on displays of their own, shown in windows on the PC. Sent by phone/android. Needed by
 /// mirroring.app_windows: phone.
@@ -459,6 +475,9 @@ pub const PERM_ASK: &str = "perm.ask";
 /// Moves photos a PC deletes to the trash only after the user confirms on the phone;
 /// `photos.delete` answers `0` at once. Sent by phone/android.
 pub const PHOTOS_DELETE_ASK: &str = "photos.delete.ask";
+
+/// Sends photos and videos with the place they were taken still in them. Sent by phone/android.
+pub const PHOTOS_PLACE: &str = "photos.place";
 
 /// Announces new photos and screenshots, lists albums and items, serves thumbnails, and sends files
 /// on request. Sent by phone/android. Needed by files.recent_photos: phone. Comes with the photos
@@ -685,6 +704,7 @@ pub const ALL: &[&str] = &[
     MEDIA_WATCH,
     MIC_LISTEN,
     MIC_STREAM,
+    MIRROR_APP_CONTINUE,
     MIRROR_APP_PROFILES,
     MIRROR_APPS_ALL,
     MIRROR_APPS_ICONS,
@@ -697,10 +717,12 @@ pub const ALL: &[&str] = &[
     MIRROR_CAMERA,
     MIRROR_CAPTURE,
     MIRROR_CAPTURE_PC,
+    MIRROR_CAPTURE_PHONE,
     MIRROR_CAPTURE_SOUND,
     MIRROR_DECODE_HEVC,
     MIRROR_DISPLAYS,
     MIRROR_INPUT,
+    MIRROR_INPUT_MOUSE,
     MIRROR_LISTEN,
     MIRROR_LISTEN_ASK,
     MIRROR_LOCK,
@@ -716,6 +738,7 @@ pub const ALL: &[&str] = &[
     MIRROR_SOUND,
     MIRROR_TOUCH_MULTI,
     MIRROR_VIEW,
+    MIRROR_VIEW_PHONE,
     MIRROR_VIRTUAL_DISPLAY,
     MIRROR_VOLUME,
     MIRROR_WINDOWS,
@@ -739,6 +762,7 @@ pub const ALL: &[&str] = &[
     PC_WAKE,
     PERM_ASK,
     PHOTOS_DELETE_ASK,
+    PHOTOS_PLACE,
     PHOTOS_READ,
     PHOTOS_SHOW,
     PHOTOS_STREAM,

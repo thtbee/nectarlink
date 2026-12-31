@@ -235,8 +235,8 @@ mod tunnel;
 mod workers;
 
 pub(crate) use adb::*;
-pub use phone::{AdbPhone, ForwardOwner, ProvedAdb};
-pub(crate) use phone::{find_phone, forward_owner};
+pub use phone::{AdbLook, AdbPairing, AdbPhone, ForwardOwner, ProvedAdb};
+pub(crate) use phone::{find_phone, forward_owner, other_way, pair_phone};
 pub(crate) use signature::sign_probe;
 pub(crate) use tunnel::*;
 pub(crate) use workers::*;

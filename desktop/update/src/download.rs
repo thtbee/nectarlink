@@ -14,7 +14,7 @@ pub fn sha256_file(path: &Path) -> std::io::Result<String> {
     sha256_read(std::fs::File::open(path)?)
 }
 
-fn sha256_read(mut reader: impl std::io::Read) -> std::io::Result<String> {
+pub fn sha256_read(mut reader: impl std::io::Read) -> std::io::Result<String> {
     let mut hasher = Sha256::new();
     let mut buffer = vec![0u8; 256 * 1024];
     loop {
@@ -135,12 +135,58 @@ pub fn open_checked(path: &Path, expected: &str) -> Result<std::fs::File, String
     Ok(file)
 }
 
+/// The signed feed the app leaves beside its download, for the updater when that reaches neither
+/// place ([`crate::offer::left_update`]). `nectarlink.nsi` removes it with the folder.
+pub const LEFT_FEED: &str = "update.sig.json";
+
+pub fn leave_feed(dir: &Path, signed: &[u8]) -> std::io::Result<()> {
+    let part = dir.join(format!("{LEFT_FEED}.part"));
+    let _ = std::fs::remove_file(&part);
+    // New, and then renamed: nothing somebody put there is written through.
+    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&part)?;
+    let written = std::io::Write::write_all(&mut file, signed);
+    drop(file);
+    let left = written.and_then(|()| std::fs::rename(&part, dir.join(LEFT_FEED)));
+    if left.is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
+    left
+}
+
+/// What [`leave_feed`] left in `dir`, or whatever else has its name there: at most as much as a
+/// signed feed may be.
+pub fn read_left_feed(dir: &Path) -> std::io::Result<Vec<u8>> {
+    use std::io::Read;
+    let file = open_staged(&dir.join(LEFT_FEED))?;
+    if !is_plain_file(&file)? {
+        return Err(std::io::Error::other("not a regular file"));
+    }
+    let limit = nectarlink_feed_signature::MAX_ENVELOPE as u64;
+    let mut signed = Vec::new();
+    file.take(limit + 1).read_to_end(&mut signed)?;
+    if signed.len() as u64 > limit {
+        return Err(std::io::Error::other("too large"));
+    }
+    Ok(signed)
+}
+
+/// Whether the installer in `dir` is the one `update` names, by its size and SHA-256.
+pub fn holds_installer(dir: &Path, update: &crate::offer::Update) -> std::io::Result<bool> {
+    use std::io::Read;
+    let file = open_staged(&dir.join(&update.installer_name))?;
+    if !is_plain_file(&file)? || !installer_size_fits(file.metadata()?.len(), update.size) {
+        return Ok(false);
+    }
+    // No further than it may be long, in case it grows meanwhile.
+    Ok(sha256_read(file.take(installer_limit(update.size) + 1))? == update.sha256)
+}
+
 /// The installer in `dir` (only SYSTEM and administrators can write there),
 /// checked against the release's sums: copied from the app's download when
 /// that matches, downloaded otherwise. Errors are for the log.
 #[cfg(windows)]
 pub fn download_verified(update: &crate::offer::Update, dir: &Path) -> Result<Verified, String> {
-    use crate::{shared, win::http};
+    use crate::{second_place, shared, win::http};
     let path = dir.join(&update.installer_name);
     // Copied first and checked after, so what's checked is what runs.
     let staged = shared::staging_dir().join(&update.installer_name);
@@ -155,9 +201,10 @@ pub fn download_verified(update: &crate::offer::Update, dir: &Path) -> Result<Ve
             Err(e) => tracing::info!(error = %e, "the app's download wasn't copied; downloading again"),
         }
     }
-    if let Err(e) = http::download(&update.installer_url, &path, installer_limit(update.size), |_, _| {}) {
+    let limit = installer_limit(update.size);
+    if let Err(e) = second_place::download(&update.wanted(), &path, limit, http::HTTP, &|| true, |_, _| {}) {
         let _ = std::fs::remove_file(&path);
-        return Err(e);
+        return Err(e.to_string());
     }
     match open_checked(&path, &update.sha256) {
         Ok(held) => Ok(Verified { path, _held: held }),

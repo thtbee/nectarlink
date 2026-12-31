@@ -11,10 +11,13 @@ Rectangle {
     required property Item video
 
     anchors.fill: parent
-    visible: win.keymapWarningOpen
+    visible: win.keymapWarningOpen || opacity > 0
+    enabled: win.keymapWarningOpen
+    opacity: win.keymapWarningOpen ? 1 : 0
+    Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
     z: 60
     color: Qt.rgba(0, 0, 0, 0.5)
-    onVisibleChanged: if (visible) warningOk.forceActiveFocus()
+    onEnabledChanged: if (enabled) warningOk.forceActiveFocus()
     // Clicks around the card are its own.
     MouseArea {
         anchors.fill: parent

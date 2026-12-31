@@ -7,16 +7,19 @@ import android.app.Application
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.Bundle
 import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.android.webcam.WebcamDeclineReceiver
 import app.nectarlink.android.webcam.WebcamRequest
 import app.nectarlink.android.webcam.WebcamRequests
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
@@ -67,6 +70,20 @@ class RequestDeclineTest {
         for (intent in listOf(first.contentIntent, first.deleteIntent)) {
             assertEquals("pc", shadowOf(intent).savedIntent.getStringExtra(ContinuityCameraRequests.EXTRA_PC_ID))
         }
+    }
+
+    /** Android takes one question at a time: a second one would come back as a no at once. */
+    @Test
+    fun turningThePhoneDoesntAskForTheCameraAgain() {
+        val request = Intent(app, ContinuityCameraActivity::class.java)
+            .putExtra(ContinuityCameraRequests.EXTRA_PC_ID, "pc")
+            .putExtra(ContinuityCameraRequests.EXTRA_REQUEST_ID, "request-1")
+        fun asked(saved: Bundle?) = shadowOf(
+            Robolectric.buildActivity(ContinuityCameraActivity::class.java, request).create(saved).get(),
+        ).lastRequestedPermission
+        assertEquals(listOf(Manifest.permission.CAMERA), asked(null).requestedPermissions.toList())
+        assertNull(asked(Bundle()))
+        ContinuityCameraRequests.leaveScreen("pc")
     }
 
     @Test

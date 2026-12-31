@@ -501,6 +501,14 @@ async fn remote_input_needs_toggle_and_delivers_motion_keys_and_slides() {
         _ => None,
     })
     .await;
+    // The PC couldn't show it: the phone's next ask brings it again.
+    pc.node.remote_input_unanswered(&phone_id, false);
+    assert!(matches!(phone.node.remote_check(pc_id).await, Err(Error::Denied)));
+    wait_for(&mut pc, "the remote input prompt again", |e| match e {
+        NodeEvent::RemoteInputRequested { device } if *device == phone_id => Some(()),
+        _ => None,
+    })
+    .await;
 
     // While the toggle is off, discrete and datagram inputs are both refused.
     assert!(matches!(

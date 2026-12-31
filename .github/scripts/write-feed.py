@@ -5,7 +5,9 @@
 its version, name, notes page, and each file with its download address and
 the SHA-256 from the release's SHA256SUMS.txt (or the local copy given with
 --sums, the one the release was made with). Only files the sums list are in
-it, so the apps never get a file without a hash to check.
+it, so the apps never get a file without a hash to check. All of them have to be
+on the release, with the hash GitHub has for them: a feed without the APK would tell
+every phone that it's up to date, and one for a changed file could never be installed.
 
 The feed also says when it's written: `signed_at`, and `seq`, which only
 grows from one feed of a channel to the next. Both are the time now in Unix
@@ -31,6 +33,11 @@ import time
 from pathlib import Path
 
 SCHEMA = 1
+# The only addresses the apps take a file from (RELEASE_DOWNLOADS in desktop/update/src/feed.rs and
+# AppUpdater.kt). A feed names them also when the repository has another name by now: apps that are
+# installed drop every other one. GitHub sends the old address on, and without that they go to the
+# second place.
+APPS_DOWNLOADS = "https://github.com/thtbee/nectarlink/releases/download/"
 OLDEST_OK = Path(__file__).with_name("oldest-ok.txt")
 
 
@@ -67,13 +74,20 @@ def main() -> None:
         if len(parts) == 2 and re.fullmatch(r"[0-9a-f]{64}", parts[0]):
             sums[parts[1].lstrip("*")] = parts[0]
     prefix = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/"
-    files = [
-        {"name": a["name"], "url": a["url"], "sha256": sums[a["name"]], "size": a["size"]}
-        for a in release["assets"]
-        if a["name"] in sums and a["url"].startswith(prefix)
-    ]
-    if not files:
+    assets = {a["name"]: a for a in release["assets"] if a["url"].startswith(prefix)}
+    if not sums:
         sys.exit(f"{tag} has no files listed in its sums")
+    for file, sha256 in sums.items():
+        there = assets.get(file)
+        if not there or there.get("state", "uploaded") != "uploaded":
+            sys.exit(f"{file} is in {tag}'s sums and not on the release")
+        # GitHub's own; releases from before mid-2025 have none.
+        if (there.get("digest") or f"sha256:{sha256}") != f"sha256:{sha256}":
+            sys.exit(f"{file} on the release isn't the one in {tag}'s sums")
+    files = [
+        {"name": n, "url": APPS_DOWNLOADS + assets[n]["url"].removeprefix(prefix), "sha256": sums[n], "size": assets[n]["size"]}
+        for n in sums
+    ]
     oldest_ok = OLDEST_OK.read_text(encoding="utf-8").strip()
     if not re.fullmatch(r"\d+\.\d+\.\d+(-nightly\.\d+)?", oldest_ok):
         sys.exit(f"{OLDEST_OK} isn't a version")

@@ -224,12 +224,37 @@ fn load(b: &mut Badges) {
     }
 }
 
+/// Writes what was looked at, one save after the other: it's asked for with the
+/// lock held, so the last one written is the newest.
+static SAVES: crate::worker::Worker = crate::worker::Worker::new("badges-save");
+
+/// Saves away from here: opening the Notifications page asks for it, and waiting
+/// for the disk would hold the page up.
 fn save(b: &Badges) {
     let Some(file) = file().filter(|_| b.kept.may_save()) else { return };
     let kept: HashMap<_, _> = b.remembered.iter().map(|(id, r)| (id.to_string(), r)).collect();
-    if let Err(e) = state_file::write_json(&file, &kept) {
-        tracing::debug!(error = %e, "can't save what was looked at");
+    match serde_json::to_vec(&kept) {
+        Ok(json) => write_later(file, json),
+        Err(e) => tracing::debug!(error = %e, "can't save what was looked at"),
     }
+}
+
+fn write_later(file: PathBuf, json: Vec<u8>) {
+    SAVES.run(move || {
+        if let Err(e) = state_file::write(&file, &json) {
+            tracing::debug!(error = %e, "can't save what was looked at");
+        }
+    });
+}
+
+/// Waits until what was asked to be saved is on the disk, for `within` at most.
+/// Whether it is. For quitting.
+pub fn flush(within: std::time::Duration) -> bool {
+    let (done, wait) = std::sync::mpsc::channel();
+    SAVES.run(move || {
+        let _ = done.send(());
+    });
+    wait.recv_timeout(within).is_ok()
 }
 
 /// The texts of one conversation that came in and weren't read here: when it
@@ -794,6 +819,17 @@ mod tests {
 
     fn conversation(id: &str, date: i64, unread: u32, incoming: Option<Vec<i64>>) -> Conversation {
         Conversation { id: id.into(), date, unread, fresh: None, incoming }
+    }
+
+    #[test]
+    fn saves_are_written_in_order_and_quitting_waits_for_them() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("badges.json");
+        for n in 0..20 {
+            write_later(file.clone(), format!("{{\"n\":{n}}}").into_bytes());
+        }
+        assert!(flush(std::time::Duration::from_secs(20)));
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), r#"{"n":19}"#);
     }
 
     /// A connection's first read is still at it when a text or a missed call comes and is read.

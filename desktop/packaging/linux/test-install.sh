@@ -93,6 +93,17 @@ for f in /usr/bin/nectarlink /usr/lib/systemd/user/nectarlink-node.service /usr/
     test -f "${WORK}/deb-content${f}"
     grep -qx "${f}" "${WORK}/rpm-content"
 done
+# The widget for KDE Plasma, in all three, and all of it, in every language.
+WIDGET=share/plasma/plasmoids/org.nectarlink.phone
+{
+    (cd "${SCRIPT_DIR}/../../plasma/package" && find . -type f)
+    for po in "${SCRIPT_DIR}"/../../plasma/po/*.po; do
+        echo "./contents/locale/$(basename "${po}" .po)/LC_MESSAGES/plasma_applet_org.nectarlink.phone.mo"
+    done
+} | sort > "${WORK}/widget-files"
+grep -qF ./contents/locale/pt_BR/ "${WORK}/widget-files"
+(cd "${WORK}/deb-content/usr/${WIDGET}" && find . -type f | sort) | diff "${WORK}/widget-files" -
+sed -n "s|^/usr/${WIDGET}/\(.*\..*\)\$|./\1|p" "${WORK}/rpm-content" | sort | diff "${WORK}/widget-files" -
 # The rule that lets the phone type and point, in both, and the same as install.sh writes for the tarball.
 for f in /usr/lib/udev/rules.d/70-nectarlink-uinput.rules /usr/lib/modules-load.d/nectarlink-uinput.conf; do
     test -s "${WORK}/deb-content${f}"
@@ -103,6 +114,8 @@ tar -tzf "${DIST}/Nectarlink-9.9.9-linux-$(uname -m).tar.gz" > "${WORK}/tar-cont
 grep -q '^Nectarlink-9.9.9-linux-[^/]*/nectarlink_pt_BR.qm$' "${WORK}/tar-content"
 grep -q '^Nectarlink-9.9.9-linux-[^/]*/THIRD-PARTY-NOTICES.txt$' "${WORK}/tar-content"
 grep -q '^Nectarlink-9.9.9-linux-[^/]*/LICENSE$' "${WORK}/tar-content"
+sed -n "s|^Nectarlink-9.9.9-linux-[^/]*/${WIDGET}/\(.*[^/]\)\$|./\1|p" "${WORK}/tar-content" | grep '\.[a-z]*$' | sort \
+    | diff "${WORK}/widget-files" -
 for plugin in "${PLUGIN_FILES[@]}"; do
     grep -qxF "Nectarlink-9.9.9-linux-$(uname -m)/plugins/${plugin}" "${WORK}/tar-content"
 done
@@ -156,6 +169,37 @@ VERSION=9.9.8 OUT_DIR="${DIST_BOTH}" "${SCRIPT_DIR}/build-rpm.sh" >/dev/null
 (cd "${DIST_BOTH}" && sha256sum ./*.deb ./*.rpm | sed 's| \./| |' > SHA256SUMS.txt)
 chmod -R a+rX "${WORK}"
 
+# Without GitHub, install.sh takes the release from the second place. A curl
+# that can't reach GitHub and has this release there stands in for both; the
+# script runs up to where it would install.
+mkdir -p "${WORK}/second/bin"
+cat > "${WORK}/second/bin/curl" <<'STANDIN'
+#!/bin/sh
+while [ $# -gt 1 ]; do
+    [ "$1" != "-o" ] || to="$2"
+    shift
+done
+case "$1" in
+    https://downloads.nectarlink.org/channels/stable.sig.json)
+        printf '%s\n' '{ "v": 1, "feed": "{\n  \"channel\": \"stable\",\n  \"version\": \"9.9.9\",\n  \"name\": \"Test\"}" }' > "${to}" ;;
+    https://downloads.nectarlink.org/v9.9.9/*) cp "${SECOND_DIST}/${1##*/}" "${to}" ;;
+    *) exit 7 ;;
+esac
+STANDIN
+chmod +x "${WORK}/second/bin/curl"
+sed '$d' "${SCRIPT_DIR}/install.sh" > "${WORK}/second/install.sh"
+# shellcheck disable=SC2016
+SECOND_DIST="${DIST}" PATH="${WORK}/second/bin:${PATH}" sh -euc '
+    . "$1/install.sh"
+    setup_output
+    WORK="$1"
+    WANT_VERSION="" PACKAGE=deb ARCH=x86_64 DEB_ARCH="$2"
+    find_release
+    download
+    test -s "$WORK/nectarlink_9.9.9_$2.deb"
+' sh "${WORK}/second" "$(dpkg --print-architecture)" | tee "${WORK}/second.log"
+grep -q "Checksum matches" "${WORK}/second.log"
+
 check() {
     local name="$1" image="$2" script="$3" dist="${4:-${DIST}}"
     echo "--- ${name} (${image})"
@@ -173,6 +217,7 @@ check() {
 ROOT_ROUND_TRIP='
     sh /dist/install.sh
     nectarlink-desktop --version >/dev/null
+    test -s /usr/share/plasma/plasmoids/org.nectarlink.phone/metadata.json
     test -f /usr/lib/udev/rules.d/70-nectarlink-uinput.rules || test -f /etc/udev/rules.d/70-nectarlink-uinput.rules
     sh /dist/install.sh --uninstall
     hash -r
@@ -180,6 +225,8 @@ ROOT_ROUND_TRIP='
         echo "nectarlink-desktop is still installed" >&2
         exit 1
     fi
+    # Plasma is not there, so neither are its folders.
+    test ! -e /usr/share/plasma
     test ! -e /etc/udev/rules.d/70-nectarlink-uinput.rules
     test ! -e /usr/lib/udev/rules.d/70-nectarlink-uinput.rules'
 
@@ -313,6 +360,42 @@ check home-folder docker.io/library/ubuntu:24.04 '
     # The menu entry starts the launcher by its full path, which the session PATH may not have.
     grep -qxF "Exec=\"/home/user/.local/bin/nectarlink-desktop\" %U" /home/user/.local/share/applications/nectarlink.desktop
     grep -qxF "Exec=\"/home/user/.local/bin/nectarlink-desktop\" --task find-phone" /home/user/.local/share/applications/nectarlink.desktop
+    # An update that can not copy everything (a full disk) leaves the version there whole.
+    app=/home/user/.local/share/nectarlink-app
+    whole() { (cd "$app" && find . -type f -exec sha256sum {} + | sort -k2 && ls -A); }
+    whole > /tmp/before
+    mkdir /tmp/unpacked /tmp/full
+    tar -xzf /dist/Nectarlink-9.9.9-linux-"$(uname -m)".tar.gz -C /tmp/unpacked
+    printf "%s\n" "#!/bin/sh" "case \"\$*\" in */qml*) exit 1 ;; esac" "exec /bin/cp \"\$@\"" > /tmp/full/cp
+    chmod 755 /tmp/full/cp
+    if su user -c "PATH=/tmp/full:\$PATH bash /tmp/unpacked/Nectarlink-*/install.sh"; then
+        echo "the stand-in for a full disk was not used" >&2
+        exit 1
+    fi
+    whole | diff /tmp/before -
+    # With room again it installs, and leaves nothing of its own behind.
+    widget=/home/user/.local/share/plasma/plasmoids/org.nectarlink.phone
+    su user -c "touch $widget/contents/ui/Older.qml"
+    su user -c "bash /tmp/unpacked/Nectarlink-*/install.sh"
+    whole | diff /tmp/before -
+    test -s "$widget/metadata.json"
+    test ! -e "$widget/contents/ui/Older.qml"
+    # Ended at any of its renames, the next start of the app, or else the next install, gets it done.
+    mkdir /tmp/cut && printf "%s\n" "#!/bin/sh" "n=\$((\$(cat /tmp/cut/n) + 1)); echo \$n > /tmp/cut/n" \
+        "[ \$n != \"\$CUT\" ] || { kill -9 \$PPID; exit 1; }" "exec /bin/mv \"\$@\"" > /tmp/cut/mv
+    chmod 755 /tmp/cut/mv
+    for next in "$app/../../bin/nectarlink-desktop" "bash /tmp/unpacked/Nectarlink-*/install.sh"; do
+        cut=1
+        while echo 0 > /tmp/cut/n; chmod 666 /tmp/cut/n
+            su user -c "echo older > $app/VERSION; echo older > $app/qml/older"
+            ! su user -c "CUT=$cut PATH=/tmp/cut:\$PATH bash /tmp/unpacked/Nectarlink-*/install.sh"; do
+            # Cut before anything is ready, the version there stays, and is whole.
+            if [ -e "$app/.ready" ]; then su user -c "$next"; whole | diff /tmp/before -; else test -e "$app/qml/older"; fi
+            cut=$((cut + 1))
+        done
+        test "$cut" -gt 6
+        whole | diff /tmp/before -
+    done
     # Starting at login on a window manager, as the app sets it up: the user
     # unit and its link, and a block in the compositor config.
     units=/home/user/.config/systemd/user
@@ -334,6 +417,7 @@ check home-folder docker.io/library/ubuntu:24.04 '
         exit 1
     fi
     ! test -e /home/user/.local/bin/nectarlink-desktop
+    ! test -e /home/user/.local/share/plasma
     test "$(cat /home/user/.config/sway/config)" = "font pango:monospace 8"
     ! test -e "$units/nectarlink-autostart.service"
     ! test -L "$units/graphical-session.target.wants/nectarlink-autostart.service"'

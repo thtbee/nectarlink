@@ -217,8 +217,8 @@ internal class CorePairing(
                     host.updateState { it.copy(pairingCode = null) }
                 }
             }
-        } else if (host.state.value.pairing !is PairingState.Comparing && host.state.value.pairing !is PairingState.Confirmed) {
-            // Left mid-comparison, the screen comes back to it; otherwise stop accepting.
+        } else if (!host.state.value.pairing.goesOnOffScreen()) {
+            // Left in the middle of a pairing, the screen comes back to it; otherwise stop accepting.
             host.updateState { it.copy(pairingAsk = null) }
             endCode(node)
         }
@@ -246,6 +246,16 @@ internal class CorePairing(
     private companion object {
         const val TAG = "Nectarlink"
     }
+}
+
+/**
+ * Whether the pairing goes on while its screen is off screen: from reaching the other
+ * device, which can send people to Android's Wi-Fi settings, to its answer. Cancel and
+ * Back still end it ([CorePairing.resetPairing]).
+ */
+internal fun PairingState.goesOnOffScreen(): Boolean = when (this) {
+    PairingState.Joining, is PairingState.Connecting, is PairingState.Comparing, is PairingState.Confirmed -> true
+    PairingState.Idle, is PairingState.Paired, is PairingState.Failed -> false
 }
 
 /**

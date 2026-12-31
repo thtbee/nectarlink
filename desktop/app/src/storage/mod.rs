@@ -29,6 +29,14 @@ mod imp {
 
     pub fn unregister_all() {}
 
+    pub fn copies_here() -> (usize, u64) {
+        (0, 0)
+    }
+
+    pub fn free_copies() -> bool {
+        true
+    }
+
     pub fn sync_root_path_for(_device: DeviceId) -> Option<PathBuf> {
         None
     }
@@ -54,9 +62,15 @@ mod imp {
         name.to_lowercase().nfc().collect()
     }
 
+    pub fn is_trash_name(name: &str) -> bool {
+        name.starts_with(".trashed-")
+    }
+
     pub fn relative_path_under_root(root_path: &Path, full_path: &Path) -> Option<String> {
         full_path.strip_prefix(root_path).ok().and_then(|p| p.to_str()).map(|s| s.replace('\\', "/"))
     }
 }
+
+pub(crate) mod moving;
 
 pub use imp::*;

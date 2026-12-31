@@ -41,6 +41,9 @@ pub mod types {
     pub const PAIR_REVEAL: &str = "pair.reveal";
     pub const PAIR_CONFIRM: &str = "pair.confirm";
     pub const PAIR_DONE: &str = "pair.done";
+    /// The host's last word: it stored the pairing. Only to an initiator that reads it
+    /// (`PairConfirmed::reads_stored`).
+    pub const PAIR_STORED: &str = "pair.stored";
     pub const PAIR_REVOKE: &str = "pair.revoke";
 
     pub const NOTIFY_SNAPSHOT: &str = "notify.snapshot";
@@ -552,9 +555,18 @@ pub struct Hello {
     /// (see [`PairConfirmed::account`]): how a device paired before 0.1.8 learns it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub account: Option<String>,
+    /// Which computer the sender runs on, as this receiver sees it (see
+    /// [`PairConfirmed::computer`]): how a device paired before 0.1.9 learns it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub computer: Option<String>,
 }
 
 impl Hello {
+    /// [`Hello::computer`] when it's well formed, else nothing.
+    pub fn computer(&self) -> Option<&str> {
+        self.computer.as_deref().filter(|id| is_valid_install_id(id))
+    }
+
     /// [`Hello::account`] when it's well formed, else nothing.
     pub fn account(&self) -> Option<&str> {
         self.account.as_deref().filter(|id| is_valid_install_id(id))
@@ -582,6 +594,10 @@ pub struct HelloUpdate {
     /// sender. Absent from apps before 0.1.7: the receiver then can't tell.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allows: Option<Vec<String>>,
+    /// Whether the sender wants only a USB cable: a session that loses its cable then isn't
+    /// taken to the network. Absent from apps before 0.1.8.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usb_only: Option<bool>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -736,6 +752,9 @@ pub struct PairAccept {
     /// See [`PairConfirmed::account`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub account: Option<String>,
+    /// See [`PairConfirmed::computer`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub computer: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -772,6 +791,16 @@ pub struct PairConfirmed {
     /// Absent from phones, and from computers before 0.1.8.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub account: Option<String>,
+    /// Which computer this is by its hardware, in the install ID's form and made for this
+    /// receiver alone. Two computers with a copy of one Windows share the install ID and
+    /// the account; this tells them apart. Absent where the system doesn't tell, and
+    /// before 0.1.9.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub computer: Option<String>,
+    /// In an initiator's `pair.done`: it waits for `pair.stored` and closes the connection
+    /// itself. A version that doesn't say so (before 0.1.9) knows only the host's close.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reads_stored: bool,
 }
 
 impl PairConfirmed {
@@ -781,6 +810,7 @@ impl PairConfirmed {
         let mut confirmed: Self = env.body().unwrap_or_default();
         confirmed.install_id = confirmed.install_id.filter(|id| is_valid_install_id(id));
         confirmed.account = confirmed.account.filter(|id| is_valid_install_id(id));
+        confirmed.computer = confirmed.computer.filter(|id| is_valid_install_id(id));
         confirmed
     }
 }

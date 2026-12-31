@@ -50,13 +50,15 @@ If your phone is already rooted (Magisk, KernelSU or APatch), you can pick **Roo
 
 If you already use [Shizuku](https://shizuku.rikka.app/), you can pick **Shizuku** under **Start it with** instead (it shows when Shizuku's app is installed). Shizuku asks once whether NectarLink may use it; after that Elevated starts through Shizuku whenever it runs, with no pairing of its own, and keeps working away from Wi-Fi. The helper is the same and runs as the shell user. That also holds when Shizuku itself was started with root: the helper runs as the shell user, with that user's groups only. If your phone gives NectarLink no way to switch to the shell user, it says so: start Shizuku through Wireless debugging then, or pick **Root**. After a restart, start Shizuku again, then open NectarLink once: Shizuku only tells apps it's running when they come to the front, and Elevated starts as soon as it hears. If Android closes NectarLink in the background, Shizuku keeps the helper running and NectarLink picks it back up when it starts again, without waiting to be opened. Turning Elevated off stops the helper too.
 
+[Shevery](https://github.com/HmnDev-Tech/shevery) works the same way from 0.1.9: with it on the phone, **Start it with** offers **Shevery**. It needs no Compatibility Stubs for that. NectarLink offers it only when the app is signed with Shevery's own certificate. A copy under another name, such as its Stealth version, is offered as **Shizuku**, and only while it runs.
+
 ### Why does Android 13+ gray out the Notification access or Accessibility switch ("Restricted settings")?
 
 Android 13 and newer block sideloaded APKs (apps installed outside an app store) from turning on Notification Listener or Accessibility services until you confirm in **App info**. Open **Android Settings › Apps › NectarLink**, tap the three-dot menu in the top-right corner, tap **Allow restricted settings**, verify with your fingerprint or PIN, and then return to NectarLink to turn the switch on.
 
 ### How do I hide the small NectarLink button that floats on my phone's screen?
 
-That button is Android's accessibility shortcut, not something NectarLink asks for. Since Android 12, Android may add it for any accessibility service you turn on, and Assist doesn't need it. To hide it, open **NectarLink: control from your PC** in Android's **Accessibility** settings (on a Samsung phone, under **Installed apps**) and turn off **NectarLink: control from your PC shortcut**. Leave **Use NectarLink: control from your PC** on, and Assist keeps working. On Android 14 and newer, you can also drag the button to **Remove** at the bottom of the screen.
+That button is Android's accessibility shortcut, not something NectarLink asks for. Since Android 12, Android may add it for any accessibility service you turn on, and Assist doesn't need it. To hide it, open **NectarLink: control from your devices** in Android's **Accessibility** settings (on a Samsung phone, under **Installed apps**) and turn off **NectarLink: control from your devices shortcut**. Leave **Use NectarLink: control from your devices** on, and Assist keeps working. On Android 14 and newer, you can also drag the button to **Remove** at the bottom of the screen.
 
 ### Do I have to re-pair Wireless Debugging (`Elevated`) every time I reboot my phone?
 

@@ -17,6 +17,10 @@ Sheet {
 
     cardWidth: 460
 
+    // The rows, which stay as they change places.
+    SyncModel { id: listed }
+    onOrderChanged: listed.sync(order.map(item => ({ id: item })))
+
     function openFor(ctl, id) {
         controller = ctl
         cardId = id
@@ -63,12 +67,14 @@ Sheet {
 
         Column {
             width: parent.width
+            Glides {}
             Repeater {
-                model: choose.opened ? choose.order : []
+                model: listed
                 delegate: Item {
                     id: itemRow
-                    required property string modelData
+                    required property string rid
                     required property int index
+                    readonly property string modelData: rid
                     readonly property bool checked: choose.chosen.indexOf(itemRow.modelData) >= 0
                     readonly property bool locked: checked && choose.chosen.length <= 1
                     readonly property string name: choose.controller ? choose.controller.itemName(choose.cardId, itemRow.modelData) : ""

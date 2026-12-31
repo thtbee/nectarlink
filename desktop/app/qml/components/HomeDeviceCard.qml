@@ -21,6 +21,8 @@ HomeCardFrame {
     readonly property string linkLine: reconnecting ? qsTranslate("HomePage", "Looking for %1…").arg(home.name) : home.linkText()
     readonly property string removedLine: qsTranslate("HomePage", "Removed on %1. Pair again or remove it.").arg(home.name)
 
+    Binding { target: deviceFrame.page; property: "pictureLoading"; value: phoneArt.pictureLoading }
+
     Timer { id: tryAgain; interval: 6000 }
     // The one offline action: Reconnect after a Disconnect, else Troubleshoot.
     readonly property string offlineAction: home.reconnect && !reconnecting ? qsTranslate("HomePage", "Troubleshoot")

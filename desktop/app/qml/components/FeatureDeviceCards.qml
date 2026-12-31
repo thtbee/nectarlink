@@ -57,6 +57,7 @@ Column {
         return false
     }
 
+    Glides {}
     Txt {
         visible: cards.logic !== null && cards.logic !== undefined && cards.logic.devices.length === 0
         width: parent.width
@@ -67,13 +68,13 @@ Column {
     }
 
     Repeater {
-        model: cards.shownIds.length > 0 ? cards.shownIds.split(",") : []
+        model: SyncModel { rows: cards.shownIds.split(",") }
         delegate: Card {
             id: card
             // The device's ID.
-            required property string modelData
-            readonly property var device: cards.logic.device(modelData) || ({})
-            readonly property string deviceId: modelData
+            required property string rid
+            readonly property var device: cards.logic.device(rid) || ({})
+            readonly property string deviceId: rid
             readonly property string deviceName: device.name || ""
             readonly property string role: device.role || ""
             readonly property bool online: Boolean(device.online)
@@ -98,6 +99,7 @@ Column {
                 width: parent.width
                 spacing: 4
 
+                Glides {}
                 Row {
                     width: parent.width
                     spacing: 12
@@ -129,12 +131,12 @@ Column {
                 }
 
                 Repeater {
-                    model: card.rowsHere.length > 0 ? card.rowsHere.split(",") : []
+                    model: SyncModel { rows: card.rowsHere.split(",") }
                     delegate: Column {
                         id: entry
                         // The row's index in `rows`, as text.
-                        required property string modelData
-                        readonly property var row: cards.rows[Number(modelData)] || ({})
+                        required property string rid
+                        readonly property var row: cards.rows[Number(rid)] || ({})
                         readonly property var item: card.toggles.find(t => t.name === row.toggle)
                         readonly property bool on: item !== undefined && Boolean(item.on)
                         readonly property var block: cards.logic.rowBlocker(row, card.deviceId, card.deviceName, card.role)

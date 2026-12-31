@@ -64,9 +64,18 @@ const WRITE_PIECE: usize = 1024 * 1024;
 /// How long a save waits for the other device to come back, as a send does.
 const SAVE_WAITS_FOR: Duration = Duration::from_secs(10 * 60);
 const SAVE_PROGRESS_EVERY: Duration = Duration::from_millis(200);
+const NOTE_MOVED_EVERY: Duration = Duration::from_secs(10);
+/// How long reading a file here before it's sent counts as moving ([`still_moving`]).
+const HASHES_FOR: Duration = Duration::from_secs(10 * 60);
 const FINISHED_SAVES_KEPT: usize = 64;
 const MAX_OPEN_FOLDERS_PER_PEER: usize = 256;
 const CHANGED_DEBOUNCE: Duration = Duration::from_millis(250);
+/// How long a file in the middle of its way waits for another path once the devices are only
+/// connected over the internet and files may not go there ([`REMOTE_FILES_TOGGLE`]). Pulling a
+/// cable at home can lead over a relay for a moment. Shorter than [`STREAM_TIMEOUT`], after which
+/// the other device gives up by itself.
+const OFF_RELAY_WITHIN: Duration = Duration::from_secs(15);
+const OFF_RELAY_CHECK: Duration = Duration::from_millis(250);
 
 /// Why a phone storage operation failed on the platform side.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -108,6 +117,9 @@ pub struct StorageFolder {
     /// Whether that's all of them: not when it has more than [`MAX_LISTED`],
     /// or the other device stopped answering with some left.
     pub complete: bool,
+    /// What tells the storage it's on from another ([`crate::Platform::storage_id`]), if the
+    /// other device says so.
+    pub storage: Option<String>,
 }
 
 /// A background copy of a file from or to a phone's shared storage, started by
@@ -134,6 +146,11 @@ pub(crate) struct StorageState {
     saves: HashMap<String, Transfer>,
     save_order: VecDeque<String>,
     finished_saves: VecDeque<String>,
+    /// See [`crate::Node::storage_moved_at`].
+    pub(crate) moved: Option<Instant>,
+    /// See [`crate::Node::storage_as_if_relayed`].
+    #[cfg(feature = "test-support")]
+    pub(crate) as_if_relayed: bool,
 }
 
 /// When a PC was last told that a folder changed, and whether it did again since.
@@ -354,6 +371,28 @@ fn pc_allows(shared: &Shared, peer: &DeviceId) -> Result<bool> {
     Ok(!relay || toggles.get(REMOTE_FILES_TOGGLE).copied() != Some(false))
 }
 
+/// Whether files may go to or from `session`'s peer over the path it has now. Asked for each piece
+/// of a file: a stream that began on the cable or on Wi-Fi goes on over a relay when that's what is
+/// left, which can be the phone's mobile data.
+fn path_allows(shared: &Shared, session: &Session) -> bool {
+    let relay = session.path() == crate::ConnectionPath::Relay;
+    #[cfg(feature = "test-support")]
+    let relay = relay || state(shared).as_if_relayed;
+    !relay || shared.toggle_on(&session.peer, REMOTE_FILES_TOGGLE)
+}
+
+/// Holds a file while `allowed` says no, for up to [`OFF_RELAY_WITHIN`]. Whether it may go on.
+async fn path_again(allowed: impl Fn() -> bool) -> bool {
+    let until = tokio::time::Instant::now() + OFF_RELAY_WITHIN;
+    while !allowed() {
+        if tokio::time::Instant::now() >= until {
+            return false;
+        }
+        tokio::time::sleep(OFF_RELAY_CHECK).await;
+    }
+    true
+}
+
 fn check_phone_allowed(
     shared: &Shared,
     peer: &DeviceId,
@@ -437,6 +476,27 @@ fn state(shared: &Shared) -> std::sync::MutexGuard<'_, StorageState> {
     shared.storage.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// Part of a file just went across, or was made ready to.
+fn note_moved(shared: &Shared) {
+    state(shared).moved = Some(Instant::now());
+}
+
+/// Does `work` on a copy while nothing of it goes across: reading a big file here, or the other
+/// device putting one in its place. Counts as moving, for up to `limit`.
+async fn still_moving<T>(shared: &Shared, limit: Duration, work: impl Future<Output = T>) -> T {
+    let until = tokio::time::Instant::now() + limit;
+    tokio::pin!(work);
+    loop {
+        tokio::select! {
+            biased;
+            done = &mut work => return done,
+            () = tokio::time::sleep(NOTE_MOVED_EVERY), if tokio::time::Instant::now() < until => {
+                note_moved(shared);
+            }
+        }
+    }
+}
+
 async fn tell_changed(shared: &Arc<Shared>, peers: Vec<DeviceId>, path: String) {
     if peers.is_empty() {
         return;
@@ -468,12 +528,15 @@ struct StorageEntriesRef<'a> {
     entries: &'a [StorageEntry],
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     more: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    storage: Option<&'a str>,
 }
 
 /// Sanitizes, sorts, paginates, and frames a `storage.entries` reply so it
 /// fits within `max_frame_len`.
 fn build_storage_list_reply(
     raw_entries: Vec<StorageEntry>,
+    storage: Option<&str>,
     offset: u64,
     reply_to: Option<u64>,
     max_frame_len: usize,
@@ -498,7 +561,7 @@ fn build_storage_list_reply(
     let mut frame_buf = Vec::new();
     loop {
         let more = count < left;
-        let body = StorageEntriesRef { entries: &entries[..count], more };
+        let body = StorageEntriesRef { entries: &entries[..count], more, storage };
         let candidate = Envelope::new(types::STORAGE_ENTRIES, &body)?.reply_to(reply_to);
         frame_buf.clear();
         candidate.write_cbor(&mut frame_buf);
@@ -542,12 +605,25 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             shared.storage.lock().unwrap_or_else(|e| e.into_inner()).record_open_folder(peer, &req.path);
             let platform = shared.platform.clone();
             let path = req.path;
-            let res = tokio::task::spawn_blocking(move || platform.storage_list(&path))
+            let list = move || {
+                let before = platform.storage_id(&path);
+                let entries = platform.storage_list(&path)?;
+                // A card can be changed while it's read: then it's neither's list.
+                let storage = before.filter(|id| platform.storage_id(&path).as_ref() == Some(id));
+                Ok((entries, storage))
+            };
+            let res = tokio::task::spawn_blocking(list)
                 .await
                 .unwrap_or_else(|e| Err(StorageError::Failed(e.to_string())));
             match res {
-                Ok(raw_entries) => {
-                    let reply = build_storage_list_reply(raw_entries, req.offset, env.id, MAX_FRAME_LEN)?;
+                Ok((raw_entries, storage)) => {
+                    let reply = build_storage_list_reply(
+                        raw_entries,
+                        storage.as_deref(),
+                        req.offset,
+                        env.id,
+                        MAX_FRAME_LEN,
+                    )?;
                     session.send(reply).await?;
                 }
                 Err(err) => {
@@ -866,6 +942,14 @@ pub(crate) async fn serve_read(
             let _ = send.reset(iroh::endpoint::VarInt::from_u32(READ_BROKE_OFF));
             return;
         };
+        let goes_on = tokio::select! {
+            () = active.cancel.cancelled() => false,
+            goes_on = path_again(|| path_allows(&shared, session)) => goes_on,
+        };
+        if !goes_on {
+            let _ = send.reset(iroh::endpoint::VarInt::from_u32(READ_BROKE_OFF));
+            return;
+        }
         sent += bytes.len() as u64;
         if send.write_chunk(bytes).await.is_err() {
             return;
@@ -1094,6 +1178,15 @@ pub(crate) async fn serve_write(
     let mut piece: Vec<u8> = Vec::new();
     let mut received = have;
     while received < offer.size {
+        // Not taken from the stream, the rest waits on the other device.
+        let goes_on = tokio::select! {
+            () = active.cancel.cancelled() => false,
+            goes_on = path_again(|| path_allows(&shared, session)) => goes_on,
+        };
+        if !goes_on {
+            keep_piece(&mut file, &piece).await;
+            return;
+        }
         let read = tokio::select! {
             () = active.cancel.cancelled() => {
                 keep_piece(&mut file, &piece).await;

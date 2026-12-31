@@ -239,7 +239,7 @@ impl KnownLabels {
 }
 
 /// Whether Windows didn't say which monitor is which the last time [`monitors`]
-/// asked, for one that isn't known from before.
+/// asked, known from before or not.
 static UNKNOWN: AtomicBool = AtomicBool::new(false);
 
 pub fn monitors_unknown() -> bool {
@@ -271,8 +271,8 @@ pub fn monitors() -> Vec<Monitor> {
         };
         now.push((device, monitor));
     }
-    let (monitors, all_known) = KNOWN.lock().unwrap_or_else(|e| e.into_inner()).complete(now);
-    UNKNOWN.store(!all_known, Ordering::Release);
+    let (monitors, all_said) = KNOWN.lock().unwrap_or_else(|e| e.into_inner()).complete(now);
+    UNKNOWN.store(!all_said, Ordering::Release);
     monitors
 }
 
@@ -319,6 +319,37 @@ fn device_name(monitor: HMONITOR) -> Option<String> {
     // SAFETY: Windows validates the handle; the size says that the longer struct is behind the pointer.
     let known = unsafe { GetMonitorInfoW(monitor, (&raw mut info).cast()) };
     known.as_bool().then(|| text(&info.szDevice))
+}
+
+/// A screen by what stays the same when it's gone for a while.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Known {
+    /// The monitor's device path.
+    pub monitor: String,
+    pub label: Label,
+}
+
+/// What Windows says `display` is; `None` while it says nothing.
+pub fn known(display: Display) -> Option<Known> {
+    let device = device_name(display.monitor)?;
+    let paths = active_paths()?;
+    let monitor = paths.iter().find(|path| path.device == device)?.monitor.clone();
+    let label = label_all(&[device], &paths).pop()?;
+    (!monitor.is_empty()).then_some(Known { monitor, label })
+}
+
+/// The screen on the monitor with this device path, if it's on the desktop.
+pub fn by_monitor(monitor: &str) -> Option<Display> {
+    let paths = active_paths()?;
+    let device = &paths.iter().find(|path| path.monitor == monitor)?.device;
+    list().into_iter().find(|display| device_name(display.monitor).as_ref() == Some(device))
+}
+
+/// Whether the monitor with this device path is on the desktop and surely made by a driver.
+pub fn is_virtual(monitor: &str) -> Option<bool> {
+    let paths = active_paths()?;
+    let device = paths.iter().find(|path| path.monitor == monitor)?.device.clone();
+    label_all(&[device], &paths).pop()?.is_virtual
 }
 
 fn active_paths() -> Option<Vec<Path>> {
@@ -604,6 +635,12 @@ mod tests {
             assert_eq!(monitors.iter().filter(|m| m.id == monitor.id).count(), 1);
             assert_eq!(monitors.iter().filter(|m| m.number == monitor.number).count(), 1);
         }
+        for display in list() {
+            let Some(known) = known(display) else { continue };
+            assert_eq!(by_monitor(&known.monitor), Some(display));
+            assert_eq!(is_virtual(&known.monitor), known.label.is_virtual);
+        }
+        assert_eq!((by_monitor("no such one"), is_virtual("no such one")), (None, None));
     }
 
     #[test]

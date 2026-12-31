@@ -19,16 +19,17 @@ Column {
         return role === "pc" ? ["clipboard", "clipboard_receive"] : logic.allowKeys
     }
 
+    Glides {}
     Repeater {
         // By ID: a phone coming near or going would otherwise make its card,
         // unfolded and focused as it may be, again.
-        model: section.logic && section.logic.deviceIds.length > 0 ? section.logic.deviceIds.split(",") : []
+        model: SyncModel { rows: section.logic ? section.logic.deviceIds.split(",") : [] }
         delegate: Card {
             id: card
             // The device's ID.
-            required property string modelData
-            readonly property var device: section.logic.device(modelData) || ({})
-            readonly property string deviceId: modelData
+            required property string rid
+            readonly property var device: section.logic.device(rid) || ({})
+            readonly property string deviceId: rid
             readonly property string deviceName: device.name || ""
             readonly property string role: device.role || ""
             readonly property bool online: Boolean(device.online)
@@ -65,6 +66,7 @@ Column {
                 width: parent.width
                 spacing: 4
 
+                Glides {}
                 Row {
                     width: parent.width
                     spacing: 12
@@ -130,27 +132,27 @@ Column {
                 }
 
                 Repeater {
-                    model: card.missing
+                    model: SyncModel { rows: card.missing.map(p => p.id) }
                     delegate: Column {
                         id: missingRow
-                        required property var modelData
+                        required property string rid
                         width: parent.width
                         Divider { width: parent.width }
                         ListRow {
-                            objectName: "missing:" + missingRow.modelData.id
+                            objectName: "missing:" + missingRow.rid
                             width: parent.width
                             iconPath: StrokeIcons.settingsWarning
-                            title: section.logic.permissionName(missingRow.modelData.id)
+                            title: section.logic.permissionName(missingRow.rid)
                             description: qsTr("Not allowed on %1").arg(card.deviceName)
-                            reason: card.askNote("permission:" + missingRow.modelData.id)
+                            reason: card.askNote("permission:" + missingRow.rid)
                             reasonMuted: true
                             Button {
-                                objectName: "ask:permission:" + missingRow.modelData.id
-                                visible: card.askShown("permission:" + missingRow.modelData.id)
+                                objectName: "ask:permission:" + missingRow.rid
+                                visible: card.askShown("permission:" + missingRow.rid)
                             variant: "text"
                             size: "sm"
                             text: section.logic.askLabel(card.role)
-                            onClicked: section.logic.ask(card.deviceId, "permission:" + missingRow.modelData.id)
+                            onClicked: section.logic.ask(card.deviceId, "permission:" + missingRow.rid)
                         }
                         }
                     }
@@ -159,6 +161,7 @@ Column {
                 Column {
                     visible: card.notAllowed.length > 0
                     width: parent.width
+                    Glides {}
                     Divider { width: parent.width }
                     Txt {
                         width: parent.width
@@ -169,24 +172,24 @@ Column {
                         text: qsTr("Not allowed for this PC")
                     }
                     Repeater {
-                        model: card.notAllowed
+                        model: SyncModel { rows: card.notAllowed }
                         delegate: ListRow {
                             id: offRow
-                            required property string modelData
-                            objectName: "off:" + modelData
+                            required property string rid
+                            objectName: "off:" + rid
                             width: parent.width
                             iconPath: StrokeIcons.settingsLock
-                            title: section.logic.allowName(modelData)
+                            title: section.logic.allowName(rid)
                             description: qsTr("Off on %1").arg(card.deviceName)
-                            reason: card.askNote("allow:" + modelData)
+                            reason: card.askNote("allow:" + rid)
                             reasonMuted: true
                             Button {
-                                objectName: "ask:allow:" + offRow.modelData
-                                visible: card.askShown("allow:" + offRow.modelData)
+                                objectName: "ask:allow:" + offRow.rid
+                                visible: card.askShown("allow:" + offRow.rid)
                             variant: "text"
                             size: "sm"
                             text: section.logic.askLabel(card.role)
-                            onClicked: section.logic.ask(card.deviceId, "allow:" + offRow.modelData)
+                            onClicked: section.logic.ask(card.deviceId, "allow:" + offRow.rid)
                         }
                         }
                     }
@@ -197,6 +200,7 @@ Column {
                     readonly property int count: card.granted.length + card.allowed.length
                     visible: count > 0
                     width: parent.width
+                    Glides {}
                     Divider { width: parent.width }
                     ListRow {
                         id: allowedRow
@@ -238,8 +242,16 @@ Column {
     // This PC's own prerequisites.
     Card {
         id: pcCard
+        objectName: "pcCard"
         readonly property bool showCamera: Qt.platform.os === "windows"
         readonly property bool showUnlock: Qt.platform.os === "windows" && AppController.unlockNeedsProgramFiles()
+        property bool onMac: Qt.platform.os === "osx"
+        // Looked at again when the user is back from System Settings.
+        property bool controlAllowed: AppController.accessibilityGranted()
+        Connections {
+            target: Qt.application
+            function onStateChanged() { pcCard.controlAllowed = AppController.accessibilityGranted() }
+        }
         width: parent.width
         Column {
             width: parent.width
@@ -306,8 +318,29 @@ Column {
                     description: qsTr("Needs NectarLink in Program Files, its default folder. Reinstall it there; your settings and pairings stay.")
                 }
             }
+            Column {
+                visible: pcCard.onMac
+                width: parent.width
+                Divider { width: parent.width }
+                ListRow {
+                    objectName: "macControlRow"
+                    width: parent.width
+                    iconPath: StrokeIcons.settingsShield
+                    title: qsTranslate("SettingsPage", "Mouse and keyboard permission")
+                    description: pcCard.controlAllowed
+                        ? qsTranslate("SettingsPage", "Allowed. Other devices can move this Mac's pointer and type here.") : ""
+                    Button {
+                        objectName: "macControlAllow"
+                        visible: !pcCard.controlAllowed
+                        variant: "tonal"
+                        size: "sm"
+                        text: qsTranslate("SettingsPage", "Allow…")
+                        onClicked: AppController.openAccessibilitySettings()
+                    }
+                }
+            }
             Txt {
-                visible: !pcCard.showCamera && !pcCard.showUnlock
+                visible: !pcCard.showCamera && !pcCard.showUnlock && !pcCard.onMac
                 width: parent.width
                 topPadding: 4
                 role: "bodySmall"

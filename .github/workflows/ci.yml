@@ -152,6 +152,11 @@ jobs:
           python3 scripts/check-qml-files.py
           python3 scripts/check-qml-mirroring.py --self-test
           python3 scripts/check-qml-mirroring.py
+      - name: The Plasma widget is well-formed
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          python3 desktop/plasma/pack.py --check
+          python3 -m unittest discover -s desktop/plasma/tests
       - name: Clippy
         if: needs.changes.outputs.core == 'true'
         shell: bash
@@ -265,6 +270,15 @@ jobs:
         run: cargo build --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update --bins --tests
       - name: Tests
         run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update
+      # Moves and deletes files as people do, in a sync root of its own that Windows really
+      # serves. A process of its own: the app's core is one per process.
+      - name: The phone's folder in File Explorer
+        if: ${{ !cancelled() }}
+        # It takes two.
+        timeout-minutes: 10
+        env:
+          NECTARLINK_TEST_SYNC_ROOT: "1"
+        run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update --bin nectarlink-desktop -- --ignored --exact --nocapture storage::imp::win::explorer_tests::what_people_do_with_the_phones_folder
       # The release jobs check their builds have none of it; this shows the check finds it.
       - name: The debug build has the dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py --expect-present target/debug/nectarlink-desktop.exe
@@ -412,6 +426,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: ./scripts/smoke-upgrade.ps1 -From v0.1.7
+      # The only version with an updater program of its own.
+      - name: Check the upgrade from v0.1.8-nightly.10
+        timeout-minutes: 12
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/smoke-upgrade.ps1 -From v0.1.8-nightly.10
       - name: Check upgrades from v0.1.6 and custom installation folders
         timeout-minutes: 12
         shell: pwsh
@@ -454,6 +475,33 @@ jobs:
           name: nectarlink-windows-x64
           path: target/package/*-setup.exe
           retention-days: 14
+
+  # Needs the published versions and their real feeds, so it can fail for reasons that aren't
+  # this commit's. Not required.
+  desktop-update:
+    name: An update arrives by itself (${{ matrix.from }})
+    needs: desktop
+    runs-on: windows-latest
+    timeout-minutes: 55
+    # The nightly and the release want a run that passed, and this one may fail by itself.
+    # It still shows as failed: look at it before tagging.
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        from: [GitHub, the second place]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: nectarlink-windows-x64
+          path: target/package
+      - name: Install this build and wait for the newest published version
+        shell: pwsh
+        run: ./scripts/smoke-update-arrives.ps1 ${{ matrix.from != 'GitHub' && '-WithoutGitHub' || '' }}
 
   desktop-arm64:
     name: Windows app (ARM64 cross build)
@@ -851,6 +899,11 @@ jobs:
             dpkg-deb -c dist/*.deb | grep -F "./usr/lib/nectarlink/$file"
             tar -tzf dist/*.tar.gz | grep -E "^Nectarlink-[^/]+/$file\$"
           done
+          # The widget for KDE Plasma.
+          for file in metadata.json contents/locale/de/LC_MESSAGES/plasma_applet_org.nectarlink.phone.mo; do
+            dpkg-deb -c dist/*.deb | grep -F "./usr/share/plasma/plasmoids/org.nectarlink.phone/$file"
+            tar -tzf dist/*.tar.gz | grep -E "^Nectarlink-[^/]+/share/plasma/plasmoids/org.nectarlink.phone/$file\$"
+          done
           # The CLI and the units of the headless node (#731).
           dpkg-deb -c dist/*.deb | grep -F ./usr/bin/nectarlink
           dpkg-deb -c dist/*.deb | grep -F ./usr/lib/systemd/user/nectarlink-node.service
@@ -883,8 +936,8 @@ jobs:
     if: needs.changes.outputs.linux_pkg == 'true'
     runs-on: ubuntu-latest
     # Installing and removing each package in a clean container takes 2 to 8
-    # minutes depending on the mirrors; 10 cut good runs off.
-    timeout-minutes: 20
+    # minutes depending on the mirrors; on a morning when Ubuntu's were slow, 20 cut good runs off.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install the packaging tools

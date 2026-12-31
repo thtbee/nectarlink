@@ -206,7 +206,25 @@ Window {
                 id: bodyCol
                 width: parent.width
 
+                // Another player shows: it comes in where the one before was. The
+                // window has its new height at once.
+                Connections {
+                    target: mediaSel
+                    function onActiveMediaRowChanged() { Qt.callLater(bodyCol.turn) }
+                }
+                property string turnedTo: ""
+                function turn() {
+                    const row = mediaSel.activeMediaRow
+                    const shown = row >= 0 && players.count > row ? players.itemAt(row) : null
+                    const now = shown ? shown.deviceId + "|" + shown.playerId : "none"
+                    if (shown && turnedTo !== "" && turnedTo !== now)
+                        shown.comeIn()
+                    turnedTo = now
+                }
+                Component.onCompleted: Qt.callLater(turn)
+
                 Repeater {
+                    id: players
                     model: MediaList
                     delegate: NowPlaying {
                         required property int index

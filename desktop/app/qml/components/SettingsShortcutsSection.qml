@@ -12,20 +12,39 @@ SettingsSection {
     // Only Windows has these: macOS has no global shortcuts yet.
     readonly property bool besidePhone: Qt.platform.os === "windows"
 
+    // Whether the desktop keeps the global shortcuts itself, as DesktopShortcutRows has it.
+    readonly property bool keptByDesktop: {
+        try { return JSON.parse(Preferences.desktopShortcutsJson || "null") !== null } catch (e) { return false }
+    }
+
     // The shortcuts in use other than `setting`'s, with what each does.
     function except(setting) {
+        // The desktop has its own keys for these, or there are none (macOS).
+        const noGlobal = page.onMac || keptByDesktop
         return [
-            { setting: "commandPaletteHotkey", name: qsTranslate("SettingsPage", "Command palette") },
-            { setting: "shelfHotkey", name: qsTranslate("SettingsPage", "Shelf") },
-            { setting: "continuityPhotoHotkey", name: qsTranslate("SettingsPage", "Take photo") },
-            { setting: "continuityScanHotkey", name: qsTranslate("SettingsPage", "Scan document") },
-            { setting: "typeOtpHotkey", name: qsTranslate("SettingsPage", "Type latest code"), off: !Preferences.typeOtpHotkeyOn },
-            { setting: "lockPhoneHotkey", name: qsTranslate("SettingsPage", "Lock phone") },
-            { setting: "besideSwitchHotkey", name: qsTranslate("SettingsPage", "Mouse to the phone and back"), off: !besidePhone },
-            { setting: "besideLeftHotkey", name: qsTranslate("SettingsPage", "Beside this PC: left"), off: !besidePhone },
-            { setting: "besideRightHotkey", name: qsTranslate("SettingsPage", "Beside this PC: right"), off: !besidePhone },
-            { setting: "besideTopHotkey", name: qsTranslate("SettingsPage", "Beside this PC: top"), off: !besidePhone }
+            { setting: "commandPaletteHotkey", name: qsTranslate("SettingsPage", "Command palette"), off: noGlobal },
+            { setting: "shelfHotkey", name: qsTranslate("SettingsPage", "Shelf"), off: noGlobal },
+            { setting: "continuityPhotoHotkey", name: qsTranslate("SettingsPage", "Take photo"), off: noGlobal },
+            { setting: "continuityScanHotkey", name: qsTranslate("SettingsPage", "Scan document"), off: noGlobal },
+            { setting: "typeOtpHotkey", name: qsTranslate("SettingsPage", "Type latest code"), off: noGlobal || !Preferences.typeOtpHotkeyOn },
+            { setting: "lockPhoneHotkey", name: qsTranslate("SettingsPage", "Lock phone"), off: noGlobal },
+            { setting: "besideSwitchHotkey", name: qsTranslate("SettingsPage", "Mouse to the phone and back"), off: noGlobal || !besidePhone },
+            { setting: "besideLeftHotkey", name: qsTranslate("SettingsPage", "Beside this PC: left"), off: noGlobal || !besidePhone },
+            { setting: "besideRightHotkey", name: qsTranslate("SettingsPage", "Beside this PC: right"), off: noGlobal || !besidePhone },
+            { setting: "besideTopHotkey", name: qsTranslate("SettingsPage", "Beside this PC: top"), off: noGlobal || !besidePhone },
+            { setting: "mirrorBackHotkey", name: qsTranslate("SettingsPage", "Back on the phone") },
+            { setting: "mirrorHomeHotkey", name: qsTranslate("SettingsPage", "Home on the phone") },
+            { setting: "mirrorRecentsHotkey", name: qsTranslate("SettingsPage", "Recent apps on the phone") },
+            { setting: "mirrorNotificationsHotkey", name: qsTranslate("SettingsPage", "Notifications on the phone") }
         ].filter((s) => s.setting !== setting && !s.off).map((s) => ({ name: s.name, keys: Preferences[s.setting] }))
+    }
+
+    // The same for one that works in the phone's windows, with what those have already.
+    function exceptInWindows(setting) {
+        return except(setting).concat([
+            { name: qsTranslate("PcScreenWindow", "Copy screenshot"), keys: "Ctrl+Shift+C" },
+            { name: qsTranslate("SettingsPage", "Toolbar in mirroring and app windows"), keys: "Ctrl+Shift+T" }
+        ])
     }
 
     settingsSection: "shortcuts"
@@ -307,10 +326,62 @@ SettingsSection {
             }
         }
 
+        // The phone's own buttons (#1857), only while one of its windows has the
+        // keyboard: on every system, and none has keys until they're set.
+        Card {
+            objectName: "mirrorShortcuts"
+            width: parent.width
+            Column {
+                width: parent.width
+                ListRow {
+                    width: parent.width
+                    iconPath: StrokeIcons.phone
+                    title: qsTranslate("SettingsPage", "In the phone's screen and app windows")
+                    newKey: "mirror-shortcuts"
+                    description: qsTranslate("SettingsPage", "These work while one of those windows has the keyboard. To use a mouse button, give it the same keys in the mouse's own software.")
+                }
+                ShortcutRow {
+                    width: parent.width
+                    subRow: true
+                    title: qsTranslate("SettingsPage", "Back on the phone")
+                    setting: "mirrorBackHotkey"
+                    label: title
+                    others: shortcuts.exceptInWindows("mirrorBackHotkey")
+                }
+                ShortcutRow {
+                    width: parent.width
+                    subRow: true
+                    title: qsTranslate("SettingsPage", "Home on the phone")
+                    setting: "mirrorHomeHotkey"
+                    label: title
+                    others: shortcuts.exceptInWindows("mirrorHomeHotkey")
+                }
+                ShortcutRow {
+                    width: parent.width
+                    subRow: true
+                    title: qsTranslate("SettingsPage", "Recent apps on the phone")
+                    description: qsTranslate("SettingsPage", "In the phone's screen only.")
+                    setting: "mirrorRecentsHotkey"
+                    label: title
+                    others: shortcuts.exceptInWindows("mirrorRecentsHotkey")
+                }
+                ShortcutRow {
+                    width: parent.width
+                    subRow: true
+                    title: qsTranslate("SettingsPage", "Notifications on the phone")
+                    description: qsTranslate("SettingsPage", "In the phone's screen only.")
+                    setting: "mirrorNotificationsHotkey"
+                    label: title
+                    others: shortcuts.exceptInWindows("mirrorNotificationsHotkey")
+                }
+            }
+        }
+
         Card {
             width: parent.width
             Column {
                 width: parent.width
+                Glides {}
                 ListRow {
                     id: rulesRow
                     width: parent.width
@@ -346,13 +417,13 @@ SettingsSection {
                     }
                 }
                 Repeater {
-                    model: page.automationRuleCount
+                    model: SyncModel { rows: page.automationRules.map(r => r.id) }
                     delegate: Column {
                         id: autoRuleDelegate
                         readonly property bool platformExcluded: page.onMac && rule.actionKind === "pause_pc_media"
                         visible: !platformExcluded
-                        required property int index
-                        readonly property var rule: page.automationRules[index] || ({})
+                        required property string rid
+                        readonly property var rule: page.automationRules.find(r => r.id === rid) || ({})
                         // The arrow points the way the line reads.
                         readonly property string ruleTitle: page.formatTrigger(rule.trigger)
                             + (Theme.arabic ? " ← " : " → ")

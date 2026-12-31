@@ -124,8 +124,10 @@ impl RemoteDesktopPortal {
             .is_ok()
     }
 
-    pub(super) fn move_absolute(&self, x: f32, y: f32, width: i32, height: i32) -> bool {
-        let (stream, width, height) = self.stream.unwrap_or((0, width, height));
+    /// Puts the pointer on the shared screen. A session without one has nowhere
+    /// to put it: the portal takes a point on one of its streams only.
+    pub(super) fn move_absolute(&self, x: f32, y: f32) -> bool {
+        let Some((stream, width, height)) = self.stream else { return false };
         let (x, y) = normalized_to_pixels(x, y, width, height);
         let opts: HashMap<&str, zbus::Variant<'_>> = HashMap::new();
         self.conn
@@ -143,7 +145,7 @@ impl RemoteDesktopPortal {
     pub(crate) fn screencast_pointer(&self, input: MirrorInput, allowed: impl FnOnce() -> bool + Send) {
         super::non_tokio(|| {
             let mut pointer = self.screencast_pointer.lock().unwrap_or_else(|e| e.into_inner());
-            let (Some(state), Some((_, width, height))) = (pointer.as_mut(), self.stream) else { return };
+            let Some(state) = pointer.as_mut() else { return };
             if !allowed() {
                 return;
             }
@@ -151,23 +153,23 @@ impl RemoteDesktopPortal {
             match input {
                 // One pointer, as everywhere on this PC (`mirror.touch.multi` isn't offered).
                 MirrorInput::Touch { action, x, y, pointer: 0 } => match action {
-                    TouchAction::Down if !state.held_left && self.move_absolute(x, y, width, height) => {
+                    TouchAction::Down if !state.held_left && self.move_absolute(x, y) => {
                         // A failed reply can still mean the down event was sent.
                         state.held_left = true;
                         self.button(left, true);
                     }
                     TouchAction::Move if state.held_left => {
-                        self.move_absolute(x, y, width, height);
+                        self.move_absolute(x, y);
                     }
                     TouchAction::Up if state.held_left => {
-                        self.move_absolute(x, y, width, height);
+                        self.move_absolute(x, y);
                         state.held_left = !self.button(left, false);
                     }
                     _ => {}
                 },
                 MirrorInput::Scroll { x, y, dx, dy, .. } => {
                     let (nx, ny) = state.accumulate_scroll(dx, dy);
-                    if (nx != 0 || ny != 0) && self.move_absolute(x, y, width, height) {
+                    if (nx != 0 || ny != 0) && self.move_absolute(x, y) {
                         self.scroll(nx, ny);
                     }
                 }
@@ -186,11 +188,11 @@ impl RemoteDesktopPortal {
         use nectarlink_core::MirrorMouse;
         super::non_tokio(|| {
             let mut pointer = self.screencast_pointer.lock().unwrap_or_else(|e| e.into_inner());
-            let (Some(state), Some((_, width, height))) = (pointer.as_mut(), self.stream) else { return };
+            let Some(state) = pointer.as_mut() else { return };
             if !allowed() {
                 return;
             }
-            let placed = self.move_absolute(mouse.x, mouse.y, width, height);
+            let placed = self.move_absolute(mouse.x, mouse.y);
             for (held, bit, code) in [
                 (&mut state.held_left, MirrorMouse::LEFT, BTN_LEFT),
                 (&mut state.held_right, MirrorMouse::RIGHT, BTN_RIGHT),
@@ -338,7 +340,13 @@ pub(super) fn with_wayland_portal<F: FnOnce(&RemoteDesktopPortal) -> bool + Send
     match INPUT_PORTAL.with(|portal| portal.borrow().clone()) {
         InputPortal::Screencast(portal) => portal.as_deref().is_some_and(|p| super::non_tokio(|| f(p))),
         InputPortal::Standalone => super::non_tokio(|| {
-            let Some(portal) = standalone_portal() else { return false };
+            let portal = match standalone_portal() {
+                Standalone::Open(portal) => portal,
+                // Its place is in the desktop, which asks the user first: any other way
+                // would ask a second time, or reach X11 programs only.
+                Standalone::Asking => return true,
+                Standalone::Unavailable => return false,
+            };
             let done = f(&portal);
             if !done {
                 // Its session is gone: another one next time.
@@ -346,6 +354,15 @@ pub(super) fn with_wayland_portal<F: FnOnce(&RemoteDesktopPortal) -> bool + Send
             }
             done
         }),
+    }
+}
+
+/// Puts the pointer on the screen being shared, when its session may control it.
+/// The session for a touchpad and keyboard shares no screen, so it isn't asked for.
+pub(super) fn place_on_shared_screen(x: f32, y: f32) -> bool {
+    match INPUT_PORTAL.with(|portal| portal.borrow().clone()) {
+        InputPortal::Screencast(Some(portal)) => super::non_tokio(|| portal.move_absolute(x, y)),
+        InputPortal::Screencast(None) | InputPortal::Standalone => false,
     }
 }
 
@@ -407,29 +424,78 @@ fn follow_end(portal: Arc<RemoteDesktopPortal>) {
     });
 }
 
-pub(super) fn standalone_portal() -> Option<Arc<RemoteDesktopPortal>> {
+/// The session for a phone's touchpad and keyboard, as an event finds it.
+pub(super) enum Standalone {
+    Open(Arc<RemoteDesktopPortal>),
+    /// The desktop asks the user now. What comes meanwhile is dropped.
+    Asking,
+    Unavailable,
+}
+
+/// How long an event waits for a session. A desktop that kept the user's answer
+/// gives one sooner. A question can stay open for a minute, and what the other
+/// device sends next would wait behind the event.
+const SESSION_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// A session is being asked for.
+static ASKING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Held by whoever asks for a session.
+struct Asker;
+
+impl Asker {
+    fn new() -> Option<Self> {
+        // Made only by the one who asks: any other would end the asking as it's dropped.
+        if ASKING.swap(true, std::sync::atomic::Ordering::AcqRel) { None } else { Some(Self) }
+    }
+}
+
+impl Drop for Asker {
+    fn drop(&mut self) {
+        ASKING.store(false, std::sync::atomic::Ordering::Release);
+    }
+}
+
+pub(super) fn standalone_portal() -> Standalone {
     use std::time::{Duration, Instant};
     if let Some(portal) = open_portal() {
-        return Some(portal);
+        return Standalone::Open(portal);
     }
-    // Don't queue gestures behind a consent prompt or prompt again on every move.
-    let mut retry = RETRY.try_lock().ok()?;
-    if retry.is_some_and(|at| at > Instant::now()) {
-        return None;
+    // One question at a time.
+    let Some(asker) = Asker::new() else { return Standalone::Asking };
+    if RETRY.lock().unwrap_or_else(|e| e.into_inner()).is_some_and(|at| at > Instant::now()) {
+        return Standalone::Unavailable;
     }
     // Another event may have opened it since the look above.
     if let Some(portal) = open_portal() {
-        return Some(portal);
+        return Standalone::Open(portal);
     }
-    let mut declined = false;
-    let Some(portal) = RemoteDesktopPortal::connect(&mut declined).map(Arc::new) else {
-        let delay = if declined { DECLINED_FOR } else { Duration::from_secs(60) };
-        *retry = Some(Instant::now() + delay);
-        return None;
+    let (tell, told) = std::sync::mpsc::channel();
+    let ask = move || {
+        let mut declined = false;
+        let portal = RemoteDesktopPortal::connect(&mut declined).map(Arc::new);
+        if let Some(portal) = &portal {
+            *PORTAL.lock().unwrap_or_else(|e| e.into_inner()) = Some(portal.clone());
+            follow_end(portal.clone());
+        } else {
+            let delay = if declined { DECLINED_FOR } else { Duration::from_secs(60) };
+            *RETRY.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now() + delay);
+        }
+        drop(asker);
+        // Nobody listens once the event has gone on without it.
+        let _ = tell.send(portal);
     };
-    *PORTAL.lock().unwrap_or_else(|e| e.into_inner()) = Some(portal.clone());
-    follow_end(portal.clone());
-    Some(portal)
+    if std::thread::Builder::new().name("remote-ask".into()).spawn(ask).is_err() {
+        return Standalone::Unavailable;
+    }
+    match told.recv_timeout(SESSION_WAIT) {
+        Ok(Some(portal)) => Standalone::Open(portal),
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+            tracing::info!("the desktop asks whether this PC may be controlled: input waits for the answer");
+            Standalone::Asking
+        }
+        Ok(None) | Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => Standalone::Unavailable,
+    }
 }
 
 pub(super) fn has_remote_desktop_portal() -> bool {

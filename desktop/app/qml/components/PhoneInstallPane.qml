@@ -164,6 +164,7 @@ Column {
         Column {
             width: parent.width
             spacing: 0
+            Glides {}
 
             Step {
                 width: parent.width
@@ -273,9 +274,10 @@ Column {
 
                 // Phones adb sees that aren't ready yet, each with what to do.
                 Repeater {
-                    model: pane.phones.filter(p => p.state !== "ready")
+                    model: SyncModel { rows: pane.phones.filter(p => p.state !== "ready").map(p => Object.assign({ id: p.serial }, p)) }
                     delegate: Hint {
-                        required property var modelData
+                        required property string json
+                        readonly property var modelData: JSON.parse(json)
                         width: parent ? parent.width : 0
                         iconPath: modelData.state === "unauthorized" ? Icons.phone : Icons.warning
                         attention: modelData.state === "unauthorized"
@@ -347,11 +349,11 @@ Column {
                 }
 
                 Repeater {
-                    model: pane.readyPhones
+                    model: SyncModel { rows: pane.readyPhones.map(p => Object.assign({ id: p.serial }, p)) }
                     delegate: PhoneRow {
-                        required property var modelData
+                        required property string json
                         width: parent ? parent.width : 0
-                        phone: modelData
+                        phone: JSON.parse(json)
                     }
                 }
             }
@@ -398,19 +400,14 @@ Column {
                 id: tick
                 anchors.centerIn: parent
                 visible: step.done
+                // A small pop when the step is done.
+                scale: step.done ? 1 : 0.4
+                Lively on scale {}
                 size: 18
                 name: Icons.check
                 color: Theme.primaryContent
             }
-            // A small pop when the step is done.
-            SequentialAnimation {
-                id: pop
-                NumberAnimation { target: dot; property: "scale"; to: 1.18; duration: 140; easing.type: Easing.OutCubic }
-                NumberAnimation { target: dot; property: "scale"; to: 1.0; duration: 220; easing.type: Easing.OutBack }
-            }
         }
-        onDoneChanged: if (done && pane.motion) pop.restart()
-
         // The line down to the next step, filling in once this one is done.
         Rectangle {
             visible: !step.last
@@ -422,10 +419,15 @@ Column {
             color: Theme.outlineVariant
             Rectangle {
                 width: parent.width
-                height: step.done ? parent.height : 0
+                height: parent.height * filled.value
                 radius: 1
                 color: Theme.primary
-                Behavior on height { NumberAnimation { duration: pane.motion ? 360 : 0; easing.type: Easing.OutCubic } }
+                MotionSpring {
+                    id: filled
+                    feel: Theme.springMove
+                    target: step.done ? 1 : 0
+                    enabled: pane.motion
+                }
             }
         }
 
@@ -446,6 +448,7 @@ Column {
             width: header.width
             spacing: 10
             visible: step.enabled
+            Glides {}
         }
     }
 
@@ -466,7 +469,7 @@ Column {
             radius: parent.radius
             width: parent.width * Math.max(0, Math.min(1, line.value))
             color: Theme.primary
-            Behavior on width { NumberAnimation { duration: pane.motion ? 220 : 0; easing.type: Easing.OutCubic } }
+            Behavior on width { enabled: pane.motion; NumberAnimation { duration: Theme.fadeNormal; easing.type: Easing.OutCubic } }
         }
         Rectangle {
             id: sweep
@@ -599,6 +602,7 @@ Column {
             y: 14
             width: parent.width - 28
             spacing: 10
+            Glides {}
 
             Item {
                 width: parent.width
@@ -698,13 +702,8 @@ Column {
                         name: Icons.check
                         color: Theme.primaryContent
                     }
-                    scale: 1
-                    onVisibleChanged: if (visible && pane.motion) donePop.restart()
-                    SequentialAnimation {
-                        id: donePop
-                        NumberAnimation { target: doneBadge; property: "scale"; from: 0.4; to: 1.15; duration: 220; easing.type: Easing.OutCubic }
-                        NumberAnimation { target: doneBadge; property: "scale"; to: 1.0; duration: 200; easing.type: Easing.OutBack }
-                    }
+                    scale: row.mine.kind === "done" ? 1 : 0.4
+                    Lively on scale {}
                 }
                 Column {
                     width: parent.width - doneBadge.width - 12

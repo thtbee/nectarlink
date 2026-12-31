@@ -1286,6 +1286,7 @@ fn local_state(kind: DeviceKind, os: &str, adb: bool, extra: &[&str]) -> crate::
         },
         install_key: None,
         account: None,
+        computer: None,
         power: PowerLevel::NotApplicable,
         extra_capabilities: extra.iter().map(|c| (*c).to_owned()).collect(),
         battery: None,
@@ -1517,6 +1518,7 @@ fn pinned_capabilities_the_registry_asks_of_each_side() {
             "pair.files: peer=files.transfer",
             "pair.links: peer=link.open",
             "pair.control: peer=input.inject",
+            "pair.screen: peer=mirror.capture.phone here=mirror.view.phone",
         ],
     );
     assert_lines(

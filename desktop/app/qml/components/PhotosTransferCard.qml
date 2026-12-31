@@ -35,6 +35,9 @@ Rectangle {
     Accessible.role: Accessible.Pane
     Accessible.name: qsTranslate("PhotosPage", "Transfers")
 
+    // It hangs from its lower corner and grows upwards: it only fades in.
+    Glide { moves: false; comes: true }
+
     Flickable {
         id: transferViewport
         anchors.fill: parent

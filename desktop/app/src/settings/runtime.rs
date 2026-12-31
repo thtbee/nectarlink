@@ -40,6 +40,18 @@ pub fn set_pc_screen_quality(resolution: i32, fps: i32) {
     });
 }
 
+/// Whether a virtual monitor goes off the desktop when nobody looks at it.
+#[cfg(any(windows, test))]
+pub fn extra_monitor_follows() -> bool {
+    read_runtime(|s| s.extra_monitor_follows)
+}
+
+pub fn set_extra_monitor_follows(on: bool) {
+    change_runtime(|s| s.extra_monitor_follows = on);
+    #[cfg(windows)]
+    crate::platform::extra_monitor::set_follows(on);
+}
+
 pub fn set_mirror_quality(quality: &str) {
     change_runtime(|s| quality.clone_into(&mut s.mirror_quality));
 }
@@ -144,9 +156,9 @@ pub fn set_open_shared_files(on: bool) {
 }
 
 /// "Enter sends messages": Enter presses the app's Send wherever this PC
-/// types on the phone, the phone beside it too (#1191). Only Windows has
-/// the phone beside it so far.
-#[cfg_attr(not(windows), allow(dead_code))]
+/// types on the phone, the phone beside it too (#1191). Linux has no phone
+/// beside it yet.
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 pub fn enter_sends() -> bool {
     read_runtime(|s| s.enter_sends)
 }
@@ -173,6 +185,16 @@ pub fn set_received_folder(folder: Option<PathBuf>) {
     let folder = folder.filter(|p| !p.as_os_str().is_empty());
     change_runtime(|s| s.received_folder = folder);
     crate::core_host::wake_received_folder();
+}
+
+/// The folder the user chose for the phones' folders on Linux (`None` = `~/Nectarlink`).
+pub fn phones_folder() -> Option<PathBuf> {
+    read_runtime(|s| s.phones_folder.clone())
+}
+
+pub fn set_phones_folder(folder: Option<PathBuf>) {
+    let folder = folder.filter(|p| !p.as_os_str().is_empty());
+    change_runtime(|s| s.phones_folder = folder);
 }
 
 /// Whether files can be saved in `dir`: it's a folder that's there, and a
@@ -342,20 +364,20 @@ pub fn set_hide_cursor_on_phone(on: bool) {
 /// over to each at its edge. Ones that can't be read are left out.
 pub fn set_beside_places(places: Vec<BesidePlace>) {
     let places = normalize_beside_places(places);
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     let on: Vec<crate::pointer_flow::Place> = places.iter().filter_map(BesidePlace::place).collect();
     change_runtime(|s| {
         s.beside_places = places;
         s.keep_places_in_step();
     });
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     crate::pointer_out::configure(on);
 }
 
 /// Leaves the monitors with these IDs out, and puts the others back in.
 pub fn set_beside_left_out(monitors: Vec<String>) {
     change_runtime(|s| s.beside_left_out = monitors);
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     crate::pointer_out::look_again();
 }
 
@@ -413,7 +435,7 @@ pub fn set_beside_options_all(options: std::collections::HashMap<String, BesideD
     let options = normalize_beside_options(options);
     change_runtime(|s| s.beside_options = options);
     // The hook has the part of the edge that crosses.
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     crate::pointer_out::look_again();
 }
 
@@ -430,7 +452,7 @@ pub fn set_beside_options_for(device_id: &str, mut options: BesideDeviceOptions)
             s.beside_options.insert(id.to_owned(), options);
         }
     });
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     crate::pointer_out::look_again();
 }
 
@@ -767,6 +789,85 @@ pub fn normalize_hidden_apps(
             (!kept.is_empty()).then_some((device, kept))
         })
         .collect()
+}
+
+/// Apps of one phone that open together (#1085).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct AppGroup {
+    /// What a Deck tile names it by (`nectarlink_core::deck`'s IDs).
+    pub id: String,
+    /// The phone, by device ID.
+    pub device: String,
+    pub name: String,
+    /// App keys, in the order they open.
+    pub apps: Vec<String>,
+}
+
+/// Most apps in one group: as many windows as a phone runs for one PC.
+pub const MAX_GROUP_APPS: usize = 10;
+/// Most groups in all.
+pub const MAX_APP_GROUPS: usize = 100;
+/// Longest name of a group, in characters.
+const MAX_GROUP_NAME: usize = 40;
+
+/// A group's name as it may be kept: one line, not too long.
+fn group_name(name: &str) -> String {
+    let line: String = name.chars().filter(|c| !c.is_control()).collect();
+    line.trim().chars().take(MAX_GROUP_NAME).collect::<String>().trim_end().to_owned()
+}
+
+/// Groups as they may be kept: each ID once, with a phone, a name and apps.
+pub fn normalize_app_groups(groups: Vec<AppGroup>) -> Vec<AppGroup> {
+    let mut kept: Vec<AppGroup> = Vec::new();
+    for mut group in groups {
+        group.name = group_name(&group.name);
+        group.apps = normalize_app_keys(std::mem::take(&mut group.apps));
+        group.apps.retain(|key| nectarlink_core::is_app_key(key));
+        group.apps.truncate(MAX_GROUP_APPS);
+        let whole = nectarlink_core::deck::is_valid_deck_id(&group.id)
+            && !group.device.trim().is_empty()
+            && !group.name.is_empty()
+            && !group.apps.is_empty();
+        if whole && kept.len() < MAX_APP_GROUPS && !kept.iter().any(|g| g.id == group.id) {
+            kept.push(group);
+        }
+    }
+    kept
+}
+
+/// Every phone's groups of apps.
+pub fn app_groups_all() -> Vec<AppGroup> {
+    read_runtime(|s| s.app_groups.clone())
+}
+
+pub fn set_app_groups_all(groups: Vec<AppGroup>) {
+    change_runtime(|s| s.app_groups = groups);
+}
+
+/// The group called `id` by a Deck tile.
+pub fn app_group(id: &str) -> Option<AppGroup> {
+    read_runtime(|s| s.app_groups.iter().find(|g| g.id == id).cloned())
+}
+
+/// Saves a group: the one with its ID changes, any other is new and goes last.
+/// Whether it was kept.
+pub fn save_app_group(group: AppGroup) -> bool {
+    let Some(group) = normalize_app_groups(vec![group]).pop() else { return false };
+    change_runtime(|s| {
+        if let Some(old) = s.app_groups.iter_mut().find(|g| g.id == group.id) {
+            *old = group;
+            return true;
+        }
+        if s.app_groups.len() >= MAX_APP_GROUPS {
+            return false;
+        }
+        s.app_groups.push(group);
+        true
+    })
+}
+
+pub fn remove_app_group(id: &str) {
+    change_runtime(|s| s.app_groups.retain(|g| g.id != id));
 }
 
 /// A list of device IDs as it may be kept: no blanks, each once.
@@ -1230,11 +1331,13 @@ impl Settings {
         set_tray_wheel(&self.tray_wheel);
         set_tray_hover(&self.tray_hover);
         set_media_tray_hover(&self.media_tray_hover);
+        set_media_tray_wheel(&self.media_tray_wheel);
         set_media_tray(self.media_tray, self.media_tray_keep);
         set_clipboard_auto_copy_received_files(self.clipboard_auto_copy_received_files);
         set_open_shared_files(self.open_shared_files);
         set_enter_sends(self.enter_sends);
         set_received_folder(self.received_folder.clone());
+        set_phones_folder(self.phones_folder.clone());
         crate::platform::toast::set_sound(self.notification_sound);
         set_screen_edge_drop(self.screen_edge_drop, &self.screen_edge_drop_side);
         set_sync_wifi_only(self.sync_wifi_only);
@@ -1255,6 +1358,7 @@ impl Settings {
         set_mirror_quality(&self.mirror_quality);
         set_mirror_fps(self.mirror_fps);
         set_pc_screen_quality(self.pc_screen_resolution, self.pc_screen_fps);
+        set_extra_monitor_follows(self.extra_monitor_follows);
         set_flow_follow_clipboard(self.flow_follow_clipboard);
         set_hide_cursor_on_phone(self.hide_cursor_on_phone);
         set_beside_options_all(self.beside_options.clone());
@@ -1287,6 +1391,7 @@ impl Settings {
         set_shared_pinned_apps(self.shared_pinned_apps.clone());
         set_hidden_apps_all(self.hidden_apps.clone());
         set_shared_hidden_apps(self.shared_hidden_apps.clone());
+        set_app_groups_all(self.app_groups.clone());
         set_incognito_until(self.incognito_until);
         set_apps_hide_off_phones(self.apps_hide_off.clone());
         set_home_layouts_all(self.home_layouts.clone());

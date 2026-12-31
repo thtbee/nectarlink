@@ -123,6 +123,14 @@ internal fun DevicePage(
                     onSetUp = env::setUpPower,
                     onCheckedChange = { core.setControlAllowed(device.id, it) },
                 )
+                SwitchRow(
+                    key = SettingRow.DEV_SCREEN_ASKS.key,
+                    title = stringResource(R.string.phone_screen_toggle),
+                    hint = stringResource(R.string.phone_screen_toggle_hint),
+                    checked = PHONE_SCREEN_TOGGLE !in device.accessOff,
+                    icon = NectarIcons.Pref.Screen,
+                    onCheckedChange = { core.setScreenAsksAllowed(device.id, it) },
+                )
             }
         }
         if (pc) PageNote(stringResource(R.string.pc_own_screens_note))

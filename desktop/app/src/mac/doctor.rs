@@ -5,7 +5,11 @@
 
 #![allow(unsafe_code)]
 
-use std::{net::Ipv4Addr, path::Path};
+use std::{
+    net::{Ipv4Addr, UdpSocket},
+    os::fd::AsRawFd,
+    path::Path,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Firewall {
@@ -36,6 +40,46 @@ pub fn networks() -> Result<Vec<Network>, String> {
 
 pub fn adapters() -> Adapters {
     Adapters { local_address: ipv4_addresses().iter().any(|(name, ip)| on_a_network(name, *ip)), vpn: None }
+}
+
+/// Whether macOS keeps NectarLink from the devices on its networks (Privacy &
+/// Security › Local Network). It doesn't say so when asked: what's sent there
+/// has "no route to host", though the Mac has an address there.
+pub fn local_network_refused() -> bool {
+    let tries = ipv4_addresses().into_iter().filter(|(name, ip)| on_a_network(name, *ip));
+    refused(tries.map(|(_, ip)| send_nearby(ip)))
+}
+
+/// Refused on each network that was tried, and there was one.
+fn refused(tries: impl Iterator<Item = std::io::Result<()>>) -> bool {
+    let mut any = false;
+    for tried in tries {
+        match tried {
+            Err(e) if e.raw_os_error() == Some(libc::EHOSTUNREACH) => any = true,
+            _ => return false,
+        }
+    }
+    any
+}
+
+/// Sends an mDNS message that asks nothing to the network this Mac has the address `from` on.
+fn send_nearby(from: Ipv4Addr) -> std::io::Result<()> {
+    let socket = UdpSocket::bind((from, 0))?;
+    let interface = libc::in_addr { s_addr: u32::from(from).to_be() };
+    // SAFETY: the socket is open, and the option takes an `in_addr`, as long as it says.
+    let set = unsafe {
+        libc::setsockopt(
+            socket.as_raw_fd(),
+            libc::IPPROTO_IP,
+            libc::IP_MULTICAST_IF,
+            (&raw const interface).cast(),
+            size_of::<libc::in_addr>() as libc::socklen_t,
+        )
+    };
+    if set != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    socket.send_to(&[0; 12], (Ipv4Addr::new(224, 0, 0, 251), 5353)).map(|_| ())
 }
 
 /// Whether address `ip` of interface `name` means that this Mac is on a network
@@ -90,6 +134,13 @@ pub fn fix_firewall(_exe: &Path) -> Result<bool, String> {
     Err("automatic firewall configuration is not supported on macOS".into())
 }
 
+pub fn open_local_network_settings() -> bool {
+    std::process::Command::new("open")
+        .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork")
+        .spawn()
+        .is_ok()
+}
+
 pub fn open_firewall_settings() -> bool {
     let _ = std::process::Command::new("open")
         .arg("x-apple.systempreferences:com.apple.preference.security?Firewall")
@@ -111,6 +162,16 @@ mod tests {
             assert!(!on_a_network(name, home), "{name}");
         }
         assert!(!on_a_network("en0", Ipv4Addr::new(169, 254, 3, 4)), "nobody gave it an address");
+    }
+
+    #[test]
+    fn refused_means_on_every_network() {
+        let no = |code| Err(std::io::Error::from_raw_os_error(code));
+        assert!(refused([no(libc::EHOSTUNREACH)].into_iter()));
+        assert!(refused([no(libc::EHOSTUNREACH), no(libc::EHOSTUNREACH)].into_iter()));
+        assert!(!refused([no(libc::EHOSTUNREACH), Ok(())].into_iter()));
+        assert!(!refused([no(libc::ENETDOWN)].into_iter()), "something else is wrong");
+        assert!(!refused(std::iter::empty()), "no network to be kept from");
     }
 
     #[test]

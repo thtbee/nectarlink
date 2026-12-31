@@ -9,6 +9,7 @@ QtObject {
     property bool systemDark: false
     property bool reduceMotion: true
     property bool powerSaver: false
+    property bool remoteSession: false
     property string phoneColors: ""
     property string wallpaperColors: ""
     property string systemAccent: ""

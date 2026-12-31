@@ -155,6 +155,7 @@ Item {
         id: content
         width: parent.width
         spacing: panel.compact ? 12 : 16
+        Glides {}
 
         // ---- Header ----
         Item {
@@ -202,6 +203,8 @@ Item {
             width: parent.width
             spacing: 16
             visible: panel.scanning && !panel.compact
+            // For a phone aimed at it, there and still at once.
+            readonly property bool holdsStill: true
 
             HowTo { width: parent.width; align: Text.AlignHCenter }
             PairingCode { objectName: "pairingCode"; anchors.horizontalCenter: parent.horizontalCenter; room: 224 }
@@ -212,6 +215,7 @@ Item {
             width: parent.width
             spacing: 24
             visible: panel.scanning && panel.compact
+            readonly property bool holdsStill: true
 
             PairingCode { id: compactCode; anchors.verticalCenter: parent.verticalCenter; room: 172 }
 
@@ -329,6 +333,7 @@ Item {
             width: parent.width
             spacing: 10
             visible: panel.showNearby && (panel.state_ === "hosting" || panel.state_ === "starting")
+            Glides {}
 
             Txt {
                 width: parent.width
@@ -339,9 +344,10 @@ Item {
                 text: qsTr("During setup on your phone, pick this PC under “Nearby PCs”. After setup, tap “Pair a PC”, then “Pair nearby instead”. For a PC, open this page there too.")
             }
             Repeater {
-                model: Pairing.nearby
+                model: SyncModel { rows: Pairing.nearby }
                 delegate: Rectangle {
-                    required property var modelData
+                    required property string json
+                    readonly property var modelData: JSON.parse(json)
                     width: parent.width
                     height: 56
                     radius: Theme.radiusMd
@@ -408,6 +414,8 @@ Item {
             width: parent.width
             spacing: 16
             visible: panel.state_ === "comparing" || panel.state_ === "confirmed"
+            // The code is there to be read, not to be waited for.
+            readonly property bool holdsStill: true
             Txt {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter

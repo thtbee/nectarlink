@@ -19,7 +19,7 @@ use std::{
 use cxx_qt_lib::QGuiApplication;
 use cxx_qt_lib::{QQmlApplicationEngine, QString};
 
-use crate::{bridge::native::ffi, core_host, i18n, settings};
+use crate::{bridge::native::ffi, core_host, graphics, i18n, settings};
 
 pub const ARG: &str = "--trial";
 /// The line that says it runs. A later version is asked by an earlier one: never change it.
@@ -63,8 +63,10 @@ pub fn run(data_dir: &Path) -> ExitCode {
     i18n::apply_text_rendering(&settings.text_rendering, &language, settings.theme.name());
     ffi::load_bundled_fonts();
     say("graphics");
-    // Elsewhere there may be no screen to draw for, and nothing swaps versions by itself.
-    if !ffi::graphics_work() && cfg!(windows) {
+    graphics::choose_drawing(false);
+    // Drawn by the processor, as the user asked for, there's no driver to try. Elsewhere than on
+    // Windows there may be no screen to draw for, and nothing swaps versions by itself.
+    if cfg!(windows) && graphics::drawing() == graphics::Drawing::Card && !ffi::graphics_work() {
         tracing::error!("the trial can't draw with this PC's graphics");
         return ExitCode::FAILURE;
     }

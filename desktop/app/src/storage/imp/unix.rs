@@ -27,3 +27,14 @@ pub fn shutdown() {
 pub fn unregister_all() {
     platform::storage::unregister_all();
 }
+
+/// Files opened in the phone's folder leave no copy here.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub fn copies_here() -> (usize, u64) {
+    (0, 0)
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub fn free_copies() -> bool {
+    true
+}

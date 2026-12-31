@@ -9,7 +9,7 @@
 fn main() -> std::process::ExitCode {
     use std::process::ExitCode;
 
-    use nectarlink_update::{installed, open, service, watch, win::update_off};
+    use nectarlink_update::{installed, open, service, tasks, watch, win::update_off};
 
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -32,6 +32,13 @@ fn main() -> std::process::ExitCode {
         ] => installed::swap(dir.as_ref(), version, oldest_ok, *admin_only == "1"),
         [installed::REGISTER_ARG, "--dir", dir, "--admin-only", admin_only] => {
             installed::register(dir.as_ref(), *admin_only == "1")
+        }
+        [tasks::FILES_ARG, "--dir", dir, "--to", folder] => {
+            if tasks::write_files(dir.as_ref(), folder.as_ref()).is_ok() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            }
         }
         [open::OPEN_ARG, pid] => open::run(pid.parse().unwrap_or(0), false),
         [open::OPEN_ARG, pid, open::SHOWN_ARG] => open::run(pid.parse().unwrap_or(0), true),

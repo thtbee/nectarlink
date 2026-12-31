@@ -284,6 +284,7 @@ SettingsSection {
 
             Column {
                 width: parent.width
+                Glides {}
                 Txt { text: qsTranslate("SettingsPage", "Shelf"); role: "label"; muted: true; bottomPadding: 4 }
                 ListRow {
                     width: parent.width

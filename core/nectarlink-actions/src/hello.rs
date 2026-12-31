@@ -7,6 +7,9 @@
 //! 2. The app answers with the [`proof`] for that nonce and its own port, so an
 //!    answer fetched from the app by a program on another port doesn't fit.
 //!
+//! The widget command asks the local API the same with `GET /v1/hello`, which
+//! answers with [`api_proof`]: words of its own, so neither proof fits the other.
+//!
 //! `nectarlink-mcp` has the other side (`client.rs`), with the same test values.
 
 use hmac::{Hmac, KeyInit, Mac};
@@ -26,8 +29,16 @@ pub fn who(token_hash: &str) -> String {
 
 /// The app's answer to `nonce` on `port`; `None` for something that isn't a nonce.
 pub fn proof(token_hash: &str, nonce: &str, port: u16) -> Option<String> {
-    let valid = nonce.len() == 32 && nonce.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
-    valid.then(|| keyed(token_hash, &format!("nectarlink agents app v1|{nonce}|{port}")))
+    is_nonce(nonce).then(|| keyed(token_hash, &format!("nectarlink agents app v1|{nonce}|{port}")))
+}
+
+/// The local API's answer to `nonce` on `port`; `None` for something that isn't a nonce.
+pub fn api_proof(token_hash: &str, nonce: &str, port: u16) -> Option<String> {
+    is_nonce(nonce).then(|| keyed(token_hash, &format!("nectarlink local api v1|{nonce}|{port}")))
+}
+
+fn is_nonce(nonce: &str) -> bool {
+    nonce.len() == 32 && nonce.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 #[cfg(test)]
@@ -44,10 +55,16 @@ mod tests {
             proof(&hash, nonce, 53321).as_deref(),
             Some("696ede28bd276db5b09f656405d3f78444902b41f33d2ec471380f5dbda428b8")
         );
+        assert_eq!(
+            api_proof(&hash, nonce, 53320).as_deref(),
+            Some("9474eaae11d2522f2d7e9ee09b6e14d2d7d23ff4d371724dba4daf842e13c417")
+        );
+        assert_ne!(api_proof(&hash, nonce, 53321), proof(&hash, nonce, 53321));
         assert_ne!(proof(&hash, nonce, 53322), proof(&hash, nonce, 53321));
         assert_ne!(proof(&crate::store::token_hash("x"), nonce, 53321), proof(&hash, nonce, 53321));
         for bad in ["", "0011", "00112233445566778899AABBCCDDEEFF", "0011223344556677889|aabbccddeeff"] {
             assert_eq!(proof(&hash, bad, 53321), None, "{bad}");
+            assert_eq!(api_proof(&hash, bad, 53320), None, "{bad}");
         }
     }
 }

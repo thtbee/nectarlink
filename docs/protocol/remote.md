@@ -25,6 +25,10 @@ Input is governed by the `remote_input` per-device toggle on the PC, which is
 - The first time a phone asks while the toggle is off, the PC prompts the user
   once to allow or decline remote input for that phone. The user can also
   change the toggle at any time in the phone's device settings on the PC.
+- A prompt nobody answered closes after a minute. The PC shows it again when
+  the phone starts anew: its first request after 4 seconds without one, or
+  after 10 minutes if the connection was lost in between. A phone that keeps
+  asking (its remote is still open) doesn't bring it back.
 
 ## 2. Transport
 
@@ -68,7 +72,8 @@ t = "ok"            re = n
 
 **`remote.check`** verifies whether the PC currently accepts remote input from
 the sender. If `remote_input` is off, the PC replies with `DENIED` and shows
-its one-time prompt if it hasn't already asked for this phone.
+its one-time prompt if it hasn't already asked for this phone (or nobody
+answered, §1).
 
 **`remote.input`** executes a discrete input action (`button`, `scroll`,
 `text`, `key`, `slide`, `laser`, or one of §3.1 to §3.5). Sending `type = "move"` in `remote.input`
@@ -197,7 +202,9 @@ and the PC does what its own touchpad would:
 
 The first `switcher_*` opens the app switcher and holds it open; the PC lets
 go of Alt on `switcher_done`, after 8 seconds without a `switcher_*`, when
-the link drops, or when `remote_input` is turned off.
+the link drops, or when `remote_input` is turned off. A Mac whose keyboard is
+on the PC (mirror.md §4.1) sends them for Command+Tab, and `switcher_done` when
+Command is let go.
 
 ### 3.3 Screen magnifier (`magnify`)
 

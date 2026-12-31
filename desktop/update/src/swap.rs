@@ -27,8 +27,11 @@ pub const ADDED: &str = "previous.added";
 /// Beside the app, one of a version's own files: the names of all of them, one a line. What the
 /// next version doesn't have any more is taken out by it.
 pub const FILES: &str = "files.txt";
-/// The same for versions before 0.1.8, which have no list.
+/// The same for versions before 0.1.9, which have no list.
 const NO_LONGER: [&str; 3] = ["tls", "networkinformation", "Qt6Svg.dll"];
+/// What the app can't start without. A virus scanner may take one of a new version's files while
+/// they're swapped; without one of these the old version has to stay, or come back.
+const ESSENTIAL: [&str; 2] = [APP_EXE, "Qt6Core.dll"];
 /// How long to wait in all for whatever has a file open, such as a virus scanner. A DLL a program
 /// has loaded can be renamed, but not a file that's held open, nor a folder with one in it.
 const WAIT: Duration = Duration::from_secs(20);
@@ -42,6 +45,12 @@ pub enum Swapped {
     Undone,
     /// A file was held on the way back too. Calling it again goes on with it.
     Stuck,
+    /// The new version lost a file it can't start without, after it was cut off: the old one is
+    /// whole again.
+    OldAgain,
+    /// The same, and the old one isn't there to go back to: a first install, or its files went too.
+    /// Only setup can bring a whole version.
+    Missing,
 }
 
 impl Swapped {
@@ -53,9 +62,62 @@ impl Swapped {
 }
 
 /// Puts the version in [`NEW`] in the place of the one in `live`, which goes to [`PREVIOUS`].
-/// Call [`prepare`] first.
-pub fn forward(live: &Path) -> io::Result<Swapped> {
-    put_in_place(live, &live.join(NEW), &live.join(PREVIOUS), &no_longer(live), WAIT)
+/// Call [`prepare`] first. `resumed`: it goes on with one that was cut off. Without the new app, or
+/// the Qt it can't start without, the old version stays or comes back.
+pub fn forward(live: &Path, resumed: bool) -> io::Result<Swapped> {
+    if is_lost(live) {
+        // Nothing has moved yet.
+        return if resumed { undo(live) } else { Ok(Swapped::Undone) };
+    }
+    let swapped = put_in_place(live, &live.join(NEW), &live.join(PREVIOUS), &no_longer(live), WAIT)?;
+    // Taken away only while the others moved.
+    if swapped == Swapped::Done && is_lost(live) {
+        return undo(live);
+    }
+    Ok(swapped.since(resumed))
+}
+
+/// Whether the new version has lost one of [`ESSENTIAL`]: it isn't in [`NEW`], and what's in its
+/// place is the old one, or nothing.
+fn is_lost(live: &Path) -> bool {
+    // 0.1.8 swapped without a list, and set the old files aside under other names.
+    if !exists(&live.join(ADDED)) {
+        return false;
+    }
+    let (new, previous) = (live.join(NEW), live.join(PREVIOUS));
+    let added = names_in(&live.join(ADDED));
+    essential(live).any(|name| {
+        let replaced = exists(&previous.join(name)) || added.iter().any(|added| added == name);
+        !exists(&new.join(name)) && !(exists(&live.join(name)) && replaced)
+    })
+}
+
+/// [`ESSENTIAL`], as far as either version has it. The app always counts: it may have gone before
+/// the new version's list was written.
+fn essential(live: &Path) -> impl Iterator<Item = &'static str> {
+    let folders = [live.join(NEW), live.join(PREVIOUS), live.to_owned()];
+    ESSENTIAL.into_iter().filter(move |name| {
+        *name == APP_EXE
+            || folders.iter().any(|folder| {
+                exists(&folder.join(name))
+                    || names_in(&folder.join(FILES)).iter().any(|listed| listed == name)
+            })
+    })
+}
+
+/// Takes the new version out again, from wherever its swap was cut off, and puts the old one back.
+fn undo(live: &Path) -> io::Result<Swapped> {
+    let (new, previous) = (live.join(NEW), live.join(PREVIOUS));
+    let added = names_in(&live.join(ADDED));
+    let there = |name: &'static str| {
+        exists(&previous.join(name)) || exists(&live.join(name)) && !added.iter().any(|added| added == name)
+    };
+    if !essential(live).all(there) {
+        return Ok(Swapped::Missing);
+    }
+    tracing::warn!("the new version isn't whole any more; putting the old one back");
+    let back = put_in_place(live, &previous, &new, &added, WAIT)?;
+    Ok(if back == Swapped::Done { Swapped::OldAgain } else { Swapped::Stuck })
 }
 
 /// What the version that's replaced has and the new one doesn't, by the lists of both. Cut off,
@@ -195,6 +257,24 @@ impl Waiter {
     }
 }
 
+/// Puts the program `new` in the place of `old`, which may be running: Windows renames one that runs,
+/// and only deletes it later.
+pub fn replace(new: &Path, old: &Path) -> io::Result<()> {
+    let aside = free_name(&old.with_extension("old"));
+    let there = exists(old);
+    if there {
+        std::fs::rename(old, &aside)?;
+    }
+    if let Err(e) = std::fs::rename(new, old) {
+        if there {
+            let _ = std::fs::rename(&aside, old);
+        }
+        return Err(e);
+    }
+    let _ = std::fs::remove_file(aside);
+    Ok(())
+}
+
 /// Removes the folder `dir` in `live`. A file Windows still has loaded (the camera service keeps
 /// the old webcam DLL) can't go: it's moved out, to `<name>.<n>.old` in `live`, and handed to
 /// `later`, which has it deleted at the next restart. So the folder's name is free again.
@@ -280,7 +360,7 @@ mod tests {
 
     fn forward_now(dir: &Path) -> Swapped {
         prepare(dir).unwrap();
-        forward(dir).unwrap()
+        forward(dir, false).unwrap()
     }
 
     /// The list of the version [`NEWER`].
@@ -303,7 +383,7 @@ mod tests {
         assert_eq!(forward_now(dir.path()), Swapped::Done);
         check_new(dir.path());
         // Nothing left to do.
-        assert_eq!(forward(dir.path()).unwrap(), Swapped::Done);
+        assert_eq!(forward(dir.path(), true).unwrap(), Swapped::Done);
         check_new(dir.path());
     }
 
@@ -384,9 +464,84 @@ mod tests {
             for (from, to) in &renames()[..done] {
                 std::fs::rename(dir.path().join(from), dir.path().join(to)).unwrap();
             }
-            assert_eq!(forward(dir.path()).unwrap(), Swapped::Done, "after {done}");
+            assert_eq!(forward(dir.path(), true).unwrap(), Swapped::Done, "after {done}");
             check_new(dir.path());
         }
+    }
+
+    /// `dir` cut off after `done` of the [`renames`], without what the virus scanner took.
+    fn cut_off(done: usize, taken: &str) -> tempfile::TempDir {
+        let (dir, new, previous) = installed();
+        prepare(dir.path()).unwrap();
+        std::fs::create_dir(previous).unwrap();
+        for (from, to) in &renames()[..done] {
+            std::fs::rename(dir.path().join(from), dir.path().join(to)).unwrap();
+        }
+        if std::fs::remove_file(new.join(taken)).is_err() {
+            // It was in its place already.
+            std::fs::remove_file(dir.path().join(taken)).unwrap();
+        }
+        dir
+    }
+
+    #[test]
+    fn without_the_new_app_or_its_qt_the_old_version_comes_back_whole() {
+        for taken in ESSENTIAL {
+            for done in 0..=renames().len() {
+                let dir = cut_off(done, taken);
+                let swapped = forward(dir.path(), true).unwrap();
+                assert_eq!(swapped, Swapped::OldAgain, "{taken} after {done}");
+                let mut all = files(dir.path());
+                assert_eq!(all.remove("update.log").as_deref(), Some("kept"));
+                all.retain(|name, _| name != ADDED && !name.starts_with("new/"));
+                assert_eq!(all, as_map(OLD), "{taken} after {done}");
+                // Cut off right after it: still the old version.
+                let again = forward(dir.path(), true).unwrap();
+                assert_eq!(again, Swapped::OldAgain, "{taken} after {done}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_new_version_thats_not_whole_never_starts_to_move() {
+        for taken in ESSENTIAL {
+            let (dir, new, previous) = installed();
+            prepare(dir.path()).unwrap();
+            std::fs::remove_file(new.join(taken)).unwrap();
+            assert_eq!(forward(dir.path(), false).unwrap(), Swapped::Undone);
+            assert!(!previous.exists());
+            assert_eq!(std::fs::read_to_string(dir.path().join(APP_EXE)).unwrap(), "old");
+            // Gone before the list was written.
+            prepare(dir.path()).unwrap();
+            assert_eq!(forward(dir.path(), false).unwrap(), Swapped::Undone, "{taken}");
+        }
+        // Any other of its files may be missing: a scanner that always takes one mustn't end
+        // updates for good.
+        let (dir, new, _) = installed();
+        prepare(dir.path()).unwrap();
+        std::fs::remove_file(new.join("Qt6New.dll")).unwrap();
+        assert_eq!(forward(dir.path(), false).unwrap(), Swapped::Done);
+    }
+
+    #[test]
+    fn an_update_only_goes_back_to_a_version_that_was_there() {
+        // A first install, cut off with the app in its place.
+        let dir = tempfile::tempdir().unwrap();
+        write(&dir.path().join(NEW), NEWER);
+        prepare(dir.path()).unwrap();
+        for name in ["Qt6Core.dll", APP_EXE] {
+            std::fs::rename(dir.path().join(NEW).join(name), dir.path().join(name)).unwrap();
+        }
+        assert_eq!(forward(dir.path(), true).unwrap(), Swapped::Done, "healthy, with nothing set aside");
+        // The app went then, and there's no other.
+        std::fs::remove_file(dir.path().join(APP_EXE)).unwrap();
+        assert_eq!(forward(dir.path(), true).unwrap(), Swapped::Missing);
+        // One that repairs an install without its app.
+        let (dir, _, _) = installed();
+        std::fs::remove_file(dir.path().join(APP_EXE)).unwrap();
+        assert_eq!(forward_now(dir.path()), Swapped::Done);
+        assert_eq!(forward(dir.path(), true).unwrap(), Swapped::Done);
+        assert_eq!(std::fs::read_to_string(dir.path().join(APP_EXE)).unwrap(), "new");
     }
 
     /// `dir` with the version [`NEWER`], and one after it in [`NEW`] that left a DLL out, brought
@@ -420,7 +575,7 @@ mod tests {
             for (from, to) in &steps[..done] {
                 std::fs::rename(dir.path().join(from), dir.path().join(to)).unwrap();
             }
-            assert_eq!(forward(dir.path()).unwrap(), Swapped::Done, "after {done}");
+            assert_eq!(forward(dir.path(), true).unwrap(), Swapped::Done, "after {done}");
             let mut names: Vec<_> =
                 files(dir.path()).into_keys().filter(|name| !name.starts_with("previous")).collect();
             names.retain(|name| name != "update.log");
@@ -439,7 +594,7 @@ mod tests {
         write(dir.path(), &[(FILES, "Qt6Core.dll\nplatforms\nnectarlink-desktop.exe")]);
         std::fs::create_dir(&previous).unwrap();
         std::fs::remove_dir_all(new.join("platforms")).unwrap();
-        assert_eq!(forward(dir.path()).unwrap(), Swapped::Done);
+        assert_eq!(forward(dir.path(), true).unwrap(), Swapped::Done);
         assert!(dir.path().join("platforms/qwindows.dll").is_file() && !dir.path().join("tls").exists());
     }
 
@@ -489,8 +644,34 @@ mod tests {
         assert_eq!(swapped.since(true), Swapped::Stuck);
         assert!(new.join(APP_EXE).is_file() && previous.join("Qt6Core.dll").is_file());
         // The next start finishes it.
-        assert_eq!(forward(dir.path()).unwrap().since(true), Swapped::Done);
+        assert_eq!(forward(dir.path(), true).unwrap(), Swapped::Done);
         check_new(dir.path());
+    }
+
+    #[test]
+    fn an_updater_takes_the_place_of_the_one_in_use_or_leaves_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let (new, used) = (dir.path().join("updater-1.exe"), dir.path().join("updater.exe"));
+        std::fs::write(&new, "1").unwrap();
+        replace(&new, &used).unwrap();
+        assert_eq!(files(dir.path()), as_map(&[("updater.exe", "1")]), "the first one");
+        assert!(replace(&new, &used).is_err(), "gone meanwhile");
+        assert_eq!(files(dir.path()), as_map(&[("updater.exe", "1")]));
+        std::fs::write(&new, "2").unwrap();
+        replace(&new, &used).unwrap();
+        assert_eq!(files(dir.path()), as_map(&[("updater.exe", "2")]));
+    }
+
+    #[test]
+    fn a_swap_0_1_8_was_cut_off_in_goes_on_forwards() {
+        let (dir, new, _) = installed();
+        std::fs::rename(dir.path().join("Qt6Core.dll"), dir.path().join("Qt6Core.dll.3.old")).unwrap();
+        std::fs::rename(new.join("Qt6Core.dll"), dir.path().join("Qt6Core.dll")).unwrap();
+        assert_eq!(forward(dir.path(), true).unwrap(), Swapped::Done);
+        let all = files(dir.path());
+        for name in [APP_EXE, "Qt6Core.dll", "platforms/qwindows.dll"] {
+            assert_eq!(all.get(name).map(String::as_str), Some("new"), "{name}");
+        }
     }
 
     #[test]

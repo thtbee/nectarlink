@@ -951,6 +951,35 @@ Item {
             tryCompare(island, "visible", true)
         }
 
+        // Shown even for a moment, it sends a full-screen game to the taskbar (#1861).
+        function test_with_a_full_screen_app_in_front_something_new_never_shows_it() {
+            AppController.islandAwareForTest = true
+            AppController.islandCoverForTest = 2
+            let shown = 0
+            const count = () => { if (island.visible) shown++ }
+            island.visibleChanged.connect(count)
+            try {
+                for (const show of ["activity", "brief"]) {
+                    Preferences.nectarIslandShow = show
+                    const looks = AppController.lookUnderIslandCalls
+                    player("phone", "spotify", "Song")
+                    island.recomputeMedia()
+                    tryVerify(() => AppController.lookUnderIslandCalls > looks + 1, 2000, show)
+                    compare(shown, 0, show)
+                    MediaList.clear()
+                    island.recomputeMedia()
+                    tryCompare(island, "coverKnown", false)
+                }
+                Preferences.nectarIslandShow = "activity"
+                AppController.islandCoverForTest = 0
+                player("phone", "spotify", "Song")
+                island.recomputeMedia()
+                tryCompare(island, "visible", true)
+            } finally {
+                island.visibleChanged.disconnect(count)
+            }
+        }
+
         function test_it_comes_back_after_the_compositor_closed_it_with_its_monitor() {
             player("phone", "spotify", "Song")
             island.recomputeMedia()
@@ -1966,7 +1995,8 @@ Item {
                 "media:phoneSoundOnPc",
                 "media:hideUntilNext",
                 "island:hideHour",
-                "island:settings"
+                "island:settings",
+                "app:quit"
             ])
 
             island.runMenuAction("media:playPause")
@@ -1978,6 +2008,9 @@ Item {
             island.runMenuAction("media:phoneSoundOnPc")
             compare(MediaList.lastPhoneSound.device, "phone1")
             compare(MediaList.lastPhoneSound.on, true)
+            const quits = AppController.quitAppCalls
+            island.runMenuAction("app:quit")
+            compare(AppController.quitAppCalls, quits + 1)
             island.runMenuAction("island:settings")
             compare(AppController.highlightTarget, "settings:general:island")
             compare(activateSpy.count, 1)
@@ -2023,7 +2056,8 @@ Item {
                     "call:end",
                     "call:hide",
                     "island:hideHour",
-                    "island:settings"
+                    "island:settings",
+                    "app:quit"
                 ])
                 island.runMenuAction("call:answer")
                 compare(PhoneCall.answers, 1)
@@ -2042,7 +2076,8 @@ Item {
                     "call:end",
                     "call:hide",
                     "island:hideHour",
-                    "island:settings"
+                    "island:settings",
+                    "app:quit"
                 ])
                 island.runMenuAction("call:mute")
                 verify(PhoneCall.muted)
@@ -2084,7 +2119,8 @@ Item {
                 "transfer:cancel",
                 "transfer:hide",
                 "island:hideHour",
-                "island:settings"
+                "island:settings",
+                "app:quit"
             ])
             island.runMenuAction("transfer:hide")
             compare(island.mode, "idle")
@@ -2104,7 +2140,8 @@ Item {
                 "transfer:showInFolder",
                 "transfer:hideDone",
                 "island:hideHour",
-                "island:settings"
+                "island:settings",
+                "app:quit"
             ])
             island.runMenuAction("transfer:open")
             compare(TransferList.openedIds, ["t1"])
@@ -2132,7 +2169,8 @@ Item {
                 "notification:open",
                 "notification:dismiss",
                 "island:hideHour",
-                "island:settings"
+                "island:settings",
+                "app:quit"
             ])
             island.runMenuAction("notification:open")
             compare(NotificationList.markSeenCalls.length, 1)
@@ -2158,7 +2196,8 @@ Item {
                 "app:open",
                 "app:toggleNotifications",
                 "island:hideHour",
-                "island:settings"
+                "island:settings",
+                "app:quit"
             ])
             island.runMenuAction("app:toggleNotifications")
             verify(AppController.notificationsPaused)
@@ -2169,7 +2208,8 @@ Item {
             compare(entryKeys(island.menuEntries()), [
                 "app:open",
                 "island:hideHour",
-                "island:settings"
+                "island:settings",
+                "app:quit"
             ])
         }
 

@@ -178,6 +178,7 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
                     // What's shared, before Android's own prompt for it (Google Play build).
                     disclosure?.let { DisclosureHost(it) }
                     PermissionPromptHost(core::refreshNotificationAccess)
+                    PhotoPlaceRequest(free = prompt == null, core::refreshNotificationAccess)
                     val askNotifications = prompt == StartupPrompt.Notifications
                     val requestNotifications = rememberNotificationRequest(hold = !askNotifications) {
                         notificationsDone = true

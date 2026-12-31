@@ -93,7 +93,7 @@ Card {
                 variant: "text"
                 size: "sm"
                 text: qsTranslate("HomePage", "Not now")
-                onClicked: Preferences.hiveInviteDismissed = true
+                onClicked: page.leaveCard(hiveInvite, () => { Preferences.hiveInviteDismissed = true })
             }
             Button {
                 variant: "tonal"

@@ -5,6 +5,9 @@ use super::*;
 /// How long a new session waits for the mouse of the one it replaced to leave.
 const POINTER_LEAVES_WITHIN: Duration = Duration::from_secs(2);
 
+/// How long a tunnel's check waits for the other device to have taken it in.
+const PROBE_HEARD_WITHIN: Duration = Duration::from_secs(1);
+
 impl Shared {
     /// Registers an established session, resolving duplicates: if both
     /// devices dialed at once, the connection opened by the device with the
@@ -76,11 +79,12 @@ impl Shared {
         if localsend_changed {
             self.emit(NodeEvent::LocalSendChanged);
         }
-        // Before 0.1.8 no pairing said which account on the computer it was for.
-        if let Some(account) = remote.account()
-            && let Err(e) = self.store.learn_account(&peer, account)
-        {
-            tracing::warn!(error = %e, "failed to store the peer's account");
+        // Before 0.1.8 no pairing said which account on the computer it was for, and before
+        // 0.1.9 none said which computer.
+        let place =
+            Place { account: remote.account().map(Into::into), computer: remote.computer().map(Into::into) };
+        if let Err(e) = self.store.learn_place(&peer, &place) {
+            tracing::warn!(error = %e, "failed to store the peer's account and computer");
         }
         let remote_device = remote.device.sanitized();
         if let Err(e) = self.update_peer_info(&peer, &remote_device) {
@@ -119,6 +123,10 @@ impl Shared {
         if replaced.is_some() {
             // Asked for over the old one. Under the lock: nothing can be asked over the new one yet.
             lock(&self.pc_views).remove(&peer);
+            lock(&self.remote).session_over(&peer);
+            // A phone's question or view was for that connection alone. Said here on both sides:
+            // the one that asked would wait for an answer that no longer comes.
+            self.end_phone_screen_with(&peer, crate::PhoneScreenEnd::Lost);
         }
         drop(sessions);
         // The session it replaced ends as not the current one, so its own end
@@ -149,7 +157,7 @@ impl Shared {
         }
         self.dialed_as_paired(peer);
 
-        tracing::info!(peer = %peer.short(), path = ?session.path(), "connected");
+        tracing::info!(peer = %peer.short(), path = ?session.carried_by(), "connected");
         let allow_wan = self.away_mode();
         let addrs: Vec<SocketAddr> = session
             .remote_ip_addrs()
@@ -248,6 +256,10 @@ impl Shared {
         self.session_ends.record(ended, current);
         if current {
             sessions.remove(&ended.peer);
+            if !ended.goes_along() {
+                // An older version is there now.
+                lock(&self.go_along).remove(&ended.peer);
+            }
             self.forget_session_state(&ended.peer);
             if paired {
                 // Why, as QUIC tells it: timed out, closed by the other side...
@@ -274,12 +286,14 @@ impl Shared {
     pub(in crate::node) fn forget_session_state(&self, peer: &DeviceId) {
         self.clear_remote_ring(*peer, None);
         self.lose_one_time_view(peer, self.store.is_paired(peer).unwrap_or(false));
+        self.end_phone_screen_with(peer, crate::PhoneScreenEnd::Lost);
         lock(&self.pc_views).remove(peer);
         lock(&self.pc_camera_sessions).remove(peer);
         lock(&self.pc_camera_views).remove(peer);
         lock(&self.watch_offers).remove(peer);
         lock(&self.pens).remove_peer(peer);
         lock(&self.storage).remove_peer(peer);
+        lock(&self.remote).session_over(peer);
         self.toggles.remove_peer(peer);
         self.deck.remove_peer(peer);
         self.proximity_session_ended(peer);
@@ -369,6 +383,18 @@ impl Shared {
     /// connection that loses would be lost with it.
     pub(in crate::node) fn wake_supervisor_for_pairing(&self, peer: &DeviceId) {
         self.wake_supervisor_reconnecting(peer, true);
+    }
+
+    /// The user asks for every device that isn't connected: each is dialed now, also when its
+    /// connections kept ending soon and a wake has cut a wait short already
+    /// ([`Self::wake_supervisor_for_reconnect_on`]). One whose Reconnect is off stays as it is.
+    pub(in crate::node) fn reconnect_now(&self) {
+        let peers: Vec<DeviceId> = lock(&self.supervisors).keys().copied().collect();
+        for peer in peers {
+            if self.session(&peer).is_none() && self.reconnects(&peer) {
+                self.wake_supervisor_for_reconnect_on(&peer);
+            }
+        }
     }
 
     fn wake_supervisor_reconnecting(&self, peer: &DeviceId, by_pairing: bool) {
@@ -644,6 +670,11 @@ impl Shared {
             probe_ep.close().await;
             return;
         };
+        // Closed as soon as it was up here, it could be gone before the other device had it up,
+        // which then never learned that the tunnel is good: a session it had dialed stayed on
+        // Wi-Fi. Waited for before anything dials through the tunnel, which answers only
+        // whoever spoke last.
+        let _ = tokio::time::timeout(PROBE_HEARD_WITHIN, conn.handshake_confirmed()).await;
         if !self.verify_usb_connection(&conn).await || self.usb_peer_addr(&peer) != Some(bridge_addr) {
             self.cancel_pending_usb_port(bridge_addr.port());
         }

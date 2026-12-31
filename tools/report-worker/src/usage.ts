@@ -7,7 +7,9 @@
 // From 0.1.7 it also carries `id`: 128 random bits the install made only for
 // this count. To count distinct installs, a keyed hash of it (HMAC-SHA256 with
 // the COUNT_KEY secret, never the ID itself) is kept per day, platform and
-// channel, in a table of its own with nothing else in it, for 30 days.
+// channel, in a table of its own, for 30 days. With COUNT_CONNECTED on, a phone's
+// row also says whether it connected to a paired device, yes or no, to count the
+// different phones that did in a week.
 
 import { readBody } from "./body";
 import {
@@ -86,6 +88,8 @@ export const MAKERS = [
   "samsung", "xiaomi", "google", "vivo", "oneplus", "motorola", "realme", "oppo", "nothing", "infinix",
   "honor", "tecno", "huawei", "lenovo", "nubia", "sony", "itel", "asus", "zte", "meizu", "fairphone", "tcl",
 ];
+/** The ways of connecting, as `connect` counts them: `path_code` in `health.rs`. */
+const PATHS = ["lan", "usb", "relay", "bluetooth", "usbnet"];
 /** An install's count ID: 128 random bits, lowercase hex. */
 const ID = /^[0-9a-f]{32}$/;
 /** Days of install hashes kept: today and the 29 before. */
@@ -137,6 +141,20 @@ export function parsePing(value: unknown): Ping | string {
   const ping: Ping = { app: v.app, channel: CANARY.test(v.app) ? "canary" : v.channel, platform: v.platform, os: v.os.trim(), hardware: hardware.trim(), features };
   if (typeof v.id === "string") ping.id = v.id;
   return ping;
+}
+
+/** Whether a switch kept as a secret is on: `PAUSED` and `COUNT_CONNECTED`. */
+export function isOn(value: string | undefined): boolean {
+  return !["", "0", "false", "off", "no"].includes((value ?? "").trim().toLowerCase());
+}
+
+/**
+ * Whether the device was connected to a paired one at some time on the day the report is
+ * about: it connected, or a connection it had ended, which one made the day before does too.
+ */
+export function wasConnected(features: Ping["features"]): boolean {
+  const any = (feature: string, codes: string[]) => codes.some((code) => (features[feature]?.[code] ?? 0) > 0);
+  return any("connect", PATHS) || any("drop", ["ok", "cut"]);
 }
 
 /** The install's count ID as it's kept: HMAC-SHA256 with the COUNT_KEY secret, hex. */
@@ -231,16 +249,17 @@ export async function receivePing(request: Request, env: Env, now: number): Prom
        ON CONFLICT (day, platform, app, channel, os, hardware) DO UPDATE SET count = count + 1`,
     ).bind(day, ping.platform, app, ping.channel, ping.os, ping.hardware),
   ];
-  // Only to count distinct installs: its own table, nothing from the
-  // sender or the rest of the report beside it.
+  // Only to count distinct installs, and the phones among them that connected: its own
+  // table, nothing from the sender or the rest of the report beside it. The same install
+  // again that day writes only when it's the first to say it connected.
   if (ping.id !== undefined && env.COUNT_KEY) {
+    const connected = ping.platform === "android" && isOn(env.COUNT_CONNECTED) ? Number(wasConnected(ping.features)) : null;
     statements.push(
-      env.DB.prepare("INSERT OR IGNORE INTO day_installs (day, platform, channel, hash) VALUES (?1, ?2, ?3, ?4)").bind(
-        day,
-        ping.platform,
-        ping.channel,
-        await installHash(env.COUNT_KEY, ping.id),
-      ),
+      env.DB.prepare(
+        `INSERT INTO day_installs (day, platform, channel, hash, connected) VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT (day, platform, channel, hash) DO UPDATE SET connected = 1
+         WHERE excluded.connected = 1 AND connected IS NOT 1`,
+      ).bind(day, ping.platform, ping.channel, await installHash(env.COUNT_KEY, ping.id), connected),
     );
   }
   // All of this report's feature counts in one write for its version, and one
@@ -352,6 +371,99 @@ export async function isStatsKey(env: Env, given: string | null): Promise<boolea
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
   return diff === 0;
+}
+
+/** Different phones that connected, by the UTC days they did. */
+export interface ConnectedPhones {
+  /** The newest day whose reports are all in, and the first of the 7 to it. */
+  to: string;
+  from: string;
+  day: number;
+  week: number;
+  /** The 7 days before those. */
+  before: number;
+  month: number;
+  /** How many days of each were counted from start to end. */
+  counted: { day: number; week: number; before: number; month: number };
+  /** Phones' reports that came the day after `to`, and those with no count ID. */
+  reports: number;
+  unseen: number;
+}
+
+/**
+ * How many different phones connected to a paired device on the newest whole day, and in the
+ * 7, the 7 before and the 28 days to it. A report has the counts of the day before, so a
+ * day's phones come in all through the next one and are all there when that's over.
+ */
+export async function connectedPhones(env: Env, now: number): Promise<ConnectedPhones> {
+  // The days reports came; what they're about is the day before each.
+  const came = (offset: number) => new Date((now - offset * 86_400) * 1000).toISOString().slice(0, 10);
+  const [last, week, before, month] = [came(1), came(7), came(14), came(28)];
+  const phones = await env.DB
+    .prepare(
+      `SELECT COUNT(DISTINCT CASE WHEN day = ?1 THEN hash END) AS day,
+              COUNT(DISTINCT CASE WHEN day >= ?2 THEN hash END) AS week,
+              COUNT(DISTINCT CASE WHEN day >= ?3 AND day < ?2 THEN hash END) AS before,
+              COUNT(DISTINCT hash) AS month
+       FROM day_installs WHERE platform = 'android' AND connected = 1 AND day >= ?4 AND day <= ?1`,
+    )
+    .bind(last, week, before, month)
+    .first<{ day: number; week: number; before: number; month: number }>();
+  // A day with a phone's row that doesn't say wasn't counted from start to end.
+  const whole = (await env.DB
+    .prepare(
+      `SELECT day FROM day_installs WHERE platform = 'android' AND day >= ?1 AND day <= ?2
+       GROUP BY day HAVING COUNT(*) = COUNT(connected)`,
+    )
+    .bind(month, last)
+    .all<{ day: string }>()).results.map((r) => r.day);
+  const reports = await env.DB
+    .prepare("SELECT SUM(count) AS n FROM usage WHERE platform = 'android' AND day = ?1")
+    .bind(last)
+    .first<{ n: number | null }>();
+  const known = await env.DB
+    .prepare("SELECT COUNT(*) AS n FROM day_installs WHERE platform = 'android' AND day = ?1")
+    .bind(last)
+    .first<{ n: number }>();
+  const sent = reports?.n ?? 0;
+  return {
+    to: shiftDay(last, -1),
+    from: shiftDay(week, -1),
+    day: phones?.day ?? 0,
+    week: phones?.week ?? 0,
+    before: phones?.before ?? 0,
+    month: phones?.month ?? 0,
+    counted: {
+      day: whole.filter((d) => d === last).length,
+      week: whole.filter((d) => d >= week).length,
+      before: whole.filter((d) => d >= before && d < week).length,
+      month: whole.length,
+    },
+    reports: sent,
+    unseen: Math.max(0, sent - (known?.n ?? 0)),
+  };
+}
+
+/** The page's first line: the week's phones, and under it what the number is and leaves out. */
+function connectedLine(c: ConnectedPhones): [string, string] {
+  const n = (value: number) => value.toLocaleString("en");
+  const label = `Phones that connected, ${c.from} to ${c.to}`;
+  const means =
+    "Different phones and tablets that were connected to a paired PC at least once in those 7 days (UTC), each counted once. " +
+    "The app doesn't say whether it was a PC or another phone. A reinstalled app counts as a new phone.";
+  const unseen =
+    `Not in it: phones without a count ID (before 0.1.7), ${n(c.unseen)} of the ${n(c.reports)} that sent a count about ${c.to}, ` +
+    "and phones that send no count, whose number isn't known.";
+  const notes = `<br><em>${esc(means)}</em><br><em>${esc(unseen)}</em>`;
+  if (c.counted.month === 0 && c.month === 0) return [label, `Nothing counted yet${notes}`];
+  const part = (counted: number, days: number) => (counted < days ? ` (only ${counted} of ${days} days counted in full)` : "");
+  const change = c.counted.week === 7 && c.counted.before === 7 ? trend(c.week, c.before) : "";
+  const before = c.counted.before === 0 ? "The week before wasn't counted" : `${n(c.before)} the week before${part(c.counted.before, 7)}`;
+  return [
+    label,
+    `<b>${n(c.week)}</b>${part(c.counted.week, 7)}${change && ` <em>${change}</em>`}<br>${before}<br>` +
+      `${n(c.day)} on ${c.to}${part(c.counted.day, 1)}, ${n(c.month)} in the 28 days to it${part(c.counted.month, 28)}${notes}`,
+  ];
 }
 
 interface Row {
@@ -511,7 +623,7 @@ export async function statsPage(env: Env, now: number): Promise<Response> {
     })
     .join("");
 
-  // The five lines at the top.
+  // The lines at the top.
   const before = shiftDay(latest, -7);
   const phones = daily.get(latest)?.get("android") ?? 0;
   const people = (key: string, d: string) => sum(`people/${key}`, d, "android", d);
@@ -525,6 +637,7 @@ export async function statsPage(env: Env, now: number): Promise<Response> {
   const releases = crashesByRelease(rates);
   const worse = gotWorse(counts, devices, latest);
   const glance: [string, string][] = [
+    connectedLine(await connectedPhones(env, now)),
     [`Devices on ${latest}`, `<b>${total(latest).toLocaleString("en")}</b>${change(total(latest), total(before) || undefined)}`],
     [
       "Phones pairing",

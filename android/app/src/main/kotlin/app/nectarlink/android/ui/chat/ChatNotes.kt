@@ -4,6 +4,7 @@ package app.nectarlink.android.ui.chat
 
 import app.nectarlink.android.core.QueueItemUi
 import app.nectarlink.android.core.isFileBacked
+import app.nectarlink.android.core.whole
 import app.nectarlink.core.FfiNotSent
 import app.nectarlink.core.FfiQueueKind
 import app.nectarlink.core.FfiQueueStatus
@@ -385,7 +386,7 @@ fun composerBlock(online: Boolean, tooOld: Boolean, editing: ChatNote? = null): 
 }
 
 /** The draft as it's sent: without blank lines around it or trailing spaces. */
-fun noteText(draft: String): String = draft.trimEnd().trimStart('\n', '\r')
+fun noteText(draft: String): String = draft.trimEnd().trimStart('\n', '\r').whole()
 
 /** How many characters [text] is over the limit, or 0. Counted as the core counts them. */
 fun charsOver(text: String): Int = (text.codePointCount(0, text.length) - CHAT_MAX_CHARS).coerceAtLeast(0)
@@ -415,6 +416,24 @@ fun canAttach(online: Boolean, toAndroid: Boolean, has: (String) -> Boolean): Bo
 
 /** The draft once [sent] arrived: empty, or what was typed since, which is never thrown away. */
 fun draftAfterSend(draft: String, sent: String): String = if (noteText(draft) == sent) "" else draft
+
+/**
+ * The chat's box: [text], a new note's or that of the note [editing] is the ID of. The new note
+ * being written when an edit starts is [kept], and comes back into the box after it.
+ */
+data class ChatDraft(val text: String = "", val editing: String? = null, val kept: String = "") {
+    fun edit(noteId: String, noteText: String) = ChatDraft(noteText, noteId, if (editing == null) text else kept)
+
+    /** The edit was given up, or its note is gone. */
+    fun stopEditing(): ChatDraft = if (editing == null) this else ChatDraft(kept)
+
+    /** [sent] arrived: as a new note, or as a change to the note [noteId]. What was typed since stays. */
+    fun arrived(noteId: String?, sent: String): ChatDraft = when {
+        noteId == null && editing != null -> copy(kept = draftAfterSend(kept, sent))
+        noteId != editing -> this
+        else -> ChatDraft(listOf(kept, draftAfterSend(text, sent)).filter(String::isNotEmpty).joinToString("\n"))
+    }
+}
 
 /** What the list does when its newest item changes. */
 enum class ChatArrival { FOLLOW, TELL, STAY }

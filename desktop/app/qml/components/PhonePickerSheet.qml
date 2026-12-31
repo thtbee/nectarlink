@@ -60,7 +60,32 @@ Sheet {
         else if (tab === "files" && filesAvailable && PhonePicker.filesStatus === "idle")
             PhonePicker.openFolder("")
     }
-    onTabChanged: loadTab()
+    onTabChanged: {
+        loadTab()
+        // From the side its tab is on.
+        const way = Qt.application.layoutDirection === Qt.RightToLeft ? -1 : 1
+        if (opened && entrance === 1)
+            tabTurn.come((tab === "files" ? way : -way) * Theme.pageTravel, 0)
+    }
+    Glide { id: tabTurn; item: panes }
+    // A folder comes from further in, the one above it from where it came.
+    Glide {
+        id: folderTurn
+        property int depth: 0
+        item: fileList
+    }
+    Connections {
+        target: PhonePicker
+        function onFilesStatusChanged() {
+            if (PhonePicker.filesStatus !== "ready")
+                return
+            const way = Qt.application.layoutDirection === Qt.RightToLeft ? -1 : 1
+            const deeper = filesPane.crumbs.length - folderTurn.depth
+            folderTurn.depth = filesPane.crumbs.length
+            if (sheet.opened && sheet.entrance === 1 && deeper !== 0)
+                folderTurn.come((deeper > 0 ? way : -way) * Theme.pageTravel, 0)
+        }
+    }
     onOpenedChanged: if (!opened) PhonePicker.close()
 
     // The photos as a model that only grows, so the grid keeps its place as pages come.

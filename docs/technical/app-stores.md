@@ -124,7 +124,10 @@ shape these:
     and a fallback to MediaProjection asks Android. On Android 13 and older the
     shell can't capture the screen, so unless Elevated started with root, every
     screen share there takes the fallback and Android asks. It puts the app-op
-    back to Android's rule as its helper starts, in case a GitHub build allowed it;
+    back to Android's rule as its helper starts, in case a GitHub build allowed it.
+    A view of the screen from another phone or tablet always goes through
+    MediaProjection, in every build, after NectarLink's own question, so on Play
+    Android asks each time;
   - gives itself WRITE_SECURE_SETTINGS only when the user turns on something
     that writes secure settings (Wireless debugging back on, Assist on demand,
     Pause for banking apps), and gives it back at the helper's next start once
@@ -157,7 +160,14 @@ shape these:
 - **Deleting photos from a PC** opens Android's own "Move to trash?" on the
   phone, and the phone offers `photos.delete.ask` (Android 11 and later, which
   have that dialog), so a 0.1.7 PC says to confirm there instead of asking for
-  All files access.
+  All files access. It offers that only while it may read the place photos were
+  taken (`ACCESS_MEDIA_LOCATION`): without it a PC's Move would trash the only
+  whole original.
+- **The place photos were taken** (`ACCESS_MEDIA_LOCATION`) is asked for with the
+  photos and named in their disclosure. Someone who allowed photos before 0.1.8 sees
+  that disclosure once when the app opens, and after **Not now** only from Settings.
+  Play's Data safety form has to name it: it's location inside the photos, sent
+  only to the user's own paired devices.
 - **Assist's accessibility service is never hidden.** The other builds disable
   it as a component while it's off, so banking apps that refuse sideloaded apps
   with one don't see it (`AssistListing`, #931); the Play build always lists it,
@@ -249,7 +259,7 @@ lint and builds the bundle without banking pause. The script checks:
   writing SMS, outgoing calls, device admin), what it needs is there, and the
   app isn't debuggable;
 - Assist's accessibility service config doesn't set `isAccessibilityTool`;
-- the code: no update feed, release download, donation page or GitHub release
+- the code: no update feed, release download (at GitHub or the second place), donation page or GitHub release
   or issue addresses, no self-updater classes, and no `WRITE_SMS` (the shell
   writing the phone's messages);
 - the native libraries: `arm64-v8a` ones are there, and every 64-bit one has

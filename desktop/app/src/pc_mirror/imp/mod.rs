@@ -216,6 +216,11 @@ fn input_refusal(active: Option<&ActiveSession>, peer: &DeviceId) -> Option<&'st
     } else if !active.video_ready {
         Some("video_not_ready")
     } else {
+        // A window, or a viewer's own monitor: no place on it is known here.
+        #[cfg(target_os = "linux")]
+        if active.wayland.as_ref().is_some_and(|s| s.view_only) {
+            return Some("view_only");
+        }
         None
     }
 }
@@ -647,10 +652,6 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
         };
         #[cfg(target_os = "linux")]
         {
-            if active.wayland.as_ref().is_some_and(|s| s.view_only) {
-                dropped(peer, "view_only");
-                return;
-            }
             scoped_pointer = active.wayland.as_ref().is_some_and(|s| s.multiple_sources)
                 && matches!(&input, MirrorInput::Touch { .. } | MirrorInput::Scroll { .. });
             input_portal = active.input_portal.clone();
@@ -692,14 +693,19 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
     let inject = || match input {
         MirrorInput::Touch { action, x, y, pointer: 0 } if x.is_finite() && y.is_finite() => {
             crate::remote::handle_mirror_touch(*peer, action, || {
-                platform::input::mirror_touch(action, x, y);
+                if !platform::input::mirror_touch(action, x, y) {
+                    dropped(peer, "no_pointer");
+                }
             });
         }
         // This PC has one pointer, and offers no more (`mirror.touch.multi`).
         MirrorInput::Touch { .. } => {}
         MirrorInput::Scroll { x, y, dx, dy, .. } => {
-            platform::input::move_absolute(x, y);
-            platform::input::scroll(dx, dy);
+            if platform::input::move_absolute(x, y) {
+                platform::input::scroll(dx, dy);
+            } else {
+                dropped(peer, "no_pointer");
+            }
         }
         MirrorInput::Text { text } => {
             platform::input::type_text(&text);
@@ -719,7 +725,8 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
             mirror_keys::NOTIFICATIONS => platform::input::press_key("n", &[KeyMod::Win]),
             _ => {}
         },
-        MirrorInput::Gamepad { .. } => {}
+        // Nor does it offer to take a mouse this way: phones have `remote.*`.
+        MirrorInput::Gamepad { .. } | MirrorInput::Mouse { .. } => {}
     };
     #[cfg(windows)]
     inject();
@@ -740,10 +747,6 @@ pub fn handle_mouse(peer: &DeviceId, mouse: nectarlink_core::MirrorMouse) {
         };
         #[cfg(target_os = "linux")]
         {
-            if active.wayland.as_ref().is_some_and(|s| s.view_only) {
-                dropped(peer, "view_only");
-                return;
-            }
             scoped_pointer = active.wayland.as_ref().is_some_and(|s| s.multiple_sources);
             input_portal = active.input_portal.clone();
         }
@@ -765,10 +768,12 @@ pub fn handle_mouse(peer: &DeviceId, mouse: nectarlink_core::MirrorMouse) {
     #[cfg(windows)]
     platform::hidden_admin::input_comes();
     let inject = || {
-        crate::remote::handle_mirror_mouse(*peer, mouse.buttons, || {
-            platform::input::move_absolute(mouse.x, mouse.y);
+        let placed = crate::remote::handle_mirror_mouse(*peer, mouse.buttons, || {
+            platform::input::move_absolute(mouse.x, mouse.y)
         });
-        if mouse.dx != 0.0 || mouse.dy != 0.0 {
+        if !placed {
+            dropped(peer, "no_pointer");
+        } else if mouse.dx != 0.0 || mouse.dy != 0.0 {
             platform::input::scroll(mouse.dx, mouse.dy);
         }
     };
@@ -1389,10 +1394,13 @@ impl<'a> ScreenShare<'a> {
         #[cfg(windows)]
         let selected_display = if chosen_window.is_none() && options.watch.is_none() {
             platform::browser::use_physical_pixels();
-            let Some(display) = platform::displays::for_capture(options.display) else {
+            let Some(display) = platform::extra_monitor::for_capture(options.display, stop) else {
                 sender.close();
                 return Err("the selected screen is unavailable");
             };
+            if options.monitor.is_some() {
+                platform::extra_monitor::used(display);
+            }
             Some(display)
         } else {
             None
@@ -2014,7 +2022,7 @@ impl<'a> ScreenShare<'a> {
             // Nothing changed on the screen, and the phone has it: not copied,
             // converted and encoded again just yet.
             if let Some(received) = caster.latest_at() {
-                let pointer = portal.draws_pointer().then(x11_pointer).flatten();
+                let pointer = portal.draws_pointer().then(gamescope_pointer).flatten();
                 let wanted = self.encoder.is_none() || self.force_keyframe.load(Ordering::Relaxed);
                 if !self.still.send((received, pointer), wanted, Instant::now()) {
                     std::thread::sleep(self.frame_interval);
@@ -2025,10 +2033,10 @@ impl<'a> ScreenShare<'a> {
                 Ok(true) => {
                     if portal.draws_pointer() {
                         let (w, h) = caster.size;
-                        if let Some((cx, cy)) =
-                            self.drawn_pointer.place(x11_pointer(), (w, h), Instant::now())
+                        if let Some(at) =
+                            self.drawn_pointer.place(gamescope_pointer(), (w, h), Instant::now())
                         {
-                            draw_cursor_pointer(&mut self.bgra, w, h, cx, cy);
+                            draw_cursor_pointer(&mut self.bgra, w, h, at, pointer_scale((w, h)));
                         }
                     }
                     if self.last_video.is_none() && self.encoder.is_some() {
@@ -2140,7 +2148,7 @@ impl<'a> ScreenShare<'a> {
                         session: nectarlink_core::MIRROR_SCREEN,
                         // Which screen, so a phone that swiped on can drop it (#826).
                         #[cfg(windows)]
-                        display: self.selected_display.map(platform::displays::Display::id),
+                        display: self.selected_display.map(platform::extra_monitor::id_of),
                         #[cfg(not(windows))]
                         display: self.wayland_display,
                     });

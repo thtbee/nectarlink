@@ -18,10 +18,17 @@
 //! for an administrator, as it does where there's no task.
 //!
 //! The app downloads the installer first, as the user, showing progress and
-//! resuming after a dropped connection ([`stage`]), into a shared folder.
-//! The updater takes that file only when it matches the release's sums, which
+//! resuming after a dropped connection ([`stage`]), into a shared folder:
+//! from GitHub, or from the second place when GitHub doesn't give it
+//! (`nectarlink_update::second_place`). With automatic updates on it does that as soon as an
+//! update is found ([`stage_ahead`]), so a quiet moment, when the PC may be
+//! about to sleep and its network with it, only has to install.
+//! The task takes that file only when it matches the release's sums, which
 //! it fetches itself, and copies it somewhere only SYSTEM can write before
 //! checking and running it; otherwise it downloads the installer itself.
+//! The app leaves the signed feed there too ([`LEFT_FEED`]), for when the task
+//! can reach neither place: then it takes only the installer beside it that
+//! the feed names (`nectarlink_update::offer::left_update`).
 //!
 //! On Windows the new version is tried before anything is replaced ([`trial`]):
 //! the updater unpacks it beside the running one, and the app starts it on a
@@ -44,13 +51,13 @@ use std::{
     path::{Path, PathBuf},
     process::ExitCode,
     sync::{
-        Condvar, Mutex, MutexGuard,
+        Condvar, Mutex, MutexGuard, TryLockError,
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
     time::{Duration, Instant},
 };
 
-use nectarlink_update::feed;
+use nectarlink_update::{feed, second_place};
 
 use crate::{
     core_host,
@@ -63,6 +70,8 @@ use crate::{
 /// before the installer ends it is then known to have made way for it.
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 fn quit_for_update() {
+    #[cfg(windows)]
+    FOR_UPDATE.store(true, Ordering::Release);
     use nectarlink_core::diag::crash::{Ending, note_ending};
     note_ending(Some(Ending::Update));
     crate::bridge::app::request_quit();
@@ -74,7 +83,7 @@ const FIRST_CHECK: Duration = Duration::from_secs(30);
 const NIGHTLY_EVERY: Duration = Duration::from_secs(3600);
 const STABLE_EVERY: Duration = Duration::from_secs(12 * 3600);
 /// A check asked for early (a phone heard of a new build, the channel
-/// changed) waits at least this long after the last one.
+/// changed, the window was opened) waits at least this long after the last one.
 const MIN_BETWEEN: Duration = Duration::from_secs(5 * 60);
 /// The toast "device" for update notices.
 pub const TOAST_GROUP: &str = "update";
@@ -92,24 +101,40 @@ pub fn title(update: &Update) -> String {
 
 /// The scheduled task setup registers (see the module docs).
 pub const TASK: &str = nectarlink_update::tasks::UPDATE;
-/// What the task ran up to 0.1.7: `nectarlink-desktop.exe --update-service`.
+/// What the task ran up to 0.1.8: `nectarlink-desktop.exe --update-service`.
 pub const SERVICE_ARG: &str = "--update-service";
 /// The app's file name, as Windows lists what runs.
 #[cfg(windows)]
 const APP_EXE: &str = nectarlink_update::swap::APP_EXE;
-/// Whether something waits to open the app again once this copy has quit.
+/// What waits to open the app again once this copy has quit.
 #[cfg(windows)]
-static OPENER: AtomicBool = AtomicBool::new(false);
-/// How long nobody may have used the PC before an update installs by itself.
-const QUIET_FOR: Duration = Duration::from_secs(10 * 60);
-/// While an update waits for a quiet moment, how often to look for one.
-const LOOK_FOR_QUIET: Duration = Duration::from_secs(5 * 60);
+static OPENER: Mutex<Option<Opener>> = Mutex::new(None);
+/// This copy quits for an update ([`quit_for_update`]), and comes back.
+#[cfg(windows)]
+static FOR_UPDATE: AtomicBool = AtomicBool::new(false);
+/// This copy quits because the user wants that, and stays closed.
+#[cfg(windows)]
+static FOR_GOOD: AtomicBool = AtomicBool::new(false);
+/// Held while an update is with [`TASK`], until this copy quits or it failed.
+static HANDING_OVER: Mutex<()> = Mutex::new(());
+/// The user clicked Update while an automatic one has [`HANDING_OVER`].
+static USER_JOINED: AtomicBool = AtomicBool::new(false);
+/// How that automatic one ended, for the click.
+static STOPPED: Mutex<Option<Outcome>> = Mutex::new(None);
+/// How often to see whether a check is due. By the clock, not by one long wait: that stands still
+/// while the PC sleeps.
+const LOOK_EVERY: Duration = Duration::from_secs(5 * 60);
+/// While an update waits for a quiet moment, how often to look for one. A PC that's left alone may
+/// go to sleep soon.
+const LOOK_FOR_QUIET: Duration = Duration::from_secs(60);
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 static AUTO: AtomicBool = AtomicBool::new(true);
 static AUTO_INSTALL: AtomicBool = AtomicBool::new(true);
 static CHECKING: AtomicBool = AtomicBool::new(false);
+/// The last check got no answer.
+static CHECK_FAILED: AtomicBool = AtomicBool::new(false);
 /// When the update feed last answered, in Unix seconds (0: not yet), kept
 /// in the data folder across restarts for Settings (#558).
 static LAST_CHECKED: AtomicU64 = AtomicU64::new(0);
@@ -141,16 +166,16 @@ pub fn available() -> Option<Update> {
     found().clone()
 }
 
-/// The feed of `channel`.
-pub fn read_feed(channel: Channel) -> Result<Option<feed::Feed>, String> {
-    let seq_file = core_host::try_data_dir().map(|dir| dir.join(feed::SEQ_FILE));
-    feed::fetch(channel, seq_file.as_deref(), &http::get_fresh)
+/// The feed of `channel`. `again` is one check's (`feed::fetch`).
+pub fn read_feed(channel: Channel, again: &mut feed::Again) -> Result<Option<feed::Feed>, String> {
+    feed::fetch(channel, http::HTTP, again)
 }
 
 /// The newest build for this install's channel, if it's newer than this one.
 fn latest() -> Result<Option<Update>, String> {
+    let mut again = feed::Again::default();
     let fetch = |channel| {
-        let found = read_feed(channel)?;
+        let found = read_feed(channel, &mut again)?;
         if let Some(found) = &found {
             crate::update_relay::seen(channel, &found.version);
         }
@@ -173,17 +198,19 @@ mod download;
 mod handover;
 mod install;
 mod install_kind;
+mod notice;
 mod paths;
 mod prompt;
 mod result;
 mod schedule;
 mod trial;
+mod waiting;
 
 pub use nectarlink_update::offer::Update;
 #[cfg(windows)]
 use nectarlink_update::shared::{is_regular_file, legacy_auto_file, service_channel_file, staging_dir};
 use nectarlink_update::{
-    download::{MAX_INSTALLER, sha256_file},
+    download::{LEFT_FEED, MAX_INSTALLER, installer_size_fits, leave_feed, sha256_file},
     offer::is_installer_name,
     shared::{machine_auto, read_service_channel},
 };

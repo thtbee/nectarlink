@@ -40,6 +40,7 @@ macro_rules! tray_action {
             $name::parse(value).key().to_owned()
         }
 
+        #[cfg_attr(target_os = "macos", allow(dead_code))]
         pub fn $get() -> $name {
             read_runtime(|s| $name::parse(&s.$get))
         }
@@ -177,7 +178,7 @@ pub fn normalize_skip_seconds(seconds: u16) -> u16 {
     if SKIP_SECONDS.contains(&seconds) { seconds } else { default_skip_seconds() }
 }
 
-/// How far a skip from a tray icon goes now, in seconds.
+/// How far a skip goes now, in seconds.
 pub fn skip_seconds() -> u16 {
     read_runtime(|s| s.skip_seconds)
 }
@@ -311,6 +312,21 @@ tray_action!(
     normalize_tray_hover,
     [Off = "off", Flyout = "flyout"]
 );
+
+tray_action!(
+    /// What scrolling over the media tray icon does (#1854): nothing, or skip in
+    /// the track by [`skip_seconds`].
+    MediaTrayWheelAction,
+    media_tray_wheel,
+    store_media_tray_wheel,
+    default_media_tray_wheel,
+    normalize_media_tray_wheel,
+    [None = "none", Skip = "skip"]
+);
+
+pub fn set_media_tray_wheel(action: &str) {
+    store_media_tray_wheel(action);
+}
 
 pub fn set_tray_wheel(action: &str) {
     let on = store_tray_wheel(action) == TrayWheelAction::Volume;

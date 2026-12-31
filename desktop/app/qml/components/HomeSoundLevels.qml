@@ -35,6 +35,7 @@ Column {
     readonly property bool noAuto: autoCan && !has("auto_brightness")
 
     spacing: 12
+    Glides {}
 
     HomeToggleSlider {
         objectName: "volume"

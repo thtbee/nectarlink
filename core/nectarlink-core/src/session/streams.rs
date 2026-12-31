@@ -440,9 +440,21 @@ pub(super) async fn watch_paths(session: &Arc<Session>, shared: &Weak<Shared>) {
     let mut pending: Option<ConnectionPath> = None;
     let debounce = tokio::time::sleep(Duration::ZERO);
     tokio::pin!(debounce);
+    let settled = tokio::time::sleep(CABLE_SETTLES_WITHIN);
+    tokio::pin!(settled);
 
     loop {
         tokio::select! {
+            () = session.cable_went_in.notified() => {
+                session.settling.store(true, Ordering::Release);
+                settled.as_mut().reset(tokio::time::Instant::now() + CABLE_SETTLES_WITHIN);
+            }
+            () = &mut settled, if session.settling.load(Ordering::Acquire) => {
+                session.settling.store(false, Ordering::Release);
+                // Looked at below, and said if it isn't what's shown.
+                pending = Some(session.shown_path());
+                debounce.as_mut().reset(tokio::time::Instant::now());
+            }
             snapshot = snapshots.next() => {
                 let Some(paths) = snapshot else {
                     // The stream ends with the connection; stay parked so
@@ -457,8 +469,20 @@ pub(super) async fn watch_paths(session: &Arc<Session>, shared: &Weak<Shared>) {
                 let Some(shared_arc) = shared.upgrade() else {
                     return std::future::pending().await;
                 };
+                session.note_network_addr();
+                session.settle_ways(&shared_arc);
+                // The other device took it off the cable before it knew that only that's
+                // wanted here. An older one does so on its own account: the heartbeat looks.
+                if shared_arc.usb_only()
+                    && session.goes_along()
+                    && paths.iter().any(|p| p.is_selected())
+                    && !shared_arc.runs_on_cable(&session.conn)
+                {
+                    session.close(CLOSE_NORMAL, crate::node::USB_ONLY);
+                    continue;
+                }
                 let shown = shared_arc.link(&session.peer, None);
-                let path = session.path();
+                let path = session.shown_path();
                 if path_changed(&shown, path) {
                     if pending != Some(path) {
                         pending = Some(path);
@@ -480,7 +504,7 @@ pub(super) async fn watch_paths(session: &Arc<Session>, shared: &Weak<Shared>) {
                     continue;
                 }
                 let shown = shared_arc.link(&session.peer, None);
-                let path = session.path();
+                let path = session.shown_path();
                 if path_changed(&shown, path) {
                     if let Some(rtt) = transport_rtt_ms(session) {
                         session.rtt_ms.store(rtt, Ordering::Relaxed);
@@ -498,7 +522,7 @@ pub(super) async fn watch_paths(session: &Arc<Session>, shared: &Weak<Shared>) {
 fn set_rtt(session: &Arc<Session>, shared: &Weak<Shared>, rtt: u32) {
     let previous = session.rtt_ms.swap(rtt, Ordering::Relaxed);
     let Some(shared_arc) = shared.upgrade() else { return };
-    if link_news(previous, rtt, &shared_arc.link(&session.peer, None), session.path()) {
+    if link_news(previous, rtt, &shared_arc.link(&session.peer, None), session.shown_path()) {
         shared_arc.publish_online(session);
     }
 }

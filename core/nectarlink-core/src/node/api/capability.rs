@@ -205,6 +205,9 @@ impl Node {
                 }
             }
         }
+        if toggle == crate::phone_screen::TOGGLE && !enabled {
+            self.shared.end_phone_screen_shown_to(&peer);
+        }
         // The app stops a webcam view that's on (it knows which share is the webcam).
         if toggle == crate::mirror::PC_CAMERA_TOGGLE && !enabled {
             lock(&self.shared.pc_camera_sessions).remove(&peer);
@@ -225,7 +228,12 @@ impl Node {
         if screen_toggle && !enabled {
             self.shared.end_one_time_view(&peer);
         }
-        if (toggle == crate::mirror::TOGGLE || screen_toggle) && !enabled && !only_looks {
+        // Nor is either switch about another phone.
+        if (toggle == crate::mirror::TOGGLE || screen_toggle)
+            && !enabled
+            && !only_looks
+            && !self.shared.both_phones(&peer)
+        {
             // On a PC this switch is about the phone's screen here, not about
             // what the PC sends.
             if self.shared.is_phone() {

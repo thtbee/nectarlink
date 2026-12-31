@@ -109,6 +109,7 @@ SettingsSection {
             Column {
                 width: parent.width
                 spacing: 12
+                Glides {}
                 ListRow {
                     width: parent.width
                     iconPath: StrokeIcons.terminal

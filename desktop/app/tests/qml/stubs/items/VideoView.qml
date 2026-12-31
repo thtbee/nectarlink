@@ -29,4 +29,7 @@ Item {
     // No keyboard in tests: every key press is made up (see Keymap.keyName).
     function nativeKey() { return -1 }
     function setWindowFullscreen(on) {}
+    // Tests set it to stand for a compositor that tiled the window.
+    property bool tiled: false
+    function windowTiled() { return tiled }
 }

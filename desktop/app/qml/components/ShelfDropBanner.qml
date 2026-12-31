@@ -29,6 +29,8 @@ Rectangle {
         ? undoBannerText.text
         : dropLabel.text
 
+    Glide { comes: true }
+
     Behavior on color {
         enabled: !Theme.reduceMotion
         ColorAnimation { duration: Theme.fadeFast }

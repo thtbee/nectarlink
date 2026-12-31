@@ -47,6 +47,9 @@ pub mod qobject {
         #[qproperty(i32, gain)]
         #[qproperty(i32, min_gain, cxx_name = "minGain")]
         #[qproperty(i32, max_gain, cxx_name = "maxGain")]
+        /// Whether it starts when an app opens the microphone it plays into (#1665).
+        #[qproperty(bool, auto_start, cxx_name = "autoStart")]
+        #[qproperty(bool, auto_start_supported, cxx_name = "autoStartSupported")]
         type PhoneMic = super::PhoneMicRust;
     }
 
@@ -70,6 +73,9 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "takePeak"]
         fn take_peak(self: &PhoneMic) -> i32;
+        #[qinvokable]
+        #[cxx_name = "setStartWithApps"]
+        fn set_start_with_apps(self: &PhoneMic, on: bool);
         /// Lists the outputs again (one may have been plugged in).
         #[qinvokable]
         fn refresh(self: Pin<&mut PhoneMic>);
@@ -94,6 +100,8 @@ pub struct PhoneMicRust {
     gain: i32,
     min_gain: i32,
     max_gain: i32,
+    auto_start: bool,
+    auto_start_supported: bool,
 }
 
 impl cxx_qt::Initialize for qobject::PhoneMic {
@@ -121,6 +129,8 @@ impl qobject::PhoneMic {
         self.as_mut().set_gain(phone_mic::gain() as i32);
         self.as_mut().set_min_gain(phone_mic::MIN_GAIN as i32);
         self.as_mut().set_max_gain(phone_mic::MAX_GAIN as i32);
+        self.as_mut().set_auto_start(phone_mic::auto_start());
+        self.as_mut().set_auto_start_supported(phone_mic::auto_start_supported());
         self.look_for_outputs();
     }
 
@@ -226,5 +236,9 @@ impl qobject::PhoneMic {
 
     pub fn set_loudness(&self, percent: i32) {
         phone_mic::set_gain(percent.max(0) as u32);
+    }
+
+    pub fn set_start_with_apps(&self, on: bool) {
+        phone_mic::set_auto_start(on);
     }
 }

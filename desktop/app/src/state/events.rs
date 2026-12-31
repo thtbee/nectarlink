@@ -292,6 +292,8 @@ impl AppState {
             | NodeEvent::SmsChanged { .. }
             | NodeEvent::Mirroring { .. }
             | NodeEvent::MirrorNotice { .. }
+            | NodeEvent::PhoneScreenOver { .. }
+            | NodeEvent::PhoneScreenTouchBlocked { .. }
             | NodeEvent::MirrorEnded { .. }
             | NodeEvent::WakeInfoChanged { .. }
             | NodeEvent::DeckLayout { .. }

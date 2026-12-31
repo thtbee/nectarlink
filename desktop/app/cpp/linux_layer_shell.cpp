@@ -383,6 +383,7 @@ void linux_tray_setup(
     rust::Str find_phone_label,
     rust::Str open_link_label,
     rust::Str pause_notifications_label,
+    rust::Str clear_notifications_label,
     rust::Str show_island_label,
     rust::Str quit_label,
     bool hidden)
@@ -399,6 +400,7 @@ void linux_tray_setup(
     const QString findPhoneStr = QString::fromUtf8(find_phone_label.data(), static_cast<qsizetype>(find_phone_label.size()));
     const QString openLinkStr = QString::fromUtf8(open_link_label.data(), static_cast<qsizetype>(open_link_label.size()));
     const QString pauseStr = QString::fromUtf8(pause_notifications_label.data(), static_cast<qsizetype>(pause_notifications_label.size()));
+    const QString clearStr = QString::fromUtf8(clear_notifications_label.data(), static_cast<qsizetype>(clear_notifications_label.size()));
     const QString showIslandStr = QString::fromUtf8(show_island_label.data(), static_cast<qsizetype>(show_island_label.size()));
     const QString quitStr = QString::fromUtf8(quit_label.data(), static_cast<qsizetype>(quit_label.size()));
     {
@@ -422,13 +424,18 @@ void linux_tray_setup(
         }
 
         // Menu order matches win/tray.rs:
-        // Take Photo, Scan Document, Separator, Open, Now playing, Command Palette, Shelf, Find Phone, Open Link, Separator, Quit.
+        // Take Photo, Scan Document, Separator, Open, Now playing, Command Palette, Shelf, Find Phone, Open Link,
+        // Pause and Clear notifications, Separator, Quit.
         const bool enabled = st.phoneActionsEnabled;
         auto *menu = new QMenu();
         // First, while a phone views this PC (linux_tray_set_sharing).
         QAction *stopSharing = menu->addAction(st.stopSharingLabel);
         stopSharing->setVisible(!st.stopSharingLabel.isEmpty());
         QObject::connect(stopSharing, &QAction::triggered, menu, []() { pushTrayAction("STOP_SHARING"); });
+
+        st.batteryRows.clear();
+        st.batterySeparator = menu->addSeparator();
+        st.batterySeparator->setVisible(false);
 
         QAction *takePhoto = menu->addAction(photoStr);
         takePhoto->setEnabled(enabled);
@@ -461,6 +468,10 @@ void linux_tray_setup(
         QAction *pause = menu->addAction(pauseStr);
         QObject::connect(pause, &QAction::triggered, menu, []() { pushTrayAction("PAUSE_NOTIFICATIONS"); });
 
+        QAction *clear = menu->addAction(clearStr);
+        clear->setEnabled(st.canClear);
+        QObject::connect(clear, &QAction::triggered, menu, []() { pushTrayAction("CLEAR_NOTIFICATIONS"); });
+
         menu->addSeparator();
         QObject::connect(menu->addAction(quitStr), &QAction::triggered, menu, []() { pushTrayAction("QUIT"); });
 
@@ -471,6 +482,7 @@ void linux_tray_setup(
         st.findPhoneAction = findPhone;
         st.openLinkAction = openLink;
         st.pauseAction = pause;
+        st.clearAction = clear;
         st.showIslandAction = showIsland;
         st.setupIconPath = iconPath;
         st.tooltip = tooltipStr;
@@ -508,6 +520,7 @@ void linux_tray_setup(
     (void)find_phone_label;
     (void)open_link_label;
     (void)pause_notifications_label;
+    (void)clear_notifications_label;
     (void)show_island_label;
     (void)quit_label;
     (void)hidden;
@@ -542,6 +555,36 @@ void linux_tray_set_pause_label(rust::Str label)
     });
 #else
     (void)label;
+#endif
+}
+
+void linux_tray_set_batteries(rust::Slice<const rust::String> rows)
+{
+#if defined(__linux__) || defined(__APPLE__)
+    QStringList labels;
+    for (const auto &row : rows)
+        labels.append(QString::fromUtf8(row.data(), static_cast<qsizetype>(row.size())));
+    runOnQtMainThread([labels]() {
+        auto &st = linuxTray();
+        if (!st.menu || !st.batterySeparator)
+            return;
+        // Keep the same actions when only a level or charging state changed.
+        while (st.batteryRows.size() > labels.size())
+            delete st.batteryRows.takeLast().data();
+        for (qsizetype i = 0; i < labels.size(); ++i) {
+            if (i == st.batteryRows.size()) {
+                auto *row = new QAction(st.menu.data());
+                row->setMenuRole(QAction::NoRole);
+                row->setEnabled(false);
+                st.menu->insertAction(st.batterySeparator.data(), row);
+                st.batteryRows.append(row);
+            }
+            st.batteryRows[i]->setText(labels[i]);
+        }
+        st.batterySeparator->setVisible(!labels.isEmpty());
+    });
+#else
+    (void)rows;
 #endif
 }
 
@@ -745,6 +788,20 @@ void linux_tray_set_find_phone_enabled(bool enabled)
 #endif
 }
 
+void linux_tray_set_can_clear(bool can)
+{
+#if defined(__linux__) || defined(__APPLE__)
+    runOnQtMainThread([can]() {
+        auto &st = linuxTray();
+        st.canClear = can;
+        if (auto *act = st.clearAction.data())
+            act->setEnabled(can);
+    });
+#else
+    (void)can;
+#endif
+}
+
 void linux_tray_set_island_hidden(bool hidden)
 {
 #if defined(__linux__) || defined(__APPLE__)
@@ -780,6 +837,7 @@ void linux_tray_teardown()
         s.findPhoneAction = nullptr;
         s.openLinkAction = nullptr;
         s.pauseAction = nullptr;
+        s.clearAction = nullptr;
         s.showIslandAction = nullptr;
     });
 #endif

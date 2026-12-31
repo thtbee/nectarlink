@@ -46,6 +46,7 @@ Sheet {
         width: parent.width
         spacing: 12
 
+        Glides {}
         Txt {
             objectName: "wifiShareTitle"
             width: parent.width

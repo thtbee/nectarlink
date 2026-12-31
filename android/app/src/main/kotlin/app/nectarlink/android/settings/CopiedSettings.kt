@@ -349,7 +349,7 @@ internal object CopiedSettings {
         )
         add(
             CopiedSetting(
-                "screen.wheelAsFinger", Place.Saved(WheelAsFinger.PREFS, WheelAsFinger.ENABLED), true,
+                "screen.wheelAsFinger", Place.Saved(WheelAsFinger.PREFS, WheelAsFinger.ENABLED), false,
                 after = { app, on -> WheelAsFinger.set(app, on as Boolean) },
             ),
         )

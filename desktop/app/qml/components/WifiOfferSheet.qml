@@ -26,6 +26,7 @@ AskSheet {
     Column {
         width: parent.width
         spacing: 16
+        Glides {}
         Avatar {
             anchors.horizontalCenter: parent.horizontalCenter
             width: 56; height: 56

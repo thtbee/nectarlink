@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
+use std::io::Read as _;
+
 use super::*;
 
 /// `rel_path` inside a rule's `folder`. Sync never gets this far for a folder
@@ -314,6 +316,7 @@ pub(super) async fn hash_phone_file(
     let mut read = 0u64;
     while let Some(chunk) = recv.read_chunk(STREAM_CHUNK_SIZE).await.map_err(|e| e.to_string())? {
         read = read.saturating_add(chunk.len() as u64);
+        SYNC.moved();
         hasher.update(&chunk);
     }
     if meta.length != meta.size || read != meta.size {
@@ -380,7 +383,17 @@ pub(super) async fn fetch_phone_file(
         f.sync_all().ok()?;
         let len = f.metadata().ok()?.len();
         let mut disk_hasher = blake3::Hasher::new();
-        std::io::copy(&mut f, &mut disk_hasher).ok()?;
+        let mut piece = vec![0; 1024 * 1024];
+        loop {
+            match f.read(&mut piece) {
+                Ok(0) => break,
+                Ok(read) => disk_hasher.update(&piece[..read]),
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(_) => return None,
+            };
+            // A big one takes minutes on a slow disk, and all of it would come again.
+            SYNC.moved();
+        }
         Some((len, disk_hasher.finalize()))
     })
     .await

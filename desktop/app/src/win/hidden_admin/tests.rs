@@ -19,6 +19,23 @@ fn only_an_administrator_program_nobody_sees_loses_the_focus() {
     assert!(!blocks_unseen(HIDDEN_ADMIN, true));
 }
 
+#[test]
+fn an_administrators_window_that_shows_is_told_of() {
+    let shown = Front { shown: true, elevated: Some(true), program_shown: true };
+    assert!(blocks_shown(shown, false));
+    assert!(!blocks_shown(shown, true), "as administrator, this app's input gets through");
+    assert!(!blocks_shown(Front { elevated: Some(false), ..shown }, false));
+    assert!(!blocks_shown(Front { elevated: None, ..shown }, false));
+    assert!(!blocks_shown(HIDDEN_ADMIN, false), "that one loses the focus instead");
+    // Never both.
+    assert!(!blocks_unseen(shown, false));
+
+    let start = Instant::now();
+    assert!(may_tell(start));
+    assert!(!may_tell(start + TELL_EVERY / 2));
+    assert!(may_tell(start + TELL_EVERY));
+}
+
 /// Input every 100 ms, `looks` times from `start`; the milliseconds at which a try was due.
 fn tries(
     gate: &mut Gate,

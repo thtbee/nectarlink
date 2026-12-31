@@ -13,10 +13,10 @@ Sheet {
     // Test the connection (#726): one row per connected device, [{ title, detail, ok }].
     readonly property var linkResults: { try { return JSON.parse(Diagnostics.linkTestResults) } catch (e) { return [] } }
     readonly property bool allWell: checks.length > 0 && checks.every(c => fine(c))
-    // Checks for features that need setup (ids "linux-...") and for how this
-    // window is drawn, as opposed to what stands between the phone and this PC.
+    // Checks for features that need setup (ids "linux-..."), for how this window is
+    // drawn, and for a cable beside a phone that's connected, as opposed to what stands between the phone and this PC.
     readonly property bool connectionWell: checks.length > 0
-        && checks.every(c => fine(c) || c.id === "graphics" || c.id.startsWith("linux-"))
+        && checks.every(c => fine(c) || c.id === "graphics" || c.id === "adb-cable" || c.id.startsWith("linux-"))
 
     // "info" is nothing wrong: something you may not need, or turned off.
     function fine(check) { return check.outcome === "ok" || check.outcome === "info" }
@@ -24,10 +24,12 @@ Sheet {
     function fixLabel(fix) {
         switch (fix) {
         case "firewall": return qsTr("Allow")
-        case "network-settings": return qsTr("Open settings")
+        case "network-settings":
+        case "local-network-settings": return qsTr("Open settings")
         case "reconnect": return qsTr("Reconnect")
         case "start-adb": return qsTr("Start adb")
         case "get-adb": return qsTr("Set up USB")
+        case "get-driver": return qsTranslate("PhoneInstallPane", "Find the driver")
         default: return ""
         }
     }
@@ -36,6 +38,7 @@ Sheet {
         width: parent.width
         spacing: 16
 
+        Glides {}
         Item {
             width: parent.width
             height: Math.max(heading.height, busy.height)
@@ -82,11 +85,13 @@ Sheet {
                 spacing: 2
                 opacity: Diagnostics.doctorBusy ? 0.55 : 1
                 Behavior on opacity { NumberAnimation { duration: Theme.fadeNormal } }
+                Glides {}
                 Repeater {
-                    model: sheet.checks
+                    model: SyncModel { rows: sheet.checks }
                     delegate: Rectangle {
                         id: row
-                        required property var modelData
+                        required property string json
+                        readonly property var modelData: JSON.parse(json)
                         readonly property bool hasFix: row.modelData.fix !== undefined && row.modelData.fix !== ""
                         width: parent.width
                         height: Math.max(badge.height, words.height, actionsRow.height) + 20
@@ -161,6 +166,8 @@ Sheet {
                                     if (row.modelData.fix === "get-adb") {
                                         sheet.close()
                                         AppController.triggerHighlight("settings:install_phone")
+                                    } else if (row.modelData.fix === "get-driver") {
+                                        Links.open("oemUsb")
                                     } else {
                                         Diagnostics.doctorFix(row.modelData.fix)
                                     }
@@ -215,11 +222,13 @@ Sheet {
             spacing: 10
             visible: sheet.linkResults.length > 0
             opacity: Diagnostics.linkTestBusy ? 0.55 : 1
+            Glides {}
             Repeater {
-                model: sheet.linkResults
+                model: SyncModel { rows: sheet.linkResults.map((r, i) => Object.assign({ id: String(i) }, r)) }
                 delegate: Item {
                     id: result
-                    required property var modelData
+                    required property string json
+                    readonly property var modelData: JSON.parse(json)
                     width: parent.width
                     height: Math.max(resultIcon.height, resultWords.height)
                     Icon {

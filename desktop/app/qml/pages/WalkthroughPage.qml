@@ -22,9 +22,19 @@ FocusScope {
     property string activeDeviceName: ""
     readonly property bool hasPairedDevice: activeDeviceId !== ""
 
+    // The step before this one, or -1 while the page is made.
+    property int lastStep: -1
+    // Another step takes its place, from the side it's on. The code of a phone
+    // that asked by itself is there at once.
+    Glide { id: turn; item: contentColumn }
     onStepChanged: {
         if (Preferences.walkthroughStep !== step)
             Preferences.walkthroughStep = step
+        const way = Qt.application.layoutDirection === Qt.RightToLeft ? -1 : 1
+        if (lastStep >= 0 && Pairing.state !== "comparing")
+            turn.come((step > lastStep ? way : -way) * Theme.pageTravel, 0)
+        if (lastStep >= 0)
+            lastStep = step
         if (bodyFlick)
             bodyFlick.contentY = 0
         if (honeycombStage.honeycombCanvas)
@@ -208,6 +218,7 @@ FocusScope {
     }
 
     Component.onCompleted: {
+        lastStep = step
         refreshDeviceToggles()
         Appearance.refreshToastsEnabled()
         showPairingCode()
@@ -271,42 +282,57 @@ FocusScope {
             Layout.fillWidth: true
             spacing: 16
 
-            RowLayout {
-                id: progressTrack
+            Item {
                 Layout.fillWidth: true
-                spacing: 6
-                Accessible.role: Accessible.ProgressBar
-                Accessible.name: qsTr("Step %1 of %2").arg(walkthrough.currentStep + 1).arg(walkthrough.totalSteps)
+                implicitHeight: progressTrack.implicitHeight
 
-                Repeater {
-                    model: walkthrough.totalSteps
-                    delegate: Rectangle {
-                        required property int index
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 6
-                        implicitWidth: 64
-                        implicitHeight: 6
-                        radius: 3
-                        color: index < walkthrough.step
-                            ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.55)
-                            : (index === walkthrough.step ? Theme.primary : Theme.surfaceContainerHighest)
+                RowLayout {
+                    id: progressTrack
+                    anchors.fill: parent
+                    spacing: 6
+                    Accessible.role: Accessible.ProgressBar
+                    Accessible.name: qsTr("Step %1 of %2").arg(walkthrough.currentStep + 1).arg(walkthrough.totalSteps)
 
-                        Behavior on color {
-                            enabled: !Theme.reduceMotion
-                            ColorAnimation { duration: Theme.fadeFast }
-                        }
+                    Repeater {
+                        id: stepBars
+                        model: walkthrough.totalSteps
+                        delegate: Rectangle {
+                            required property int index
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 6
+                            implicitWidth: 64
+                            implicitHeight: 6
+                            radius: 3
+                            // The marker over it is the current one's.
+                            color: index < walkthrough.step
+                                ? Qt.rgba(Theme.primary.r, Theme.primary.g, Theme.primary.b, 0.55)
+                                : Theme.surfaceContainerHighest
 
-                        Accessible.role: Accessible.Button
-                        Accessible.name: qsTr("Go to step %1: %2").arg(index + 1).arg(walkthrough.stepTitles[index])
-                        Accessible.onPressAction: walkthrough.step = index
-                        MouseArea {
-                            anchors.fill: parent
-                            anchors.topMargin: -6
-                            anchors.bottomMargin: -6
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: walkthrough.step = parent.index
+                            Behavior on color {
+                                enabled: !Theme.reduceMotion
+                                ColorAnimation { duration: Theme.fadeFast }
+                            }
+
+                            Accessible.role: Accessible.Button
+                            Accessible.name: qsTr("Go to step %1: %2").arg(index + 1).arg(walkthrough.stepTitles[index])
+                            Accessible.onPressAction: walkthrough.step = index
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.topMargin: -6
+                                anchors.bottomMargin: -6
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: walkthrough.step = parent.index
+                            }
                         }
                     }
+                }
+
+                Marker {
+                    objectName: "walkthroughMarker"
+                    readonly property Item bar: stepBars.count > walkthrough.step ? stepBars.itemAt(walkthrough.step) : null
+                    at: bar ? { key: walkthrough.step, x: bar.x, y: bar.y, width: bar.width, height: bar.height } : null
+                    radius: 3
+                    color: Theme.primary
                 }
             }
 

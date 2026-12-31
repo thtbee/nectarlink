@@ -278,6 +278,19 @@ impl Node {
         crate::mirror::pointer_enter(&self.shared, &session, edge, y).await
     }
 
+    /// Wakes a resting or quiet transport path ahead of a pointer handoff by
+    /// sending a lightweight protocol ping.
+    pub async fn warm_link(&self, peer: DeviceId) {
+        let Ok(session) = self.connected(&peer) else { return };
+        if !session.needs_warm() {
+            return;
+        }
+        let Ok(env) = Envelope::new(types::PING, &nectarlink_protocol::messages::Ping { ts: 0 }) else {
+            return;
+        };
+        let _ = session.request(env, std::time::Duration::from_secs(2)).await;
+    }
+
     /// Moves the PC's mouse on `peer` by counts, with buttons held and the wheel turned.
     pub async fn pointer_move(&self, peer: DeviceId, moved: crate::PointerMove) -> Result<()> {
         let session = self.connected(&peer)?;
@@ -313,6 +326,9 @@ impl Node {
     /// resolved) before the stream opens. Waits for the connection to come
     /// back, and retries once on a new one.
     async fn open_mirror_stream(&self, peer: DeviceId, audio: bool) -> Result<crate::MirrorStream> {
+        if self.shared.both_phones(&peer) {
+            return Err(Error::Denied);
+        }
         let first = self.connected_soon(&peer).await?;
         match crate::mirror::open(&self.shared, &first, audio).await {
             Err(err @ (Error::Offline | Error::Network(_))) => {
@@ -324,6 +340,73 @@ impl Node {
             }
             other => other,
         }
+    }
+
+    // ---- One phone's screen on another (docs/protocol/mirror.md §10) ----
+
+    /// Asks a paired phone or tablet for its screen, its longer side at most
+    /// `max_size` pixels. `None` once it asks its user: the picture then comes
+    /// through [`Platform::mirror_sink`](crate::Platform::mirror_sink) after a
+    /// yes. However it ends, [`NodeEvent::PhoneScreenOver`](crate::NodeEvent)
+    /// says so once. Otherwise why it isn't even asked there.
+    pub async fn phone_screen_ask(
+        &self,
+        peer: DeviceId,
+        max_size: u32,
+    ) -> Result<Option<crate::PhoneScreenEnd>> {
+        let session = self.connected(&peer)?;
+        crate::phone_screen::ask(&self.shared, &session, max_size).await
+    }
+
+    /// Stops looking at `peer`'s screen, or waiting for it.
+    pub async fn phone_screen_leave(&self, peer: DeviceId) {
+        crate::phone_screen::leave(&self.shared, peer).await;
+    }
+
+    /// A finger, a key or text for the phone whose screen is shown here.
+    pub async fn phone_screen_input(&self, peer: DeviceId, input: crate::MirrorInput) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::phone_screen::input(&self.shared, &session, input).await
+    }
+
+    /// Someone on this phone answered question `ask`. True when a yes counts:
+    /// ask Android for the capture then. It's still ended with
+    /// [`Self::phone_screen_end`] if Android's question gets a no.
+    pub async fn phone_screen_answer(&self, ask: u64, yes: bool) -> bool {
+        crate::phone_screen::answer(&self.shared, ask, yes).await
+    }
+
+    /// Opens this phone's video stream for `ask`, after its yes and Android's.
+    pub async fn phone_screen_open(&self, ask: u64) -> Result<crate::MirrorStream> {
+        crate::phone_screen::open(&self.shared, ask).await
+    }
+
+    /// Ends the question or view `ask` on the phone that's shown, or whichever
+    /// there is with `None` (it's being locked). The other side hears why.
+    pub fn phone_screen_end(&self, ask: Option<u64>, why: crate::PhoneScreenEnd) {
+        self.shared.end_phone_screen(ask, why);
+    }
+
+    /// Tests only (`test-support`): the other device counts as reached through
+    /// the internet from now on, as after a move to mobile data.
+    #[cfg(feature = "test-support")]
+    pub fn phone_screen_goes_far(&self, far: bool) {
+        lock(&self.shared.phone_screens).far = far;
+    }
+
+    /// Tests only (`test-support`): the question or view counts as begun on
+    /// another connection than today's, as after one took the other's place.
+    #[cfg(feature = "test-support")]
+    pub fn phone_screen_on_another_connection(&self) {
+        lock(&self.shared.phone_screens).on_another_connection();
+    }
+
+    /// Tests only (`test-support`): opens a screen or sound stream to `peer`
+    /// that nothing here checks, as a changed app could.
+    #[cfg(feature = "test-support")]
+    pub async fn unasked_mirror_stream(&self, peer: DeviceId, audio: bool) -> Result<crate::MirrorStream> {
+        let session = self.connected(&peer)?;
+        crate::mirror::open_unchecked(&session, audio).await
     }
 
     // ---- Webcam (docs/protocol/webcam.md) ----

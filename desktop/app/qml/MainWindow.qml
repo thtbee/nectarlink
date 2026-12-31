@@ -22,6 +22,36 @@ NativeWindow {
     closeGuard: true
     onCloseBlocked: window.handleClose()
 
+    // On screen once its first frame is there, not as an empty frame before.
+    holdUntilDrawn: true
+    // And with the first frame as it stays: Home, not the welcome page the
+    // core's start would show first, and the phone's picture on it. Without
+    // them after a while it shows as it is.
+    readonly property bool coreStarting: AppController.status === "starting" && Preferences.walkthroughCompleted
+    readonly property bool pictureLoading: currentPage !== null && currentPage.pictureLoading === true
+    readyToShow: !coreStarting && (!pictureLoading || pictureWait.over)
+    holdLimit: coreStarting ? 1500 : 1000
+    Timer {
+        id: pictureWait
+        property bool over: false
+        interval: 80
+        onTriggered: over = true
+    }
+    Connections {
+        target: window
+        enabled: window.held && !window.coreStarting && !pictureWait.over
+        function onFrameSwapped() { if (!pictureWait.running) pictureWait.start() }
+    }
+    onHeldChanged: {
+        if (!held) {
+            Theme.opening = false
+        } else if (wantBackdrop) {
+            // Nobody sees it settle.
+            micaSettle.stop()
+            micaVisible = true
+        }
+    }
+
     readonly property bool showWalkthrough: AppController.status === "ready" && !Preferences.walkthroughCompleted
     readonly property bool welcome: AppController.status !== "ready" || showWalkthrough
     property string page: AppController.currentPage.length > 0 ? AppController.currentPage : "home"
@@ -52,6 +82,37 @@ NativeWindow {
         case "settings": return base + "SettingsPage.qml"
         default: return base + "HomePage.qml"
         }
+    }
+    // What the page `key` stands on.
+    // Fluent: the WinUI layer behind this already draws layerFill + hairline over the backdrop.
+    // Hive: lets the comb show faintly through, under opaque cards;
+    // with Pure black, nothing between the cards but black and comb.
+    function pagesColor(key) {
+        return Theme.fluent || Theme.hiveAmoled
+            ? "transparent"
+            : (Theme.hive
+                ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.50 : 0.58)
+                : (Theme.glass
+                    ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.amoled ? 0.44 : (Theme.dark ? 0.40 : 0.54))
+                    : (Theme.amoled
+                        ? "#07080C"
+                        : (Theme.graphite
+                            ? (window.micaVisible
+                                ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.52 : 0.60)
+                                : Theme.surfaceContainerLow)
+                            // Bloom, light: the deeper tone the cards stand out on.
+                            // Home has toned cards on the light page instead.
+                            : Theme.bloomLight && key !== "home"
+                                ? Qt.rgba(Theme.tonedSurface.r, Theme.tonedSurface.g, Theme.tonedSurface.b, window.micaVisible ? 0.84 : 1)
+                                : Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, window.micaVisible ? (Theme.dark ? 0.44 : 0.52) : (Theme.dark ? 0.56 : 0.68))))))
+    }
+    // The same as one solid color, for a page's picture while it moves
+    // (PageHost). See-through where something else shows there too: the comb,
+    // the desktop, or a cover's glow in Glass.
+    function solidPagesColor(key) {
+        if (Theme.hive || Theme.glass || window.micaVisible)
+            return "transparent"
+        return Qt.tint(window.windowSurface, Theme.fluent ? Theme.layerFill : window.pagesColor(key))
     }
     // A page was built (on a visit or ahead of one): connect it to the window.
     function wirePage(key, item) {
@@ -100,6 +161,7 @@ NativeWindow {
         if (AppController.currentPage !== page) AppController.currentPage = page
         whatsNewLoader.hide()
         pendingQueueLoader.hide()
+        moreDevicesMenu.close()
     }
     Connections {
         target: AppController
@@ -204,10 +266,6 @@ NativeWindow {
         ? Math.min(Math.max(0, AppController.currentDevice), DeviceList.count - 1) : 0
     // Notifications' optional "All phones" filter across paired devices.
     property string notificationsDeviceFilter: ""
-    readonly property bool showDevicePillBar: DeviceList.count > 1
-        && (window.page === "home" || window.page === "notifications" || window.page === "messages"
-            || window.page === "calls" || window.page === "photos" || window.page === "apps"
-            || window.page === "adb")
     Connections {
         target: DeviceList
         function onCountChanged() {
@@ -220,12 +278,9 @@ NativeWindow {
             }
         }
     }
-    // Read again whenever the rows change (revision): a reorder or a rename
-    // keeps the count, and these calls alone wouldn't notice.
-    readonly property string currentDeviceId: DeviceList.count > 0 && DeviceList.revision >= 0
-        ? DeviceList.deviceIdAt(currentDeviceIndex) : ""
-    readonly property string currentDeviceName: DeviceList.count > 0 && DeviceList.revision >= 0
-        ? DeviceList.deviceNameAt(currentDeviceIndex) : ""
+    readonly property ShownDevice shownDevice: ShownDevice {}
+    readonly property string currentDeviceId: shownDevice.deviceId
+    readonly property string currentDeviceName: shownDevice.name
 
     // Devices pinned to the sidebar (#873) that are still paired, by ID, in
     // the user's order. Read again with the rows, so one that's unpaired or
@@ -444,6 +499,9 @@ NativeWindow {
         y = sy + normalY
         if (Preferences.windowMaximized)
             showMaximized()
+        // Where windows aren't held, it's on screen already.
+        if (!held)
+            Theme.opening = false
         restoreCompleteTimer.restart()
     }
 
@@ -455,7 +513,10 @@ NativeWindow {
             if (key.length > 0) {
                 normalScreen = key
             }
-            if (window.visibility === Window.Windowed
+            // On a Mac, a window going full screen has the whole screen's size before Qt
+            // says it's full screen: not one to come back to.
+            const goingFullScreen = Qt.platform.os === "osx" && s && window.width >= s.width && window.height >= s.height
+            if (window.visibility === Window.Windowed && !goingFullScreen
                 && window.width >= window.minimumWidth && window.height >= window.minimumHeight) {
                 normalX = window.x - screenOriginX(s)
                 normalY = window.y - screenOriginY(s)
@@ -479,6 +540,9 @@ NativeWindow {
     property bool shownMaximized: Preferences.windowMaximized
 
     property bool resizing: resizeSettleTimer.running
+    // Everything is on its way or being laid out anew: rows and cards take
+    // their places at once (Glide, HeightEdge).
+    readonly property bool placing: resizing || pageHost.switching || Theme.opening
     Timer {
         id: resizeSettleTimer
         interval: 140
@@ -576,6 +640,8 @@ NativeWindow {
         }
     }
     Component.onCompleted: {
+        // Later: the comb reads it as it's completed, before or after this.
+        Qt.callLater(() => { Theme.combGrown = true })
         HomeDiscovery.watchBadges(window.currentDeviceId)
         HomeDiscovery.setCallsOpen(window.callsInView)
         HomeDiscovery.setNotificationsOpen(window.notificationsInView)
@@ -584,6 +650,7 @@ NativeWindow {
             window.contentItem.forceActiveFocus()
     }
     darkFrame: Theme.dark
+    systemTitleBar: Preferences.systemTitleBar
     surfaceColor: Theme.surface
     captionHeight: Theme.topBarHeight
 
@@ -620,11 +687,12 @@ NativeWindow {
                             : (Theme.dark ? 0.48 : 0.56)))
             )
             : window.windowSurface
-        Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }
+        Behavior on color { enabled: !window.held; ColorAnimation { duration: Theme.fadeNormal } }
     }
 
-    // Hive: the living comb behind everything, growing from the logo. It
-    // holds its frame while the window isn't in front or is minimized.
+    // Hive: the living comb behind everything, growing from the logo the first
+    // time the window opens after NectarLink's start. It holds its frame while
+    // the window isn't in front or is minimized.
     HiveBackdrop {
         id: hiveComb
         anchors.fill: parent
@@ -635,6 +703,8 @@ NativeWindow {
             NumberAnimation { duration: Theme.fadeNormal; easing.type: Easing.OutCubic }
         }
         animate: Theme.combMotion
+        growIn: !Theme.combGrown
+        growLater: Theme.opening
         ownClock: false
         time: Theme.combTime
         cell: Theme.comb.cell
@@ -875,116 +945,33 @@ NativeWindow {
         MainTopBar {
             id: topBar
             window: window
-            topBarActions: topBarActions
             anchors.left: parent.left
             width: parent.width - captionButtons.width
-            Row {
-                id: topBarActions
-                anchors.right: parent.right
-                anchors.rightMargin: 10
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 4
-
-                IconButton {
-                    id: paletteTopBtn
-                    anchors.verticalCenter: parent.verticalCenter
-                    iconPath: Icons.search
-                    text: qsTr("Commands")
-                    label: Qt.platform.os !== "osx" && Preferences.commandPaletteHotkey.length > 0
-                        ? qsTr("Command palette (%1)").arg(Preferences.commandPaletteHotkey)
-                        : Format.withKeys(qsTr("Command palette (Ctrl+K)"))
-                    onClicked: AppController.openCommandPalette()
-                    Component.onCompleted: window.addCaptionHole(paletteTopBtn)
-                }
-                IconButton {
-                    id: timelineTopBtn
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: (window.page === "home" || window.page === "timeline") && AppController.hasDevices
-                    iconPath: Icons.history
-                    text: qsTr("Timeline")
-                    tonal: window.page === "timeline"
-                    label: qsTr("Files, clips, links, photos, recordings and sessions")
-                    onClicked: window.page = window.page === "timeline" ? "home" : "timeline"
-                    Component.onCompleted: window.addCaptionHole(timelineTopBtn)
-                }
-                // Clears the chat's notes on this PC (#1195); the page asks first.
-                IconButton {
-                    id: clearChatTopBtn
-                    objectName: "clearChat"
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: window.page === "chat" && window.currentPage !== null
-                             && window.currentPage.canClearChat === true
-                    iconPath: Icons.trash
-                    iconSize: 16
-                    text: qsTr("Clear chat")
-                    onClicked: window.currentPage.askClearChat()
-                    Component.onCompleted: window.addCaptionHole(clearChatTopBtn)
-                }
-                // Arrange the cards on Home (#476); Ctrl+E too. While Home is
-                // arranged, its own bar has Done.
-                IconButton {
-                    id: customizeTopBtn
-                    objectName: "customizeHome"
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: window.page === "home" && AppController.hasDevices && window.currentPage !== null
-                             && window.currentPage.canCustomize === true && window.currentPage.editing !== true
-                    iconPath: Icons.edit
-                    iconSize: 16
-                    text: qsTr("Customize")
-                    label: Format.withKeys(qsTr("Customize Home (Ctrl+E)"))
-                    onClicked: window.currentPage.startCustomize()
-                    Component.onCompleted: window.addCaptionHole(customizeTopBtn)
-                }
-                // Reconnects and syncs with the phones (the title bar lets
-                // clicks through here). Shows a count badge when items wait for
-                // offline devices; clicking opens the pending sends panel (#1300).
-                IconButton {
-                    id: refresh
-                    objectName: "syncButton"
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: AppController.hasDevices
-                        && (window.page === "home" || TransferList.waitingCount > 0 || TransferList.hasFailedOrExpiredQueue)
-                    iconPath: Icons.refresh
-                    spins: true
-                    badgeCount: TransferList.waitingCount
-                    dot: TransferList.waitingCount === 0 && TransferList.hasFailedOrExpiredQueue
-                    tonal: pendingQueueLoader.item ? pendingQueueLoader.item.opened : false
-                    label: TransferList.waitingCount > 0
-                        ? qsTr("Waiting to send (%1)").arg(TransferList.waitingCount)
-                        : qsTr("Refresh")
-                    onClicked: {
-                        const hasPending = TransferList.waitingCount > 0 || TransferList.hasFailedOrExpiredQueue
-                        const panelOpen = pendingQueueLoader.item && pendingQueueLoader.item.opened
-                        if (hasPending || panelOpen) {
-                            pendingQueueLoader.toggle()
-                        } else {
-                            AppController.syncNow()
-                            if (!Theme.reduceMotion) spin.restart()
-                        }
-                    }
-                    NumberAnimation {
-                        id: spin
-                        target: refresh
-                        property: "iconRotation"
-                        from: 0; to: 360
-                        duration: 700
-                        easing.type: Easing.OutCubic
-                    }
-                    Component.onCompleted: window.addCaptionHole(refresh)
-                }
-                // What's new (#461), last on the right; its dot shows after an
-                // update that brought something not seen yet.
-                IconButton {
-                    id: whatsNewBtn
-                    anchors.verticalCenter: parent.verticalCenter
-                    iconPath: Icons.whatsNew
-                    label: qsTr("What's new")
-                    dot: Updater.whatsNewPending
-                    tonal: whatsNewLoader.item ? whatsNewLoader.item.opened : false
-                    onClicked: whatsNewLoader.toggle()
-                    Component.onCompleted: window.addCaptionHole(whatsNewBtn)
+            order: rail.order
+            currentDevice: window.currentDeviceIndex
+            deviceFilter: window.notificationsDeviceFilter
+            pendingOpen: pendingQueueLoader.item ? pendingQueueLoader.item.opened : false
+            whatsNewOpen: whatsNewLoader.item ? whatsNewLoader.item.opened : false
+            onDevicePicked: (index, deviceId) => {
+                AppController.currentDevice = index
+                if (window.page === "notifications") {
+                    window.notificationsDeviceFilter = deviceId
+                    if (window.currentPage && "deviceFilter" in window.currentPage)
+                        window.currentPage.deviceFilter = deviceId
                 }
             }
+            onAllDevicesPicked: {
+                window.notificationsDeviceFilter = ""
+                if (window.currentPage && "deviceFilter" in window.currentPage)
+                    window.currentPage.deviceFilter = ""
+            }
+            onMoreDevicesRequested: (source, entries, fromKeyboard) => {
+                // From the chip's leading edge, just under the bar.
+                moreDevicesMenu.openAt(source, source.LayoutMirroring.enabled ? source.width : 0,
+                                       source.height + (Theme.topBarHeight - source.height) / 2, entries, fromKeyboard)
+            }
+            onPendingToggled: pendingQueueLoader.toggle()
+            onWhatsNewToggled: whatsNewLoader.toggle()
         }
 
         Rectangle {
@@ -995,27 +982,8 @@ NativeWindow {
             clip: true
             topLeftRadius: main.rtl ? 0 : main.railCorner
             topRightRadius: main.rtl ? main.railCorner : 0
-            // Fluent: the WinUI layer behind this already draws layerFill + hairline over the backdrop.
-            // Hive: lets the comb show faintly through, under opaque cards;
-            // with Pure black, nothing between the cards but black and comb.
-            color: Theme.fluent || Theme.hiveAmoled
-                ? "transparent"
-                : (Theme.hive
-                    ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.50 : 0.58)
-                    : (Theme.glass
-                        ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.amoled ? 0.44 : (Theme.dark ? 0.40 : 0.54))
-                        : (Theme.amoled
-                            ? "#07080C"
-                            : (Theme.graphite
-                                ? (window.micaVisible
-                                    ? Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, Theme.dark ? 0.52 : 0.60)
-                                    : Theme.surfaceContainerLow)
-                                // Bloom, light: the deeper tone the cards stand out on.
-                                // Home has toned cards on the light page instead.
-                                : Theme.bloomLight && window.page !== "home"
-                                    ? Qt.rgba(Theme.tonedSurface.r, Theme.tonedSurface.g, Theme.tonedSurface.b, window.micaVisible ? 0.84 : 1)
-                                    : Qt.rgba(Theme.surfaceContainerLow.r, Theme.surfaceContainerLow.g, Theme.surfaceContainerLow.b, window.micaVisible ? (Theme.dark ? 0.44 : 0.52) : (Theme.dark ? 0.56 : 0.68))))))
-            Behavior on color { ColorAnimation { duration: Theme.fadeNormal } }
+            color: window.pagesColor(window.page)
+            Behavior on color { enabled: !window.held; ColorAnimation { duration: Theme.fadeNormal } }
             border.width: 0
 
             // Glass: gentle overhead reflection across the top edge of the frosted content sheet.
@@ -1033,31 +1001,6 @@ NativeWindow {
                 }
             }
 
-            DevicePillBar {
-                id: devicePillBar
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                visible: window.showDevicePillBar
-                current: window.currentDeviceIndex
-                showAllOption: window.page === "notifications"
-                allSelected: window.page === "notifications" && window.notificationsDeviceFilter === ""
-                selectedDeviceId: window.notificationsDeviceFilter
-                onAllClicked: {
-                    window.notificationsDeviceFilter = ""
-                    if (window.currentPage && "deviceFilter" in window.currentPage)
-                        window.currentPage.deviceFilter = ""
-                }
-                onPicked: (index, deviceId) => {
-                    AppController.currentDevice = index
-                    if (window.page === "notifications") {
-                        window.notificationsDeviceFilter = deviceId
-                        if (window.currentPage && "deviceFilter" in window.currentPage)
-                            window.currentPage.deviceFilter = deviceId
-                    }
-                }
-            }
-
             // Each page is kept once visited, while the window is open (see
             // PageHost): coming back to one is instant. The slow ones are built
             // one at a time in idle time after the first page shows, and the
@@ -1068,7 +1011,7 @@ NativeWindow {
                 objectName: "pageHost"
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.top: devicePillBar.visible ? devicePillBar.bottom : parent.top
+                anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 live: !window.welcome && AppController.status === "ready"
                 current: window.pageKey
@@ -1076,6 +1019,9 @@ NativeWindow {
                 preloadDelay: 2000
                 unload: ["settings", "photos"]
                 sourceFor: key => window.pageSource(key)
+                order: rail.order
+                backgroundFor: key => window.solidPagesColor(key)
+                mark: (phase, pages) => AppController.markSwitch(phase, pages)
                 onPageLoaded: (key, item) => window.wirePage(key, item)
             }
         }
@@ -1165,11 +1111,14 @@ NativeWindow {
     Sheet {
         id: pairingSheet
         cardWidth: 480
+        // The code to compare is whole in the first picture of it.
+        grows: false
         onOpenedChanged: if (!opened) Pairing.cancel()
         Loader {
             id: pairingLoader
             width: parent.width
-            active: pairingSheet.opened
+            // Also as it goes, or it would be an empty card.
+            active: pairingSheet.seen
             source: active ? "qrc:/qt/qml/app/nectarlink/qml/pages/PairingPanel.qml" : ""
             onLoaded: {
                 item.width = Qt.binding(() => pairingLoader.width)
@@ -1227,10 +1176,8 @@ NativeWindow {
         active: false
         source: active ? "qrc:/qt/qml/app/nectarlink/qml/components/PendingQueuePanel.qml" : ""
         onLoaded: {
-            item.anchorItem = refresh
-            item.syncRequested.connect(() => {
-                if (!Theme.reduceMotion) spin.restart()
-            })
+            item.anchorItem = topBar.refreshButton
+            item.syncRequested.connect(topBar.spinRefresh)
             item.open()
         }
         function toggle() {
@@ -1239,6 +1186,13 @@ NativeWindow {
             else if (item) item.open()
         }
         function hide() { if (item) item.close() }
+    }
+
+    // The devices the title bar has no room for.
+    ContextMenu {
+        id: moreDevicesMenu
+        z: 120
+        onChosen: (key) => topBar.pickDevice(key)
     }
 
     // What's new (#461): a panel under the top bar's sparkle button. It
@@ -1250,7 +1204,7 @@ NativeWindow {
         active: false
         source: active ? "qrc:/qt/qml/app/nectarlink/qml/components/WhatsNewPanel.qml" : ""
         onLoaded: {
-            item.anchorItem = whatsNewBtn
+            item.anchorItem = topBar.whatsNewButton
             item.open()
         }
         function toggle() {
@@ -1353,6 +1307,20 @@ NativeWindow {
         context: Qt.WindowShortcut
         onActivated: window.close()
     }
+    // Minimize and Enter or Exit Full Screen, as in every Mac app's menus.
+    Shortcut {
+        enabled: Qt.platform.os === "osx"
+        sequences: ["Ctrl+M"]
+        context: Qt.WindowShortcut
+        onActivated: window.showMinimized()
+    }
+    Shortcut {
+        enabled: Qt.platform.os === "osx"
+        sequences: [StandardKey.FullScreen]
+        context: Qt.WindowShortcut
+        onActivated: window.visibility !== Window.FullScreen ? window.showFullScreen()
+            : window.shownMaximized ? window.showMaximized() : window.showNormal()
+    }
 
     readonly property QuitFlow quitFlow: QuitFlow {}
 
@@ -1413,8 +1381,33 @@ NativeWindow {
         id: commandPaletteLoader
         z: 150
         anchors.fill: parent
-        active: AppController.commandPaletteOpen
+        active: false
         source: active ? "qrc:/qt/qml/app/nectarlink/qml/components/CommandPalette.qml" : ""
+        function follow() {
+            if (!AppController.commandPaletteOpen) {
+                if (item) item.close()
+            } else if (item) {
+                item.open()
+            } else {
+                active = true
+            }
+        }
+        Component.onCompleted: follow()
+    }
+    Connections {
+        target: AppController
+        function onCommandPaletteOpenChanged() { commandPaletteLoader.follow() }
+    }
+    // It's gone from memory once it has faded.
+    Connections {
+        target: commandPaletteLoader.item
+        function onShownChanged() {
+            if (!commandPaletteLoader.item.shown)
+                Qt.callLater(() => {
+                    if (!AppController.commandPaletteOpen)
+                        commandPaletteLoader.active = false
+                })
+        }
     }
 
     Toast {

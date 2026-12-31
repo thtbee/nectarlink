@@ -76,6 +76,7 @@ unsafe extern "C" {
     static kCFTypeDictionaryValueCallBacks: u8;
     static kCFTypeArrayCallBacks: u8;
     static kCFBooleanTrue: CFTypeRef;
+    static kCFBooleanFalse: CFTypeRef;
 
     fn CFRelease(cf: CFTypeRef);
     fn CFEqual(cf1: CFTypeRef, cf2: CFTypeRef) -> Boolean;
@@ -166,6 +167,7 @@ unsafe extern "C" {
 
 #[link(name = "VideoToolbox", kind = "framework")]
 unsafe extern "C" {
+    static kVTVideoDecoderSpecification_EnableHardwareAcceleratedVideoDecoder: CFStringRef;
     static kVTVideoDecoderSpecification_RequireHardwareAcceleratedVideoDecoder: CFStringRef;
     static kVTDecompressionPropertyKey_UsingHardwareAcceleratedVideoDecoder: CFStringRef;
 
@@ -216,16 +218,21 @@ const MAX_PENDING: usize = 4;
 const VT_COULD_NOT_FIND_VIDEO_DECODER: i32 = -12906;
 /// `kVTCouldNotCreateInstanceErr`.
 const VT_COULD_NOT_CREATE_INSTANCE: i32 = -12907;
+/// `kVTVideoDecoderMalfunctionErr`.
+const VT_VIDEO_DECODER_MALFUNCTION: i32 = -12911;
 /// `kVTVideoDecoderNotAvailableNowErr`.
 const VT_VIDEO_DECODER_NOT_AVAILABLE_NOW: i32 = -12913;
 
-/// Whether `status` is one of the three VideoToolbox codes that mean a
-/// hardware decoder cannot be opened. Other failures (bad parameters, bad
+/// Whether `status` is one of the four VideoToolbox codes that mean a
+/// hardware decoder cannot be opened, also because it's broken. Other failures (bad parameters, bad
 /// data, allocation) must surface instead of being treated as "no hardware".
 pub(super) fn hardware_decoder_unavailable(status: i32) -> bool {
     matches!(
         status,
-        VT_COULD_NOT_FIND_VIDEO_DECODER | VT_COULD_NOT_CREATE_INSTANCE | VT_VIDEO_DECODER_NOT_AVAILABLE_NOW
+        VT_COULD_NOT_FIND_VIDEO_DECODER
+            | VT_COULD_NOT_CREATE_INSTANCE
+            | VT_VIDEO_DECODER_MALFUNCTION
+            | VT_VIDEO_DECODER_NOT_AVAILABLE_NOW
     )
 }
 
@@ -348,6 +355,15 @@ struct Frames {
     error: Option<String>,
 }
 
+/// Whether a session runs on Apple's hardware decoder.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Hardware {
+    Required,
+    /// VideoToolbox picks, hardware first.
+    Any,
+    Never,
+}
+
 /// A VideoToolbox decompression session decoding synchronously: each frame's
 /// picture is out before [`Session::decode`] returns.
 #[derive(Debug)]
@@ -360,19 +376,21 @@ pub(super) struct Session {
 }
 
 impl Session {
-    /// A session for `format`; with `require_hardware`, only on Apple's
-    /// hardware decoder (else VideoToolbox picks, hardware first).
-    pub(super) fn new(format: &Format, require_hardware: bool) -> Result<Session, StartError> {
+    /// A session for `format`.
+    pub(super) fn new(format: &Format, hardware: Hardware) -> Result<Session, StartError> {
         // SAFETY: the dictionaries retain their keys and values; constants
         // are the frameworks' own.
         let (specification, attributes) = unsafe {
-            let specification = if require_hardware {
-                Some(dictionary(&[(
+            let specification = match hardware {
+                Hardware::Required => Some(dictionary(&[(
                     kVTVideoDecoderSpecification_RequireHardwareAcceleratedVideoDecoder,
                     kCFBooleanTrue,
-                )])?)
-            } else {
-                None
+                )])?),
+                Hardware::Any => None,
+                Hardware::Never => Some(dictionary(&[(
+                    kVTVideoDecoderSpecification_EnableHardwareAcceleratedVideoDecoder,
+                    kCFBooleanFalse,
+                )])?),
             };
             // NV12 in whichever range the stream has; the format type says which.
             let number = |value: i32| {
@@ -420,7 +438,7 @@ impl Session {
         let reported = unsafe {
             bool_property(session.get(), kVTDecompressionPropertyKey_UsingHardwareAcceleratedVideoDecoder)
         };
-        let hardware = hardware_in_use(require_hardware, reported);
+        let hardware = hardware_in_use(hardware == Hardware::Required, reported);
         Ok(Session { session, sink, hardware })
     }
 
@@ -766,7 +784,7 @@ fn describe(status: OSStatus, doing: &str) -> String {
         VT_COULD_NOT_CREATE_INSTANCE => "kVTCouldNotCreateInstanceErr",
         -12909 => "kVTVideoDecoderBadDataErr",
         -12910 => "kVTVideoDecoderUnsupportedDataFormatErr",
-        -12911 => "kVTVideoDecoderMalfunctionErr",
+        VT_VIDEO_DECODER_MALFUNCTION => "kVTVideoDecoderMalfunctionErr",
         VT_VIDEO_DECODER_NOT_AVAILABLE_NOW => "kVTVideoDecoderNotAvailableNowErr",
         -12916 => "kVTFormatDescriptionChangeNotSupportedErr",
         -17690 => "kVTVideoDecoderRemovedErr",

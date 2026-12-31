@@ -56,7 +56,7 @@ ModalLayer {
     }
 
     anchors.fill: parent
-    visible: opened || fade.running
+    visible: pop.shown
     z: 95
 
     Shortcut {
@@ -119,9 +119,11 @@ ModalLayer {
     // A tall card can reach the top bar: there it's the card, not a drag handle.
     CaptionHole { target: card }
 
-    Rectangle {
-        id: card
-        objectName: "deviceMenuCard"
+    PopOut {
+        id: pop
+        open: menu.opened
+        // Out of the device in the rail beside it.
+        origin: Qt.point(LayoutMirroring.enabled ? width : 0, height)
         // Beside the rail: on its left in a right-to-left language.
         x: LayoutMirroring.enabled ? menu.width - Theme.railWidth - 8 - width : Theme.railWidth + 8
         anchors.bottom: parent.bottom
@@ -129,15 +131,16 @@ ModalLayer {
         width: 280
         // Up to the window's top: a short window scrolls the list.
         height: Math.min(body.height + 16, Math.max(120, menu.height - 36))
+    }
+    Rectangle {
+        id: card
+        objectName: "deviceMenuCard"
+        parent: pop.place
+        anchors.fill: parent
         radius: Theme.radiusLg
         color: Theme.surfaceContainerHigh
         border.width: 1
         border.color: Theme.outlineVariant
-        opacity: menu.opened ? 1 : 0
-        scale: menu.opened || Theme.reduceMotion ? 1 : 0.96
-        transformOrigin: LayoutMirroring.enabled ? Item.BottomRight : Item.BottomLeft
-        Behavior on opacity { NumberAnimation { id: fade; duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
-        Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: Theme.fadeFast; easing.type: Easing.OutCubic } }
         Accessible.role: Accessible.PopupMenu
         Accessible.name: qsTr("Devices")
 

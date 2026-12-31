@@ -70,7 +70,7 @@ class SavedNamesTest {
                 "remote", "deck", "desk", "webcam",
                 "sendFiles", "sendFolder", "sendClipboard", "browsePcFiles", "chat",
                 "radios", "record", "ring", "unlock", "lock", "sleep", "hibernate", "shutdown", "restart",
-                "ring", "sendFiles", "sendClipboard", "chat", "control",
+                "ring", "sendFiles", "sendClipboard", "chat", "control", "seeScreen",
             ),
             listOf(
                 HomeCardItemIds.REMOTE,
@@ -96,6 +96,7 @@ class SavedNamesTest {
                 HomeCardItemIds.PEER_SEND_CLIPBOARD,
                 HomeCardItemIds.PEER_CHAT,
                 HomeCardItemIds.PEER_CONTROL,
+                HomeCardItemIds.PEER_SCREEN,
             ),
         )
     }
@@ -272,6 +273,7 @@ class SavedNamesTest {
             Triple("mirror.SoftKeyboardHider", "ENABLED", "enabled"),
             Triple("photos.RecentPhotos", "LAST_ID", "lastId"),
             Triple("photos.RecentPhotos", "LAST_SEEN", "lastSeen"),
+            Triple("photos.RecentPhotos", "PLACE_ASKED", "placeAsked"),
             Triple("service.PcAutoStart", "KEY", "pcs"),
             Triple("settings.NewPcSwitches", "KNOWN", "known_pcs"),
             Triple("settings.NewPcSwitches", "LEFT", "left_pcs"),

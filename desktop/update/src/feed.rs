@@ -16,9 +16,20 @@
 //! A feed also says when it was signed (`seq`, `signed_at`; see
 //! [`signature::Stamp`]). The app remembers the highest `seq` it took for
 //! each channel and refuses a lower one, so whoever serves the feed can't
-//! hand out an older signed one again; a feed signed longer ago than the
-//! channel's limit reads as "no update known". Feeds signed before these
+//! hand out an older signed one again: the last one taken still stands then.
+//! A feed signed longer ago than the channel's limit reads as "no update
+//! known". Feeds signed before these
 //! existed have neither and are read as before.
+//!
+//! When GitHub gives no usable feed (it can't be reached, answers with an
+//! error, or with something that isn't a feed or isn't signed), the same
+//! signed feed is read from the second place (`second_place.rs`) and held to
+//! the same rules. Not when GitHub says that nothing changed, or serves a
+//! signed feed that isn't news.
+//!
+//! The PC app also leaves the signed feed beside the installer it downloaded
+//! ([`signed_with`]). The update task reads that one ([`read_left`]) when it
+//! reaches neither place.
 //!
 //! ```json
 //! { "schema": 1, "channel": "nightly", "version": "0.1.5-nightly.7",
@@ -30,24 +41,23 @@
 //!   "seq": 1762165020, "signed_at": 1762165020 }
 //! ```
 
-use std::{collections::HashMap, path::Path, sync::Mutex};
+use std::{
+    collections::HashMap,
+    path::PathBuf,
+    sync::{
+        Mutex, OnceLock,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 use nectarlink_feed_signature::{self as signature, Freshness, PublicKeys, Stamp};
 use serde::Deserialize;
 
-use crate::version::{self, Channel};
-
-/// What a conditional GET found.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Fresh {
-    /// The same as the copy with that ETag.
-    NotModified,
-    /// New content, and its ETag when the server gave one.
-    Changed { body: Vec<u8>, etag: Option<String> },
-}
-
-/// Fetches a URL unless it's unchanged since the ETag, up to a number of bytes.
-pub type Get<'a> = &'a dyn Fn(&str, usize, Option<&str>) -> Result<Fresh, String>;
+use crate::{
+    http::{Fresh, Http},
+    second_place,
+    version::{self, Channel},
+};
 
 /// Where the feeds are: `<FEEDS><channel>.sig.json`.
 const FEEDS: &str = "https://raw.githubusercontent.com/thtbee/nectarlink/channels/";
@@ -71,7 +81,7 @@ pub struct Feed {
     pub notes: String,
     pub files: Vec<FeedFile>,
     /// The oldest version that may still run, when an older one has a hole that was fixed since:
-    /// a PC doesn't go back below it. Feeds before 0.1.8 have none.
+    /// a PC doesn't go back below it. Feeds before 0.1.9 have none.
     #[serde(default)]
     pub oldest_ok: Option<String>,
 }
@@ -87,16 +97,48 @@ pub struct FeedFile {
 
 /// A channel's last feed: its ETag, the feed, and its signed stamp.
 type Cached = (String, Feed, Stamp);
+/// A channel's last feed as it was served, signatures and all, what it says, and its stamp.
+type Signed = (Vec<u8>, Feed, Stamp);
 
-/// The last copy of each feed, its stamp and its ETag, for conditional checks.
-static CACHE: Mutex<Option<HashMap<Channel, Cached>>> = Mutex::new(None);
-/// The highest `seq` taken for each channel; loaded from [`SEQ_FILE`] on
-/// first use.
-static HIGHEST: Mutex<Option<HashMap<Channel, u64>>> = Mutex::new(None);
-/// Where the app keeps [`HIGHEST`], in its data folder. The updater (no data
+/// What's kept between checks.
+struct Kept {
+    /// The last copy of each feed from GitHub, its stamp and its ETag, for
+    /// conditional checks.
+    cache: Mutex<Option<HashMap<Channel, Cached>>>,
+    /// The highest `seq` taken for each channel, wherever it came from; loaded
+    /// from `file` on first use.
+    highest: Mutex<Option<HashMap<Channel, u64>>>,
+    file: fn() -> Option<PathBuf>,
+    /// The last feed taken for each channel, wherever it came from, still signed, for
+    /// [`signed_with`] and [`last_taken`].
+    signed: Mutex<Option<HashMap<Channel, Signed>>>,
+    /// GitHub gave no usable feed the last time one was read, and the second place did.
+    second_gave: AtomicBool,
+}
+
+impl Kept {
+    const fn new(file: fn() -> Option<PathBuf>) -> Kept {
+        Kept {
+            cache: Mutex::new(None),
+            highest: Mutex::new(None),
+            file,
+            signed: Mutex::new(None),
+            second_gave: AtomicBool::new(false),
+        }
+    }
+}
+
+static KEPT: Kept = Kept::new(seq_file);
+/// Where the app keeps [`Kept::highest`], in its data folder. The updater (no data
 /// folder of its own) keeps it in memory only: it installs nothing older than
 /// what runs anyway.
-pub const SEQ_FILE: &str = "feed-seq.json";
+const SEQ_FILE: &str = "feed-seq.json";
+static DATA_DIR: OnceLock<fn() -> Option<PathBuf>> = OnceLock::new();
+
+/// Says where [`SEQ_FILE`] is kept, before the first feed is read.
+pub fn keep_seq_in(data_dir: fn() -> Option<PathBuf>) {
+    let _ = DATA_DIR.set(data_dir);
+}
 
 /// A file name an updater may save under: plain characters only, never a path.
 pub fn is_plain_name(name: &str) -> bool {
@@ -170,6 +212,10 @@ fn judge(highest: &mut HashMap<Channel, u64>, channel: Channel, stamp: Stamp, no
     (verdict, after != before)
 }
 
+fn seq_file() -> Option<PathBuf> {
+    DATA_DIR.get().and_then(|data_dir| data_dir()).map(|dir| dir.join(SEQ_FILE))
+}
+
 fn parse_highest(text: &str) -> HashMap<Channel, u64> {
     serde_json::from_str::<HashMap<String, u64>>(text)
         .unwrap_or_default()
@@ -184,25 +230,33 @@ fn highest_text(highest: &HashMap<Channel, u64>) -> String {
     serde_json::to_string(&named).unwrap_or_default()
 }
 
-/// A feed that may be read, or `None` (with a log line) for one that isn't
-/// news: a replay, or signed too long ago. Neither is an error, so a check
-/// never fails over one.
-fn take(channel: Channel, feed: Feed, stamp: Stamp, seq_file: Option<&Path>) -> Option<Feed> {
-    let mut highest = HIGHEST.lock().unwrap_or_else(|e| e.into_inner());
+/// What a signed feed comes to ([`take`]).
+#[derive(Debug)]
+enum Taken {
+    News(Feed),
+    /// Older than one already taken. It says nothing about what there is now.
+    OlderCopy,
+    /// Signed too long ago: no update known.
+    TooOld,
+}
+
+/// Whether a feed may be read, with a log line for one that isn't news.
+fn take(kept: &Kept, channel: Channel, feed: Feed, stamp: Stamp) -> Taken {
+    let mut highest = kept.highest.lock().unwrap_or_else(|e| e.into_inner());
     let highest = highest.get_or_insert_with(|| {
-        seq_file
+        (kept.file)()
             .and_then(|path| std::fs::read_to_string(path).ok())
             .map_or_else(HashMap::new, |text| parse_highest(&text))
     });
     let (verdict, changed) = judge(highest, channel, stamp, unix_now());
     if changed
-        && let Some(path) = seq_file
-        && let Err(e) = std::fs::write(path, highest_text(highest))
+        && let Some(path) = (kept.file)()
+        && let Err(e) = std::fs::write(&path, highest_text(highest))
     {
         tracing::debug!(error = %e, "couldn't keep the feed's sequence");
     }
     match verdict {
-        Freshness::Fresh => Some(feed),
+        Freshness::Fresh => Taken::News(feed),
         Freshness::Replayed { seq, highest } => {
             tracing::warn!(
                 channel = channel.as_str(),
@@ -210,7 +264,7 @@ fn take(channel: Channel, feed: Feed, stamp: Stamp, seq_file: Option<&Path>) -> 
                 highest,
                 "refused the feed: it's older than one already read"
             );
-            None
+            Taken::OlderCopy
         }
         Freshness::Stale { days } => {
             tracing::info!(
@@ -218,37 +272,234 @@ fn take(channel: Channel, feed: Feed, stamp: Stamp, seq_file: Option<&Path>) -> 
                 days,
                 "the feed was signed too long ago; no update known"
             );
-            None
+            Taken::TooOld
         }
     }
 }
 
-/// The channel's feed, read with `get`; [`SEQ_FILE`] is at `seq_file`. `Ok(None)`: none is published (yet), or the one
-/// served isn't news ([`take`]). Errors are network trouble or a feed that
-/// isn't one, or isn't signed.
-pub fn fetch(channel: Channel, seq_file: Option<&Path>, get: Get<'_>) -> Result<Option<Feed>, String> {
+/// What stands when a place serves an older copy than one already taken, as GitHub's servers may
+/// for minutes after a release: the one taken last, while it isn't too old. An error when that was
+/// before a restart, as nobody knows any more what it said.
+fn last_taken(kept: &Kept, channel: Channel) -> Result<Option<Feed>, String> {
+    let signed = kept.signed.lock().unwrap_or_else(|e| e.into_inner());
+    let Some((_, feed, stamp)) = signed.as_ref().and_then(|signed| signed.get(&channel)) else {
+        return Err("feed: older than one already read".into());
+    };
+    let max_age = signature::max_age(channel.as_str());
+    let fresh = signature::freshness(*stamp, None, unix_now(), max_age) == Freshness::Fresh;
+    Ok(fresh.then(|| feed.clone()))
+}
+
+/// The channel's feed, from GitHub or, when that doesn't give one, from the
+/// second place ([`second_place`]). `Ok(None)`: none is published (yet), or
+/// the one GitHub served is too old. For an older copy than one already taken
+/// it's that one ([`last_taken`]). Errors are network trouble or
+/// a feed that isn't one, or isn't signed, at both. `again` is one check's: its
+/// next feed doesn't wait for a second place that was just out of reach.
+pub fn fetch(channel: Channel, http: Http, again: &mut Again) -> Result<Option<Feed>, String> {
+    fetch_from(&Web { http, soon: again.soon }, channel, signature::PINNED, &KEPT, again)
+}
+
+/// What a check that reads more than one feed knows about the places.
+/// A new one for each check: nothing about them is kept.
+#[derive(Debug, Default)]
+pub struct Again {
+    /// Give up on a place that doesn't answer within seconds, and don't ask it for the next feed.
+    soon: bool,
+    github_out_of_reach: bool,
+    second_out_of_reach: bool,
+    answered: bool,
+}
+
+impl Again {
+    /// For a check somebody waits for, which has another way when neither place answers.
+    pub fn soon() -> Again {
+        Again { soon: true, ..Again::default() }
+    }
+
+    /// Whether either place answered for any of the feeds, with whatever.
+    pub fn answered(&self) -> bool {
+        self.answered
+    }
+}
+
+/// Whether a request that failed did reach the place. A 407 is from a proxy on
+/// the way, which wants to know who's asking.
+fn reached(error: &str) -> bool {
+    error.starts_with("HTTP ") && error != "HTTP 407"
+}
+
+/// The two places, as a check asks them.
+trait Places {
+    fn github(&self, url: &str, etag: Option<&str>) -> Result<Fresh, String>;
+    fn second(&self, url: &str) -> Result<Vec<u8>, String>;
+}
+
+struct Web {
+    http: Http,
+    soon: bool,
+}
+
+impl Places for Web {
+    fn github(&self, url: &str, etag: Option<&str>) -> Result<Fresh, String> {
+        if self.soon {
+            // Without redirects: the feed's address has none, and the usual way follows them.
+            let body = (self.http.get_direct)(url, signature::MAX_ENVELOPE)?;
+            return Ok(Fresh::Changed { body, etag: None });
+        }
+        (self.http.get_fresh)(url, signature::MAX_ENVELOPE, etag)
+    }
+
+    fn second(&self, url: &str) -> Result<Vec<u8>, String> {
+        (self.http.get_direct)(url, signature::MAX_ENVELOPE)
+    }
+}
+
+const NOT_FOUND: &str = "HTTP 404";
+
+fn fetch_from(
+    places: &dyn Places,
+    channel: Channel,
+    keys: &[PublicKeys<'_>],
+    kept: &Kept,
+    again: &mut Again,
+) -> Result<Option<Feed>, String> {
+    let github = from_github(places, channel, keys, kept, again);
+    if github.is_ok() {
+        kept.second_gave.store(false, Ordering::Relaxed);
+    }
+    let github = match github {
+        Ok(Taken::News(feed)) => return Ok(Some(feed)),
+        Ok(Taken::OlderCopy) => return last_taken(kept, channel),
+        Ok(Taken::TooOld) => return Ok(None),
+        Err(e) => e,
+    };
+    if again.second_out_of_reach {
+        return Err(github);
+    }
+    match from_second(places, channel, keys, kept, again) {
+        Ok(feed) => {
+            kept.second_gave.store(true, Ordering::Relaxed);
+            tracing::info!(
+                channel = channel.as_str(),
+                error = github,
+                "GitHub gave no feed; the second place did"
+            );
+            Ok(Some(feed))
+        }
+        // Neither has one: none is published.
+        Err(e) if e == NOT_FOUND && github == NOT_FOUND => Ok(None),
+        Err(e) => Err(format!("GitHub: {github}; second place: {e}")),
+    }
+}
+
+fn from_github(
+    places: &dyn Places,
+    channel: Channel,
+    keys: &[PublicKeys<'_>],
+    kept: &Kept,
+    again: &mut Again,
+) -> Result<Taken, String> {
+    if again.soon && again.github_out_of_reach {
+        return Err("out of reach for the feed before".into());
+    }
     let url = format!("{FEEDS}{}.sig.json", channel.as_str());
     let cached =
-        CACHE.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|c| c.get(&channel).cloned());
-    match get(&url, signature::MAX_ENVELOPE, cached.as_ref().map(|(etag, ..)| etag.as_str())) {
+        kept.cache.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|c| c.get(&channel).cloned());
+    let answer = places.github(&url, cached.as_ref().map(|(etag, ..)| etag.as_str()));
+    let answered = answer.as_ref().map_or_else(|e| reached(e), |_| true);
+    again.github_out_of_reach = !answered;
+    again.answered |= answered;
+    match answer? {
         // Judged again: a feed that sat unchanged may have grown stale.
-        Ok(Fresh::NotModified) => {
-            Ok(cached.and_then(|(_, feed, stamp)| take(channel, feed, stamp, seq_file)))
+        Fresh::NotModified => {
+            let (_, feed, stamp) = cached.ok_or("feed: not modified, and none is kept")?;
+            Ok(take(kept, channel, feed, stamp))
         }
-        Ok(Fresh::Changed { body, etag }) => {
-            let (feed, stamp) = read_signed(&body, channel, signature::PINNED)?;
-            let Some(feed) = take(channel, feed, stamp, seq_file) else { return Ok(None) };
-            let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+        Fresh::Changed { body, etag } => {
+            let (feed, stamp) = read_signed(&body, channel, keys)?;
+            let feed = match take(kept, channel, feed, stamp) {
+                Taken::News(feed) => feed,
+                other => return Ok(other),
+            };
+            keep_signed(kept, channel, &body, &feed, stamp);
+            let mut cache = kept.cache.lock().unwrap_or_else(|e| e.into_inner());
             let cache = cache.get_or_insert_default();
             match etag {
                 Some(etag) => cache.insert(channel, (etag, feed.clone(), stamp)),
                 None => cache.remove(&channel),
             };
-            Ok(Some(feed))
+            Ok(Taken::News(feed))
         }
-        Err(e) if e == "HTTP 404" => Ok(None),
-        Err(e) => Err(e),
     }
+}
+
+/// The second place's feed, held to all that GitHub's is. One that isn't news
+/// is an error here: GitHub failed, so nobody knows whether there's an update.
+/// It never gets into the cache, whose ETags are GitHub's.
+fn from_second(
+    places: &dyn Places,
+    channel: Channel,
+    keys: &[PublicKeys<'_>],
+    kept: &Kept,
+    again: &mut Again,
+) -> Result<Feed, String> {
+    let answer = places.second(&second_place::feed_url(channel));
+    let answered = answer.as_ref().map_or_else(|e| reached(e), |_| true);
+    again.second_out_of_reach = !answered;
+    again.answered |= answered;
+    let body = answer?;
+    let (feed, stamp) = read_signed(&body, channel, keys)?;
+    let Taken::News(feed) = take(kept, channel, feed, stamp) else {
+        return Err("feed: older than one already read, or too old".into());
+    };
+    keep_signed(kept, channel, &body, &feed, stamp);
+    Ok(feed)
+}
+
+fn keep_signed(kept: &Kept, channel: Channel, body: &[u8], feed: &Feed, stamp: Stamp) {
+    let mut signed = kept.signed.lock().unwrap_or_else(|e| e.into_inner());
+    signed.get_or_insert_default().insert(channel, (body.to_vec(), feed.clone(), stamp));
+}
+
+/// Whether the last feed read came from the second place, as GitHub gave none.
+pub fn second_gave_last() -> bool {
+    KEPT.second_gave.load(Ordering::Relaxed)
+}
+
+/// The signed feed, exactly as it was served, that names the file `name` with this SHA-256.
+pub fn signed_with(name: &str, sha256: &str) -> Option<Vec<u8>> {
+    signed_in(&KEPT, name, sha256)
+}
+
+fn signed_in(kept: &Kept, name: &str, sha256: &str) -> Option<Vec<u8>> {
+    let signed = kept.signed.lock().unwrap_or_else(|e| e.into_inner());
+    let names_it = |feed: &Feed| feed.files.iter().any(|f| f.name == name && f.sha256 == sha256);
+    signed.as_ref()?.values().find(|(_, feed, _)| names_it(feed)).map(|(body, ..)| body.clone())
+}
+
+/// A signed feed from a file on this PC that any account may have written, for one of `channels`:
+/// held to the signatures, the content checks and the age limit of one from the network. It also
+/// has to say when it was signed. No `seq` is looked at or raised: the update task keeps none.
+pub fn read_left(body: &[u8], channels: &[Channel], keys: &[PublicKeys<'_>]) -> Result<Feed, String> {
+    let mut refused = "feed: no channel to read it for".to_owned();
+    for &channel in channels {
+        let (feed, stamp) = match read_signed(body, channel, keys) {
+            Ok(read) => read,
+            Err(e) => {
+                refused = e;
+                continue;
+            }
+        };
+        if stamp.signed_at.is_none() {
+            return Err("feed: it doesn't say when it was signed".into());
+        }
+        return match signature::freshness(stamp, None, unix_now(), signature::max_age(channel.as_str())) {
+            Freshness::Fresh => Ok(feed),
+            _ => Err("feed: signed too long ago".into()),
+        };
+    }
+    Err(refused)
 }
 
 #[cfg(test)]
@@ -339,6 +590,348 @@ mod tests {
         let changed = signed.replace("0.1.7", "0.1.8");
         assert!(read_signed(changed.as_bytes(), Channel::Stable, &keys).is_err());
         assert!(read_signed(signed.as_bytes(), Channel::Stable, &[]).is_err());
+    }
+
+    fn key() -> (signature::SigningKey, String, String) {
+        let (key, _) = signature::SigningKey::generate("test").unwrap();
+        let (ed25519, ml_dsa_65) = key.public_keys();
+        (key, ed25519, ml_dsa_65)
+    }
+
+    fn feed_text(version: &str, seq: u64) -> String {
+        format!(
+            r#"{{"schema":1,"channel":"stable","version":"{version}","notes":"{NOTES}releases","files":[],"seq":{seq},"signed_at":{seq}}}"#
+        )
+    }
+
+    /// GitHub's answer to a check with this ETag.
+    type GithubAnswer<'a> = Box<dyn Fn(Option<&str>) -> Result<Fresh, String> + 'a>;
+
+    /// What each place answers, and who was asked.
+    struct Fake<'a> {
+        github: GithubAnswer<'a>,
+        second: Box<dyn Fn() -> Result<Vec<u8>, String> + 'a>,
+        asked: std::cell::RefCell<Vec<String>>,
+    }
+
+    impl<'a> Fake<'a> {
+        fn new(
+            github: impl Fn(Option<&str>) -> Result<Fresh, String> + 'a,
+            second: impl Fn() -> Result<Vec<u8>, String> + 'a,
+        ) -> Fake<'a> {
+            Fake { github: Box::new(github), second: Box::new(second), asked: Default::default() }
+        }
+
+        fn check(&self, keys: &[PublicKeys<'_>], kept: &Kept) -> Result<Option<String>, String> {
+            fetch_from(self, Channel::Stable, keys, kept, &mut Again::default())
+                .map(|feed| feed.map(|feed| feed.version))
+        }
+
+        fn second_asked(&self) -> usize {
+            self.asked
+                .borrow()
+                .iter()
+                .filter(|url| url.starts_with("https://downloads.nectarlink.org/"))
+                .count()
+        }
+    }
+
+    impl Places for Fake<'_> {
+        fn github(&self, url: &str, etag: Option<&str>) -> Result<Fresh, String> {
+            self.asked.borrow_mut().push(url.into());
+            (self.github)(etag)
+        }
+
+        fn second(&self, url: &str) -> Result<Vec<u8>, String> {
+            self.asked.borrow_mut().push(url.into());
+            (self.second)()
+        }
+    }
+
+    fn changed(body: &str, etag: Option<&str>) -> Result<Fresh, String> {
+        Ok(Fresh::Changed { body: body.into(), etag: etag.map(str::to_owned) })
+    }
+
+    #[test]
+    fn the_second_place_isnt_asked_when_github_answers() {
+        let (key, ed25519, ml_dsa_65) = key();
+        let keys = [PublicKeys { id: "test", ed25519: &ed25519, ml_dsa_65: &ml_dsa_65 }];
+        let now = unix_now();
+        let new = key.seal(&feed_text("0.1.8", now)).unwrap();
+        let kept = Kept::new(|| None);
+        let places = Fake::new(
+            |etag| if etag == Some("one") { Ok(Fresh::NotModified) } else { changed(&new, Some("one")) },
+            || panic!("asked the second place"),
+        );
+        assert_eq!(places.check(&keys, &kept), Ok(Some("0.1.8".into())));
+        assert_eq!(places.check(&keys, &kept), Ok(Some("0.1.8".into())), "not modified");
+        assert_eq!(
+            places.asked.borrow().as_slice(),
+            [format!("{FEEDS}stable.sig.json"), format!("{FEEDS}stable.sig.json")]
+        );
+        // An older feed served again, and one signed long ago, are GitHub's answer too.
+        let old = key.seal(&feed_text("0.1.7", now - 60)).unwrap();
+        let places = Fake::new(|_| changed(&old, None), || panic!("asked the second place"));
+        assert_eq!(places.check(&keys, &kept), Ok(Some("0.1.8".into())), "what was taken stands");
+        let stale = key.seal(&feed_text("0.1.7", now - 200 * DAY)).unwrap();
+        let places = Fake::new(|_| changed(&stale, None), || panic!("asked the second place"));
+        assert_eq!(places.check(&keys, &Kept::new(|| None)), Ok(None));
+    }
+
+    #[test]
+    fn the_second_place_is_asked_when_github_has_no_usable_feed() {
+        let (key, ed25519, ml_dsa_65) = key();
+        let keys = [PublicKeys { id: "test", ed25519: &ed25519, ml_dsa_65: &ml_dsa_65 }];
+        let new = key.seal(&feed_text("0.1.8", unix_now())).unwrap();
+        let (other, ..) = self::key();
+        let forged = other.seal(&feed_text("9.9.9", unix_now())).unwrap();
+        let github: [Result<Fresh, String>; 9] = [
+            Err("connect: could not resolve".into()),
+            Err("receive: timed out".into()),
+            Err("HTTP 404".into()),
+            Err("HTTP 429".into()),
+            Err("HTTP 503".into()),
+            Err("HTTP 301".into()),
+            changed("<html>moved</html>", None),
+            changed(&feed_text("9.9.9", unix_now()), None),
+            changed(&forged, Some("theirs")),
+        ];
+        for answer in &github {
+            let kept = Kept::new(|| None);
+            let places = Fake::new(
+                |_| match answer {
+                    Ok(Fresh::Changed { body, etag }) => {
+                        Ok(Fresh::Changed { body: body.clone(), etag: etag.clone() })
+                    }
+                    Ok(Fresh::NotModified) => Ok(Fresh::NotModified),
+                    Err(e) => Err(e.clone()),
+                },
+                || Ok(new.clone().into_bytes()),
+            );
+            assert_eq!(places.check(&keys, &kept), Ok(Some("0.1.8".into())), "{answer:?}");
+            assert_eq!(
+                places.asked.borrow().as_slice(),
+                [
+                    format!("{FEEDS}stable.sig.json"),
+                    "https://downloads.nectarlink.org/channels/stable.sig.json".to_owned()
+                ]
+            );
+            // Nothing is kept of where it came from: GitHub is asked again, without an ETag.
+            assert!(kept.cache.lock().unwrap().is_none());
+        }
+    }
+
+    #[test]
+    fn the_second_place_is_held_to_the_same_rules() {
+        let (key, ed25519, ml_dsa_65) = key();
+        let keys = [PublicKeys { id: "test", ed25519: &ed25519, ml_dsa_65: &ml_dsa_65 }];
+        let now = unix_now();
+        let seal = |version: &str, seq| key.seal(&feed_text(version, seq)).unwrap();
+        let (new, old, stale) = (seal("0.1.8", now), seal("0.1.7", now - 60), seal("0.1.7", now - 200 * DAY));
+        let (other, ..) = self::key();
+        let forged = other.seal(&feed_text("9.9.9", now)).unwrap();
+        let changed_feed = new.replace("0.1.8", "9.9.9");
+        let kept = Kept::new(|| None);
+        let up = Fake::new(|_| changed(&new, None), || panic!("asked the second place"));
+        assert_eq!(up.check(&keys, &kept), Ok(Some("0.1.8".into())));
+        // An older one than GitHub gave before, one signed too long ago, one of another key's, a
+        // changed one, an unsigned one, and none at all.
+        for (body, new_here) in [
+            (old, false),
+            (stale, true),
+            (forged, true),
+            (changed_feed, true),
+            (feed_text("9.9.9", now), true),
+            ("<html></html>".to_owned(), true),
+        ] {
+            let places = Fake::new(|_| Err("HTTP 503".into()), || Ok(body.clone().into_bytes()));
+            let fresh = Kept::new(|| None);
+            let failed = places.check(&keys, if new_here { &fresh } else { &kept });
+            assert!(
+                failed.as_ref().is_err_and(|e| e.starts_with("GitHub: HTTP 503; second place: feed: ")),
+                "{failed:?}"
+            );
+        }
+        // And what it does give counts for GitHub's next answer.
+        let kept = Kept::new(|| None);
+        let places = Fake::new(|_| Err("HTTP 503".into()), || Ok(new.clone().into_bytes()));
+        assert_eq!(places.check(&keys, &kept), Ok(Some("0.1.8".into())));
+        let old = seal("0.1.7", now - 60);
+        let places = Fake::new(|_| changed(&old, None), || panic!("asked the second place"));
+        assert_eq!(places.check(&keys, &kept), Ok(Some("0.1.8".into())));
+    }
+
+    #[test]
+    fn an_older_copy_of_the_feed_takes_nothing_back() {
+        let (key, ed25519, ml_dsa_65) = key();
+        let keys = [PublicKeys { id: "test", ed25519: &ed25519, ml_dsa_65: &ml_dsa_65 }];
+        let now = unix_now();
+        let new = key.seal(&feed_text("0.1.8", now)).unwrap();
+        let old = key.seal(&feed_text("0.1.7", now - 60)).unwrap();
+        let serves = |body: &str, etag: &'static str| {
+            let body = body.to_owned();
+            Fake::new(move |_| changed(&body, Some(etag)), || panic!("asked the second place"))
+        };
+        let kept = Kept::new(|| None);
+        assert_eq!(serves(&new, "new").check(&keys, &kept), Ok(Some("0.1.8".into())));
+        for _ in 0..2 {
+            assert_eq!(serves(&old, "old").check(&keys, &kept), Ok(Some("0.1.8".into())));
+        }
+        // GitHub is still asked for what changed since the good one, not since the older copy.
+        let places = Fake::new(
+            |etag| if etag == Some("new") { Ok(Fresh::NotModified) } else { panic!("asked with {etag:?}") },
+            || panic!("asked the second place"),
+        );
+        assert_eq!(places.check(&keys, &kept), Ok(Some("0.1.8".into())));
+        // After a restart only the highest `seq` is known: a failed check, never "nothing newer".
+        let kept = Kept::new(|| None);
+        *kept.highest.lock().unwrap() = Some(HashMap::from([(Channel::Stable, now)]));
+        assert!(serves(&old, "old").check(&keys, &kept).is_err());
+        assert_eq!(serves(&new, "new").check(&keys, &kept), Ok(Some("0.1.8".into())));
+        // A withdrawn release is a newer feed that names an older version.
+        let withdrawn = key.seal(&feed_text("0.1.7", now + 60)).unwrap();
+        assert_eq!(serves(&withdrawn, "gone").check(&keys, &kept), Ok(Some("0.1.7".into())));
+    }
+
+    #[test]
+    fn both_failing_is_an_error_unless_neither_has_a_feed() {
+        let kept = Kept::new(|| None);
+        let places = Fake::new(|_| Err("HTTP 404".into()), || Err("HTTP 404".into()));
+        assert_eq!(places.check(&[], &kept), Ok(None));
+        let places = Fake::new(|_| Err("HTTP 404".into()), || Err("HTTP 503".into()));
+        assert_eq!(places.check(&[], &kept), Err("GitHub: HTTP 404; second place: HTTP 503".into()));
+    }
+
+    #[test]
+    fn a_check_without_internet_waits_for_the_second_place_once() {
+        let kept = Kept::new(|| None);
+        let offline = Fake::new(|_| Err("connect: no route".into()), || Err("connect: no route".into()));
+        let mut again = Again::default();
+        for channel in [Channel::Stable, Channel::Nightly] {
+            assert!(fetch_from(&offline, channel, &[], &kept, &mut again).is_err());
+        }
+        assert_eq!(offline.second_asked(), 1);
+        // The next check asks again, and one that answered with an error is asked for each feed.
+        assert!(fetch_from(&offline, Channel::Stable, &[], &kept, &mut Again::default()).is_err());
+        assert_eq!(offline.second_asked(), 2);
+        let broken = Fake::new(|_| Err("connect: no route".into()), || Err("HTTP 503".into()));
+        let mut again = Again::default();
+        for channel in [Channel::Stable, Channel::Nightly] {
+            assert!(fetch_from(&broken, channel, &[], &kept, &mut again).is_err());
+        }
+        assert_eq!(broken.second_asked(), 2);
+    }
+
+    #[test]
+    fn a_check_that_cant_wait_asks_a_place_out_of_reach_once() {
+        let (key, ed25519, ml_dsa_65) = key();
+        let keys = [PublicKeys { id: "test", ed25519: &ed25519, ml_dsa_65: &ml_dsa_65 }];
+        let check = |places: &Fake<'_>, mut again: Again| {
+            let kept = Kept::new(|| None);
+            let found = [Channel::Nightly, Channel::Stable]
+                .map(|channel| fetch_from(places, channel, &keys, &kept, &mut again).is_ok());
+            let second = places.second_asked();
+            (found, places.asked.borrow().len() - second, second, again.answered())
+        };
+        let offline = || Fake::new(|_| Err("connect: no route".into()), || Err("connect: no route".into()));
+        assert_eq!(check(&offline(), Again::soon()), ([false; 2], 1, 1, false));
+        assert_eq!(check(&offline(), Again::default()), ([false; 2], 2, 1, false));
+        // Only GitHub is out of reach: the second place still gives each feed.
+        let new = key.seal(&feed_text("0.1.8", unix_now())).unwrap();
+        let places = Fake::new(|_| Err("connect: no route".into()), || Ok(new.clone().into_bytes()));
+        assert_eq!(check(&places, Again::soon()), ([false, true], 1, 2, true));
+        // An error is an answer, and says nothing about the next feed.
+        let places = Fake::new(|_| Err("HTTP 503".into()), || Err("HTTP 503".into()));
+        assert_eq!(check(&places, Again::soon()), ([false; 2], 2, 2, true));
+    }
+
+    #[test]
+    fn a_check_knows_whether_either_place_answered() {
+        let (key, ed25519, ml_dsa_65) = key();
+        let keys = [PublicKeys { id: "test", ed25519: &ed25519, ml_dsa_65: &ml_dsa_65 }];
+        let new = key.seal(&feed_text("0.1.8", unix_now())).unwrap();
+        let no_route = || Err::<Fresh, String>("connect: no route".into());
+        let answered = |github: &dyn Fn() -> Result<Fresh, String>, second: Result<&str, &str>| {
+            let places = Fake::new(|_| github(), || second.map(Into::into).map_err(Into::into));
+            let mut again = Again::default();
+            let _ = fetch_from(&places, Channel::Stable, &keys, &Kept::new(|| None), &mut again);
+            again.answered()
+        };
+        assert!(!answered(&no_route, Err("receive: timed out")));
+        // A proxy that wants a sign-in isn't either place.
+        assert!(!answered(&|| Err("HTTP 407".into()), Err("HTTP 407")));
+        assert!(answered(&no_route, Err("HTTP 503")));
+        assert!(answered(&|| Err("HTTP 503".into()), Err("connect: no route")));
+        assert!(answered(&|| changed("<html></html>", None), Err("connect: no route")));
+        assert!(answered(&no_route, Ok("<html></html>")));
+        assert!(answered(&no_route, Ok(new.as_str())));
+        assert!(answered(&|| changed(&new, None), Err("connect: no route")));
+    }
+
+    #[test]
+    fn the_signed_feed_is_kept_as_it_was_served() {
+        let (key, ed25519, ml_dsa_65) = key();
+        let keys = [PublicKeys { id: "test", ed25519: &ed25519, ml_dsa_65: &ml_dsa_65 }];
+        let now = unix_now();
+        let name = "Nectarlink-0.1.8-x64-setup.exe";
+        let sha256 = "ab".repeat(32);
+        let file = format!(
+            r#""files":[{{"name":"{name}","url":"{RELEASE_DOWNLOADS}v0.1.8/{name}","sha256":"{sha256}"}}]"#
+        );
+        let seal = |seq| key.seal(&feed_text("0.1.8", seq).replace(r#""files":[]"#, &file)).unwrap();
+        let (new, replayed) = (seal(now), seal(now - 60));
+        // Whichever place it came from.
+        let from_github = Fake::new(|_| changed(&new, Some("one")), || panic!("asked the second place"));
+        let from_second = Fake::new(|_| Err("HTTP 503".into()), || Ok(new.clone().into_bytes()));
+        for places in [from_github, from_second] {
+            let kept = Kept::new(|| None);
+            assert_eq!(signed_in(&kept, name, &sha256), None);
+            places.check(&keys, &kept).unwrap();
+            let second_gave = || kept.second_gave.load(Ordering::Relaxed);
+            assert_eq!(second_gave(), places.second_asked() > 0);
+            assert_eq!(signed_in(&kept, name, &sha256).as_deref(), Some(new.as_bytes()));
+            assert_eq!(signed_in(&kept, name, &"cd".repeat(32)), None, "another file");
+            assert_eq!(signed_in(&kept, "Nectarlink-0.1.9-x64-setup.exe", &sha256), None);
+            // One that's refused takes nothing's place.
+            let old = Fake::new(|_| changed(&replayed, None), || panic!("asked the second place"));
+            assert_eq!(old.check(&keys, &kept), Ok(Some("0.1.8".into())));
+            assert_eq!(signed_in(&kept, name, &sha256).as_deref(), Some(new.as_bytes()));
+            assert!(!second_gave(), "GitHub answers again");
+        }
+    }
+
+    #[test]
+    fn a_feed_left_on_the_pc_is_held_to_the_same_rules() {
+        let (key, ed25519, ml_dsa_65) = key();
+        let keys = [PublicKeys { id: "test", ed25519: &ed25519, ml_dsa_65: &ml_dsa_65 }];
+        let now = unix_now();
+        let both = [Channel::Stable, Channel::Nightly];
+        let read = |body: &str, channels: &[Channel]| {
+            read_left(body.as_bytes(), channels, &keys).map(|feed| feed.version)
+        };
+        let good = key.seal(&feed_text("0.1.8", now)).unwrap();
+        assert_eq!(read(&good, &[Channel::Stable]), Ok("0.1.8".into()));
+        assert_eq!(read(&good, &both), Ok("0.1.8".into()));
+        // For a channel this PC doesn't follow, or none at all.
+        let nightly = feed_text("0.1.8-nightly.10", now).replace("stable", "nightly");
+        let nightly = key.seal(&nightly).unwrap();
+        assert_eq!(read(&nightly, &both), Ok("0.1.8-nightly.10".into()));
+        assert!(read(&nightly, &[Channel::Stable]).is_err());
+        assert!(read(&good, &[]).is_err());
+        // Too old for its channel.
+        let old = key.seal(&feed_text("0.1.8", now - 181 * DAY)).unwrap();
+        assert_eq!(read(&old, &both), Err("feed: signed too long ago".into()));
+        let old = feed_text("0.1.8-nightly.10", now - 61 * DAY).replace("stable", "nightly");
+        assert_eq!(read(&key.seal(&old).unwrap(), &both), Err("feed: signed too long ago".into()));
+        // Without a date.
+        let undated = feed_text("0.1.8", now).replace(&format!(r#","seq":{now},"signed_at":{now}"#), "");
+        assert!(read(&key.seal(&undated).unwrap(), &both).is_err());
+        // Another key's, a changed one, the opened feed, and no feed.
+        let (other, ..) = self::key();
+        assert!(read(&other.seal(&feed_text("0.1.8", now)).unwrap(), &both).is_err());
+        assert!(read(&good.replace("0.1.8", "0.1.9"), &both).is_err());
+        assert!(read(&feed_text("0.1.8", now), &both).is_err());
+        assert!(read("", &both).is_err());
     }
 
     const DAY: u64 = 24 * 3600;

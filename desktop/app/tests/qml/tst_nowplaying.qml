@@ -96,6 +96,7 @@ Item {
             Preferences.mediaView = "player"
             Preferences.mediaLayout = "compact"
             Preferences.mediaShowOpenApp = true
+            Preferences.skipSeconds = 10
             Preferences.mediaActiveAtBottom = false
             Preferences.mediaSolidColour = false
             Preferences.mediaPlayerOrder = "auto"
@@ -117,6 +118,8 @@ Item {
             card.pcPlayers = []
             card.duration = -1
             card.position = -1
+            card.playing = true
+            card.canSeek = false
         }
 
         // The card's height animates; give it time to settle.
@@ -501,6 +504,47 @@ Item {
             Preferences.mediaLayout = "full"
             waitForRendering(card, 500)
             verify(expanded.visible && volumeRow.visible, "Full layout opens with volume bar")
+        }
+
+        // The skip buttons go as far as Skip by says, like the tray icons' skips.
+        function test_the_skip_buttons_go_as_far_as_skip_by() {
+            Preferences.mediaLayout = "controls"
+            card.playing = false
+            card.canSeek = true
+            card.duration = 200000
+            card.position = 60000
+            waitForRendering(card, 500)
+            const back = root.findByObjectName("rewindButton")
+            const forward = root.findByObjectName("forwardButton")
+            compare(back.label, "Rewind 10 seconds")
+            const seeks = () => MediaList.lastCommands.map((c) => [c.action, c.positionMs])
+
+            Preferences.skipSeconds = 30
+            compare(back.label, "Rewind 30 seconds")
+            compare(forward.label, "Forward 30 seconds")
+            mouseClick(forward)
+            compare(seeks(), [["seek", 90000]])
+            // The next one counts from there, not from what the player last said.
+            mouseClick(forward)
+            compare(seeks()[1], ["seek", 120000])
+            mouseClick(back)
+            compare(seeks()[2], ["seek", 90000])
+        }
+
+        function test_a_skip_never_becomes_the_next_track() {
+            Preferences.mediaLayout = "controls"
+            Preferences.skipSeconds = 30
+            card.playing = false
+            card.canSeek = true
+            card.duration = 200000
+            card.position = 190000
+            waitForRendering(card, 500)
+            const forward = root.findByObjectName("forwardButton")
+            mouseClick(forward)
+            compare(MediaList.lastCommands.length, 1)
+            compare(MediaList.lastCommands[0].positionMs, 199000)
+            mouseClick(forward)
+            compare(MediaList.lastCommands.length, 1, "it's at the end already")
         }
 
         // A layout change and the chevron leave the parent's binding of

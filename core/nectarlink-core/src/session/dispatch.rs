@@ -268,6 +268,12 @@ pub(super) async fn handle(
             if let Some(allows) = update.allows {
                 shared.peer_allows_changed(&peer, allows);
             }
+            if let Some(on) = update.usb_only {
+                // Never closed for it here: only the device that wants a cable can say whether
+                // this is one. Not every system tells USB tethering from another network.
+                shared.note_usb_only_there(peer, on);
+                shared.note_goes_along(session);
+            }
             shared.refresh_capabilities(&peer);
             if had_caps {
                 shared.send_toggles_state(session).await;

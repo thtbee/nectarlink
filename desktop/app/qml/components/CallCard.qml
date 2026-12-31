@@ -133,7 +133,7 @@ Card {
             radius: Theme.pill(height)
             color: pill.fill
             scale: pillTap.pressed ? Theme.pressScale : 1
-            Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+            Lively on scale {}
             Rectangle {
                 anchors.fill: parent
                 radius: parent.radius
@@ -179,6 +179,7 @@ Card {
     Column {
         width: parent.width
         spacing: 14
+        Glides {}
 
         Item {
             id: main
@@ -368,7 +369,7 @@ Card {
                     border.width: Theme.graphite ? 1 : 0
                     border.color: Theme.outlineVariant
                     scale: keyTap.pressed ? Theme.pressScale : 1
-                    Behavior on scale { enabled: !Theme.reduceMotion; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                    Lively on scale {}
                     activeFocusOnTab: true
                     function press() {
                         PhoneCall.press(modelData)

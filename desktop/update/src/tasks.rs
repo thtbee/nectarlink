@@ -2,20 +2,22 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! The scheduled tasks, as Task Scheduler takes them.
 //!
-//! Registered with schtasks from a definition rather than PowerShell, which security software
-//! can hold up without a word, leaving setup stuck.
+//! Setup registers them (`nectarlink.nsi`, `RegisterTasks`), with schtasks from the definitions
+//! here rather than PowerShell, which security software can hold up without a word, leaving setup
+//! stuck. Once: they all run [`IN_USE`](crate::installed), whatever version that is, and stay. The
+//! two that start by themselves end at once when there's nothing to do.
 
 #[cfg(any(windows, test))]
 use std::path::Path;
 
 /// The task any signed-in user may start. It installs a newer release.
 pub const UPDATE: &str = "Nectarlink Update";
-/// The task that finishes a swap that was cut off, at the next start or sign-in (starting a PC
-/// that was shut down with fast startup isn't a start). It's there only while files are swapped.
+/// The task that finishes a swap that was cut off: started when one begins, and at each start or
+/// sign-in (starting a PC that was shut down with fast startup isn't a start).
 pub const FINISH: &str = "Nectarlink Finish Update";
 
-/// The task that watches a new version after a sign-in ([`crate::watch`]). It's there only until
-/// that ran properly once.
+/// The task that watches a new version after a sign-in, until that ran properly once
+/// ([`crate::watch`]).
 pub const WATCH: &str = "Nectarlink Watch Update";
 
 /// SYSTEM and administrators may change it, signed-in users may read and start it.
@@ -56,7 +58,7 @@ fn definition(name: &str, updater: &Path, argument: &str) -> String {
             "Finishes an update of NectarLink that was cut off.",
             ADMINS_ONLY,
             "  <Triggers><BootTrigger/><LogonTrigger/></Triggers>\r\n",
-            "PT5M",
+            "PT2H",
             SYSTEM,
             "IgnoreNew",
         ),
@@ -109,24 +111,22 @@ fn schtasks(args: &[&std::ffi::OsStr]) -> bool {
         .is_ok_and(|status| status.success())
 }
 
-/// Registers the task `name`, in place of one there is. `updater` is in a folder only
-/// administrators can change, and so is the file this writes beside it for a moment.
+/// `--task-files --dir <install folder> --to <folder>`: writes `update.xml`, `finish.xml` and
+/// `watch.xml` for setup to register, into a folder only administrators can change.
 #[cfg(windows)]
-pub fn register(name: &str, updater: &Path, argument: &str) -> bool {
-    // Setup and the task that finishes updates may both be at it.
-    let file = updater.with_extension(format!("{}.xml", std::process::id()));
-    let written = std::fs::write(&file, as_utf16(&definition(name, updater, argument)));
-    let made = written.is_ok()
-        && schtasks(&[
-            "/Create".as_ref(),
-            "/TN".as_ref(),
-            name.as_ref(),
-            "/XML".as_ref(),
-            file.as_ref(),
-            "/F".as_ref(),
-        ]);
-    let _ = std::fs::remove_file(file);
-    made
+pub const FILES_ARG: &str = "--task-files";
+
+#[cfg(windows)]
+pub fn write_files(install: &Path, to: &Path) -> std::io::Result<()> {
+    let updater = install.join("updater").join(crate::installed::IN_USE);
+    for (file, name, argument) in [
+        ("update.xml", UPDATE, crate::service::SERVICE_ARG),
+        ("finish.xml", FINISH, crate::installed::FINISH_ARG),
+        ("watch.xml", WATCH, crate::watch::WATCH_ARG),
+    ] {
+        std::fs::write(to.join(file), as_utf16(&definition(name, &updater, argument)))?;
+    }
+    Ok(())
 }
 
 #[cfg(windows)]

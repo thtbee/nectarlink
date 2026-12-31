@@ -51,6 +51,8 @@ QtObject {
     function clearNotificationHistory() {}
     function clearMessageCache() {}
     function clearPhotoThumbnails() {}
+    property int freePhoneCopiesCalls: 0
+    function freePhoneCopies() { freePhoneCopiesCalls++ }
     function clearReceivedFileHistory() {}
     function clearEverything() {}
 }

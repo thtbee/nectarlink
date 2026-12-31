@@ -18,6 +18,7 @@ Loader {
         width: discordRow.width
         spacing: 0
 
+        Glides {}
         Divider { width: parent.width }
 
         ListRow {

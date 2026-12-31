@@ -15,7 +15,14 @@ Rectangle {
     property bool urgent: false
     property color ring: Theme.fluent || Theme.glass ? "transparent" : Theme.surface
 
-    visible: count > 0
+    // It pops in and out; on its way out it says what it said.
+    property int shownCount: 0
+    function _keep() { if (count > 0) shownCount = count }
+    onCountChanged: _keep()
+    Component.onCompleted: _keep()
+    visible: scale > 0
+    scale: count > 0 ? 1 : 0
+    Lively on scale {}
     // Grows with Text size, so the count stays inside it.
     width: Math.max(height, label.implicitWidth + 8)
     height: Math.max(16, Math.round(16 * label.scaledSize / 10))
@@ -28,7 +35,7 @@ Rectangle {
     Txt {
         id: label
         anchors.centerIn: parent
-        text: Format.digits(badge.count > 9 ? "9+" : badge.count)
+        text: Format.digits(badge.shownCount > 9 ? "9+" : badge.shownCount)
         role: "label"
         size: 10
         weight: 700

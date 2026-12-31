@@ -13,6 +13,14 @@ impl Node {
         crate::remote::check(&self.shared, &session).await
     }
 
+    /// Tells the core what became of [`NodeEvent::RemoteInputRequested`] when
+    /// the user didn't answer it: with `seen`, it was on screen until its time
+    /// was over, and comes again once `peer` starts anew; without, it never
+    /// came up, and comes again with `peer`'s next try.
+    pub fn remote_input_unanswered(&self, peer: &DeviceId, seen: bool) {
+        lock(&self.shared.remote).prompt_unanswered(peer, seen);
+    }
+
     /// Sends a remote input event to a paired PC.
     pub async fn remote_input(&self, peer: DeviceId, input: crate::RemoteInput) -> Result<()> {
         let session = self.connected(&peer)?;

@@ -12,6 +12,10 @@ Item {
     required property ListModel rowModel
 
     property alias fileList: fileList
+    function turnTo(way) {
+        turn.come((Qt.application.layoutDirection === Qt.RightToLeft ? -way : way) * Theme.pageTravel, 0)
+    }
+    Glide { id: turn; objectName: "filesTurn"; item: fileList; moves: true }
     width: parent.width
 
     ScrollRail { flick: fileList }
@@ -27,6 +31,9 @@ Item {
         reuseItems: true
         cacheBuffer: 440
         model: rowModel
+        // The same folder changed: its rows move. Another one is just there.
+        property bool livens: false
+        remove: RowLeaves { on: fileList.livens }
         currentIndex: -1
         keyNavigationEnabled: false
         activeFocusOnTab: true
@@ -99,12 +106,16 @@ Item {
         delegate: Item {
             id: fileRow
             required property int index
-            required property string name
-            required property string path
-            required property bool isDir
-            required property string kind
-            required property string sizeText
-            required property real modified
+            required property string json
+            readonly property var entry: JSON.parse(json)
+            readonly property string name: entry.name
+            readonly property string path: entry.path
+            readonly property bool isDir: entry.isDir
+            readonly property string kind: entry.kind
+            readonly property string sizeText: entry.sizeText
+            readonly property real modified: entry.modified
+            Glide { id: rowGlide; moves: fileList.livens }
+            ListView.onAdd: if (fileList.livens) rowGlide.come(0, Theme.rowTravel)
             readonly property bool selected: pane.isSelected(path)
             readonly property bool cursor: fileList.activeFocus && fileList.keyed && fileList.currentIndex === index
             readonly property bool wantsThumb: !isDir && (kind === "image" || kind === "video")
@@ -154,11 +165,15 @@ Item {
             Component.onCompleted: syncThumb()
             onPathChanged: syncThumb()
             ListView.onPooled: {
+                rowGlide.aside(index < 0)
                 releaseThumb()
                 thumbUrl = ""
                 if (rowMouse.dragWanted) pane.releaseDrag()
             }
-            ListView.onReused: syncThumb()
+            ListView.onReused: {
+                rowGlide.anew()
+                syncThumb()
+            }
             Component.onDestruction: {
                 releaseThumb()
                 if (rowMouse.dragWanted && rowMouse.pressed) pane.releaseDrag()

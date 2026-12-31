@@ -3,39 +3,60 @@
 import QtQuick
 import app.nectarlink
 
-// A modal dialog over the window: a scrim and a card that eases in, and
-// leaves quicker than it came. Escape or a click on the scrim closes it
+// A modal dialog over the window: a scrim and a card that comes up from below,
+// as one picture, and goes back down quicker than it came. Escape or a click on the scrim closes it
 // (unless `dismissable` is false). A page's own sheet also dims the whole
 // window, the rail and the title bar too, and sits in the window's middle.
+// When what's in it gets taller or shorter, both its edges move there, and
+// what's in it with the upper one: `Glides` in its column moves the rows.
 ModalLayer {
     id: sheet
     property bool opened: false
     property bool dismissable: true
     property real cardWidth: 460
+    // Off: as tall as what's in it at once (a code that has to be read).
+    property alias grows: edge.moves
     default property alias content: body.data
     // Buttons that stay in sight under a long, scrolling content.
     property alias footer: footerBar.data
     readonly property bool hasFooter: footerBar.children.length > 0
     signal dismissed
 
-    // How far in it is, 0 to 1.
+    // How much of it is there, 0 to 1.
     property real entrance: 0
+    readonly property bool moving: move.running || lift.running || edge.running
+    // Whether it's seen, also on its way out: for rows that are only there
+    // while it's open. Without them it would be empty as it goes.
+    readonly property bool seen: opened || move.running
     NumberAnimation {
         id: move
         target: sheet
         property: "entrance"
     }
+    // How far below its place the card is.
+    MotionSpring {
+        id: lift
+        feel: Theme.springMove
+        restDistance: 0.2
+        restSpeed: 12
+        enabled: !Theme.reduceMotion
+    }
     function follow() {
+        // Closed on its way in, or opened on its way out, it turns round.
+        if (opened && !visible)
+            lift.jump(Theme.reduceMotion ? 0 : Theme.pageTravel)
+        lift.target = opened ? 0 : Theme.leaveTravel
+        lift.kick()
         move.stop()
         move.to = opened ? 1 : 0
-        move.duration = opened && !Theme.reduceMotion ? Theme.fadeNormal : Theme.fadeFast
-        move.easing.type = opened ? Easing.OutCubic : Easing.OutQuad
+        move.duration = opened && !Theme.reduceMotion ? Theme.fadeNormal : (opened ? Theme.fadeFast : Theme.leaveTime)
+        move.easing.type = opened ? Easing.OutCubic : Easing.InQuad
         move.start()
     }
     onOpenedChanged: {
+        follow()
         if (opened)
             rise()
-        follow()
     }
 
     // The page (or loader) a sheet was declared in, once it has moved up to
@@ -71,6 +92,7 @@ ModalLayer {
     function closeNow() {
         opened = false
         move.stop()
+        lift.jump(lift.target)
         entrance = 0
     }
 
@@ -117,7 +139,7 @@ ModalLayer {
     }
 
     anchors.fill: parent
-    visible: (opened || move.running) && (home === null || home.visible)
+    visible: seen && (home === null || home.visible)
     z: 100
 
     // Not while its page is hidden (pages are kept alive): Esc belongs to
@@ -156,6 +178,7 @@ ModalLayer {
         // Only taps outside the card: a tap on the card (or a button in it)
         // reaches this handler too.
         TapHandler {
+            enabled: sheet.opened
             onTapped: (eventPoint) => {
                 const p = card.mapFromItem(scrim, eventPoint.position)
                 const inside = p.x >= 0 && p.y >= 0 && p.x <= card.width && p.y <= card.height
@@ -167,37 +190,62 @@ ModalLayer {
     // Glass: outer 1 px dark contact keyline around the floating modal sheet.
     Rectangle {
         visible: Theme.glass
-        anchors.centerIn: card
+        anchors.centerIn: spot
         width: card.width + 2
         height: card.height + 2
         radius: card.radius + 1
         color: "transparent"
         border.width: 1
         border.color: Theme.dark ? Qt.rgba(0, 0, 0, 0.46) : Qt.rgba(0, 0, 0, 0.12)
-        opacity: card.opacity
-        scale: card.scale
+        opacity: sheet.entrance
+        transform: Translate { y: lift.value }
     }
 
+    // Where the card is once it's still, as tall as what's in it.
+    Item {
+        id: spot
+        // The taller of what it was and what it gets, for as long as it moves.
+        property real room: 0
+        anchors.centerIn: parent
+        width: card.width
+        height: Math.min(body.childrenRect.height + card.pad * 2 + footerBar.height, sheet.height - 48)
+        onHeightChanged: {
+            room = Math.max(edge.value, height)
+            edge.follow()
+        }
+        onVisibleChanged: edge.shown()
+    }
+    HeightEdge {
+        id: edge
+        item: spot
+    }
+    Picture {
+        id: cardPicture
+        x: spot.x
+        y: spot.y
+        width: spot.width
+        height: edge.running ? spot.room : spot.height
+        on: sheet.moving && !Theme.reduceMotion
+        opacity: sheet.entrance
+        transform: Translate { y: lift.value + (spot.height - card.height) / 2 }
+    }
     Rectangle {
         id: card
         objectName: "sheetCard"
+        parent: cardPicture.place
         readonly property real pad: 24
         // Keep room inside the Flickable's clip around `body` so a button's
         // Hive halo (4 px), Graphite shadow (3 px) or focus ring (3 px) on
         // the right or bottom edge isn't sliced off.
         readonly property real bleed: 8
-        anchors.centerIn: parent
-        width: Math.min(sheet.cardWidth, parent.width - 48)
-        height: Math.min(body.childrenRect.height + pad * 2 + footerBar.height, parent.height - 48)
+        width: Math.min(sheet.cardWidth, sheet.width - 48)
+        height: edge.value
         radius: Theme.radiusXl
         color: Theme.glass
             ? Qt.rgba(Theme.surfaceContainer.r, Theme.surfaceContainer.g, Theme.surfaceContainer.b, Theme.amoled ? 0.86 : (Theme.dark ? 0.82 : 0.90))
             : Theme.surface
         border.width: Theme.glass ? 0 : 1
         border.color: Theme.outlineVariant
-        opacity: sheet.entrance
-        // Only on the way in: it leaves as a plain fade.
-        scale: sheet.opened && !Theme.reduceMotion ? 0.97 + 0.03 * sheet.entrance : 1
         clip: true
 
         GlassRim {
@@ -211,9 +259,11 @@ ModalLayer {
         Flickable {
             id: sheetFlick
             objectName: "sheetFlick"
-            anchors.fill: parent
-            anchors.margins: card.pad - card.bleed
-            anchors.bottomMargin: sheet.hasFooter ? footerBar.height : card.pad - card.bleed
+            // At its size at once: nothing in it is laid out on the way.
+            x: card.pad - card.bleed
+            y: x
+            width: card.width - x * 2
+            height: Math.max(0, spot.height - y - (sheet.hasFooter ? footerBar.height : y))
             contentWidth: width
             contentHeight: body.childrenRect.height + card.bleed * 2
             interactive: contentHeight > height
@@ -228,6 +278,14 @@ ModalLayer {
                 height: childrenRect.height
             }
         }
+    }
+
+    // Nor does a click, or the second half of a double click.
+    Shield {
+        parent: cardPicture.place
+        anchors.fill: parent
+        z: 1
+        visible: !sheet.opened
     }
 
     Item {

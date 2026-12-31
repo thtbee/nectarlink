@@ -421,6 +421,66 @@ fn open_picture_file(path: &Path) -> std::io::Result<Vec<u8>> {
     picture_key()?.unprotect(&std::fs::read(path)?)
 }
 
+/// How high each picture saved this run is for its width, by its file's name:
+/// a list leaves the room for one before it has loaded.
+fn shapes<T>(f: impl FnOnce(&mut HashMap<String, f32>) -> T) -> T {
+    static SHAPES: Mutex<Option<HashMap<String, f32>>> = Mutex::new(None);
+    f(SHAPES.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new))
+}
+
+/// More than the feeds of a few phones hold; past it they're noted anew.
+const SHAPES_KEPT: usize = 2000;
+
+fn note_shape(name: &str, picture: &[u8]) {
+    shapes(|known| {
+        if known.contains_key(name) {
+            return;
+        }
+        if known.len() >= SHAPES_KEPT {
+            known.clear();
+        }
+        if let Some((width, height)) = picture_size(picture) {
+            known.insert(name.to_owned(), height as f32 / width as f32);
+        }
+    });
+}
+
+/// The notification picture `name`'s height for its width, or 0 when it isn't known.
+pub fn picture_shape(name: &str) -> f32 {
+    shapes(|known| known.get(name).copied().unwrap_or(0.0))
+}
+
+/// The width and height a JPEG or PNG says it has. `None` for others, and for a
+/// photo with camera data, which may say to turn it.
+fn picture_size(picture: &[u8]) -> Option<(u32, u32)> {
+    let be = |at: usize, len: usize| {
+        picture.get(at..at + len).map(|b| b.iter().fold(0u32, |n, b| (n << 8) | u32::from(*b)))
+    };
+    let known = |width: u32, height: u32| (width > 0 && height > 0).then_some((width, height));
+    if picture.starts_with(b"\x89PNG\r\n\x1a\n") {
+        return known(be(16, 4)?, be(20, 4)?);
+    }
+    if !picture.starts_with(&[0xFF, 0xD8]) {
+        return None;
+    }
+    // Each segment: FF, what it is, its length with these two bytes.
+    let mut at = 2;
+    loop {
+        let (mark, len) = (be(at, 2)?, be(at + 2, 2)? as usize);
+        match mark {
+            // The frame: its precision, then the height and the width. Not C4, C8
+            // and CC, which are tables.
+            0xFFC0..=0xFFCF if !matches!(mark, 0xFFC4 | 0xFFC8 | 0xFFCC) => {
+                return known(be(at + 7, 2)?, be(at + 5, 2)?);
+            }
+            0xFFE1 if picture.get(at + 4..at + 8) == Some(b"Exif") => return None,
+            // The picture itself, or no JPEG after all.
+            0xFFDA | 0..=0xFEFF => return None,
+            _ => at += 2 + len.max(2),
+        }
+    }
+}
+
 /// The notification picture `name` (a file's name in [`images_dir`]) as a data
 /// URL for QML, or "".
 pub fn picture_url(name: &str) -> String {
@@ -507,6 +567,7 @@ fn save_images(event: &NodeEvent) -> Vec<((DeviceId, String), Option<std::path::
                 "{:016x}{PICTURE_SUFFIX}",
                 fnv(&[device.to_string().as_bytes(), n.key.as_bytes(), image])
             );
+            note_shape(&name, image);
             let path = dir.join(name);
             let saved = std::fs::create_dir_all(&dir).and_then(|()| {
                 // It comes again with every list the phone sends.
@@ -530,9 +591,12 @@ fn save_images(event: &NodeEvent) -> Vec<((DeviceId, String), Option<std::path::
 const MAX_IMAGE_BYTES: u64 = 200 * 1024 * 1024;
 
 /// Deletes notification pictures older than the configured retention period, and the oldest
-/// ones while they take too much room.
+/// ones while they take too much room. A notification that's still up keeps its own,
+/// however old it is.
 pub fn prune_images() {
-    remove_images(&images_dir(), Some(keep_images()));
+    let shown: Vec<PathBuf> =
+        core_host::host().hub.read(|s| s.notification_images.values().cloned().collect());
+    remove_images(&images_dir(), Some(keep_images()), &shown);
     remove_oldest_images(&images_dir(), MAX_IMAGE_BYTES);
 }
 
@@ -576,11 +640,12 @@ pub fn clear_cached_images() {
 
 /// [`clear_cached_images`] before the host is started.
 pub fn clear_cached_images_at(data_dir: &Path) {
-    remove_images(&data_dir.join("cache").join("images"), None);
+    remove_images(&data_dir.join("cache").join("images"), None, &[]);
     let _ = std::fs::remove_dir_all(plain_dir(data_dir));
 }
 
-fn remove_images(dir: &std::path::Path, keep: Option<std::time::Duration>) {
+/// Deletes the notification pictures in `dir` older than `keep`, but for what's `shown`.
+fn remove_images(dir: &std::path::Path, keep: Option<std::time::Duration>, shown: &[PathBuf]) {
     let Ok(entries) = std::fs::read_dir(dir) else { return };
     let now = std::time::SystemTime::now();
     for entry in entries.flatten() {
@@ -591,6 +656,7 @@ fn remove_images(dir: &std::path::Path, keep: Option<std::time::Duration>) {
                     .and_then(|m| m.modified())
                     .is_ok_and(|t| now.duration_since(t).unwrap_or_default() > age)
             })
+            && !shown.contains(&entry.path())
         {
             let _ = std::fs::remove_file(entry.path());
         }
@@ -968,8 +1034,10 @@ pub fn on_toast(event: ToastEvent) {
             return crate::sharing_sign::on_toast(None);
         }
         ToastEvent::Dismissed { device, .. } if device == crate::sharing_sign::TOAST_GROUP => return,
-        // "Update" on the update notice.
+        // "Update" on the update notice. The window shows how far it is, and is where
+        // it says why one failed.
         ToastEvent::Action { device, .. } if device == crate::updater::TOAST_GROUP => {
+            crate::bridge::app::request_activation();
             return crate::bridge::updater::install_update_in_background();
         }
         ToastEvent::Dismissed { device, .. } if device == crate::updater::TOAST_GROUP => return,
@@ -1314,6 +1382,27 @@ pub fn dismiss(device: &str, key: String) {
     });
 }
 
+/// Clear all, for `device` or every phone: here and on the phone, with Undo in the feed for
+/// a moment.
+pub fn dismiss_all(device: Option<DeviceId>) {
+    let views: Vec<_> = core_host::host().hub.read(|s| s.dismissible(device).cloned().collect());
+    let count = views.len();
+    if count == 0 {
+        return;
+    }
+    let label = if count == 1 {
+        tr!("Notifications", "Notification dismissed")
+    } else {
+        tr!("Notifications", "Dismissed %1 notifications", count)
+    };
+    let targets: Vec<(String, String)> =
+        views.iter().map(|v| (v.device.to_string(), v.notification.key.clone())).collect();
+    core_host::host().hub.update(|s| s.record_dismissed(views, label));
+    for (device, key) in targets {
+        dismiss(&device, key);
+    }
+}
+
 /// Runs an action of a pop-up on the phone, for the chat the pop-up shows: refused when the
 /// notification shows another one by now.
 fn run_popup_action(device: &str, key: String, action: String, reply: Option<String>) {
@@ -1403,6 +1492,30 @@ mod tests {
     }
 
     #[test]
+    fn a_pictures_shape_is_read_from_its_header() {
+        let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+        png.extend([0, 0, 2, 128, 0, 0, 1, 64]);
+        assert_eq!(picture_size(&png), Some((640, 320)));
+        assert_eq!(picture_size(&png[..22]), None, "cut short");
+
+        // JFIF, a table, then the frame: 8 bits, 300 high, 400 wide.
+        let jpeg = [
+            &[0xFF, 0xD8, 0xFF, 0xE0, 0, 4, 1, 1, 0xFF, 0xC4, 0, 3, 9][..],
+            &[0xFF, 0xC2, 0, 11, 8, 1, 44, 1, 144, 1, 1, 17, 0],
+        ]
+        .concat();
+        assert_eq!(picture_size(&jpeg), Some((400, 300)));
+        let from_a_camera = [&jpeg[..2], &[0xFF, 0xE1, 0, 8], b"Exif\0\0", &jpeg[2..]].concat();
+        assert_eq!(picture_size(&from_a_camera), None, "it may be turned");
+        assert_eq!(picture_size(&[0xFF, 0xD8, 0xFF, 0xDA, 0, 2]), None);
+        assert_eq!(picture_size(b"GIF89a"), None);
+
+        note_shape("00000000000000f1.pic", &jpeg);
+        assert_eq!(picture_shape("00000000000000f1.pic"), 0.75);
+        assert_eq!(picture_shape("00000000000000f2.pic"), 0.0);
+    }
+
+    #[test]
     fn a_picture_is_plain_only_where_the_system_shows_it() {
         let dir = tempfile::tempdir().unwrap();
         let picture = b"a photo from a chat";
@@ -1464,10 +1577,26 @@ mod tests {
                     .set_modified(std::time::SystemTime::UNIX_EPOCH)
                     .unwrap();
             }
-            remove_images(dir.path(), keep);
+            remove_images(dir.path(), keep, &[]);
             assert!(pictures.iter().all(|name| !dir.path().join(name).exists()));
             assert!(others.iter().all(|name| dir.path().join(name).exists()));
         }
+    }
+
+    #[test]
+    fn a_notification_that_stays_up_keeps_its_old_picture() {
+        let dir = tempfile::tempdir().unwrap();
+        let (shown, gone) =
+            (dir.path().join("0123456789abcdef.pic"), dir.path().join("fedcba9876543210.pic"));
+        for path in [&shown, &gone] {
+            std::fs::File::create(path).unwrap().set_modified(std::time::SystemTime::UNIX_EPOCH).unwrap();
+        }
+        remove_images(dir.path(), Some(keep_images()), std::slice::from_ref(&shown));
+        assert!(shown.exists());
+        assert!(!gone.exists());
+        // Taken down since: it goes like the others.
+        remove_images(dir.path(), Some(keep_images()), &[]);
+        assert!(!shown.exists());
     }
 
     #[test]

@@ -31,7 +31,8 @@ ColumnLayout {
             {
                 icon: Icons.wifi,
                 title: qsTranslate("WalkthroughPage", "Local network by default"),
-                body: qsTranslate("WalkthroughPage", "Pairing and transfers stay on your network unless you turn on Connect over mobile data. NectarLink checks for updates online. You can turn that off in Settings.")
+                // The Mac app doesn't check for updates.
+                body: Qt.platform.os === "osx" ? "" : qsTranslate("WalkthroughPage", "Pairing and transfers stay on your network unless you turn on Connect over mobile data. NectarLink checks for updates online. You can turn that off in Settings.")
             }
         ]
 
@@ -81,6 +82,7 @@ ColumnLayout {
 
                     Txt {
                         Layout.fillWidth: true
+                        visible: text.length > 0
                         text: modelData.body
                         role: "caption"
                         color: Theme.surfaceContentVariant

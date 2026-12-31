@@ -133,6 +133,11 @@ fn session_of(pid: u32) -> Option<u32> {
 
 /// The processes whose program has the file name `name`, in lower case, in every session.
 fn with_name(name: &str) -> Vec<u32> {
+    named(|other| other == name)
+}
+
+/// The processes whose program's file name, in lower case, is one that's `wanted`.
+fn named(wanted: impl Fn(&str) -> bool) -> Vec<u32> {
     let mut found = Vec::new();
     // SAFETY: a snapshot handle, closed by `Process`.
     let Ok(snapshot) = (unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) }) else { return found };
@@ -143,13 +148,18 @@ fn with_name(name: &str) -> Vec<u32> {
     let mut more = unsafe { Process32FirstW(snapshot.0, &mut entry) }.is_ok();
     while more {
         let len = entry.szExeFile.iter().position(|&c| c == 0).unwrap_or(entry.szExeFile.len());
-        if String::from_utf16_lossy(&entry.szExeFile[..len]).to_lowercase() == name {
+        if wanted(&String::from_utf16_lossy(&entry.szExeFile[..len]).to_lowercase()) {
             found.push(entry.th32ProcessID);
         }
         // SAFETY: as above.
         more = unsafe { Process32NextW(snapshot.0, &mut entry) }.is_ok();
     }
     found
+}
+
+/// Whether one of our setups runs, by the name its file has on a release.
+pub fn setup_runs() -> bool {
+    !named(|name| name.starts_with("nectarlink-") && name.ends_with("-setup.exe")).is_empty()
 }
 
 /// Has every copy of the app quit, in every account, as setup does: it's asked to save and come

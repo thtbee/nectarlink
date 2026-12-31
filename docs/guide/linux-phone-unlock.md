@@ -2,6 +2,8 @@
 
 Phone unlock is optional. It requires a paired phone running Android 11 or newer with a strong biometric enrolled, both apps running, and a direct local NectarLink connection. Use the regular NectarLink Android app with Linux phone unlock support. Your screen locker must be able to start a separate Linux-PAM authentication transaction as the locked user. The PAM module rejects lockers that call it as root.
 
+It works with [KDE Plasma](#kde-plasma) and with lockers you can configure yourself, such as Quickshell. **It doesn't work with GNOME's lock screen,** on Ubuntu and Fedora Workstation among others: GNOME checks through GDM, which runs as root.
+
 ## Install the PAM service
 
 Build the verifier from the same checkout as the desktop app. Install the module and service template from that checkout together.

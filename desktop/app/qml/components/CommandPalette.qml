@@ -18,7 +18,21 @@ ModalLayer {
     closesWhenCovered: true
     onCoveredByModal: AppController.closeCommandPalette()
 
+    // Closed, it answers nothing any more; it's seen until it has faded.
+    property bool opened: true
+    modalActive: opened && visible
+    readonly property alias shown: pop.shown
+    function open() {
+        searchInput.text = ""
+        selectedIndex = 0
+        PaletteResults.search("")
+        opened = true
+    }
+    function close() { opened = false }
+
     property int selectedIndex: 0
+    // The arrow keys and the pointer take the mark along; new results have it at once.
+    property bool stepping: false
     readonly property int resultCount: PaletteResults.count
     // Where the pointer last was over the results (scene), or null.
     property var pointerAt: null
@@ -28,14 +42,17 @@ ModalLayer {
     function pointerOver(index, position) {
         const moved = pointerAt !== null && (position.x !== pointerAt.x || position.y !== pointerAt.y)
         pointerAt = Qt.point(position.x, position.y)
-        if (moved)
+        if (moved) {
+            stepping = true
             selectedIndex = index
+        }
     }
 
     // The arrow keys: `step` rows on, around the ends.
     function moveSelection(step) {
         if (resultCount === 0)
             return
+        stepping = true
         selectedIndex = (selectedIndex + step + resultCount) % resultCount
         resultsList.positionViewAtIndex(selectedIndex, ListView.Contain)
         const row = resultsList.itemAtIndex(selectedIndex)
@@ -57,30 +74,8 @@ ModalLayer {
             AppController.runCommandPalette(id)
     }
 
-    ParallelAnimation {
-        id: openAnim
-        NumberAnimation {
-            target: commandPalette
-            property: "opacity"
-            from: 0.45
-            to: 1.0
-            duration: Theme.fadeFast
-            easing.type: Easing.OutCubic
-        }
-        NumberAnimation {
-            target: card
-            property: "scale"
-            from: 0.97
-            to: 1.0
-            duration: Theme.fadeFast
-            easing.type: Easing.OutCubic
-        }
-    }
-
     Component.onCompleted: {
         PaletteResults.search("")
-        if (!Theme.reduceMotion)
-            openAnim.restart()
         Qt.callLater(() => AppController.noteCommandPaletteShown())
     }
 
@@ -92,13 +87,13 @@ ModalLayer {
 
     MouseArea {
         anchors.fill: parent
-        enabled: commandPalette.visible
+        enabled: commandPalette.opened
         acceptedButtons: Qt.NoButton
         hoverEnabled: true
         onWheel: (wheel) => wheel.accepted = true
     }
     TapHandler {
-        enabled: commandPalette.visible
+        enabled: commandPalette.opened
         acceptedButtons: Qt.AllButtons
         gesturePolicy: TapHandler.WithinBounds
     }
@@ -107,8 +102,9 @@ ModalLayer {
         id: scrim
         anchors.fill: parent
         color: Theme.scrim
+        opacity: pop.opacity
         TapHandler {
-            enabled: commandPalette.visible
+            enabled: commandPalette.opened
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onTapped: (eventPoint) => {
                 const p = card.mapFromItem(scrim, eventPoint.position)
@@ -122,13 +118,21 @@ ModalLayer {
     // In a short window the card can reach the top bar: there it's the card, not a drag handle.
     CaptionHole { target: card }
 
-    Rectangle {
-        id: card
-        objectName: "commandPaletteCard"
+    PopOut {
+        id: pop
+        open: commandPalette.opened
+        // Out of its search box.
+        origin: Qt.point(width / 2, 27)
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.max(56, Math.round(parent.height * 0.12))
         width: Math.min(580, parent.width - 48)
         height: cardColumn.height
+    }
+    Rectangle {
+        id: card
+        objectName: "commandPaletteCard"
+        parent: pop.place
+        anchors.fill: parent
         radius: Theme.radiusLg
         color: Theme.surfaceContainerHigh
         border.width: 1
@@ -172,6 +176,7 @@ ModalLayer {
                         Accessible.name: qsTr("Command palette search")
 
                         onTextChanged: {
+                            commandPalette.stepping = false
                             commandPalette.selectedIndex = 0
                             PaletteResults.search(searchInput.text)
                         }
@@ -269,6 +274,23 @@ ModalLayer {
                     model: PaletteResults
                     spacing: 2
 
+                    // Behind the rows, and scrolls with them. They're all as high,
+                    // so it's known where one is before it's built.
+                    Marker {
+                        parent: resultsList.contentItem
+                        objectName: "commandPaletteMark"
+                        moves: commandPalette.stepping
+                        at: commandPalette.resultCount > 0 ? {
+                            key: commandPalette.selectedIndex,
+                            x: 0,
+                            y: resultsList.originY + commandPalette.selectedIndex * (52 + resultsList.spacing),
+                            width: resultsList.width,
+                            height: 52
+                        } : null
+                        radius: Theme.radiusSm
+                        color: Theme.secondaryContainer
+                    }
+
                     delegate: Rectangle {
                         id: row
                         objectName: "commandPaletteRow_" + index
@@ -284,11 +306,7 @@ ModalLayer {
                         width: resultsList.width
                         height: 52
                         radius: Theme.radiusSm
-                        color: selected
-                            ? Theme.secondaryContainer
-                            : rowHover.hovered
-                              ? Theme.surfaceContainerHighest
-                              : "transparent"
+                        color: rowHover.hovered && !selected ? Theme.surfaceContainerHighest : "transparent"
 
                         Accessible.role: Accessible.ListItem
                         Accessible.name: row.title + (row.subtitle ? ", " + row.subtitle : "")

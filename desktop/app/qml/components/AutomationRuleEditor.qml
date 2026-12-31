@@ -77,6 +77,7 @@ Column {
         open = false
     }
 
+    Glides {}
     Divider { width: parent.width }
 
     ListRow {

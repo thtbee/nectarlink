@@ -12,6 +12,9 @@ import app.nectarlink.android.ui.icons.NectarIcons
 /** The core's switch for taking what a device copied; it refuses that device's clipboard when off. */
 internal const val CLIPBOARD_RECEIVE_TOGGLE = "clipboard_receive"
 
+/** The core's switch for a phone or tablet asking for this one's screen; its question is refused when off. */
+internal const val PHONE_SCREEN_TOGGLE = "phone_screen"
+
 /**
  * What of this phone a paired device may use, each with its own switch for that device.
  * [toggle] is the core's name for it; the core refuses what's off and tells the PC, so
@@ -25,7 +28,7 @@ internal enum class DeviceAccess(val toggle: String, val row: SettingRow, @Drawa
     PHOTOS("photos", SettingRow.DEV_USE_PHOTOS, NectarIcons.Pref.Reports),
     SCREEN("mirroring", SettingRow.DEV_USE_SCREEN, NectarIcons.Pref.Screen),
     CAMERA("webcam", SettingRow.DEV_USE_CAMERA, NectarIcons.Pref.Camera),
-    QUICK_SETTINGS("toggles", SettingRow.DEV_USE_QUICK_SETTINGS, NectarIcons.Pref.Apps),
+    QUICK_SETTINGS("toggles", SettingRow.DEV_USE_QUICK_SETTINGS, NectarIcons.Pref.Tiles),
     MEDIA("media", SettingRow.DEV_USE_MEDIA, NectarIcons.Pref.Sound),
     ;
 

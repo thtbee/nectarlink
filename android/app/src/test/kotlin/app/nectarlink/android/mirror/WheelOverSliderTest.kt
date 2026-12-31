@@ -47,9 +47,11 @@ class WheelOverSliderTest {
         assertTrue(slow.at(null, 5f, 5f, density = 1f))
         assertTrue(slow.at(null, 5f, 5f, density = 1f))
         assertTrue("elsewhere too", slow.at(null, 500f, 5f, density = 1f))
+        val until = System.nanoTime() + 5_000_000_000
+        // The look's thread may start after all three.
+        while (asked.get() < 1 && System.nanoTime() < until) Thread.sleep(5)
         assertEquals(1, asked.get())
         answers.countDown()
-        val until = System.nanoTime() + 5_000_000_000
         while (slow.at(null, 5f, 5f, density = 1f) && System.nanoTime() < until) Thread.sleep(5)
         assertFalse(slow.at(null, 5f, 5f, density = 1f))
     }

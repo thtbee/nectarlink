@@ -459,12 +459,19 @@ fn apply_mirror_mouse(
 }
 
 /// Another PC's mouse on this PC's screen: `place` puts the pointer there
-/// first, so a press lands where it is.
+/// first, so a press lands where it is. When it can't, which this returns,
+/// buttons are only let go, and one held since isn't pressed later elsewhere.
 #[cfg_attr(target_os = "macos", allow(dead_code))]
-pub fn handle_mirror_mouse(peer: DeviceId, held: u8, place: impl FnOnce()) {
+pub fn handle_mirror_mouse(peer: DeviceId, held: u8, place: impl FnOnce() -> bool) -> bool {
     note_pointer_peer(peer);
-    place();
-    apply_mirror_mouse(&HELD_BUTTONS, peer, held, mouse_button, platform::input::release_button);
+    let placed = place();
+    let inject = |button: MouseButton, action: ButtonAction| {
+        if placed || action != ButtonAction::Down {
+            mouse_button(button, action);
+        }
+    };
+    apply_mirror_mouse(&HELD_BUTTONS, peer, held, inject, platform::input::release_button);
+    placed
 }
 
 /// The side buttons of another PC's mouse, by device, as last heard.

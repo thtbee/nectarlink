@@ -64,7 +64,7 @@ phone's shared storage root:
 
 ```
 t = "storage.list"      id = n   b = { path: text, offset?: uint }
-t = "storage.entries"   re = n   b = { entries: [ StorageEntry, ... ], more?: bool }
+t = "storage.entries"   re = n   b = { entries: [ StorageEntry, ... ], more?: bool, storage?: text }
 t = "storage.mkdir"     id = n   b = { path: text }
 t = "storage.rename"    id = n   b = { from: text, to: text, replace?: bool }
 t = "storage.delete"    id = n   b = { path: text, confirmed?: bool, only_empty?: bool }
@@ -94,6 +94,13 @@ when entries follow. The requester asks again with `offset` past the ones it
 has, until `more` is absent or false. A device from before paging ignores
 `offset` and never sends `more`, so it answers with the first page only, as
 it always did; a requester from before paging reads the first page.
+
+`storage` (at most 64 bytes) tells the storage the folder is on from another: an
+SD card's own ID, or `internal`. Two cards can have the same name, and a file
+that's missing from one wasn't deleted from the other. It's absent when the phone
+can't say, and from phones before 0.1.9. The PC then counts it as not the same
+storage, and leaves a file the user keeps on the PC where it is. It does so for
+any storage but `internal`: a failing card can leave files out of its list.
 
 Errors: `NOT_FOUND` if `path` does not exist or is not a directory; `DENIED` if
 `storage` is off or permission is not granted; `BAD_MESSAGE` if `path` is malformed.
@@ -167,8 +174,10 @@ Reads `length` bytes (or until EOF when `length` is omitted) starting at byte
 follow on the stream, or an `error` frame (`NOT_FOUND`, `DENIED`, `BAD_MESSAGE`)
 before any raw bytes.
 
-A read that can't go on to its end (the file got shorter, or access was taken
-away) resets the stream. Peers before 0.1.8 end it with FIN instead, so a
+A read that can't go on to its end (the file got shorter, access was taken away,
+or for 15 seconds only a relay was left while `remote_files` is off: the rest
+waits that long for another path)
+resets the stream. Peers before 0.1.8 end it with FIN instead, so a
 reader always compares what arrived with `length`.
 
 ### 4.2 `storage.write` (`op = "write"`)

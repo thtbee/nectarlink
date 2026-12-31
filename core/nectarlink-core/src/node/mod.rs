@@ -42,7 +42,7 @@ use crate::{
         self, HomeRelay, RelayEdit, RelayEditError, RelayProbe, RelayRoute, RelaySettings, RelaySnapshot,
     },
     session::{self, CLOSE_DUPLICATE, CLOSE_NORMAL, REQUEST_TIMEOUT, Session},
-    store::Store,
+    store::{Place, Store},
     transfer,
 };
 
@@ -175,6 +175,8 @@ pub(crate) struct LocalState {
     pub install_key: Option<crate::identity::InstallKey>,
     /// The account this app runs in, on a computer.
     pub account: Option<crate::identity::Account>,
+    /// The computer this app runs on, by its hardware.
+    pub computer: Option<crate::identity::Computer>,
     pub power: PowerLevel,
     pub extra_capabilities: Vec<String>,
     pub battery: Option<Battery>,
@@ -192,6 +194,11 @@ impl LocalState {
     /// The account this app runs in as `peer` sees it, if the app named one.
     pub fn account_for(&self, peer: &DeviceId) -> Option<String> {
         Some(self.install_key.as_ref()?.account_for(peer, self.account.as_ref()?))
+    }
+
+    /// The computer this app runs on as `peer` sees it, if the app named one.
+    pub fn computer_for(&self, peer: &DeviceId) -> Option<String> {
+        Some(self.install_key.as_ref()?.computer_for(peer, self.computer.as_ref()?))
     }
 
     /// The capabilities every build of this kind of device offers.
@@ -423,6 +430,8 @@ pub(crate) struct Shared {
     /// The PCs whose screen this PC asked for or shows, each with the number
     /// of its newest ask, so the end of an older view doesn't end a newer one.
     pub(crate) pc_views: Mutex<HashMap<DeviceId, u64>>,
+    /// This phone's screen asked for or shown on another one, and the other way round.
+    pub(crate) phone_screens: Mutex<crate::phone_screen::PhoneScreens>,
     /// Phones allowed to view this PC's webcam for this connection only.
     pub(crate) pc_camera_sessions: Mutex<std::collections::HashSet<DeviceId>>,
     /// Phones whose view of this PC (session 0) is its webcam, not its screen,
@@ -526,9 +535,17 @@ pub(crate) struct Shared {
     /// The ports of the tunnel probes that are running ([`Shared::probe_usb_tunnel`]):
     /// besides this node's own port, only they talk to a tunnel.
     pub(crate) usb_probe_ports: Mutex<std::collections::HashSet<u16>>,
-    /// The devices whose last word was that USB only is on there ([`USB_ONLY`]), until a
-    /// session comes up without a cable.
+    /// The devices whose last word was that USB only is on there ([`USB_ONLY`], or the hello
+    /// of their cable), until a session comes up without a cable: when the cable goes, a
+    /// session with one isn't taken to the network ([`Shared::leave_tunnel`]).
     pub(crate) cable_only_there: Arc<Mutex<std::collections::HashSet<DeviceId>>>,
+    /// The devices that take a session along when the cable goes in or out, as this one does
+    /// ([`Shared::leave_tunnel`]): the ones that say in `hello.update` whether USB only is on.
+    /// An older one closes its side at once, and must not be left with one that goes on.
+    /// For the choice of paths, also before a session said it (`Session::goes_along`).
+    pub(crate) go_along: Arc<Mutex<std::collections::HashSet<DeviceId>>>,
+    /// Bridge ports of tunnels that ended, while a session may still have a path through one.
+    pub(crate) usb_ended_ports: Arc<Mutex<std::collections::HashSet<u16>>>,
     /// Counts the connections ignored for not coming through the cable
     /// ([`Shared::waits_for_the_cable`]): each tunnel then hands over what it has again.
     pub(crate) ignored_greetings: tokio::sync::watch::Sender<u64>,
@@ -722,7 +739,7 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 const RECONNECT_OFF: &[u8] = b"reconnect off";
 /// The reason a device with USB only on gives for closing what isn't on the cable. The
 /// other device, which has no other word of the switch, then keeps to the cable too.
-const USB_ONLY: &[u8] = b"usb only";
+pub(crate) const USB_ONLY: &[u8] = b"usb only";
 /// A session this old isn't kept over one its own device greets with. A device greets only
 /// while it has no session, so the old one is over on its side (its app died without a
 /// word). Longer than a dial takes: one that began before the session came up can greet

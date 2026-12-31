@@ -14,6 +14,9 @@ Item {
     property string body
     property string actionText
     property string actionIcon
+    // What the page needs from the phone (AppController.featureState), when that's why it's
+    // empty: with no `body` it says where to allow a permission that's missing there.
+    property var needs: ({})
     // The phone isn't connected: the one thing to do about it.
     property bool offline: false
     default property alias extras: more.data
@@ -28,6 +31,8 @@ Item {
         y: Math.round(Math.max(0, empty.height - height) * 0.42)
         width: Math.max(0, Math.min(360, empty.width - 40))
         spacing: 12
+        // It comes in when the last of what was here is gone.
+        Glide { item: content; comes: true }
 
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -63,7 +68,9 @@ Item {
                 wrapMode: Text.WordWrap
                 role: "bodySmall"
                 muted: true
-                text: empty.body
+                text: empty.body.length > 0 ? empty.body
+                    : (empty.needs || {}).action === "grantPermission"
+                      ? qsTranslate("LockChip", "Open NectarLink on your phone and allow this in Settings.") : ""
             }
         }
         Column {

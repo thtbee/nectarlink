@@ -194,7 +194,7 @@ internal fun DeskTrayHost(
                     if (device.online) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             ActionTile(NectarIcons.Desktop, stringResource(R.string.desk_remote), onRemote)
-                            ActionTile(NectarIcons.Dashboard, stringResource(R.string.action_deck_pc), onDeck)
+                            ActionTile(NectarIcons.Deck, stringResource(R.string.action_deck_pc), onDeck)
                             when (lockAction) {
                                 DeskLockAction.Lock -> HoldToLock(
                                     onLock = {

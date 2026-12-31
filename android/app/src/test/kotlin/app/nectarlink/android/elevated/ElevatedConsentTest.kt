@@ -32,6 +32,14 @@ class ElevatedConsentTest {
         assertTrue("consent is the Play rule", source.contains("ElevatedConsent.mayStart("))
     }
 
+    /** A PC (0.1.7 too) refuses the whole start over a `pm grant --user`, so it's never asked for one. */
+    @Test
+    fun a_start_over_usb_leaves_out_the_grant_for_a_second_user() {
+        val source = File("src/main/kotlin/app/nectarlink/android/elevated/Elevated.kt").readText()
+        val usb = source.substringAfter("private suspend fun startOverUsbLocked(): Boolean {").substringBefore("runCatching")
+        assertTrue(usb.contains("""grants().filterNot { "--user" in it }"""))
+    }
+
     /**
      * A Play install over a GitHub one keeps its Wireless debugging pairing, root
      * or Shizuku setup but not the disclosure. Setting up again through root or

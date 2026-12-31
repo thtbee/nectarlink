@@ -22,6 +22,10 @@
 #   --package KIND     deb, rpm or tarball, instead of the one that fits
 #   --help             Show this
 #
+# What GitHub doesn't give, it takes from the project's own address:
+#
+#   curl -fsSL https://downloads.nectarlink.org/install.sh | sh
+#
 # NECTARLINK_ASSETS_DIR=/path takes the release files from a folder instead
 # of GitHub (for testing).
 
@@ -29,6 +33,8 @@
 # whole script has arrived before anything runs.
 
 REPO="thtbee/nectarlink"
+# The second place, with the same files (.github/scripts/second-place.py).
+SECOND="https://downloads.nectarlink.org"
 DATA_PORT=7718
 MDNS_PORT=5353
 LOCALSEND_PORT=53317
@@ -298,12 +304,21 @@ fetch() {
     if [ -n "${NECTARLINK_ASSETS_DIR:-}" ]; then
         cp "$NECTARLINK_ASSETS_DIR/${1##*/}" "$2"
     elif has curl; then
-        curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$2" "$1"
+        # One that gives nothing for half a minute counts as not there.
+        curl -fsSL --proto '=https' --tlsv1.2 --retry 2 --connect-timeout 15 --speed-limit 1000 --speed-time 30 -o "$2" "$1"
     elif has wget; then
-        wget -q --https-only -O "$2" "$1"
+        wget -q --https-only --tries=3 --timeout=30 -O "$2" "$1"
     else
         fail "this needs curl or wget to download NectarLink." "Install one of them and run this again."
     fi
+}
+
+# Fetches the release's file $1 from GitHub, or from the second place.
+fetch_asset() {
+    fetch "$BASE_URL/$1" "$WORK/$1" && return 0
+    [ -z "${NECTARLINK_ASSETS_DIR:-}" ] || return 1
+    say "GitHub didn't give $1. Trying $SECOND."
+    fetch "$SECOND/v$VERSION/$1" "$WORK/$1"
 }
 
 find_release() {
@@ -317,9 +332,17 @@ find_release() {
             VERSION="${VERSION%-linux-"$ARCH".tar.gz}"
         done
     else
-        fetch "https://api.github.com/repos/$REPO/releases/latest" "$WORK/release.json" \
-            || fail "couldn't reach GitHub to find the latest release." "Check the internet connection and try again."
-        VERSION="$(sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\{0,1\}\([^"]*\)".*/\1/p' "$WORK/release.json" | head -n 1)"
+        VERSION=""
+        if fetch "https://api.github.com/repos/$REPO/releases/latest" "$WORK/release.json"; then
+            VERSION="$(sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"v\{0,1\}\([^"]*\)".*/\1/p' "$WORK/release.json" | head -n 1)"
+        fi
+        if [ -z "$VERSION" ]; then
+            say "GitHub didn't say. Asking $SECOND."
+            fetch "$SECOND/channels/stable.sig.json" "$WORK/stable.json" \
+                || fail "couldn't reach GitHub or $SECOND to find the latest release." "Check the internet connection and try again."
+            # The feed is JSON inside JSON, so its quotes have a backslash.
+            VERSION="$(sed -n 's/.*\\"version\\"[[:space:]]*:[[:space:]]*\\"\([0-9.]*\)\\".*/\1/p' "$WORK/stable.json" | head -n 1)"
+        fi
     fi
     [ -n "$VERSION" ] || fail "couldn't tell which version is the latest."
     BASE_URL="https://github.com/$REPO/releases/download/v$VERSION"
@@ -340,8 +363,8 @@ download() {
     else
         hint="If this release has no such file yet, try --package tarball."
     fi
-    fetch "$BASE_URL/$ASSET" "$WORK/$ASSET" || fail "couldn't download $ASSET." "$hint"
-    fetch "$BASE_URL/SHA256SUMS.txt" "$WORK/SHA256SUMS.txt" || fail "couldn't download SHA256SUMS.txt to check the download."
+    fetch_asset "$ASSET" || fail "couldn't download $ASSET." "$hint"
+    fetch_asset SHA256SUMS.txt || fail "couldn't download SHA256SUMS.txt to check the download."
     size="$(du -h "$WORK/$ASSET" | cut -f1)"
     say "Downloaded $size"
     expected="$(while read -r sum name; do
@@ -364,7 +387,7 @@ install_tarball_dependencies() {
     if has pacman; then
         admin pacman -S --needed --noconfirm libglvnd libx11 libxcb libxkbcommon wayland fontconfig freetype2 dbus \
             xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms xcb-util-renderutil libxkbcommon-x11 libsm libice \
-            fuse3 openh264 libpulse libxtst libxrandr libxss wl-clipboard xclip xdg-utils polkit curl \
+            fuse3 openh264 libpulse libxtst libxi libxrandr libxss wl-clipboard xclip xdg-utils polkit curl \
             || note "$missing"
     elif has apt-get; then
         admin apt-get install -y libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
@@ -421,8 +444,13 @@ install_app() {
             if has dnf; then
                 admin dnf install -y --nogpgcheck "$INSTALL_DIR/$ASSET" || fail "dnf couldn't install the package." "The messages above say why."
             else
+                # Installed, and it asks for a restart (102, 103), skipped a repository it couldn't reach (106)
+                # or a package's own script failed (107).
                 admin zypper --non-interactive install --allow-unsigned-rpm ${WANT_VERSION:+--oldpackage} "$INSTALL_DIR/$ASSET" \
-                    || fail "zypper couldn't install the package." "The messages above say why."
+                    || case $? in
+                        102 | 103 | 106 | 107) ;;
+                        *) fail "zypper couldn't install the package." "The messages above say why." ;;
+                    esac
             fi
             ;;
         tarball)
@@ -829,11 +857,18 @@ uninstall() {
         admin rm -rf /opt/nectarlink /usr/local/bin/nectarlink-desktop /usr/share/applications/nectarlink.desktop \
             /usr/share/metainfo/org.nectarlink.desktop.metainfo.xml /usr/share/icons/hicolor/scalable/apps/nectarlink.svg \
             /usr/share/icons/hicolor/*/apps/nectarlink.png \
-            /usr/share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg && removed=1
+            /usr/share/icons/hicolor/symbolic/apps/nectarlink-symbolic.svg \
+            /usr/share/plasma/plasmoids/org.nectarlink.phone && removed=1
+        # The folders the widget was in, when Plasma isn't here.
+        [ ! -d /usr/share/plasma/plasmoids ] \
+            || admin rmdir --ignore-fail-on-non-empty /usr/share/plasma/plasmoids /usr/share/plasma || true
     fi
     if [ -d "$user_share/nectarlink-app" ]; then
         run rm -rf "$user_share/nectarlink-app" "$TARGET_HOME/.local/bin/nectarlink-desktop" \
-            "$user_share/metainfo/org.nectarlink.desktop.metainfo.xml" && removed=1
+            "$user_share/metainfo/org.nectarlink.desktop.metainfo.xml" \
+            "$user_share/plasma/plasmoids/org.nectarlink.phone" && removed=1
+        [ ! -d "$user_share/plasma/plasmoids" ] \
+            || run rmdir --ignore-fail-on-non-empty "$user_share/plasma/plasmoids" "$user_share/plasma" || true
     fi
     # The menu entry and icon the app keeps for itself, and starting with the computer.
     run rm -f "$user_share/applications/nectarlink.desktop" "$user_share/applications/"nectarlink-app-*.desktop \

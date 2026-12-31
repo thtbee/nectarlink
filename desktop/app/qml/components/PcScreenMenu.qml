@@ -16,7 +16,7 @@ Item {
     property point corner: Qt.point(0, 0)
 
     anchors.fill: parent
-    visible: opened || fade.running
+    visible: pop.shown
     z: 50
 
     function open(from, byKeyboard) {
@@ -45,17 +45,19 @@ Item {
         onWheel: (wheel) => wheel.accepted = true
     }
 
-    FocusScope {
-        id: card
+    PopOut {
+        id: pop
+        open: menu.opened
+        origin: Qt.point(menu.corner.x - x, 0)
         x: Math.max(8, Math.min(menu.width - width - 8, menu.corner.x - width))
         y: menu.corner.y + 6
         width: Math.min(280, menu.width - 16)
         height: rows.height + 12
-        opacity: menu.opened ? 1 : 0
-        Behavior on opacity {
-            enabled: !Theme.reduceMotion
-            NumberAnimation { id: fade; duration: Theme.fadeFast; easing.type: Easing.OutCubic }
-        }
+    }
+    FocusScope {
+        id: card
+        parent: pop.place
+        anchors.fill: parent
         Accessible.role: Accessible.PopupMenu
         Accessible.name: qsTranslate("MirrorWindow", "More")
 
