@@ -526,7 +526,12 @@ fn what_people_do_with_the_phones_folder() {
     moves(&mut pc);
     photos(&mut pc);
     at_once(&mut pc);
+    // The runner's drive may have less free than files that are kept leave.
+    *lock(&space::PRETEND_FREE) = Some(1 << 40);
     space(&mut pc);
+    kept_and_changed(&mut pc);
+    card(&mut pc);
+    renamed_and_turned_off(&mut pc);
 
     let Pc { registered, two, failed, .. } = pc;
     let (status, said) = run(powershell(CLEAR_BIN).env(WITH, &base));
@@ -673,7 +678,7 @@ fn recycles(pc: &mut Pc) {
     pc.phone_has("gone");
     pc.is_here("gone");
     // As after a restart.
-    *lock(&pc.root().hidden_left) = HiddenLeft::load(HiddenLeft::file_for(pc.root().device));
+    *lock(&pc.root().hidden_left) = Names::load(names::file_for(names::HIDDEN, pc.root().device));
     pc.restores("");
     pc.phone_has(".keep/ .keep/app.json=k .nomedia=n a.txt=a");
     pc.is_here(".keep/ .keep/app.json=k .made-here.txt=m .nomedia=n a.txt=a");
@@ -902,6 +907,49 @@ fn space(pc: &mut Pc) {
     pc.is_here(kept);
     let folder = pc.at("");
 
+    // Up to 0.1.7 a change that kept size and date could count as the phone's.
+    pc.case("a copy that isn't the phone's file", &[("a.txt", "phone"), ("b.txt", "phone")]);
+    pc.opens(&[], &["a.txt", "b.txt"]);
+    let path = pc.at("a.txt");
+    let date = std::fs::metadata(&path).unwrap().modified().unwrap();
+    let file = std::fs::File::options().write(true).open(&path).unwrap();
+    std::io::Write::write_all(&mut &file, b"my pc").unwrap();
+    file.set_modified(date).unwrap();
+    drop(file);
+    for rel in ["a.txt", "b.txt"] {
+        // In sync, and saying nothing of a version.
+        mark_path_in_sync(&pc.at(rel), false);
+        let no_version = b"\0";
+        let handle = open_placeholder(&pc.at(rel), false).unwrap();
+        // SAFETY: handle is open with write access; the identity is valid for the call.
+        unsafe {
+            CfUpdatePlaceholder(
+                handle,
+                None,
+                Some(no_version.as_ptr().cast()),
+                1,
+                None,
+                CF_UPDATE_FLAG_MARK_IN_SYNC,
+                None,
+                None,
+            )
+        }
+        .unwrap();
+        // SAFETY: handle came from CreateFileW.
+        let _ = unsafe { CloseHandle(handle) };
+        space::set_pin(&pc.at(rel), CF_PIN_STATE_UNPINNED);
+    }
+    pc.settle(Duration::from_secs(3));
+    let both = words(&pc.phone.join(&pc.case), false);
+    pc.check(
+        "the PC's one",
+        if both.contains("=my pc") { "is on the phone" } else { "is lost" },
+        "is on the phone",
+    );
+    pc.check("the phone's", if both.contains("a.txt=phone") { "is too" } else { "is lost" }, "is too");
+    let freed = file_data_at(&pc.at("b.txt")) == FileData::OnPhone;
+    pc.check("the same one", if freed { "is freed" } else { "stays" }, "is freed");
+
     pc.case("free up space in Settings", &[("a.txt", "a"), ("edited.txt", "old"), ("mine.txt", "m")]);
     pc.opens(&[], &["a.txt", "edited.txt"]);
     pc.on_phone("edited.txt", "edited");
@@ -914,6 +962,131 @@ fn space(pc: &mut Pc) {
     pc.check("left", &format!("{:?}", copies_here()), "(0, 0)");
     pc.phone_has("a.txt=a edited.txt=edited mine.txt=m");
     pc.check("what's kept", &words(&folder, true), kept);
+}
+
+/// A kept file that changes on the phone stays as it was until the new version is here.
+fn kept_and_changed(pc: &mut Pc) {
+    use windows::Win32::Storage::CloudFilters::CF_PIN_STATE_PINNED;
+
+    pc.case("a kept file changes with no room for it", &[("a.txt", "old"), ("b.txt", "b")]);
+    pc.opens(&[], &["a.txt"]);
+    space::set_pin(&pc.at("a.txt"), CF_PIN_STATE_PINNED);
+    pc.settle(QUIET);
+    *lock(&space::PRETEND_FREE) = Some(1 << 30);
+    pc.on_phone("a.txt", "a longer one");
+    core_host::spawn(reread_changed(pc.root().clone(), pc.case.clone()));
+    pc.settle(Duration::from_secs(3));
+    pc.is_here("a.txt=old b.txt~1");
+    pc.check("told", if space::told_no_room() { "yes" } else { "no" }, "yes");
+
+    // Room again, but a program has it open: the new one waits beside it.
+    *lock(&space::PRETEND_FREE) = Some(1 << 40);
+    let open = std::fs::File::open(pc.at("a.txt")).unwrap();
+    space::tend(pc.root());
+    pc.settle(Duration::from_secs(3));
+    pc.is_here("a.txt=old b.txt~1");
+    let (path, rel) = (pc.phone.join(&pc.case).join("a.txt"), format!("{}/a.txt", pc.case));
+    let there = version_here(&std::fs::metadata(path).unwrap());
+    let came = newer::ready(pc.root().device, &rel, there).is_some();
+    pc.check("came", if came { "yes" } else { "no" }, "yes");
+    drop(open);
+    space::tend(pc.root());
+    pc.is_here("a.txt=a longer one b.txt~1");
+    pc.settle(QUIET);
+    pc.check("still kept", &format!("{:?}", space::pin_at(&pc.at("a.txt"))), "Keep");
+    pc.check("told again", if space::told_no_room() { "yes" } else { "no" }, "no");
+    pc.phone_has("a.txt=a longer one b.txt=b");
+}
+
+/// An SD card that's taken out takes its folder off the phone's list. That's no delete.
+fn card(pc: &mut Pc) {
+    use windows::Win32::Storage::CloudFilters::CF_PIN_STATE_PINNED;
+
+    const CARD: &[(&str, &str)] = &[
+        ("a.txt", "a"),
+        ("cloud.txt", "cloud"),
+        ("Sub/b.txt", "bb"),
+        ("Sub/c.txt", "c"),
+        ("Shut/d.txt", "d"),
+    ];
+    pc.case("card taken out", CARD);
+    pc.opens(&["Sub"], &["a.txt", "Sub/b.txt"]);
+    space::set_pin(&pc.at("a.txt"), CF_PIN_STATE_PINNED);
+    pc.settle(QUIET);
+    let (there, drawer) = (pc.phone.join(&pc.case), pc.out.with_file_name("Card"));
+    let read_again = |pc: &Pc| core_host::host().runtime.block_on(refresh_folder(pc.root().clone(), ""));
+
+    std::fs::rename(&there, &drawer).unwrap();
+    // Twice: what's left has to stay left.
+    read_again(pc);
+    read_again(pc);
+    pc.settle(QUIET);
+    pc.is_here("Sub/ Sub/b.txt=bb a.txt=a");
+    // The phone would make a folder in its own storage for it.
+    std::fs::write(pc.at("mine.txt"), "m").unwrap();
+    pc.settle(Duration::from_secs(2));
+    pc.phone_has("gone");
+
+    std::fs::rename(&drawer, &there).unwrap();
+    read_again(pc);
+    core_host::host().runtime.block_on(read_known_folders(pc.root().clone()));
+    pc.is_here("Shut/? Sub/ Sub/b.txt=bb Sub/c.txt~1 a.txt=a cloud.txt~5 mine.txt=m");
+    pc.phone_has("Shut/ Shut/d.txt=d Sub/ Sub/b.txt=bb Sub/c.txt=c a.txt=a cloud.txt=cloud mine.txt=m");
+    pc.check("still kept", &format!("{:?}", space::pin_at(&pc.at("a.txt"))), "Keep");
+
+    // One file that's gone while its folder is there was deleted.
+    std::fs::remove_file(there.join("Sub").join("b.txt")).unwrap();
+    core_host::spawn(reread_changed(pc.root().clone(), format!("{}/Sub", pc.case)));
+    pc.is_here("Shut/? Sub/ Sub/c.txt~1 a.txt=a cloud.txt~5 mine.txt=m");
+}
+
+/// Downloaded files outlast the phone's folder, and are the phone's copies again when it's back.
+fn renamed_and_turned_off(pc: &mut Pc) {
+    use windows::Win32::Storage::CloudFilters::CF_PIN_STATE_PINNED;
+
+    const FILES: &[(&str, &str)] = &[
+        ("a.txt", "a"),
+        ("cloud.txt", "cloud"),
+        ("edited.txt", "old"),
+        ("kept.txt", "k"),
+        ("Sub/b.txt", "bb"),
+    ];
+    pc.case("renamed", FILES);
+    pc.opens(&["Sub"], &["a.txt", "edited.txt", "kept.txt", "Sub/b.txt"]);
+    space::set_pin(&pc.at("kept.txt"), CF_PIN_STATE_PINNED);
+    pc.settle(QUIET);
+
+    let device = pc.root().device;
+    let old = pc.root().root_path.clone();
+    platform::with_com(|| remove_device_root(device, None, Going::Renamed));
+    // Without a phone, they're normal files.
+    let found = words(&old.join(&pc.case), false);
+    pc.check("left", &found, "Sub/ Sub/b.txt=bb a.txt=a edited.txt=old kept.txt=k");
+    pc.on_phone("edited.txt", "edited");
+
+    let new = old.with_file_name("Renamed phone");
+    pc.check("moved", if copies::move_folder(&old, &new) { "yes" } else { "no" }, "yes");
+    platform::with_com(|| register_and_connect(device, "Renamed phone", &new, true)).unwrap();
+    pc.registered.root = get_active_root(&device).unwrap();
+    pc.settle(Duration::from_secs(2));
+    pc.is_here("Sub/ Sub/b.txt=bb a.txt=a cloud.txt~5 edited.txt~6 kept.txt=k");
+    for rel in ["a.txt", "kept.txt", "Sub/b.txt"] {
+        let state = format!("{:?}", local_state(&pc.at(rel)));
+        pc.check(rel, &state, "Mirror");
+    }
+    pc.check("still kept", &format!("{:?}", space::pin_at(&pc.at("kept.txt"))), "Keep");
+    // Nothing was sent a second time beside itself.
+    pc.phone_has("Sub/ Sub/b.txt=bb a.txt=a cloud.txt=cloud edited.txt=edited kept.txt=k");
+
+    // A program may put a file in a folder nobody opened.
+    pc.case("turned off", &[("a.txt", "a"), ("cloud.txt", "cloud"), ("Shut/b.txt", "b")]);
+    pc.opens(&[], &["a.txt"]);
+    pc.root().stop_watcher.store(true, Ordering::Relaxed);
+    std::fs::write(pc.at("Shut/unsent.txt"), "u").unwrap();
+    platform::with_com(|| remove_device_root(device, None, Going::Off));
+    let found = words(&new.join(&pc.case), false);
+    pc.check("left", &found, "Shut/ Shut/unsent.txt=u a.txt=a");
+    pc.phone_has("Shut/ Shut/b.txt=b a.txt=a cloud.txt=cloud");
 }
 
 /// What programs do faster than the phone answers.

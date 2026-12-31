@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 
+#[cfg(windows)]
+mod copies;
 #[cfg(all(test, windows))]
 mod explorer_tests;
 #[cfg(windows)]
-mod hidden;
+mod names;
+#[cfg(windows)]
+mod newer;
 #[cfg(windows)]
 mod space;
 #[cfg(test)]
@@ -13,7 +17,7 @@ mod tests;
 use super::*;
 
 #[cfg(windows)]
-use hidden::HiddenLeft;
+use names::Names;
 #[cfg(windows)]
 pub use space::{copies_here, free_copies};
 
@@ -58,8 +62,9 @@ use windows::{
                 CF_CALLBACK_TYPE_NOTIFY_DELETE_COMPLETION, CF_CALLBACK_TYPE_NOTIFY_RENAME,
                 CF_CONNECT_FLAG_REQUIRE_FULL_FILE_PATH, CF_CONNECT_FLAG_REQUIRE_PROCESS_INFO,
                 CF_CONNECTION_KEY, CF_CONVERT_FLAG_MARK_IN_SYNC, CF_CONVERT_FLAG_NONE, CF_FS_METADATA,
-                CF_IN_SYNC_STATE_IN_SYNC, CF_IN_SYNC_STATE_NOT_IN_SYNC, CF_OPERATION_INFO,
-                CF_OPERATION_PARAMETERS, CF_OPERATION_PARAMETERS_0,
+                CF_IN_SYNC_STATE_IN_SYNC, CF_IN_SYNC_STATE_NOT_IN_SYNC, CF_OPEN_FILE_FLAG_EXCLUSIVE,
+                CF_OPEN_FILE_FLAG_WRITE_ACCESS, CF_OPERATION_INFO, CF_OPERATION_PARAMETERS,
+                CF_OPERATION_PARAMETERS_0,
                 CF_OPERATION_TRANSFER_PLACEHOLDERS_FLAG_DISABLE_ON_DEMAND_POPULATION, CF_OPERATION_TYPE,
                 CF_OPERATION_TYPE_ACK_DELETE, CF_OPERATION_TYPE_ACK_RENAME, CF_OPERATION_TYPE_TRANSFER_DATA,
                 CF_OPERATION_TYPE_TRANSFER_PLACEHOLDERS, CF_PIN_STATE_PINNED, CF_PLACEHOLDER_BASIC_INFO,
@@ -68,9 +73,10 @@ use windows::{
                 CF_PLACEHOLDER_STATE_INVALID, CF_PLACEHOLDER_STATE_PARTIAL,
                 CF_PLACEHOLDER_STATE_PARTIALLY_ON_DISK, CF_PLACEHOLDER_STATE_PLACEHOLDER,
                 CF_REVERT_FLAG_NONE, CF_SET_IN_SYNC_FLAG_NONE, CF_UPDATE_FLAG_CLEAR_IN_SYNC,
-                CF_UPDATE_FLAG_DEHYDRATE, CF_UPDATE_FLAG_MARK_IN_SYNC, CF_UPDATE_FLAG_NONE, CF_UPDATE_FLAGS,
-                CfConnectSyncRoot, CfConvertToPlaceholder, CfCreatePlaceholders, CfDisconnectSyncRoot,
-                CfExecute, CfGetPlaceholderInfo, CfGetPlaceholderStateFromAttributeTag,
+                CF_UPDATE_FLAG_DEHYDRATE, CF_UPDATE_FLAG_MARK_IN_SYNC, CF_UPDATE_FLAG_NONE,
+                CF_UPDATE_FLAG_VERIFY_IN_SYNC, CF_UPDATE_FLAGS, CfCloseHandle, CfConnectSyncRoot,
+                CfConvertToPlaceholder, CfCreatePlaceholders, CfDisconnectSyncRoot, CfExecute,
+                CfGetPlaceholderInfo, CfGetPlaceholderStateFromAttributeTag, CfOpenFileWithOplock,
                 CfReportProviderProgress, CfRevertPlaceholder, CfSetInSyncState, CfUpdatePlaceholder,
             },
             FileSystem::{
@@ -83,7 +89,7 @@ use windows::{
                 FILE_SHARE_DELETE, FILE_SHARE_MODE, FILE_SHARE_NONE, FILE_SHARE_READ, FILE_SHARE_WRITE,
                 FILE_WRITE_ATTRIBUTES, FILE_WRITE_DATA, FileDispositionInfo, FindClose, FindFirstFileW,
                 GetFileInformationByHandle, OPEN_EXISTING, ReadDirectoryChangesW, SetFileInformationByHandle,
-                WIN32_FIND_DATAW,
+                WIN32_FIND_DATAW, WRITE_DAC,
             },
         },
     },
@@ -182,7 +188,17 @@ pub(super) struct ActiveRoot {
     /// Folders nobody opened that are being deleted, and whether File Explorer does it.
     unopened: Mutex<HashMap<String, bool>>,
     /// Hidden files and folders that left the phone from here ([`hidden_from_phone`]).
-    hidden_left: Mutex<HiddenLeft>,
+    hidden_left: Mutex<Names>,
+    /// Folders with downloaded files that the phone doesn't show, as when its SD card is out.
+    /// The files stay here, and nothing new goes there ([`remove_gone`]).
+    away: Mutex<Names>,
+    /// Normal files here that were the phone's copies before its folder went ([`copies`]).
+    copies: Mutex<copies::Copies>,
+    /// Files kept on this PC that the phone has a newer version of ([`newer`]).
+    newer: Mutex<std::collections::BTreeMap<String, PhoneVersion>>,
+    /// Held while a file's data is dropped, and while something is marked as leaving: a file
+    /// freed on its way out would be deleted on the phone with nothing of it here.
+    freeing: Mutex<()>,
     /// Doing what was picked for files in File Explorer ([`space::tend`]).
     tending: Mutex<space::Tending>,
     /// The phone was connected at the last sync: its folder is re-read
@@ -431,9 +447,11 @@ pub fn on_event(event: &NodeEvent) {
             let device = *device;
             let _ = std::thread::Builder::new().name("storage-unpair".into()).spawn(move || {
                 let _guard = lock(&RECONCILING);
-                platform::with_com(|| remove_device_root(device, None));
-                if let Some(file) = HiddenLeft::file_for(device) {
-                    let _ = std::fs::remove_file(file);
+                platform::with_com(|| remove_device_root(device, None, Going::Off));
+                for what in [names::HIDDEN, names::AWAY] {
+                    if let Some(file) = names::file_for(what, device) {
+                        let _ = std::fs::remove_file(file);
+                    }
                 }
             });
         }
@@ -473,7 +491,11 @@ pub fn unregister_all() {
     shutdown();
     platform::with_com(|| {
         for (id, path) in registered_roots() {
-            let _ = StorageProviderSyncRootManager::Unregister(&HSTRING::from(id));
+            let device = id.strip_prefix(PROVIDER_PREFIX).and_then(|device| device.parse().ok());
+            copies::let_go(device, &path);
+            if let Err(error) = StorageProviderSyncRootManager::Unregister(&HSTRING::from(id)) {
+                tracing::warn!(%error, "couldn't take a phone's folder out of File Explorer");
+            }
             cleanup_sync_root_dir(&path);
         }
         if let Some(base) = base_sync_dir() {
@@ -546,7 +568,7 @@ fn reconcile(desired: &[(DeviceId, String, String, bool)], disabled: &[(DeviceId
         let active = get_active_root(id).is_some();
         let cleared = lock(&CLEARED).get_or_insert_with(HashMap::new).get(id) == Some(folder);
         if active || !cleared {
-            remove_device_root(*id, Some(folder));
+            remove_device_root(*id, Some(folder), Going::Off);
             lock(&CLEARED).get_or_insert_with(HashMap::new).insert(*id, folder.clone());
         }
         // Turned off: turning it on again tries right away.
@@ -558,7 +580,7 @@ fn reconcile(desired: &[(DeviceId, String, String, bool)], disabled: &[(DeviceId
         active_roots().as_ref().map(|m| m.keys().copied().collect()).unwrap_or_default();
     for id in active_ids {
         if !desired.iter().any(|(d, _, _, _)| *d == id) {
-            remove_device_root(id, None);
+            remove_device_root(id, None, Going::Off);
         }
     }
 
@@ -577,9 +599,12 @@ fn reconcile(desired: &[(DeviceId, String, String, bool)], disabled: &[(DeviceId
                 }
                 continue;
             }
-            // Name or folder changed: replace root.
-            let old_folder = existing.root_path.file_name().map(|f| f.to_string_lossy().into_owned());
-            remove_device_root(*id, old_folder.as_deref());
+            // Name or folder changed: replace root, with what's downloaded in it.
+            let old = existing.root_path.clone();
+            remove_device_root(*id, None, Going::Renamed);
+            if let Some(base) = base_sync_dir() {
+                copies::move_folder(&old, &base.join(folder));
+            }
         }
 
         let now = std::time::Instant::now();
@@ -590,9 +615,12 @@ fn reconcile(desired: &[(DeviceId, String, String, bool)], disabled: &[(DeviceId
         if waiting {
             continue;
         }
-        let registered = base_sync_dir()
-            .ok_or_else(|| "no user home directory".to_owned())
-            .and_then(|base| register_and_connect(*id, name, &base.join(folder), *online));
+        let registered =
+            base_sync_dir().ok_or_else(|| "no user home directory".to_owned()).and_then(|base| {
+                let path = base.join(folder);
+                renamed_while_closed(*id, &path);
+                register_and_connect(*id, name, &path, *online)
+            });
         match registered {
             Ok(()) => {
                 lock(&FAILED).get_or_insert_with(HashMap::new).remove(id);
@@ -623,8 +651,37 @@ fn reconcile(desired: &[(DeviceId, String, String, bool)], disabled: &[(DeviceId
     }
 }
 
+/// The phone may have got another name while the app wasn't running: its folder comes along.
 #[cfg(windows)]
-fn remove_device_root(device: DeviceId, known_folder: Option<&str>) {
+fn renamed_while_closed(device: DeviceId, path: &Path) {
+    let id = sync_root_id(device);
+    let id = id.to_string_lossy();
+    let Some((_, old)) = registered_roots().into_iter().find(|(root, _)| *root == id) else { return };
+    if relative_path_under_root(path, &old).is_some_and(|rel| rel.is_empty()) {
+        return;
+    }
+    copies::let_go(Some(device), &old);
+    if let Err(error) = StorageProviderSyncRootManager::Unregister(&sync_root_id(device)) {
+        tracing::warn!(%error, "couldn't take a phone's old folder out of File Explorer");
+    }
+    cleanup_sync_root_dir(&old);
+    copies::move_folder(&old, path);
+}
+
+/// Why a phone's folder goes.
+#[cfg(windows)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Going {
+    /// The phone was turned off here, or unpaired.
+    Off,
+    /// It's back in a moment under another name.
+    Renamed,
+}
+
+/// Takes a phone's folder out of File Explorer. What's downloaded stays in it as normal files
+/// ([`copies`]).
+#[cfg(windows)]
+fn remove_device_root(device: DeviceId, known_folder: Option<&str>, going: Going) {
     let removed = active_roots().as_mut().and_then(|m| m.remove(&device));
     let mut folder_to_clean: Option<PathBuf> = None;
     let mut shown_as = None;
@@ -640,22 +697,51 @@ fn remove_device_root(device: DeviceId, known_folder: Option<&str>) {
         folder_to_clean = Some(base.join(folder));
     }
 
-    let id = sync_root_id(device);
-    let _ = StorageProviderSyncRootManager::Unregister(&id);
+    let left = folder_to_clean.as_deref().map(|path| copies::let_go(Some(device), path)).unwrap_or_default();
+    // Fails for one that isn't registered, as at each start for a phone that's turned off.
+    if let Err(error) = StorageProviderSyncRootManager::Unregister(&sync_root_id(device))
+        && shown_as.is_some()
+    {
+        tracing::warn!(%error, "couldn't take a phone's folder out of File Explorer");
+    }
 
     if let Some(path) = folder_to_clean {
-        let kept = cleanup_sync_root_dir(&path);
-        // It was open until now (unpaired, turned off, or the phone has a new
-        // name): what never left it is easily forgotten there.
-        if kept > 0
+        cleanup_sync_root_dir(&path);
+        // It was open until now: what's still there is easily forgotten.
+        if going == Going::Off
             && let Some(name) = shown_as
         {
-            tell_kept(device, &name, kept, &path);
+            if left.unsent > 0 {
+                tell_kept(device, &name, left.unsent, &path);
+            }
+            if left.copies > 0 {
+                tell_copies(device, &name, &path);
+            }
         }
     }
     if let Some(base) = base_sync_dir() {
         let _ = std::fs::remove_dir(&base);
     }
+}
+
+/// Says where a phone's downloaded files are, now that its folder is a normal one.
+#[cfg(windows)]
+fn tell_copies(device: DeviceId, name: &str, folder: &Path) {
+    platform::toast::show(platform::toast::Toast {
+        device: crate::transfers::TOAST_GROUP.into(),
+        key: format!("storage-copies-{device}"),
+        title: tr!("Storage", "Downloaded files from %1 stay", name),
+        body: tr!("Storage", "Still on this PC, in %1.", folder.display()),
+        attribution: "NectarLink".into(),
+        icon: None,
+        image: None,
+        actions: Vec::new(),
+        reply: None,
+        silent: false,
+        progress: None,
+        call: false,
+        persistent: false,
+    });
 }
 
 /// Says where files are that never reached the phone.
@@ -683,10 +769,10 @@ fn tell_kept(device: DeviceId, name: &str, kept: usize, folder: &Path) {
     });
 }
 
-/// Clears the phone's folder: its placeholders go, but a file that never
-/// reached the phone (copied in, or changed and not uploaded) is the
-/// user's own and stays where it is, and so does one Windows can't say
-/// anything about. Returns how many stay.
+/// Clears the phone's folder of what's only on the phone. Every file with
+/// data here stays: one that never reached the phone, one that was
+/// downloaded ([`copies::let_go`]), and one Windows can't say anything
+/// about. Returns how many stay.
 #[cfg(windows)]
 fn cleanup_sync_root_dir(path: &Path) -> usize {
     fn clear(dir: &Path) -> usize {
@@ -696,7 +782,7 @@ fn cleanup_sync_root_dir(path: &Path) -> usize {
             if entry.file_type().is_ok_and(|t| t.is_dir()) {
                 kept += clear(&path);
                 let _ = std::fs::remove_dir(&path);
-            } else if local_state(&path) == LocalState::Mirror {
+            } else if local_state(&path) == LocalState::Mirror && file_data_at(&path) == FileData::OnPhone {
                 let _ = std::fs::remove_file(&path);
             } else {
                 kept += 1;
@@ -709,7 +795,7 @@ fn cleanup_sync_root_dir(path: &Path) -> usize {
     }
     let kept = clear(path);
     if kept > 0 {
-        tracing::info!(kept, "kept files that never reached the phone in its old folder");
+        tracing::info!(kept, "kept the files that are on this PC in a phone's old folder");
     } else {
         let _ = std::fs::remove_dir(path);
     }
@@ -824,7 +910,11 @@ fn register_and_connect(device: DeviceId, name: &str, root_path: &Path, online: 
         deletes: Arc::default(),
         taken_back: Mutex::default(),
         unopened: Mutex::default(),
-        hidden_left: Mutex::new(HiddenLeft::load(HiddenLeft::file_for(device))),
+        hidden_left: Mutex::new(Names::load(names::file_for(names::HIDDEN, device))),
+        away: Mutex::new(Names::load(names::file_for(names::AWAY, device))),
+        copies: Mutex::new(copies::Copies::load(device)),
+        newer: Mutex::default(),
+        freeing: Mutex::default(),
         tending: Mutex::default(),
         online: AtomicBool::new(online),
         silent: Arc::default(),
@@ -834,6 +924,9 @@ fn register_and_connect(device: DeviceId, name: &str, root_path: &Path, online: 
         map.insert(device, active.clone());
     }
 
+    if lock(&active.copies).keeps_folder("") {
+        space::set_pin(root_path, windows::Win32::Storage::CloudFilters::CF_PIN_STATE_PINNED);
+    }
     start_directory_watcher(active.clone(), stop_watcher);
     // Also with the phone away: what's edited meanwhile is sent when it's back.
     let shown = active.clone();
@@ -1345,6 +1438,19 @@ unsafe extern "system" fn on_fetch_data(
             .map_or((0, None), |cb| (cb.FileSize.max(0) as u64, unsafe { callback_version(cb) }));
 
         core_host::spawn(async move {
+            // The new version of a file that's kept here came before the old one went.
+            if let Some(version) = shown_version
+                && let Some(came) = newer::ready(root.device, &rel_path, version)
+            {
+                let keys = (connection_key, transfer_key, request_key);
+                let given = tokio::task::spawn_blocking(move || {
+                    newer::hand_over(keys, &came, required_offset, required_length)
+                });
+                if given.await.unwrap_or(false) {
+                    lock(&root.known).note(&rel_path, version);
+                    return;
+                }
+            }
             let Some(node) = core_host::node() else {
                 ack_data_failed(
                     connection_key,
@@ -1809,6 +1915,7 @@ impl Left {
         let (root, rel) = (leaving.root.clone(), leaving.rel.clone());
         lock(&root.known).forget(&rel);
         lock(&root.hidden_left).add(hidden_from_phone(&items));
+        lock(&root.away).forget(|name| is_within(name, &rel));
         root.deletes.none_in(&rel).await;
         delete_left(node, root.device, &root.deletes, items).await;
         drop(leaving);
@@ -1856,6 +1963,8 @@ impl Leaving {
     /// Marks `rel`, unless it, a folder it's in, or something in it is
     /// already being removed.
     fn start(root: &Arc<ActiveRoot>, rel: &str) -> Option<Self> {
+        // After a file that's being freed, and before the next one is.
+        let _freeing = lock(&root.freeing);
         start_removing(root, rel, false).then(|| {
             let id = file_id(&local_path(&root.root_path, rel));
             Leaving { root: root.clone(), rel: rel.to_owned(), id }
@@ -2439,6 +2548,7 @@ unsafe extern "system" fn on_notify_delete_completion(
                     None => known.forget(&rel_path),
                 }
             }
+            lock(&root.away).forget(|name| is_within(name, &rel_path));
             drop(deleting);
         });
     });
@@ -2644,7 +2754,22 @@ async fn refresh_folder(root: Arc<ActiveRoot>, rel_folder: &str) {
     if entries.len() < nectarlink_core::MAX_STORAGE_LISTED {
         let on_phone: HashSet<&str> =
             entries.iter().filter(|e| !in_trash(e)).map(|e| e.name.as_str()).collect();
-        remove_gone(&root, rel_folder, &local_dir, &on_phone);
+        let (gone_root, gone_dir) = (root.clone(), local_dir.clone());
+        let (gone_folder, listed) =
+            (rel_folder.to_owned(), on_phone.into_iter().map(str::to_owned).collect());
+        let away =
+            tokio::task::spawn_blocking(move || remove_gone(&gone_root, &gone_folder, &gone_dir, &listed));
+        // Taking back All files access can take many at once.
+        for rel in away.await.unwrap_or_default().into_iter().take(3) {
+            tell_away(&root, &rel);
+        }
+    }
+    // The card is back: what was changed here meanwhile can go there.
+    let shown: HashSet<&str> = entries.iter().filter(|e| e.is_dir).map(|e| e.name.as_str()).collect();
+    let back =
+        |rel: &str| parent_of(rel) == rel_folder && shown.contains(rel.rsplit('/').next().unwrap_or(rel));
+    if lock(&root.away).forget(back) {
+        core_host::spawn(send_unsent(root.clone()));
     }
 
     let entries = Arc::new(entries);
@@ -2935,24 +3060,16 @@ fn update_shown(root: &Arc<ActiveRoot>, rel_folder: &str, entries: &[StorageEntr
         let downloaded = file_data_at(&path) == FileData::Here;
         match compare_shown(placeholder_version(&path), here, version, downloaded) {
             Shown::Current => lock(&root.known).note(&rel, version),
-            Shown::Outdated => {
-                let keeps = downloaded && space::pin_at(&path) == space::Pin::Keep;
-                // Without its data until it can be downloaded again, it wouldn't be kept here.
-                if keeps && !space::may_download(root) {
-                    in_use = true;
-                    continue;
-                }
-                let shown =
-                    if keeps { space::show_kept(&path, version) } else { show_version(&path, version, None) };
-                match shown {
-                    Ok(()) => {
-                        lock(&root.known).note(&rel, version);
-                        kept |= keeps;
-                    }
-                    Err(NotShown::InUse) => in_use = true,
-                    Err(NotShown::Kept) => {}
-                }
+            // It stays as it is until the new version is here ([`space::tend`]).
+            Shown::Outdated if downloaded && space::pin_at(&path) == space::Pin::Keep => {
+                lock(&root.newer).insert(rel, version);
+                kept = true;
             }
+            Shown::Outdated => match show_version(&path, version, None) {
+                Ok(()) => lock(&root.known).note(&rel, version),
+                Err(NotShown::InUse) => in_use = true,
+                Err(NotShown::Kept) => {}
+            },
             // Sent beside the phone's: it isn't made from any version there.
             Shown::MaybeNewer => {
                 if mark_not_from_phone(&path) {
@@ -3054,11 +3171,47 @@ enum NotShown {
 /// name.
 #[cfg(windows)]
 fn show_version(path: &Path, version: PhoneVersion, sent: Option<FileStamp>) -> Result<(), NotShown> {
+    // What was sent is told by its stamp, which needs a handle of Windows' own.
+    let file = if sent.is_some() { None } else { Yielding::open(path) };
+    if let Some(file) = file {
+        return show_version_in(file.0, path, version, sent);
+    }
     let handle = open_alone(path).ok_or(NotShown::InUse)?;
     let shown = show_version_in(handle, path, version, sent);
     // SAFETY: handle came from CreateFileW.
     let _ = unsafe { CloseHandle(handle) };
     shown
+}
+
+/// A file nobody else has open, for the Cloud Files calls only. A program that opens it isn't
+/// turned away: it waits for the call that's on, and this handle is no good from then on. That's
+/// how Microsoft recommends it for dropping a file's data.
+#[cfg(windows)]
+struct Yielding(HANDLE);
+
+#[cfg(windows)]
+impl Yielding {
+    /// `None` when somebody has it open, or for a read-only file.
+    fn open(path: &Path) -> Option<Self> {
+        let wide = wide_path(path);
+        // SAFETY: wide is null-terminated; the handle is closed on drop.
+        unsafe {
+            CfOpenFileWithOplock(
+                PCWSTR(wide.as_ptr()),
+                CF_OPEN_FILE_FLAG_EXCLUSIVE | CF_OPEN_FILE_FLAG_WRITE_ACCESS,
+            )
+        }
+        .ok()
+        .map(Self)
+    }
+}
+
+#[cfg(windows)]
+impl Drop for Yielding {
+    fn drop(&mut self) {
+        // SAFETY: it came from CfOpenFileWithOplock and is closed once.
+        unsafe { CfCloseHandle(self.0) };
+    }
 }
 
 #[cfg(windows)]
@@ -3069,8 +3222,7 @@ fn show_version_in(
     sent: Option<FileStamp>,
 ) -> Result<(), NotShown> {
     let info = placeholder_info(handle).ok_or(NotShown::Kept)?;
-    let stamp = stamp_of(handle).ok_or(NotShown::Kept)?;
-    if sent.map_or(!info.in_sync, |sent| sent != stamp) {
+    if sent.map_or(!info.in_sync, |sent| stamp_of(handle) != Some(sent)) {
         return Err(NotShown::Kept);
     }
     // Whether any of its data is here, whole or in part.
@@ -3089,6 +3241,8 @@ fn show_version_in(
     } else {
         CF_UPDATE_FLAG_MARK_IN_SYNC
     };
+    // A change made here since it was looked at makes this fail.
+    let flags = if sent.is_none() { flags | CF_UPDATE_FLAG_VERIFY_IN_SYNC } else { flags };
     // SAFETY: handle is open with write access and by nobody else, as dropping
     // the data asks for; metadata and identity are valid for the call.
     unsafe {
@@ -3105,7 +3259,7 @@ fn show_version_in(
         )
     }
     .map_err(|e| {
-        tracing::debug!(error = %e, has_data, usn = stamp.usn, "couldn't show a file's new version");
+        tracing::debug!(error = %e, has_data, "couldn't show a file's version");
         NotShown::Kept
     })
 }
@@ -3161,7 +3315,11 @@ fn open_shared(path: &Path) -> Option<HANDLE> {
 fn open_alone(path: &Path) -> Option<HANDLE> {
     open_file(path, FILE_WRITE_DATA.0 | FILE_WRITE_ATTRIBUTES.0, FILE_SHARE_NONE)
         // A read-only file. Reading counts as well: with attributes alone,
-        // Windows doesn't look at who else has it open.
+        // Windows doesn't look at who else has it open. Dropping its data takes
+        // the right to change who may use it, which its owner has.
+        .or_else(|| {
+            open_file(path, FILE_READ_DATA.0 | FILE_WRITE_ATTRIBUTES.0 | WRITE_DAC.0, FILE_SHARE_NONE)
+        })
         .or_else(|| open_file(path, FILE_READ_DATA.0 | FILE_WRITE_ATTRIBUTES.0, FILE_SHARE_NONE))
 }
 
@@ -3188,10 +3346,25 @@ fn open_file(path: &Path, access: u32, share: FILE_SHARE_MODE) -> Option<HANDLE>
 /// or added on the PC that hasn't reached the phone yet stays, and so does
 /// a folder holding some. So does anything already being removed, like a
 /// folder the phone just deleted on its way to the Recycle Bin.
+///
+/// A file that's missing from a folder with others was deleted there, and goes. A whole folder
+/// that's missing, or one that lists nothing any more, may be on an SD card that was taken out or
+/// died, and what was downloaded from it may be all there is: that stays, and only what has no
+/// data here goes. Returns the folders this is new for.
 #[cfg(windows)]
-fn remove_gone(root: &ActiveRoot, rel_folder: &str, local_dir: &Path, on_phone: &HashSet<&str>) {
-    let Ok(children) = std::fs::read_dir(local_dir) else { return };
-    for child in children.flatten() {
+fn remove_gone(
+    root: &ActiveRoot,
+    rel_folder: &str,
+    local_dir: &Path,
+    on_phone: &HashSet<String>,
+) -> Vec<String> {
+    let mut away = Vec::new();
+    let Ok(children) = std::fs::read_dir(local_dir) else { return away };
+    let children: Vec<std::fs::DirEntry> = children.flatten().collect();
+    // One file that was the last in its folder was more likely deleted.
+    let emptied =
+        on_phone.is_empty() && children.iter().filter(|c| space::has_copies(&c.path())).nth(1).is_some();
+    for child in children {
         let name = child.file_name().to_string_lossy().into_owned();
         // What's in the phone's trash was shown up to 0.1.7.
         if on_phone.contains(name.as_str()) || (stays_here(&name) && !is_trash_name(&name)) {
@@ -3202,10 +3375,32 @@ fn remove_gone(root: &ActiveRoot, rel_folder: &str, local_dir: &Path, on_phone: 
             continue;
         }
         let rel = if rel_folder.is_empty() { name } else { format!("{rel_folder}/{name}") };
+        let stays = (path.is_dir() || emptied) && space::has_copies(&path);
+        if stays && !path.is_dir() {
+            continue;
+        }
         if !start_removing(root, &rel, true) {
             continue;
         }
         note_own_delete(root, &rel);
+        if stays {
+            if let Err(e) = drop_cloud_only(&path) {
+                tracing::debug!(error = %e, "can't clear a folder the phone doesn't show");
+            }
+            // Something new by the name of what's gone isn't made from it.
+            lock(&root.known).forget(&rel);
+            let mut folders = vec![rel.clone()];
+            while let Some(folder) = folders.pop() {
+                folders.extend(note_shown(root, &folder));
+            }
+            stop_removing(root, &rel);
+            let mut noted = lock(&root.away);
+            if !noted.contains(&rel) {
+                noted.add(HashSet::from([rel.clone()]));
+                away.push(rel);
+            }
+            continue;
+        }
         let removed =
             if path.is_dir() { std::fs::remove_dir_all(&path) } else { std::fs::remove_file(&path) };
         match removed {
@@ -3214,6 +3409,37 @@ fn remove_gone(root: &ActiveRoot, rel_folder: &str, local_dir: &Path, on_phone: 
         }
         stop_removing(root, &rel);
     }
+    away
+}
+
+/// Whether files may not go to `rel` now: it's in a folder at the top that the phone doesn't show.
+/// With an SD card out, the phone would make a folder of that name in its own storage.
+#[cfg(windows)]
+fn waits_for_its_card(root: &ActiveRoot, rel: &str) -> bool {
+    lock(&root.away).contains(rel.split('/').next().unwrap_or(rel))
+}
+
+/// Says that the phone doesn't show a folder any more, and what became of it here.
+#[cfg(windows)]
+fn tell_away(root: &ActiveRoot, rel: &str) {
+    platform::toast::show(platform::toast::Toast {
+        device: crate::transfers::TOAST_GROUP.into(),
+        key: format!("storage-away-{}-{rel}", root.device),
+        title: tr!("Storage", "“%1” isn't on %2 any more", rel.rsplit('/').next().unwrap_or(rel), root.name),
+        body: tr!(
+            "Storage",
+            "What was downloaded from it stays on this PC. If you don't need it, delete the folder here."
+        ),
+        attribution: "NectarLink".into(),
+        icon: None,
+        image: None,
+        actions: Vec::new(),
+        reply: None,
+        silent: false,
+        progress: None,
+        call: false,
+        persistent: false,
+    });
 }
 
 /// Whether `path` and everything under it only mirror the phone.
@@ -3573,7 +3799,22 @@ async fn upload_local_item(root: &Arc<ActiveRoot>, rel: &str, full_path: &Path) 
         return Sent::Done;
     }
     let Some(node) = core_host::node() else { return Sent::Waiting };
+    if waits_for_its_card(root, rel) {
+        return Sent::Waiting;
+    }
     if full_path.is_dir() {
+        // A folder left from before: its SD card may have gone meanwhile.
+        if !rel.contains('/') && lock(&root.copies).any_in(rel) {
+            match node.storage_list(root.device, rel).await {
+                Ok(_) => {}
+                Err(nectarlink_core::Error::NotFound) => {
+                    lock(&root.away).add(HashSet::from([rel.to_owned()]));
+                    tell_away(root, rel);
+                    return Sent::Waiting;
+                }
+                Err(e) => return not_sent(root, &e),
+            }
+        }
         if let Err(e) = node.storage_mkdir(root.device, rel).await {
             return not_sent(root, &e);
         }
@@ -3583,7 +3824,10 @@ async fn upload_local_item(root: &Arc<ActiveRoot>, rel: &str, full_path: &Path) 
             for child in children.flatten() {
                 let child_rel = format!("{rel}/{}", child.file_name().to_string_lossy());
                 // Of what's hidden, only what the phone had before goes back to it.
-                if is_hidden(&child_rel) && !lock(&root.hidden_left).contains(&child_rel) {
+                if is_hidden(&child_rel)
+                    && !lock(&root.hidden_left).contains(&child_rel)
+                    && !lock(&root.copies).any_in(&child_rel)
+                {
                     continue;
                 }
                 let child_path = child.path();
@@ -3597,6 +3841,14 @@ async fn upload_local_item(root: &Arc<ActiveRoot>, rel: &str, full_path: &Path) 
             }
         }
         mark_path_in_sync(full_path, true);
+        if lock(&root.copies).keeps_folder(rel) {
+            space::set_pin(full_path, windows::Win32::Storage::CloudFilters::CF_PIN_STATE_PINNED);
+            space::tend(root);
+        }
+        // Its folder was a normal one for a while: what's only on the phone shows again.
+        if !lock(&root.copies).is_empty() {
+            core_host::spawn(reread_changed(root.clone(), rel.to_owned()));
+        }
         return Sent::Done;
     }
     let Some(before) = file_stamp(full_path) else { return Sent::Busy };
@@ -3618,6 +3870,9 @@ async fn upload_local_item(root: &Arc<ActiveRoot>, rel: &str, full_path: &Path) 
         Ok(there) => there,
         Err(e) => return not_sent(root, &e),
     };
+    if let Some(sent) = copies::take_back(root, rel, full_path, before, there) {
+        return sent;
+    }
     let over = match sending(base, ours, there) {
         Sending::Over(versions) => versions,
         Sending::KeepBoth(now) => return keep_both(root, &node, rel, full_path, before, now).await,
