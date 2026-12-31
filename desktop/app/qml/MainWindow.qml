@@ -120,6 +120,8 @@ NativeWindow {
             item.deviceId = Qt.binding(() => window.currentDeviceId)
         if ("deviceName" in item)
             item.deviceName = Qt.binding(() => window.currentDeviceName)
+        if ("bottomRoom" in item)
+            item.bottomRoom = Qt.binding(() => starPrompt.visible || discordPrompt.visible ? 60 : 0)
         if ("externalDeviceBar" in item)
             item.externalDeviceBar = true
         if (key === "notifications" && "deviceFilter" in item) {
@@ -1031,9 +1033,13 @@ NativeWindow {
         eligible: AppController.status === "ready" && !window.showWalkthrough && window.visible
     }
 
+    // Both only on Home, which scrolls far enough to show what's under them (wirePage):
+    // on the other pages they lay over switches and buttons.
     StarPrompt {
-        eligible: !aside && AppController.status === "ready" && !window.showWalkthrough && window.active
-        aside: window.chatShown
+        id: starPrompt
+        // Time on the other pages is use too.
+        eligible: !window.chatShown && AppController.status === "ready" && !window.showWalkthrough && window.active
+        aside: window.page !== "home"
         onStarred: Links.open("repo")
         onSupported: Links.open("donate")
     }
@@ -1041,10 +1047,11 @@ NativeWindow {
     // Now and then after an update, an ask to come chat on Discord: never
     // while the star prompt or What's new is open, one ask at a time.
     DiscordPrompt {
+        id: discordPrompt
         eligible: !aside && AppController.status === "ready" && !window.showWalkthrough && window.active
             && Preferences.starPromptDone
             && !(whatsNewLoader.item && whatsNewLoader.item.opened)
-        aside: window.chatShown
+        aside: window.page !== "home"
         onJoined: Links.open("discord")
     }
 
