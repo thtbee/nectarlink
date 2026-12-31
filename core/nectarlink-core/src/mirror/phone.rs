@@ -93,6 +93,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 mirror::CAMERA
             } else if options.sound_only {
                 mirror::SOUND
+            } else if options.shows_desktop() {
+                mirror::DESKTOP
             } else if options.app.is_some() {
                 mirror::VIRTUAL_DISPLAY
             } else if desktop && options.watch.is_some() {

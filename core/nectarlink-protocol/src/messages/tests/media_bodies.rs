@@ -140,6 +140,16 @@ mod tests {
         let goes_on = MirrorStart { continue_open: true, ..cloned_app.clone() };
         assert!(goes_on.is_valid());
         assert!(!MirrorStart { continue_open: true, ..plain.clone() }.is_valid(), "only an app");
+
+        // The phone's desktop: a window like an app's, of nobody's profile and with nothing to go on with.
+        let desktop =
+            MirrorStart { app: Some(mirror::DESKTOP_APP.into()), app_user: None, ..cloned_app.clone() };
+        assert!(desktop.is_valid() && desktop.shows_desktop());
+        assert!(!cloned_app.shows_desktop());
+        assert!(!MirrorStart { app_user: Some(10), ..desktop.clone() }.is_valid());
+        assert!(!MirrorStart { continue_open: true, ..desktop.clone() }.is_valid());
+        assert!(!MirrorStart { notification_key: Some("k".into()), ..desktop.clone() }.is_valid());
+        assert!(!MirrorStart { session: mirror::SCREEN, ..desktop }.is_valid());
         let env = crate::Envelope::new(types::MIRROR_START, &goes_on).unwrap();
         assert_eq!(env.body::<MirrorStart>().unwrap(), goes_on);
         assert!(decoded.is_valid());
