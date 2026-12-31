@@ -32,7 +32,59 @@ const MAX_CANCELLED_TRANSFERS: usize = 4096;
 /// be told about come on top.
 pub(crate) const MAX_CANCELLED_PER_PEER: usize = 1024;
 
+/// Whether a row of `send_queue` is a paused send ([`Store::pause_send`]).
+pub(super) const IS_PAUSED: &str =
+    "EXISTS (SELECT 1 FROM meta WHERE meta.key = 'paused_send:' || send_queue.id)";
+
 impl Store {
+    /// Keeps that the queued send `id` of files is paused, or isn't any more. In `meta`, which
+    /// older versions leave alone: a column of its own would keep them from opening the
+    /// database. Whether that changed anything.
+    pub(crate) fn pause_send(&self, id: &str, on: bool) -> Result<bool> {
+        self.with(|c| {
+            let changed = if on {
+                c.execute(
+                    &format!(
+                        "INSERT OR IGNORE INTO meta (key, value)
+                         SELECT 'paused_send:' || id, '1' FROM send_queue
+                         WHERE id = ?1 AND status IN ('waiting', 'sending') AND {}",
+                        QueueLane::Files.kind_sql()
+                    ),
+                    [id],
+                )?
+            } else {
+                c.execute("DELETE FROM meta WHERE key = 'paused_send:' || ?1", [id])?
+            };
+            Ok(changed > 0)
+        })
+    }
+
+    pub(crate) fn is_send_paused(&self, id: &str) -> Result<bool> {
+        self.with(|c| {
+            c.query_row(
+                &format!("SELECT EXISTS (SELECT 1 FROM send_queue WHERE id = ?1 AND {IS_PAUSED})"),
+                [id],
+                |r| r.get(0),
+            )
+        })
+    }
+
+    /// The sends that were paused when the app ended. Forgets the pauses of those that are over.
+    pub(crate) fn paused_sends(&self) -> Result<Vec<String>> {
+        self.with(|c| {
+            c.execute(
+                "DELETE FROM meta WHERE key GLOB 'paused_send:*'
+                 AND substr(key, length('paused_send:') + 1) NOT IN (SELECT id FROM send_queue)",
+                [],
+            )?;
+            let mut stmt = c.prepare(&format!(
+                "SELECT id FROM send_queue WHERE status IN ('waiting', 'sending') AND {IS_PAUSED} ORDER BY seq ASC"
+            ))?;
+            let ids = stmt.query_map([], |r| r.get::<_, String>(0))?;
+            ids.collect()
+        })
+    }
+
     /// Seals queued content with `protector` from now on, and seals what
     /// earlier versions left in the queue unsealed. Call once, at startup.
     pub fn seal_queue_with(&self, protector: Arc<dyn crate::identity::KeyProtector>) -> Result<usize> {
@@ -1281,6 +1333,7 @@ impl Store {
              WHERE id = ?1",
             params![id, expires_at],
         )?;
+        tx.execute("DELETE FROM meta WHERE key = 'paused_send:' || ?1", [id])?;
         tx.commit()?;
         Ok(updated > 0)
     }
@@ -1372,6 +1425,7 @@ impl Store {
                  WHERE id = ?1",
                 params![id, expires_at],
             )?;
+            tx.execute("DELETE FROM meta WHERE key = 'paused_send:' || ?1", [&id])?;
             count = count.saturating_add(u32::try_from(updated).unwrap_or(0));
         }
         tx.commit()?;

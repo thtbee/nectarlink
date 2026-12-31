@@ -102,6 +102,7 @@ impl Node {
         }
         let _ = store.reset_interrupted_sending();
         let dropped_unheard = store.expire_queue_items(crate::now_unix_ms()).unwrap_or_default();
+        let paused_unheard = store.paused_sends().unwrap_or_default();
         let _ = store.prune_cancelled_transfers(
             crate::now_unix().saturating_sub(crate::store::CANCELLED_TRANSFER_RETENTION_SECS),
         );
@@ -372,6 +373,7 @@ impl Node {
             send_helpers: Default::default(),
             visits: Default::default(),
             dropped_unheard: Mutex::new(dropped_unheard),
+            paused_unheard: Mutex::new(paused_unheard),
             #[cfg(feature = "test-support")]
             pin_first_path,
             #[cfg(feature = "test-support")]
@@ -782,6 +784,7 @@ impl Node {
     pub fn events(&self) -> broadcast::Receiver<NodeEvent> {
         let events = self.shared.events.subscribe();
         self.shared.tell_unheard_drops();
+        self.shared.tell_unheard_pauses();
         events
     }
 

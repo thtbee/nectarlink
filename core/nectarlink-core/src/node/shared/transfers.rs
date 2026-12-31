@@ -184,6 +184,56 @@ impl Shared {
         });
     }
 
+    /// Pauses the transfer `id`, or lets it go on. For a queued send that's kept, so it stays
+    /// paused when the app starts again, also without a worker or a control: its device can be
+    /// away. The apps hear of it here when nobody works on it.
+    pub(crate) fn set_transfer_paused(&self, id: &str, on: bool) {
+        let at_work = {
+            // One lock for both: a worker that takes the send up now sees all of it or nothing.
+            let map = lock(&self.transfers);
+            let ctrl = map.get(id);
+            if let Some(ctrl) = ctrl {
+                // Not `send`, which changes nothing while nobody listens.
+                ctrl.paused.send_replace(on);
+            }
+            match self.store.pause_send(id, on) {
+                Ok(false) => return,
+                Ok(true) => {}
+                Err(e) => tracing::warn!(error = %e, %id, on, "can't keep whether a send is paused"),
+            }
+            ctrl.is_some_and(|ctrl| ctrl.running)
+        };
+        if !at_work {
+            self.tell_queued_send(id);
+        }
+        if !on {
+            self.queue_notify.notify_waiters();
+        }
+    }
+
+    /// Tells the apps how the queued send `id` stands that nobody works on now.
+    pub(crate) fn tell_queued_send(&self, id: &str) {
+        let Ok(Some((item, payload, ..))) = self.store.get_queue_item(id) else { return };
+        let state = match &item.status {
+            crate::QueueStatus::Failed { why } | crate::QueueStatus::Expired { why } => {
+                transfer::TransferState::Failed(transfer::TransferFailure::Other(why.to_string()))
+            }
+            _ if self.store.is_send_paused(id).unwrap_or(false) => transfer::TransferState::Paused,
+            _ => transfer::TransferState::Waiting,
+        };
+        self.emit_queued_file_transfer(&item, &payload, state);
+    }
+
+    /// The sends still paused from the app's last run, for the first who listens.
+    pub(in crate::node) fn tell_unheard_pauses(&self) {
+        for id in std::mem::take(&mut *lock(&self.paused_unheard)) {
+            let at_work = lock(&self.transfers).get(&id).is_some_and(|ctrl| ctrl.running);
+            if !at_work && self.store.is_send_paused(&id).unwrap_or(false) {
+                self.tell_queued_send(&id);
+            }
+        }
+    }
+
     /// Tells the apps of queued send `q_item` as a transfer in `state`, if it's one of files.
     fn emit_queued_file_transfer(
         &self,
@@ -252,14 +302,9 @@ impl Shared {
             crate::store::DroppedFile::Dropped => {}
         }
         // Its row among the transfers, if it has one, tells of the files still to go.
-        let paused = lock(&self.transfers).get(id).map(|ctrl| *ctrl.paused.borrow());
-        if let Some(paused) = paused
-            && let Ok(Some((item, payload, ..))) = self.store.get_queue_item(id)
-            && item.status == crate::QueueStatus::Waiting
-        {
-            let state =
-                if paused { transfer::TransferState::Paused } else { transfer::TransferState::Waiting };
-            self.emit_queued_file_transfer(&item, &payload, state);
+        let shown = lock(&self.transfers).contains_key(id) || self.store.is_send_paused(id).unwrap_or(false);
+        if shown {
+            self.tell_queued_send(id);
         }
         self.emit(NodeEvent::QueueChanged);
         self.queue_notify.notify_waiters();
@@ -374,7 +419,9 @@ impl Shared {
             return (ctrl.cancel.clone(), ctrl.paused.subscribe());
         }
         let cancel = CancellationToken::new();
-        let (paused, rx) = tokio::sync::watch::channel(false);
+        let stays_paused =
+            direction == transfer::Direction::Outgoing && self.store.is_send_paused(id).unwrap_or(false);
+        let (paused, rx) = tokio::sync::watch::channel(stays_paused);
         map.insert(
             id.to_owned(),
             TransferControl {
@@ -412,6 +459,9 @@ impl Shared {
             return false;
         }
         let _ = ctrl.paused.send(true);
+        if let Err(e) = self.store.pause_send(id, true) {
+            tracing::warn!(error = %e, %id, "can't keep that a send is paused");
+        }
         true
     }
 
@@ -478,22 +528,32 @@ impl Shared {
     }
 
     pub(crate) fn resume_transfer_from_peer(&self, id: &str, peer: DeviceId) {
-        let mut map = lock(&self.transfers);
-        if peer != DeviceId([0; 32]) && lock(&self.cancelled_transfers).contains(&(peer, id.to_owned())) {
-            return;
-        }
-        if let Some(ctrl) = map.get_mut(id)
-            && (ctrl.peer == peer || ctrl.peer == DeviceId([0; 32]))
         {
-            if !*ctrl.paused.borrow() && ctrl.direction == transfer::Direction::Outgoing {
-                ctrl.early_resume = Some(std::time::Instant::now());
+            let mut map = lock(&self.transfers);
+            if peer != DeviceId([0; 32]) && lock(&self.cancelled_transfers).contains(&(peer, id.to_owned())) {
+                return;
             }
-            let _ = ctrl.paused.send(false);
-            // An incoming one keeps what it showed until data arrives again.
-            if ctrl.direction == transfer::Direction::Outgoing {
-                ctrl.paused_transfer = None;
+            match map.get_mut(id) {
+                Some(ctrl) if ctrl.peer == peer || ctrl.peer == DeviceId([0; 32]) => {
+                    if !*ctrl.paused.borrow() && ctrl.direction == transfer::Direction::Outgoing {
+                        ctrl.early_resume = Some(std::time::Instant::now());
+                    }
+                    // An incoming one keeps what it showed until data arrives again.
+                    if ctrl.direction == transfer::Direction::Outgoing {
+                        ctrl.paused_transfer = None;
+                    }
+                }
+                Some(_) => return,
+                // Paused in the app's last run, and no worker had it since.
+                None => {
+                    let row = self.store.get_queue_item(id);
+                    if !matches!(row, Ok(Some((item, ..))) if item.peer == peer) {
+                        return;
+                    }
+                }
             }
         }
+        self.set_transfer_paused(id, false);
     }
 
     pub(crate) async fn cancel_transfer_from_peer(&self, id: &str, peer: DeviceId) {

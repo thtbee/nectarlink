@@ -377,6 +377,7 @@ async fn a_send_that_cant_find_out_whether_its_there_asks_again() {
     let mut pc = start_in(pc_dir, "Desktop", DeviceKind::Desktop).await;
     pc.node.add_known_addrs(phone_id, &phone.node.direct_addrs().await);
     phone.node.add_known_addrs(pc_id, &pc.node.direct_addrs().await);
+    pc.node.resume_transfer(&id);
     with_timeout("the question", asked.reached()).await;
     phone.node.set_reconnect(pc_id, false).unwrap();
     eventually("the connection over", || pc.node.session_epoch(&phone_id).is_none()).await;
@@ -392,6 +393,77 @@ async fn a_send_that_cant_find_out_whether_its_there_asks_again() {
         .collect();
     names.sort();
     assert_eq!(names, ["one.bin", "two.bin"], "each is there once");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// A paused send stays paused when the app starts again, and shows it before the other device is
+/// there. It holds up no other, and goes on where it was once either device resumes it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_paused_send_stays_paused_after_a_restart() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let src = tempfile::tempdir().unwrap();
+    let big = data(64 * 1024 * 1024, 23);
+    let paused = pc.node.send_files(phone_id, vec![outgoing(src.path(), "big.bin", &big)]).await.unwrap();
+    wait_transfer(&mut phone, &paused, "receiving", |t| (t.state == TransferState::Running).then_some(()))
+        .await;
+    pc.node.pause_transfer(&paused);
+    wait_transfer(&mut phone, &paused, "paused", |t| (t.state == TransferState::Paused).then_some(())).await;
+
+    let pc_dir = pc.dir;
+    pc.node.shutdown().await;
+    let mut pc = start_in(pc_dir, "Desktop", DeviceKind::Desktop).await;
+    wait_transfer(&mut pc, &paused, "shown as paused", |t| (t.state == TransferState::Paused).then_some(()))
+        .await;
+    pc.node.add_known_addrs(phone_id, &phone.node.direct_addrs().await);
+    phone.node.add_known_addrs(pc_id, &pc.node.direct_addrs().await);
+    // The one after it goes, so the queue came past the paused one.
+    let next = pc.node.send_files(phone_id, vec![outgoing(src.path(), "small.txt", b"now")]).await.unwrap();
+    wait_transfer(&mut phone, &next, "the next one", saved).await;
+    let left: Vec<String> = pc.node.send_queue(None).unwrap().into_iter().map(|item| item.id).collect();
+    assert!(left.contains(&paused), "it goes only when it's resumed");
+
+    phone.node.resume_transfer(&paused);
+    let received = wait_transfer(&mut phone, &paused, "resumed over there", saved).await;
+    assert!(std::fs::read(&received[0]).unwrap() == big, "whole");
+    eventually("nothing left", || pc.node.send_queue(None).unwrap().is_empty()).await;
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
+/// Pause and resume show at once for a send whose device is away, and hold once it's back.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_send_that_waits_for_its_device_can_be_paused() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let src = tempfile::tempdir().unwrap();
+    let phone_dir = phone.dir;
+    phone.node.shutdown().await;
+    eventually("the phone away", || pc.node.session_epoch(&phone_id).is_none()).await;
+
+    let paused = pc.node.send_files(phone_id, vec![outgoing(src.path(), "one.txt", b"1")]).await.unwrap();
+    pc.node.pause_transfer(&paused);
+    wait_transfer(&mut pc, &paused, "paused", |t| (t.state == TransferState::Paused).then_some(())).await;
+    pc.node.resume_transfer(&paused);
+    wait_transfer(&mut pc, &paused, "waiting", |t| (t.state == TransferState::Waiting).then_some(())).await;
+    pc.node.pause_transfer(&paused);
+    let next = pc.node.send_files(phone_id, vec![outgoing(src.path(), "two.txt", b"2")]).await.unwrap();
+
+    let mut phone = start_in(phone_dir, "Pixel", DeviceKind::Phone).await;
+    pc.node.add_known_addrs(phone_id, &phone.node.direct_addrs().await);
+    phone.node.add_known_addrs(pc_id, &pc.node.direct_addrs().await);
+    wait_transfer(&mut phone, &next, "the next one", saved).await;
+    let left: Vec<String> = pc.node.send_queue(None).unwrap().into_iter().map(|item| item.id).collect();
+    assert!(left.contains(&paused), "still paused");
+    pc.node.resume_transfer(&paused);
+    wait_transfer(&mut phone, &paused, "resumed", saved).await;
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;
@@ -439,6 +511,8 @@ async fn a_send_whose_files_changed_after_it_began_arrives_once() {
     let mut pc = start_in(pc_dir, "Desktop", DeviceKind::Desktop).await;
     pc.node.add_known_addrs(phone_id, &phone.node.direct_addrs().await);
     phone.node.add_known_addrs(pc.node.device_id(), &pc.node.direct_addrs().await);
+    pc.node.resume_transfer(&whole);
+    pc.node.resume_transfer(&part);
     // Not by their events: one can be over there before this listens.
     eventually("both over there", || pc.node.send_queue(None).unwrap().is_empty()).await;
     loop {

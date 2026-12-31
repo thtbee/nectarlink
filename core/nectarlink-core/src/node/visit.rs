@@ -290,7 +290,9 @@ pub(crate) async fn answer(shared: &Arc<Shared>, visit: &Arc<Session>, env: &Env
     // Older ones ask without a body.
     let takes_notes = env.body::<DoorbellVisit>().unwrap_or_default().notes;
     let notes = if takes_notes { shared.store.waiting_note_sizes(&peer)? } else { Vec::new() };
-    let (now, mut waiting) = plan(&shared.store.list_send_queue(Some(&peer))?, &notes);
+    let mut items = shared.store.list_send_queue(Some(&peer))?;
+    items.retain(|item| !shared.store.is_send_paused(&item.id).unwrap_or(false));
+    let (now, mut waiting) = plan(&items, &notes);
     let wants = shared.doorbell_wants(&peer);
     (waiting.ring, waiting.unlock) = (wants.ring, wants.unlock);
     // Before the answer: the iPhone may leave right after it.

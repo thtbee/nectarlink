@@ -62,11 +62,10 @@ impl Node {
     }
 
     /// Pauses an active transfer in either direction, preserving partial files
-    /// on the receiver so it can be resumed later. Unknown IDs are ignored.
+    /// on the receiver so it can be resumed later. A queued send stays paused until
+    /// it's resumed, also over a restart. Unknown IDs are ignored.
     pub fn pause_transfer(&self, id: &str) {
-        if let Some(ctrl) = lock(&self.shared.transfers).get(id) {
-            let _ = ctrl.paused.send(true);
-        }
+        self.shared.set_transfer_paused(id, true);
     }
 
     /// Resumes a manually paused transfer in either direction. Unknown IDs are ignored.
@@ -79,7 +78,6 @@ impl Node {
                 {
                     return;
                 }
-                let _ = ctrl.paused.send(false);
                 // An incoming one keeps what it showed until the sender
                 // offers it again (that replaces the record): if the sender
                 // no longer has it, Cancel still ends the row (#1055).
@@ -91,6 +89,7 @@ impl Node {
                 None
             }
         };
+        self.shared.set_transfer_paused(id, false);
         if let Some((peer, transfer::Direction::Incoming)) = target
             && peer != DeviceId([0; 32])
             && let Some(session) = self.shared.session(&peer)
@@ -165,6 +164,8 @@ impl Node {
     pub fn retry_queue_item(&self, id: &str) -> Result<bool> {
         let retried = self.shared.store.retry_queue_item(id, crate::now_unix_ms())?;
         if retried {
+            // One can run out while it's paused.
+            self.shared.set_transfer_paused(id, false);
             transfer::fail_lost_sends(&self.shared)?;
             self.shared.emit(NodeEvent::QueueChanged);
             self.shared.queue_notify.notify_waiters();
