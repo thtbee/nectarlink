@@ -127,6 +127,17 @@ impl Output {
         }
     }
 
+    /// What comes next starts on a line of its own, whatever was left unfinished before it:
+    /// another program writes it.
+    pub fn start_line(&mut self) {
+        self.partial.clear();
+        self.code = Code::None;
+        self.returned = false;
+        if self.line_chars > 0 {
+            self.new_line();
+        }
+    }
+
     /// What's shown: all that's kept, or the lines the filter lets through.
     pub fn text(&self) -> &str {
         &self.shown().text
@@ -392,6 +403,23 @@ mod tests {
         // A code without an end takes only so much with it.
         let endless = format!("\u{1b}]{}", "x".repeat(5000));
         assert!(shown(endless.as_bytes()).len() > 3000);
+    }
+
+    #[test]
+    fn another_program_starts_on_a_line_of_its_own() {
+        let mut out = Output::default();
+        out.start_line();
+        assert_eq!(out.text(), "");
+        out.set_filter("n");
+        out.start_record();
+        out.push(b"one\xe6\x97");
+        out.start_line();
+        out.start_line();
+        out.push(b"next\n\x1b]0;never ends");
+        out.start_line();
+        out.push(b"then\n");
+        assert_eq!(out.take_record().unwrap(), "one\nnext\nthen\n");
+        assert_eq!(out.text(), "one\nnext\nthen\n");
     }
 
     #[test]
