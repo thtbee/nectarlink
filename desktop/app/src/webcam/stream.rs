@@ -183,9 +183,7 @@ fn start_phone_camera(device: Option<DeviceId>, before: Option<RemoteStop>, by_i
 async fn give_up_unanswered(ask: u64, source: Source, device: DeviceId) {
     tokio::time::sleep(ASK_TIMEOUT).await;
     let gave_up = state(|s| {
-        let waiting = ASKS.load(Ordering::Relaxed) == ask
-            && s.phase == (Phase::Asking { source, device: Some(device) })
-            && (source != Source::PhoneScreen || s.owns_mirror);
+        let waiting = ASKS.load(Ordering::Relaxed) == ask && asks_for(s, source, device);
         if waiting {
             s.phase = Phase::Ended { reason: describe(&Error::Timeout) };
             s.owns_mirror = false;
@@ -197,6 +195,12 @@ async fn give_up_unanswered(ask: u64, source: Source, device: DeviceId) {
         refresh_idle_frame();
         core_host::host().hub.changed(Changes::WEBCAM);
     }
+}
+
+/// Whether the webcam in `s` waits for `device`'s camera, or for a share of its screen of its own.
+pub(super) fn asks_for(s: &State, source: Source, device: DeviceId) -> bool {
+    s.phase == (Phase::Asking { source, device: Some(device) })
+        && (source != Source::PhoneScreen || s.owns_mirror)
 }
 
 fn start_phone_screen(device: Option<DeviceId>, before: Option<RemoteStop>) {
@@ -243,15 +247,23 @@ fn start_phone_screen(device: Option<DeviceId>, before: Option<RemoteStop>) {
     core_host::host().hub.changed(Changes::WEBCAM);
 
     let Some(node) = core_host::node() else { return };
-    let options = current_phone_screen_start();
+    // Numbered before anything waits, so a stop clicked meanwhile is for this one. What was on
+    // before keeps its own number.
+    let before = before.map(|stop| (stop, stop.run(&node)));
+    let mut options = current_phone_screen_start();
+    options.run = node.mirror_new_run(device, MIRROR_SCREEN);
     // The phone's sound on its own shares the same session: it ends first (#893).
     let sound_stop = crate::phone_sound::stop_before_screen(device);
     core_host::spawn(async move {
-        if let Some(stop) = before {
-            stop.send(&node).await;
+        if let Some((stop, run)) = before {
+            stop.send_for(&node, run).await;
         }
         if let Some(stop) = sound_stop {
             stop.await;
+        }
+        // Stopped while that took a moment: the phone needn't ask for a webcam that's off.
+        if ASKS.load(Ordering::Relaxed) != ask || !state(|s| asks_for(s, Source::PhoneScreen, device)) {
+            return;
         }
         if let Err(e) = node.mirror_start(device, options).await {
             let reason = match e {
