@@ -15,7 +15,10 @@ use nectarlink_protocol::{
 };
 
 use super::*;
-use crate::{QueueItem, QueueKind, QueueStatus};
+use crate::{
+    QueueItem, QueueKind, QueueStatus,
+    session::rules::{InVisit, rules_of},
+};
 
 /// What one visit hands over at most. More takes longer than the system gives the app.
 pub const VISIT_BYTES: u64 = 2 * 1024 * 1024;
@@ -214,12 +217,11 @@ impl Shared {
 /// Whether a side takes message `t` in a visit: a PC only the question what waits, an
 /// iPhone (`sleeps`) only what can be queued for it. Each still goes through its own checks.
 pub(crate) fn visit_takes(t: &str, sleeps: bool) -> bool {
-    match t {
-        types::PING => true,
-        types::DOORBELL_VISIT | types::DOORBELL_ENOUGH => !sleeps,
-        types::CLIP_SET | types::LINK_OPEN | types::TASK_NOTIFY => sleeps,
-        types::CHAT_MESSAGE | types::CHAT_EDIT | types::CHAT_DELETE => sleeps,
-        _ => false,
+    match rules_of(t).map_or(InVisit::Nobody, |rules| rules.visit) {
+        InVisit::Nobody => false,
+        InVisit::Pc => !sleeps,
+        InVisit::IPhone => sleeps,
+        InVisit::Both => true,
     }
 }
 

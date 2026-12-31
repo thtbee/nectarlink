@@ -9,7 +9,7 @@ use std::time::Instant;
 
 use nectarlink_protocol::messages::proximity;
 
-use super::{asks_when_unsure, is_background_rpc, is_live, is_storage_rpc};
+use super::{asks_when_unsure, is_background_rpc, is_live, is_storage_rpc, rules::rules_of};
 use crate::{
     features::{Role, takes_message},
     node::visit_takes,
@@ -120,6 +120,17 @@ fn every_message_type_may_do_what_it_did() {
          If that's meant, src/session/pinned.rs says how to write the file anew.",
         differences(&file, &now)
     );
+}
+
+#[test]
+fn every_message_type_has_a_row() {
+    let missing: Vec<String> = constants()
+        .into_iter()
+        .filter(|(_, t)| rules_of(t).is_none())
+        .map(|(name, t)| format!("{name} ({t})"))
+        .chain(MORE.iter().filter(|t| rules_of(t).is_none()).map(|t| (*t).to_owned()))
+        .collect();
+    assert!(missing.is_empty(), "say in session/rules.rs what these may do: {missing:?}");
 }
 
 #[test]

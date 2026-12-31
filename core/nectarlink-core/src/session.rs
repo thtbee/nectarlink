@@ -81,6 +81,7 @@ mod handshake;
 mod intake;
 mod paths;
 mod rest;
+pub(crate) mod rules;
 mod streams;
 
 use dispatch::*;

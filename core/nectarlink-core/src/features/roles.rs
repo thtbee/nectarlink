@@ -9,12 +9,10 @@
 use nectarlink_protocol::messages::types;
 
 use super::Role;
+use crate::session::rules::{Takes, rules_of};
 
-/// What a phone or tablet takes from a PC only, by the start of the type.
-/// `storage.*` isn't here: a phone's storage has its own switch, off until
-/// turned on, for a paired phone too. One phone's screen on another lets a few
-/// `mirror.*` messages in beside this, for what its user allowed
-/// (`crate::phone_screen`).
+/// How the types that a phone or tablet takes from a PC only begin, for one this
+/// version doesn't know.
 const PC_TO_PHONE: &[&str] = &[
     "sms.",
     "call.",
@@ -41,36 +39,6 @@ const PC_TO_PHONE: &[&str] = &[
     "sd.",
 ];
 
-/// What a PC takes from a phone or tablet only.
-const PHONE_TO_PC: &[&str] = &[
-    types::PC_POWER,
-    types::PC_AUDIO_SET,
-    types::PC_OUTPUTS_WATCH,
-    types::PC_OUTPUT_SET,
-    types::PC_BACKLIGHTS_WATCH,
-    types::PC_BACKLIGHT_SET,
-    types::PC_RADIO_SET,
-    types::MEDIA_COMMAND,
-    types::DECK_PRESS,
-    types::DECK_IMAGE,
-    types::LINUX_UNLOCK_FROM_PHONE,
-    types::MIRROR_VIEW_ASK,
-    types::ADB_PROVE,
-    types::SEND_HELPER_SET,
-    types::SEND_HELPER_CLEAR,
-    types::DOORBELL_SETUP,
-    types::DOORBELL_FORGET,
-    types::DOORBELL_VISIT,
-    types::DOORBELL_ENOUGH,
-    types::WIFI_OFFER,
-    types::SD_JOIN,
-    types::SD_PACKET,
-    types::SD_END,
-    types::SD_ENROLL_PHONE,
-    types::SD_ENROLL_DONE,
-    types::SD_ENROLL_END,
-];
-
 /// The services a phone opens streams for with a PC only.
 const PC_SERVICES: &[&str] = &[
     nectarlink_protocol::messages::mirror::SERVICE,
@@ -91,11 +59,18 @@ pub(crate) fn are_phones(here: Option<Role>, peer: Option<Role>) -> bool {
 /// `peer` (as it was when they paired). One whose role isn't known counts as
 /// no PC.
 pub(crate) fn takes_message(here: Option<Role>, peer: Option<Role>, t: &str) -> bool {
+    let known = rules_of(t).map(|rules| rules.takes);
     match here {
         Some(Role::Phone) => {
-            peer == Some(Role::Desktop) || !PC_TO_PHONE.iter().any(|start| t.starts_with(start))
+            let from_a_pc_only = match known {
+                Some(takes) => matches!(takes, Takes::PhoneFromPc | Takes::PhoneAndPc),
+                None => PC_TO_PHONE.iter().any(|start| t.starts_with(start)),
+            };
+            peer == Some(Role::Desktop) || !from_a_pc_only
         }
-        Some(Role::Desktop) => peer != Some(Role::Desktop) || !PHONE_TO_PC.contains(&t),
+        Some(Role::Desktop) => {
+            peer != Some(Role::Desktop) || !matches!(known, Some(Takes::PcFromPhone | Takes::PhoneAndPc))
+        }
         None => true,
     }
 }
@@ -189,7 +164,34 @@ mod tests {
 
     #[test]
     fn a_pc_isnt_switched_off_by_another_pc() {
-        for t in PHONE_TO_PC {
+        for t in [
+            types::PC_POWER,
+            types::PC_AUDIO_SET,
+            types::PC_OUTPUTS_WATCH,
+            types::PC_OUTPUT_SET,
+            types::PC_BACKLIGHTS_WATCH,
+            types::PC_BACKLIGHT_SET,
+            types::PC_RADIO_SET,
+            types::MEDIA_COMMAND,
+            types::DECK_PRESS,
+            types::DECK_IMAGE,
+            types::LINUX_UNLOCK_FROM_PHONE,
+            types::MIRROR_VIEW_ASK,
+            types::ADB_PROVE,
+            types::SEND_HELPER_SET,
+            types::SEND_HELPER_CLEAR,
+            types::DOORBELL_SETUP,
+            types::DOORBELL_FORGET,
+            types::DOORBELL_VISIT,
+            types::DOORBELL_ENOUGH,
+            types::WIFI_OFFER,
+            types::SD_JOIN,
+            types::SD_PACKET,
+            types::SD_END,
+            types::SD_ENROLL_PHONE,
+            types::SD_ENROLL_DONE,
+            types::SD_ENROLL_END,
+        ] {
             assert!(takes_message(PC, PHONE, t), "{t} from a phone");
             assert!(!takes_message(PC, PC, t), "{t} from a PC");
         }

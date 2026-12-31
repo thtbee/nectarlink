@@ -26,15 +26,13 @@ use std::{
     sync::{Arc, atomic::Ordering},
 };
 
-use nectarlink_protocol::{
-    DeviceId,
-    messages::{DeviceKind, types},
-};
+use nectarlink_protocol::{DeviceId, messages::DeviceKind};
 use tokio::net::{TcpListener, TcpStream, UdpSocket};
 
 use crate::{
     Error, Result,
     node::Shared,
+    session::rules::{Weight, rules_of},
     usb::{HELLO_TIMEOUT, exchange_hello, read_hello, relay_tcp_udp, write_hello},
 };
 
@@ -46,8 +44,8 @@ pub const SERVICE_UUID: &str = "a3f6b0e2-5c1d-4b7e-9e2a-7d4c1f8b6e53";
 /// session, so nothing else wakes it.
 pub(crate) const LOOK_FOR_A_NETWORK_EVERY: std::time::Duration = std::time::Duration::from_secs(5);
 
-/// Message families that move bulk data or need a stream: screen and camera
-/// video, photos, phone storage, files, sound, the pointer, the wallpaper.
+/// How the types that move bulk data or need a stream begin, for one this version
+/// doesn't know.
 const HEAVY_FAMILIES: &[&str] = &[
     "mirror.",
     "photos.",
@@ -69,23 +67,10 @@ const HEAVY_FAMILIES: &[&str] = &[
 
 /// Whether a message of type `t` may go over Bluetooth. Replies always may.
 pub fn allows(t: &str) -> bool {
-    !(HEAVY_FAMILIES.iter().any(|family| t.starts_with(family))
-        || matches!(
-            t,
-            types::MEDIA_WATCH
-                | types::MEDIA_FILE
-                | types::MEDIA_FILE_META
-                | types::CALL_AUDIO_START
-                | types::CALL_AUDIO_APP_START
-                // An app's voice chat can't move over Bluetooth, so no list of them.
-                | types::CALL_AUDIO_APPS
-                | types::CALL_AUDIO_STOP
-                // The call sound check plays sound both ways on streams.
-                | types::CALL_AUDIO_TEST_START
-                | types::CALL_AUDIO_TEST_STOP
-                // Picture messages: their parts.
-                | types::SMS_PART
-        ))
+    match rules_of(t) {
+        Some(rules) => rules.weight == Weight::Light,
+        None => !HEAVY_FAMILIES.iter().any(|family| t.starts_with(family)),
+    }
 }
 
 /// Whether a link from `peer` may carry its session now. Never while only
@@ -252,6 +237,8 @@ pub(crate) async fn connect(shared: &Arc<Shared>, forwarded_tcp: SocketAddr) -> 
 
 #[cfg(test)]
 mod tests {
+    use nectarlink_protocol::messages::types;
+
     use super::*;
 
     #[test]
