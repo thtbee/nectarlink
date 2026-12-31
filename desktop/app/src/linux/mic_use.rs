@@ -37,9 +37,43 @@ struct Shared {
     pactl: Mutex<Option<Child>>,
 }
 
+/// How soon the sound server is asked again when it gave no answer, and how often in a row: one
+/// that never answers isn't asked for good.
+const NO_ANSWER_AGAIN: Duration = Duration::from_secs(1);
+const NO_ANSWER_MOST: u32 = 5;
+
+/// What was seen last.
+#[derive(Default)]
+struct Seen {
+    used: bool,
+    /// Looks since then without an answer. It's as it was meanwhile: a call mustn't lose its
+    /// microphone for that.
+    unanswered: u32,
+}
+
+impl Seen {
+    fn asks_again(&self) -> bool {
+        (1..=NO_ANSWER_MOST).contains(&self.unanswered)
+    }
+
+    /// Looks if something `changed`, or the last look got no answer.
+    fn look(&mut self, changed: bool, look: impl FnOnce() -> Result<bool, vmic::NoAnswer>) -> bool {
+        if changed {
+            self.unanswered = 0;
+        } else if !self.asks_again() {
+            return self.used;
+        }
+        match look() {
+            Ok(used) => *self = Seen { used, unanswered: 0 },
+            Err(vmic::NoAnswer) => self.unanswered += 1,
+        }
+        self.used
+    }
+}
+
 pub struct MicUse {
     shared: Arc<Shared>,
-    used: bool,
+    seen: Seen,
 }
 
 impl MicUse {
@@ -48,7 +82,7 @@ impl MicUse {
         let shared = Arc::new(Shared::default());
         let following = shared.clone();
         nectarlink_core::threads::spawn("mic-in-use-events", move || follow(&following, &changed));
-        Self { shared, used: false }
+        Self { shared, seen: Seen::default() }
     }
 
     /// Whether the sound server restarted since the last look.
@@ -58,10 +92,13 @@ impl MicUse {
 
     /// Whether an app other than this one records from the virtual microphone.
     pub fn in_use(&mut self, _output: &str) -> bool {
-        if self.shared.recording_changed.swap(false, Ordering::AcqRel) {
-            self.used = still_used(self.used, look());
-        }
-        self.used
+        let changed = self.shared.recording_changed.swap(false, Ordering::AcqRel);
+        self.seen.look(changed, look)
+    }
+
+    /// When to look again by itself: after a look without an answer.
+    pub fn look_again(&self) -> Option<Duration> {
+        self.seen.asks_again().then_some(NO_ANSWER_AGAIN)
     }
 }
 
@@ -78,11 +115,6 @@ fn look() -> Result<bool, vmic::NoAnswer> {
     let Some(source) = vmic::source_index()? else { return Ok(false) };
     let list = vmic::ask(&["list", "source-outputs"])?;
     Ok(list.is_some_and(|list| recorded(&list, &source, std::process::id())))
-}
-
-/// Without an answer it's as it was: a call mustn't lose its microphone for that.
-fn still_used(before: bool, seen: Result<bool, vmic::NoAnswer>) -> bool {
-    seen.unwrap_or(before)
 }
 
 /// Whether `pactl list source-outputs` has one that records from `source` now
@@ -189,10 +221,35 @@ mod tests {
 
     #[test]
     fn a_sound_server_that_says_nothing_ends_no_call() {
-        assert!(still_used(true, Err(vmic::NoAnswer)));
-        assert!(!still_used(false, Err(vmic::NoAnswer)));
-        assert!(!still_used(true, Ok(false)));
-        assert!(still_used(false, Ok(true)));
+        for used in [true, false] {
+            let mut seen = Seen { used, unanswered: 0 };
+            assert_eq!(seen.look(true, || Err(vmic::NoAnswer)), used);
+            assert_eq!(seen.look(false, || Ok(!used)), !used, "asked again, it says so");
+            assert!(!seen.asks_again());
+        }
+    }
+
+    #[test]
+    fn a_sound_server_that_never_answers_isnt_asked_for_good() {
+        let mut seen = Seen::default();
+        let mut asked = 0;
+        let mut look = |seen: &mut Seen, changed| {
+            seen.look(changed, || {
+                asked += 1;
+                Err(vmic::NoAnswer)
+            });
+            asked
+        };
+        assert_eq!(look(&mut seen, false), 0, "nothing changed");
+        look(&mut seen, true);
+        for _ in 0..20 {
+            look(&mut seen, false);
+        }
+        assert_eq!(look(&mut seen, false), 1 + NO_ANSWER_MOST);
+        assert!(!seen.asks_again());
+        // Something records or stops: it's asked as often once more.
+        assert_eq!(look(&mut seen, true), 2 + NO_ANSWER_MOST);
+        assert!(seen.asks_again());
     }
 
     #[test]
