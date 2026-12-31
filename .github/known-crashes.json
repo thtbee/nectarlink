@@ -18,5 +18,19 @@
   {"sig": "ca00e66a8322", "issue": 629, "fixed_in": "0.1.6"},
   {"sig": "db2955fed729", "issue": 671, "fixed_in": "0.1.6"},
   {"sig": "eccd0ad7cb0b", "issue": 589, "fixed_in": "0.1.6"},
-  {"sig": "f66770d0c929", "issue": 861, "fixed_in": "0.1.6"}
+  {"sig": "f66770d0c929", "issue": 861, "fixed_in": "0.1.6"},
+  {"sig": "d0672bf4dda0", "issue": 1510, "fixed_in": "0.1.8"},
+  {"sig": "b967870e38ef", "issue": 1595, "fixed_in": "0.1.8"},
+  {"sig": "972ad4c6f69f", "issue": 1755, "fixed_in": "0.1.8"},
+  {"sig": "7d9ae3481512", "issue": 1652, "fixed_in": "0.1.8"},
+  {"sig": "6100fdae76d1", "issue": 1601, "fixed_in": "0.1.8"},
+  {"sig": "650f466da1c3", "issue": 1612, "fixed_in": "0.1.8"},
+  {"sig": "35cfbfaaa8c5", "issue": 1498, "fixed_in": "0.1.8"},
+  {"sig": "0068b9bc2cb9", "issue": 1661, "fixed_in": "0.1.8"},
+  {"sig": "b31a95f97e5b", "issue": 1528, "fixed_in": "0.1.8"},
+  {"sig": "e6cd4cf20646", "issue": 1711, "fixed_in": "0.1.8"},
+  {"sig": "2b2dac143d9b", "issue": 1488, "fixed_in": "0.1.8"},
+  {"sig": "404e18d74e32", "issue": 1621, "fixed_in": "0.1.8"},
+  {"sig": "102094e7b192", "issue": 1597, "fixed_in": "0.1.8"},
+  {"sig": "389b87d019c5", "issue": 1491, "fixed_in": "0.1.8"}
 ]
