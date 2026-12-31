@@ -84,6 +84,8 @@ pub mod qobject {
         #[qproperty(bool, media_tray_keep, cxx_name = "mediaTrayKeep")]
         /// What hovering over the media tray icon does: "flyout" or "off" (#1241).
         #[qproperty(QString, media_tray_hover, cxx_name = "mediaTrayHover")]
+        /// What scrolling over the media tray icon does: "none" or "skip" (#1854).
+        #[qproperty(QString, media_tray_wheel, cxx_name = "mediaTrayWheel")]
         /// What left-clicking the media tray icon does (a `TrayClickAction` key, #1100).
         #[qproperty(QString, media_tray_left_click, cxx_name = "mediaTrayLeftClick")]
         /// What double-clicking the media tray icon does (a `TrayClickAction` key).
@@ -969,6 +971,7 @@ pub struct PreferencesRust {
     media_tray: bool,
     media_tray_keep: bool,
     media_tray_hover: QString,
+    media_tray_wheel: QString,
     media_tray_left_click: QString,
     media_tray_double_click: QString,
     media_tray_middle_click: QString,
@@ -2539,6 +2542,7 @@ impl qobject::Preferences {
             media_tray: p.media_tray,
             media_tray_keep: p.media_tray_keep,
             media_tray_hover: crate::settings::normalize_media_tray_hover(&String::from(&p.media_tray_hover)),
+            media_tray_wheel: crate::settings::normalize_media_tray_wheel(&String::from(&p.media_tray_wheel)),
             media_tray_left_click: crate::settings::normalize_media_tray_left_click(&String::from(
                 &p.media_tray_left_click,
             )),

@@ -95,6 +95,7 @@ const ALWAYS_SAVED_KEYS: [&str; 183] = [
     "mediaTrayLeftClick",
     "mediaTrayMiddleClick",
     "mediaTrayMiddleDoubleClick",
+    "mediaTrayWheel",
     "mediaView",
     "menuBarStatus",
     "mirrorBackHotkey",
