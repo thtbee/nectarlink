@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.icons.NectarIcons
+import app.nectarlink.android.wifi.WIFI_SHARE_TOGGLE
 
 /** The core's switch for taking what a device copied; it refuses that device's clipboard when off. */
 internal const val CLIPBOARD_RECEIVE_TOGGLE = "clipboard_receive"
@@ -38,8 +39,20 @@ internal enum class DeviceAccess(val toggle: String, val row: SettingRow, @Drawa
     companion object {
         val toggles: Set<String> = entries.mapTo(mutableSetOf()) { it.toggle }
 
-        /** The row of the switch a PC asks for with `allow:<toggle>`, or null for another switch. */
-        fun rowKeyFor(toggle: String): String? = entries.firstOrNull { it.toggle == toggle }?.row?.key
+        /** The other switches on a PC's page that it can ask for, by the core's name. */
+        private val others = mapOf(
+            "storage" to SettingRow.DEV_STORAGE,
+            "mic" to SettingRow.DEV_MIC,
+            WIFI_SHARE_TOGGLE to SettingRow.DEV_WIFI,
+            CLIPBOARD_RECEIVE_TOGGLE to SettingRow.DEV_CLIP_ACCEPT,
+            "links" to SettingRow.DEV_LINKS,
+            "backup" to SettingRow.DEV_BACKUP,
+            "contacts_backup" to SettingRow.DEV_BACKUP_CONTACTS,
+            "unlock" to SettingRow.DEV_UNLOCK,
+        )
+
+        /** The row of the switch a PC asks for with `allow:<toggle>`, or null for one that's not on its page. */
+        fun rowFor(toggle: String): SettingRow? = entries.firstOrNull { it.toggle == toggle }?.row ?: others[toggle]
     }
 }
 
