@@ -41,6 +41,7 @@ fn file_url(version: &str, name: &str) -> Option<String> {
 }
 
 /// A file a signed feed names.
+#[derive(Debug, Clone, Copy)]
 pub struct Wanted<'a> {
     pub version: &'a str,
     pub name: &'a str,

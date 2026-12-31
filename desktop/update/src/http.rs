@@ -20,6 +20,9 @@ pub type Progress<'a> = &'a mut dyn FnMut(u64, u64);
 /// error it only tries again while the function given says so.
 pub type Download = fn(&str, &Path, u64, &dyn Fn() -> bool, Progress<'_>) -> Result<(), String>;
 
+/// [`Download`] with how many tries may bring nothing.
+pub type DownloadFirst = fn(&str, &Path, u64, u32, &dyn Fn() -> bool, Progress<'_>) -> Result<(), String>;
+
 /// The requests an update needs, as functions of the system's `http`.
 #[derive(Debug, Clone, Copy)]
 pub struct Http {
@@ -29,7 +32,7 @@ pub struct Http {
     pub get_direct: fn(&str, usize) -> Result<Vec<u8>, String>,
     pub download: Download,
     /// Of a file that's somewhere else too: it's tried only so many times as long as nothing comes.
-    pub download_first: fn(&str, &Path, u64, u32, &dyn Fn() -> bool, Progress<'_>) -> Result<(), String>,
+    pub download_first: DownloadFirst,
     /// Without following a redirect, and giving up sooner.
     pub download_direct: Download,
 }
