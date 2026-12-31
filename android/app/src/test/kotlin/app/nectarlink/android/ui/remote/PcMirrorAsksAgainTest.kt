@@ -90,14 +90,19 @@ class PcMirrorAsksAgainTest {
         compose.waitForIdle()
     }
 
-    /** Nothing but somebody here makes it ask again; [asks] is how often it asked until now. */
-    private fun waitsForSomebody(asks: Int) {
+    /** Everything that asks again by itself, where nothing holds; [asks] is how often it asked until now. */
+    private fun staysAt(asks: Int) {
         loseConnection()
         turnPhone()
         leaveAndComeBack()
-        frameRate = 60
+        frameRate = if (frameRate == 30) 60 else 30
         compose.waitForIdle()
         assertEquals("by itself", asks, scene.screenAsks)
+    }
+
+    /** Nothing but somebody here makes it ask again. */
+    private fun waitsForSomebody(asks: Int) {
+        staysAt(asks)
         compose.onNodeWithText(app.getString(R.string.action_try_again)).performClick()
         compose.waitForIdle()
         assertEquals("Try again", asks + 1, scene.screenAsks)
@@ -146,7 +151,21 @@ class PcMirrorAsksAgainTest {
     fun `a refusal holds`() {
         scene.screenAnswer = NectarlinkException.Denied()
         open()
+        // The PC asks its user now: there's nothing to try again yet, and it isn't asked twice.
+        val waiting = compose.onNodeWithText(app.getString(R.string.see_screen_waiting, pc.name))
+        val tryAgain = compose.onNodeWithText(app.getString(R.string.action_try_again))
+        waiting.assertExists()
+        tryAgain.assertDoesNotExist()
+        staysAt(asks = 1)
+        waiting.assertExists()
+        tryAgain.assertDoesNotExist()
+
+        scene.core.pcScreenRefused(pc.id)
+        compose.waitForIdle()
+        waiting.assertDoesNotExist()
+        compose.onNodeWithText(app.getString(R.string.see_screen_paused)).assertExists()
         waitsForSomebody(asks = 1)
+        waiting.assertExists()
     }
 
     @Test

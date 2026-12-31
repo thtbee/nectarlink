@@ -94,7 +94,10 @@ class ScreenQuestionTest {
 
     private fun askForScreen(request: MirrorRequest = request()): Notification {
         assertTrue(MirrorRequests.ask(app, request, "Studio", open = false))
-        return shadowOf(manager).allNotifications.single { it.group == null }
+        // Beside it only silent ones, which NotificationCompat puts in a group: a sign that the screen is seen.
+        val question = shadowOf(manager).allNotifications.single { it.group != NotificationCompat.GROUP_KEY_SILENT }
+        assertNotNull("in Android's bundle of the app, a tap would open Home", question.group)
+        return question
     }
 
     private fun askForApp(session: UInt = 1u, label: String = "Maps") {
