@@ -27,6 +27,10 @@ pub const ACTIVITY_ROWS: i64 = 20_000;
 /// 3: agents always allowed to press Deck tiles ask again, for each tile.
 const VERSION: i64 = 3;
 
+/// The row of the tools that use the local automation API (docs/api.md). They share one token,
+/// which isn't in here, so to the gateway they're one client.
+pub const API_CLIENT: &str = "local_api";
+
 /// One agent installation: "Claude Code", "Cursor", "my backup script".
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Client {
@@ -34,7 +38,7 @@ pub struct Client {
     /// Unique and user-visible; what `--agent` names.
     pub label: String,
     pub display_name: String,
-    /// `mcp-stdio`, `cli` or `http`.
+    /// `mcp-stdio`, `cli` or `http`; `api` for [`API_CLIENT`].
     pub kind: String,
     pub grants: BTreeSet<Grant>,
     /// Paired devices it may use; `None` means all of them.
@@ -56,6 +60,11 @@ impl Client {
         self.grants.iter().any(|g| {
             g.scope == want.scope && (g.access == want.access || g.access == crate::def::Access::Write)
         })
+    }
+
+    /// Whether this is the local automation API and not an agent.
+    pub fn is_api(&self) -> bool {
+        self.id == API_CLIENT
     }
 }
 
@@ -227,6 +236,32 @@ impl Store {
         )?;
         let client = self.client(&id)?.ok_or_else(|| StoreError("just made, now missing".into()))?;
         Ok((client, token))
+    }
+
+    /// The client the local automation API's tools are, made the first time it's needed. What
+    /// it may do is up to its own switches in the app, so it holds every permission here. It has
+    /// no token: only the app itself can call as this one.
+    pub fn api_client(&self) -> Result<Client, StoreError> {
+        let all: BTreeSet<Grant> = crate::def::Scope::ALL
+            .into_iter()
+            .map(|scope| Grant::new(scope, crate::def::Access::Write))
+            .collect();
+        if let Some(client) = self.client(API_CLIENT)? {
+            if client.grants == all {
+                return Ok(client);
+            }
+            // A permission area added since.
+            return self
+                .change_client(API_CLIENT, |c| c.grants = all)?
+                .ok_or_else(|| StoreError("the API's client is gone".into()));
+        }
+        // The label has a space, which no agent's can.
+        self.lock().execute(
+            "INSERT OR IGNORE INTO agent_clients (id, label, display_name, kind, token_sha256, grants, created)
+             VALUES (?1, 'local api', 'Local automation API', 'api', ?2, ?3, ?4)",
+            params![API_CLIENT, token_hash(&new_token()), join_grants(&all), now()],
+        )?;
+        self.client(API_CLIENT)?.ok_or_else(|| StoreError("just made, now missing".into()))
     }
 
     /// A new token for an existing client; the old one stops working.
