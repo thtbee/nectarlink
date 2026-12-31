@@ -456,6 +456,22 @@ fn a_list_never_paged_is_replaced_whole() {
     assert!(!s.can_list_older());
 }
 
+/// The phone has as many as the list asks for, and then one more.
+#[test]
+fn one_that_drops_off_the_first_page_can_still_be_scrolled_to() {
+    let all = conversations(61);
+    let mut s = State { status: Status::Ready, ..State::default() };
+    s.set_first_page(all[1..].to_vec());
+    s.take_older(&place_of(&all[60]), Vec::new());
+    assert!(!s.can_list_older(), "those were all");
+    s.set_first_page(all[1..].to_vec());
+    assert!(!s.can_list_older(), "the same again isn't asked further");
+    s.set_first_page(all[..60].to_vec());
+    assert!(s.can_list_older());
+    assert_eq!(s.take_older(&place_of(&all[59]), all[60..].to_vec()), Some(()));
+    assert_eq!(ids_of(&s.threads), ids_of(&all));
+}
+
 #[test]
 fn conversations_gone_from_the_phone_go_when_all_are_read_again() {
     let all = conversations(200);
