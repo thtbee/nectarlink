@@ -354,6 +354,7 @@ impl Node {
             prior_downloads_dirs: Mutex::new(Vec::new()),
             transfers: Mutex::new(HashMap::new()),
             cancelled_transfers: Mutex::new(cancelled_transfers),
+            begun_anew: Mutex::default(),
             runtime: tokio::runtime::Handle::current(),
             away_switch: tokio::sync::Mutex::new(()),
             #[cfg(feature = "test-support")]

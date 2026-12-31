@@ -345,3 +345,78 @@ async fn a_pause_just_as_a_transfer_ends_does_not_send_it_twice() {
     pc.node.shutdown().await;
     phone.node.shutdown().await;
 }
+
+/// The files of a send are saved over there, the answer is lost, and one of them is edited: they
+/// aren't sent a second time. One that only went in part goes once, as it is by then, and nobody is
+/// told that it was cancelled.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_send_whose_files_changed_after_it_began_arrives_once() {
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let src = tempfile::tempdir().unwrap();
+
+    let files = vec![
+        outgoing(src.path(), "one.bin", &data(3 * 1024 * 1024, 5)),
+        outgoing(src.path(), "two.bin", &data(4096, 6)),
+    ];
+    let mut hold = phone.node.hold_at("files.saved");
+    let whole = pc.node.send_files(phone_id, files).await.unwrap();
+    with_timeout("saved", hold.reached()).await;
+    pc.node.pause_transfer(&whole);
+    wait_transfer(&mut pc, &whole, "paused", |t| (t.state == TransferState::Paused).then_some(())).await;
+    hold.release();
+    let received = wait_transfer(&mut phone, &whole, "received", saved).await;
+    drop(hold);
+
+    // Part of this one is over there.
+    let part = pc
+        .node
+        .send_files(phone_id, vec![outgoing(src.path(), "part.bin", &data(96 * 1024 * 1024, 3))])
+        .await
+        .unwrap();
+    wait_transfer(&mut pc, &part, "sending", |t| (t.state == TransferState::Running).then_some(())).await;
+    pc.node.pause_transfer(&part);
+    wait_transfer(&mut pc, &part, "paused", |t| (t.state == TransferState::Paused).then_some(())).await;
+
+    let pc_dir = pc.dir;
+    pc.node.shutdown().await;
+    std::fs::write(src.path().join("two.bin"), b"edited since").unwrap();
+    let now = data(1024 * 1024 + 9, 11);
+    std::fs::write(src.path().join("part.bin"), &now).unwrap();
+
+    let mut pc = start_in(pc_dir, "Desktop", DeviceKind::Desktop).await;
+    pc.node.add_known_addrs(phone_id, &phone.node.direct_addrs().await);
+    phone.node.add_known_addrs(pc.node.device_id(), &pc.node.direct_addrs().await);
+    let mut there = std::collections::HashSet::new();
+    while there.len() < 2 {
+        let t = wait_for(&mut pc, "both over there", |e| match e {
+            NodeEvent::Transfer(t) if t.direction == Direction::Outgoing => Some(t.clone()),
+            _ => None,
+        })
+        .await;
+        match &t.state {
+            TransferState::Done { .. } => {
+                assert!(t.id == whole || t.id == part, "the sends keep their IDs");
+                there.insert(t.id);
+            }
+            TransferState::Failed(_) | TransferState::Cancelled => panic!("{:?}: {:?}", t.names, t.state),
+            _ => {}
+        }
+    }
+    assert!(pc.node.send_queue(None).unwrap().is_empty());
+    let inbox = received[0].parent().unwrap();
+    let mut names: Vec<String> = std::fs::read_dir(inbox)
+        .unwrap()
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+        .filter(|n| n.ends_with(".bin"))
+        .collect();
+    names.sort();
+    assert_eq!(names, ["one.bin", "part.bin", "two.bin"], "each is there once");
+    assert!(std::fs::read(inbox.join("part.bin")).unwrap() == now, "as it is now");
+    assert_eq!(std::fs::metadata(inbox.join("two.bin")).unwrap().len(), 4096, "as it was sent");
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
