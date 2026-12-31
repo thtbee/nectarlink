@@ -1731,9 +1731,13 @@ fn renamed_and_turned_off(pc: &mut Pc) {
     is_kept(pc, "kept.txt");
 
     platform::with_com(|| remove_device_root(device, None, false));
-    // Nothing here was changed: no word of files that never reached the phone.
-    let unsent = lock(&TOLD).iter().rev().find(|(what, _)| what == "turned off, never sent").cloned();
-    pc.check("never sent", &unsent.map(|(_, count)| count).unwrap_or_default(), "0");
+    // Nothing here was changed: none of it counts as never sent. Files of the cases before may.
+    let unsent = pc.told("never sent");
+    let changed = lock(&TOLD)
+        .iter()
+        .filter(|(what, path)| what == "changed since it was noted" && path.contains(&pc.case))
+        .count();
+    pc.check("never sent", &(unsent + changed).to_string(), "0");
     // Without a phone, they're normal files.
     let found = words(&pc.at(""), false);
     pc.check("left", &found, &all.replace(" cloud.txt~5", ""));
