@@ -129,6 +129,21 @@ pub fn set_sound(on: bool) {
     SOUND.store(on, Ordering::Relaxed);
 }
 
+/// Plays Windows' notification sound, for a pop-up of the app's own. Not over
+/// a sound the app is playing already, such as a ring.
+pub fn play_sound() {
+    use windows::Win32::Media::Audio::{
+        PlaySoundW, SND_ALIAS, SND_ASYNC, SND_NODEFAULT, SND_NOSTOP, SND_SYSTEM,
+    };
+    if cfg!(test) || !SOUND.load(Ordering::Relaxed) {
+        return;
+    }
+    let sound = HSTRING::from("Notification.Default");
+    // SAFETY: the alias is a valid null-terminated string for the call.
+    let _ =
+        unsafe { PlaySoundW(&sound, None, SND_ALIAS | SND_ASYNC | SND_NODEFAULT | SND_NOSTOP | SND_SYSTEM) };
+}
+
 /// Whether Windows shows this app's notifications. The user can turn them
 /// off for all apps or for this one (Settings > System > Notifications).
 pub fn enabled() -> bool {

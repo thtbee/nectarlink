@@ -236,11 +236,19 @@ struct AppEntry {
     name: String,
     rule: serde_json::Value,
     expanded: bool,
+    /// Its notifications pop up as NectarLink's own.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    own_popups: bool,
 }
 
 impl Default for AppEntry {
     fn default() -> Self {
-        AppEntry { name: String::new(), rule: serde_json::json!(AppRule::Show), expanded: false }
+        AppEntry {
+            name: String::new(),
+            rule: serde_json::json!(AppRule::Show),
+            expanded: false,
+            own_popups: false,
+        }
     }
 }
 
@@ -472,6 +480,9 @@ fn add_rules(dir: &Path, state: &mut AppState, rules: Rules) {
         if entry.expanded {
             state.expanded_apps.insert(app.clone());
         }
+        if entry.own_popups {
+            state.own_popup_apps.insert(app.clone());
+        }
         if state.app_rules.contains_key(&app) {
             continue;
         }
@@ -589,6 +600,7 @@ fn snapshot(state: &AppState) -> (Rules, Vec<HistoryEntry>) {
     let mut keys: std::collections::BTreeSet<&String> = state.app_names.keys().collect();
     keys.extend(state.app_rules.keys());
     keys.extend(state.expanded_apps.iter());
+    keys.extend(state.own_popup_apps.iter());
     let apps = keys
         .into_iter()
         .map(|app| {
@@ -602,6 +614,7 @@ fn snapshot(state: &AppState) -> (Rules, Vec<HistoryEntry>) {
                         .cloned()
                         .unwrap_or_else(|| serde_json::json!(state.app_rule(app))),
                     expanded: state.is_app_expanded(app),
+                    own_popups: state.own_popup_apps.contains(app),
                 },
             )
         })
@@ -1002,6 +1015,7 @@ mod tests {
         state.set_app_rule("com.game", AppRule::Hidden);
         state.set_app_rule("com.both", AppRule::NotWhenOpen);
         state.set_app_expanded("com.chat", true);
+        state.set_own_popups("com.bank", true);
         let now = unix_ms(SystemTime::now());
         state.history.push(HistoryEntry {
             device: DeviceId([1; 32]),
@@ -1026,6 +1040,7 @@ mod tests {
         assert_eq!(rules.apps["com.both"].rule, "notWhenOpen", "the name in the file");
         assert_eq!(loaded.app_rule("com.other"), AppRule::Show);
         assert!(loaded.is_app_expanded("com.chat"));
+        assert_eq!(loaded.own_popup_apps.iter().collect::<Vec<_>>(), ["com.bank"]);
         assert!(!loaded.is_app_expanded("com.other"));
         assert_eq!(loaded.app_names.get("com.chat").map(String::as_str), Some("Chat"));
         assert_eq!(loaded.history.len(), 1, "a day old is gone");

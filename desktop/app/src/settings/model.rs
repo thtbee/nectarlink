@@ -118,6 +118,11 @@ pub(super) fn default_tray_one_colour() -> bool {
     cfg!(target_os = "macos")
 }
 
+/// How long NectarLink's own pop-ups can stay. A time from a newer version: until closed.
+pub fn normalize_own_popup_seconds(seconds: i32) -> i32 {
+    if matches!(seconds, 15 | 60) { seconds } else { 0 }
+}
+
 pub fn normalize_notification_media(value: &str) -> String {
     CallMedia::parse_or(value, CallMedia::Nothing).key().to_owned()
 }
@@ -586,6 +591,8 @@ pub struct Settings {
     pub sync_dnd: bool,
     /// What PC media does briefly when a phone notification sounds (#1090).
     pub notification_media: String,
+    /// How long NectarLink's own pop-ups stay, in seconds; 0 until they're closed (#1732).
+    pub own_popup_seconds: i32,
     /// Wherever this PC types on the phone (mirroring and app windows, Type on
     /// phone, the phone beside it), Enter sends and Shift+Enter or Ctrl+Enter
     /// makes a new line.
@@ -1248,6 +1255,7 @@ impl Default for Settings {
             media_player_custom_order: Vec::new(),
             sync_dnd: false,
             notification_media: CallMedia::Nothing.key().to_owned(),
+            own_popup_seconds: 0,
             enter_sends: false,
             enter_sends_asked: false,
             right_click_long_press: false,
@@ -1470,6 +1478,7 @@ impl Settings {
         }
         self.call_media = normalize_call_media(&self.call_media);
         self.notification_media = normalize_notification_media(&self.notification_media);
+        self.own_popup_seconds = normalize_own_popup_seconds(self.own_popup_seconds);
         self.pause_media_on_call = CallMedia::parse(&self.call_media) == CallMedia::Pause;
         self.tray_wheel = normalize_tray_wheel(&self.tray_wheel);
         self.tray_hover = normalize_tray_hover(&self.tray_hover);

@@ -735,6 +735,8 @@ fn a_removed_app_comes_back_new_with_its_next_notification() {
     let app = s.notifications[0].notification.app.clone();
     s.set_app_rule(&app, AppRule::Hidden);
     s.set_app_expanded(&app, true);
+    assert!(s.set_own_popups(&app, true).intersects(Changes::APPS), "Settings and the saved rules follow");
+    assert_eq!(s.set_own_popups(&app, true), Changes::NONE);
 
     let removed = s.forget_app(&app);
     assert!(removed.intersects(Changes::APPS), "Settings and the saved rules follow");
@@ -742,6 +744,7 @@ fn a_removed_app_comes_back_new_with_its_next_notification() {
     assert!(!s.app_names.contains_key(&app));
     assert_eq!(s.app_rule(&app), AppRule::Show, "its rule went with it");
     assert!(!s.is_app_expanded(&app));
+    assert!(s.own_popup_apps.is_empty());
     assert!(s.hidden_apps().is_empty(), "the phones are no longer told to keep it");
     assert_eq!(s.forget_app(&app), Changes::NONE, "nothing left to remove");
     assert_eq!(s.forget_app("com.never.seen"), Changes::NONE);

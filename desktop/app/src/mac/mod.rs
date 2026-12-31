@@ -28,6 +28,7 @@ pub mod mp4;
 pub mod net;
 pub mod pointer_hooks;
 pub mod programs;
+pub mod quiet;
 pub mod radios;
 pub mod share;
 pub mod share_target;

@@ -264,6 +264,9 @@ pub fn set_sound(on: bool) {
     SOUND.store(on, Ordering::Relaxed);
 }
 
+/// The app has no pop-ups of its own here (`crate::own_popups::why_not`).
+pub fn play_sound() {}
+
 pub fn unregister() {}
 
 #[allow(unsafe_code)]

@@ -1432,6 +1432,7 @@ Item {
             SettingsNotificationsSection {
                 page: page
                 settingsLogic: settingsLogic
+                ownPopupAppsSheet: ownPopupAppsSheet
             }
 
             // ================================================================
@@ -2587,6 +2588,11 @@ Item {
     }
 
     TrayActionSheet { id: trayActionSheet }
+
+    OnDemand {
+        id: ownPopupAppsSheet
+        OwnPopupAppsSheet {}
+    }
 
     OnDemand {
         id: clipboardExcludedAppsSheet

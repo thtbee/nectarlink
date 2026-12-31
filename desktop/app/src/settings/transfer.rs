@@ -127,6 +127,7 @@ pub const EXPORTED_KEYS: &[&str] = &[
     "notificationMedia",
     "notificationSound",
     "openNotificationsInApp",
+    "ownPopupSeconds",
     "quietWhenLocked",
     "showChatAppsInMessages",
     "syncDnd",

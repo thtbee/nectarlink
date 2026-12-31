@@ -137,6 +137,13 @@ impl AppState {
         }
     }
 
+    /// Whether an app's notifications pop up as NectarLink's own (#1732).
+    pub fn set_own_popups(&mut self, app: &str, on: bool) -> Changes {
+        let changed =
+            if on { self.own_popup_apps.insert(app.to_owned()) } else { self.own_popup_apps.remove(app) };
+        if changed { Changes::APPS } else { Changes::NONE }
+    }
+
     /// Takes an app off the Settings list (#1063), with what was kept for it:
     /// its name, its rule and whether its group was open. Its icon file stays,
     /// shared with Apps and history. Its next notification brings it back as
@@ -146,8 +153,9 @@ impl AppState {
         let named = self.app_names.remove(app).is_some();
         let rule = self.app_rules.remove(app);
         let expanded = self.expanded_apps.remove(app);
+        let own_popups = self.own_popup_apps.remove(app);
         let mut changes = Changes::NONE;
-        if named || rule.is_some() || expanded {
+        if named || rule.is_some() || expanded || own_popups {
             changes |= Changes::APPS;
         }
         if rule.is_some() {

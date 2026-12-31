@@ -104,6 +104,8 @@ impl Changes {
     pub const VIDEO: Changes = Changes(1 << 41);
     /// A Wi-Fi network on its way to or from a phone (kept by crate::wifi_share).
     pub const WIFI_SHARE: Changes = Changes(1 << 42);
+    /// NectarLink's own pop-ups for phone notifications (kept by crate::own_popups).
+    pub const OWN_POPUPS: Changes = Changes(1 << 43);
 
     pub fn is_empty(self) -> bool {
         self.0 == 0
