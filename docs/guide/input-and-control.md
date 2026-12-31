@@ -88,12 +88,14 @@ Windows' "Do you want to allow this app to make changes?" can show on your phone
 
 1. Open **Settings › Control** and turn on **Remote mouse, keyboard and Deck** for the phone, then **Answer administrator prompts from the phone**.
 2. Windows asks for permission. Then the PC shows a six-digit code on a screen of its own.
-3. Type the code on the phone. If USB debugging or Wireless debugging is on there, turn it off first. You can turn it back on afterwards.
+3. Open NectarLink on the phone, tap **Enter code** and type it. If USB debugging or Wireless debugging is on there, turn it off first. You can turn it back on afterwards.
 
-**To answer a prompt**: while you control the PC or watch its screen and Windows asks, the prompt opens on the phone. Look at what's asking. Tap **Allow control**, confirm with your fingerprint or face, then tap **Yes** or **No** in the picture. Two fingers zoom it. **Stop** leaves the prompt to the PC.
+**To answer a prompt**: while you control the PC or watch its screen and Windows asks, the prompt opens on the phone. Look at what's asking: two fingers zoom the picture. Then tap **Yes** or **No** below it. **Yes** asks for your fingerprint, for this one prompt. **No** doesn't. **Stop** leaves the prompt to the PC.
 
-- It needs Android 11 or later with a fingerprint or face that Android counts as strong, and NectarLink on the PC in Program Files.
+- It needs Android 11 or later with a fingerprint that Android counts as strong (a face isn't enough), and NectarLink on the PC in Program Files.
 - It's only for prompts with **Yes** and **No**. One that wants a password, a PIN or Windows Hello still has to be answered at the PC, and so do the lock screen and Ctrl+Alt+Del.
+- The phone also sees the PC's screen behind the prompt, even if you don't share the screen with it.
+- After you add a fingerprint to the phone, turn the switch off and on again: the phone can't say Yes with the old key any more.
 - It doesn't work over Bluetooth alone.
 - When you unpair the phone, Windows asks for permission to take this away too. If you say no, **Settings › Control** keeps offering to remove it.
 
