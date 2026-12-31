@@ -245,6 +245,9 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   its first screen.
 - **An app that allows only one copy goes back to the phone when its window closes,** with Android 12 or newer.
 - **After you pull the cable, an app you have open on the phone stays there** instead of moving back to the PC.
+- **App windows start over faster,** as soon as the phone has closed the old one, with this version on both.
+- **Stopping one thing leaves the other alone.** The phone's sound keeps playing on the PC when you stop viewing the PC
+  on the phone. Both need this version.
 - **A PC can mirror the phone while another device asks to see its screen**
   ([#1775](https://github.com/thtbee/nectarlink/issues/1775)).
 - **A PC that starts playing the phone's sound** no longer ends another device's view of the screen.
