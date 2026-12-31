@@ -809,14 +809,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 timelineHasMore = tlPage?.hasMore ?: false,
                 timelineRetentionDays = retention?.maxDays ?: 90u,
                 localsendEnabled = lsEnabled,
-                awayMode = initialAwayMode,
-                usbOnly = initialUsbOnly,
-                bluetoothLink = app.nectarlink.android.ui.Preferences.isBluetoothLinkEnabled(context),
                 localsendPeers = lsPeers,
                 localsendPairedHidden = lsPairedHidden,
                 proximitySettings = proximitySettings,
                 proximity = proximityViews,
-            )
+            ).withSavedReach(context)
         }
         if (devices.isNotEmpty()) ConnectionService.start(context, allowForegroundFallback = allowForegroundFallback)
         // With the PCs known, the wait before giving up can start.

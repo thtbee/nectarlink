@@ -2,6 +2,8 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.core
 
+import android.content.Context
+import app.nectarlink.android.ui.Preferences
 import app.nectarlink.android.webcam.WebcamRequest
 import app.nectarlink.core.ClipboardHistoryEntry
 import app.nectarlink.core.DeviceKind
@@ -791,6 +793,16 @@ fun Transfer.isFinished(): Boolean =
 
 /** The transfers left on Home after Clear: the ones still going or waiting for an answer. */
 fun List<Transfer>.withoutFinished(): List<Transfer> = filterNot { it.isFinished() }
+
+/**
+ * The state with how PCs may reach this phone, as it's saved now: a tile or Settings can change
+ * it while the core still starts, so it isn't what the start began with.
+ */
+internal fun CoreState.withSavedReach(context: Context): CoreState = copy(
+    awayMode = Preferences.isAwayModeEnabled(context),
+    usbOnly = Preferences.isUsbOnlyEnabled(context),
+    bluetoothLink = Preferences.isBluetoothLinkEnabled(context),
+)
 
 internal fun PairedDevice.toDevice() = Device(
     id = id,
