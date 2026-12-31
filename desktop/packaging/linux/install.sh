@@ -49,7 +49,7 @@ PACKAGED_UINPUT_RULE="/usr/lib/udev/rules.d/70-nectarlink-uinput.rules"
 PRIVATE_NETS="192.168.0.0/16 10.0.0.0/8 172.16.0.0/12"
 
 STEP=0
-STEPS=7
+STEPS=8
 
 setup_output() {
     if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
@@ -479,14 +479,15 @@ can_load_modules() {
 
 # The .deb and .rpm recommend these themselves; the tarball can't.
 setup_screen() {
-    [ "$PACKAGE" = tarball ] || return 0
     step "This PC's screen on your other devices"
     if [ "$EXTRAS" -eq 0 ]; then say "Skipped."; return 0; fi
     if has gst-inspect-1.0 && gst-inspect-1.0 --exists pipewiresrc 2>/dev/null; then
         good "Ready"
         return 0
     fi
-    if has pacman; then
+    if [ "$PACKAGE" != tarball ]; then
+        : # Left out by this system's own settings.
+    elif has pacman; then
         admin pacman -S --needed --noconfirm gstreamer gst-plugins-base gst-plugin-pipewire || true
     elif has apt-get; then
         admin env DEBIAN_FRONTEND=noninteractive apt-get install -y gstreamer1.0-tools gstreamer1.0-plugins-base \

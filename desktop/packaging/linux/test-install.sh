@@ -206,6 +206,13 @@ check() {
     if "${DOCKER}" run --rm -v "${dist}:/dist:ro" -e NECTARLINK_ASSETS_DIR=/dist "${image}" sh -euc "${script}" \
         > "${WORK}/${name}.log" 2>&1; then
         grep -E '^(\[|      [A-Z])' "${WORK}/${name}.log" || true
+        # "[3/8]": an installation that's done ends with the number of steps it said it has.
+        if ! awk -F'[][/]' '/^\[[0-9]+\/[0-9]+\]/ { last = $2; of = $3 }
+            /^NectarLink .* is ready\.$/ && last != of { bad = 1 }
+            END { exit bad }' "${WORK}/${name}.log"; then
+            echo "--- ${name}: FAILED, its steps are counted wrong" >&2
+            exit 1
+        fi
         echo "--- ${name}: passed"
     else
         cat "${WORK}/${name}.log"
