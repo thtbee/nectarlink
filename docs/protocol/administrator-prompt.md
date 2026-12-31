@@ -68,7 +68,9 @@ with USB or wireless debugging on.
 
 ## 4. A prompt
 
-1. The app starts the task. The helper checks that the session is unlocked, that
+1. The app starts the task. The task runs the updater, which starts the installed
+   app as SYSTEM only when no update is half done and that version says in its own
+   file that it knows this: after going back it may be an older one. The helper checks that the session is unlocked, that
    the account and Windows' policy give a Yes or No prompt, and that exactly one
    `consent.exe` and no lock screen is on the secure desktop. It stays bound to
    that one process and exits with it.
@@ -93,7 +95,8 @@ without its move.
   for it, and the phone's PIN isn't taken instead.
 - While a prompt or the code is up, the phone takes no taps, keys or pointer from
   any other device (`mirror.input`, `pointer.*`, `remote.input` are answered with
-  `DENIED`). Lifting a finger that was down still goes through.
+  `DENIED`). Lifting a finger or a mouse button that was down
+  still goes through.
 - After 1.5 seconds without a record the picture counts as old, and the owner has
   to allow it again.
 

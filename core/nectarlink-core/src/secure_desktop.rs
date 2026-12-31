@@ -1085,16 +1085,18 @@ impl State {
 
     /// Whether this phone turns `env` away for now: input from another device
     /// while it answers an administrator prompt, and showing its screen while
-    /// it takes the code. A finger that lifts still goes through, so one that
-    /// was down when the prompt came doesn't stay down.
+    /// it takes the code. A finger that lifts and a mouse with nothing held still
+    /// go through, so what was down when the prompt came doesn't stay down.
     pub(crate) fn refuses(&self, env: &Envelope) -> bool {
         if env.t == types::MIRROR_START {
             return !lock(self).enrolls.is_empty();
         }
-        drives_this_phone(&env.t)
-            && self.holds_input()
-            && !(env.t == types::MIRROR_INPUT
-                && matches!(env.body(), Ok(MirrorInput::Touch { action: TouchAction::Up, .. })))
+        let lets_go = || match env.body() {
+            Ok(MirrorInput::Touch { action, .. }) => action == TouchAction::Up,
+            Ok(MirrorInput::Mouse { buttons, dx, dy, .. }) => buttons == 0 && dx == 0.0 && dy == 0.0,
+            _ => false,
+        };
+        drives_this_phone(&env.t) && self.holds_input() && !(env.t == types::MIRROR_INPUT && lets_go())
     }
 
     pub(crate) fn on_peer_disconnected(&self, shared: &Shared, peer: &DeviceId) {
@@ -2166,12 +2168,19 @@ mod tests {
             .unwrap()
     }
 
+    fn mouse(buttons: u8, dy: f32) -> Envelope {
+        let mouse = MirrorInput::Mouse { x: 0.5, y: 0.5, buttons, dx: 0.0, dy, away: false };
+        Envelope::new(types::MIRROR_INPUT, &mouse).unwrap()
+    }
+
     #[test]
     fn nothing_drives_the_phone_while_it_takes_the_code() {
         let state = State::default();
         let inputs = [
             touch(TouchAction::Down),
             touch(TouchAction::Move),
+            mouse(1, 0.0),
+            mouse(0, 1.0),
             Envelope::new(types::MIRROR_INPUT, &MirrorInput::Key { key: "enter".into() }).unwrap(),
             Envelope::empty(types::POINTER_ENTER),
             Envelope::empty(types::POINTER_MOVE),
@@ -2190,8 +2199,8 @@ mod tests {
             assert!(state.refuses(env), "{}", env.t);
         }
         assert!(state.refuses(&start), "nor does its screen show elsewhere");
-        // A finger already down may lift, and what isn't input goes on.
-        assert!(!state.refuses(&touch(TouchAction::Up)));
+        // A finger or button already down may lift, and what isn't input goes on.
+        assert!(!state.refuses(&touch(TouchAction::Up)) && !state.refuses(&mouse(0, 0.0)));
         for t in
             [types::PING, types::POINTER_LEAVE, types::MIRROR_STOP, types::SD_PACKET, types::SD_ENROLL_HOST]
         {
