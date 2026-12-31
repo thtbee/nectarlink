@@ -51,7 +51,8 @@ pub mod qobject {
         /// Keep a day of history.
         #[qproperty(bool, history_enabled, cxx_name = "historyEnabled", READ, NOTIFY)]
         /// Apps that sent notifications, as JSON sorted by name:
-        /// [{ "app", "name", "icon", "rule": see `appRule`, "onPc": see `runsOnPc` }].
+        /// [{ "app", "name", "icon", "rule": see `appRule`, "onPc": see `runsOnPc`,
+        /// "ownPopups": see `setOwnPopups` }].
         #[qproperty(QString, apps, READ, NOTIFY)]
         /// Non-empty when a recent dismissal can be undone in the feed.
         #[qproperty(QString, undo_label, cxx_name = "undoLabel", READ, NOTIFY)]
@@ -201,6 +202,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "setAppRule"]
         fn set_app_rule(self: &NotificationModel, app: &QString, rule: &QString);
+        /// Whether the app's notifications pop up as NectarLink's own (`OwnPopups`).
+        #[qinvokable]
+        #[cxx_name = "setOwnPopups"]
+        fn set_own_popups(self: &NotificationModel, app: &QString, on: bool);
         /// Whether the app has a version for this PC, so "notWhenOpen" can work.
         #[qinvokable]
         #[cxx_name = "runsOnPc"]
@@ -413,6 +418,7 @@ fn apps_json(s: &AppState) -> String {
                     "icon": s.app_icons.get(app).map(|p| icons::file_url(p)).unwrap_or_default(),
                     "rule": rule_name(s.app_rule(app)),
                     "onPc": crate::desktop_apps::known(app),
+                    "ownPopups": s.own_popup_apps.contains(app),
                 })
             })
             .collect::<Vec<_>>(),
@@ -962,6 +968,10 @@ impl qobject::NotificationModel {
             _ => AppRule::Show,
         };
         crate::notifications::set_app_rule(&String::from(app), rule);
+    }
+
+    pub fn set_own_popups(&self, app: &QString, on: bool) {
+        crate::notifications::set_own_popups(&String::from(app), on);
     }
 
     pub fn runs_on_pc(&self, app: &QString) -> bool {

@@ -127,6 +127,7 @@ impl qobject::Preferences {
         crate::calls::set_call_media(&settings.call_media, settings.call_media_skip_quiet);
         self.as_mut().set_sync_dnd(settings.sync_dnd);
         self.as_mut().set_notification_media(QString::from(&settings.notification_media));
+        self.as_mut().set_own_popup_seconds(settings.own_popup_seconds);
         crate::media_interruptions::set_notification_media(&settings.notification_media);
         crate::notifications::set_sync_dnd(settings.sync_dnd);
         self.as_mut().set_enter_sends(settings.enter_sends);
@@ -715,6 +716,7 @@ impl qobject::Preferences {
                 p.save();
             })
             .release();
+        self.as_mut().on_own_popup_seconds_changed(|p| p.save()).release();
         self.as_mut()
             .on_sync_dnd_changed(|p| {
                 crate::notifications::set_sync_dnd(p.sync_dnd);

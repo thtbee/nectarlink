@@ -15,12 +15,15 @@ use windows::{
         Foundation::{HWND, LPARAM, POINT, RECT},
         Graphics::{
             Dwm::{DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute},
-            Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow},
+            Gdi::{
+                GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTOPRIMARY, MONITORINFO,
+                MonitorFromPoint, MonitorFromWindow,
+            },
         },
         UI::WindowsAndMessaging::{
             EnumWindows, GWL_EXSTYLE, GWL_STYLE, GetClassNameW, GetCursorPos, GetForegroundWindow,
             GetWindowLongPtrW, GetWindowRect, IsIconic, IsWindowVisible, WS_CAPTION, WS_EX_APPWINDOW,
-            WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
+            WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
         },
     },
     core::BOOL,
@@ -242,6 +245,71 @@ fn foreground_is_full_screen() -> bool {
     }
 }
 
+/// Whether a full-screen window is what's to be seen on the main monitor, also
+/// while another one is worked in (a film there, a document beside it).
+pub fn main_monitor_is_covered() -> bool {
+    // SAFETY: plain queries; the callback only touches `look`, which outlives the call.
+    unsafe {
+        let monitor = MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY);
+        let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+        if !GetMonitorInfoW(monitor, &mut info).as_bool() {
+            return false;
+        }
+        let mut look = Look { monitor: info.rcMonitor, work: info.rcWork, covered: false };
+        let _ = EnumWindows(Some(look_at), LPARAM(&mut look as *mut Look as isize));
+        look.covered
+    }
+}
+
+struct Look {
+    monitor: RECT,
+    work: RECT,
+    covered: bool,
+}
+
+/// What one window says about the monitor, for those from the top down.
+#[derive(Debug, PartialEq, Eq)]
+enum Seen {
+    /// It's full screen, and to be seen.
+    FullScreen,
+    /// It hides what's under it.
+    Hides,
+    /// What's under it shows beside it.
+    Beside,
+}
+
+fn seen(window: &RECT, has_caption: bool, look: &Look) -> Seen {
+    if fills_without_frame(window, &look.monitor, has_caption) {
+        Seen::FullScreen
+    } else if fills_without_frame(window, &look.work, false) {
+        Seen::Hides
+    } else {
+        Seen::Beside
+    }
+}
+
+unsafe extern "system" fn look_at(hwnd: HWND, look: LPARAM) -> BOOL {
+    // SAFETY: `look` is the Look passed to EnumWindows, alive for the call; the
+    // rest are plain queries on a window handle.
+    unsafe {
+        let look = &mut *(look.0 as *mut Look);
+        // Overlays that lie clear over the whole screen are layered; a game or a player isn't.
+        if GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32 & WS_EX_LAYERED.0 != 0 {
+            return BOOL(1);
+        }
+        let Some(rect) = app_window_rect(hwnd, Some(&look.monitor)) else { return BOOL(1) };
+        let has_caption = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32 & WS_CAPTION.0 == WS_CAPTION.0;
+        match seen(&rect, has_caption, look) {
+            Seen::FullScreen => {
+                look.covered = true;
+                BOOL(0)
+            }
+            Seen::Hides => BOOL(0),
+            Seen::Beside => BOOL(1),
+        }
+    }
+}
+
 /// True when `window` covers all of `monitor` and has no title bar. A
 /// maximized window has one, and stops at the taskbar anyway.
 fn fills_without_frame(window: &RECT, monitor: &RECT, has_caption: bool) -> bool {
@@ -290,6 +358,16 @@ mod tests {
         let second = r(1920, 0, 4480, 1440);
         assert!(fills_without_frame(&r(1920, 0, 4480, 1440), &second, false), "on another monitor");
         assert!(!fills_without_frame(&r(0, 0, 1920, 1080), &second, false));
+    }
+
+    #[test]
+    fn a_film_counts_unless_a_maximized_window_hides_it() {
+        let look = Look { monitor: r(0, 0, 1920, 1080), work: r(0, 0, 1920, 1040), covered: false };
+        assert_eq!(seen(&r(0, 0, 1920, 1080), false, &look), Seen::FullScreen);
+        assert_eq!(seen(&r(0, 0, 1920, 1040), true, &look), Seen::Hides, "maximized");
+        assert_eq!(seen(&r(0, 0, 1920, 1080), true, &look), Seen::Hides, "maximized, the taskbar hides");
+        assert_eq!(seen(&r(300, 200, 1200, 900), true, &look), Seen::Beside);
+        assert_eq!(seen(&r(1920, 0, 3840, 1080), false, &look), Seen::Beside, "on the other monitor");
     }
 
     #[test]

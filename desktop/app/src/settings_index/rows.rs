@@ -98,6 +98,10 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("notifications", "Quiet while this PC is locked"),
     row("notifications", "Don't receive while this PC is locked"),
     row("notifications", "Notification sound").words(noop!("SettingsSearch", "mute, silent, ringtone")),
+    row("notifications", "Pop-ups that stay")
+        .key("own-popups")
+        .english("own pop-up, longer, until closed, popup time, duration"),
+    row("notifications", "How long they stay").on(PC).english("pop-up time, duration, until closed"),
     row("notifications", "Media during notification sounds").english("pause music, lower volume"),
     row("notifications", "Don't receive while your phone is away"),
     row("notifications", "Keep pop-ups paused after a restart"),

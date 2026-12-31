@@ -45,6 +45,10 @@ pub fn execute(id: &str) -> Option<PaletteUiAction> {
         crate::bridge::app::toggle_notifications_pause();
         return None;
     }
+    if id == "action:own_popups" {
+        crate::own_popups::ask_for_keys();
+        return None;
+    }
     if id == "action:show_island" {
         crate::bridge::app::request_show_island();
         return None;

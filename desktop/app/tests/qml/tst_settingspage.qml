@@ -933,10 +933,10 @@ Item {
             addPhone()
             const page = make()
             const parts = onDemandParts(page)
-            // 17 sheets, 6 folder pickers, the ring sound picker, the webcam video picker,
+            // 18 sheets, 6 folder pickers, the ring sound picker, the webcam video picker,
             // the texts and calls backup's save dialog (#755), and the settings file's
             // two dialogs and its import sheet (#1607).
-            compare(parts.length, 30)
+            compare(parts.length, 31)
             for (let i = 0; i < parts.length; i++)
                 compare(parts[i].item, null, "nothing built when Settings opens")
             for (let i = 0; i < parts.length; i++) {
@@ -2170,6 +2170,45 @@ Item {
             verify(toggle.checked)
             toggle.toggled(false)
             verify(!Preferences.disconnectAlerts)
+        }
+
+        function test_pop_ups_that_stay_are_for_the_apps_picked() {
+            NotificationList.apps = JSON.stringify([
+                { app: "com.bank", name: "Bank", icon: "", rule: "show", onPc: false, ownPopups: false },
+                { app: "com.game", name: "Game", icon: "", rule: "hidden", onPc: false, ownPopups: false }
+            ])
+            const page = make()
+            page.showSection("notifications")
+            tryVerify(() => page.sectionItem("notifications").loaded)
+            const time = findChild(page, "ownPopupTime")
+            verify(!time.visible, "no app picked: nothing to set")
+            findChild(page, "chooseOwnPopupApps").clicked()
+            tryVerify(() => findChild(page, "ownPopup:com.bank") !== null)
+            verify(findChild(page, "ownPopup:com.game") === null, "it never pops up")
+            NotificationList.setOwnPopupsCalls = []
+            findChild(page, "ownPopup:com.bank").toggled(true)
+            compare(NotificationList.setOwnPopupsCalls, [{ app: "com.bank", on: true }])
+            NotificationList.apps = JSON.stringify([
+                { app: "com.bank", name: "Bank", icon: "", rule: "show", onPc: false, ownPopups: true }])
+            tryVerify(() => time.visible)
+            const seconds = findChild(page, "ownPopupSeconds")
+            compare(seconds.value, "0", "until closed")
+            seconds.picked("60")
+            compare(Preferences.ownPopupSeconds, 60)
+            Preferences.ownPopupSeconds = 0
+            NotificationList.apps = "[]"
+        }
+
+        function test_pop_ups_that_stay_say_why_a_system_cant_have_them() {
+            for (const why of ["layer", "mac"]) {
+                OwnPopups.whyNot = why
+                const page = make()
+                page.showSection("notifications")
+                tryVerify(() => page.sectionItem("notifications").loaded)
+                verify(findChild(page, "own-popups").reason.length > 0, why)
+                verify(!findChild(page, "chooseOwnPopupApps").visible, why)
+            }
+            OwnPopups.whyNot = ""
         }
 
         function test_adb_commands_are_off_until_turned_on() {
