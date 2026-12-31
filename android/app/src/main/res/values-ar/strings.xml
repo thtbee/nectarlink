@@ -638,6 +638,10 @@
     <string name="gamepad_partway_hint">مرّر إصبعك للأسفل لضغط أقوى</string>
     <string name="gamepad_rumble">اهتزاز اللعبة</string>
     <string name="gamepad_rumble_hint">يهتز مع اللعبة</string>
+    <string name="gamepad_visibility">الوضوح</string>
+    <string name="gamepad_visibility_faint">خافت</string>
+    <string name="gamepad_visibility_medium">متوسط</string>
+    <string name="gamepad_visibility_strong">قوي</string>
     <string name="gamepad_leave">خروج</string>
     <string name="gamepad_reconnects">يعيد الاتصال تلقائياً.</string>
     <string name="gamepad_intro">الإبهامان على العصاتين، والسبّابتان في الأعلى. انقر على العصا مرتين مع الاستمرار للضغط عليها.</string>

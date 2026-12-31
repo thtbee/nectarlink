@@ -667,6 +667,11 @@
     <!-- A switch: the phone vibrates when a game on the PC makes the controller rumble. "Vibration" above it is the click under the buttons -->
     <string name="gamepad_rumble">Rumble</string>
     <string name="gamepad_rumble_hint">Vibrates along with the game</string>
+    <!-- How solid the Gamepad is drawn over the PC's picture in full screen: Faint, Medium or Strong -->
+    <string name="gamepad_visibility">Visibility</string>
+    <string name="gamepad_visibility_faint">Faint</string>
+    <string name="gamepad_visibility_medium">Medium</string>
+    <string name="gamepad_visibility_strong">Strong</string>
     <!-- A button that closes the Gamepad -->
     <string name="gamepad_leave">Leave</string>
     <!-- Under "Desk PC is offline" -->

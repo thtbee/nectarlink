@@ -81,16 +81,33 @@ import kotlin.math.roundToInt
 import java.util.concurrent.atomic.AtomicReference
 
 /** How often the controller is sent again while nothing changes, so the PC knows it's still held. */
-private const val PAD_REPEAT_MS = 100L
+internal const val PAD_REPEAT_MS = 100L
 
 /** Where the PC's controller driver comes from: its last release, there's no other. */
-private const val DRIVER_DOWNLOAD = "https://github.com/nefarius/ViGEmBus/releases"
+internal const val DRIVER_DOWNLOAD = "https://github.com/nefarius/ViGEmBus/releases"
 
 /** What the hands feel when the link is [lost], or back. */
 private fun linkClick(lost: Boolean): Int = when {
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> if (lost) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.CONFIRM
     lost -> HapticFeedbackConstants.LONG_PRESS
     else -> HapticFeedbackConstants.CLOCK_TICK
+}
+
+/**
+ * Someone in a game doesn't look at the phone: a lost link to the PC [pcId] and its return are felt,
+ * by what the pad got for an answer ([access]).
+ */
+@Composable
+internal fun FeelLostLink(pcId: String, access: Core.PadAccess?, felt: Boolean) {
+    val view = LocalView.current
+    var lost by remember(pcId) { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(access) {
+        val away = access == Core.PadAccess.Offline || access == Core.PadAccess.OnlyBluetooth
+        // Null until it played once: opening the Gamepad on a PC that's away is no loss.
+        val before = lost
+        if (access == Core.PadAccess.Allowed) lost = false else if (away && before != null) lost = true
+        if (before != null && lost != before && felt) view.performHapticFeedback(linkClick(lost = !before))
+    }
 }
 
 /**
@@ -217,15 +234,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
         on = allowed && options.rumble,
         controllerId = physicalBridge.connectedDevices.firstOrNull()?.id,
     )
-    // Someone in a game doesn't look at the phone: a lost link and its return are felt.
-    var lost by remember(device.id) { mutableStateOf<Boolean?>(null) }
-    LaunchedEffect(access) {
-        val away = access == Core.PadAccess.Offline || access == Core.PadAccess.OnlyBluetooth
-        // Null until it played once: opening the Gamepad on a PC that's away is no loss.
-        val before = lost
-        if (access == Core.PadAccess.Allowed) lost = false else if (away && before != null) lost = true
-        if (before != null && lost != before && options.vibration && onScreen) view.performHapticFeedback(linkClick(lost = !before))
-    }
+    FeelLostLink(device.id, access, felt = options.vibration && onScreen)
     // Keep the phone awake while playing with a physical controller (even without touching the screen).
     val physicalRecent = rememberPhysicalGamepadRecentlyActive(physicalBridge.lastActivityMs)
     KeepScreenOn(device.online && physicalRecent)
@@ -378,7 +387,13 @@ internal fun GamepadContent(
                     rumbling = rumbling,
                     modifier = Modifier.fillMaxSize(),
                 )
-                PadMessage(access, pcName, intro = controllerName == null && !options.introSeen, layout, Modifier.align(Alignment.TopCenter))
+                // Where Home is while it plays, and under it for the line that goes with playing.
+                val wordsAt = if (live) layout.guide.y + 32f * layout.u else layout.guide.y - 20f * layout.dp
+                PadMessage(
+                    access, pcName,
+                    intro = controllerName == null && !options.introSeen,
+                    Modifier.align(Alignment.TopCenter).offset { IntOffset(0, wordsAt.roundToInt()) },
+                )
                 GamepadPill(
                     name = when {
                         controllerName == null -> pcName
@@ -432,10 +447,7 @@ internal fun GamepadContent(
 
 /** What the pad says between the thumbs: that it plugs in, that the PC is gone, or once, how to hold it. */
 @Composable
-private fun PadMessage(access: Core.PadAccess?, pcName: String, intro: Boolean, layout: PadLayout, modifier: Modifier) {
-    // Where Home is while it plays, and under it for the line that goes with playing.
-    val at = if (access == Core.PadAccess.Allowed) layout.guide.y + 32f * layout.u else layout.guide.y - 20f * layout.dp
-    val place = modifier.offset { IntOffset(0, at.roundToInt()) }
+internal fun PadMessage(access: Core.PadAccess?, pcName: String, intro: Boolean, place: Modifier) {
     when (access) {
         null -> GamepadMessage(stringResource(R.string.gamepad_connecting, pcName), null, waiting = true, place)
         Core.PadAccess.Offline ->
