@@ -1503,9 +1503,9 @@
     <string name="update_done_title">NectarLink est mis à jour vers %1$s</string>
     <string name="update_done_text">Touchez pour l\'ouvrir. Vos PC se reconnectent d\'eux-mêmes.</string>
     <string name="update_auto_title">Installer les mises à jour automatiquement</string>
-    <string name="update_auto_text">Depuis GitHub, en arrière-plan en Wi-Fi. En données mobiles, une notification vous prévient.</string>
+    <string name="update_auto_text">En arrière-plan en Wi-Fi. En données mobiles, une notification vous prévient.</string>
     <string name="update_check_auto_title">Rechercher les mises à jour automatiquement</string>
-    <string name="update_check_auto_text">Sur GitHub, une fois par jour, ou toutes les heures sur Nightly.</string>
+    <string name="update_check_auto_text">Une fois par jour, ou toutes les heures sur Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Canal de mise à jour</string>

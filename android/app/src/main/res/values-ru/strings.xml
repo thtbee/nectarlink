@@ -1553,9 +1553,9 @@
     <string name="update_done_title">NectarLink обновлён до %1$s</string>
     <string name="update_done_text">Нажмите, чтобы открыть. ПК переподключатся сами.</string>
     <string name="update_auto_title">Устанавливать обновления автоматически</string>
-    <string name="update_auto_text">С GitHub, в фоне по Wi-Fi. При мобильном интернете придёт уведомление.</string>
+    <string name="update_auto_text">В фоне по Wi-Fi. При мобильном интернете придёт уведомление.</string>
     <string name="update_check_auto_title">Проверять обновления автоматически</string>
-    <string name="update_check_auto_text">На GitHub, раз в день, а на Nightly каждый час.</string>
+    <string name="update_check_auto_text">Раз в день, а на Nightly каждый час.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Канал обновлений</string>

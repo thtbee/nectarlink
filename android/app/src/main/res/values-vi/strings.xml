@@ -1601,9 +1601,9 @@
 <string name="update_done_title">NectarLink đã được cập nhật lên %1$s</string>
 <string name="update_done_text">Chạm để mở. Các PC của bạn sẽ tự kết nối lại.</string>
 <string name="update_auto_title">Tự động cài đặt cập nhật</string>
-    <string name="update_auto_text">Từ GitHub, chạy nền qua Wi-Fi. Khi dùng dữ liệu di động, bạn sẽ nhận được thông báo.</string>
+    <string name="update_auto_text">Chạy nền qua Wi-Fi. Khi dùng dữ liệu di động, bạn sẽ nhận được thông báo.</string>
 <string name="update_check_auto_title">Tự động kiểm tra cập nhật</string>
-<string name="update_check_auto_text">Trên GitHub, mỗi ngày một lần, hoặc mỗi giờ một lần với Nightly.</string>
+<string name="update_check_auto_text">Mỗi ngày một lần, hoặc mỗi giờ một lần với Nightly.</string>
 <string name="update_nightly">Nightly %1$d</string>
 <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
 <string name="update_channel_title">Kênh cập nhật</string>

@@ -1669,9 +1669,9 @@
     <string name="update_done_title">NectarLink가 %1$s(으)로 업데이트되었습니다</string>
     <string name="update_done_text">탭하여 여세요. PC는 자동으로 다시 연결됩니다.</string>
     <string name="update_auto_title">업데이트 자동 설치</string>
-    <string name="update_auto_text">GitHub에서 Wi-Fi로 백그라운드에서 설치합니다. 모바일 데이터에서는 알림으로 알려 줍니다.</string>
+    <string name="update_auto_text">Wi-Fi로 백그라운드에서 설치합니다. 모바일 데이터에서는 알림으로 알려 줍니다.</string>
     <string name="update_check_auto_title">업데이트 자동 확인</string>
-    <string name="update_check_auto_text">GitHub에서 하루에 한 번, Nightly에서는 1시간마다 확인합니다.</string>
+    <string name="update_check_auto_text">하루에 한 번, Nightly에서는 1시간마다 확인합니다.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d(%2$s)</string>
     <string name="update_channel_title">업데이트 채널</string>
