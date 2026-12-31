@@ -148,7 +148,7 @@ Anything running as your user can read `api-token.json`, so this API doesn't sep
 1. **Path validation.** `is_valid_storage_path` accepts relative paths only: at most 1,024 bytes and 32 segments, each at most 255 bytes, with no leading `/`, `.` or `..` segments, `\`, or control characters.
 2. **Canonical paths on the phone.** `PhoneStorage` resolves paths canonically, so symlinks can't leave the storage root. It never exposes `/data`, `Android/data`, `Android/obb` or NectarLink's own folders.
 3. **Names on the PC.** A phone entry whose name Windows couldn't store safely isn't surfaced as it is (`storable_name` in `storage.rs`).
-4. **Linux mount.** The FUSE mount at `~/Nectarlink/<Phone name>` uses `nosuid,nodev,default_permissions` and only your user can reach it.
+4. **Linux mount.** The FUSE mount at `~/Nectarlink/<Phone name>`, or in the folder the user chose, uses `nosuid,nodev,default_permissions` and only your user can reach it.
 5. **Toggles.** Storage needs the `storage` toggle (off by default). Over a relay it also needs `remote_files` (off by default).
 6. **Photos.** A paired PC with the `photos` toggle on can move photos to the phone's trash (`photos.delete`), without a prompt on the phone, when the phone has All files access. It can't delete anything for good.
 7. **PC folders on the phone.** `pc_storage.rs` exposes only `Downloads`, `Documents`, `Desktop` and `Pictures`, only when **share_pc_storage** is turned on, only to devices whose `pc_folders` toggle is on (off by default), and rejects `.` and `..` segments. The folders are read only: a PC doesn't offer `storage.write`, and refuses writing, new folders, renaming and deleting.

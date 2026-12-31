@@ -886,6 +886,16 @@ Item {
     }
 
     OnDemand {
+        id: phonesFolderPicker
+        FolderPicker {
+            what: "phones_folder"
+            title: qsTr("Show the phones' folders in")
+            currentFolder: Preferences.folderUrl(Preferences.phonesFolder)
+            onAccepted: Preferences.choosePhonesFolder(selectedFolder.toString())
+        }
+    }
+
+    OnDemand {
         id: sendFolderPicker
         FolderPicker {
             what: "agent_send_folder"
@@ -1441,6 +1451,7 @@ Item {
                 settingsLogic: settingsLogic
                 receivedFolderPicker: receivedFolderPicker
                 recordingsFolderPicker: recordingsFolderPicker
+                phonesFolderPicker: phonesFolderPicker
                 folderSyncSheet: folderSyncSheet
             }
 

@@ -32,6 +32,7 @@ fn with_everything() -> Settings {
         start_with_windows: Some(false),
         recordings_folder: Some(PathBuf::from("C:/Users/me/Recordings")),
         received_folder: Some(PathBuf::from("C:/Users/me/Received")),
+        phones_folder: Some(PathBuf::from("/mnt/phones")),
         ring_sound: Some(PathBuf::from("C:/Users/me/bell.ogg")),
         webcam_phone: Some("abc".into()),
         webcam_file: Some("C:/Users/me/clip.mp4".into()),
