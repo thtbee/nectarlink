@@ -48,7 +48,7 @@ pub(crate) fn takes_stream(here: Option<Role>, peer: Option<Role>, svc: &str) ->
 
 #[cfg(test)]
 mod tests {
-    use nectarlink_protocol::messages::types;
+    use nectarlink_protocol::messages::{proximity, types};
 
     use super::*;
 
@@ -89,6 +89,12 @@ mod tests {
             types::SD_HELLO,
             types::SD_PACKET,
             types::SD_ENROLL_START,
+            types::AUDIO_PCM,
+            types::ELEVATED_USB_READY,
+            proximity::WATCH,
+            proximity::ASK,
+            proximity::BEACON_STATE,
+            crate::beacon::KEY_MSG,
         ] {
             assert!(takes_message(PHONE, PC, t), "{t} from a PC");
             assert!(!takes_message(PHONE, PHONE, t), "{t} from a phone");
@@ -159,6 +165,8 @@ mod tests {
             types::SD_ENROLL_PHONE,
             types::SD_ENROLL_DONE,
             types::SD_ENROLL_END,
+            types::ELEVATED_USB_START,
+            proximity::STATE,
         ] {
             assert!(takes_message(PC, PHONE, t), "{t} from a phone");
             assert!(!takes_message(PC, PC, t), "{t} from a PC");

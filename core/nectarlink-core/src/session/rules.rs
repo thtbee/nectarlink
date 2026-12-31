@@ -330,8 +330,8 @@ pub(crate) fn rules_of(t: &str) -> Option<Rules> {
         types::STORAGE_THUMB => rules(Folders, Heavy, Everyone),
         types::STORAGE_THUMB_DATA => rules(InOrder, Heavy, Everyone),
 
-        types::ELEVATED_USB_START => rules(Beside, Heavy, Everyone),
-        types::ELEVATED_USB_READY => rules(InOrder, Heavy, Everyone),
+        types::ELEVATED_USB_START => rules(Beside, Heavy, PcFromPhone),
+        types::ELEVATED_USB_READY => rules(InOrder, Heavy, PhoneFromPc),
         // The PC asks its adb, which may take a while.
         types::ADB_PROVE => rules(Beside, Light, PcFromPhone),
         types::MIC_START => rules(InOrderOrAsks, Heavy, PhoneFromPc),
@@ -360,7 +360,7 @@ pub(crate) fn rules_of(t: &str) -> Option<Rules> {
         types::WIFI_KEY => rules(InOrder, Light, PhoneFromPc),
         types::WIFI_RESULT => rules(InOrder, Light, PhoneFromPc),
         types::WIFI_CANCEL => rules(InOrder, Light, PhoneFromPc),
-        types::AUDIO_PCM => rules(Live, Heavy, Everyone),
+        types::AUDIO_PCM => rules(Live, Heavy, PhoneFromPc),
         types::WALLPAPER_WATCH => rules(InOrder, Heavy, PhoneFromPc),
         types::WALLPAPER_IMAGE => rules(InOrder, Heavy, PhoneFromPc).state(),
 
@@ -376,12 +376,13 @@ pub(crate) fn rules_of(t: &str) -> Option<Rules> {
         types::SD_ENROLL_DONE => rules(InOrder, Heavy, PhoneAndPc),
         types::SD_ENROLL_END => rules(InOrder, Heavy, PhoneAndPc),
 
-        // These have their names beside what they carry, not in `types`.
-        proximity::STATE => rules(InOrder, Light, Everyone).state(),
-        proximity::WATCH => rules(InOrder, Light, Everyone).state(),
-        proximity::BEACON_STATE => rules(InOrder, Light, Everyone).state(),
-        proximity::ASK => rules(InOrder, Light, Everyone),
-        crate::beacon::KEY_MSG => rules(InOrder, Light, Everyone),
+        // The phone judges how near its PC is, and says so. These have their names beside what
+        // they carry, not in `types`.
+        proximity::STATE => rules(InOrder, Light, PhoneAndPc).state(),
+        proximity::WATCH => rules(InOrder, Light, PhoneFromPc).state(),
+        proximity::BEACON_STATE => rules(InOrder, Light, PhoneFromPc).state(),
+        proximity::ASK => rules(InOrder, Light, PhoneFromPc),
+        crate::beacon::KEY_MSG => rules(InOrder, Light, PhoneFromPc),
 
         _ => return None,
     })
