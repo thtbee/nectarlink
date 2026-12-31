@@ -97,7 +97,19 @@ QtObject {
     property int placeIslandOnHyprlandCalls: 0
     // The sizes asked of Hyprland.
     property var hyprlandSizes: []
-    function sizeOnHyprland(title, width, height) { hyprlandSizes = hyprlandSizes.concat([Qt.size(width, height)]) }
+    // The sizes the windows had as they asked.
+    property var hyprlandSizesFrom: []
+    function sizeOnHyprland(title, fromWidth, fromHeight, width, height) {
+        hyprlandSizesFrom = hyprlandSizesFrom.concat([Qt.size(fromWidth, fromHeight)])
+        hyprlandSizes = hyprlandSizes.concat([Qt.size(width, height)])
+    }
+    // What niri says of the app's windows; null: it doesn't answer.
+    property var niriFloatingForTest: null
+    signal niriWindowFound(string title, bool floating)
+    function lookOnNiri(title) {
+        if (niriFloatingForTest !== null)
+            Qt.callLater(() => niriWindowFound(title, niriFloatingForTest === true))
+    }
     function placeIslandOnHyprland(title, width, height, edge, position) { placeIslandOnHyprlandCalls++ }
     function featureState(device, feature) {
         if (feature === undefined)

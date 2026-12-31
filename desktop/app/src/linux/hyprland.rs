@@ -61,19 +61,44 @@ pub(crate) struct Monitor {
 /// This process's window titled `title`, from `hyprctl -j clients`. Matched by
 /// process too: a second copy of the app has windows with the same class and title.
 pub(crate) fn find_client(clients_json: &str, title: &str, pid: u32) -> Option<Client> {
-    let clients: Value = serde_json::from_str(clients_json).ok()?;
-    clients.as_array()?.iter().find_map(|c| {
+    find_clients(clients_json, title, pid).into_iter().next().map(|(client, _)| client)
+}
+
+/// All of them, each with its size in Hyprland's logical pixels.
+fn find_clients(clients_json: &str, title: &str, pid: u32) -> Vec<(Client, (i64, i64))> {
+    let clients: Value = serde_json::from_str(clients_json).unwrap_or_default();
+    let found = clients.as_array().into_iter().flatten().filter_map(|c| {
         let named = c["class"].as_str() == Some("nectarlink")
             && c["title"].as_str() == Some(title)
             && c["pid"].as_u64() == Some(u64::from(pid));
         let address = c["address"].as_str().filter(|a| is_address(a))?;
-        (named && c["mapped"].as_bool().unwrap_or(true)).then(|| Client {
-            address: address.to_owned(),
-            monitor: c["monitor"].as_i64().unwrap_or(0),
-            floating: c["floating"].as_bool().unwrap_or(false),
-            pinned: c["pinned"].as_bool().unwrap_or(false),
+        let side = |i: usize| c["size"][i].as_i64().unwrap_or(0);
+        (named && c["mapped"].as_bool().unwrap_or(true)).then(|| {
+            let client = Client {
+                address: address.to_owned(),
+                monitor: c["monitor"].as_i64().unwrap_or(0),
+                floating: c["floating"].as_bool().unwrap_or(false),
+                pinned: c["pinned"].as_bool().unwrap_or(false),
+            };
+            (client, (side(0), side(1)))
         })
-    })
+    });
+    found.collect()
+}
+
+/// This process's window titled `title`. Of several, as with two phones of one name,
+/// the one that's `size` now, in Hyprland's logical pixels; `None` when that doesn't
+/// tell them apart either, so another one isn't sized instead.
+fn find_sized_client(clients_json: &str, title: &str, pid: u32, size: (i32, i32)) -> Option<Client> {
+    let mut clients = find_clients(clients_json, title, pid);
+    if clients.len() > 1 {
+        let near = |is: i64, want: i32| (is - i64::from(want)).abs() <= 1;
+        clients.retain(|(_, (width, height))| near(*width, size.0) && near(*height, size.1));
+    }
+    match clients.len() {
+        1 => clients.pop().map(|(client, _)| client),
+        _ => None,
+    }
 }
 
 /// An address Hyprland gives a window: `0x` and hex digits. Checked because it goes into a command.
@@ -429,25 +454,34 @@ fn place_with_retries(r: &Request) {
     }
 }
 
-/// The sizes windows asked for that aren't dealt with yet, the newest of each window
-/// (by its title), and whether the worker is running.
+/// A size a window asked for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Size {
+    title: String,
+    /// The size it had as it asked, which tells it from another of its title.
+    from: (i32, i32),
+    to: (i32, i32),
+}
+
+/// The sizes windows asked for that aren't dealt with yet, the newest of each window,
+/// and whether the worker is running.
 #[derive(Default)]
 pub(crate) struct Sizes {
-    waiting: Vec<(String, i32, i32)>,
+    waiting: Vec<Size>,
     running: bool,
 }
 
 impl Sizes {
     /// Keeps the size, in place of an older one of the same window. True when a worker
     /// has to be started for it.
-    pub(crate) fn push(&mut self, title: String, width: i32, height: i32) -> bool {
-        self.waiting.retain(|(of, ..)| *of != title);
-        self.waiting.push((title, width, height));
+    pub(crate) fn push(&mut self, size: Size) -> bool {
+        self.waiting.retain(|older| (&older.title, older.from) != (&size.title, size.from));
+        self.waiting.push(size);
         !std::mem::replace(&mut self.running, true)
     }
 
     /// The next size for the worker, or `None` once there's none left, when it stops.
-    pub(crate) fn pop(&mut self) -> Option<(String, i32, i32)> {
+    pub(crate) fn pop(&mut self) -> Option<Size> {
         let next = (!self.waiting.is_empty()).then(|| self.waiting.remove(0));
         self.running = next.is_some();
         next
@@ -456,15 +490,15 @@ impl Sizes {
 
 static SIZES: Mutex<Sizes> = Mutex::new(Sizes { waiting: Vec::new(), running: false });
 
-/// Makes this app's window titled `title`, laid out `width` by `height` pixels, that
-/// size if it floats. A tiled one stays as it is. Off the GUI thread.
-pub(crate) fn size_window(title: String, width: i32, height: i32) {
-    if !SIZES.lock().unwrap_or_else(|e| e.into_inner()).push(title, width, height) {
+/// Makes this app's window titled `title`, laid out `from` (width and height) in pixels,
+/// `to` if it floats. A tiled one stays as it is. Off the GUI thread.
+pub(crate) fn size_window(title: String, from: (i32, i32), to: (i32, i32)) {
+    if !SIZES.lock().unwrap_or_else(|e| e.into_inner()).push(Size { title, from, to }) {
         return;
     }
     std::thread::spawn(|| {
-        while let Some((title, width, height)) = next_size() {
-            if let Err(e) = size_now(&title, width, height) {
+        while let Some(size) = next_size() {
+            if let Err(e) = size_now(&size) {
                 tracing::debug!(error = ?e, "couldn't size a window on Hyprland");
             }
         }
@@ -472,19 +506,22 @@ pub(crate) fn size_window(title: String, width: i32, height: i32) {
 }
 
 /// A function of its own, so the lock is let go before the work.
-fn next_size() -> Option<(String, i32, i32)> {
+fn next_size() -> Option<Size> {
     SIZES.lock().unwrap_or_else(|e| e.into_inner()).pop()
 }
 
-fn size_now(title: &str, width: i32, height: i32) -> Result<(), Error> {
+fn size_now(size: &Size) -> Result<(), Error> {
+    let factor = scale_factor();
+    let scaled = |(width, height)| (window_size(width, factor), window_size(height, factor));
     let clients = hyprctl(&["-j", "clients"]).ok_or(Error::NoHyprctl)?;
-    let client = find_client(&clients, title, std::process::id()).ok_or(Error::NoWindow)?;
+    let client = find_sized_client(&clients, &size.title, std::process::id(), scaled(size.from))
+        .ok_or(Error::NoWindow)?;
     if !client.floating {
         return Ok(());
     }
-    let factor = scale_factor();
+    let (width, height) = scaled(size.to);
     let api = api().ok_or(Error::NoHyprctl)?;
-    let args = size_commands(api, &client, window_size(width, factor), window_size(height, factor));
+    let args = size_commands(api, &client, width, height);
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let output = hyprctl(&args).ok_or(Error::NoHyprctl)?;
     if accepted(&output) { Ok(()) } else { Err(Error::Refused) }
@@ -739,14 +776,41 @@ mod tests {
 
     #[test]
     fn only_the_newest_size_of_a_window_waits() {
+        let size = |title: &str, from, to| Size { title: title.to_owned(), from, to };
         let mut sizes = Sizes::default();
-        assert!(sizes.push("Pixel".to_owned(), 413, 918), "the first one starts the worker");
-        assert!(!sizes.push("Camera".to_owned(), 480, 270));
-        assert!(!sizes.push("Pixel".to_owned(), 918, 413));
-        assert_eq!(sizes.pop(), Some(("Camera".to_owned(), 480, 270)));
-        assert_eq!(sizes.pop(), Some(("Pixel".to_owned(), 918, 413)));
+        assert!(sizes.push(size("Pixel", (420, 860), (413, 918))), "the first one starts the worker");
+        assert!(!sizes.push(size("Camera", (480, 320), (480, 270))));
+        assert!(!sizes.push(size("Pixel", (420, 860), (918, 413))));
+        // Another phone of that name, in a window of its own.
+        assert!(!sizes.push(size("Pixel", (500, 900), (413, 918))));
+        assert_eq!(sizes.pop(), Some(size("Camera", (480, 320), (480, 270))));
+        assert_eq!(sizes.pop(), Some(size("Pixel", (420, 860), (918, 413))));
+        assert_eq!(sizes.pop(), Some(size("Pixel", (500, 900), (413, 918))));
         assert_eq!(sizes.pop(), None);
-        assert!(sizes.push("Pixel".to_owned(), 413, 918), "the worker stopped, so another starts");
+        assert!(sizes.push(size("Pixel", (420, 860), (413, 918))), "the worker stopped, so another starts");
+    }
+
+    #[test]
+    fn of_two_windows_with_one_title_the_one_that_asked_is_sized() {
+        let window = |address: &str, (width, height): (i32, i32)| {
+            format!(
+                r#"{{"address":"{address}","mapped":true,"size":[{width},{height}],"floating":true,
+                    "monitor":0,"class":"nectarlink","title":"Pixel 9 · NectarLink","pinned":false,"pid":42}}"#
+            )
+        };
+        let find = |windows: &[String], size| {
+            find_sized_client(&format!("[{}]", windows.join(",")), "Pixel 9 · NectarLink", 42, size)
+                .map(|client| client.address)
+        };
+        let two = [window("0xa", (413, 918)), window("0xb", (420, 860))];
+        assert_eq!(find(&two, (420, 860)).as_deref(), Some("0xb"));
+        assert_eq!(find(&two, (412, 919)).as_deref(), Some("0xa"), "rounded another way");
+        assert_eq!(find(&two, (600, 600)), None, "neither has that size any more");
+        let same = [window("0xa", (420, 860)), window("0xb", (420, 860))];
+        assert_eq!(find(&same, (420, 860)), None, "either could be it");
+        // With one there's nothing to mix up.
+        assert_eq!(find(&two[..1], (600, 600)).as_deref(), Some("0xa"));
+        assert_eq!(find(&[], (420, 860)), None);
     }
 
     #[test]
