@@ -13,7 +13,6 @@ import android.widget.Toast
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
-import app.nectarlink.android.ui.Preferences
 import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.core.LocalLinks
@@ -156,10 +155,7 @@ class PcWidgetProvider : BloomWidget() {
         override fun onReceive(context: Context, intent: Intent) {
             val action = intent.action ?: return
             val app = context.applicationContext as? NectarlinkApplication ?: return
-            if (!app.resumeAfterAndroidStop() && Preferences.isAppQuit(app)) {
-                Toast.makeText(app, R.string.widget_app_off, Toast.LENGTH_LONG).show()
-                return
-            }
+            if (Widgets.saysOff(app, resumed = app.resumeAfterAndroidStop())) return
             app.core.start()
             if (action == ACTION_UNLOCK_PC) {
                 val pcId = intent.getStringExtra(EXTRA_PC_ID)?.takeIf { it.isNotBlank() } ?: return
