@@ -718,3 +718,18 @@ async fn a_pc_isnt_let_in_beside_a_viewer() {
     pc.node.mirror_start(pixel.node.device_id(), screen()).await.unwrap();
     assert_eq!(*pixel.platform.mirror_asks.lock().unwrap(), ["start 1920"]);
 }
+
+/// A question that waits for its answer keeps no PC from the screen, a yes to it does.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_open_question_doesnt_keep_a_pc_out() {
+    let (tablet, mut pixel) = two_phones().await;
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[MIRROR_VIEW]).await;
+    pair_qr(&mut pc, &mut pixel).await;
+    let pixel_id = pixel.node.device_id();
+    let ask = asked(&tablet, &pixel).await;
+    pc.node.mirror_start(pixel_id, screen()).await.unwrap();
+    assert_eq!(*pixel.platform.mirror_asks.lock().unwrap(), ["start 1920"]);
+    assert!(pixel.node.phone_screen_answer(ask, true).await, "the question is still there");
+    assert!(pc.node.mirror_start(pixel_id, screen()).await.is_err());
+    assert_eq!(pixel.platform.mirror_asks.lock().unwrap().len(), 1);
+}

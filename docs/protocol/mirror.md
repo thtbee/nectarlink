@@ -986,7 +986,9 @@ phone_refused | phone_no_answer | phone_locked | phone_stopped
   The viewer leaves with `mirror.stop`.
 - **One at a time.** A phone shows its screen to one device, or sees one, never
   both. While it shows its screen to a phone, a PC's `mirror.start` for the
-  screen is `BUSY`.
+  screen is `BUSY`. A question nobody has answered yet keeps no PC out; if the
+  PC's mirroring has started by then, a yes to the question ends in
+  `phone_capture_failed`.
 - `mirror.input` takes `touch`, `text`, and the keys `back`, `home`, `recents`,
   `enter`, `backspace`, `delete`, `left`, `right`, `up`, `down` and `tab`. At
   most 800 a second; the viewer merges a finger's moves. A finger other than the
