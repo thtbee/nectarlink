@@ -843,6 +843,31 @@ fn a_conversation_is_found_only_by_its_own_numbers() {
     assert!(!same_people(&people(&["+12125550100"]), &people(&["2125550100", "3125550100"])));
 }
 
+/// A number saved without its country can end like a stranger's from another one.
+#[test]
+fn a_contacts_number_never_opens_another_contacts_conversation() {
+    let phone = DeviceId([31; 32]);
+    let threads = vec![
+        sms_thread("es", "Lucía", "+34612345678", "", 2),
+        sms_thread("unknown", "", "+44612345679", "", 1),
+    ];
+    let with = |number: &str, name: &str| conversation_with_person(&threads, number, name);
+    assert_eq!(with("06 12 34 56 78", "Marie"), None);
+    for name in ["Lucía", " lucía", "", "0612345678"] {
+        assert_eq!(with("06 12 34 56 78", name).as_deref(), Some("es"), "{name}");
+    }
+    assert_eq!(with("+34 612 345 678", "Lu").as_deref(), Some("es"), "the same number, another name for it");
+    assert_eq!(with("0612345679", "Marie").as_deref(), Some("unknown"), "it has no name to go by");
+
+    // A new message instead, and it isn't offered the stranger's later either.
+    let mut s = State { device: Some(phone), threads, ..State::default() };
+    assert_eq!(select_chat(&mut s, phone, "0612345678".into(), "Marie".into()), None);
+    assert_eq!(s.settle_awaited(), Settled::Nothing);
+    s.threads.push(sms_thread("fr", "Marie", "+33612345678", "hi", 3));
+    assert_eq!(s.settle_awaited(), Settled::Offered);
+    assert_eq!(s.arrived.as_ref().unwrap().thread, "fr");
+}
+
 #[test]
 fn numbers_match_however_they_are_written() {
     assert_eq!(digits("+1 (555) 010-0100"), digits("5550100100"));
