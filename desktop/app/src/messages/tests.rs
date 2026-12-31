@@ -398,16 +398,8 @@ fn conversations_are_named_by_contact_or_number() {
 fn the_badge_counts_the_new_texts_and_the_rest_are_only_unread() {
     let mut t = thread(&["+1555"], &["Sam"]);
     t.unread = 3;
-    // A phone that doesn't tell them apart: all of them.
-    assert_eq!(thread_json(&t, None)["fresh"], 3);
-    t.fresh = Some(1);
-    let json = thread_json(&t, None);
+    let json = thread_json(&t, None, 1);
     assert_eq!((json["unread"].as_u64(), json["fresh"].as_u64()), (Some(3), Some(1)));
-    t.fresh = Some(0);
-    assert_eq!(thread_json(&t, None)["fresh"], 0);
-    // Never more than the unread.
-    t.fresh = Some(9);
-    assert_eq!(thread_json(&t, None)["fresh"], 3);
 }
 
 /// Pictures and photos go after a while, what was read doesn't; and unpairing a phone forgets

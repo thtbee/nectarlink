@@ -507,6 +507,13 @@ pub(super) fn changed() {
     core_host::host().hub.changed(Changes::MESSAGES);
 }
 
+/// The badges read which of `device`'s messages are new: the list shows the same.
+pub(crate) fn news_changed(device: DeviceId) {
+    if state(|s| s.device == Some(device)) {
+        changed();
+    }
+}
+
 /// Drops in-memory SMS threads and messages while the window is closed to the
 /// tray; reopening the Messages page reloads them.
 pub fn release_idle_resources() {
