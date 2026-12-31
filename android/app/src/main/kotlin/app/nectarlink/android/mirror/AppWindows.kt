@@ -128,10 +128,22 @@ class AppWindows(
     /** The windows on their way into [windows]: Close all is for their PCs too. */
     private val opening = ConcurrentHashMap.newKeySet<Pair<String, UInt>>()
 
-    /** Starts an app on a display the helper makes for it. Tests put their own here. */
-    internal var launch: (pkg: String, size: Triple<Int, Int, Int>, options: MirrorOptions, userId: Int) -> ElevatedDisplayStream? =
-        { pkg, (width, height, dpi), options, userId ->
-            Elevated.openApp(pkg, width, height, dpi, options.bitrate.toInt(), options.fps.toInt(), userId = userId)
+    /**
+     * Starts an app on a display the helper makes for it, but with `unlessInFront` not while the
+     * phone's own screen shows it. Tests put their own here.
+     */
+    internal var launch: (
+        pkg: String,
+        size: Triple<Int, Int, Int>,
+        options: MirrorOptions,
+        userId: Int,
+        unlessInFront: Boolean,
+    ) -> ElevatedDisplayStream? =
+        { pkg, (width, height, dpi), options, userId, unlessInFront ->
+            Elevated.openApp(
+                pkg, width, height, dpi, options.bitrate.toInt(), options.fps.toInt(),
+                userId = userId, continues = options.continueOpen, unlessInFront = unlessInFront,
+            )
         }
 
     /** What each PC asks of the phone while its windows are open: (stay awake, screen off). */
@@ -191,7 +203,7 @@ class AppWindows(
         // that runs while the phone sleeps, or wakes the phone when it
         // can't (see AppDisplay.createDisplay).
         val cableHelper = CableReturn.cableHelper()
-        val socket = launch(pkg, size, options, userId) ?: return false
+        val socket = launch(pkg, size, options, userId, false) ?: return false
         val window = Window(pc, options.session, socket, width, height, dpi, maxSize, pkg, userId)
         window.stops = stops
         window.options = options
@@ -279,7 +291,10 @@ class AppWindows(
         val (width, height) = window.asked
         val dpi = window.currentDpi
         val cableHelper = CableReturn.cableHelper()
-        val socket = launch(window.pkg, Triple(width, height, dpi), options, window.userId) ?: return false
+        // Whoever pulled the cable may have the app in front on the phone by now: it stays with them,
+        // and the PC's window closes. A phone nobody uses only has it there still.
+        val inUse = !PhoneScreenShare.locked(context)
+        val socket = launch(window.pkg, Triple(width, height, dpi), options, window.userId, inUse) ?: return false
         val taken = synchronized(powerLock) {
             wanted().also { if (it) window.socket = socket }
         }
