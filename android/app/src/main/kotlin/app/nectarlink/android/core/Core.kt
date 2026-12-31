@@ -3359,8 +3359,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun remoteKey(id: String, key: String, mods: List<String> = emptyList(), onStatus: ((RemoteAccess) -> Unit)? = null) =
         remoteCommand(id, onStatus, typing = true) { it.remoteKey(id, key, mods) }
 
-    private val holds = HoldQueue()
-
     /**
      * Tells a PC that offers `input.hold` ([CapabilityIds.INPUT_HOLD]) everything this phone has
      * down on it now: [keys] by name (`"w"`, `"ctrl"`, `"left"`, at most 8) and [buttons]
@@ -3377,18 +3375,19 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         buttons: List<String>,
         onStatus: ((RemoteAccess) -> Unit)? = null,
     ) {
-        val hold = holds.add(pcId, keys, buttons) ?: return
+        val run = runs.current ?: return InputDrops.note(pcId, InputDrops.CONTROL, "not_running")
+        val hold = run.holds.add(pcId, keys, buttons) ?: return
         if (hold.changed) {
             // What's held counts for the scrolls after it, not for those before.
-            runs.current?.waitingScrolls?.settle()
+            run.waitingScrolls.settle()
         }
         val stamp = inputBacklog.stamp()
-        val queued = enqueueRemoteOp { node ->
-            holds.sending(hold)
+        val queued = run.queueRemote { node ->
+            run.holds.sending(hold)
             // A release always goes. A press from before the PC hung doesn't.
             if (!hold.isEmpty && inputBacklog.isLate(stamp)) {
                 InputDrops.note(pcId, InputDrops.CONTROL, "late")
-                return@enqueueRemoteOp
+                return@queueRemote
             }
             try {
                 node.remoteHold(pcId, hold.keys, hold.buttons)
@@ -3405,7 +3404,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             }
         }
         if (!queued) {
-            holds.sending(hold)
+            run.holds.sending(hold)
             InputDrops.note(pcId, InputDrops.CONTROL, "not_running")
         }
     }

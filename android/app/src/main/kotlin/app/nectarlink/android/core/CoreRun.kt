@@ -75,6 +75,9 @@ internal class CoreRun(
     /** Of the laser's positions that wait, only the last is sent. */
     val waitingLaser = WaitingUpdates<Pair<Float, Float>>()
 
+    /** What's held down on the PCs, on its way to them. */
+    val holds = HoldQueue()
+
     /** Of the volumes of an output that wait, only the last is sent. */
     val waitingOutputVolumes = WaitingUpdates<Int>()
 
