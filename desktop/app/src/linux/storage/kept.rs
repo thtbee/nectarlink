@@ -45,7 +45,7 @@ fn places() -> Vec<PathBuf> {
     let received = core_host::downloads_dir();
     let mut places = Vec::new();
     // Not back into a phone's folder: this may be the thread that answers for it.
-    if !base_sync_dir().is_some_and(|base| received.starts_with(base)) {
+    if !in_a_phones_folder(&received) && !usual_base().is_some_and(|base| received.starts_with(base)) {
         places.push(received);
     }
     places.extend(core_host::try_data_dir().map(|dir| dir.join(SPARE_DIR)));
@@ -290,7 +290,7 @@ pub(super) fn tell_full(link: &Link) {
         return;
     }
     // What a click opens.
-    let folder = mounted_path_for(&link.device).or_else(base_sync_dir).unwrap_or_default();
+    let folder = mounted_path_for(&link.device).or_else(phones_folder).unwrap_or_default();
     let phone = if link.phone.is_empty() { tr!("App", "your phone") } else { link.phone.clone() };
     toast::show(toast::Toast {
         device: crate::transfers::TOAST_GROUP.into(),

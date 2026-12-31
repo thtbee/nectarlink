@@ -175,6 +175,16 @@ pub fn set_received_folder(folder: Option<PathBuf>) {
     crate::core_host::wake_received_folder();
 }
 
+/// The folder the user chose for the phones' folders on Linux (`None` = `~/Nectarlink`).
+pub fn phones_folder() -> Option<PathBuf> {
+    read_runtime(|s| s.phones_folder.clone())
+}
+
+pub fn set_phones_folder(folder: Option<PathBuf>) {
+    let folder = folder.filter(|p| !p.as_os_str().is_empty());
+    change_runtime(|s| s.phones_folder = folder);
+}
+
 /// Whether files can be saved in `dir`: it's a folder that's there, and a
 /// file can be made in it.
 pub fn folder_is_writable(dir: &Path) -> bool {
@@ -1315,6 +1325,7 @@ impl Settings {
         set_open_shared_files(self.open_shared_files);
         set_enter_sends(self.enter_sends);
         set_received_folder(self.received_folder.clone());
+        set_phones_folder(self.phones_folder.clone());
         crate::platform::toast::set_sound(self.notification_sound);
         set_screen_edge_drop(self.screen_edge_drop, &self.screen_edge_drop_side);
         set_sync_wifi_only(self.sync_wifi_only);

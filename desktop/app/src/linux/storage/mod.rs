@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
-//! Linux on-demand phone storage mount (`~/Nectarlink/<Phone name>`) via the
+//! Linux on-demand phone storage mount (`~/Nectarlink/<Phone name>`, or in
+//! another folder the user chose, see `place.rs`) via the
 //! Linux kernel FUSE (`/dev/fuse` + `fusermount3`) protocol, plus GTK3
 //! (`~/.config/gtk-3.0/bookmarks`) and KDE/freedesktop (`~/.local/share/user-places.xbel`)
 //! file manager sidebar bookmarks.
@@ -40,6 +41,7 @@ mod abi;
 mod bookmarks;
 mod kept;
 mod mount;
+mod place;
 mod requests;
 mod spool;
 mod worker;
@@ -48,6 +50,8 @@ use abi::*;
 use bookmarks::*;
 use kept::*;
 use mount::*;
+use place::*;
+pub use place::{phones_folder, phones_folder_chosen, phones_folder_passed_over, takes_phones};
 use requests::*;
 use spool::*;
 use worker::*;
@@ -228,7 +232,7 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
     if SHUTTING_DOWN.load(Ordering::Acquire) {
         return;
     }
-    let Some(base) = base_sync_dir() else { return };
+    let Some(base) = find_base() else { return };
 
     for (id, folder) in disabled {
         unmount_device(*id, Some(folder), true);
@@ -241,8 +245,12 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
     }
 
     for DesiredMount { device, name, folder, online } in desired {
-        let mount_path = base.join(folder);
         let existing = get_mounted_device(device);
+        let current = existing.as_ref().filter(|m| !m.is_dead()).map(|m| m.mount_path.as_path());
+        let Some(mount_path) = mount_point(&base, folder, current) else {
+            tracing::warn!("no free name for a phone in the folder chosen for them");
+            continue;
+        };
         if existing.as_ref().is_none_or(|m| m.retry_due()) {
             clear_stale_mount(&mount_path);
         }
@@ -250,6 +258,7 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
             tracing::warn!(error = %e, "can't create the phone storage folder");
             continue;
         }
+        keep_from_search(&base, &mount_paths(&mount_path));
         register_sidebar_bookmarks(&mount_path, name);
 
         if let Some(mounted) = existing {
@@ -299,12 +308,20 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
     }
 }
 
+/// Where phones are mounted, and `next`, where one is about to be.
+fn mount_paths(next: &Path) -> Vec<PathBuf> {
+    let mut paths: Vec<PathBuf> = mounts().values().map(|m| m.mount_path.clone()).collect();
+    paths.push(next.to_owned());
+    paths
+}
+
 fn unmount_device(device: DeviceId, fallback_folder: Option<&str>, remove_bookmarks: bool) {
     let removed = mounts().remove(&device);
     if let Some(mounted) = removed {
         mounted.stop_and_join();
         if remove_bookmarks {
             unregister_sidebar_bookmarks(&mounted.mount_path);
+            leave_place(&mounted.mount_path);
         }
     } else if remove_bookmarks
         && let Some(folder) = fallback_folder
@@ -361,7 +378,7 @@ pub fn unregister_all() {
     shutdown();
     unregister_all_bookmarks();
     if let Some(base) = base_sync_dir() {
-        let _ = fs::remove_dir(&base);
+        leave_base(&base);
     }
 }
 

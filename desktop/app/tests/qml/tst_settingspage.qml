@@ -846,10 +846,10 @@ Item {
             addPhone()
             const page = make()
             const parts = onDemandParts(page)
-            // 16 sheets, 5 folder pickers, the ring sound picker, the webcam video picker,
+            // 16 sheets, 6 folder pickers, the ring sound picker, the webcam video picker,
             // the texts and calls backup's save dialog (#755), and the settings file's
             // two dialogs and its import sheet (#1607).
-            compare(parts.length, 28)
+            compare(parts.length, 29)
             for (let i = 0; i < parts.length; i++)
                 compare(parts[i].item, null, "nothing built when Settings opens")
             for (let i = 0; i < parts.length; i++) {
@@ -1522,6 +1522,28 @@ Item {
             toggle.toggled(false)
             compare(Diagnostics.keyringCalls, [true, false])
             Diagnostics.keyPlace = ""
+        }
+
+        // Where a phone is mounted on Linux (#1835).
+        function test_the_phones_folder_says_where_it_is() {
+            const page = make()
+            page.showSection("files")
+            const row = findChild(page, "phonesFolderRow")
+            const reset = findChild(row, "resetPhonesFolder")
+            compare(row.visible, Qt.platform.os === "linux")
+            Preferences.phonesFolder = "/home/me/Nectarlink"
+            verify(row.description.indexOf("/home/me/Nectarlink") === 0, row.description)
+            verify(!reset.visible)
+            Preferences.phonesFolderIsDefault = false
+            Preferences.phonesFolder = "/mnt/phones"
+            compare(row.description, "/mnt/phones")
+            compare(reset.visible, row.visible)
+            Preferences.phonesFolder = "/home/me/Nectarlink"
+            Preferences.phonesFolderUnavailable = true
+            verify(row.description.indexOf("isn't available") > 0, row.description)
+            Preferences.phonesFolderUnavailable = false
+            Preferences.phonesFolderIsDefault = true
+            Preferences.phonesFolder = ""
         }
 
         // Files opened in the phone's folder in File Explorer (#1866).

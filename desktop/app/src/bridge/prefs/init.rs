@@ -181,6 +181,7 @@ impl qobject::Preferences {
         self.as_mut().set_recordings_format(QString::from(settings.recordings_format.as_str()));
         self.as_mut().show_ring_sound(settings.ring_sound.clone());
         self.as_mut().show_received_folder();
+        self.as_mut().show_phones_folder();
         self.as_mut()
             .set_timeline_retention_days(i32::try_from(settings.timeline_retention_days).unwrap_or(i32::MAX));
         self.as_mut()

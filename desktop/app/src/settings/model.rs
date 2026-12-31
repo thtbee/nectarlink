@@ -865,6 +865,9 @@ pub struct Settings {
     /// Where files received from devices are saved (`None` = `Downloads\Nectarlink`).
     #[serde(skip_serializing_if = "Option::is_none", alias = "received_folder")]
     pub received_folder: Option<PathBuf>,
+    /// Where the phones' folders are mounted on Linux (`None` = `~/Nectarlink`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub phones_folder: Option<PathBuf>,
     /// Show a floating drop pill when dragging files to the screen edge (Windows, off by default).
     #[serde(default, alias = "screen_edge_drop")]
     pub screen_edge_drop: bool,
@@ -1310,6 +1313,7 @@ impl Default for Settings {
             clipboard_auto_copy_received_files: true,
             open_shared_files: false,
             received_folder: None,
+            phones_folder: None,
             screen_edge_drop: false,
             screen_edge_drop_side: default_edge_drop_side(),
             sync_wifi_only: false,
