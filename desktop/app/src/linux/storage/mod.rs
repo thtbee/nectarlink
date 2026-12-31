@@ -87,6 +87,8 @@ struct MountedDevice {
     died_at: Mutex<Option<Instant>>,
     /// It never started: the system didn't mount it.
     refused: AtomicBool,
+    /// The system mounted it.
+    mounted: AtomicBool,
 }
 
 impl MountedDevice {
@@ -96,6 +98,12 @@ impl MountedDevice {
 
     fn is_dead(&self) -> bool {
         lock(&self.died_at).is_some()
+    }
+
+    /// Has a mount that ended be tried again with the next sync.
+    fn try_now(&self) {
+        let now = Instant::now();
+        *lock(&self.died_at) = Some(now.checked_sub(MOUNT_RETRY_AFTER).unwrap_or(now));
     }
 
     /// Called with each core event: taking the state's lock here would wait
@@ -176,10 +184,8 @@ pub fn mount_again(device: DeviceId) -> bool {
         return true;
     }
     // The user waits for it now.
-    if let Some(mounted) = get_mounted_device(&device)
-        && let Some(long_ago) = Instant::now().checked_sub(MOUNT_RETRY_AFTER)
-    {
-        *lock(&mounted.died_at) = Some(long_ago);
+    if let Some(mounted) = get_mounted_device(&device) {
+        mounted.try_now();
     }
     sync();
     // Going for a while: one that fails does so within that.
@@ -345,6 +351,7 @@ fn reconcile(desired: &[DesiredMount], disabled: &[(DeviceId, String)]) {
             worker: Mutex::new(None),
             died_at: Mutex::new(None),
             refused: AtomicBool::new(false),
+            mounted: AtomicBool::new(false),
         });
         let worker_mount = Arc::clone(&mounted);
         if let Ok(handle) = std::thread::Builder::new()

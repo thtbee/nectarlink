@@ -13,9 +13,39 @@ const MOST_NAMES: u32 = 20;
 /// The folder the phones' are in now, and whether the chosen one was passed over.
 static NOW: Mutex<Option<(PathBuf, bool)>> = Mutex::new(None);
 /// A chosen folder where the system didn't let a phone be mounted.
-static REFUSED: Mutex<Option<PathBuf>> = Mutex::new(None);
+static REFUSED: Mutex<Refusals> = Mutex::new(Refusals { folder: None, times: 0 });
 /// Every place a phone was mounted at since the app started.
 static MOUNTED_AT: Mutex<Option<HashSet<PathBuf>>> = Mutex::new(None);
+
+/// How often in a row a chosen folder didn't take a phone.
+#[derive(Default)]
+pub(super) struct Refusals {
+    folder: Option<PathBuf>,
+    times: u32,
+}
+
+impl Refusals {
+    /// Once can be a busy PC. Twice in a row, the folder doesn't take phones.
+    const ENOUGH: u32 = 2;
+
+    pub(super) fn add(&mut self, base: &Path) {
+        if self.folder.as_deref() != Some(base) {
+            *self = Self { folder: Some(base.to_owned()), times: 0 };
+        }
+        self.times = self.times.saturating_add(1);
+    }
+
+    /// A phone was mounted in `base`.
+    pub(super) fn worked(&mut self, base: &Path) {
+        if self.folder.as_deref() == Some(base) {
+            *self = Self::default();
+        }
+    }
+
+    pub(super) fn given_up(&self, base: &Path) -> bool {
+        self.times >= Self::ENOUGH && self.folder.as_deref() == Some(base)
+    }
+}
 
 /// Unless the user chose another.
 pub(super) fn usual_base() -> Option<PathBuf> {
@@ -35,7 +65,7 @@ pub fn phones_folder_passed_over() -> bool {
 
 /// The user chose another folder: what was found about the last one no longer counts.
 pub fn phones_folder_chosen() {
-    *lock(&REFUSED) = None;
+    *lock(&REFUSED) = Refusals::default();
     *lock(&NOW) = None;
     sync();
 }
@@ -64,15 +94,35 @@ pub(super) fn note_mounted_at(path: &Path) {
     lock(&MOUNTED_AT).get_or_insert_with(HashSet::new).insert(path.to_owned());
 }
 
-/// The system didn't mount a phone at `path`. In a chosen folder that can be its drive's file
-/// system: the usual one is tried next.
-pub(super) fn note_refused(path: &Path) {
-    let Some(base) = path.parent() else { return };
-    if Some(base) == usual_base().as_deref() {
-        return;
+/// The system didn't mount a phone at `path`. Whether that says something about the folder it's
+/// in, which is then tried once more, and after that the usual one: in a chosen folder it can be
+/// its drive's file system. Not without FUSE, which no folder has then, nor when another phone
+/// is in there.
+pub(super) fn note_refused(path: &Path) -> bool {
+    let Some(base) = path.parent().filter(|base| Some(*base) != usual_base().as_deref()) else {
+        return false;
+    };
+    let live: Vec<PathBuf> = mounts()
+        .values()
+        .filter(|m| m.mounted.load(Ordering::Acquire) && !m.is_dead())
+        .map(|m| m.mount_path.clone())
+        .collect();
+    if !says_something(path, base, has_fuse(), &live) {
+        return false;
     }
-    *lock(&REFUSED) = Some(base.to_owned());
-    sync();
+    lock(&REFUSED).add(base);
+    true
+}
+
+/// Whether a phone not mounted at `path` is `base`'s doing. `live`: where phones are mounted.
+pub(super) fn says_something(path: &Path, base: &Path, has_fuse: bool, live: &[PathBuf]) -> bool {
+    has_fuse && !live.iter().any(|other| other != path && other.parent() == Some(base))
+}
+
+pub(super) fn note_worked(path: &Path) {
+    if let Some(base) = path.parent() {
+        lock(&REFUSED).worked(base);
+    }
 }
 
 /// Where phones go: `chosen` if it can be used, else `usual`. The flag says it was passed over.
@@ -90,8 +140,7 @@ pub(super) fn pick_base(
 
 /// Looks where the phones' folders go now.
 pub(super) fn find_base() -> Option<PathBuf> {
-    let refused = lock(&REFUSED).clone();
-    let usable = |dir: &Path| refused.as_deref() != Some(dir) && takes_phones(dir);
+    let usable = |dir: &Path| !lock(&REFUSED).given_up(dir) && takes_phones(dir);
     let (base, passed_over) = pick_base(crate::settings::phones_folder(), usual_base()?, usable);
     let mut now = lock(&NOW);
     if passed_over && !now.as_ref().is_some_and(|(_, before)| *before) {
