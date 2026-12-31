@@ -1085,7 +1085,7 @@ fn space(pc: &mut Pc) {
     drop(file);
     for rel in ["a.txt", "b.txt"] {
         // In sync, and saying nothing of a version.
-        mark_path_in_sync(&pc.at(rel), false);
+        mark_path_in_sync(&pc.at(rel), file_stamp(&pc.at(rel)));
         let no_version = b"\0";
         let handle = open_placeholder(&pc.at(rel), false).unwrap();
         // SAFETY: handle is open with write access; the identity is valid for the call.

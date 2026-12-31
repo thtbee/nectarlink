@@ -235,7 +235,7 @@ pub(super) fn take_all_back(root: &ActiveRoot) {
     for rel in &copies.folders {
         let path = local_path(&root.root_path, rel);
         if path.is_dir() && local_state(&path) == LocalState::NeedsUpload {
-            mark_path_in_sync(&path, true);
+            mark_path_in_sync(&path, None);
         }
     }
     root.folders_back.store(copies.folders.len(), Ordering::Relaxed);
@@ -309,7 +309,7 @@ impl Downloaded {
         match mark_sent(path, now, Some(version)) {
             Marked::Yes => {}
             Marked::ChangedSince => return Taken::Changed,
-            Marked::No => return Taken::NotNow,
+            Marked::InUse | Marked::No => return Taken::NotNow,
         }
         if self.kept {
             space::set_pin(path, CF_PIN_STATE_PINNED);
