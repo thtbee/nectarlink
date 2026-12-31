@@ -38,7 +38,7 @@ use crate::{
     win::{
         process,
         registry::{self, KEY, UNINSTALL_KEY},
-        update_off,
+        unlock_users, update_off,
     },
 };
 
@@ -574,6 +574,10 @@ pub fn register(dir: &Path, admin_only: bool) -> ExitCode {
 fn register_updater(dir: &Path, admin_only: bool) -> bool {
     // Without the place for their choices the task installs nothing.
     let choices = !admin_only || update_off::set_up().is_ok();
+    // Without it, unlocking with a phone ends for every account with the first that turns it off.
+    if admin_only {
+        let _ = unlock_users::set_up();
+    }
     let keeps = admin_only
         && previous::read().is_some()
         && registry::number(KEY, UPDATER_LEVEL).is_some_and(|level| level >= LEVEL)
