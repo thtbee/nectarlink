@@ -405,6 +405,19 @@ impl PadState {
     }
 }
 
+/// Body of `remote.rumble`: how the phone's controller vibrates now, as a game on
+/// the PC asked (`docs/protocol/remote.md` §3.1). Only to a phone that offers
+/// `input.rumble`. Each has both motors, so the next one replaces it; both at 0 is still.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PadRumble {
+    /// The heavy, slow motor, 0 to 255.
+    #[serde(default)]
+    pub strong: u8,
+    /// The light, quick one.
+    #[serde(default)]
+    pub weak: u8,
+}
+
 /// A mouse button on the PC (`docs/protocol/remote.md` §3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]

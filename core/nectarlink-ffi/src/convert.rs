@@ -771,6 +771,9 @@ impl Event {
                 id: device.to_string(),
                 outputs: outputs.into_iter().map(Into::into).collect(),
             },
+            NodeEvent::PadRumble { device, strong, weak } => {
+                Event::PadRumble { id: device.to_string(), strong, weak }
+            }
             NodeEvent::StorageRequested { device } => Event::StorageRequested { id: device.to_string() },
             NodeEvent::StorageChanged { device, path } => {
                 Event::StorageChanged { id: device.to_string(), path }

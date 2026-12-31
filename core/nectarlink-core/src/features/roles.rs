@@ -31,6 +31,7 @@ const PC_TO_PHONE: &[&str] = &[
     "media.",
     "deck.",
     types::PC_OUTPUTS,
+    types::REMOTE_RUMBLE,
     "unlock.",
     "wifi.",
     // A Windows PC's administrator prompt, shown on the phone.
@@ -123,6 +124,7 @@ mod tests {
             types::PHONE_TOGGLE_SET,
             types::MEDIA_COMMAND,
             types::PC_OUTPUTS,
+            types::REMOTE_RUMBLE,
             types::UNLOCK_REQUEST,
             types::LINUX_UNLOCK_SIGN,
             types::WIFI_OFFER,

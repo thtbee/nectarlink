@@ -375,6 +375,14 @@ pub enum NodeEvent {
         device: DeviceId,
         outputs: Vec<crate::PcOutput>,
     },
+    /// How this phone's controller on a paired PC vibrates now, as a game there asked
+    /// (`remote.rumble`): 0 to 255 for each motor. Repeated while either is above 0, so
+    /// without one for a second it's over.
+    PadRumble {
+        device: DeviceId,
+        strong: u8,
+        weak: u8,
+    },
     /// A paired device asked for this device's files while its toggle for them
     /// is off (`storage` on a phone, `pc_folders` on a PC). Emitted once per
     /// device, so the app can say so.

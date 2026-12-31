@@ -681,6 +681,34 @@ async fn gamepad_goes_to_pcs_that_offer_it_reliably_or_by_datagram() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_games_rumble_reaches_a_phone_that_takes_it() {
+    use nectarlink_core::{INPUT_RUMBLE, PadRumble};
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device("Pixel", DeviceKind::Phone).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    let rumble = PadRumble { strong: 200, weak: 30 };
+
+    // A phone from before it is never sent one.
+    assert!(matches!(pc.node.remote_rumble(phone_id, rumble), Err(Error::Unsupported)));
+
+    phone.node.update_power(PowerLevel::Basic, vec![INPUT_RUMBLE.into()]).await;
+    eventually("the PC knows that the phone vibrates", || pc.node.remote_rumble(phone_id, rumble).is_ok())
+        .await;
+    let felt = |e: &NodeEvent| match e {
+        NodeEvent::PadRumble { device, strong, weak } if *device == pc_id => Some((*strong, *weak)),
+        _ => None,
+    };
+    assert_eq!(wait_for(&mut phone, "the rumble", felt).await, (200, 30));
+    pc.node.remote_rumble(phone_id, PadRumble::default()).unwrap();
+    wait_for(&mut phone, "its end", |e| felt(e).filter(|motors| *motors == (0, 0))).await;
+
+    // It goes from a PC to a phone only.
+    assert!(matches!(phone.node.remote_rumble(pc_id, rumble), Err(Error::Unsupported)));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn phone_stylus_reaches_a_pc_that_takes_its_pen() {
     use nectarlink_core::{MIRROR_CAPTURE, MIRROR_PEN, PC_MIRROR_TOGGLE, PenContact, PenSample, PenTool};
     use std::sync::atomic::Ordering;
