@@ -3464,7 +3464,7 @@ object InputServer {
     private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
 
     /** The lines that press, type or move something: the wheel's finger goes before them. */
-    private val ENDS_WHEEL = setOf("D", "M", "U", "MT", "S", "PG", "K", "Y", "T", "G", "FS", "FM")
+    private val ENDS_WHEEL = setOf("D", "M", "U", "MT", MouseEvents.NAME, "S", "PG", "K", "Y", "T", "G", "FS", "FM")
 
     private class Injector {
         private val manager: Any
@@ -3478,6 +3478,11 @@ object InputServer {
             Thread(r, "wheel-finger").apply { isDaemon = true }
         }
         private var lastGamepadButtons = 0
+        /** The PC's mouse as a mouse (#1856), under [fingers]' lock like them. */
+        private val mouse = MouseEvents()
+        private val setActionButton: Method? = runCatching {
+            MotionEvent::class.java.getMethod("setActionButton", Int::class.javaPrimitiveType)
+        }.getOrNull()
         private val setDisplayId: Method? = runCatching {
             InputEvent::class.java.getMethod("setDisplayId", Int::class.javaPrimitiveType)
         }.getOrNull()
@@ -3511,6 +3516,7 @@ object InputServer {
                 // The first finger, as ever; `MT` names another (#739).
                 "D", "M", "U" -> MultiTouch.parseFirst(parts[0], rest)?.let { finger(display, it) }
                 "MT" -> MultiTouch.parse(rest)?.let { finger(display, it) }
+                MouseEvents.NAME -> MouseEvents.parse(rest)?.let { mouse(display, it) }
                 VIEWER -> if (display < 0) fromViewer(rest)
                 VIEWER_GONE -> if (display < 0) stopWatchingForHands()
                 // The mirroring on this line's display ended: its fingers lift.
@@ -3626,6 +3632,7 @@ object InputServer {
             is MotionEvent -> when {
                 event.actionMasked == MotionEvent.ACTION_SCROLL -> "scroll"
                 event.isFromSource(InputDevice.SOURCE_JOYSTICK) -> "gamepad"
+                event.isFromSource(InputDevice.SOURCE_MOUSE) -> "mouse"
                 else -> "touch"
             }
             else -> "event"
@@ -3667,14 +3674,65 @@ object InputServer {
 
         private fun finger(display: Int, line: MultiTouch.Line) = synchronized(fingers) {
             val now = SystemClock.uptimeMillis()
+            if (line.action == MultiTouch.DOWN) leaveMouse(display, now)
             fingers.handle(display, line, now).forEach { inject(display, it, now) }
         }
 
-        /** Lifts the PC's fingers on [on] (-1: the screen), or on every display when null. */
+        /**
+         * Lifts the PC's fingers on [on] (-1: the screen), or on every display when null, and
+         * takes its mouse away with any button it holds.
+         */
         fun liftFingers(on: Int?) = synchronized(fingers) {
             endWheel()
             val now = SystemClock.uptimeMillis()
             for ((display, step) in fingers.liftAll(on)) inject(display, step, now)
+            leaveMouse(on, now)
+        }
+
+        /**
+         * The PC's mouse as a mouse. Beside a finger still down it only waits, unless it presses:
+         * Android takes one of the two at a time, and the finger is what's left over then.
+         */
+        private fun mouse(display: Int, line: MouseEvents.Line) = synchronized(fingers) {
+            if (fingers.anyDown(display)) {
+                if (line.buttons == 0) return@synchronized
+                liftFingers(display)
+            }
+            val now = SystemClock.uptimeMillis()
+            mouse.handle(display, line, now).forEach { inject(display, it, now) }
+        }
+
+        private fun leaveMouse(display: Int?, now: Long) {
+            for ((on, step) in mouse.leave(display, now)) inject(on, step, now)
+        }
+
+        private fun inject(display: Int, step: MouseEvents.Step, now: Long) {
+            val properties = arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_MOUSE })
+            val coords = arrayOf(
+                MotionEvent.PointerCoords().apply {
+                    x = step.x
+                    y = step.y
+                    pressure = if (step.buttonState != 0) 1f else 0f
+                    size = 1f
+                    // Wheel down is a negative vertical scroll on Android.
+                    setAxisValue(MotionEvent.AXIS_VSCROLL, -step.dy)
+                    setAxisValue(MotionEvent.AXIS_HSCROLL, step.dx)
+                },
+            )
+            val event = MotionEvent.obtain(
+                step.downTime, now, step.action, 1, properties, coords, 0, step.buttonState, 1f, 1f, 0, 0,
+                InputDevice.SOURCE_MOUSE, 0,
+            )
+            try {
+                if (step.actionButton != 0) {
+                    // Android refuses a button's event that doesn't say which: the press itself still goes.
+                    val setter = setActionButton ?: return
+                    setter.invoke(event, step.actionButton)
+                }
+                send(display, event)
+            } finally {
+                event.recycle()
+            }
         }
 
         /**

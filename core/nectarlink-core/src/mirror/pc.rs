@@ -237,6 +237,10 @@ pub(crate) async fn input(
     {
         return Err(Error::Unsupported);
     }
+    // Nor can one before #1856 read the mouse as a mouse.
+    if matches!(input, MirrorInput::Mouse { .. }) && !shared.offers(&session.peer, mirror::INPUT_MOUSE)? {
+        return Err(Error::Unsupported);
+    }
     session.send(input_envelope(&input, mirroring)?).await
 }
 

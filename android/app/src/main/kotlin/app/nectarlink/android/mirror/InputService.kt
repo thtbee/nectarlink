@@ -270,6 +270,8 @@ class InputService : AccessibilityService() {
             is MirrorInputEvent.Scroll -> scroll(input.x, input.y, input.dx, input.dy)
             is MirrorInputEvent.Key -> key(input.key)
             is MirrorInputEvent.Text -> type(input.text)
+            // Assist plays a finger's gestures only; a PC sends a mouse where Elevated takes it.
+            is MirrorInputEvent.Mouse -> Unit
             is MirrorInputEvent.Gamepad -> {
                 app.nectarlink.android.elevated.Elevated.sendGamepad(
                     input.buttons.toInt(),
