@@ -269,6 +269,18 @@ impl Platform for DesktopPlatform {
             }
         }
     }
+    #[cfg(windows)]
+    fn remote_checked(&self, peer: &nectarlink_core::DeviceId) {
+        remote::on_checked(peer);
+    }
+    #[cfg(windows)]
+    fn secure_desktop_message(&self, peer: &nectarlink_core::DeviceId, env: nectarlink_protocol::Envelope) {
+        platform::secure_desktop_service::relay::on_message(peer, env);
+    }
+    #[cfg(windows)]
+    fn secure_desktop_peer_gone(&self, peer: &nectarlink_core::DeviceId) {
+        platform::secure_desktop_service::relay::on_peer_gone(peer);
+    }
     fn remote_hold(
         &self,
         peer: &nectarlink_core::DeviceId,

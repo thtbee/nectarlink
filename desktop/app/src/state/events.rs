@@ -318,6 +318,12 @@ impl AppState {
             | NodeEvent::PhoneWalked { .. }
             // Only a phone gets it.
             | NodeEvent::ProximityAsked { .. }
+            | NodeEvent::SecureDesktopActive { .. }
+            | NodeEvent::SecureDesktopFrame { .. }
+            | NodeEvent::SecureDesktopLive { .. }
+            | NodeEvent::SecureDesktopEnded { .. }
+            | NodeEvent::SecureDesktopEnrollAsk { .. }
+            | NodeEvent::SecureDesktopEnrollEnded { .. }
             // crate::wifi_share
             | NodeEvent::WifiOffered { .. }
             | NodeEvent::WifiOfferEnded { .. }

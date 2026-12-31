@@ -508,6 +508,26 @@ fn main() -> ExitCode {
     if options.update_service {
         return updater::run_service();
     }
+    #[cfg(windows)]
+    if options.secure_desktop_broker {
+        return ExitCode::from(platform::secure_desktop_service::run_broker() as u8);
+    }
+    #[cfg(windows)]
+    if options.secure_desktop_helper {
+        return ExitCode::from(platform::secure_desktop_service::run_helper() as u8);
+    }
+    #[cfg(windows)]
+    if let Some((dev, pipe)) = &options.secure_desktop_enroll {
+        return ExitCode::from(platform::secure_desktop_service::run_enroll(dev, pipe) as u8);
+    }
+    #[cfg(windows)]
+    if let Some(dev) = &options.secure_desktop_disable {
+        return ExitCode::from(platform::secure_desktop_service::run_disable(dev) as u8);
+    }
+    #[cfg(windows)]
+    if options.secure_desktop_repair_task {
+        return ExitCode::from(platform::secure_desktop_service::run_repair_task() as u8);
+    }
     if options.register_vcam {
         return match platform::vcam::register_hklm() {
             Ok(()) => ExitCode::SUCCESS,

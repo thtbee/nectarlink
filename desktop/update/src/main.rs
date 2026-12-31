@@ -9,7 +9,7 @@
 fn main() -> std::process::ExitCode {
     use std::process::ExitCode;
 
-    use nectarlink_update::{installed, open, service, tasks, watch, win::update_off};
+    use nectarlink_update::{installed, open, prompts, service, tasks, watch, win::update_off};
 
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -42,6 +42,7 @@ fn main() -> std::process::ExitCode {
         }
         [open::OPEN_ARG, pid] => open::run(pid.parse().unwrap_or(0), false),
         [open::OPEN_ARG, pid, open::SHOWN_ARG] => open::run(pid.parse().unwrap_or(0), true),
+        [prompts::PROMPTS_ARG] => prompts::run(),
         [watch::WATCH_ARG] => watch::run_at_sign_in(),
         [update_off::SET_UP_ARG] => match update_off::set_up() {
             Ok(()) => ExitCode::SUCCESS,

@@ -37,6 +37,8 @@ const NOT_LISTED: &[&str] = &[
     "paused",
     // A file dialog's title.
     "Choose a picture for the phone",
+    // Only after unpairing a phone that answered them.
+    "Unpaired phones can still answer administrator prompts",
 ];
 
 /// The files with Settings' rows, and the section each is in.
@@ -56,6 +58,7 @@ const FILES: &[(&str, &str)] = &[
     ("SettingsSpeakerBoostRow", "sound"),
     ("DiscordPresenceRow", "sound"),
     ("SettingsControlSection", "control"),
+    ("SecureDesktopControlRow", "control"),
     ("SettingsLockWakeSection", "lock_wake"),
     ("UnlockExtra", "lock_wake"),
     ("SettingsAppearanceSection", "appearance"),
