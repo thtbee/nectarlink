@@ -990,7 +990,6 @@
     <string name="continuity_camera_shutter_scan">Capturar documento</string>
     <string name="continuity_camera_preview_desc">Vista previa capturada</string>
     <string name="continuity_camera_corners_desc">Arrastra las esquinas para ajustar los bordes del documento</string>
-    <string name="continuity_camera_permission_denied">Permiso de cámara denegado en el teléfono</string>
     <string name="continuity_camera_not_sent">Imagen no enviada</string>
     <string name="continuity_camera_kept">%1$s no recibió la imagen. Está en este teléfono, en Pictures/Nectarlink.</string>
     <string name="continuity_camera_lost">%1$s no recibió la imagen y no se pudo guardar en este teléfono.</string>

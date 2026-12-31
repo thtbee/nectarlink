@@ -978,7 +978,6 @@
     <string name="continuity_camera_shutter_scan">문서 촬영</string>
     <string name="continuity_camera_preview_desc">촬영한 미리보기</string>
     <string name="continuity_camera_corners_desc">모서리를 드래그하여 문서 가장자리를 조정하세요</string>
-    <string name="continuity_camera_permission_denied">휴대폰에서 카메라 권한이 거부됨</string>
     <string name="continuity_camera_not_sent">사진을 보내지 못함</string>
     <string name="continuity_camera_kept">%1$s에서 사진을 받지 못했습니다. 사진은 이 휴대폰의 Pictures/Nectarlink에 있습니다.</string>
     <string name="continuity_camera_lost">%1$s에서 사진을 받지 못했고, 이 휴대폰에도 저장할 수 없었습니다.</string>

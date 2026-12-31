@@ -981,7 +981,6 @@
     <string name="continuity_camera_shutter_scan">Dokument erfassen</string>
     <string name="continuity_camera_preview_desc">Aufnahmevorschau</string>
     <string name="continuity_camera_corners_desc">Ziehe die Ecken, um die Dokumentränder anzupassen</string>
-    <string name="continuity_camera_permission_denied">Kameraberechtigung auf dem Telefon verweigert</string>
     <string name="continuity_camera_not_sent">Bild nicht gesendet</string>
     <string name="continuity_camera_kept">%1$s hat das Bild nicht erhalten. Es liegt auf diesem Telefon in Pictures/Nectarlink.</string>
     <string name="continuity_camera_lost">%1$s hat das Bild nicht erhalten, und es konnte nicht auf diesem Telefon gespeichert werden.</string>

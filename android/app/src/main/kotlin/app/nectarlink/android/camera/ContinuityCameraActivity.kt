@@ -114,6 +114,9 @@ import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** The reason a PC knows for a camera refused here (`camera.capture.cancel`): it says so in its own language. */
+private const val REFUSED = "permission_denied"
+
 /**
  * Full-screen Continuity Camera capture activity launched when a paired PC
  * requests a photo (`"photo"`) or document scan (`"scan"`).
@@ -139,7 +142,7 @@ class ContinuityCameraActivity : ComponentActivity() {
                 SystemClock.elapsedRealtime() - cameraAskedAt,
             ) { shouldShowRequestPermissionRationale(it) }
             if (unshown) PermissionPrompts.openSettings(this)
-            cancelAndFinish(getString(R.string.continuity_camera_permission_denied))
+            cancelAndFinish(REFUSED)
         }
     }
 

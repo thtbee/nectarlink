@@ -981,7 +981,6 @@
     <string name="continuity_camera_shutter_scan">Belgeyi yakala</string>
     <string name="continuity_camera_preview_desc">Yakalanan önizleme</string>
     <string name="continuity_camera_corners_desc">Belge kenarlarını ayarlamak için köşeleri sürükleyin</string>
-    <string name="continuity_camera_permission_denied">Telefonda kamera izni reddedildi</string>
     <string name="continuity_camera_not_sent">Resim gönderilmedi</string>
     <string name="continuity_camera_kept">%1$s resmi almadı. Resim bu telefonda, Pictures/Nectarlink klasöründe.</string>
     <string name="continuity_camera_lost">%1$s resmi almadı ve resim bu telefona kaydedilemedi.</string>

@@ -977,7 +977,6 @@
     <string name="continuity_camera_shutter_scan">التقاط المستند</string>
     <string name="continuity_camera_preview_desc">معاينة اللقطة</string>
     <string name="continuity_camera_corners_desc">اسحب الزوايا لضبط حواف المستند</string>
-    <string name="continuity_camera_permission_denied">تم رفض إذن الكاميرا على الهاتف</string>
     <string name="continuity_camera_not_sent">لم تُرسل الصورة</string>
     <string name="continuity_camera_kept">لم تصل الصورة إلى %1$s. وهي على هذا الهاتف في Pictures/Nectarlink.</string>
     <string name="continuity_camera_lost">لم تصل الصورة إلى %1$s، وتعذّر حفظها على هذا الهاتف.</string>

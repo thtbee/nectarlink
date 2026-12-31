@@ -974,7 +974,6 @@
     <string name="continuity_camera_shutter_scan">ドキュメントを撮影</string>
     <string name="continuity_camera_preview_desc">キャプチャしたプレビュー</string>
     <string name="continuity_camera_corners_desc">角をドラッグしてドキュメントの端を調整します</string>
-    <string name="continuity_camera_permission_denied">スマートフォンでカメラの権限が拒否されました</string>
     <string name="continuity_camera_not_sent">画像は送信されませんでした</string>
     <string name="continuity_camera_kept">%1$s に画像が届きませんでした。このスマートフォンの Pictures/Nectarlink にあります。</string>
     <string name="continuity_camera_lost">%1$s に画像が届かず、このスマートフォンにも保存できませんでした。</string>

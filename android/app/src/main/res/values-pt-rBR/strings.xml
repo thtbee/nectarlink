@@ -982,7 +982,6 @@
     <string name="continuity_camera_shutter_scan">Digitalizar documento</string>
     <string name="continuity_camera_preview_desc">Prévia da captura</string>
     <string name="continuity_camera_corners_desc">Arraste os cantos para ajustar as bordas do documento</string>
-    <string name="continuity_camera_permission_denied">Permissão da câmera negada no celular</string>
     <string name="continuity_camera_not_sent">Imagem não enviada</string>
     <string name="continuity_camera_kept">%1$s não recebeu a imagem. Ela está neste celular, em Pictures/Nectarlink.</string>
     <string name="continuity_camera_lost">%1$s não recebeu a imagem, e não foi possível salvá-la neste celular.</string>

@@ -950,7 +950,6 @@
     <string name="continuity_camera_shutter_scan">拍攝文件</string>
     <string name="continuity_camera_preview_desc">已拍攝預覽</string>
     <string name="continuity_camera_corners_desc">拖曳邊角以調整文件邊緣</string>
-    <string name="continuity_camera_permission_denied">手機上已拒絕相機權限</string>
     <string name="continuity_camera_not_sent">圖片未傳送</string>
     <string name="continuity_camera_kept">%1$s 沒有收到圖片。圖片在這支手機的 Pictures/Nectarlink 中。</string>
     <string name="continuity_camera_lost">%1$s 沒有收到圖片，圖片也無法儲存到本手機。</string>

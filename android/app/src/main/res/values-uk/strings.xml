@@ -995,7 +995,6 @@
     <string name="continuity_camera_shutter_scan">Зняти документ</string>
     <string name="continuity_camera_preview_desc">Попередній перегляд знімка</string>
     <string name="continuity_camera_corners_desc">Перетягуйте кути, щоб налаштувати межі документа</string>
-    <string name="continuity_camera_permission_denied">На телефоні заборонено доступ до камери</string>
     <string name="continuity_camera_not_sent">Знімок не надіслано</string>
     <string name="continuity_camera_kept">Знімок не дійшов до %1$s. Він на цьому телефоні в Pictures/Nectarlink.</string>
     <string name="continuity_camera_lost">Знімок не дійшов до %1$s, і його не вдалося зберегти на цьому телефоні.</string>

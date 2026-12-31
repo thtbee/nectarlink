@@ -1084,7 +1084,6 @@
     <string name="continuity_camera_shutter_scan">Ambil dokumen</string>
     <string name="continuity_camera_preview_desc">Pratinjau hasil tangkapan</string>
     <string name="continuity_camera_corners_desc">Seret sudut untuk mengatur tepi dokumen</string>
-    <string name="continuity_camera_permission_denied">Izin kamera ditolak di ponsel</string>
     <string name="continuity_camera_not_sent">Gambar tidak terkirim</string>
     <string name="continuity_camera_kept">%1$s tidak menerima gambarnya. Gambar ada di ponsel ini, di Pictures/Nectarlink.</string>
     <string name="continuity_camera_lost">%1$s tidak menerima gambarnya, dan gambar tidak dapat disimpan di ponsel ini.</string>
