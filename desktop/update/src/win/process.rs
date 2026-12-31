@@ -38,8 +38,11 @@ use super::scope;
 
 /// How many copies of the app can be asked to quit (its `win/setup_asks.rs`, and `nectarlink.nsi`).
 const COPIES: u32 = 32;
-/// Quitting takes up to 10 seconds.
-const QUITS_WITHIN: Duration = Duration::from_secs(15);
+/// How long a copy may take that heard it: it saves a recording first, for up to 30 seconds, and
+/// quitting takes up to 10. Setup waits as long (`nectarlink.nsi`, `WaitForApp`).
+pub const QUITS_WITHIN: Duration = Duration::from_secs(45);
+/// The same for copies that didn't: from before 0.1.8, or stuck.
+const UNHEARD: Duration = Duration::from_secs(15);
 
 /// Starts `cmd`. When Windows can't, that's an error right away, rather than after somebody closed
 /// the message it shows for a program that's broken or misses a DLL.
@@ -178,13 +181,16 @@ pub enum For {
 /// in time.
 pub fn make_way(dir: &Path, app: &str, why: For) {
     let events = scope::events();
+    let mut waits = UNHEARD;
     for n in 0..COPIES {
         let name = HSTRING::from(format!("{events}.{why:?}.{n}"));
         // SAFETY: a valid name; the event is closed by `Process`.
         if let Ok(event) = unsafe { OpenEventW(EVENT_MODIFY_STATE, false, &name) } {
             let event = Process(event);
             // SAFETY: a live event handle.
-            let _ = unsafe { SetEvent(event.0) };
+            if unsafe { SetEvent(event.0) }.is_ok() {
+                waits = QUITS_WITHIN;
+            }
         }
     }
     let (only_me, own) = (scope::only_me(), scope::everybodys_own());
@@ -194,7 +200,7 @@ pub fn make_way(dir: &Path, app: &str, why: For) {
     };
     let left = || with_name(app).into_iter().filter(in_the_way).collect::<Vec<u32>>();
     let since = Instant::now();
-    while !left().is_empty() && since.elapsed() < QUITS_WITHIN {
+    while !left().is_empty() && since.elapsed() < waits {
         std::thread::sleep(Duration::from_millis(200));
     }
     for pid in left() {

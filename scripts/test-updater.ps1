@@ -374,6 +374,16 @@ switch ($Part) {
         Check "$old is back because the user wanted it" ((Result).outcome -eq 'taken_back' -and (Installed) -eq $old)
         CheckWhole $old
 
+        Write-Host '== and with a recording to be saved first'
+        Fresh
+        StopApps
+        Start-Process (Setup '0.1.10' -run 'saves') -ArgumentList '/S' -Wait
+        Start-Process $exe
+        WaitFor 'it records' 20 { (Get-Content (Join-Path $data 'recording.txt')) -eq 'recording' }
+        AskTask "back $old"
+        Check "$old is back" ((Result).outcome -eq 'taken_back' -and (Installed) -eq $old)
+        Check 'and the recording was saved' ((Get-Content (Join-Path $data 'recording.txt')) -eq 'saved')
+
         Write-Host '== nightlies of one version'
         $old = '0.1.9-nightly.1'
         Fresh

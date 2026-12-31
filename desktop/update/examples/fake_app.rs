@@ -2,8 +2,8 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Stands in for the app in the test of whole updates (`scripts/test-updater.ps1`): it's installed
 //! as `nectarlink-desktop.exe` by the real setup and updated by the real updater, and behaves as
-//! `behaviour.txt` beside it says: `trial=ok|crash|hang|database`, `run=ok|crash|hang|once|without-core` (`once`: the first start
-//! gets ready and crashes, the others hang) and
+//! `behaviour.txt` beside it says: `trial=ok|crash|hang|database`, `run=ok|crash|hang|once|without-core|saves` (`once`: the first start
+//! gets ready and crashes, the others hang; `saves`: asked to quit, it takes 25 seconds to save) and
 //! `data=0|10|1` (the answer to `--can-use-data`).
 //!
 //! `--update` and `--sign <channel> <feed>` are the test's own: the first does what **Update** does.
@@ -29,7 +29,7 @@ mod fake {
         open::{OPEN_ARG, UPDATED_ARG},
         result::{self, Outcome},
         service, shared, swap, tasks, test_feed, watch,
-        win::update_off,
+        win::{scope, update_off},
     };
 
     fn dir() -> PathBuf {
@@ -126,8 +126,30 @@ mod fake {
             }
             _ => std::fs::write(data.join(watch::RAN_WELL_FILE), version()).unwrap(),
         }
+        if behaviour("run") == "saves" {
+            return save_when_asked(&data);
+        }
         // Until setup or the updater ends it, or the test.
         std::thread::sleep(Duration::from_secs(1200));
+        ExitCode::SUCCESS
+    }
+
+    /// Quits when it's asked to, as the app does (its `win/setup_asks.rs`), and has a recording to
+    /// save first.
+    #[allow(unsafe_code)]
+    fn save_when_asked(data: &Path) -> ExitCode {
+        use windows::{
+            Win32::System::Threading::{CreateEventW, INFINITE, WaitForSingleObject},
+            core::HSTRING,
+        };
+        let name = HSTRING::from(format!("{}.Update.0", scope::events()));
+        // SAFETY: a valid name; the event goes with this program.
+        let asked = unsafe { CreateEventW(None, false, false, &name) }.unwrap();
+        std::fs::write(data.join("recording.txt"), "recording").unwrap();
+        // SAFETY: a live event handle.
+        unsafe { WaitForSingleObject(asked, INFINITE) };
+        std::thread::sleep(Duration::from_secs(25));
+        std::fs::write(data.join("recording.txt"), "saved").unwrap();
         ExitCode::SUCCESS
     }
 
