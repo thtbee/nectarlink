@@ -87,7 +87,8 @@ pub fn install(progress: impl FnMut(u64, u64)) -> Result<(), String> {
     // With automatic updates off on this PC (any account's choice) the task
     // installs nothing, so the installer asks for an administrator instead.
     // So does this version when the task was asked for it before and didn't install it.
-    let failed = attempt::task_failed(&core_host::host().data_dir, &update.version);
+    // Not in a copy that's only this account's: an administrator could do nothing more there.
+    let failed = !only_me() && attempt::task_failed(&core_host::host().data_dir, &update.version);
     if hand_to_task(failed, || task_registered() && task_may_install()) {
         match install_with_task(true) {
             Ok(()) => return Ok(()),

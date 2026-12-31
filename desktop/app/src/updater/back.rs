@@ -22,6 +22,7 @@ static UPDATED: AtomicBool = AtomicBool::new(false);
 /// This copy starts on the user's data, in `data_dir`: it hasn't run yet.
 pub fn starting(data_dir: &Path) {
     trial::clear_leftover(data_dir);
+    everyone::clear_leftover(data_dir);
     let _ = std::fs::remove_file(data_dir.join(RAN_WELL_FILE));
     COUNTS.store(true, Ordering::Release);
 }

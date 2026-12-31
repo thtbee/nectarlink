@@ -374,6 +374,7 @@ const QML: &[&str] = &[
     "qml/setup/SadBee.qml",
     "qml/setup/SetupButton.qml",
     "qml/setup/SetupWindow.qml",
+    "qml/setup/WhoChoices.qml",
 ];
 
 /// QML singletons.

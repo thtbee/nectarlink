@@ -10,6 +10,10 @@ QtObject {
     property bool canInstallUnattended: false
     property bool offForAnotherAccount: false
     property bool canUpdate: false
+    // Installed only for this account.
+    property bool onlyMe: false
+    property int installForEveryoneCalls: 0
+    function installForEveryone() { installForEveryoneCalls++ }
     property bool updateBusy: false
     property double updateCheckedAt: 0
     property double updateProgress: 0

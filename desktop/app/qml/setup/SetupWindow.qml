@@ -326,9 +326,15 @@ NativeWindow {
                 color: window.phase === "failed" ? window.danger : window.muted
                 text: window.phase === "failed" ? Setup.message
                     : window.phase === "working" ? Setup.step
+                    : window.removing && Setup.otherCopyStays
+                    ? qsTr("This PC has two copies of NectarLink. This uninstalls one of them. Your settings and pairings stay for the other.")
                     : window.removing
                     ? qsTr("This uninstalls NectarLink and deletes its settings and pairings on this PC. Files you received stay in %1.").arg(Setup.receivedFolder)
                       + (Setup.hasTextsBackup ? "\n\n" + qsTr("The backup of your phone's texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.") : "")
+                    : Setup.kind === "move" && Setup.onlyMe
+                    ? qsTr("Installs NectarLink only for you. Your settings and pairings stay. It's then removed for everyone else on this PC, so Windows asks for an administrator.")
+                    : Setup.kind === "move"
+                    ? qsTr("Installs NectarLink for everyone on this PC, in place of your own copy. Your settings and pairings stay.")
                     : Setup.kind === "update"
                     ? qsTr("Update from %1 to %2. Your settings and pairings stay.").arg(Setup.installedVersion).arg(Setup.version)
                     : Setup.kind === "reinstall"
@@ -370,6 +376,35 @@ NativeWindow {
                 font.pixelSize: 13
                 color: window.danger
                 text: Setup.message
+            }
+
+            // For everyone, or only for this account, which needs no administrator (Windows; #901).
+            // What's installed already is updated as it is: the other kind is a link further down.
+            Item { width: 1; height: whoRow.visible ? 20 : 0 }
+            WhoChoices {
+                id: whoRow
+                visible: window.phase === "welcome" && !window.removing && Setup.canChooseWho && Setup.kind === "fresh"
+                anchors.horizontalCenter: parent.horizontalCenter
+                height: visible ? implicitHeight : 0
+                ink: window.ink
+                muted: window.muted
+                track: window.track
+                panel: window.panel
+                focusColor: window.honey
+            }
+            Text {
+                objectName: "onlyMeNote"
+                visible: window.phase === "welcome" && !window.removing && Setup.onlyMe
+                    && (Setup.kind === "fresh" || Setup.kind === "move")
+                width: parent.width
+                topPadding: 8
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                font.family: "Figtree"
+                font.pixelSize: 12
+                color: window.muted
+                text: (Setup.kind === "fresh" ? qsTr("Needs no administrator.") + " " : "")
+                    + qsTr("Unlock with phone, and the phone as a webcam in other apps, need NectarLink installed for everyone.")
             }
 
             Item { width: 1; height: window.phase === "working" ? 0 : 30 }
@@ -507,6 +542,16 @@ NativeWindow {
                 text: Setup.dirNote
             }
 
+            Item { width: 1; height: otherWho.visible ? 12 : 0 }
+            TextLink {
+                id: otherWho
+                objectName: "otherWho"
+                visible: window.phase === "welcome" && !window.removing && Setup.canChooseWho && Setup.kind !== "fresh"
+                anchors.horizontalCenter: parent.horizontalCenter
+                color: window.muted
+                text: Setup.onlyMe ? qsTr("Install for everyone instead") : qsTr("Install only for me instead")
+                onOpened: Setup.chooseWho(!Setup.onlyMe)
+            }
             Item { width: 1; height: shortcutChoice.visible ? 14 : 18 }
             TextLink {
                 visible: window.phase === "welcome" && !window.removing
@@ -651,7 +696,13 @@ NativeWindow {
                         font.pixelSize: 14
                         color: window.muted
                         textFormat: Text.StyledText
-                        text: qsTr("NectarLink goes into Program Files, or the folder you choose, for everyone on this PC. Setup also:")
+                        text: Setup.onlyMe
+                            ? qsTr("NectarLink goes into a folder of your own Windows account, only for you. Setup also:")
+                            + "<br>&#8226; " + qsTr("adds a Start menu shortcut, and a desktop one if you leave that ticked, and starts it with Windows (turn this off in Settings)")
+                            + "<br>&#8226; " + qsTr("adds it to the Windows Share sheet")
+                            + "<br><br>" + qsTr("Updates install without asking. Windows may ask whether your phone may connect: that needs an administrator once.")
+                            + "<br><br>" + qsTr("It checks GitHub for updates and sends a small daily count. You can turn both off in Settings. Everything else is sent only to your own devices.")
+                            : qsTr("NectarLink goes into Program Files, or the folder you choose, for everyone on this PC. Setup also:")
                             + "<br>&#8226; " + qsTr("allows it through Windows Firewall on private networks, so your phone can connect")
                             + "<br>&#8226; " + qsTr("adds a task that installs updates without an administrator prompt, where only administrators can change the folder")
                             + "<br>&#8226; " + qsTr("adds a Start menu shortcut, and a desktop one if you leave that ticked, and starts it with Windows (turn this off in Settings)")
