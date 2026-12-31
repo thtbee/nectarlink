@@ -103,6 +103,9 @@ pub mod qobject {
         /// Phone number to pre-fill in the Calls page dialer when opened from a
         /// clipboard context chip ("" when none).
         #[qproperty(QString, pending_dial)]
+        /// The tray menu asked to clear every phone's notifications (#1885): the
+        /// Notifications page asks, and takes this back.
+        #[qproperty(bool, clear_notifications_asked)]
         /// Command Palette state and latest open latency measurement.
         #[qproperty(bool, command_palette_open)]
         #[qproperty(f64, command_palette_open_ms)]
@@ -549,6 +552,7 @@ pub struct AppControllerRust {
     current_page: QString,
     current_device: i32,
     pending_dial: QString,
+    clear_notifications_asked: bool,
     command_palette_open: bool,
     command_palette_open_ms: f64,
     guide_doc_open: bool,
@@ -560,6 +564,8 @@ pub struct AppControllerRust {
     selected: Option<(DeviceId, i32)>,
     last_tray_tooltip: String,
     last_tray_batteries: Vec<String>,
+    /// Whether the tray's menu offers to clear phone notifications.
+    tray_can_clear: bool,
     tray: Option<tray::Tray>,
     /// The media tray icon (#911), while it's turned on.
     #[cfg(any(windows, target_os = "linux"))]
@@ -681,6 +687,7 @@ impl cxx_qt::Initialize for qobject::AppController {
             open_link: tr!("App", "Open copied link on phone"),
             pause_notifications: tr!("App", "Pause phone notifications"),
             resume_notifications: tr!("App", "Resume phone notifications"),
+            clear_notifications: tr!("App", "Clear phone notifications…"),
             show_island: tr!("App", "Show Nectar Island"),
             quit: tr!("App", "Quit NectarLink"),
         };
@@ -691,6 +698,12 @@ impl cxx_qt::Initialize for qobject::AppController {
                 tray.set_notifications_paused(crate::notifications::paused());
                 self.as_mut().rust_mut().tray = Some(tray);
                 crate::note_tray_ready();
+                super::subscribe(
+                    self.qt_thread(),
+                    Changes::NOTIFICATIONS | Changes::APPS,
+                    Self::refresh_tray_notifications,
+                );
+                self.as_mut().refresh_tray_notifications();
             }
             Err(e) => tracing::warn!(error = %e, "no tray icon"),
         }
@@ -767,6 +780,18 @@ impl qobject::AppController {
             (s.devices.len(), connected.len(), tray_battery(s, &connected), waiting_in_queue(s))
         });
         self.apply_tray_tooltip(devices, online, battery, waiting_count);
+    }
+
+    /// Whether the tray's menu can clear phone notifications now.
+    fn refresh_tray_notifications(mut self: Pin<&mut Self>) {
+        let can = core_host::host().hub.read(|s| s.dismissible(None).next().is_some());
+        if self.rust().tray_can_clear == can {
+            return;
+        }
+        if let Some(tray) = self.rust().tray.as_ref() {
+            tray.set_can_clear_notifications(can);
+        }
+        self.as_mut().rust_mut().tray_can_clear = can;
     }
 
     fn apply_tray_tooltip(
