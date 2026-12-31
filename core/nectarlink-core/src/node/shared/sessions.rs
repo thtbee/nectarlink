@@ -26,6 +26,39 @@ impl Shared {
         let is_usb = self.is_usb_connection(&conn);
         #[cfg(feature = "test-support")]
         self.holds.pass_blocking("register.usb_read");
+        // One new session at a time: what's settled here stays so until it's in the map, and what
+        // an older one of the same device said is never stored over a newer one's.
+        let _turn = lock(&self.registering);
+        {
+            let sessions = lock(&self.sessions);
+            if self.takes_no_sessions() {
+                drop(sessions);
+                conn.close(VarInt::from_u32(CLOSE_NORMAL), self.stopping_reason());
+                return None;
+            }
+            if let Some(existing) = sessions.get(&peer).filter(|s| s.is_alive()) {
+                // One that sleeps lost its sessions as its app was stopped, however new they are.
+                let kept_for =
+                    if self.sleeps(&peer) { KEPT_OVER_A_SLEEPERS_GREETING } else { KEPT_OVER_A_GREETING };
+                let over_there = !is_usb && dialer == peer && existing.started.elapsed() >= kept_for;
+                if !over_there && keeps_existing_session(is_usb, existing, dialer) {
+                    drop(sessions);
+                    conn.close(VarInt::from_u32(CLOSE_DUPLICATE), b"duplicate");
+                    return None;
+                }
+            }
+        }
+        // Not under the sessions lock: whoever looks for a session, of any device, waits for
+        // that, and the disk can be slow. And before the session is in the map: whoever finds it
+        // there goes by what's stored.
+        #[cfg(feature = "test-support")]
+        self.holds.pass_blocking("register.store");
+        let (effective_device, caps) = self.store_hello(&peer, &remote);
+        // Things may have changed meanwhile.
+        if self.turns_away(&conn, &peer) {
+            return None;
+        }
+
         // Read before the sessions lock, which the proximity side doesn't nest in.
         let held_while_away = self.holds_while_away(&peer);
         let mut sessions = lock(&self.sessions);
@@ -37,19 +70,18 @@ impl Shared {
             conn.close(VarInt::from_u32(CLOSE_NORMAL), self.stopping_reason());
             return None;
         }
+        // The same with unpairing, which removes the device and then its session (read from
+        // memory: it was just read above).
+        if !self.store.is_paired(&peer).unwrap_or(false) {
+            drop(sessions);
+            conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), UNPAIRED);
+            return None;
+        }
         // The PC says `pc_active` only when it changes, so a new session takes it over.
         let quieted = sessions.get(&peer).is_some_and(|s| s.is_quieted());
         let mut carries_on = false;
+        // The one looked at above, unless it ended since: only this puts any there.
         if let Some(existing) = sessions.get(&peer).filter(|s| s.is_alive()) {
-            // One that sleeps lost its sessions as its app was stopped, however new they are.
-            let kept_for =
-                if self.sleeps(&peer) { KEPT_OVER_A_SLEEPERS_GREETING } else { KEPT_OVER_A_GREETING };
-            let over_there = !is_usb && dialer == peer && existing.started.elapsed() >= kept_for;
-            if !over_there && keeps_existing_session(is_usb, existing, dialer) {
-                drop(sessions);
-                conn.close(VarInt::from_u32(CLOSE_DUPLICATE), b"duplicate");
-                return None;
-            }
             carries_on = moves_to_the_cable(is_usb, existing.path());
             existing.close(CLOSE_DUPLICATE, b"duplicate");
         }
@@ -65,7 +97,6 @@ impl Shared {
         if localsend_changed {
             self.emit(NodeEvent::LocalSendChanged);
         }
-        let (effective_device, caps) = self.store_hello(&peer, &remote);
 
         // The pen starts afresh with the session, before it can carry any:
         // the other side's numbering may have started over with it (its app

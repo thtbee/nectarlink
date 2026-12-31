@@ -220,6 +220,7 @@ impl Node {
             events,
             latest: Mutex::default(),
             sessions: Mutex::new(HashMap::new()),
+            registering: Mutex::new(()),
             links: Mutex::new(HashMap::new()),
             supervisors: Mutex::new(HashMap::new()),
             discovered: Mutex::new(HashMap::new()),

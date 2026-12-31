@@ -322,6 +322,9 @@ pub(crate) struct Shared {
     /// What an app that fell behind the events needs again (see [`crate::Resync`]).
     latest: Mutex<crate::resync::LatestState>,
     sessions: Mutex<HashMap<DeviceId, Arc<Session>>>,
+    /// Held all through [`Shared::register_session`]: new sessions come in one after another.
+    /// Taken before `sessions`, never while holding that.
+    registering: Mutex<()>,
     links: Mutex<HashMap<DeviceId, LinkState>>,
     supervisors: Mutex<HashMap<DeviceId, Supervisor>>,
     discovered: Mutex<HashMap<DeviceId, DiscoveredDevice>>,
