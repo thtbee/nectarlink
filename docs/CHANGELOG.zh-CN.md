@@ -345,6 +345,8 @@ missing.
   电脑上切换页面不再卡顿
 - Pairing gets through more often, and says what's wrong when it can't
   配对更容易成功，失败时会说明原因
+- NectarLink says when Android blocks its network or a phone on a cable isn't ready
+  Android 阻止联网或 USB 手机未就绪时会明确提示
 - A USB cable is used as soon as it's plugged in
   插入 USB 线后立即通过 USB 传输
 - A phone on a cable no longer disconnects every minute
