@@ -323,7 +323,7 @@ internal enum class SettingRow(
     EXPORT_SETTINGS("storage.export", sec(SettingsSection.STORAGE), R.string.settings_export, R.string.settings_export_hint, "JSON"),
     IMPORT_SETTINGS("storage.import", sec(SettingsSection.STORAGE), R.string.settings_import, R.string.settings_import_hint, "JSON"),
     DAILY_COUNT("storage.daily", sec(SettingsSection.STORAGE), R.string.settings_daily_count_title, R.string.settings_daily_count_body),
-    PRIVACY_POLICY("storage.policy", sec(SettingsSection.STORAGE), R.string.disclosure_privacy_policy, R.string.settings_privacy_body, gate = RowGate.PRIVACY_PAGE),
+    PRIVACY_POLICY("storage.policy", sec(SettingsSection.STORAGE), R.string.disclosure_privacy_policy, gate = RowGate.PRIVACY_PAGE),
 
     // Help and about
     REPORT("help.report", sec(SettingsSection.HELP), R.string.report_title, R.string.report_entry_body),
@@ -357,7 +357,7 @@ internal enum class SettingRow(
     DEV_MIRROR_ASK("dev.mirrorAsk", dev(DeviceKinds.PC), R.string.mirror_ask_toggle, R.string.mirror_ask_hint),
     DEV_MANAGE_APPS("dev.manage", dev(DeviceKinds.PC), R.string.manage_apps_toggle, R.string.manage_apps_hint, gate = RowGate.NOT_PLAY, also = listOf(R.string.elevated_title)),
     DEV_MIC("dev.mic", dev(DeviceKinds.PC), R.string.mic_pc_toggle, R.string.mic_pc_toggle_hint),
-    DEV_AUTO_START("dev.auto", dev(DeviceKinds.PC), R.string.start_without_asking_toggle, R.string.start_without_asking_hint, gate = RowGate.NOT_PLAY, also = listOf(R.string.elevated_title)),
+    DEV_AUTO_START("dev.auto", dev(DeviceKinds.PC), R.string.start_without_asking_toggle, gate = RowGate.NOT_PLAY, also = listOf(R.string.elevated_title)),
     DEV_WIFI("dev.wifi", dev(DeviceKinds.PC), R.string.wifi_toggle, R.string.wifi_toggle_hint, "Wi-Fi WLAN"),
     DEV_WIFI_SHARE("dev.wifiShare", dev(DeviceKinds.PC), R.string.wifi_share_row, R.string.wifi_share_row_hint, "Wi-Fi WLAN WPA QR"),
     DEV_CLIP_SHARE("dev.share", dev(DeviceKinds.ANY), R.string.clip_share_toggle, R.string.clip_share_hint),

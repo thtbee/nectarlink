@@ -788,7 +788,6 @@
     <string name="unlock_key_refused_text">محل امن نگهداری کلید در این گوشی کلید را قبول نکرد. از NectarLink یک گزارش بفرستید تا بررسی کنیم.</string>
     <string name="mic_pc_toggle_hint_auto">این کامپیوتر می‌تواند میکروفون را همان لحظه روشن کند، بدون زدن چیزی روی گوشی.</string>
     <string name="start_without_asking_toggle">شروع دوربین و میکروفون بدون پرسیدن</string>
-    <string name="start_without_asking_hint">این کامپیوتر می‌تواند بدون زدن چیزی روی گوشی روشنشان کند.</string>
     <string name="mirror_ask_toggle">پرسیدن پیش از اشتراک صفحه</string>
     <string name="mirror_ask_hint">این کامپیوتر پیش از دیدن صفحه‌تان یا باز کردن برنامه در اینجا منتظر تأیید شما می‌ماند. تا آن وقت نمی‌تواند تایپ کند یا از ماوسش استفاده کند. اگر خاموش باشد، Elevated همان لحظه به اشتراک می‌گذارد.</string>
     <string name="manage_apps_toggle">مدیریت برنامه‌ها از این کامپیوتر</string>
@@ -1349,7 +1348,6 @@
     <string name="guide_notif_where">تنظیمات › اعلان‌ها</string>
     <string name="guide_notif_need_2">اگر برنامه را از فایل نصب کرده‌اید: «مجاز کردن تنظیمات محدودشده» در اطلاعات برنامه (اندروید ۱۳ به بالا).</string>
     <string name="guide_notif_phone_1">تنظیمات › اعلان‌ها را باز کنید و روی «اجازه دادن» بزنید.</string>
-    <string name="guide_notif_phone_2">‏NectarLink را در دسترسی اعلان‌های اندروید روشن کنید.</string>
     <string name="guide_notif_pc_1">در مرکز اعلان کامپیوتر و در NectarLink دیده می‌شوند.</string>
     <string name="guide_notif_pc_2">روی کارت جواب بدهید، یا آن را ببندید تا از هر دو دستگاه پاک شود.</string>
     <string name="guide_notif_privacy">رمزنگاری‌شده به کامپیوترهایتان می‌روند و روی این گوشی نمی‌مانند.</string>
@@ -1387,7 +1385,6 @@
     <string name="guide_clip_phone_2">در خانه «تاریخچه کلیپ‌بورد» را باز کنید تا موارد را کپی، سنجاق یا حذف کنید.</string>
     <string name="guide_clip_pc_1">چیزی که روی کامپیوتر کپی می‌کنید به کلیپ‌بورد این گوشی می‌آید.</string>
     <string name="guide_clip_privacy">تاریخچه روی این گوشی رمزنگاری شده است. چیزهایی که برنامه‌های مدیریت رمز حساس علامت زده‌اند در آن نمی‌آیند.</string>
-    <string name="guide_clip_limits">در اندروید ۱۰ به بالا، NectarLink برای خواندن کلیپ‌بورد در پس‌زمینه به Elevated نیاز دارد.</string>
     <string name="guide_tile_title">ارسال کلیپ‌بورد</string>
     <string name="guide_tile_summary">کلیپ‌بوردتان را از هر برنامه‌ای با یک کاشی «تنظیمات سریع» به کامپیوتر بفرستید.</string>
     <string name="guide_tile_where">تنظیمات سریع اندروید › ارسال کلیپ‌بورد</string>
@@ -1491,11 +1488,9 @@
     <string name="guide_recorder_phone_2">برای علامت زدن یک لحظه روی «افزودن نشانه» بزنید و در پایان روی «ارسال».</string>
     <string name="guide_recorder_pc_1">ضبط‌ها به «دانلودها» و Timeline کامپیوتر می‌رسند.</string>
     <string name="guide_recorder_privacy">فقط هنگام ضبط از میکروفون استفاده می‌کند. ضبط‌ها تا وقتی فرستاده شوند در حافظه خصوصی می‌مانند.</string>
-    <string name="guide_recorder_limits">برای کامپیوتر آفلاین، ضبط اینجا منتظر می‌ماند و وقتی وصل شد می‌رود.</string>
     <string name="guide_remote_title">کنترل کامپیوتر</string>
     <string name="guide_remote_summary">از گوشی به‌عنوان تاچ‌پد، کیبورد، میکروفون دیکته، ماوس هوایی یا کنترل اسلاید برای کامپیوتر استفاده کنید.</string>
     <string name="guide_remote_where">خانه › کنترل › کنترل کامپیوتر</string>
-    <string name="guide_remote_phone_1">در خانه روی «کنترل کامپیوتر» بزنید.</string>
     <string name="guide_remote_phone_2">بین تاچ‌پد، ماوس هوایی، اسلایدها، صفحه و کیبورد جابه‌جا شوید.</string>
     <string name="guide_remote_pc_1">وقتی کامپیوتر پرسید، همان‌جا اجازه بدهید.</string>
     <string name="guide_remote_limits">ماوس هوایی به گوشی‌ای با ژیروسکوپ نیاز دارد.</string>
@@ -1906,7 +1901,6 @@
     <string name="settings_daily_count_body">روزی یک بار: نسخه برنامه، سیستم و مدل دستگاه، اینکه هر امکان چند بار کار کرد یا نکرد، و یک شناسه تصادفی که فقط برای همین آمار ساخته شده.</string>
     <string name="deck_confirm_restart_title">‏%1$s ری‌استارت شود؟</string>
     <string name="deck_confirm_shut_down_title">‏%1$s خاموش شود؟</string>
-    <string name="deck_confirm_power_text">برنامه‌هایی که کار ذخیره‌نشده دارند هنوز می‌توانند جلویش را بگیرند.</string>
     <string name="deck_confirm_restart">ری‌استارت</string>
     <string name="deck_confirm_shut_down">خاموش کردن</string>
     <string name="deck_default_restart">ری‌استارت</string>
@@ -2197,7 +2191,6 @@
     <string name="disclosure_privacy_policy">سیاست حریم خصوصی</string>
     <string name="apps_share_off">کامپیوترهای جفت‌شده برنامه‌های این گوشی را نمی‌بینند.</string>
     <string name="apps_share_on">کامپیوترهای جفت‌شده برنامه‌های این گوشی را می‌بینند.</string>
-    <string name="settings_privacy_body">‏NectarLink چه می‌فرستد، به کجا می‌رود و چه چیزی روی دستگاه‌هایتان می‌ماند.</string>
     <string name="confirm_uninstall_title">‏%1$s حذف نصب شود؟</string>
     <string name="confirm_uninstall_text">‏%1$s این را خواسته است. برای تأیید روی این گوشی بزنید.</string>
     <string name="confirm_trash_title">عکس‌ها و ویدیوها به سطل زباله بروند؟</string>
@@ -2289,7 +2282,6 @@
     <string name="settings_relay_hint">برای اینترنت موبایل، وقتی از وای‌فای دورید.</string>
     <string name="settings_away_page_title">وقتی دورید</string>
     <string name="settings_away_intro">برای %1$s. گوشی تشخیص می‌دهد کی نزدیکید و این محدودیت‌ها را نگه می‌دارد.</string>
-    <string name="settings_device_intro">کارهایی که %1$s روی این گوشی می‌تواند بکند.</string>
     <string name="settings_device_access">چیزهایی که می‌تواند استفاده کند</string>
     <string name="device_use_notifications">اعلان‌ها</string>
     <string name="device_use_notifications_hint">اعلان‌های این گوشی را آنجا نشان می‌دهد تا بخوانید، جواب بدهید و پاک کنید.</string>

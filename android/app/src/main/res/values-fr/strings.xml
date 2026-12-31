@@ -755,7 +755,6 @@
     <string name="unlock_key_refused_text">Le stockage sécurisé de clés de ce téléphone a refusé la clé. Envoyez un rapport depuis NectarLink pour que nous puissions examiner le problème.</string>
     <string name="mic_pc_toggle_hint_auto">Ce PC peut activer le microphone aussitôt, sans rien toucher sur le téléphone.</string>
     <string name="start_without_asking_toggle">Démarrer la caméra et le microphone sans demander</string>
-    <string name="start_without_asking_hint">Ce PC peut les activer sans rien toucher sur le téléphone.</string>
     <string name="mirror_ask_toggle">Demander avant de partager mon écran</string>
     <string name="mirror_ask_hint">Ce PC attend votre accord avant de voir votre écran ou d\'ouvrir une appli ici. D\'ici là, il ne peut pas non plus écrire ni utiliser sa souris. Si cette option est désactivée, Elevated partage aussitôt.</string>
     <string name="manage_apps_toggle">Gérer les applis depuis ce PC</string>
@@ -1300,7 +1299,6 @@
     <string name="guide_notif_where">Paramètres › Notifications</string>
     <string name="guide_notif_need_2">Si vous avez installé l\'appli depuis un fichier : Autoriser les paramètres restreints dans Infos sur l\'appli (Android 13+).</string>
     <string name="guide_notif_phone_1">Ouvrez Paramètres › Notifications et touchez Autoriser.</string>
-    <string name="guide_notif_phone_2">Activez NectarLink dans l\'accès aux notifications d\'Android.</string>
     <string name="guide_notif_pc_1">Elles s\'affichent dans le centre de notifications du PC et dans NectarLink.</string>
     <string name="guide_notif_pc_2">Répondez sur la carte, ou effacez-la pour la retirer des deux appareils.</string>
     <string name="guide_notif_privacy">Elles sont envoyées chiffrées à vos PC et ne sont pas conservées sur ce téléphone.</string>
@@ -1338,7 +1336,6 @@
     <string name="guide_clip_phone_2">Ouvrez l\'Historique du presse-papiers sur l\'Accueil pour copier, épingler ou supprimer des éléments.</string>
     <string name="guide_clip_pc_1">Ce que vous copiez sur le PC arrive dans le presse-papiers de ce téléphone.</string>
     <string name="guide_clip_privacy">L\'historique est chiffré sur ce téléphone. Ce que les gestionnaires de mots de passe marquent comme sensible en est exclu.</string>
-    <string name="guide_clip_limits">Sur Android 10+, NectarLink a besoin d\'Elevated pour lire le presse-papiers en arrière-plan.</string>
     <string name="guide_tile_title">Envoyer le presse-papiers</string>
     <string name="guide_tile_summary">Envoyez votre presse-papiers vers votre PC depuis n\'importe quelle appli, avec une tuile des Paramètres rapides.</string>
     <string name="guide_tile_where">Volet Paramètres rapides Android › Envoyer le presse-papiers</string>
@@ -1442,11 +1439,9 @@
     <string name="guide_recorder_phone_2">Touchez Ajouter un marqueur pour marquer un moment, et Envoyer quand vous avez fini.</string>
     <string name="guide_recorder_pc_1">Les enregistrements arrivent dans Téléchargements et la Timeline de votre PC.</string>
     <string name="guide_recorder_privacy">Utilise le microphone uniquement pendant l\'enregistrement. Les enregistrements restent dans un stockage privé jusqu\'à leur envoi.</string>
-    <string name="guide_recorder_limits">Si le PC est hors ligne, l\'enregistrement attend ici et part quand il se reconnecte.</string>
     <string name="guide_remote_title">Contrôler le PC</string>
     <string name="guide_remote_summary">Utilisez votre téléphone comme pavé tactile, clavier, micro de dictée, souris aérienne ou télécommande de diapositives pour votre PC.</string>
     <string name="guide_remote_where">Accueil › Contrôle › Contrôler le PC</string>
-    <string name="guide_remote_phone_1">Sur l\'Accueil, touchez Contrôler le PC.</string>
     <string name="guide_remote_phone_2">Basculez entre Pavé tactile, Souris aérienne, Diapositives, Écran et Clavier.</string>
     <string name="guide_remote_pc_1">Autorisez-le sur votre PC quand il le demande.</string>
     <string name="guide_remote_limits">La souris aérienne nécessite un téléphone avec gyroscope.</string>
@@ -1841,7 +1836,6 @@
     <string name="settings_daily_count_body">Une fois par jour : la version de l\'appli, la plateforme et le modèle, la fréquence de réussite ou d\'échec de chaque fonction, et un identifiant aléatoire créé uniquement pour ce comptage.</string>
     <string name="deck_confirm_restart_title">Redémarrer %1$s ?</string>
     <string name="deck_confirm_shut_down_title">Éteindre %1$s ?</string>
-    <string name="deck_confirm_power_text">Les applis ayant du travail non enregistré peuvent encore l\'empêcher.</string>
     <string name="deck_confirm_restart">Redémarrer</string>
     <string name="deck_confirm_shut_down">Éteindre</string>
     <string name="deck_default_restart">Redémarrer</string>
@@ -2132,7 +2126,6 @@
     <string name="disclosure_privacy_policy">Politique de confidentialité</string>
     <string name="apps_share_off">Les PC associés ne voient pas les applis de ce téléphone.</string>
     <string name="apps_share_on">Les PC associés voient les applis de ce téléphone.</string>
-    <string name="settings_privacy_body">Ce que NectarLink envoie, où cela va et ce qui reste sur vos appareils.</string>
     <string name="confirm_uninstall_title">Désinstaller %1$s ?</string>
     <string name="confirm_uninstall_text">%1$s l\'a demandé. Touchez pour confirmer sur ce téléphone.</string>
     <string name="confirm_trash_title">Déplacer les photos et vidéos dans la corbeille ?</string>
@@ -2224,7 +2217,6 @@
     <string name="settings_relay_hint">Pour les données mobiles, lorsque vous êtes loin du Wi-Fi.</string>
     <string name="settings_away_page_title">Quand vous êtes loin</string>
     <string name="settings_away_intro">Pour %1$s. Le téléphone détermine si vous êtes proche et applique ces limites.</string>
-    <string name="settings_device_intro">Ce que %1$s peut faire sur ce téléphone.</string>
     <string name="settings_device_access">Ce qu\'il peut utiliser</string>
     <string name="device_use_notifications">Notifications</string>
     <string name="device_use_notifications_hint">Y affiche les notifications de ce téléphone, pour les lire, y répondre et les effacer.</string>

@@ -151,7 +151,7 @@ internal fun DevicePage(
                     SwitchRow(
                         key = SettingRow.DEV_AUTO_START.key,
                         title = stringResource(R.string.start_without_asking_toggle),
-                        hint = stringResource(R.string.start_without_asking_hint),
+                        hint = null,
                         checked = auto,
                         icon = NectarIcons.Pref.Camera,
                         needs = Needs.ELEVATED,
@@ -292,7 +292,7 @@ internal fun DevicePage(
     }
 }
 
-/** The device's badge, its name large, and whether it's connected; then what this page is for. */
+/** The device's badge, its name large, and whether it's connected. */
 @Composable
 private fun DeviceHeader(device: Device) {
     Column(Modifier.fillMaxWidth()) {
@@ -307,7 +307,6 @@ private fun DeviceHeader(device: Device) {
                 ConnectionLine(device.online)
             }
         }
-        PageNote(stringResource(R.string.settings_device_intro, device.name), Modifier.padding(start = 0.dp))
         Spacer(Modifier.height(2.dp))
     }
 }

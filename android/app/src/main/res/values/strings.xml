@@ -48,7 +48,7 @@
     <string name="pair_unreached_no_answer">The PC didn\'t answer. Check its firewall with Connection Doctor in NectarLink there. Guest Wi-Fi and some routers block it too; a USB cable works then.</string>
     <string name="pair_unreached_vpn">A VPN is on. If it still doesn\'t work, turn it off while you pair.</string>
     <string name="pair_open_wifi">Wi-Fi settings</string>
-    <string name="pair_blocked_vpn">Android is blocking NectarLink\'s network. This happens when your VPN is off while “Block connections without VPN” is on. Turn the VPN on, or turn that off in VPN settings.</string>
+    <string name="pair_blocked_vpn">Android blocks NectarLink\'s network, usually because your VPN is off while “Block connections without VPN” is on. Turn the VPN on, or that setting off.</string>
     <string name="pair_open_vpn">VPN settings</string>
     <string name="network_permission_off">This phone doesn\'t let NectarLink use the network. In App info, open Permissions and allow Network.</string>
     <string name="pair_failed_not_pairing">The other device isn\'t ready to pair. Open its pairing screen, then try again.</string>
@@ -136,7 +136,7 @@
     <string name="write_settings_off">Lets your PC change it.</string>
     <string name="local_network_title">Reach your PC on this network</string>
     <string name="clipboard_startup_title">Share the last copy on startup</string>
-    <string name="clipboard_startup_text">When NectarLink starts or Elevated reconnects, the last text you copied goes to paired PCs with clipboard sharing on. Text marked sensitive stays on this phone.</string>
+    <string name="clipboard_startup_text">Also when Elevated reconnects. It goes to connected PCs you share your clipboard with. Text marked sensitive stays on this phone.</string>
     <string name="local_network_text">Allow NectarLink to reach devices on your network, so it can find your PC.</string>
     <string name="channel_elevated">Wireless debugging setup</string>
     <string name="elevated_title">Elevated</string>
@@ -144,7 +144,7 @@
     <string name="elevated_turn_on_wireless">Turn Wireless debugging back on</string>
     <string name="elevated_turn_on_wireless_hint">Only on networks where it has worked before.</string>
     <string name="elevated_without_wifi">Keep Elevated on without Wi-Fi</string>
-    <string name="elevated_without_wifi_hint">Turns on USB debugging, so Android doesn\'t stop Elevated when the Wi-Fi drops. After a restart, Elevated needs Wi-Fi to start.</string>
+    <string name="elevated_without_wifi_hint">Turns on USB debugging. After a restart, Elevated still needs Wi-Fi to start.</string>
     <string name="elevated_watchdog_title">Bring NectarLink back if the phone closes it</string>
     <string name="elevated_watchdog_hint">Works while Elevated runs. If you quit or force-stop NectarLink, it stays off.</string>
     <string name="elevated_waiting">Waiting for Wireless debugging. Turn it on in Developer options.</string>
@@ -161,7 +161,7 @@
     <string name="elevated_root_hint">No pairing, and it starts again after a restart, also away from Wi-Fi. Same permissions as Wireless debugging.</string>
     <string name="elevated_running_root">Started with root.</string>
     <string name="elevated_root_failed">Root wasn\'t allowed, or your root manager can\'t start Elevated. On KernelSU or APatch, add NectarLink to the Superuser list and try again. Or use Wireless debugging.</string>
-    <string name="elevated_root_no_groups">Your root manager didn\'t give NectarLink\'s helper the access it needs. Update Magisk to 26 or newer and try again, or set it up with Wireless debugging.</string>
+    <string name="elevated_root_no_groups">Your root manager didn\'t give NectarLink the access it needs. Update Magisk to 26 or newer and try again, or use Wireless debugging.</string>
     <string name="elevated_shizuku_hint">No pairing of its own, and it keeps working away from Wi-Fi while %1$s runs. Same permissions as Wireless debugging.</string>
     <string name="elevated_running_shizuku">Started with %1$s.</string>
     <string name="elevated_shizuku_waiting">Waiting for %1$s. Start it in the %1$s app, then open NectarLink.</string>
@@ -233,7 +233,7 @@
     <string name="phone_screen_never">Don\'t let it ask again</string>
     <string name="phone_screen_tap_here">This has to be tapped on the phone itself. Whoever is holding it can do that.</string>
     <string name="phone_screen_toggle">Can ask to see this screen</string>
-    <string name="phone_screen_toggle_hint">You\'re asked each time, on this phone. Turn it off and it can\'t ask.</string>
+    <string name="phone_screen_toggle_hint">You\'re asked each time, on this phone.</string>
     <string name="timeline_your_screen">Your screen on another device</string>
     <string name="timeline_their_screen">Another device\'s screen</string>
     <!-- See screen, on the device that looks. %1$s is the phone it looks at, "Pixel 9". -->
@@ -256,7 +256,7 @@
     <string name="see_screen_locked_text">Unlock it there, then ask again.</string>
     <string name="see_screen_stopped">%1$s stopped sharing</string>
     <string name="see_screen_time_up">%1$s stopped by itself</string>
-    <string name="see_screen_time_up_text">It does that after 30 minutes, or when nobody touches it for a while. Ask again to go on.</string>
+    <string name="see_screen_time_up_text">It does that after 30 minutes, or when nobody touches it for a while.</string>
     <string name="see_screen_left">You left the screen of %1$s</string>
     <string name="see_screen_lost">Lost %1$s</string>
     <string name="see_screen_again_text">It has to allow it again.</string>
@@ -389,7 +389,7 @@
     <string name="settings_clipboard_passwords">Sync copied passwords</string>
     <string name="settings_clipboard_passwords_hint">Also sends what password managers mark private. It leaves the PC\'s clipboard after a minute, and is never kept in history.</string>
     <string name="settings_clipboard_screenshots">Copy screenshots to PC</string>
-    <string name="settings_clipboard_screenshots_hint">New ones go to the clipboard of connected PCs you share yours with. Needs access to all photos.</string>
+    <string name="settings_clipboard_screenshots_hint">To connected PCs you share your clipboard with. Needs access to all photos.</string>
     <string name="settings_clipboard_suggestions">Suggest actions for copied text</string>
     <string name="settings_clipboard_suggestions_hint">Open links, maps, calls, parcels and email in text from your PC.</string>
     <string name="clip_received_from">Copied from %1$s</string>
@@ -405,11 +405,11 @@
     <string name="clip_image_received_from">Image copied from %1$s</string>
     <string name="clip_image_save_prompt">Tap Save to keep a copy in Photos</string>
     <string name="settings_clipboard_save_images">Save copied images automatically</string>
-    <string name="settings_clipboard_save_images_hint">Images copied from your PC are also kept in Pictures/Nectarlink.</string>
+    <string name="settings_clipboard_save_images_hint">Images from your PC go to Pictures/Nectarlink.</string>
     <string name="background_title">Stay reachable in the background</string>
     <string name="background_text">Android pauses NectarLink to save battery, and your PC can\'t reach it then.</string>
     <string name="closed_often_title">Your phone keeps closing NectarLink</string>
-    <string name="closed_often_text">It closed NectarLink several times this week, which cuts the connection to your PC. Its battery settings can stop that.</string>
+    <string name="closed_often_text">This cuts the connection to your PC. The phone\'s battery settings can stop it.</string>
     <string name="background_on">Allowed to stay connected in the background</string>
     <string name="settings_run_in_background">Run in the background</string>
     <string name="settings_run_in_background_hint">When off, NectarLink connects only while it\'s open, without the permanent notification.</string>
@@ -592,9 +592,9 @@
     <string name="settings_volume_keys_control_pc">Volume buttons control your PC</string>
     <string name="settings_volume_keys_control_pc_hint">While it plays music or video.</string>
     <string name="settings_pause_media_on_pc_sound_stop">Pause when the sound stops playing on the PC</string>
-    <string name="settings_pause_media_on_pc_sound_stop_hint">Also when the connection drops. Otherwise it plays on from the phone\'s speaker.</string>
+    <string name="settings_pause_media_on_pc_sound_stop_hint">Also when the connection drops.</string>
     <string name="settings_pc_sound_buffer">PC sound buffer</string>
-    <string name="settings_pc_sound_buffer_hint">If the PC\'s sound skips, a bigger buffer smooths it out, with a little more delay.</string>
+    <string name="settings_pc_sound_buffer_hint">Raise it if the PC\'s sound skips. Adds a little delay.</string>
     <string name="settings_buffer_low">Low</string>
     <string name="settings_buffer_medium">Medium</string>
     <string name="settings_buffer_high">High</string>
@@ -610,11 +610,11 @@
     <string name="settings_assist_on_demand">Assist only while a PC uses the phone</string>
     <string name="settings_assist_on_demand_hint">For apps that won\'t open while an accessibility service is on.</string>
     <string name="settings_assist_always_listed">Keep Assist in Android\'s Accessibility list</string>
-    <string name="settings_assist_always_listed_hint">While Assist is off, it\'s hidden from banking apps. Turn this on if Assist is missing from Android\'s Accessibility settings. Banking apps can then see it.</string>
+    <string name="settings_assist_always_listed_hint">Turn it on if Assist is missing there. Banking apps can then see it, even while it\'s off.</string>
     <string name="settings_hide_phone_keyboard">Hide the phone\'s keyboard while typing from your PC</string>
     <string name="settings_hide_phone_keyboard_hint">It comes back once you stop.</string>
     <string name="settings_wheel_finger">Scroll apps like a finger</string>
-    <string name="settings_wheel_finger_hint">Turn it on if the list behind an open comment section scrolls along when you use your PC\'s mouse wheel or touchpad. When off, scrolling is smoother.</string>
+    <string name="settings_wheel_finger_hint">Turn it on if scrolling from your PC also moves the list behind open comments. Off is smoother.</string>
     <string name="settings_touchpad_sensitivity">Touchpad speed</string>
     <string name="settings_touchpad_sensitivity_value">%1$.1f×</string>
     <string name="settings_stylus">Stylus</string>
@@ -828,13 +828,12 @@
     <string name="unlock_pc_toggle">Unlock this PC with your fingerprint</string>
     <string name="unlock_pc_toggle_hint">Turn it on here and on the PC. Every unlock asks for your fingerprint.</string>
     <string name="unlock_pc_toggle_hint_linux">A Linux PC needs a one-time setup first: see Linux phone unlock in the guide. Then turn it on here and on the PC. Every unlock asks for your fingerprint.</string>
-    <string name="unlock_prompt_directly_hint">Allow NectarLink to display over other apps, and the fingerprint prompt opens with no notification to tap.</string>
+    <string name="unlock_prompt_directly_hint">“Display over other apps” lets the fingerprint prompt open by itself.</string>
     <string name="unlock_prompt_directly_action">Allow</string>
     <string name="unlock_key_refused_title">Can\'t set up unlocking %1$s</string>
     <string name="unlock_key_refused_text">This phone\'s secure key storage refused the key. Send a report from NectarLink so we can look into it.</string>
-    <string name="mic_pc_toggle_hint_auto">This PC can turn the microphone on right away, with no tap on the phone.</string>
+    <string name="mic_pc_toggle_hint_auto">This PC can turn it on without asking.</string>
     <string name="start_without_asking_toggle">Start the camera and microphone without asking</string>
-    <string name="start_without_asking_hint">This PC can turn them on with no tap on the phone.</string>
     <string name="mirror_ask_toggle">Ask before sharing my screen</string>
     <string name="mirror_ask_hint">This PC waits for your tap before it sees your screen or opens an app here. Until then it can\'t type or use its mouse either. When off, Elevated shares at once.</string>
     <string name="manage_apps_toggle">Manage apps from this PC</string>
@@ -1466,8 +1465,7 @@
     <string name="guide_notif_summary">See this phone\'s notifications on your PC, reply to them or dismiss them.</string>
     <string name="guide_notif_where">Settings › Notifications</string>
     <string name="guide_notif_need_2">If you installed the app from a file: Allow restricted settings in App info (Android 13+).</string>
-    <string name="guide_notif_phone_1">Open Settings › Notifications and tap Allow.</string>
-    <string name="guide_notif_phone_2">Turn on NectarLink in Android\'s notification access.</string>
+    <string name="guide_notif_phone_1">Tap Allow, then turn on NectarLink in Android\'s notification access.</string>
     <string name="guide_notif_pc_1">They show in the PC\'s notification center and in NectarLink.</string>
     <string name="guide_notif_pc_2">Reply on the card, or dismiss it to clear it on both devices.</string>
     <string name="guide_notif_privacy">They go to your PCs encrypted and aren\'t kept on this phone.</string>
@@ -1513,7 +1511,6 @@
     <string name="guide_clip_phone_2">Open Clipboard history on Home to copy, pin or delete clips.</string>
     <string name="guide_clip_pc_1">What you copy on the PC lands on this phone\'s clipboard.</string>
     <string name="guide_clip_privacy">The history is encrypted on this phone. What password managers mark as sensitive is left out.</string>
-    <string name="guide_clip_limits">On Android 10+, NectarLink needs Elevated to read the clipboard in the background.</string>
 
     <!-- 6. Send clipboard -->
     <string name="guide_tile_title">Send clipboard</string>
@@ -1597,7 +1594,7 @@
     <string name="guide_localsend_where">Settings › Files and photos › LocalSend (and Home › LocalSend nearby)</string>
     <string name="guide_localsend_phone_1">Turn on LocalSend in Settings › Files and photos. Nearby devices then show on Home.</string>
     <string name="guide_localsend_pc_1">Use any LocalSend device on the same network.</string>
-    <string name="guide_localsend_privacy">Off until you turn it on. Incoming files always ask first.</string>
+    <string name="guide_localsend_privacy">Incoming files always ask first.</string>
 
     <!-- 15. Screen mirroring -->
     <string name="guide_mirror_title">Screen mirroring</string>
@@ -1607,7 +1604,7 @@
     <string name="guide_mirror_phone_1">When your PC starts it, tap “Always allow this PC”, then Start now on Android\'s prompt.</string>
     <string name="guide_mirror_phone_2">Tap Stop on Home or in the notification to end it.</string>
     <string name="guide_mirror_pc_1">Start Screen mirroring on your PC.</string>
-    <string name="guide_mirror_phone_3">See screen: Shows this phone on your other phone or tablet, or that one here. It\'s on that device\'s Home card, and someone allows it each time.</string>
+    <string name="guide_mirror_phone_3">See screen, on a phone\'s or tablet\'s card on Home, shows its screen here. Someone allows it there each time.</string>
     <string name="guide_mirror_privacy">A new PC asks on your phone until you tap “Always allow this PC”. Without Elevated, Android asks too. You can change it with “Ask before sharing my screen”.</string>
     <string name="guide_mirror_limits">Apps that block screenshots, such as banking apps, show black.</string>
 
@@ -1632,7 +1629,7 @@
     <string name="guide_continuity_title">Take photo and Scan document</string>
     <string name="guide_continuity_summary">Take a photo or scan a document with this phone, straight to your PC.</string>
     <string name="guide_continuity_where">In a notification, when your PC asks</string>
-    <string name="guide_continuity_phone_1">Tap the request, take a photo or line up the document\'s corners, and tap Send.</string>
+    <string name="guide_continuity_phone_1">Tap the request and take the picture.</string>
     <string name="guide_continuity_pc_1">Pick Take photo or Scan document in NectarLink on your PC.</string>
     <string name="guide_continuity_privacy">Captures are sent only when you tap Use photo or Send scan.</string>
     <string name="guide_continuity_limits">A request ends after 2 minutes.</string>
@@ -1645,17 +1642,15 @@
     <string name="guide_recorder_phone_2">Tap Add marker to mark a moment, and Send when you\'re done.</string>
     <string name="guide_recorder_pc_1">Recordings land in your PC\'s Downloads and Timeline.</string>
     <string name="guide_recorder_privacy">Uses the microphone only while recording. Recordings stay in private storage until they\'re sent.</string>
-    <string name="guide_recorder_limits">For an offline PC, a recording waits here and goes when it reconnects.</string>
 
     <!-- 20. Control PC -->
     <string name="guide_remote_title">Control PC</string>
     <string name="guide_remote_summary">Use your phone as a touchpad, keyboard, dictation mic, air mouse or slide remote for your PC.</string>
     <string name="guide_remote_where">Home › Control › Control PC</string>
-    <string name="guide_remote_phone_1">On Home, tap Control PC.</string>
     <string name="guide_remote_phone_2">Switch between Touchpad, Air mouse, Slides, Screen and Keyboard.</string>
-    <string name="guide_remote_phone_3">To change a page, tap the pencil. Add a button, or tap one to move, change or remove it.</string>
+    <string name="guide_remote_phone_3">Tap the pencil to add, move, change or remove buttons.</string>
     <string name="guide_remote_pc_1">Allow it on your PC when it asks.</string>
-    <string name="guide_remote_opt_2">Pages: tap the pencil, then ⋮. Add a page for video, a TV, drawing or a game, put them in order and hide the ones you don\'t use.</string>
+    <string name="guide_remote_opt_2">Tap the pencil, then ⋮, to add a page for video, a TV, drawing or a game, or to order and hide pages.</string>
     <string name="guide_remote_opt_3">Gestures and volume buttons: tap the pencil, then the pad.</string>
     <string name="guide_remote_limits">Air mouse needs a phone with a gyroscope.</string>
 
@@ -1771,7 +1766,7 @@
     <string name="home_background_clipboard_body">Background clipboard and real touch from your PC, through Wireless debugging.</string>
     <string name="settings_theme_artwork_color">Media artwork color</string>
     <string name="settings_usb_only_title">USB only</string>
-    <string name="settings_usb_only_body">PCs connect only through a USB cable, not over Wi-Fi or mobile data.</string>
+    <string name="settings_usb_only_body">PCs connect only through a cable.</string>
     <string name="usb_only_tile_label">USB only</string>
     <!-- The NectarLink Quick Settings tile, under its name: NectarLink runs. -->
     <string name="power_tile_on">On</string>
@@ -1909,7 +1904,7 @@
 
     <!-- Pause for banking apps -->
     <string name="banking_title">Pause for banking apps</string>
-    <string name="banking_text">Some banking apps won\'t open while Developer options, debugging or an accessibility service is on. NectarLink turns those off while they\'re open and back on when you leave.</string>
+    <string name="banking_text">Turns off Developer options, debugging and Assist while a banking app is open, and back on when you leave. Some won\'t open otherwise.</string>
     <plurals name="banking_chosen">
         <item quantity="one">%1$d app chosen</item>
         <item quantity="other">%1$d apps chosen</item>
@@ -1927,7 +1922,7 @@
     <string name="banking_not_paused">NectarLink couldn\'t turn these settings off. Turn off Developer options and Assist yourself before you open a banking app.</string>
     <string name="banking_cant_change">Some also check things NectarLink can\'t turn off, such as root, Shizuku or apps from outside the Play Store.</string>
     <string name="banking_other_accessibility_title">Pause other accessibility services</string>
-    <string name="banking_other_accessibility_text">While a banking app is open, this pauses other apps\' accessibility services too. Needs Elevated. Screen readers and other assistive services stay on. Choose only ones you can do without.</string>
+    <string name="banking_other_accessibility_text">They\'re off while a banking app is open. Needs Elevated. Screen readers and other assistive services stay on. Choose only ones you can do without.</string>
     <string name="banking_other_accessibility_choose">Choose services</string>
     <string name="banking_other_accessibility_empty">No accessibility services on this phone can be paused.</string>
     <string name="banking_other_accessibility_none">None chosen.</string>
@@ -2098,7 +2093,6 @@
     <string name="settings_daily_count_body">Once a day: the app\'s version, the platform and model, how often each feature worked or failed, and a random ID made only for this count.</string>
     <string name="deck_confirm_restart_title">Restart %1$s?</string>
     <string name="deck_confirm_shut_down_title">Shut down %1$s?</string>
-    <string name="deck_confirm_power_text">Apps on it with unsaved work can still stop it.</string>
     <string name="deck_confirm_restart">Restart</string>
     <string name="deck_confirm_shut_down">Shut down</string>
     <string name="deck_default_restart">Restart</string>
@@ -2115,7 +2109,7 @@
     <string name="report_reply_later">It couldn\'t be sent. Check the connection and try again.</string>
     <string name="your_reports_title">Your reports</string>
     <string name="your_reports_check">Check for answers</string>
-    <string name="your_reports_intro">Your reports stay here for 30 days, with their answers. You can reply without a GitHub account. Replies are public on GitHub, like the report.</string>
+    <string name="your_reports_intro">Your reports and the answers stay here for 30 days. Replies are public on GitHub.</string>
     <string name="your_reports_none">No reports sent from this phone yet.</string>
     <string name="your_reports_waiting">Waiting to be filed</string>
     <string name="your_reports_closed">Report #%1$d · closed</string>
@@ -2217,7 +2211,7 @@
     <string name="share_to_all">All of them</string>
     <string name="share_confirm_send">Send</string>
     <string name="settings_open_shared_files">Open files shared from the PC</string>
-    <string name="settings_open_shared_files_hint">Photos and documents the PC hands off open as soon as they arrive. When off, tap the notification.</string>
+    <string name="settings_open_shared_files_hint">Only photos and documents. When off, tap the notification.</string>
     <string name="settings_save_folder">Save received files in</string>
     <!-- %1$s: the folder, as Download/Nectarlink. The same for settings_save_folder_default. -->
     <string name="settings_save_folder_unreachable">This folder can\'t be used now. Received files go to %1$s.</string>
@@ -2356,7 +2350,7 @@
     <string name="home_pc_detail_battery">Battery</string>
     <string name="home_pc_detail_system">System</string>
     <string name="settings_reset_home_all">Reset Home on all devices</string>
-    <string name="settings_reset_home_all_hint">Restores the default cards and order for every paired device.</string>
+    <string name="settings_reset_home_all_hint">Back to the default cards and order.</string>
     <string name="settings_reset_home_all_snackbar">Home reset on all devices</string>
     <string name="pc_mirror_choose_source">Choose what to share</string>
     <string name="pc_mirror_entire_screen">Entire screen</string>
@@ -2393,7 +2387,6 @@
     <string name="disclosure_privacy_policy">Privacy policy</string>
     <string name="apps_share_off">Paired PCs can\'t see this phone\'s apps.</string>
     <string name="apps_share_on">Paired PCs can see this phone\'s apps.</string>
-    <string name="settings_privacy_body">What NectarLink sends, where it goes and what stays on your devices.</string>
     <string name="confirm_uninstall_title">Uninstall %1$s?</string>
     <string name="confirm_uninstall_text">%1$s asked. Tap to confirm on this phone.</string>
     <string name="confirm_trash_title">Move photos and videos to the trash?</string>
@@ -2485,7 +2478,6 @@
     <string name="settings_relay_hint">For mobile data, when you\'re away from Wi-Fi.</string>
     <string name="settings_away_page_title">When you\'re away</string>
     <string name="settings_away_intro">For %1$s. The phone decides when you\'re near and keeps these limits.</string>
-    <string name="settings_device_intro">What %1$s may do on this phone.</string>
     <string name="settings_device_access">What it can use</string>
     <string name="device_use_notifications">Notifications</string>
     <string name="device_use_notifications_hint">Shows this phone\'s notifications there, to read, answer and clear.</string>
@@ -2550,9 +2542,9 @@
     </plurals>
     <string name="settings_device_backup">Backup</string>
     <string name="backup_pc_toggle">Back up texts and calls on this PC</string>
-    <string name="backup_pc_toggle_hint">This PC keeps an encrypted copy of your texts, picture messages and call history. Nothing on this phone changes.</string>
+    <string name="backup_pc_toggle_hint">Keeps an encrypted copy of your texts, picture messages and call history.</string>
     <string name="backup_contacts_pc_toggle">Back up contacts on this PC</string>
-    <string name="backup_contacts_pc_toggle_hint">This PC keeps your contacts as a vCard file, which isn\'t encrypted. Nothing on this phone changes.</string>
+    <string name="backup_contacts_pc_toggle_hint">Keeps your contacts as a vCard file in its Documents folder, not encrypted.</string>
     <!-- Copying the settings to another phone (#1709). -->
     <string name="settings_file_title">Settings file</string>
     <string name="settings_export">Export settings</string>

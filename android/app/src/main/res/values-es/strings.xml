@@ -801,7 +801,6 @@
     <string name="unlock_key_refused_text">El almacén seguro de claves de este teléfono rechazó la clave. Envía un informe desde NectarLink para que podamos revisarlo.</string>
     <string name="mic_pc_toggle_hint_auto">Este PC puede activar el micrófono de inmediato, sin que toques el teléfono.</string>
     <string name="start_without_asking_toggle">Iniciar la cámara y el micrófono sin preguntar</string>
-    <string name="start_without_asking_hint">Este PC puede activarlos sin que toques el teléfono.</string>
     <string name="mirror_ask_toggle">Preguntar antes de compartir mi pantalla</string>
     <string name="mirror_ask_hint">Este PC espera a que toques antes de ver tu pantalla o abrir aquí una aplicación. Hasta entonces tampoco puede escribir ni usar su ratón. Si está desactivado, Elevated comparte al instante.</string>
     <string name="manage_apps_toggle">Gestionar aplicaciones desde este PC</string>
@@ -1432,7 +1431,6 @@
     <string name="guide_notif_where">Ajustes › Notificaciones</string>
     <string name="guide_notif_need_2">Si instalaste la aplicación desde un archivo: Permitir ajustes restringidos en Información de la aplicación (Android 13 o posterior).</string>
     <string name="guide_notif_phone_1">Abre Ajustes › Notificaciones y toca Permitir.</string>
-    <string name="guide_notif_phone_2">Activa NectarLink en el acceso a notificaciones de Android.</string>
     <string name="guide_notif_pc_1">Aparecen en el centro de notificaciones del PC y en NectarLink.</string>
     <string name="guide_notif_pc_2">Responde en la tarjeta, o descártala para quitarla de ambos dispositivos.</string>
     <string name="guide_notif_privacy">Van cifradas a tus PC y no se guardan en este teléfono.</string>
@@ -1478,7 +1476,6 @@
     <string name="guide_clip_phone_2">Abre Historial del portapapeles en Inicio para copiar, fijar o eliminar elementos.</string>
     <string name="guide_clip_pc_1">Lo que copias en el PC llega al portapapeles de este teléfono.</string>
     <string name="guide_clip_privacy">El historial está cifrado en este teléfono. Lo que los gestores de contraseñas marcan como confidencial queda fuera.</string>
-    <string name="guide_clip_limits">En Android 10 o posterior, NectarLink necesita Elevated para leer el portapapeles en segundo plano.</string>
 
     <!-- 6. Send clipboard -->
     <string name="guide_tile_title">Enviar portapapeles</string>
@@ -1610,13 +1607,11 @@
     <string name="guide_recorder_phone_2">Toca Añadir marcador para marcar un momento y Enviar cuando termines.</string>
     <string name="guide_recorder_pc_1">Las grabaciones llegan a Descargas y a Timeline en tu PC.</string>
     <string name="guide_recorder_privacy">Usa el micrófono solo mientras grabas. Las grabaciones se quedan en almacenamiento privado hasta que se envían.</string>
-    <string name="guide_recorder_limits">Si el PC está sin conexión, la grabación espera aquí y se envía cuando vuelve a conectarse.</string>
 
     <!-- 20. Control PC -->
     <string name="guide_remote_title">Controlar PC</string>
     <string name="guide_remote_summary">Usa tu teléfono como panel táctil, teclado, micrófono para dictado, ratón aéreo o mando de diapositivas para tu PC.</string>
     <string name="guide_remote_where">Inicio › Control › Controlar PC</string>
-    <string name="guide_remote_phone_1">En Inicio, toca Controlar PC.</string>
     <string name="guide_remote_phone_2">Cambia entre Panel táctil, Ratón aéreo, Diapositivas, Pantalla y Teclado.</string>
     <string name="guide_remote_pc_1">Permítelo en tu PC cuando lo pregunte.</string>
     <string name="guide_remote_limits">El ratón aéreo necesita un teléfono con giroscopio.</string>
@@ -2056,7 +2051,6 @@
     <string name="settings_daily_count_body">Una vez al día: la versión de la aplicación, la plataforma y el modelo, cuántas veces funcionó o falló cada función y un ID aleatorio creado solo para este recuento.</string>
     <string name="deck_confirm_restart_title">¿Reiniciar %1$s?</string>
     <string name="deck_confirm_shut_down_title">¿Apagar %1$s?</string>
-    <string name="deck_confirm_power_text">Las aplicaciones abiertas en él con trabajo sin guardar aún pueden impedirlo.</string>
     <string name="deck_confirm_restart">Reiniciar</string>
     <string name="deck_confirm_shut_down">Apagar</string>
     <string name="deck_default_restart">Reiniciar</string>
@@ -2353,7 +2347,6 @@
     <string name="disclosure_privacy_policy">Política de privacidad</string>
     <string name="apps_share_off">Los PC emparejados no ven las aplicaciones de este teléfono.</string>
     <string name="apps_share_on">Los PC emparejados ven las aplicaciones de este teléfono.</string>
-    <string name="settings_privacy_body">Qué envía NectarLink, adónde va y qué se queda en tus dispositivos.</string>
     <string name="confirm_uninstall_title">¿Desinstalar %1$s?</string>
     <string name="confirm_uninstall_text">Lo pidió %1$s. Toca para confirmarlo en este teléfono.</string>
     <string name="confirm_trash_title">¿Mover fotos y vídeos a la papelera?</string>
@@ -2445,7 +2438,6 @@
     <string name="settings_relay_hint">Para los datos móviles, cuando no tienes Wi-Fi.</string>
     <string name="settings_away_page_title">Cuando no estás</string>
     <string name="settings_away_intro">Para %1$s. El teléfono decide cuándo estás cerca y aplica estos límites.</string>
-    <string name="settings_device_intro">Lo que %1$s puede hacer en este teléfono.</string>
     <string name="settings_device_access">Qué puede usar</string>
     <string name="device_use_notifications">Notificaciones</string>
     <string name="device_use_notifications_hint">Muestra allí las notificaciones de este teléfono, para leerlas, responderlas y borrarlas.</string>

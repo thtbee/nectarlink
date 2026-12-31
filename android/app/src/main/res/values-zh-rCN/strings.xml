@@ -777,7 +777,6 @@
     <string name="unlock_key_refused_text">这部手机的安全密钥存储拒绝了该密钥。请在 NectarLink 中发送报告，以便我们排查。</string>
     <string name="mic_pc_toggle_hint_auto">这台电脑可以立即开启麦克风，无需在手机上点按。</string>
     <string name="start_without_asking_toggle">无需询问即可启动相机和麦克风</string>
-    <string name="start_without_asking_hint">这台电脑可以开启它们，无需在手机上点按。</string>
     <string name="mirror_ask_toggle">共享屏幕前先询问</string>
     <string name="mirror_ask_hint">这台电脑在查看你的屏幕或在这里打开应用之前，会等你点按。在此之前，它也不能打字或使用它的鼠标。关闭时，Elevated 会立即共享。</string>
     <string name="manage_apps_toggle">允许此电脑管理应用</string>
@@ -1337,7 +1336,6 @@
     <string name="guide_notif_where">设置 › 通知</string>
     <string name="guide_notif_need_2">如果你是从文件安装的应用：在“应用信息”中选择“允许受限制的设置”（Android 13+）。</string>
     <string name="guide_notif_phone_1">打开设置 › 通知，然后点按允许。</string>
-    <string name="guide_notif_phone_2">在 Android 的通知使用权中打开 NectarLink。</string>
     <string name="guide_notif_pc_1">显示在电脑的通知中心和 NectarLink 中。</string>
     <string name="guide_notif_pc_2">在卡片上回复，或忽略以在两台设备上清除。</string>
     <string name="guide_notif_privacy">加密发送到你的电脑，不保留在这部手机上。</string>
@@ -1375,7 +1373,6 @@
     <string name="guide_clip_phone_2">在首页打开“剪贴板历史记录”，复制、固定或删除内容。</string>
     <string name="guide_clip_pc_1">你在电脑上复制的内容会进入这部手机的剪贴板。</string>
     <string name="guide_clip_privacy">历史记录在这部手机上加密。密码管理器标记为敏感的内容不会保留。</string>
-    <string name="guide_clip_limits">在 Android 10+ 上，NectarLink 需要 Elevated 才能在后台读取剪贴板。</string>
     <string name="guide_tile_title">发送剪贴板</string>
     <string name="guide_tile_summary">通过快捷设置开关，从任意应用将剪贴板发送到电脑。</string>
     <string name="guide_tile_where">Android 快捷设置面板 › 发送剪贴板</string>
@@ -1479,11 +1476,9 @@
     <string name="guide_recorder_phone_2">点按“添加标记”标记某个时刻，完成后点按“发送”。</string>
     <string name="guide_recorder_pc_1">录音会出现在电脑的“下载”和 Timeline 中。</string>
     <string name="guide_recorder_privacy">仅在录音时使用麦克风。录音在发送前保存在私有存储中。</string>
-    <string name="guide_recorder_limits">如果电脑离线，录音会在此等待，并在它重新连接后发送。</string>
     <string name="guide_remote_title">控制电脑</string>
     <string name="guide_remote_summary">将手机用作电脑的触控板、键盘、听写麦克风、空中鼠标或幻灯片遥控器。</string>
     <string name="guide_remote_where">首页 › 控制 › 控制电脑</string>
-    <string name="guide_remote_phone_1">在首页点按“控制电脑”。</string>
     <string name="guide_remote_phone_2">在触控板、空中鼠标、幻灯片、屏幕和键盘之间切换。</string>
     <string name="guide_remote_pc_1">电脑询问时请允许。</string>
     <string name="guide_remote_limits">空中鼠标需要带陀螺仪的手机。</string>
@@ -1899,7 +1894,6 @@
     <string name="settings_daily_count_body">每天一次：应用版本、平台和机型，各项功能成功或失败的次数，以及一个只为这项计数而生成的随机 ID。</string>
     <string name="deck_confirm_restart_title">要重启 %1$s 吗？</string>
     <string name="deck_confirm_shut_down_title">要关闭 %1$s 吗？</string>
-    <string name="deck_confirm_power_text">有未保存内容的应用仍可能阻止此操作。</string>
     <string name="deck_confirm_restart">重启</string>
     <string name="deck_confirm_shut_down">关机</string>
     <string name="deck_default_restart">重启</string>
@@ -2196,7 +2190,6 @@
     <string name="disclosure_privacy_policy">隐私政策</string>
     <string name="apps_share_off">已配对的电脑看不到此手机上的应用。</string>
     <string name="apps_share_on">已配对的电脑可以看到此手机上的应用。</string>
-    <string name="settings_privacy_body">NectarLink 发送什么、发送到哪里，以及哪些内容留在你的设备上。</string>
     <string name="confirm_uninstall_title">要卸载 %1$s 吗？</string>
     <string name="confirm_uninstall_text">%1$s 发出了请求。点按即可在此手机上确认。</string>
     <string name="confirm_trash_title">要将照片和视频移到回收站吗？</string>
@@ -2288,7 +2281,6 @@
     <string name="settings_relay_hint">离开 Wi-Fi 时用于移动数据。</string>
     <string name="settings_away_page_title">离开时</string>
     <string name="settings_away_intro">适用于 %1$s。由手机判断你是否在附近，并执行这些限制。</string>
-    <string name="settings_device_intro">%1$s 可以在此手机上做什么。</string>
     <string name="settings_device_access">它可以使用的内容</string>
     <string name="device_use_notifications">通知</string>
     <string name="device_use_notifications_hint">在电脑上显示本手机的通知，可供阅读、回复和清除。</string>

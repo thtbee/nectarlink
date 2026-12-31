@@ -122,7 +122,6 @@
     <string name="unlock_prompt_directly_action">Izinkan</string>
     <string name="mic_pc_toggle_hint_auto">PC ini dapat langsung menyalakan mikrofon, tanpa ketukan di ponsel.</string>
     <string name="start_without_asking_toggle">Mulai kamera dan mikrofon tanpa bertanya</string>
-    <string name="start_without_asking_hint">PC ini dapat menyalakannya tanpa ketukan di ponsel.</string>
     <string name="mirror_ask_toggle">Tanya sebelum membagikan layar saya</string>
     <string name="mirror_ask_hint">PC ini menunggu ketukan Anda sebelum melihat layar Anda atau membuka aplikasi di sini. Sampai saat itu, PC juga tidak dapat mengetik atau memakai mouse-nya. Saat nonaktif, Elevated langsung membagikan.</string>
     <string name="manage_apps_toggle">Kelola aplikasi dari PC ini</string>
@@ -545,13 +544,11 @@
     <string name="guide_recorder_phone_2">Ketuk Tambah penanda untuk menandai momen, dan Kirim setelah selesai.</string>
     <string name="guide_recorder_pc_1">Rekaman masuk ke Unduhan dan Timeline di PC Anda.</string>
     <string name="guide_recorder_privacy">Memakai mikrofon hanya saat merekam. Rekaman tetap di penyimpanan pribadi sampai terkirim.</string>
-    <string name="guide_recorder_limits">Jika PC offline, rekaman menunggu di sini dan terkirim saat PC terhubung kembali.</string>
 
     <!-- Features guide: input and control -->
     <string name="guide_remote_title">Kendalikan PC</string>
     <string name="guide_remote_summary">Gunakan ponsel Anda sebagai touchpad, keyboard, mikrofon dikte, air mouse, atau remote presentasi untuk PC Anda.</string>
     <string name="guide_remote_where">Beranda › Kontrol › Kendalikan PC</string>
-    <string name="guide_remote_phone_1">Di Beranda, ketuk Kendalikan PC.</string>
     <string name="guide_remote_phone_2">Beralih antara Touchpad, Air mouse, Slide, Layar, dan Papan ketik.</string>
     <string name="guide_remote_pc_1">Izinkan di PC Anda saat ditanya.</string>
     <string name="guide_remote_limits">Air mouse memerlukan ponsel dengan giroskop.</string>
@@ -882,7 +879,6 @@
     <string name="deck_default_macro">Makro</string>
     <string name="deck_confirm_restart_title">Mulai ulang %1$s?</string>
     <string name="deck_confirm_shut_down_title">Matikan %1$s?</string>
-    <string name="deck_confirm_power_text">Aplikasi di dalamnya yang punya pekerjaan belum tersimpan masih bisa menghentikannya.</string>
     <string name="deck_confirm_restart">Mulai ulang</string>
     <string name="deck_confirm_shut_down">Matikan</string>
     <string name="deck_on">Nyala</string>
@@ -1260,7 +1256,6 @@
     <string name="guide_notif_where">Pengaturan › Notifikasi</string>
     <string name="guide_notif_need_2">Jika Anda menginstal aplikasi dari file: Izinkan setelan terbatas di Info aplikasi (Android 13+).</string>
     <string name="guide_notif_phone_1">Buka Pengaturan › Notifikasi dan ketuk Izinkan.</string>
-    <string name="guide_notif_phone_2">Aktifkan NectarLink di akses notifikasi Android.</string>
     <string name="guide_notif_pc_1">Muncul di pusat notifikasi PC dan di NectarLink.</string>
     <string name="guide_notif_pc_2">Balas di kartunya, atau tutup untuk menghapusnya di kedua perangkat.</string>
     <string name="guide_notif_privacy">Dikirim ke PC Anda secara terenkripsi dan tidak disimpan di ponsel ini.</string>
@@ -1304,7 +1299,6 @@
     <string name="guide_clip_phone_2">Buka Riwayat papan klip di Beranda untuk menyalin, menyematkan, atau menghapus klip.</string>
     <string name="guide_clip_pc_1">Yang Anda salin di PC masuk ke papan klip ponsel ini.</string>
     <string name="guide_clip_privacy">Riwayat dienkripsi di ponsel ini. Yang ditandai sensitif oleh pengelola kata sandi tidak disertakan.</string>
-    <string name="guide_clip_limits">Di Android 10+, NectarLink memerlukan Elevated untuk membaca papan klip di latar belakang.</string>
     <string name="guide_tile_title">Kirim papan klip</string>
     <string name="guide_tile_summary">Kirim papan klip ke PC dari aplikasi mana pun, dengan ubin Setelan Cepat.</string>
     <string name="guide_tile_where">Panel Setelan Cepat Android › Kirim papan klip</string>
@@ -2248,7 +2242,6 @@
     <string name="disclosure_privacy_policy">Kebijakan privasi</string>
     <string name="apps_share_off">PC yang dipasangkan tidak dapat melihat aplikasi di ponsel ini.</string>
     <string name="apps_share_on">PC yang dipasangkan dapat melihat aplikasi di ponsel ini.</string>
-    <string name="settings_privacy_body">Apa yang dikirim NectarLink, ke mana dikirim, dan apa yang tetap di perangkat Anda.</string>
     <string name="confirm_uninstall_title">Uninstal %1$s?</string>
     <string name="confirm_uninstall_text">Diminta oleh %1$s. Ketuk untuk mengonfirmasi di ponsel ini.</string>
     <string name="confirm_trash_title">Pindahkan foto dan video ke sampah?</string>
@@ -2340,7 +2333,6 @@
     <string name="settings_relay_hint">Untuk data seluler saat Anda jauh dari Wi-Fi.</string>
     <string name="settings_away_page_title">Saat Anda jauh</string>
     <string name="settings_away_intro">Untuk %1$s. Ponsel menentukan kapan Anda dekat dan menjaga batas ini.</string>
-    <string name="settings_device_intro">Yang boleh dilakukan %1$s di ponsel ini.</string>
     <string name="settings_device_access">Yang dapat dipakainya</string>
     <string name="device_use_notifications">Notifikasi</string>
     <string name="device_use_notifications_hint">Menampilkan notifikasi ponsel ini di sana, untuk dibaca, dibalas, dan dihapus.</string>

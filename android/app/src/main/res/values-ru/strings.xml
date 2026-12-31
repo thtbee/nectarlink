@@ -788,7 +788,6 @@
     <string name="unlock_key_refused_text">Защищённое хранилище ключей этого телефона отклонило ключ. Отправьте отчёт из NectarLink, чтобы мы могли разобраться.</string>
     <string name="mic_pc_toggle_hint_auto">Этот ПК может сразу включить микрофон, без нажатия на телефоне.</string>
     <string name="start_without_asking_toggle">Включать камеру и микрофон без вопросов</string>
-    <string name="start_without_asking_hint">Этот ПК может включать их без нажатия на телефоне.</string>
     <string name="mirror_ask_toggle">Спрашивать перед показом экрана</string>
     <string name="mirror_ask_hint">Этот ПК ждёт вашего нажатия, прежде чем увидеть экран или открыть здесь приложение. До этого он не может ни печатать, ни пользоваться своей мышью. Если выключено, Elevated показывает экран сразу.</string>
     <string name="manage_apps_toggle">Управлять приложениями с этого ПК</string>
@@ -1355,7 +1354,6 @@
     <string name="guide_notif_where">Настройки › Уведомления</string>
     <string name="guide_notif_need_2">Если вы установили приложение из файла: «Разрешить доступ к настройкам» в «О приложении» (Android 13+).</string>
     <string name="guide_notif_phone_1">Откройте Настройки › Уведомления и нажмите «Разрешить».</string>
-    <string name="guide_notif_phone_2">Включите NectarLink в доступе к уведомлениям Android.</string>
     <string name="guide_notif_pc_1">Они появляются в центре уведомлений ПК и в NectarLink.</string>
     <string name="guide_notif_pc_2">Ответьте в карточке или скройте её сразу на обоих устройствах.</string>
     <string name="guide_notif_privacy">Они передаются на ваши ПК в зашифрованном виде и не хранятся на этом телефоне.</string>
@@ -1393,7 +1391,6 @@
     <string name="guide_clip_phone_2">Откройте «Историю буфера обмена» на главной, чтобы копировать, закреплять или удалять фрагменты.</string>
     <string name="guide_clip_pc_1">То, что вы копируете на ПК, попадает в буфер обмена этого телефона.</string>
     <string name="guide_clip_privacy">История зашифрована на этом телефоне. То, что менеджеры паролей помечают как личное, в неё не попадает.</string>
-    <string name="guide_clip_limits">На Android 10+ NectarLink нужен Elevated, чтобы читать буфер обмена в фоне.</string>
     <string name="guide_tile_title">Отправить буфер обмена</string>
     <string name="guide_tile_summary">Отправляйте буфер обмена на ПК из любого приложения плиткой в быстрых настройках.</string>
     <string name="guide_tile_where">Быстрые настройки Android › Отправить буфер обмена</string>
@@ -1497,11 +1494,9 @@
     <string name="guide_recorder_phone_2">Нажмите «Добавить метку», чтобы отметить момент, а в конце «Отправить».</string>
     <string name="guide_recorder_pc_1">Записи попадают в «Загрузки» и в Timeline на ПК.</string>
     <string name="guide_recorder_privacy">Микрофон используется только во время записи. Записи остаются в личном хранилище, пока не будут отправлены.</string>
-    <string name="guide_recorder_limits">Если ПК не в сети, запись ждёт здесь и отправляется, когда он снова подключится.</string>
     <string name="guide_remote_title">Управление ПК</string>
     <string name="guide_remote_summary">Используйте телефон как тачпад, клавиатуру, микрофон для диктовки, аэромышь или пульт для слайдов на ПК.</string>
     <string name="guide_remote_where">Главная › Управление › Управление ПК</string>
-    <string name="guide_remote_phone_1">На главной нажмите «Управление ПК».</string>
     <string name="guide_remote_phone_2">Переключайтесь между режимами «Тачпад», «Аэромышь», «Слайды», «Экран» и «Клавиатура».</string>
     <string name="guide_remote_pc_1">Разрешите это на ПК, когда он спросит.</string>
     <string name="guide_remote_limits">Для аэромыши нужен телефон с гироскопом.</string>
@@ -1922,7 +1917,6 @@
     <string name="settings_daily_count_body">Раз в день: версия приложения, платформа и модель, сколько раз каждая функция сработала или нет, и случайный ID, созданный только для этого счётчика.</string>
     <string name="deck_confirm_restart_title">Перезагрузить %1$s?</string>
     <string name="deck_confirm_shut_down_title">Выключить %1$s?</string>
-    <string name="deck_confirm_power_text">Приложения с несохранённой работой ещё могут это остановить.</string>
     <string name="deck_confirm_restart">Перезагрузить</string>
     <string name="deck_confirm_shut_down">Выключить</string>
     <string name="deck_default_restart">Перезагрузка</string>
@@ -2219,7 +2213,6 @@
     <string name="disclosure_privacy_policy">Политика конфиденциальности</string>
     <string name="apps_share_off">Связанные ПК не видят приложения этого телефона.</string>
     <string name="apps_share_on">Связанные ПК видят приложения этого телефона.</string>
-    <string name="settings_privacy_body">Что NectarLink отправляет, куда и что остаётся на ваших устройствах.</string>
     <string name="confirm_uninstall_title">Удалить %1$s?</string>
     <string name="confirm_uninstall_text">Запрос от %1$s. Нажмите, чтобы подтвердить на этом телефоне.</string>
     <string name="confirm_trash_title">Переместить фото и видео в корзину?</string>
@@ -2311,7 +2304,6 @@
     <string name="settings_relay_hint">Для мобильного интернета вдали от Wi-Fi.</string>
     <string name="settings_away_page_title">Когда вас нет рядом</string>
     <string name="settings_away_intro">Для %1$s. Телефон сам определяет, когда вы рядом, и соблюдает эти ограничения.</string>
-    <string name="settings_device_intro">Что %1$s может делать на этом телефоне.</string>
     <string name="settings_device_access">Что он может использовать</string>
     <string name="device_use_notifications">Уведомления</string>
     <string name="device_use_notifications_hint">Показывает там уведомления этого телефона, чтобы читать их, отвечать и убирать.</string>
