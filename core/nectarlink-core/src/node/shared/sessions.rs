@@ -20,25 +20,7 @@ impl Shared {
         remote: nectarlink_protocol::messages::Hello,
     ) -> Option<Arc<Session>> {
         let peer = crate::device_id(&conn.remote_id());
-        if conn.close_reason().is_some() {
-            return None;
-        }
-        if !self.is_connection_still_allowed(&conn) {
-            tracing::debug!(peer = %peer.short(), "refusing session on non-LAN path while away_mode is off");
-            conn.close(VarInt::from_u32(CLOSE_NORMAL), self.path_refusal());
-            return None;
-        }
-        // Unpaired while the handshake ran (both sides check before it).
-        if !self.store.is_paired(&peer).unwrap_or(false) {
-            tracing::debug!(peer = %peer.short(), "refusing session: no longer paired");
-            conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), UNPAIRED);
-            return None;
-        }
-        // Either side may have dialed: while the user has reconnecting off,
-        // this device stays disconnected from that one.
-        if !self.reconnects(&peer) {
-            tracing::debug!(peer = %peer.short(), "refusing session: reconnecting is off for this device");
-            conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
+        if self.turns_away(&conn, &peer) {
             return None;
         }
         let is_usb = self.is_usb_connection(&conn);
@@ -83,28 +65,7 @@ impl Shared {
         if localsend_changed {
             self.emit(NodeEvent::LocalSendChanged);
         }
-        // Before 0.1.8 no pairing said which account on the computer it was for, and before
-        // 0.1.9 none said which computer.
-        let place =
-            Place { account: remote.account().map(Into::into), computer: remote.computer().map(Into::into) };
-        if let Err(e) = self.store.learn_place(&peer, &place) {
-            tracing::warn!(error = %e, "failed to store the peer's account and computer");
-        }
-        let remote_device = remote.device.sanitized();
-        if let Err(e) = self.update_peer_info(&peer, &remote_device) {
-            tracing::warn!(error = %e, "failed to update peer info");
-        }
-        // What the apps show is what's stored, so the event carries that.
-        let effective_device = self.store.get_peer(&peer).ok().flatten().map(|p| p.info);
-        let caps = features::sanitize_capabilities(remote.caps);
-        let was_too_old = self.store.peer(&peer).ok().flatten().is_some_and(|p| self.is_too_old(&p));
-        if let Err(e) = self.store.update_capabilities(&peer, Some(&caps), Some(remote.power.effective())) {
-            tracing::warn!(error = %e, "failed to update peer capabilities");
-        }
-        // It got this far, so it isn't any more (`takes_hello`).
-        if was_too_old {
-            self.emit(NodeEvent::TooOldChanged { device: peer, too_old: false });
-        }
+        let (effective_device, caps) = self.store_hello(&peer, &remote);
 
         // The pen starts afresh with the session, before it can carry any:
         // the other side's numbering may have started over with it (its app
@@ -261,6 +222,64 @@ impl Shared {
             shared.send_update_hints(&s).await;
         });
         Some(session)
+    }
+
+    /// Closes `conn`, a new one of `peer`, when it may not be a session as things are now.
+    fn turns_away(&self, conn: &Connection, peer: &DeviceId) -> bool {
+        if conn.close_reason().is_some() {
+            return true;
+        }
+        if !self.is_connection_still_allowed(conn) {
+            tracing::debug!(peer = %peer.short(), "refusing session on non-LAN path while away_mode is off");
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), self.path_refusal());
+            return true;
+        }
+        // Unpaired while the handshake ran (both sides check before it).
+        if !self.store.is_paired(peer).unwrap_or(false) {
+            tracing::debug!(peer = %peer.short(), "refusing session: no longer paired");
+            conn.close(VarInt::from_u32(ErrorCode::Unpaired.close_code()), UNPAIRED);
+            return true;
+        }
+        // Either side may have dialed: while the user has reconnecting off,
+        // this device stays disconnected from that one.
+        if !self.reconnects(peer) {
+            tracing::debug!(peer = %peer.short(), "refusing session: reconnecting is off for this device");
+            conn.close(VarInt::from_u32(CLOSE_NORMAL), RECONNECT_OFF);
+            return true;
+        }
+        false
+    }
+
+    /// Stores what `peer` says about itself as it connects. Returns how it's described from now
+    /// on, and what it offers.
+    fn store_hello(
+        &self,
+        peer: &DeviceId,
+        remote: &nectarlink_protocol::messages::Hello,
+    ) -> (Option<DeviceInfo>, std::collections::BTreeSet<String>) {
+        // Before 0.1.8 no pairing said which account on the computer it was for, and before
+        // 0.1.9 none said which computer.
+        let place =
+            Place { account: remote.account().map(Into::into), computer: remote.computer().map(Into::into) };
+        if let Err(e) = self.store.learn_place(peer, &place) {
+            tracing::warn!(error = %e, "failed to store the peer's account and computer");
+        }
+        let remote_device = remote.device.clone().sanitized();
+        if let Err(e) = self.update_peer_info(peer, &remote_device) {
+            tracing::warn!(error = %e, "failed to update peer info");
+        }
+        // What the apps show is what's stored, so the event carries that.
+        let effective_device = self.store.get_peer(peer).ok().flatten().map(|p| p.info);
+        let caps = features::sanitize_capabilities(remote.caps.clone());
+        let was_too_old = self.store.peer(peer).ok().flatten().is_some_and(|p| self.is_too_old(&p));
+        if let Err(e) = self.store.update_capabilities(peer, Some(&caps), Some(remote.power.effective())) {
+            tracing::warn!(error = %e, "failed to update peer capabilities");
+        }
+        // It got this far, so it isn't any more (`takes_hello`).
+        if was_too_old {
+            self.emit(NodeEvent::TooOldChanged { device: *peer, too_old: false });
+        }
+        (effective_device, caps)
     }
 
     fn on_session_end(&self, ended: &Arc<Session>) {
