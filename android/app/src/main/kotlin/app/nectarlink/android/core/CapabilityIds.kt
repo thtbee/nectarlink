@@ -298,8 +298,8 @@ object CapabilityIds {
     const val INPUT_POSITIONS = "input.positions"
 
     /**
-     * Phone control of Windows' administrator prompts. Phone: has a strong biometric, so it can
-     * ask who is holding it. PC: a phone was let in with the code. Sent by phone/android,
+     * Phone control of Windows' administrator prompts. Phone: has a strong fingerprint set up,
+     * which each Yes needs. PC: a phone was let in with the code. Sent by phone/android,
      * pc/windows.
      */
     const val INPUT_SECURE_DESKTOP = "input.secure_desktop"
