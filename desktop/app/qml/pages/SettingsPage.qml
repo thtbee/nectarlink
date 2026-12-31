@@ -268,6 +268,7 @@ Item {
             searchRows = readSearchRows()
         searchResults = searchIn(searchRows, searchQuery)
     }
+    onVisibleChanged: if (visible && searchRows === null) searchAgain()
     // A device came or went, and its rows with it.
     Connections {
         target: settingsLogic
@@ -278,7 +279,8 @@ Item {
         }
     }
     function searchAgain() {
-        if (searchQuery.trim().length === 0)
+        // Off screen no row is visible: they're read once the page is back.
+        if (searchQuery.trim().length === 0 || !visible)
             return
         searchRows = readSearchRows()
         searchResults = searchIn(searchRows, searchQuery)
@@ -287,7 +289,8 @@ Item {
     // Rows are anything with a title and a description (ListRow, SwitchBar...).
     // `row` is the row `item` is in: what it offers to pick is the row's too.
     function collectRows(item, section, into, row) {
-        // A folded section is invisible too, so only skip platform exclusions.
+        // A folded section is invisible too, so only skip platform exclusions here: links go to
+        // hidden rows as well (shownRow). The search leaves those out (readSearchRows).
         if (!item || item.platformExcluded === true) return
         if (typeof item.title === "string" && typeof item.description === "string" && item.title.length > 0) {
             row = { section: section, title: item.title, description: item.description, item: item,
@@ -366,15 +369,22 @@ Item {
         return query.trim().length > 0 ? searchIn(readSearchRows(), query) : []
     }
 
-    // Every row a search looks at: { rows, json }, the same rows for the Rust side.
+    // Every row a search looks at: { rows, json }, the same rows for the Rust side. Only those
+    // there now, on this system and with these devices and settings: what its section would
+    // show, open.
     function readSearchRows() {
         loadAllSections()
         const rows = []
         const kids = column.children
         for (let i = 0; i < kids.length; i++) {
             const section = kids[i].settingsSection
-            if (typeof section === "string" && section.length > 0)
-                collectRows(kids[i], section, rows)
+            if (typeof section !== "string" || section.length === 0)
+                continue
+            const all = []
+            kids[i].reading = true
+            collectRows(kids[i], section, all)
+            rows.push(...all.filter((r) => r.item.visible))
+            kids[i].reading = false
         }
         // Sections by name too, so "camera" finds Camera.
         for (let i = 0; i < categories.length; i++)
