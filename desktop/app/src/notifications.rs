@@ -591,9 +591,12 @@ fn save_images(event: &NodeEvent) -> Vec<((DeviceId, String), Option<std::path::
 const MAX_IMAGE_BYTES: u64 = 200 * 1024 * 1024;
 
 /// Deletes notification pictures older than the configured retention period, and the oldest
-/// ones while they take too much room.
+/// ones while they take too much room. A notification that's still up keeps its own,
+/// however old it is.
 pub fn prune_images() {
-    remove_images(&images_dir(), Some(keep_images()));
+    let shown: Vec<PathBuf> =
+        core_host::host().hub.read(|s| s.notification_images.values().cloned().collect());
+    remove_images(&images_dir(), Some(keep_images()), &shown);
     remove_oldest_images(&images_dir(), MAX_IMAGE_BYTES);
 }
 
@@ -637,11 +640,12 @@ pub fn clear_cached_images() {
 
 /// [`clear_cached_images`] before the host is started.
 pub fn clear_cached_images_at(data_dir: &Path) {
-    remove_images(&data_dir.join("cache").join("images"), None);
+    remove_images(&data_dir.join("cache").join("images"), None, &[]);
     let _ = std::fs::remove_dir_all(plain_dir(data_dir));
 }
 
-fn remove_images(dir: &std::path::Path, keep: Option<std::time::Duration>) {
+/// Deletes the notification pictures in `dir` older than `keep`, but for what's `shown`.
+fn remove_images(dir: &std::path::Path, keep: Option<std::time::Duration>, shown: &[PathBuf]) {
     let Ok(entries) = std::fs::read_dir(dir) else { return };
     let now = std::time::SystemTime::now();
     for entry in entries.flatten() {
@@ -652,6 +656,7 @@ fn remove_images(dir: &std::path::Path, keep: Option<std::time::Duration>) {
                     .and_then(|m| m.modified())
                     .is_ok_and(|t| now.duration_since(t).unwrap_or_default() > age)
             })
+            && !shown.contains(&entry.path())
         {
             let _ = std::fs::remove_file(entry.path());
         }
@@ -1551,10 +1556,26 @@ mod tests {
                     .set_modified(std::time::SystemTime::UNIX_EPOCH)
                     .unwrap();
             }
-            remove_images(dir.path(), keep);
+            remove_images(dir.path(), keep, &[]);
             assert!(pictures.iter().all(|name| !dir.path().join(name).exists()));
             assert!(others.iter().all(|name| dir.path().join(name).exists()));
         }
+    }
+
+    #[test]
+    fn a_notification_that_stays_up_keeps_its_old_picture() {
+        let dir = tempfile::tempdir().unwrap();
+        let (shown, gone) =
+            (dir.path().join("0123456789abcdef.pic"), dir.path().join("fedcba9876543210.pic"));
+        for path in [&shown, &gone] {
+            std::fs::File::create(path).unwrap().set_modified(std::time::SystemTime::UNIX_EPOCH).unwrap();
+        }
+        remove_images(dir.path(), Some(keep_images()), std::slice::from_ref(&shown));
+        assert!(shown.exists());
+        assert!(!gone.exists());
+        // Taken down since: it goes like the others.
+        remove_images(dir.path(), Some(keep_images()), &[]);
+        assert!(!shown.exists());
     }
 
     #[test]
