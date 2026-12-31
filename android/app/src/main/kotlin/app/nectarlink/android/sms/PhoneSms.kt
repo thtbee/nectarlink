@@ -27,9 +27,12 @@ import app.nectarlink.android.calls.PhoneCalls
 import app.nectarlink.core.CallSim
 import app.nectarlink.core.ReadFailure
 import app.nectarlink.core.SmsAttachment
+import app.nectarlink.core.SmsFound
 import app.nectarlink.core.SmsMessage
 import app.nectarlink.core.SmsPart
 import app.nectarlink.core.SmsPartData
+import app.nectarlink.core.SmsPlace
+import app.nectarlink.core.SmsResults
 import app.nectarlink.core.SmsThread
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -113,7 +116,50 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
 
     // ---- Conversations ----
 
-    fun threads(limit: Int): List<SmsThread> = reading {
+    fun threads(limit: Int): List<SmsThread> = threadsWhere(limit)
+
+    /** The conversations after [before], the last one of a list. */
+    fun threadsBefore(before: SmsPlace, limit: Int): List<SmsThread> {
+        val last = before.id.toLongOrNull() ?: 0
+        return threadsWhere(limit, "${Telephony.Threads.DATE} <= ?", arrayOf(before.date.toString())) { id, date ->
+            date < before.date || id < last
+        }
+    }
+
+    /** The conversations with exactly [people], whichever way their numbers are written. */
+    fun threadsWith(people: List<String>): List<SmsThread> = reading {
+        val wanted = SmsAddress.people(people)
+        if (wanted.isEmpty()) return@reading emptyList()
+        val addresses = canonicalAddresses()
+        val ids = resolver.query(
+            Uri.parse("content://mms-sms/conversations?simple=true"),
+            arrayOf(Telephony.Threads._ID, Telephony.Threads.RECIPIENT_IDS),
+            null,
+            null,
+            null,
+        )?.use { c ->
+            buildList {
+                while (c.moveToNext()) {
+                    val with = SmsAddress.people(c.getString(1).orEmpty().split(' ').map { it.toLongOrNull()?.let(addresses::get) })
+                    if (with.size == wanted.size && with.all { a -> wanted.any { SmsAddress.samePerson(a, it) } }) add(c.getLong(0))
+                }
+            }
+        } ?: throw ReadFailure.Failed("no answer")
+        threadsOf(ids)
+    }
+
+    /** The conversations with these numbers, those that are still there. */
+    private fun threadsOf(ids: List<Long>): List<SmsThread> = ids.chunked(MAX_IDS).flatMap { some ->
+        threadsWhere(some.size, "${Telephony.Threads._ID} IN (${some.joinToString(",")})")
+    }
+
+    /** Up to [limit] conversations that [selection] and [wanted] (a number and a date) let through, newest first. */
+    private fun threadsWhere(
+        limit: Int,
+        selection: String? = null,
+        args: Array<String>? = null,
+        wanted: (Long, Long) -> Boolean = { _, _ -> true },
+    ): List<SmsThread> = reading {
         val addresses = canonicalAddresses()
         val contacts = Contacts()
         val uri = Uri.parse("content://mms-sms/conversations?simple=true")
@@ -127,12 +173,15 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             Telephony.Threads.MESSAGE_COUNT,
         )
         // A phone whose provider doesn't know the count still lists every conversation.
-        val cursor = runCatching { resolver.query(uri, columns, null, null, "${Telephony.Threads.DATE} DESC") }
-            .getOrElse { resolver.query(uri, columns.dropLast(1).toTypedArray(), null, null, "${Telephony.Threads.DATE} DESC") }
+        val cursor = runCatching { resolver.query(uri, columns, selection, args, "${Telephony.Threads.DATE} DESC") }
+            .getOrElse { resolver.query(uri, columns.dropLast(1).toTypedArray(), selection, args, "${Telephony.Threads.DATE} DESC") }
         (cursor ?: throw ReadFailure.Failed("no answer")).use { c ->
             val counted = c.columnCount == columns.size
             buildList {
-                while (size < limit && c.moveToNext()) {
+                for (at in inOrder(c)) {
+                    if (size >= limit) break
+                    c.moveToPosition(at)
+                    if (!wanted(c.getLong(0), c.getLong(1))) continue
                     // Conversations left with no SMS or MMS (emptied, or RCS
                     // only, which Android keeps in the messaging app) aren't listed.
                     if (counted && !c.isNull(6) && c.getInt(6) == 0) continue
@@ -160,6 +209,119 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
                 }
             }
         }
+    }
+
+    /**
+     * The places of the conversations in [c] (a number, then a date, the latest date first), of one
+     * date from the higher number down: the store doesn't say in which order it gives those, and the
+     * next page goes on after the last one.
+     */
+    private fun inOrder(c: Cursor): Sequence<Int> = sequence {
+        var at = 0
+        while (c.moveToPosition(at)) {
+            val date = c.getLong(1)
+            val same = mutableListOf(c.getLong(0) to at)
+            at++
+            while (c.moveToPosition(at) && c.getLong(1) == date) same += c.getLong(0) to at++
+            same.sortByDescending { it.first }
+            for ((_, place) in same) yield(place)
+        }
+    }
+
+    // ---- Looking for a text ----
+
+    /** The messages with [text] in them after [before], newest first, and the conversations they're in. */
+    fun search(text: String, before: SmsPlace?, limit: Int): SmsResults = reading {
+        val found = (textsWith(text, before, limit) + pictureMessagesWith(text, before, limit))
+            .sortedWith(newestFirst)
+            .take(limit)
+        SmsResults(found, threadsOf(found.mapNotNull { it.thread.toLongOrNull() }.distinct()))
+    }
+
+    private fun textsWith(text: String, before: SmsPlace?, limit: Int): List<SmsFound> {
+        val patterns = likePatterns(text)
+        val until = before?.let { " AND ${Telephony.Sms.DATE} <= ?" }.orEmpty()
+        val cursor = resolver.query(
+            Telephony.Sms.CONTENT_URI,
+            arrayOf(Telephony.Sms._ID, Telephony.Sms.THREAD_ID, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.TYPE),
+            hasOne(Telephony.Sms.BODY, patterns) + until,
+            (patterns + listOfNotNull(before?.date?.toString())).toTypedArray(),
+            "${Telephony.Sms.DATE} DESC, ${Telephony.Sms._ID} DESC",
+        )
+        return (cursor ?: throw ReadFailure.Failed("no answer")).use { c ->
+            buildList {
+                while (size < limit && c.moveToNext()) {
+                    if (!follows(before, c.getLong(3), mms = false, id = c.getLong(0))) continue
+                    add(
+                        SmsFound(
+                            thread = c.getLong(1).toString(),
+                            message = "sms:${c.getLong(0)}",
+                            date = c.getLong(3),
+                            outgoing = c.getInt(4) != Telephony.Sms.MESSAGE_TYPE_INBOX,
+                            text = c.getString(2).orEmpty(),
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    /** Picture messages, and every text in a group: their words are in parts of their own. */
+    private fun pictureMessagesWith(text: String, before: SmsPlace?, limit: Int): List<SmsFound> {
+        // Their dates are in seconds.
+        val until = before?.let { " AND ${Telephony.Mms.DATE} <= ${Math.floorDiv(it.date, 1000L)}" }.orEmpty()
+        return mmsWith(text).chunked(MAX_IDS).flatMap { some ->
+            resolver.query(
+                Telephony.Mms.CONTENT_URI,
+                arrayOf(Telephony.Mms._ID, Telephony.Mms.THREAD_ID, Telephony.Mms.DATE, Telephony.Mms.MESSAGE_BOX),
+                "${Telephony.Mms._ID} IN (${some.joinToString(",")})$until",
+                null,
+                "${Telephony.Mms.DATE} DESC",
+            )?.use { c ->
+                buildList {
+                    while (c.moveToNext()) {
+                        val date = c.getLong(2) * 1000
+                        if (!follows(before, date, mms = true, id = c.getLong(0))) continue
+                        add(
+                            SmsFound(
+                                thread = c.getLong(1).toString(),
+                                message = "mms:${c.getLong(0)}",
+                                date = date,
+                                outgoing = c.getInt(3) != Telephony.Mms.MESSAGE_BOX_INBOX,
+                                text = "",
+                            ),
+                        )
+                    }
+                }
+            }.orEmpty()
+        }.sortedWith(newestFirst).take(limit).map { it.copy(text = mmsParts(it.message.removePrefix("mms:").toLong()).first) }
+    }
+
+    /** The numbers of the picture messages with [text] in a text part. */
+    private fun mmsWith(text: String): List<Long> {
+        val parts = Uri.parse("content://mms/part")
+        val patterns = likePatterns(text)
+        val found = mutableSetOf<Long>()
+        resolver.query(parts, arrayOf("mid"), "ct LIKE 'text/plain%' AND ${hasOne("text", patterns)}", patterns.toTypedArray(), null)
+            ?.use { c -> while (c.moveToNext()) found += c.getLong(0) }
+        // Some phones keep a long one in a file (#1198): the newest of those are read.
+        val inFiles = resolver.query(
+            parts,
+            arrayOf("_id", "mid", "chset"),
+            "ct LIKE 'text/plain%' AND (text IS NULL OR text = '')",
+            null,
+            "_id DESC",
+        )?.use { c ->
+            buildList {
+                while (size < MAX_TEXT_FILES && c.moveToNext()) {
+                    add(Triple(c.getLong(0), c.getLong(1), if (c.isNull(2)) null else c.getInt(2)))
+                }
+            }
+        }.orEmpty()
+        for ((part, message, charset) in inFiles) {
+            if (message !in found && partText(part, charset)?.contains(text, ignoreCase = true) == true) found += message
+        }
+        return found.toList()
     }
 
     /**
@@ -578,6 +740,43 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
     }
 
     companion object {
+        /** Numbers named in one question to the store. */
+        private const val MAX_IDS = 500
+        /** Most text parts of picture messages read from their files for one search. */
+        private const val MAX_TEXT_FILES = 200
+
+        /** As a PC pages: the latest first; of one date, picture messages before texts, then the higher number. */
+        private val newestFirst = compareByDescending<SmsFound> { it.date }
+            .thenByDescending { it.message.startsWith("mms:") }
+            .thenByDescending { it.message.substring(4).toLong() }
+
+        /** Whether the message [id] of [date] comes after [before] in that order. */
+        internal fun follows(before: SmsPlace?, date: Long, mms: Boolean, id: Long): Boolean {
+            if (before == null || date < before.date) return true
+            if (date > before.date) return false
+            val (lastIsMms, last) = parseMessageId(before.id) ?: return false
+            return if (mms == lastIsMms) id < last else lastIsMms
+        }
+
+        /**
+         * What finds [text] with SQL's LIKE, where % and _ stand for other letters unless they're
+         * escaped ([hasOne]). LIKE takes an English capital for its small letter and no other, so
+         * those are looked for in each way they're usually written.
+         */
+        internal fun likePatterns(text: String): List<String> {
+            val written = if (text.all { it.code < 128 }) {
+                listOf(text)
+            } else {
+                val small = text.lowercase()
+                listOf(text, small, text.uppercase(), small.replaceFirstChar { it.titlecase() }).distinct()
+            }
+            return written.map { "%" + it.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%" }
+        }
+
+        /** The condition that [column] is like one of [patterns]. */
+        private fun hasOne(column: String, patterns: List<String>): String =
+            patterns.joinToString(" OR ", "(", ")") { "$column LIKE ? ESCAPE '\\'" }
+
         /** The MMS seconds cutoff for a protocol milliseconds cutoff: an MMS inside the cutoff's second counts as older. */
         internal fun mmsCutoffSeconds(beforeMs: Long): Long =
             Math.floorDiv(beforeMs, 1000L) + if (Math.floorMod(beforeMs, 1000L) == 0L) 0 else 1

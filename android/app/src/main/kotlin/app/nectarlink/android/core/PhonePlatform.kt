@@ -53,6 +53,8 @@ import app.nectarlink.core.Contact
 import app.nectarlink.core.SmsAttachment
 import app.nectarlink.core.SmsMessage
 import app.nectarlink.core.SmsPartData
+import app.nectarlink.core.SmsPlace
+import app.nectarlink.core.SmsResults
 import app.nectarlink.core.SmsThread
 import app.nectarlink.core.FileToSend
 import app.nectarlink.core.MediaAction
@@ -800,6 +802,12 @@ internal class PhonePlatform(
         if (app.nectarlink.android.ui.Disclosures.appsShared(context)) AppManage.allApps(context) else emptyList()
 
     override fun smsThreads(limit: UInt): List<SmsThread> = sms().threads(limit.toInt())
+
+    override fun smsThreadsBefore(before: SmsPlace, limit: UInt): List<SmsThread> = sms().threadsBefore(before, limit.toInt())
+
+    override fun smsThreadsWith(people: List<String>): List<SmsThread> = sms().threadsWith(people)
+
+    override fun smsSearch(text: String, before: SmsPlace?, limit: UInt): SmsResults = sms().search(text, before, limit.toInt())
 
     override fun smsMessages(thread: String, before: Long?, limit: UInt): List<SmsMessage> =
         sms().messages(thread, before, limit.toInt())

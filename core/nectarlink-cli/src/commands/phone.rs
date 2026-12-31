@@ -149,6 +149,7 @@ pub(crate) async fn demo(
             "clip.write",
             "clip.share",
             nectarlink_core::SMS_READ,
+            nectarlink_core::SMS_HISTORY,
             nectarlink_core::SMS_SEND,
             nectarlink_core::CALLS_STATE,
             nectarlink_core::CALLS_CONTROL,

@@ -127,6 +127,9 @@ extension Platform {
     // MARK: Texts
 
     public func smsThreads(limit: UInt32) throws -> [SmsThread] { throw ReadFailure.Failed(reason: "not on an iPhone") }
+    public func smsThreadsBefore(before: SmsPlace, limit: UInt32) throws -> [SmsThread] { throw ReadFailure.Failed(reason: "not on an iPhone") }
+    public func smsThreadsWith(people: [String]) throws -> [SmsThread] { throw ReadFailure.Failed(reason: "not on an iPhone") }
+    public func smsSearch(text: String, before: SmsPlace?, limit: UInt32) throws -> SmsResults { throw ReadFailure.Failed(reason: "not on an iPhone") }
     public func smsMessages(thread: String, before: Int64?, limit: UInt32) throws -> [SmsMessage] { throw ReadFailure.Failed(reason: "not on an iPhone") }
     public func smsSend(to: [String], body: String) -> Bool { false }
     public func sendSmsWithAttachments(to: [String], body: String, attachments: [SmsAttachment]) -> Bool { false }

@@ -462,7 +462,17 @@ macro_rules! private_debug {
     )*};
 }
 
-private_debug!(SmsThread, SmsMessage, SmsPartData, SmsAttachment, CallLogEntry, ContactNumber, Contact);
+private_debug!(
+    SmsThread,
+    SmsFound,
+    SmsResults,
+    SmsMessage,
+    SmsPartData,
+    SmsAttachment,
+    CallLogEntry,
+    ContactNumber,
+    Contact
+);
 
 private_debug!(
     PhotoAlbum,
