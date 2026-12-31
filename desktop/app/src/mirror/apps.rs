@@ -49,6 +49,10 @@ pub(crate) fn merge_recent_apps(
 }
 
 pub(super) fn record_recent(s: &mut State, device: &DeviceId, pkg: &str) {
+    // The phone's desktop is no app of its list.
+    if pkg == nectarlink_core::MIRROR_DESKTOP_APP {
+        return;
+    }
     let list = s.saved.recent.entry(device.to_string()).or_default();
     list.retain(|p| p != pkg);
     list.insert(0, pkg.to_owned());

@@ -191,6 +191,7 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("screen", "Enter sends messages"),
     row("screen", "Right-click is a long press"),
     row("screen", "Real mouse in apps").english("hover, right-click, pointer"),
+    row("screen", "Phone's desktop in a window").with_device().english("Samsung DeX, desktop mode"),
     row("screen", "Toolbar in mirroring and app windows"),
     row("screen", "Toolbar layout"),
     row("screen", "Toolbar beside the picture"),

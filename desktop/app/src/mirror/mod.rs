@@ -522,6 +522,16 @@ pub fn start_app(device: DeviceId, app_key: String, label: String) {
     start_app_with_notification(device, app_key, label, None);
 }
 
+/// Whether `device` shows its desktop in a window now (`mirror.desktop`).
+pub fn offers_desktop(device: DeviceId) -> bool {
+    core_host::node().is_some_and(|node| node.peer_offers(device, nectarlink_core::MIRROR_DESKTOP))
+}
+
+/// Opens the phone's desktop (Samsung DeX, Android's desktop mode) in a window.
+pub fn start_desktop(device: DeviceId) {
+    start_app(device, nectarlink_core::MIRROR_DESKTOP_APP.to_owned(), tr!("Mirror", "Desktop"));
+}
+
 /// Opens one of the phone's apps in a window of its own from one of its
 /// notifications (`notification_key`): on that notification's screen where
 /// the phone can, and in the app's window if it's open already, which comes
@@ -678,6 +688,7 @@ fn request(window: Window, mut options: MirrorStart) {
         return;
     };
     let app = options.app.is_some();
+    let desktop = options.shows_desktop();
     core_host::spawn(async move {
         // The phone's sound session ends before its screen is asked for (#893).
         if let Some(stop) = sound_stop {
@@ -704,7 +715,7 @@ fn request(window: Window, mut options: MirrorStart) {
                 Error::Offline | Error::NotPaired => tr!("Mirror", "The phone isn't connected."),
                 e if !app => screen_problem(&e, &phone_name(window.device)),
                 // It has as many app windows open as it can run, or its helper couldn't open the app.
-                e if crate::phone_sound::could_not_ask(&e) => app_didnt_open(),
+                e if crate::phone_sound::could_not_ask(&e) => didnt_open(desktop),
                 e => describe(&e),
             };
             set_phase(window, Phase::Ended(Some(reason)));
@@ -720,7 +731,7 @@ fn request(window: Window, mut options: MirrorStart) {
             if stuck {
                 tracing::warn!(session = window.session, "an app window never started on the phone");
                 node.mirror_stop(window.device, window.session).await;
-                set_phase(window, Phase::Ended(Some(app_didnt_open())));
+                set_phase(window, Phase::Ended(Some(didnt_open(desktop))));
                 state(|s| s.window_ended(&window.device));
             }
             return;
@@ -753,8 +764,35 @@ pub(crate) fn screen_problem(e: &Error, name: &str) -> String {
     couldnt_ask(name)
 }
 
-/// The phone didn't open the app a window was for.
-fn app_didnt_open() -> String {
+/// Why a phone ended its desktop's window, by the code it gave: which part
+/// didn't work, and that the phone is as it was.
+fn desktop_ended(code: &str) -> String {
+    match code {
+        nectarlink_core::MIRROR_DESKTOP_NO_WINDOWS => tr!(
+            "Mirror",
+            "This phone doesn't open apps as windows on a desktop here. Nothing on the phone was changed."
+        ),
+        nectarlink_core::MIRROR_DESKTOP_NO_HOME => {
+            tr!("Mirror", "The phone showed no desktop in this window. Nothing on the phone was changed.")
+        }
+        nectarlink_core::MIRROR_DESKTOP_NO_DISPLAY => {
+            tr!("Mirror", "The phone didn't allow a desktop in a window. Nothing on the phone was changed.")
+        }
+        nectarlink_core::MIRROR_DESKTOP_LOCKED => {
+            tr!("Mirror", "The phone is locked. Unlock it, then open its desktop again.")
+        }
+        _ => didnt_open(true),
+    }
+}
+
+/// The phone didn't open the app a window was for, or its `desktop`.
+fn didnt_open(desktop: bool) -> String {
+    if desktop {
+        return tr!(
+            "Mirror",
+            "The desktop didn't open on the phone. Try again, or check Wireless debugging in NectarLink there."
+        );
+    }
     tr!(
         "Mirror",
         "The app didn't open on the phone. Try again, or check Wireless debugging in NectarLink there."
@@ -994,7 +1032,12 @@ pub fn on_event(event: &NodeEvent) {
         }
         NodeEvent::MirrorEnded { device, session, reason } => {
             let window = Window { device: *device, session: *session };
-            let reason = tr!("Mirror", "The phone couldn't start the app: %1", end_reason(reason));
+            let reason = if is_desktop(&window) {
+                tracing::info!(reason = end_reason(reason), "the phone's desktop ended");
+                desktop_ended(reason)
+            } else {
+                tr!("Mirror", "The phone couldn't start the app: %1", end_reason(reason))
+            };
             // What a notice said just before that stands.
             state(|s| {
                 s.end_reasons.entry(window).or_insert(reason);

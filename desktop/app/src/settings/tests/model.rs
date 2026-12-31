@@ -215,6 +215,7 @@ fn round_trips_and_defaults() {
         enter_sends_asked: true,
         right_click_long_press: true,
         mirror_mouse: true,
+        phone_desktop: true,
         hide_mirror_toolbar: true,
         mirror_toolbar_bottom: true,
         mirror_toolbar_left: true,

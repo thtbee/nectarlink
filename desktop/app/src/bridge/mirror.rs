@@ -259,6 +259,14 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "screenshotFile"]
         fn screenshot_file(self: &Mirror, key: &QString);
+        /// Whether a phone shows its desktop in a window now.
+        #[qinvokable]
+        #[cxx_name = "offersDesktop"]
+        fn offers_desktop(self: &Mirror, device: &QString) -> bool;
+        /// Opens a phone's desktop in a window, or does nothing when it's open.
+        #[qinvokable]
+        #[cxx_name = "startDesktop"]
+        fn start_desktop(self: &Mirror, device: &QString);
         /// Whether the phone's app windows can go on with what an app has open there.
         #[qinvokable]
         #[cxx_name = "canContinueOpen"]
@@ -526,6 +534,8 @@ impl qobject::Mirror {
                     "cloned": user_id.is_some() && profile_kind.as_deref() != Some("work"),
                     "icon": icon,
                     "app": shown.app.is_some(),
+                    // The phone's desktop, not one app of it.
+                    "desktop": mirror::is_desktop(&window),
                     "phase": phase,
                     "online": online,
                     "reason": reason,
@@ -1110,6 +1120,16 @@ impl qobject::Mirror {
     pub fn screenshot_clipboard(&self, key: &QString) {
         if let Some(window) = Window::parse(&String::from(key)) {
             mirror::screenshot_clipboard(window);
+        }
+    }
+
+    pub fn offers_desktop(&self, device: &QString) -> bool {
+        super::parse_device(device).is_some_and(mirror::offers_desktop)
+    }
+
+    pub fn start_desktop(&self, device: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            mirror::start_desktop(device);
         }
     }
 

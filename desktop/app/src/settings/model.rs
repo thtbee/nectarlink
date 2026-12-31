@@ -603,6 +603,10 @@ pub struct Settings {
     /// the phone takes one (Elevated).
     #[serde(default)]
     pub mirror_mouse: bool,
+    /// Apps offers the desktop of a phone that shows it in a window (Samsung
+    /// DeX, Android's desktop mode; Elevated). Off until it's tried more.
+    #[serde(default)]
+    pub phone_desktop: bool,
     /// No floating toolbar in mirroring and app windows (D475): it sits over
     /// the app's own top corner. Ctrl+Shift+T in a window brings it back.
     #[serde(default)]
@@ -1241,6 +1245,7 @@ impl Default for Settings {
             enter_sends_asked: false,
             right_click_long_press: false,
             mirror_mouse: false,
+            phone_desktop: false,
             hide_mirror_toolbar: false,
             mirror_toolbar_bottom: false,
             mirror_toolbar_left: false,

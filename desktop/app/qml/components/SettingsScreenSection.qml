@@ -138,6 +138,29 @@ SettingsSection {
 
                 Divider { width: parent.width }
 
+                // Only with a phone here that says it can, or to turn it off again.
+                ListRow {
+                    id: phoneDesktopRow
+                    objectName: "phoneDesktopRow"
+                    readonly property bool offered: {
+                        AppController.capsRevision
+                        return !!settingsLogic && settingsLogic.devices.some((d) => d.online && d.role !== "pc" && Mirror.offersDesktop(d.id))
+                    }
+                    visible: offered || Preferences.phoneDesktop
+                    width: parent.width
+                    iconPath: StrokeIcons.desktop
+                    title: qsTranslate("SettingsPage", "Phone's desktop in a window")
+                    newKey: "phone-desktop"
+                    description: qsTranslate("SettingsPage", "A button on Apps opens the phone's own desktop, such as Samsung DeX, with its apps as windows. Still a trial: it may not come up on every phone.")
+                    Toggle {
+                        label: qsTranslate("SettingsPage", "Phone's desktop in a window")
+                        checked: Preferences.phoneDesktop
+                        onToggled: (on) => Preferences.phoneDesktop = on
+                    }
+                }
+
+                Divider { width: parent.width; visible: phoneDesktopRow.visible }
+
                 ListRow {
                     width: parent.width
                     iconPath: StrokeIcons.eyeOff

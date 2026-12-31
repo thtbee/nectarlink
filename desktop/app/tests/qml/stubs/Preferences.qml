@@ -220,6 +220,7 @@ QtObject {
     property bool clearPhotoThumbnailsOnDisconnect: false
     property bool rightClickLongPress: false
     property bool mirrorMouse: false
+    property bool phoneDesktop: false
     property string mirrorBackHotkey: ""
     property string mirrorHomeHotkey: ""
     property string mirrorRecentsHotkey: ""
