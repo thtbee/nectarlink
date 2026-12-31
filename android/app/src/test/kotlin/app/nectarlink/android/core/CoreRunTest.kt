@@ -214,11 +214,13 @@ class CoreRunTest {
     fun aStartAfterOneThatFailedStartsAgain() {
         settle(begin { null })
         assertNull(runs.node)
+        val left = runs.current!!.scope.launch { awaitCancellation() }
         assertNotNull("a failed start is there to be stopped", runs.current)
         assertFalse(runs.current!!.queueRemote {})
 
         settle(begin())
         assertSame(opened.single(), runs.node)
+        assertTrue("what the failed one left running ended", left.isCancelled)
     }
 
     @Test
