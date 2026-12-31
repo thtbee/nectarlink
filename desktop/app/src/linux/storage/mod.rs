@@ -28,7 +28,7 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use nectarlink_core::{DeviceId, LinkState, NodeEvent, StorageEntry};
+use nectarlink_core::{DeviceId, LinkState, NodeEvent, StorageEntry, StorageFolder, StorageSpace};
 
 use crate::core_host;
 use crate::state::{Changes, CoreStatus};

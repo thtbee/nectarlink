@@ -3101,7 +3101,7 @@ async fn refresh_folder(root: Arc<ActiveRoot>, rel_folder: &str) -> bool {
         return false;
     }
     let Some(node) = core_host::node() else { return false };
-    let nectarlink_core::StorageFolder { entries, complete, storage } = loop {
+    let nectarlink_core::StorageFolder { entries, complete, storage, .. } = loop {
         while root.deletes.disturbs(rel_folder) && !root.stop_watcher.load(Ordering::Relaxed) {
             tokio::time::sleep(Duration::from_millis(100)).await;
         }

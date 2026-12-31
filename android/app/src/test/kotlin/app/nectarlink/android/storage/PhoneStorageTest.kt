@@ -553,4 +553,11 @@ class PhoneStorageTest {
             dir.deleteRecursively()
         }
     }
+
+    @Test
+    fun aDiskThatSaysNothingHasNoNumbers() {
+        val here = PhoneStorage.spaceOn(File(System.getProperty("java.io.tmpdir")!!))!!
+        assertTrue(here.total > 0uL && here.free <= here.total)
+        assertEquals(null, PhoneStorage.spaceOn(File("/nectarlink/isnt/there")))
+    }
 }

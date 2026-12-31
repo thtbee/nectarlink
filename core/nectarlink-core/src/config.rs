@@ -1084,6 +1084,11 @@ pub trait Platform: Send + Sync + 'static {
         None
     }
 
+    /// How much room the storage `path` is on has. `None` when that can't be told.
+    fn storage_space(&self, _path: &str) -> Option<crate::StorageSpace> {
+        None
+    }
+
     /// Open a file in this phone's shared storage for ranged reading (`storage.read`).
     fn storage_open_read(&self, _path: &str) -> Result<crate::StorageReadFile, crate::StorageError> {
         Err(crate::StorageError::Unsupported)
