@@ -35,7 +35,12 @@ Item {
             win.arrange()
             mouseMove(root, 1, 1)
         }
-        function cleanup() { OwnPopups.reset() }
+        function cleanup() {
+            for (const id of win.order)
+                if (card(id) && card(id).writing)
+                    card(id).endReply()
+            OwnPopups.reset()
+        }
 
         function card(id) { return findChild(win.contentItem, "ownPopup:" + id) }
         function within(id, name) { return findChild(card(id), name) }
@@ -96,6 +101,63 @@ Item {
             tryVerify(() => card(2) !== null)
         }
 
+        // Read or taken back on the phone, or another chat's by now: what was written stays.
+        function test_a_reply_being_written_stays_when_its_notification_goes_data() {
+            return [{ tag: "copied, closed with Esc", by: "esc" }, { tag: "closed with the cross", by: "cross" },
+                    { tag: "Clear all", by: "all" }]
+        }
+        function test_a_reply_being_written_stays_when_its_notification_goes(data) {
+            Preferences.ownPopupSeconds = 1
+            root.show([root.popup(2), root.popup(1, { canReply: true, image: "a.pic", actions: [{ id: "a", title: "Archive" }] })])
+            tryVerify(() => card(1) !== null && card(2) !== null)
+            card(1).startReply()
+            const input = within(1, "popupReplyInput")
+            input.text = "On my way"
+            root.show([root.popup(3), root.popup(2)])
+            verify(card(1) !== null, "it's still there")
+            compare(within(1, "popupReplyInput"), input)
+            compare(input.text, "On my way")
+            verify(card(3) === null, "what's new waits")
+            compare(win.waiting, 1)
+            verify(within(1, "popupGone").visible)
+            compare(card(1).popup.title, "Title 1")
+            verify(!within(1, "popupText").visible, "what it said goes")
+            card(1).send()
+            compare(OwnPopups.calls, [], "it can't be sent")
+            compare(input.text, "On my way")
+            within(1, "popupSend").clicked()
+            compare(input.selectedText, "On my way", "copied")
+            // Also as the only one.
+            root.show([])
+            verify(card(1) !== null && win.writing)
+            root.show([root.popup(3), root.popup(2)])
+
+            if (data.by === "esc")
+                card(1).endReply()
+            else if (data.by === "cross")
+                within(1, "popupDismiss").clicked()
+            else
+                win.clearAll()
+            tryVerify(() => card(1) === null)
+            verify(!win.takesKeys)
+            compare(OwnPopups.calls.filter(c => c[1] === "1").length, 0)
+            if (data.by !== "all") {
+                tryVerify(() => card(3) !== null, 5000, "the others go on")
+                tryVerify(() => OwnPopups.calls.some(c => c[0] === "timeUp"), 5000, "and their time")
+            }
+        }
+
+        function test_a_reply_that_comes_too_late_is_kept() {
+            root.show([root.popup(1, { canReply: true })])
+            tryVerify(() => card(1) !== null)
+            card(1).startReply()
+            within(1, "popupReplyInput").text = "On my way"
+            OwnPopups.replies = false
+            card(1).send()
+            verify(card(1).writing)
+            compare(within(1, "popupReplyInput").text, "On my way")
+        }
+
         function test_a_pop_up_for_another_chat_doesnt_get_the_reply() {
             root.show([root.popup(1, { canReply: true })])
             tryVerify(() => card(1) !== null)
@@ -103,8 +165,13 @@ Item {
             within(1, "popupReplyInput").text = "For Sam"
             // The same notification, for another chat: a pop-up of its own.
             root.show([root.popup(2, { canReply: true, title: "Alex" })])
+            verify(card(1).gone)
+            compare(within(1, "popupReplyInput").text, "For Sam")
+            card(1).send()
+            compare(OwnPopups.calls, [], "nor does Alex")
+            card(1).endReply()
             tryVerify(() => card(2) !== null)
-            verify(card(1) === null)
+            tryVerify(() => card(1) === null)
             compare(within(2, "popupReplyInput").text, "")
             verify(!card(2).writing)
         }

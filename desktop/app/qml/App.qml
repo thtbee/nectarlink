@@ -75,7 +75,10 @@ QtObject {
             app.ownPopupsWindow = ownPopupsWindowComponent.createObject(app)
             if (!app.ownPopupsWindow)
                 console.warn("OwnPopupsWindow createObject failed:", ownPopupsWindowComponent.errorString())
-        } else if (!any && app.ownPopupsWindow) {
+            else
+                app.ownPopupsWindow.writingChanged.connect(app.syncOwnPopups)
+        // Not over a reply being written: that's there until it's closed.
+        } else if (!any && app.ownPopupsWindow && !app.ownPopupsWindow.writing) {
             app.ownPopupsWindow.destroy()
             app.ownPopupsWindow = null
             if (!app.mainWindow)

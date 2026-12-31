@@ -21,11 +21,20 @@ QtObject {
         whyNot = ""
         atTop = true
         calls = []
+        replies = true
     }
     function drop(id) { items = JSON.stringify(JSON.parse(items).filter(p => p.id !== id)) }
     function open(id) { note(["open", id]); drop(id) }
     function act(id, action) { note(["act", id, action]); drop(id) }
-    function reply(id, text) { note(["reply", id, text]); drop(id) }
+    // Answered with: false when its notification has just gone.
+    property bool replies: true
+    function reply(id, text) {
+        if (!replies)
+            return false
+        note(["reply", id, text])
+        drop(id)
+        return true
+    }
     function dismiss(id) { note(["dismiss", id]); drop(id) }
     function clearAll() { note(["clearAll"]); items = "[]" }
     function timeUp(id) { note(["timeUp", id]); drop(id) }

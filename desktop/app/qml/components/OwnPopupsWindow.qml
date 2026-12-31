@@ -52,14 +52,44 @@ Window {
         const byId = {}
         for (const row of all)
             byId[row.id] = row
+        // A reply being written is never thrown away: its pop-up stays, though its notification
+        // is gone or shows another chat, until it's closed by hand. What it said goes.
+        let left = 0
+        for (let i = 0; i < cards.count; i++) {
+            const card = cards.itemAt(i)
+            if (!card || !card.writing || byId[card.popup.id] !== undefined)
+                continue
+            const p = card.popup
+            byId[p.id] = { id: p.id, title: p.title, source: p.source, icon: p.icon, alert: p.alert, gone: true }
+            left++
+        }
         // Someone is busy with these: they stay where they are, and what's new waits.
         let ids = busy ? order.filter(id => byId[id] !== undefined) : []
         if (ids.length === 0)
             ids = all.slice(0, most).map(row => row.id)
         order = ids
-        total = all.length
+        total = all.length + left
         shownRows.sync(ids.map(id => byId[id]))
         settle.restart()
+    }
+    // By hand: a reply being written goes with it.
+    function dismiss(card) {
+        const id = card.popup.id, gone = card.gone
+        if (card.writing)
+            card.endReply()
+        if (!gone)
+            glides.leave(card, () => OwnPopups.dismiss(id))
+    }
+    // All of them, by hand too.
+    function clearAll() {
+        const written = []
+        for (let i = 0; i < cards.count; i++) {
+            const card = cards.itemAt(i)
+            if (card && card.writing)
+                written.push(card)
+        }
+        written.forEach(card => card.endReply())
+        OwnPopups.clearAll()
     }
     Connections {
         target: OwnPopups
@@ -249,11 +279,13 @@ Window {
                     width: stack.width
                     counting: win.visible && !win.busy
                     onKeysWanted: win.takeKeys()
-                    onKeysDone: win.handBack()
-                    onDismissed: {
-                        const id = popup.id
-                        glides.leave(card, () => OwnPopups.dismiss(id))
+                    onKeysDone: {
+                        // Only its reply kept it here.
+                        if (card.gone)
+                            Qt.callLater(win.arrange)
+                        win.handBack()
                     }
+                    onDismissed: win.dismiss(card)
                     onTimeUp: {
                         const id = popup.id
                         glides.leave(card, () => OwnPopups.timeUp(id))
@@ -290,7 +322,7 @@ Window {
                         variant: "text"
                         size: "sm"
                         text: qsTranslate("NotificationsPage", "Clear all")
-                        onClicked: OwnPopups.clearAll()
+                        onClicked: win.clearAll()
                     }
                 }
             }
