@@ -71,16 +71,19 @@ pub fn allow(device: DeviceId, always: bool, control: bool) {
     }
 }
 
-/// A phone stopped what it asked for, by its number, so nobody waits for an answer any more: the
-/// question goes. One that only turned comes back without a stop. A PC's goes in [`on_event`].
-pub fn took_back(device: DeviceId) {
-    if is_pc(&device) {
-        return;
+/// A phone stopped what it asked for with number `run`, and before that: nobody waits for an answer
+/// to it any more, and the question goes. A newer one stays. One that only turned comes back
+/// without a stop. A PC's goes in [`on_event`].
+pub fn took_back(device: DeviceId, run: u64) {
+    if !is_pc(&device) {
+        take_away(device, run);
     }
+}
+
+fn take_away(device: DeviceId, run: u64) {
     core_host::host().hub.update(|s| {
-        let now = std::time::Instant::now();
-        let gone = [AskKind::Screen, AskKind::Webcam].map(|kind| s.asks.withdraw(device, Some(kind), now));
-        if gone.contains(&true) { Changes::REMOTE } else { Changes::NONE }
+        let gone = s.asks.withdraw_up_to(device, run, std::time::Instant::now());
+        if gone { Changes::REMOTE } else { Changes::NONE }
     });
 }
 
@@ -99,6 +102,13 @@ pub fn on_event(event: &NodeEvent) {
     match event {
         // Not put up: it was turned down a moment ago, or too much waits.
         NodeEvent::PcMirrorRequested { device, options } => {
+            // Its stop comes another way and may have been quicker than the question.
+            let over = |run| {
+                core_host::node().is_some_and(|node| node.mirror_run_is_over(*device, MIRROR_SCREEN, run))
+            };
+            if let Some(run) = options.run.filter(|run| over(*run)) {
+                return take_away(*device, run);
+            }
             let kind = if options.camera { AskKind::Webcam } else { AskKind::Screen };
             if !core_host::host().hub.read(|s| s.asks.waits(*device, kind)) {
                 refused(*device);
