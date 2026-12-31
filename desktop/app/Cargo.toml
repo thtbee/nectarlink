@@ -49,7 +49,8 @@ unicode-normalization.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 # A phone's Gamepad as an Xbox 360 controller, through the ViGEmBus driver.
-vigem-client = "0.1.4"
+# The feature brings what games ask of its motors.
+vigem-client = { version = "0.1.4", features = ["unstable_xtarget_notification"] }
 # For the COM callbacks that `windows::core::implement` generates.
 windows-collections.workspace = true
 windows-core.workspace = true
