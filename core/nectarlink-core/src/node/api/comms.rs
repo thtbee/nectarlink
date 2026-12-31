@@ -36,6 +36,52 @@ impl Node {
         crate::sms::messages(&self.shared, &session, thread, before, limit).await
     }
 
+    /// A paired phone's conversations after `before`, the last one of a list, newest first.
+    /// `Unsupported` from a phone that only lists its latest.
+    pub async fn sms_threads_before(
+        &self,
+        peer: DeviceId,
+        before: crate::SmsPlace,
+        limit: u32,
+    ) -> Result<Vec<crate::SmsThread>> {
+        if self.shared.bridged_texts(&peer)?.is_some() {
+            return Err(Error::Unsupported);
+        }
+        let session = self.connected(&peer)?;
+        crate::sms::threads_before(&self.shared, &session, before, limit).await
+    }
+
+    /// A paired phone's conversations with exactly `people`, however old. `Unsupported` from a
+    /// phone that only lists its latest.
+    pub async fn sms_threads_with(
+        &self,
+        peer: DeviceId,
+        people: Vec<String>,
+    ) -> Result<Vec<crate::SmsThread>> {
+        if self.shared.bridged_texts(&peer)?.is_some() {
+            return Err(Error::Unsupported);
+        }
+        let session = self.connected(&peer)?;
+        crate::sms::threads_with(&self.shared, &session, people).await
+    }
+
+    /// Looks for `text` in all of a paired phone's messages: those after `before`, newest first,
+    /// and the conversations they're in. None: there's no more. `Unsupported` from a phone that
+    /// can't.
+    pub async fn sms_search(
+        &self,
+        peer: DeviceId,
+        text: String,
+        before: Option<crate::SmsPlace>,
+        limit: u32,
+    ) -> Result<crate::SmsResults> {
+        if self.shared.bridged_texts(&peer)?.is_some() {
+            return Err(Error::Unsupported);
+        }
+        let session = self.connected(&peer)?;
+        crate::sms::search(&self.shared, &session, text, before, limit).await
+    }
+
     /// Sends a text through a paired phone.
     pub async fn sms_send(&self, peer: DeviceId, to: Vec<String>, body: String) -> Result<()> {
         if let Some(texts) = self.shared.bridged_texts(&peer)? {

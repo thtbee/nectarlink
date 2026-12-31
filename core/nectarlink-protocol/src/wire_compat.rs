@@ -892,7 +892,7 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         PenSample, PenReport, MirrorConfig,
         MirrorAudioConfig, ElevatedUsbStart, ElevatedUsbReady, AdbProve, WebcamStart, WebcamConfig, WebcamPicture, CameraCaptureMode,
         CameraCaptureRequest, CameraCaptureOk, CameraCaptureCancel, CameraCaptureResultMeta, SmsThread, SmsPart,
-        SmsMessage, SmsThreadsGet, SmsThreads, SmsMessagesGet, SmsMessages, SmsAttachment, SmsSend, SmsPartGet,
+        SmsMessage, SmsPlace, SmsThreadsGet, SmsSearch, SmsFound, SmsResults, SmsThreads, SmsMessagesGet, SmsMessages, SmsAttachment, SmsSend, SmsPartGet,
         SmsPartData, SmsMarkRead, SmsMarkUnread, SmsDelete, SmsChanged, BackupSet, BackupListGet, BackupPartRow,
         BackupRow, BackupList, BackupPartGet, BackupPartData, BackupContactsGet,
         BackupCard, BackupContacts, CallControls,

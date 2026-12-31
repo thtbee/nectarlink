@@ -9,8 +9,8 @@ use nectarlink_protocol::{
     DeviceId, Envelope, ErrorCode, MAX_FRAME_LEN,
     messages::{
         CallSims, SmsAttachment, SmsChanged, SmsDelete, SmsMarkRead, SmsMarkUnread, SmsMessage, SmsMessages,
-        SmsMessagesGet, SmsPartData, SmsPartGet, SmsSend, SmsThread, SmsThreads, SmsThreadsGet, calls,
-        is_oversized_picture, sms, types,
+        SmsMessagesGet, SmsPartData, SmsPartGet, SmsPlace, SmsResults, SmsSearch, SmsSend, SmsThread,
+        SmsThreads, SmsThreadsGet, calls, is_oversized_picture, sms, types,
     },
 };
 
@@ -66,18 +66,102 @@ fn allowed(shared: &Shared, peer: &DeviceId) -> Result<()> {
 }
 
 pub(crate) async fn threads(shared: &Shared, session: &Session, limit: u32) -> Result<Vec<SmsThread>> {
+    list_threads(shared, session, SmsThreadsGet { limit, ..Default::default() }).await
+}
+
+/// The conversations after `before`, newest first. `Unsupported` from a phone that doesn't
+/// offer it.
+pub(crate) async fn threads_before(
+    shared: &Shared,
+    session: &Session,
+    before: SmsPlace,
+    limit: u32,
+) -> Result<Vec<SmsThread>> {
     allowed(shared, &session.peer)?;
-    let limit = limit.clamp(1, sms::MAX_PAGE);
-    let env = Envelope::new(types::SMS_THREADS, &SmsThreadsGet { limit })?;
+    if !peer_offers(shared, session, sms::HISTORY) {
+        return Err(Error::Unsupported);
+    }
+    let get = SmsThreadsGet { limit, before: Some(before.clone()), with: Vec::new() };
+    let mut threads = list_threads(shared, session, get).await?;
+    // Never the same again, or asking on wouldn't end.
+    threads.retain(|t| before.is_followed_by(t.date, &t.id));
+    Ok(threads)
+}
+
+/// The conversations with exactly `people`, however their numbers are written. `Unsupported`
+/// from a phone that doesn't offer it.
+pub(crate) async fn threads_with(
+    shared: &Shared,
+    session: &Session,
+    people: Vec<String>,
+) -> Result<Vec<SmsThread>> {
+    allowed(shared, &session.peer)?;
+    if !peer_offers(shared, session, sms::HISTORY) {
+        return Err(Error::Unsupported);
+    }
+    if people.is_empty() {
+        return Ok(Vec::new());
+    }
+    list_threads(shared, session, SmsThreadsGet { limit: sms::MAX_PAGE, before: None, with: people }).await
+}
+
+async fn list_threads(shared: &Shared, session: &Session, mut get: SmsThreadsGet) -> Result<Vec<SmsThread>> {
+    allowed(shared, &session.peer)?;
+    get.limit = get.limit.clamp(1, sms::MAX_PAGE);
+    if !get.is_valid() {
+        return Err(Error::Protocol("invalid conversations".into()));
+    }
+    let env = Envelope::new(types::SMS_THREADS, &get)?;
     let answer = session.request(env, crate::session::REQUEST_TIMEOUT).await?;
     let SmsThreads { mut threads } = answer.expect_body(types::SMS_THREADS).map_err(Error::of_answer)?;
-    threads.truncate(limit as usize);
-    for t in &mut threads {
+    threads.truncate(get.limit as usize);
+    drop_bad_photos(&mut threads);
+    Ok(threads)
+}
+
+fn drop_bad_photos(threads: &mut [SmsThread]) {
+    for t in threads {
         if t.photo.as_ref().is_some_and(|p| p.len() > sms::MAX_PHOTO_BYTES || is_oversized_picture(p)) {
             t.photo = None;
         }
     }
-    Ok(threads)
+}
+
+/// How long a PC waits for a phone to look through all its messages: with years of them, longer
+/// than for an ordinary request.
+const SEARCH_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// The messages with `text` in them after `before`, newest first; none found: there's no more.
+/// `Unsupported` from a phone that doesn't offer it.
+pub(crate) async fn search(
+    shared: &Shared,
+    session: &Session,
+    text: String,
+    before: Option<SmsPlace>,
+    limit: u32,
+) -> Result<SmsResults> {
+    allowed(shared, &session.peer)?;
+    if !peer_offers(shared, session, sms::HISTORY) {
+        return Err(Error::Unsupported);
+    }
+    let limit = limit.clamp(1, sms::MAX_PAGE);
+    let search = SmsSearch { text, before, limit };
+    if !search.is_valid() {
+        return Err(Error::Protocol("invalid search".into()));
+    }
+    let env = Envelope::new(types::SMS_SEARCH, &search)?;
+    let mut results: SmsResults = session
+        .request(env, SEARCH_TIMEOUT)
+        .await?
+        .expect_body(types::SMS_SEARCH)
+        .map_err(Error::of_answer)?;
+    results.found.truncate(limit as usize);
+    if let Some(before) = &search.before {
+        results.found.retain(|f| before.is_followed_by(f.date, &f.message));
+    }
+    results.threads.truncate(limit as usize);
+    drop_bad_photos(&mut results.threads);
+    Ok(results)
 }
 
 pub(crate) async fn messages(
@@ -264,6 +348,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         types::SMS_MARK_READ,
         types::SMS_MARK_UNREAD,
         types::SMS_DELETE,
+        types::SMS_SEARCH,
     ]
     .contains(&env.t.as_str())
     {
@@ -287,6 +372,7 @@ async fn answer(shared: &Arc<Shared>, session: &Session, env: &Envelope) -> Resu
         types::SMS_MARK_READ => sms::MARK_READ,
         types::SMS_MARK_UNREAD => sms::MARK_UNREAD,
         types::SMS_DELETE => sms::DELETE,
+        types::SMS_SEARCH => sms::HISTORY,
         _ => sms::READ,
     };
     if !shared.offers_locally(needs) {
@@ -306,22 +392,39 @@ async fn answer(shared: &Arc<Shared>, session: &Session, env: &Envelope) -> Resu
     };
     let result = match env.t.as_str() {
         types::SMS_THREADS => {
-            let SmsThreadsGet { limit } = env.body()?;
+            let get: SmsThreadsGet = env.body()?;
+            if !get.is_valid() {
+                return Ok(Envelope::error(ErrorCode::BadMessage, "invalid conversations"));
+            }
+            let history = get.before.is_some() || !get.with.is_empty();
+            if history && !shared.offers_locally(sms::HISTORY) {
+                return Ok(Envelope::error(ErrorCode::Unsupported, "this phone only lists its latest"));
+            }
             blocking(Box::new(move || {
-                let mut threads = threads_page(
-                    limit.clamp(1, sms::MAX_PAGE),
-                    away_since,
-                    |limit| platform.sms_threads(limit),
-                    |thread, before| platform.sms_messages(thread, before, 1),
-                )?;
-                for t in &mut threads {
-                    if t.photo
-                        .as_ref()
-                        .is_some_and(|p| p.len() > sms::MAX_PHOTO_BYTES || is_oversized_picture(p))
-                    {
-                        t.photo = None;
+                let limit = get.limit.clamp(1, sms::MAX_PAGE);
+                let newest = |thread: &str, before| platform.sms_messages(thread, before, 1);
+                let mut threads = if let Some(before) = &get.before {
+                    threads_after(
+                        before,
+                        limit,
+                        away_since,
+                        |before, limit| match before {
+                            Some(before) => platform.sms_threads_before(before, limit),
+                            None => platform.sms_threads(limit),
+                        },
+                        newest,
+                    )?
+                } else if !get.with.is_empty() {
+                    let mut threads = platform.sms_threads_with(&get.with)?;
+                    if let Some(since) = away_since {
+                        threads = as_they_were(threads, since, newest)?;
                     }
-                }
+                    threads.truncate(limit as usize);
+                    threads
+                } else {
+                    threads_page(limit, away_since, |limit| platform.sms_threads(limit), newest)?
+                };
+                drop_bad_photos(&mut threads);
                 fit_without_photos(
                     threads,
                     |t| t.photo = None,
@@ -338,6 +441,35 @@ async fn answer(shared: &Arc<Shared>, session: &Session, env: &Envelope) -> Resu
                     platform.sms_messages(&thread, before, limit)
                 })?;
                 fit(messages, |messages| Envelope::new(types::SMS_MESSAGES, &SmsMessages { messages }))
+            }))
+            .await
+        }
+        types::SMS_SEARCH => {
+            let search: SmsSearch = env.body()?;
+            if !search.is_valid() {
+                return Ok(Envelope::error(ErrorCode::BadMessage, "invalid search"));
+            }
+            blocking(Box::new(move || {
+                let text = search.text.trim();
+                let SmsResults { mut found, mut threads } = search_page(
+                    search.before,
+                    search.limit.clamp(1, sms::MAX_PAGE),
+                    away_since,
+                    |before, limit| platform.sms_search(text, before, limit),
+                    |thread, before| platform.sms_messages(thread, before, 1),
+                )?;
+                for f in &mut found {
+                    f.text = piece_of(&f.text, text);
+                }
+                drop_bad_photos(&mut threads);
+                fit_without_photos(
+                    threads,
+                    |t| t.photo = None,
+                    |threads| {
+                        let found = found.clone();
+                        Envelope::new(types::SMS_SEARCH, &SmsResults { found, threads })
+                    },
+                )
             }))
             .await
         }
@@ -457,14 +589,111 @@ fn threads_page(
     newest: impl Fn(&str, Option<i64>) -> std::result::Result<Vec<SmsMessage>, String>,
 ) -> std::result::Result<Vec<SmsThread>, String> {
     let Some(since) = away_since else { return list(limit) };
-    let mut threads = threads_before(list(sms::MAX_PAGE)?, since, newest)?;
+    let mut threads = as_they_were(list(sms::MAX_PAGE)?, since, newest)?;
     threads.truncate(limit as usize);
     Ok(threads)
 }
 
+/// The conversations after `before`, at most `limit`. With `away_since`, those that got something
+/// since are where they were then: each may belong on this page, wherever it's listed now.
+/// `list`: a page after a place, or from the newest on.
+fn threads_after(
+    before: &SmsPlace,
+    limit: u32,
+    away_since: Option<i64>,
+    list: impl Fn(Option<&SmsPlace>, u32) -> std::result::Result<Vec<SmsThread>, String>,
+    newest: impl Fn(&str, Option<i64>) -> std::result::Result<Vec<SmsMessage>, String>,
+) -> std::result::Result<Vec<SmsThread>, String> {
+    let Some(since) = away_since else { return list(Some(before), limit) };
+    let mut changed = Vec::new();
+    let mut page = list(None, sms::MAX_PAGE)?;
+    while let Some(last) = page.last().map(|t| SmsPlace { date: t.date, id: t.id.clone() }) {
+        changed.extend(page.into_iter().filter(|t| t.date >= since));
+        if last.date < since {
+            break;
+        }
+        page = list(Some(&last), sms::MAX_PAGE)?;
+    }
+    let mut threads = as_they_were(changed, since, newest)?;
+    // The others are all from before then.
+    let then = SmsPlace { date: since, id: "0".into() };
+    let start = if before.date >= since { &then } else { before };
+    threads.extend(list(Some(start), limit)?);
+    threads.retain(|t| before.is_followed_by(t.date, &t.id));
+    threads.sort_by_key(|t| std::cmp::Reverse(SmsPlace::order(t.date, &t.id)));
+    threads.truncate(limit as usize);
+    Ok(threads)
+}
+
+/// Up to `limit` of the messages a search finds after `before`. With `away_since`, without those
+/// that came in from then on, their conversations as they were: nothing shows here that the list
+/// and the conversation itself hide. More are read in place of the ones left out, as an answer
+/// with nothing in it says there's no more.
+fn search_page(
+    mut before: Option<SmsPlace>,
+    limit: u32,
+    away_since: Option<i64>,
+    read: impl Fn(Option<&SmsPlace>, u32) -> std::result::Result<SmsResults, String>,
+    newest: impl Fn(&str, Option<i64>) -> std::result::Result<Vec<SmsMessage>, String>,
+) -> std::result::Result<SmsResults, String> {
+    let mut results = SmsResults::default();
+    while results.found.len() < limit as usize {
+        let page = read(before.as_ref(), limit)?;
+        let Some(last) = page.found.last().map(|f| f.place()) else { break };
+        for t in page.threads {
+            if !results.threads.iter().any(|known| known.id == t.id) {
+                results.threads.push(t);
+            }
+        }
+        let shows = |date: i64, outgoing: bool| outgoing || away_since.is_none_or(|since| date < since);
+        results.found.extend(page.found.into_iter().filter(|f| shows(f.date, f.outgoing)));
+        // One page is all there is to it, unless some of it was left out.
+        if away_since.is_none() || before.as_ref() == Some(&last) {
+            break;
+        }
+        before = Some(last);
+    }
+    results.found.truncate(limit as usize);
+    if let Some(since) = away_since {
+        results.threads = as_they_were(results.threads, since, newest)?;
+    }
+    results.found.retain(|f| results.threads.iter().any(|t| t.id == f.thread));
+    results.threads.retain(|t| results.found.iter().any(|f| f.thread == t.id));
+    Ok(results)
+}
+
+/// The piece of `body` around `text`, on one line, with … where it's cut.
+fn piece_of(body: &str, text: &str) -> String {
+    let fold = |c: char| c.to_lowercase().next().unwrap_or(c);
+    let line: Vec<char> = body.split_whitespace().collect::<Vec<_>>().join(" ").chars().collect();
+    if line.len() <= sms::PIECE_CHARS {
+        return line.into_iter().collect();
+    }
+    let text: Vec<char> = text.split_whitespace().collect::<Vec<_>>().join(" ").chars().map(fold).collect();
+    let found = line
+        .windows(text.len().max(1))
+        .position(|w| w.iter().copied().map(fold).eq(text.iter().copied()))
+        .unwrap_or(0);
+    // A little of what comes before it, from the start of a word.
+    let mut start = found.saturating_sub(sms::PIECE_CHARS / 4).min(line.len() - sms::PIECE_CHARS);
+    if start > 0 {
+        start = (start..found).find(|i| line[*i - 1] == ' ').unwrap_or(start);
+    }
+    let end = (start + sms::PIECE_CHARS).min(line.len());
+    let mut piece = String::new();
+    if start > 0 {
+        piece.push('…');
+    }
+    piece.extend(&line[start..end]);
+    if end < line.len() {
+        piece.push('…');
+    }
+    piece
+}
+
 /// `threads` as they were before the texts that came in from `since` on. One
 /// that has nothing older is left out.
-fn threads_before(
+fn as_they_were(
     threads: Vec<SmsThread>,
     since: i64,
     newest: impl Fn(&str, Option<i64>) -> std::result::Result<Vec<SmsMessage>, String>,
@@ -484,7 +713,7 @@ fn threads_before(
         }
         shown.push(thread);
     }
-    shown.sort_by_key(|t| std::cmp::Reverse(t.date));
+    shown.sort_by_key(|t| std::cmp::Reverse(SmsPlace::order(t.date, &t.id)));
     Ok(shown)
 }
 
@@ -532,6 +761,8 @@ pub(crate) fn fit<T: Clone>(
 
 #[cfg(test)]
 mod tests {
+    use nectarlink_protocol::messages::SmsFound;
+
     use super::*;
 
     #[test]
@@ -590,7 +821,7 @@ mod tests {
             photo: None,
         };
         let threads = vec![thread("in", 60), thread("own", 55), thread("new", 50), thread("old", 30)];
-        let shown = threads_before(threads, 40, |id, before| {
+        let shown = as_they_were(threads, 40, |id, before| {
             let all = match id {
                 "in" => vec![text(60, false), text(20, false)],
                 "own" => vec![text(55, true)],
@@ -602,6 +833,133 @@ mod tests {
         let shown: Vec<_> =
             shown.iter().map(|t| (t.id.as_str(), t.snippet.as_str(), t.date, t.unread)).collect();
         assert_eq!(shown, [("own", "newest", 55, 0), ("old", "newest", 30, 2), ("in", "at 20", 20, 0)]);
+    }
+
+    fn found(date: i64, thread: &str, outgoing: bool) -> SmsFound {
+        SmsFound {
+            thread: thread.into(),
+            message: format!("sms:{date}"),
+            date,
+            outgoing,
+            text: format!("tea at {date}"),
+        }
+    }
+
+    fn conversation(id: &str, date: i64) -> SmsThread {
+        SmsThread {
+            id: id.into(),
+            addresses: vec!["+1555".into()],
+            names: Vec::new(),
+            snippet: format!("at {date}"),
+            date,
+            unread: 1,
+            fresh: Some(1),
+            photo: None,
+        }
+    }
+
+    #[test]
+    fn a_search_shows_nothing_that_came_in_while_away() {
+        // By conversation: "1" has a new text and older ones, "2" only new ones, "3" one sent
+        // from the phone meanwhile.
+        let all = [
+            found(70, "1", false),
+            found(65, "2", false),
+            found(60, "3", true),
+            found(50, "1", false),
+            found(30, "1", false),
+            found(20, "3", false),
+        ];
+        let asked = std::cell::Cell::new(0);
+        let read = |before: Option<&SmsPlace>, limit: u32| {
+            asked.set(asked.get() + 1);
+            let found: Vec<SmsFound> = all
+                .iter()
+                .filter(|f| before.is_none_or(|b| b.is_followed_by(f.date, &f.message)))
+                .take(limit as usize)
+                .cloned()
+                .collect();
+            let threads = [conversation("1", 70), conversation("2", 65), conversation("3", 60)]
+                .into_iter()
+                .filter(|t| found.iter().any(|f| f.thread == t.id))
+                .collect();
+            Ok(SmsResults { found, threads })
+        };
+        let newest = |thread: &str, before: Option<i64>| {
+            let of: Vec<SmsMessage> =
+                all.iter().filter(|f| f.thread == thread).map(|f| text(f.date, f.outgoing)).collect();
+            Ok(self::read(&of, before, 1))
+        };
+        let search = |before, limit, since| {
+            let r = search_page(before, limit, since, read, newest).unwrap();
+            let threads: Vec<_> =
+                r.threads.iter().map(|t| (t.id.clone(), t.date, t.snippet.clone(), t.unread)).collect();
+            (r.found.iter().map(|f| f.date).collect::<Vec<_>>(), threads)
+        };
+
+        let (near, _) = search(None, 10, None);
+        assert_eq!(near, [70, 65, 60, 50, 30, 20], "near: everything");
+        assert_eq!(asked.get(), 1);
+
+        let (away, threads) = search(None, 10, Some(55));
+        assert_eq!(away, [60, 50, 30, 20], "what came in stays on the phone; what was sent from it shows");
+        // Nor do the new texts show as the latest ones of the conversations found.
+        assert_eq!(
+            threads,
+            [("3".to_owned(), 60, "at 60".to_owned(), 0), ("1".to_owned(), 50, "at 50".to_owned(), 0)]
+        );
+
+        // A page with only new ones isn't the end: the PC would stop asking.
+        assert_eq!(search(None, 2, Some(55)).0, [60, 50]);
+        assert_eq!(search(Some(found(50, "1", false).place()), 2, Some(55)).0, [30, 20]);
+        assert_eq!(search(None, 10, Some(0)).0, [60], "all that came in, came while away");
+    }
+
+    #[test]
+    fn older_conversations_go_on_from_the_last_one_also_while_away() {
+        // Two of one date where a page ends; the two newest got a text while away.
+        let all = [
+            conversation("9", 90),
+            conversation("8", 80),
+            conversation("7", 50),
+            conversation("12", 40),
+            conversation("5", 40),
+            conversation("4", 30),
+        ];
+        let list = |before: Option<&SmsPlace>, limit: u32| {
+            let after = |t: &&SmsThread| before.is_none_or(|b| b.is_followed_by(t.date, &t.id));
+            Ok(all.iter().filter(after).take(limit as usize).cloned().collect())
+        };
+        // "9" had something at 35 before; "8" is new altogether.
+        let newest = |thread: &str, before: Option<i64>| {
+            let of =
+                if thread == "9" { vec![text(90, false), text(35, false)] } else { vec![text(80, false)] };
+            Ok(read(&of, before, 1))
+        };
+        let page = |date, id: &str, limit, since| -> Vec<String> {
+            let place = SmsPlace { date, id: id.into() };
+            let page = threads_after(&place, limit, since, list, newest).unwrap();
+            page.into_iter().map(|t| t.id).collect()
+        };
+        assert_eq!(page(40, "12", 10, None), ["5", "4"]);
+        assert_eq!(page(50, "7", 1, None), ["12"]);
+        assert_eq!(page(50, "7", 10, Some(60)), ["12", "5", "9", "4"], "where it was then");
+        assert_eq!(page(40, "5", 1, Some(60)), ["9"]);
+        assert_eq!(page(35, "9", 10, Some(60)), ["4"], "and only once");
+        assert_eq!(page(70, "3", 2, Some(60)), ["7", "12"]);
+    }
+
+    #[test]
+    fn a_long_message_is_cut_around_what_was_looked_for() {
+        assert_eq!(piece_of("See\n you  there", "you"), "See you there");
+        let long = format!("{} The KEY is under the mat. {}", "blah ".repeat(60), "more ".repeat(60));
+        let piece = piece_of(&long, "key IS");
+        assert!(piece.starts_with("…blah") && piece.ends_with('…'), "{piece}");
+        assert!(piece.contains("The KEY is under the mat."), "{piece}");
+        assert!(piece.chars().count() <= sms::PIECE_CHARS + 2);
+        // Found by the phone though not as it's written here: its start.
+        assert!(piece_of(&long, "nothing like it").starts_with("blah blah"));
+        assert!(piece_of(&format!("{}Ключ", "я ".repeat(200)), "ключ").ends_with("Ключ"));
     }
 
     /// A list shorter than asked for says there are no others, and the PC then forgets what was

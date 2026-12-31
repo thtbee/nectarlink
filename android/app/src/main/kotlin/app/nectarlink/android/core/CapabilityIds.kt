@@ -853,6 +853,12 @@ object CapabilityIds {
     const val SMS_GROUP = "sms.group"
 
     /**
+     * Gives all its conversations page by page and looks through all their texts. Sent by
+     * phone/android.
+     */
+    const val SMS_HISTORY = "sms.history"
+
+    /**
      * Marks a conversation's texts read in the phone's messages when a PC asks. Sent by
      * phone/android.
      */
@@ -1184,6 +1190,7 @@ object CapabilityIds {
         SEND_HELPER,
         SMS_DELETE,
         SMS_GROUP,
+        SMS_HISTORY,
         SMS_MARK_READ,
         SMS_MARK_UNREAD,
         SMS_READ,

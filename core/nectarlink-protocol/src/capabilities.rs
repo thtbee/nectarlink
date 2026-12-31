@@ -577,6 +577,10 @@ pub const SMS_DELETE: &str = "sms.delete";
 /// Sends one group text (MMS) to several numbers. Sent by phone/android.
 pub const SMS_GROUP: &str = "sms.group";
 
+/// Gives all its conversations page by page and looks through all their texts. Sent by
+/// phone/android.
+pub const SMS_HISTORY: &str = "sms.history";
+
 /// Marks a conversation's texts read in the phone's messages when a PC asks. Sent by phone/android.
 pub const SMS_MARK_READ: &str = "sms.mark_read";
 
@@ -854,6 +858,7 @@ pub const ALL: &[&str] = &[
     SEND_HELPER,
     SMS_DELETE,
     SMS_GROUP,
+    SMS_HISTORY,
     SMS_MARK_READ,
     SMS_MARK_UNREAD,
     SMS_READ,

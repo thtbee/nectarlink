@@ -223,6 +223,8 @@ mod tests {
                     CallDial,
                     CallSims,
                     SmsThreads,
+                    SmsSearch,
+                    SmsResults,
                     SmsMessages,
                     SmsSend,
                     ContactsListGet,

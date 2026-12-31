@@ -159,6 +159,70 @@ mod tests {
     }
 
     #[test]
+    fn pages_go_on_where_one_ended_also_when_dates_repeat() {
+        let place = |date, id: &str| SmsPlace { date, id: id.into() };
+        let last = place(100, "12");
+        assert!(last.is_followed_by(99, "500"));
+        assert!(last.is_followed_by(100, "9"), "by number, not as text");
+        assert!(!last.is_followed_by(100, "12") && !last.is_followed_by(100, "13"));
+        assert!(!last.is_followed_by(101, "1"));
+        // A picture message comes before a text of its date.
+        assert!(place(100, "mms:1").is_followed_by(100, "sms:7"));
+        assert!(!place(100, "sms:7").is_followed_by(100, "mms:1"));
+    }
+
+    #[test]
+    fn what_older_conversations_and_a_search_ask_is_checked() {
+        let threads = |before: Option<SmsPlace>, with: &[&str]| SmsThreadsGet {
+            limit: 60,
+            before,
+            with: with.iter().map(|w| w.to_string()).collect(),
+        };
+        let place = |id: &str| Some(SmsPlace { date: 1, id: id.into() });
+        assert!(threads(None, &[]).is_valid());
+        assert!(threads(place("7"), &[]).is_valid());
+        assert!(threads(None, &["+1 555 0100", "sam@example.com"]).is_valid());
+        assert!(!threads(place("7 OR 1=1"), &[]).is_valid());
+        assert!(!threads(place("7"), &["+15550100"]).is_valid());
+        assert!(!threads(None, &[" "]).is_valid());
+        assert!(!threads(None, &["1"; sms::MAX_RECIPIENTS + 1]).is_valid());
+
+        let search = |text: &str, before| SmsSearch { text: text.into(), before, limit: 50 };
+        assert!(search("100% ' _", None).is_valid());
+        assert!(search("tea", place("mms:3")).is_valid());
+        assert!(!search("tea", place("3")).is_valid());
+        assert!(!search("  ", None).is_valid());
+        assert!(!search("a\nb", None).is_valid());
+        assert!(!search(&"x".repeat(sms::MAX_SEARCH_BYTES + 1), None).is_valid());
+    }
+
+    #[test]
+    fn the_latest_conversations_are_asked_for_as_before() {
+        use crate::Envelope;
+        let env = Envelope::new(types::SMS_THREADS, &SmsThreadsGet { limit: 60, ..Default::default() });
+        let Some(ciborium::Value::Map(fields)) = env.unwrap().body_value().unwrap() else {
+            panic!("not a map")
+        };
+        assert_eq!(fields.len(), 1, "older phones get what they always did");
+    }
+
+    #[test]
+    fn what_is_looked_for_and_found_never_prints() {
+        let search = SmsSearch { text: "secret".into(), before: None, limit: 5 };
+        let found = SmsFound {
+            thread: "3".into(),
+            message: "sms:1".into(),
+            date: 1,
+            outgoing: false,
+            text: "a secret".into(),
+        };
+        let results = SmsResults { found: vec![found], threads: Vec::new() };
+        let with = SmsThreadsGet { limit: 5, before: None, with: vec!["+15550100".into()] };
+        let printed = format!("{search:?} {results:?} {with:?}");
+        assert!(!printed.contains("secret") && !printed.contains("5550100"), "{printed}");
+    }
+
+    #[test]
     fn texts_to_send_are_checked() {
         let send = SmsSend {
             to: vec!["+15550100".into()],

@@ -589,6 +589,10 @@ public enum CapabilityID {
     /// Sends one group text (MMS) to several numbers. Sent by phone/android.
     public static let smsGroup = "sms.group"
 
+    /// Gives all its conversations page by page and looks through all their texts. Sent by
+    /// phone/android.
+    public static let smsHistory = "sms.history"
+
     /// Marks a conversation's texts read in the phone's messages when a PC asks. Sent by
     /// phone/android.
     public static let smsMarkRead = "sms.mark_read"
@@ -869,6 +873,7 @@ public enum CapabilityID {
         sendHelper,
         smsDelete,
         smsGroup,
+        smsHistory,
         smsMarkRead,
         smsMarkUnread,
         smsRead,
