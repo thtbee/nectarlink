@@ -29,10 +29,13 @@ impl State {
     /// Takes the phone's latest conversations. Older ones that were read stay after them.
     pub(super) fn set_first_page(&mut self, page: Vec<SmsThread>) {
         let before = std::mem::replace(&mut self.threads, page);
-        if self.paged
-            && let Some(last) = self.threads.last().map(place_of)
-        {
-            self.add_after(&last, before);
+        if self.paged {
+            if let Some(last) = self.threads.last().map(place_of) {
+                self.add_after(&last, before);
+            }
+        } else if before.last().map(place_of) != self.threads.last().map(place_of) {
+            // The end that was found was another list's: one may have dropped off this one.
+            self.threads_at_end = false;
         }
         self.older_threads_failed = false;
         self.drop_listed_aside();
