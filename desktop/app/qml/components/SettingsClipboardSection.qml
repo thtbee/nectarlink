@@ -316,7 +316,7 @@ SettingsSection {
                     stackBelow: true
                     iconPath: StrokeIcons.history
                     title: qsTranslate("SettingsPage", "Close Shelf after leaving it")
-                    description: qsTranslate("SettingsPage", "How long it waits after you click away. A pinned Shelf stays open.")
+                    description: qsTranslate("SettingsPage", "How long it waits after you click away.")
                     Segmented {
                         objectName: "shelfAutoCloseDelay"
                         options: [

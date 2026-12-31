@@ -26,7 +26,7 @@ ColumnLayout {
             {
                 icon: Icons.search,
                 title: Format.withKeys(qsTranslate("WalkthroughPage", "Command palette (Ctrl+K)")),
-                body: Format.withKeys(qsTranslate("WalkthroughPage", "Press Ctrl+K to find features, send files or run actions."))
+                body: qsTranslate("WalkthroughPage", "Finds features, sends files and runs actions.")
             },
             {
                 icon: Icons.book,

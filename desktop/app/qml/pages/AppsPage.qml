@@ -1506,7 +1506,7 @@ Item {
                 width: parent.width
                 visible: page.canContinue && page.opens(page.actionApp)
                 title: qsTr("Continue what's open on the phone")
-                description: qsTr("The app moves from the phone into the window. Close the window, and it's back on the phone.")
+                description: qsTr("It's back on the phone when you close the window.")
                 Toggle {
                     objectName: "continueToggle"
                     checked: page.actionContinues

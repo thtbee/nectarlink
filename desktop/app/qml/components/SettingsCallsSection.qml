@@ -111,7 +111,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.call
                     title: qsTranslate("SettingsPage", "Test call audio")
-                    description: qsTranslate("SettingsPage", "Speak here and hear it come back through your phone. Works without a call.")
+                    description: qsTranslate("SettingsPage", "Speak here and hear it come back through your phone.")
                     Button {
                         variant: "outline"
                         size: "sm"
@@ -134,7 +134,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.person
                     title: qsTranslate("SettingsPage", "Also use the Mac's Contacts")
-                    description: qsTranslate("SettingsPage", "Adds names and pictures that only this Mac has. Your phone's contacts are always used. macOS asks once.")
+                    description: qsTranslate("SettingsPage", "Adds names and pictures that only this Mac has. macOS asks once.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Also use the Mac's Contacts")
                         checked: Preferences.localContactsSystem

@@ -146,14 +146,6 @@ Column {
                 horizontalAlignment: Text.AlignHCenter
                 text: qsTr("Put NectarLink on a phone over USB")
             }
-            Txt {
-                width: parent.width
-                role: "bodySmall"
-                muted: true
-                wrapMode: Text.WordWrap
-                horizontalAlignment: Text.AlignHCenter
-                text: qsTr("For phones that block installing from a browser, or if a cable is easier.")
-            }
         }
     }
 
@@ -205,7 +197,7 @@ Column {
                         role: "bodySmall"
                         muted: true
                         wrapMode: Text.WordWrap
-                        text: qsTr("This PC doesn't have them yet. NectarLink can download them from Google, about 8 MB, into its own folder.")
+                        text: qsTr("Not on this PC yet. NectarLink can download them, about 8 MB, into its own folder.")
                     }
                     Txt {
                         width: parent.width
@@ -344,8 +336,8 @@ Column {
                     muted: true
                     wrapMode: Text.WordWrap
                     text: pane.s.latest
-                        ? qsTr("NectarLink %1 comes from its own releases and is checked before it's sent to the phone.").arg(pane.s.latest)
-                        : qsTr("NectarLink comes from its own releases and is checked before it's sent to the phone.")
+                        ? qsTr("NectarLink %1, from its own releases.").arg(pane.s.latest)
+                        : qsTr("From NectarLink's own releases.")
                 }
 
                 Repeater {

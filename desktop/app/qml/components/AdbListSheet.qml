@@ -46,7 +46,7 @@ Sheet {
             width: parent.width
             muted: true
             wrapMode: Text.WordWrap
-            text: qsTr("One command on each line, as typed after adb. They run one after another and stop at the first that fails.")
+            text: qsTr("One on each line, as typed after adb. They stop at the first that fails.")
         }
         Rectangle {
             width: parent.width

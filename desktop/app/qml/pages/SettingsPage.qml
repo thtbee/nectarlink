@@ -143,12 +143,12 @@ Item {
               title: qsTr("Back up texts and calls"),
               // Linux has no key store for its key yet: only file permissions protect it there.
               description: Qt.platform.os === "linux"
-                  ? qsTr("Keep a copy of its texts, picture messages and call history on this PC, protected by your account's file permissions. Nothing on the phone changes.")
-                  : qsTr("Keep an encrypted copy of its texts, picture messages and call history on this PC. Nothing on the phone changes.") },
+                  ? qsTr("Keep a copy of its texts, picture messages and call history on this PC, protected by your account's file permissions.")
+                  : qsTr("Keep an encrypted copy of its texts, picture messages and call history on this PC.") },
             // #1591: the same rules, with a switch of its own.
             { toggle: "contacts_backup", feature: "contacts.backup", icon: StrokeIcons.person, kinds: ["phone", "tablet"],
               title: qsTr("Back up contacts"),
-              description: qsTr("Keep its contacts as a vCard file in this PC's Documents folder, not encrypted. Nothing on the phone changes.") }
+              description: qsTr("Keep its contacts as a vCard file in this PC's Documents folder, not encrypted.") }
         ],
         notifications: [
             { toggle: "notifications", feature: "notifications.mirror", icon: StrokeIcons.settingsBell, kinds: ["phone", "tablet"],
@@ -1941,7 +1941,7 @@ Item {
                 visible: !platformExcluded && deviceCard.isBeside
                 iconPath: StrokeIcons.settingsPointer
                 title: qsTr("Keep the mouse on this PC")
-                description: qsTr("It goes over to no device until you turn this off. Another PC's mouse can still come over here.")
+                description: qsTr("Another PC's mouse can still come over here.")
                 Toggle {
                     objectName: "besideMouseStays"
                     label: qsTr("Keep the mouse on this PC")
@@ -2325,7 +2325,7 @@ Item {
                 width: parent.width
                     visible: sheet.pcBase.length > 0
                 title: qsTr("Keep each folder's name")
-                description: qsTr("Each phone folder gets a folder of its own inside the one you chose.")
+                description: qsTr("Each gets its own folder in the one you chose.")
                 Toggle {
                     objectName: "folderSyncKeepNames"
                     label: qsTr("Keep each folder's name")

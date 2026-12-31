@@ -480,7 +480,7 @@ Sheet {
                         : qsTr("Couldn't open the folder")
                     hint: Iphone.out(sheet.filesFeature) ? Iphone.words(sheet.filesFeature, "files.browse_phone")
                         : !sheet.filesAvailable ? qsTr("Turn on this phone's storage in Settings › Files first.")
-                        : PhonePicker.filesStatus === "off" ? qsTr("Allow this PC to browse files in the NectarLink app on the phone, then try again.")
+                        : PhonePicker.filesStatus === "off" ? qsTr("Allow this PC to browse files in NectarLink on the phone.")
                         : PhonePicker.filesStatus === "unsupported" ? qsTr("Allow access to files in NectarLink on %1.").arg(sheet.deviceName)
                         : PhonePicker.filesStatus === "offline" && Iphone.asleep(sheet.deviceId) ? Iphone.wakeHint(sheet.deviceName)
                         : ""

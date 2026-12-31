@@ -148,7 +148,7 @@ Item {
         { key: "permissions", label: qsTr("Permissions") },
         { key: "elevated", label: qsTr("Power levels") },
         { key: "troubleshooting", label: qsTr("Troubleshooting") },
-        { key: "faq", label: qsTr("FAQ") }
+        { key: "privacy", label: qsTr("Privacy") }
     ]
 
     // The device shown is an iPhone: what it needs differs, and so does what
@@ -231,7 +231,7 @@ Item {
             whereLabel: qsTr("Home › Now playing"),
             needsLabel: qsTr("Notification access on the phone"),
             targetId: "home:media",
-            docKey: "deck"
+            docKey: ""
         },
         {
             id: "clipboard",
@@ -350,7 +350,7 @@ Item {
             whereLabel: qsTr("Home › Take photo"),
             needsLabel: qsTr("Camera permission on the phone"),
             targetId: "home:continuity",
-            docKey: "continuity-camera"
+            docKey: ""
         },
         {
             id: "speaker",
@@ -390,7 +390,7 @@ Item {
             whereLabel: qsTr("Left rail › Deck"),
             needsLabel: qsTr("Paired phone"),
             targetId: "deck:main",
-            docKey: "deck"
+            docKey: ""
         },
         {
             id: "desk_mode",
@@ -429,7 +429,7 @@ Item {
             whereLabel: qsTr("Home › Type on phone"),
             needsLabel: qsTr("Assist or Elevated on the phone"),
             targetId: "home:type_on_phone",
-            docKey: "type-on-phone"
+            docKey: ""
         },
         {
             id: "quick_actions",
@@ -472,7 +472,7 @@ Item {
             whereLabel: qsTr("Settings › General › Nectar Island"),
             needsLabel: qsTr("Nectar Island enabled in Settings"),
             targetId: "settings:general:island",
-            docKey: "nectar-island"
+            docKey: ""
         },
         {
             id: "timeline",
@@ -502,7 +502,7 @@ Item {
             whereLabel: qsTr("Commands (%1)").arg(Format.keys("Ctrl+K")),
             needsLabel: qsTr("Nothing"),
             targetId: Qt.platform.os === "osx" ? "" : "settings:shortcuts:palette",
-            docKey: "command-palette"
+            docKey: ""
         },
         {
             id: "folder_sync",
@@ -552,7 +552,7 @@ Item {
             whereLabel: qsTr("Settings › Connection › Connection Doctor"),
             needsLabel: qsTr("Nothing"),
             targetId: "doctor:open",
-            docKey: "doctor"
+            docKey: ""
         }
     ]
 
@@ -1007,9 +1007,11 @@ Item {
 
                         RowLayout {
                             Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignTop
                             spacing: 6
 
                             Txt {
+                                Layout.alignment: Qt.AlignTop
                                 text: qsTr("Where:")
                                 role: "caption"
                                 weight: 600
@@ -1021,15 +1023,17 @@ Item {
                                 text: modelData.whereLabel
                                 role: "caption"
                                 muted: true
-                                elide: Text.ElideRight
+                                wrapMode: Text.WordWrap
                             }
                         }
 
                         RowLayout {
                             Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignTop
                             spacing: 6
 
                             Txt {
+                                Layout.alignment: Qt.AlignTop
                                 text: qsTr("Needs:")
                                 role: "caption"
                                 weight: 600
@@ -1041,7 +1045,7 @@ Item {
                                 text: guide.needsFor(modelData)
                                 role: "caption"
                                 muted: true
-                                elide: Text.ElideRight
+                                wrapMode: Text.WordWrap
                             }
                         }
                     }

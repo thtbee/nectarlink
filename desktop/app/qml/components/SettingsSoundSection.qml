@@ -94,7 +94,7 @@ SettingsSection {
                     visible: !platformExcluded
                     title: qsTranslate("SettingsPage", "Player order")
                     newKey: "media-player-order"
-                    description: qsTranslate("SettingsPage", "This PC's players in Now playing. With Custom, drag them into order there.")
+                    description: qsTranslate("SettingsPage", "With Custom, drag them into order in Now playing.")
                     Segmented {
                         options: [
                             { value: "auto", label: qsTranslate("SettingsPage", "Automatic") },
@@ -147,7 +147,7 @@ SettingsSection {
                     width: parent.width
                     iconPath: StrokeIcons.listBullets
                     title: qsTranslate("SettingsPage", "Active player at bottom")
-                    description: qsTranslate("SettingsPage", "In the list of all players, so its buttons are closer to the taskbar.")
+                    description: qsTranslate("SettingsPage", "In the list of all players.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Active player at bottom")
                         checked: Preferences.mediaActiveAtBottom
@@ -193,8 +193,8 @@ SettingsSection {
                     iconPath: StrokeIcons.soundOff
                     title: qsTranslate("SettingsPage", "Mute this PC while a phone plays its sound")
                     description: Qt.platform.os === "windows"
-                        ? qsTranslate("SettingsPage", "For Stream PC audio to phone, Play on phone and Sound on phone. The speakers come back when it stops.")
-                        : qsTranslate("SettingsPage", "For Play on phone and Sound on phone. The speakers come back when it stops.")
+                        ? qsTranslate("SettingsPage", "The speakers come back when it stops.")
+                        : qsTranslate("SettingsPage", "For Play on phone and Sound on phone.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Mute this PC while a phone plays its sound")
                         checked: Preferences.muteWhileWatched
@@ -235,12 +235,12 @@ SettingsSection {
                         : PhoneMic.phase === "live"
                         ? (PhoneMic.cable
                             ? qsTranslate("SettingsPage", "Live from %1, playing into %2.").arg(PhoneMic.deviceName).arg(PhoneMic.outputName)
-                            : qsTranslate("SettingsPage", "Live from %1, playing into %2. Other apps can pick it as a microphone once a virtual audio cable such as VB-CABLE is installed.").arg(PhoneMic.deviceName).arg(PhoneMic.outputName))
+                            : qsTranslate("SettingsPage", "Live from %1, playing into %2. For other apps, install a virtual audio cable such as VB-CABLE.").arg(PhoneMic.deviceName).arg(PhoneMic.outputName))
                         : PhoneMic.phase === "asking"
                             ? qsTranslate("SettingsPage", "Tap Start on %1.").arg(PhoneMic.deviceName)
                             : PhoneMic.cable
                                 ? qsTranslate("SettingsPage", "Plays into %1, so apps can pick its other end as a microphone.").arg(PhoneMic.outputName)
-                                : qsTranslate("SettingsPage", "Plays into %1. To use it as a microphone in other apps, install a virtual audio cable such as VB-CABLE.").arg(PhoneMic.outputName)
+                                : qsTranslate("SettingsPage", "Plays into %1. For other apps, install a virtual audio cable such as VB-CABLE.").arg(PhoneMic.outputName)
                     Row {
                         spacing: 8
                         Button {

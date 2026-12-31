@@ -300,7 +300,7 @@ Card {
                     wrapMode: Text.WordWrap
                     text: modelData === "quiet" ? qsTr("The microphone is almost silent. Is it the right one, muted or turned down?")
                         : modelData === "clipping" ? qsTr("The sound is cut off at its loudest. Lower the microphone's input volume.")
-                        : modelData === "bluetooth" ? qsTr("A Bluetooth headset's microphone sounds poor, and worse while it plays sound. A wired or built-in one is better.")
+                        : modelData === "bluetooth" ? qsTr("A Bluetooth headset's microphone sounds poor. A wired or built-in one is better.")
                         : modelData === "low_volume" ? qsTr("The system's input volume is low. Raise it in the system's sound settings.")
                         : modelData === "dropped" ? qsTr("Some sound was dropped because the connection couldn't keep up.")
                         : modelData === "link" ? qsTr("Sound came back late or not at all: the connection to the phone is slow or unstable.")
@@ -315,7 +315,7 @@ Card {
             role: "caption"
             muted: true
             wrapMode: Text.WordWrap
-            text: qsTr("Speak now and hear what comes back from the phone. Use headphones, or the speakers feed back into the microphone.")
+            text: qsTr("Speak now and hear it come back from the phone. Use headphones, or it echoes.")
         }
 
         Row {

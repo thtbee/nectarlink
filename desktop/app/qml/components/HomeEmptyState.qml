@@ -52,14 +52,6 @@ Item {
             wrapMode: Text.WordWrap
             text: qsTranslate("HomePage", "Nothing on Home yet")
         }
-        Txt {
-            width: parent.width
-            horizontalAlignment: Text.AlignHCenter
-            role: "body"
-            muted: true
-            wrapMode: Text.WordWrap
-            text: qsTranslate("HomePage", "Add cards, or reset to the default layout.")
-        }
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             topPadding: 8

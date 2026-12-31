@@ -74,7 +74,7 @@ Rectangle {
                 return qsTr("On your phone, open NectarLink and allow Modify system settings.")
             return qsTr("Open NectarLink on your phone and allow this in Settings.")
         case "otherPc":
-            return qsTr("That PC lacks something it needs to show its screen. Open Settings › Connection Doctor there to see what, then restart NectarLink on it.")
+            return qsTr("That PC can't show its screen yet. Settings › Connection Doctor there says why. Then restart NectarLink on it.")
         case "enableAddon":
             return qsTr("Set up the virtual camera in Settings › Camera.")
         case "enablePath":

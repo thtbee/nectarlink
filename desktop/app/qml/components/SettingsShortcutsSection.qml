@@ -373,7 +373,7 @@ SettingsSection {
                     iconPath: StrokeIcons.phone
                     title: qsTranslate("SettingsPage", "In the phone's screen and app windows")
                     newKey: "mirror-shortcuts"
-                    description: qsTranslate("SettingsPage", "These work while one of those windows has the keyboard. To use a mouse button, give it the same keys in the mouse's own software.")
+                    description: qsTranslate("SettingsPage", "To use a mouse button, give it the same keys in the mouse's own software.")
                 }
                 ShortcutRow {
                     width: parent.width

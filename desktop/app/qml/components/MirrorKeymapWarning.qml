@@ -45,7 +45,7 @@ Rectangle {
                 wrapMode: Text.WordWrap
                 role: "body"
                 color: "white"
-                text: qsTranslate("MirrorWindow", "Some online games don't allow key mapping and may treat it as cheating. Check the game's rules before using it there.")
+                text: qsTranslate("MirrorWindow", "Some online games may treat key mapping as cheating. Check the game's rules first.")
             }
             Button {
                 id: warningOk

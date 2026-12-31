@@ -21,7 +21,7 @@ Column {
         width: parent.width
         iconPath: StrokeIcons.keyboard
         title: qsTr("Saved adb commands")
-        description: qsTr("Run one from any app, on the phone NectarLink shows. A notification says when it's done.")
+        description: qsTr("From any app, on the phone NectarLink shows.")
     }
     Repeater {
         model: SyncModel { rows: card.saved }

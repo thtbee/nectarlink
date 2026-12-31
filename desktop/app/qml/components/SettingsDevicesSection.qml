@@ -169,7 +169,7 @@ SettingsSection {
                             && deviceCard.awayControl
                         iconPath: StrokeIcons.location
                         title: qsTranslate("SettingsPage", "Mirroring and control: only while near")
-                        description: qsTranslate("SettingsPage", "Set on %1. Mirroring, app windows, control from this PC and file browsing need it nearby.").arg(deviceCard.name)
+                        description: qsTranslate("SettingsPage", "Set on %1. Covers app windows, files, photos, sending texts and calls too.").arg(deviceCard.name)
                         Button {
                             visible: AppController.canAskProximityOnPhone(deviceCard.deviceId)
                             variant: "text"
@@ -308,7 +308,7 @@ SettingsSection {
                     iconPath: StrokeIcons.laptop
                     title: qsTranslate("SettingsPage", "This PC's name")
                     newKey: "own-name"
-                    description: qsTranslate("SettingsPage", "The name your other devices see. Leave it empty for the computer's name, %1.").arg(Preferences.hostName())
+                    description: qsTranslate("SettingsPage", "What your other devices show. Leave it empty for %1.").arg(Preferences.hostName())
                     Rectangle {
                         width: 200
                         height: 32

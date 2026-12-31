@@ -133,7 +133,7 @@ SettingsSection {
                     newKey: "notification-media"
                     title: qsTranslate("SettingsPage", "Media during notification sounds")
                     description: page.onMac ? qsTranslate("SettingsPage", "On a Mac, NectarLink can lower the volume but can't pause playback.")
-                        : qsTranslate("SettingsPage", "What music and videos here do when a notification sounds on your phone. Needs Android 10 or later.")
+                        : qsTranslate("SettingsPage", "Needs Android 10 or later.")
                     property string searchKeywords: qsTranslate("SettingsPage", "Pause media for notifications")
                     Segmented {
                         maxWidth: Math.max(180, notificationMediaRow.width - 32)
@@ -208,7 +208,6 @@ SettingsSection {
                     iconPath: StrokeIcons.pause
                     title: qsTranslate("SettingsPage", "Keep pop-ups paused after a restart")
                     newKey: "keep-popups-paused"
-                    description: qsTranslate("SettingsPage", "Pause pop-ups on Home stays on until you turn it off.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Keep pop-ups paused after a restart")
                         checked: Preferences.keepPopupsPaused
@@ -325,7 +324,7 @@ SettingsSection {
                     // Other apps' notifications are only read on Linux (#604).
                     description: Qt.platform.os === "linux"
                         ? qsTranslate("SettingsPage", "Show other apps' notifications from this PC on your phones.")
-                        : qsTranslate("SettingsPage", "Send your automations' alerts to the phone. Other apps' alerts are Linux only for now.")
+                        : qsTranslate("SettingsPage", "Only your automations' alerts for now.")
                     Toggle {
                         label: qsTranslate("SettingsPage", "Forward PC notifications")
                         checked: Preferences.forwardPcNotificationsToPhone

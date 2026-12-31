@@ -76,7 +76,7 @@ SettingsSection {
                 iconPath: StrokeIcons.terminal
                 title: qsTranslate("SettingsPage", "adb commands")
                 newKey: "adb-commands"
-                description: qsTranslate("SettingsPage", "Adds a page for adb commands on the selected phone. They run only from this PC.")
+                description: qsTranslate("SettingsPage", "Adds a page to run them on the selected phone.")
                 reason: AdbCommands.enabled && !Preferences.usbDebugging
                     ? qsTranslate("SettingsPage", "Needs Use USB debugging, which is off.") : ""
                 Row {
@@ -284,7 +284,7 @@ SettingsSection {
                 width: parent.width
                 iconPath: StrokeIcons.code
                 title: qsTranslate("SettingsPage", "View the log")
-                description: qsTranslate("SettingsPage", "The newest lines, live. You can show only the lines with a word, such as usb.")
+                description: qsTranslate("SettingsPage", "The newest lines, live.")
                 Button {
                     variant: "outline"
                     size: "sm"
