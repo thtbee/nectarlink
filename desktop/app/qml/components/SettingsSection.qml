@@ -33,6 +33,9 @@ Column {
     property string chipText
     // Build the rows in the background, if they aren't yet.
     property bool prefetch: false
+    // While the page's search looks through it: folded or not the picked one, its rows then
+    // say by `visible` whether they'd show with the section open. Nothing is drawn meanwhile.
+    property bool reading: false
     signal toggled()
     default property Component body
     readonly property alias header: fold
@@ -64,7 +67,7 @@ Column {
     }
 
     width: parent ? parent.width : 0
-    visible: onePage || shown
+    visible: onePage || shown || reading
     spacing: 0
 
     Txt {
@@ -101,6 +104,7 @@ Column {
         width: parent.width
         open: section.shown
         moves: section.onePage
+        reading: section.reading
         Column {
             width: parent.width
             Item {

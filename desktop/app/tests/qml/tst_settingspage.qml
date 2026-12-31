@@ -105,6 +105,9 @@ Item {
 
         function cleanup() {
             AppController.foundSettings = null
+            AppController.secureDesktopOrphansForTest = 0
+            Updater.onlyMe = false
+            Updater.goBackTo = ""
             DeviceList.clear()
             DeviceList.revision += 1
             Preferences.settingsLayout = "sidebar"
@@ -226,7 +229,7 @@ Item {
         function test_search_skips_rows_for_other_platforms() {
             const page = make()
             for (const [title, os] of [["Quiet hours", "windows"], ["Network interface", "linux"],
-                                       ["Island style", "osx"], ["Mica backdrop", "windows"]]) {
+                                       ["Island style", "osx"], ["Microphone for other apps", "windows"]]) {
                 compare(page.findSettings(title).some(r => r.title === title), Qt.platform.os === os, title)
             }
         }
@@ -335,6 +338,56 @@ Item {
             compare(rows.find((r) => r.section === "appearance" && r.title === "Color").choices, "")
             const sections = rows.filter((r) => r.isSection).map((r) => r.section)
             compare(sections, sectionIds)
+        }
+
+        // Every row there is, in every section: the search has those the section shows when it's
+        // open, and no other. A new row needs nothing for it.
+        function test_search_has_the_rows_that_are_there_and_no_others_data() {
+            return [
+                { tag: "nothing paired", os: [], more: false, layout: "sidebar" },
+                { tag: "an Android phone", os: ["android"], more: false, layout: "sidebar" },
+                { tag: "one page, folded", os: ["android"], more: false, layout: "one_page" },
+                { tag: "an iPhone too, and what shows only sometimes", os: ["android", "ios"], more: true, layout: "sidebar" }
+            ]
+        }
+        function test_search_has_the_rows_that_are_there_and_no_others(data) {
+            data.os.forEach((os, i) => addPhone({ deviceId: "phone-" + (i + 1), name: os, rawName: os, os: os }))
+            Preferences.settingsLayout = data.layout
+            AppController.secureDesktopOrphansForTest = data.more ? 1 : 0
+            Updater.onlyMe = data.more
+            Updater.goBackTo = data.more ? "0.1.8" : ""
+            const page = make()
+            waitForSections(page)
+            compare(page.onePage, data.layout !== "sidebar")
+            const found = page.readSearchRows().rows.filter((r) => r.item !== null)
+            verify(found.length > 80, "it looked through the sections")
+            for (const id of sectionIds) {
+                verify(!page.sectionItem(id).reading)
+                page.showSection(id)
+                tryVerify(() => !page.sectionItem(id).header.visible || page.sectionItem(id).shown)
+                for (const row of rowsOf(page, id))
+                    compare(found.some((r) => r.item === row.item), row.item.visible, id + ": " + row.title)
+            }
+            // What would be untrue where it isn't so.
+            const has = (title) => found.some((r) => r.title === title)
+            compare(has("Unpaired phones can still answer administrator prompts"), data.more && Qt.platform.os === "windows")
+            compare(has("Installed only for you"), data.more)
+            compare(found.some((r) => r.title.startsWith("Go back to")), data.more)
+            compare(has("Wake NectarLink on this iPhone (Preview)"), data.os.indexOf("ios") >= 0)
+            compare(has("Show the phones' folders in"), Qt.platform.os === "linux")
+            compare(has("Phone files opened on this PC"), Qt.platform.os === "windows")
+        }
+
+        function test_a_search_is_read_again_when_the_page_is_back() {
+            const page = make()
+            page.searchQuery = "nectar island"
+            const has = () => page.searchResults.some((r) => r.title === "Nectar Island")
+            verify(has())
+            page.active = false
+            addPhone()
+            wait(50)
+            page.active = true
+            tryVerify(() => page.searchRows !== null && has())
         }
 
         function test_more_than_a_dozen_results_are_a_click_away() {

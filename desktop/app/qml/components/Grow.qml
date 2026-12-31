@@ -22,6 +22,9 @@ Item {
     property bool moves: true
     default property alias content: inner.data
     readonly property bool moving: edge.running
+    // What's in it counts as visible though it's closed, for as long as it's looked through
+    // (SettingsSection.reading).
+    property bool reading: false
 
     implicitHeight: room.height
     // Closed, it takes no room at once. But a Column doesn't draw what has no
@@ -55,7 +58,7 @@ Item {
         width: grow.width
         height: edge.value
         clip: edge.running
-        visible: grow._there
+        visible: grow._there || grow.reading
         Item {
             id: inner
             objectName: "growContent"
