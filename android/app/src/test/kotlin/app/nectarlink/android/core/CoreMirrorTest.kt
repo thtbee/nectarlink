@@ -35,7 +35,7 @@ class CoreMirrorTest {
     private val cleared = mutableListOf<String>()
     private val mirror = mirror(answerMs = 60_000)
 
-    private fun mirror(answerMs: Long) = CoreMirror(
+    private fun mirror(answerMs: Long, turnMs: Long = 60_000) = CoreMirror(
         host,
         lock = Any(),
         remoteOp = { remoteOps += it },
@@ -43,6 +43,7 @@ class CoreMirrorTest {
         secureScreen = secureScreen,
         clearVideo = { cleared += it },
         answerMs = answerMs,
+        turnMs = turnMs,
     )
 
     private fun start(id: String = PC, byPerson: Boolean = true, on: CoreMirror = mirror): Job? = on.startPcMirror(
@@ -91,6 +92,20 @@ class CoreMirrorTest {
         // Nor is an answer waited for any more, or this would.
         host.settle()
         assertNull(captureFailed.value)
+    }
+
+    @Test
+    fun aViewThatStaysAwayTakesItsQuestionBack() {
+        val mirror = mirror(answerMs = 60_000, turnMs = 20)
+        host.startRun()
+        start(on = mirror)
+        mirror.awaitAnswer(PC)
+        mirror.stopPcMirror(PC)
+        assertEquals("it may only have turned", CoreMirror.Held(PC, CoreMirror.Why.ASKING), mirror.held.value)
+        host.settle()
+        assertNull(mirror.held.value)
+        // Back later, it asks anew: the question on the PC is gone.
+        assertNotNull(start(byPerson = false, on = mirror))
     }
 
     @Test
