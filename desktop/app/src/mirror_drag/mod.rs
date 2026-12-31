@@ -28,18 +28,17 @@ use std::{
     collections::{HashMap, HashSet, VecDeque},
     path::{Path, PathBuf},
     sync::{
-        Arc, Mutex,
+        Mutex,
         atomic::{AtomicBool, Ordering},
     },
     time::{Duration, Instant, SystemTime},
 };
 
 use nectarlink_core::{
-    ConnectionPath, DeviceId, Direction, Error, FeatureState, LinkState, Node, NodeEvent, PhotoItem,
-    StorageEntry, Transfer, TransferState,
+    CancellationToken, ConnectionPath, DeviceId, Direction, Error, FeatureState, LinkState, Node, NodeEvent,
+    PhotoItem, StorageEntry, StorageFetchOptions, Transfer, TransferState,
 };
 use serde_json::{Map, Value, json};
-use tokio::sync::Notify;
 
 use crate::{
     core_host,
@@ -71,9 +70,8 @@ const KEEP_STAGED: Duration = Duration::from_secs(60 * 60);
 const STAGED_BUDGET: u64 = 2 << 30;
 /// How often QML hears how far along a file is.
 const PROGRESS_EVERY: Duration = Duration::from_millis(100);
-const STREAM_CHUNK: usize = 64 * 1024;
-/// A phone that sends nothing for this long has stopped.
-const STREAM_TIMEOUT: Duration = Duration::from_secs(30);
+/// How long a file on its way here waits for a phone that went away.
+const PHONE_BACK_WITHIN: Duration = Duration::from_secs(60);
 /// Transfers that failed lately: a photo's transfer can fail before the
 /// phone's answer says which it was.
 const ENDED_KEPT: usize = 32;
@@ -152,7 +150,7 @@ struct Job {
     prefetch: bool,
     /// For a photo: the transfer bringing it, once the phone says.
     transfer: Option<String>,
-    cancel: Arc<Notify>,
+    cancel: CancellationToken,
 }
 
 /// How far along an item is.
@@ -244,7 +242,7 @@ pub fn on_event(event: &NodeEvent) {
     match event {
         NodeEvent::Transfer(t) => on_transfer(t),
         NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } } => {
-            let stopped = state(|s| s.stop(Some(*device)));
+            let stopped = state(|s| s.phone_left(*device));
             cancel(stopped);
             changed();
         }
