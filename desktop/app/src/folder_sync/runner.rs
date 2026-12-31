@@ -1170,11 +1170,27 @@ pub(super) fn found_work(report: &SyncReport) -> bool {
     report.copied + report.removed + report.failed > 0
 }
 
-/// A fingerprint of what's in every enabled rule's folder on this PC (names,
+/// A fingerprint of what's in the folder on this PC of every rule whose phone is there (names,
 /// sizes and dates): a file changed here between passes shows in it without
 /// asking the phone anything.
 fn local_fingerprint() -> u64 {
-    fingerprint_of(&settings::folder_sync_rules())
+    fingerprint_of(&rules_there())
+}
+
+/// The rules that are on and whose phone is connected. The others have nothing to sync with.
+fn rules_there() -> Vec<FolderSyncRule> {
+    let there: HashSet<DeviceId> = core_host::host().hub.read(|s| {
+        s.devices.iter().filter(|d| matches!(d.link, LinkState::Online { .. })).map(|d| d.id).collect()
+    });
+    with_phone_there(settings::folder_sync_rules(), &there)
+}
+
+pub(super) fn with_phone_there(
+    mut rules: Vec<FolderSyncRule>,
+    there: &HashSet<DeviceId>,
+) -> Vec<FolderSyncRule> {
+    rules.retain(|r| r.enabled && r.phone_id.parse::<DeviceId>().is_ok_and(|phone| there.contains(&phone)));
+    rules
 }
 
 pub(super) fn fingerprint_of(rules: &[FolderSyncRule]) -> u64 {
@@ -1249,21 +1265,11 @@ pub fn start_poller() {
         let mut quiet: u32 = 0;
         loop {
             let wake = POLLER_WAKE.notified();
-            let has_enabled = settings::folder_sync_rules().iter().any(|r| r.enabled);
-            if !(has_enabled && core_host::has_online_device()) {
+            if rules_there().is_empty() {
                 // No pass now, but the rows still say which rules can't run.
                 runnable_rules(&node).await;
-            }
-            if !has_enabled {
+                // Until the rules change, or a synced phone connects ([`on_event`]).
                 wake.await;
-                quiet = 0;
-                continue;
-            }
-            if !core_host::has_online_device() {
-                tokio::select! {
-                    () = core_host::wait_for_online_device() => {}
-                    () = wake => {}
-                }
                 quiet = 0;
                 continue;
             }
