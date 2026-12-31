@@ -30395,6 +30395,11 @@ Ce qu&apos;il vous faut
         <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
         <translation>Ce téléphone peut aussi répondre aux demandes d&apos;administrateur de ce PC. Cela prend fin aussi, et Windows demande l&apos;autorisation.</translation>
     </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and answer Yes or No there. Each Yes needs your fingerprint. The phone also sees the PC&apos;s screen behind the prompt, even with screen sharing off.</source>
+        <extracomment>Settings › Control, below the switch &apos;Answer administrator prompts from the phone&apos;. Replaces: See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</extracomment>
+        <translation>Voyez les demandes d&apos;administrateur de Windows sur ce téléphone et répondez-y Oui ou Non. Chaque Oui demande votre empreinte. Le téléphone voit aussi l&apos;écran du PC derrière la demande, même si le partage d&apos;écran est désactivé.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

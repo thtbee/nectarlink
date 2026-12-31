@@ -31049,6 +31049,11 @@ Voraussetzungen
         <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
         <translation>Dieses Handy kann auch die Administratoranfragen dieses PCs beantworten. Das endet ebenfalls, und Windows fragt nach der Erlaubnis.</translation>
     </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and answer Yes or No there. Each Yes needs your fingerprint. The phone also sees the PC&apos;s screen behind the prompt, even with screen sharing off.</source>
+        <extracomment>Settings › Control, below the switch &apos;Answer administrator prompts from the phone&apos;. Replaces: See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</extracomment>
+        <translation>Sieh die Administratoranfragen von Windows auf diesem Handy und antworte dort mit Ja oder Nein. Jedes Ja braucht deinen Fingerabdruck. Das Handy sieht auch den Bildschirm des PCs hinter der Anfrage, selbst wenn die Bildschirmfreigabe aus ist.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

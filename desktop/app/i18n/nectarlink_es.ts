@@ -31002,6 +31002,11 @@ Qué necesitas
         <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
         <translation>Este teléfono también puede responder a las solicitudes de administrador de este PC. Eso también termina, y Windows pide permiso.</translation>
     </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and answer Yes or No there. Each Yes needs your fingerprint. The phone also sees the PC&apos;s screen behind the prompt, even with screen sharing off.</source>
+        <extracomment>Settings › Control, below the switch &apos;Answer administrator prompts from the phone&apos;. Replaces: See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</extracomment>
+        <translation>Mira las solicitudes de administrador de Windows en este teléfono y responde ahí Sí o No. Cada Sí necesita tu huella. El teléfono también ve la pantalla del PC detrás de la solicitud, aunque compartir pantalla esté desactivado.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

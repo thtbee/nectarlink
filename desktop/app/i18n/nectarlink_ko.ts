@@ -30393,6 +30393,11 @@ What it needs
         <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
         <translation>이 휴대폰은 이 PC의 관리자 확인에도 응답할 수 있습니다. 이것도 끝나며 Windows가 허용을 묻습니다.</translation>
     </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and answer Yes or No there. Each Yes needs your fingerprint. The phone also sees the PC&apos;s screen behind the prompt, even with screen sharing off.</source>
+        <extracomment>Settings › Control, below the switch &apos;Answer administrator prompts from the phone&apos;. Replaces: See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</extracomment>
+        <translation>이 휴대폰에서 Windows의 관리자 확인을 보고 예 또는 아니요로 응답하세요. 예로 응답할 때마다 지문이 필요합니다. 화면 공유가 꺼져 있어도 확인 창 뒤의 PC 화면이 휴대폰에 보입니다.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

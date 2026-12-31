@@ -28446,6 +28446,11 @@ What it needs
         <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
         <translation>این گوشی به درخواست‌های مدیر این کامپیوتر هم می‌تواند پاسخ دهد. آن هم تمام می‌شود و ویندوز اجازه می‌خواهد.</translation>
     </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and answer Yes or No there. Each Yes needs your fingerprint. The phone also sees the PC&apos;s screen behind the prompt, even with screen sharing off.</source>
+        <extracomment>Settings › Control, below the switch &apos;Answer administrator prompts from the phone&apos;. Replaces: See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</extracomment>
+        <translation>درخواست‌های مدیر ویندوز را در این گوشی ببینید و همان‌جا «بله» یا «نه» بگویید. هر «بله» اثر انگشت شما را می‌خواهد. گوشی صفحهٔ کامپیوتر پشت درخواست را هم می‌بیند، حتی وقتی اشتراک‌گذاری صفحه خاموش است.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

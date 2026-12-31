@@ -31018,6 +31018,11 @@ O que precisa
         <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
         <translation>Este celular também pode responder aos pedidos de administrador deste PC. Isso também acaba, e o Windows pede permissão.</translation>
     </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and answer Yes or No there. Each Yes needs your fingerprint. The phone also sees the PC&apos;s screen behind the prompt, even with screen sharing off.</source>
+        <extracomment>Settings › Control, below the switch &apos;Answer administrator prompts from the phone&apos;. Replaces: See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</extracomment>
+        <translation>Veja os pedidos de administrador do Windows neste celular e responda Sim ou Não nele. Cada Sim precisa da sua digital. O celular também vê a tela do PC atrás do pedido, mesmo com o compartilhamento de tela desativado.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

@@ -31140,6 +31140,11 @@ Wymagania
         <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
         <translation>Ten telefon może też odpowiadać na monity administratora tego komputera. To także się skończy, a Windows poprosi o zgodę.</translation>
     </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and answer Yes or No there. Each Yes needs your fingerprint. The phone also sees the PC&apos;s screen behind the prompt, even with screen sharing off.</source>
+        <extracomment>Settings › Control, below the switch &apos;Answer administrator prompts from the phone&apos;. Replaces: See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</extracomment>
+        <translation>Zobacz monity administratora Windows na tym telefonie i odpowiedz tam Tak lub Nie. Każde Tak wymaga odcisku palca. Telefon widzi też ekran komputera za monitem, nawet gdy udostępnianie ekranu jest wyłączone.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

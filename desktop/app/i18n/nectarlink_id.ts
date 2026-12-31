@@ -30807,6 +30807,11 @@ Kebutuhannya
         <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
         <translation>Ponsel ini juga dapat menjawab permintaan administrator PC ini. Itu ikut berakhir, dan Windows meminta izin.</translation>
     </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and answer Yes or No there. Each Yes needs your fingerprint. The phone also sees the PC&apos;s screen behind the prompt, even with screen sharing off.</source>
+        <extracomment>Settings › Control, below the switch &apos;Answer administrator prompts from the phone&apos;. Replaces: See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</extracomment>
+        <translation>Lihat permintaan administrator Windows di ponsel ini dan jawab Ya atau Tidak di sana. Setiap Ya membutuhkan sidik jari Anda. Ponsel juga melihat layar PC di belakang permintaan itu, meskipun berbagi layar dimatikan.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>

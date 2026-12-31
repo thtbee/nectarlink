@@ -30954,6 +30954,11 @@ Neler gerekir
         <source>This phone can also answer this PC&apos;s administrator prompts. That ends too, and Windows asks for permission.</source>
         <translation>Bu telefon bu bilgisayarın yönetici isteklerini de yanıtlayabilir. Bu da sona erer ve Windows izin ister.</translation>
     </message>
+    <message>
+        <source>See Windows&apos; administrator prompts on this phone and answer Yes or No there. Each Yes needs your fingerprint. The phone also sees the PC&apos;s screen behind the prompt, even with screen sharing off.</source>
+        <extracomment>Settings › Control, below the switch &apos;Answer administrator prompts from the phone&apos;. Replaces: See Windows&apos; administrator prompts on this phone and tap Yes or No there. It asks for your fingerprint or face each time.</extracomment>
+        <translation>Windows&apos;un yönetici isteklerini bu telefonda görün ve orada Evet veya Hayır diye yanıtlayın. Her Evet için parmak iziniz gerekir. Telefon, ekran paylaşımı kapalı olsa bile isteğin arkasındaki bilgisayar ekranını da görür.</translation>
+    </message>
 </context>
 <context>
     <name>SettingsSearch</name>
