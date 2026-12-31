@@ -9,7 +9,7 @@
 
 use crate::i18n::tr;
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{HashMap, HashSet, hash_map::Entry},
     path::{Path, PathBuf},
     sync::{
         Arc, Mutex,
@@ -212,6 +212,7 @@ const MONITOR_NOTICE_DURATION: Duration = Duration::from_secs(12);
 
 mod apps;
 mod audio;
+mod back;
 mod decode;
 mod groups;
 mod input;
@@ -224,6 +225,7 @@ mod window;
 
 pub use apps::*;
 pub use audio::*;
+pub use back::is_returning;
 pub use decode::*;
 pub use groups::open_group;
 pub use input::*;
@@ -497,6 +499,8 @@ pub fn start(device: DeviceId) {
     let (stay_awake, screen_off) = state(|s| {
         // The phone's screen starts as it's set to, unless app windows already turned it off.
         s.reset_screen_off(&device);
+        // Clicked: no longer by itself.
+        s.returning.remove(&window);
         s.windows.insert(
             window,
             Shown {
@@ -557,6 +561,7 @@ fn start_app_with_notification(
     let key = nectarlink_core::app_key(&pkg, app_user);
     let from_notification = notification_key.is_some();
     let opened = state(|s| {
+        s.asked_by_hand(&device, &key);
         if let Some(open) = open_app_window(&mut s.windows, &device, &key, notification_key.clone()) {
             // From a notification: the window comes to the front too.
             if from_notification {
@@ -838,6 +843,8 @@ pub fn stop(window: Window) {
     clear_window_buffers(&window);
     state(|s| {
         s.windows.remove(&window);
+        s.returning.remove(&window);
+        s.lost.remove(&window);
         s.notices.remove(&window);
         s.window_ended(&window.device);
     });
@@ -951,7 +958,10 @@ pub fn on_event(event: &NodeEvent) {
                 let reason = tr!("Mirror", "The connection to %1 was lost.", phone_name(*device));
                 // What the phone said before that stands.
                 state(|s| {
-                    s.end_reasons.entry(window).or_insert(reason);
+                    if let Entry::Vacant(none) = s.end_reasons.entry(window) {
+                        none.insert(reason);
+                        s.lost.insert(window);
+                    }
                 });
             } else if code == nectarlink_core::MIRROR_NOTICE_INPUT_BLOCKED {
                 let window = Window { device: *device, session: *session };
@@ -985,7 +995,10 @@ pub fn on_event(event: &NodeEvent) {
                 }
             } else if code == nectarlink_core::MIRROR_NOTICE_DECLINED {
                 let window = Window { device: *device, session: *session };
-                if state(|s| s.windows.get(&window).is_some_and(waits_for_a_yes)) {
+                if is_returning(&window) {
+                    // Nobody was asked: the phone can't go on by itself.
+                    back::give_up(window);
+                } else if state(|s| s.windows.get(&window).is_some_and(waits_for_a_yes)) {
                     set_phase(window, Phase::Ended(Some(describe(&Error::Declined))));
                     state(|s| s.window_ended(device));
                     crate::webcam::on_mirror_stream_ended(*device);
@@ -1045,7 +1058,10 @@ pub fn on_event(event: &NodeEvent) {
         }
         NodeEvent::Mirroring { device, session, on: true } => {
             let window = Window { device: *device, session: *session };
-            state(|s| s.end_reasons.remove(&window));
+            state(|s| {
+                s.end_reasons.remove(&window);
+                s.lost.remove(&window);
+            });
             set_phase(window, Phase::Showing);
             // Why the phone's screen is dark, and how to get it back: once a
             // mirroring, when it started off from Settings (#1424).
@@ -1100,11 +1116,23 @@ pub fn on_event(event: &NodeEvent) {
                     core_host::host().hub.changed(Changes::MIRROR);
                 }
             }
+            let lost = state(|s| s.lost.remove(&window));
             if finish_restart(window) {
+                return;
+            }
+            // The phone's no to a window that came back by itself.
+            if is_returning(&window) {
+                state(|s| s.end_reasons.remove(&window));
+                back::give_up(window);
                 return;
             }
             let showing = matches!(phase(&window), Some(Phase::Showing));
             let unproven = *session == MIRROR_SCREEN && set_unproven(*device, false);
+            // Nobody stopped it: it goes on in this window once the phone is back (#1877).
+            if lost && showing && back::waits(window) {
+                state(|s| s.end_reasons.remove(&window));
+                return;
+            }
             if retry_at_balanced(unproven, showing) {
                 tracing::warn!("the phone couldn't mirror at this quality; asking for Balanced");
                 let (stay_awake, screen_off) = state(|s| power(s, device));
@@ -1150,7 +1178,9 @@ pub fn on_event(event: &NodeEvent) {
                 if let Some(icons) = s.app_icons.get_mut(device) {
                     icons.reset_offline();
                 }
-                s.end_screen_off(device);
+                // Its windows may come back by themselves, with the screen as it was. Those
+                // that don't take it with them as they end.
+                s.window_ended(device);
                 if s.keyboard_device == Some(*device) {
                     s.keyboard_device = None;
                     true

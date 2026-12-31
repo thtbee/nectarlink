@@ -328,6 +328,10 @@ pub(super) struct State {
     pub(super) notices: HashMap<Window, (String, Instant, u64)>,
     /// Why the phone ended a window (`NodeEvent::MirrorEnded`), shown once it ends.
     pub(super) end_reasons: HashMap<Window, String>,
+    /// Windows whose connection was lost, until their end is here: nobody ended them.
+    pub(super) lost: HashSet<Window>,
+    /// Windows that come back by themselves, and since when they wait ([`back`]).
+    pub(super) returning: HashMap<Window, back::Lost>,
     pub(super) apps: AppCache<Apps>,
     /// Every app of a phone, once System apps was turned on for it (#762).
     pub(super) all_apps: AppCache<AllApps>,
@@ -404,6 +408,19 @@ impl State {
         self.screen_off.remove(device)
     }
 
+    /// The app `key` of `device` was clicked: a window of it that waits to come back by
+    /// itself waits no longer, and is asked for as any other that ended.
+    pub(super) fn asked_by_hand(&mut self, device: &DeviceId, key: &str) {
+        for (window, shown) in &mut self.windows {
+            if window.device == *device
+                && shown.pkg.as_deref() == Some(key)
+                && self.returning.remove(window).is_some()
+            {
+                shown.phase = Phase::Ended(None);
+            }
+        }
+    }
+
     /// `window` comes to the front if it shows a picture; false if it doesn't.
     pub(super) fn bring_to_front(&mut self, window: Window) -> bool {
         let shows = self.windows.get(&window).is_some_and(|shown| shown.phase == Phase::Showing);
@@ -452,6 +469,8 @@ impl Default for State {
             keyboard_device: None,
             notices: HashMap::new(),
             end_reasons: HashMap::new(),
+            lost: HashSet::new(),
+            returning: HashMap::new(),
             apps: AppCache::default(),
             all_apps: AppCache::default(),
             app_icons: HashMap::new(),
@@ -480,6 +499,9 @@ pub(super) fn set_phase(window: Window, phase: Phase) {
         // Not a share with no window here (the phone's sound on its own, or
         // the webcam's).
         let showing = showing && s.windows.contains_key(&window);
+        if !matches!(phase, Phase::Asking) {
+            s.returning.remove(&window);
+        }
         let pending = s.windows.get_mut(&window).and_then(|shown| {
             shown.phase = phase;
             shown.pending_notification.take()
