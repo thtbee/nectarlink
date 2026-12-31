@@ -703,11 +703,6 @@ impl Gateway {
         };
         let args = crate::ids::taken(def.id, args, device, node.as_deref(), self.host.as_ref());
         let review = self.review(client, def, &args, device, node.as_deref())?;
-        // A widget's or a panel's buttons may be pressed as fast as they like; what the user is
-        // asked about every time stays rare for tools too.
-        if !client.is_api() || rule_for(client, def) == ConfirmRule::Always {
-            lock(&self.limits).check(&client.id, def.rate, Instant::now()).map_err(too_many)?;
-        }
         record.reached = true;
         let asked = Asked {
             args: &args,
@@ -718,7 +713,7 @@ impl Gateway {
             started: record.started,
         };
         let confirmed = self.confirm(client, def, asked, review.as_ref(), confirmation_id).await;
-        if confirmed.as_ref().is_err_and(|e| e.code == Code::ClientPaused) {
+        if confirmed.as_ref().is_err_and(|e| matches!(e.code, Code::ClientPaused | Code::RateLimited)) {
             // Nobody was asked: however often a tool tries, it can't fill the log.
             record.reached = false;
         }
@@ -915,6 +910,17 @@ impl Gateway {
         }))
     }
 
+    /// Counts a call that runs or asks the user. One that comes back for an answer isn't
+    /// another one, and one that's refused for a pause is none.
+    fn count(&self, client: &Client, def: &ActionDef) -> Result<(), ActionError> {
+        // A widget's or a panel's buttons may be pressed as fast as they like; what the user is
+        // asked about every time stays rare for tools too.
+        if client.is_api() && rule_for(client, def) != ConfirmRule::Always {
+            return Ok(());
+        }
+        lock(&self.limits).check(&client.id, def.rate, Instant::now()).map_err(too_many)
+    }
+
     /// Asks the user when the rule says so. Returns how it was confirmed.
     async fn confirm(
         &self,
@@ -935,10 +941,11 @@ impl Gateway {
         };
         let remember = review.and_then(|r| r.remember_as.clone()).unwrap_or_else(|| def.id.to_owned());
         match rule {
-            ConfirmRule::Never => return Ok("none"),
+            ConfirmRule::Never => return self.count(client, def).map(|()| "none"),
             // Choosing the folder was the answer.
-            ConfirmRule::FirstUse if def.id == FILES_SEND => return Ok("remembered"),
-            ConfirmRule::FirstUse if client.remembered.contains(&remember) => return Ok("remembered"),
+            ConfirmRule::FirstUse if def.id == FILES_SEND || client.remembered.contains(&remember) => {
+                return self.count(client, def).map(|()| "remembered");
+            }
             _ => {}
         }
         if client.asks_paused {
@@ -997,6 +1004,7 @@ impl Gateway {
                             "The user has several requests of yours to answer already. Wait for those.",
                         ));
                     }
+                    self.count(client, def)?;
                     let id = format!("cf_{}", data_encoding::HEXLOWER.encode(&rand::random::<[u8; 8]>()));
                     let request = ConfirmRequest {
                         id: id.clone(),
