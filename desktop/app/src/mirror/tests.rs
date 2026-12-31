@@ -173,6 +173,29 @@ fn an_app_window_nobody_answered_for_says_what_to_do() {
     assert!(reason.contains("Telefon") && !reason.contains("Tap Allow"), "{reason}");
 }
 
+/// The cable was pulled and Elevated can't start without it: that's why the
+/// window ended, not the app. (#1877)
+#[test]
+fn an_app_window_that_ended_with_elevated_says_so() {
+    use super::ended_with_elevated;
+    use nectarlink_core::{FeatureState, MIRROR_SCREEN};
+    let gone = Some(FeatureState::Locked {
+        upgrade: nectarlink_core::features::Upgrade {
+            action: nectarlink_core::features::UpgradeAction::RaisePower(
+                nectarlink_core::PowerLevel::Elevated,
+            ),
+            effort: nectarlink_core::features::Effort::Minutes(1),
+        },
+    });
+    assert!(ended_with_elevated(3, true, gone));
+    // The app was closed, or the phone is no longer known.
+    assert!(!ended_with_elevated(3, true, Some(FeatureState::Available)));
+    assert!(!ended_with_elevated(3, true, None));
+    // It never opened, or it's the phone's screen, which goes without Elevated.
+    assert!(!ended_with_elevated(3, false, gone));
+    assert!(!ended_with_elevated(MIRROR_SCREEN, true, gone));
+}
+
 #[test]
 fn only_controllers_count_as_gamepads() {
     use super::{BTN_GAMEPAD, has_key};

@@ -134,6 +134,25 @@ fn never_shared(window: &Window, phase: Option<&Phase>) -> bool {
     window.session == MIRROR_SCREEN && matches!(phase, Some(Phase::Asking))
 }
 
+/// Whether a window that was `showing` an app ended because Elevated did on its
+/// phone, as it does with the cable a PC started it over: `app_windows` is what
+/// the phone offers for them now. An app closed on the phone leaves that as it is.
+fn ended_with_elevated(
+    session: u32,
+    showing: bool,
+    app_windows: Option<nectarlink_core::FeatureState>,
+) -> bool {
+    session != MIRROR_SCREEN
+        && showing
+        && matches!(
+            app_windows,
+            Some(
+                nectarlink_core::FeatureState::Locked { .. }
+                    | nectarlink_core::FeatureState::Unsupported { .. }
+            )
+        )
+}
+
 /// Whether a stream that ended should be asked for again at Balanced: Sharper or
 /// Smoother was asked for, the phone started, and no picture ever came, which is
 /// how a phone's encoder refusing that size looks from here.
@@ -1045,7 +1064,18 @@ pub fn on_event(event: &NodeEvent) {
             }
             let refused = never_shared(&window, phase(&window).as_ref());
             let reason = state(|s| s.end_reasons.remove(&window))
-                .or_else(|| refused.then(|| describe(&Error::Declined)));
+                .or_else(|| refused.then(|| describe(&Error::Declined)))
+                .or_else(|| {
+                    let app_windows = core_host::host()
+                        .hub
+                        .read(|s| s.matrices.get(device).and_then(|m| m.state("mirroring.app_windows")));
+                    ended_with_elevated(*session, showing, app_windows).then(|| {
+                        tr!(
+                            "Mirror",
+                            "Set up Wireless debugging in NectarLink on the phone to open its apps here."
+                        )
+                    })
+                });
             if phase(&window).is_some() {
                 set_phase(window, Phase::Ended(reason));
             }
