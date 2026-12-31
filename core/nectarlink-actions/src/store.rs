@@ -30,6 +30,8 @@ const VERSION: i64 = 3;
 /// The row of the tools that use the local automation API (docs/api.md). They share one token,
 /// which isn't in here, so to the gateway they're one client.
 pub const API_CLIENT: &str = "local_api";
+/// What it's called; the app shows it translated.
+pub const API_NAME: &str = "Local automation API";
 
 /// One agent installation: "Claude Code", "Cursor", "my backup script".
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -258,8 +260,8 @@ impl Store {
         // The label has a space, which no agent's can.
         self.lock().execute(
             "INSERT OR IGNORE INTO agent_clients (id, label, display_name, kind, token_sha256, grants, created)
-             VALUES (?1, 'local api', 'Local automation API', 'api', ?2, ?3, ?4)",
-            params![API_CLIENT, token_hash(&new_token()), join_grants(&all), now()],
+             VALUES (?1, 'local api', ?5, 'api', ?2, ?3, ?4)",
+            params![API_CLIENT, token_hash(&new_token()), join_grants(&all), now(), API_NAME],
         )?;
         self.client(API_CLIENT)?.ok_or_else(|| StoreError("just made, now missing".into()))
     }
@@ -500,6 +502,24 @@ fn join_grants(grants: &BTreeSet<Grant>) -> String {
 mod tests {
     use super::*;
     use crate::def::{Access, Scope};
+
+    #[test]
+    fn the_api_has_one_row_with_every_permission_and_keeps_what_was_allowed() {
+        let store = Store::in_memory().unwrap();
+        let api = store.api_client().unwrap();
+        assert!(api.is_api() && !label_ok(&api.label), "no agent can have its name");
+        assert!(Scope::ALL.iter().all(|scope| api.holds(Grant::new(*scope, Access::Write))));
+        store
+            .change_client(API_CLIENT, |c| {
+                c.remembered.insert("link.open".into());
+                c.grants.clear();
+            })
+            .unwrap();
+        // A permission area from a newer version is added, and the rest stays.
+        let again = store.api_client().unwrap();
+        assert_eq!((again.grants, again.remembered), (api.grants, ["link.open".to_owned()].into()));
+        assert_eq!(store.clients().unwrap().len(), 1);
+    }
 
     fn grants(list: &[(Scope, Access)]) -> BTreeSet<Grant> {
         list.iter().map(|(s, a)| Grant::new(*s, *a)).collect()
