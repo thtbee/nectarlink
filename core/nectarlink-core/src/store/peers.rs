@@ -12,6 +12,12 @@ pub(super) fn beacon_key_key(peer: &DeviceId) -> String {
     format!("beacon_key:{peer}")
 }
 
+/// Phone side: the host key of a PC's administrator-prompt helper, pinned
+/// when the user typed that PC's code (`crate::secure_desktop`).
+pub(super) fn sd_host_key_key(peer: &DeviceId) -> String {
+    format!("sd_host_key:{peer}")
+}
+
 /// Which account on its computer a peer is, as it told this device
 /// (`PairConfirmed::account`). Here and not in `peers`: a version without it can still
 /// open the database.
@@ -404,6 +410,20 @@ impl Store {
         self.set_meta_secret(&beacon_key_key(peer), key)
     }
 
+    /// Phone side: the pinned host key of `peer`'s administrator-prompt helper, if any.
+    pub fn peer_secure_desktop_host_key(&self, peer: &DeviceId) -> Result<Option<[u8; 32]>> {
+        self.meta_secret(&sd_host_key_key(peer))
+    }
+
+    /// Phone side: pins that key. Only for a paired device, so nothing
+    /// outlives its pairing.
+    pub fn set_peer_secure_desktop_host_key(&self, peer: &DeviceId, key: &[u8; 32]) -> Result<()> {
+        if !self.is_paired(peer)? {
+            return Ok(());
+        }
+        self.set_meta_secret(&sd_host_key_key(peer), key)
+    }
+
     /// A 32-byte secret kept in `meta`, sealed like queued content.
     fn meta_secret(&self, key: &str) -> Result<Option<[u8; 32]>> {
         let stored: Option<String> = self
@@ -527,6 +547,7 @@ impl Store {
             let _ = give_up_notes(c, id);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)]);
+            let _ = c.execute("DELETE FROM meta WHERE key = ?1", [sd_host_key_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [account_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [computer_key(id)]);
             let _ = c.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)]);
@@ -561,6 +582,7 @@ impl Store {
             drop_unused_pictures(&tx)?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [notify_hidden_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [beacon_key_key(id)])?;
+            tx.execute("DELETE FROM meta WHERE key = ?1", [sd_host_key_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [account_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [computer_key(id)])?;
             tx.execute("DELETE FROM meta WHERE key = ?1", [crate::proximity::settings_key(id)])?;

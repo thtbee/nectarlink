@@ -1258,6 +1258,25 @@ pub trait Platform: Send + Sync + 'static {
 
     /// The peer cancelled an in-flight Continuity Camera capture (`camera.capture.cancel`).
     fn camera_capture_cancelled(&self, _peer: &nectarlink_protocol::DeviceId, _request_id: &str) {}
+
+    /// PC side: a paired phone with `remote_input` on opened or checked remote
+    /// control (`remote.check`). Used on Windows to wake the secure-desktop
+    /// helper if `winsta0\Winlogon` is already up.
+    fn remote_checked(&self, _peer: &nectarlink_protocol::DeviceId) {}
+
+    /// PC side: a phone with remote control on sent an `sd.*` message for the
+    /// SYSTEM helper or the elevated setup step. The desktop app relays it
+    /// unread; it can't read or forge what's inside.
+    fn secure_desktop_message(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+        _env: nectarlink_protocol::Envelope,
+    ) {
+    }
+
+    /// PC side: `peer` disconnected, was unpaired, or lost remote control, so
+    /// any secure-desktop relay or enrollment for it stops.
+    fn secure_desktop_peer_gone(&self, _peer: &nectarlink_protocol::DeviceId) {}
 }
 
 /// A platform that does nothing; useful for tests and headless tools.

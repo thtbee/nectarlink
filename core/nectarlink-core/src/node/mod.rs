@@ -467,6 +467,8 @@ pub(crate) struct Shared {
     pub(crate) remote: Mutex<crate::remote::RemoteState>,
     /// Pens going to PCs and coming in from phones (`crate::pen`).
     pub(crate) pens: Mutex<crate::pen::Pens>,
+    /// Phone side: administrator prompts of PCs shown here (`crate::secure_desktop`).
+    pub(crate) secure_desktop: crate::secure_desktop::State,
     /// This PC's unlock requests to phones and its record of failures (ADR 0009).
     pub(crate) unlock_requests: Mutex<crate::unlock::Requests>,
     /// Phone side: each PC's declined or unanswered unlock prompts, so a PC can't

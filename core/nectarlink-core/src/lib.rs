@@ -58,6 +58,7 @@ pub mod relays;
 pub mod remote;
 mod resync;
 mod ring;
+pub mod secure_desktop;
 mod session;
 mod sms;
 pub mod state_file;
@@ -280,6 +281,10 @@ pub use remote::{
     key_positions, remote_keys,
 };
 pub use resync::Resync;
+pub use secure_desktop::{
+    INPUT_SECURE_DESKTOP, SdEnd, SdEnrollDone, SdEnrollEnd, SdEnrollHost, SdEnrollPhone, SdEnrollStart,
+    SdHostHello, SdHostPayload, SdInput, SdPacket, SdPhoneHello, SdPhonePayload, SecureDesktopError,
+};
 pub use session::is_lan_ip;
 pub use storage::{
     FolderStorage, MAX_LISTED as MAX_STORAGE_LISTED, PC_FOLDERS_TOGGLE, StorageError, StorageFetched,

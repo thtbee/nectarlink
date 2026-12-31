@@ -64,6 +64,16 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
             }
             continue;
         }
+        // While this phone answers a PC's administrator prompt, or takes the
+        // code for that, nobody drives it from elsewhere.
+        if shared.secure_desktop.refuses(&env) {
+            crate::input_drops::dropped(&session.peer, "screen", "secure_desktop");
+            if env.id.is_some() {
+                let reply = Envelope::error(ErrorCode::Denied, "answering an administrator prompt");
+                let _ = session.send(reply.reply_to(env.id)).await;
+            }
+            continue;
+        }
         // The opted-in platform schedules capture without waiting for permission.
         let ordered_start = env.t == types::MIRROR_START
             && shared.platform.ordered_pc_mirror_control()
@@ -339,6 +349,7 @@ pub(super) async fn handle(
         t if t.starts_with("camera.capture.")
             && crate::continuity_camera::handle(shared, session, &env).await? => {}
         t if t.starts_with("remote.") && crate::remote::handle(shared, session, &env).await? => {}
+        t if t.starts_with("sd.") && crate::secure_desktop::handle(shared, session, &env).await? => {}
         t if t.starts_with("phone.toggle") && crate::toggles::handle(shared, session, &env).await? => {}
         t if t.starts_with("wifi.") && crate::wifi_share::handle(shared, session, &env).await? => {}
         t if t.starts_with("wallpaper.") && crate::wallpaper::handle(shared, session, &env).await? => {}

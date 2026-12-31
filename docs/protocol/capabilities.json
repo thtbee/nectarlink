@@ -301,6 +301,11 @@
       "sent_by": ["pc/windows", "pc/linux"]
     },
     {
+      "id": "input.secure_desktop",
+      "doc": "Phone control of Windows' administrator prompts. Phone: has a strong biometric, so it can ask who is holding it. PC: a phone was let in with the code",
+      "sent_by": ["phone/android", "pc/windows"]
+    },
+    {
       "id": "link.open",
       "doc": "Opens web links sent to it",
       "sent_by": ["phone/android", "pc/windows", "pc/linux", "pc/macos"],
