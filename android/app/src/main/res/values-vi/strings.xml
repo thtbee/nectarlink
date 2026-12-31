@@ -219,7 +219,7 @@
     <string name="see_screen_keyboard">Bàn phím</string>
     <string name="see_screen_close">Đóng</string>
     <string name="see_screen_type">Nhập trên %1$s</string>
-    <string name="see_screen_view_only">Chỉ xem. Bật điều khiển trên %1$s</string>
+    <string name="see_screen_view_only">Chỉ xem. Để sử dụng, hãy bật Assist trên %1$s rồi hỏi lại</string>
     <string name="see_screen_ask_again">Hỏi lại</string>
     <string name="see_screen_stop_mine">Dừng chia sẻ</string>
     <string name="see_screen_refused">%1$s đã từ chối</string>

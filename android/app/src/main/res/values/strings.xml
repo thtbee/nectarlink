@@ -245,7 +245,7 @@
     <string name="see_screen_keyboard">Keyboard</string>
     <string name="see_screen_close">Close</string>
     <string name="see_screen_type">Type on %1$s</string>
-    <string name="see_screen_view_only">View only. Turn on control on %1$s</string>
+    <string name="see_screen_view_only">View only. To use it, turn on Assist on %1$s, then ask again</string>
     <string name="see_screen_ask_again">Ask again</string>
     <string name="see_screen_stop_mine">Stop sharing</string>
     <string name="see_screen_refused">%1$s said no</string>

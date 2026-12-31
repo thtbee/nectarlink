@@ -228,7 +228,7 @@
     <string name="see_screen_keyboard">キーボード</string>
     <string name="see_screen_close">閉じる</string>
     <string name="see_screen_type">%1$s に入力</string>
-    <string name="see_screen_view_only">表示のみです。%1$s で操作をオンにしてください</string>
+    <string name="see_screen_view_only">表示のみです。操作するには、%1$s でAssistをオンにしてから、もう一度頼んでください</string>
     <string name="see_screen_ask_again">もう一度頼む</string>
     <string name="see_screen_stop_mine">共有を停止</string>
     <string name="see_screen_refused">%1$s で許可されませんでした</string>

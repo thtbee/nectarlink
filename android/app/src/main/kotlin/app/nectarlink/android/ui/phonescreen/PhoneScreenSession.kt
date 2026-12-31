@@ -23,6 +23,8 @@ internal class PhoneScreenSession(
     private val askThere: suspend () -> PhoneScreenEnd?,
     /** Leaves, or stops waiting. */
     private val leaveThere: () -> Unit,
+    /** Whether that phone takes touches and keys now. */
+    private val takesTouch: () -> Boolean,
 ) {
     sealed interface State {
         /** Someone there has to tap Allow. */
@@ -37,6 +39,14 @@ internal class PhoneScreenSession(
     private val _state = MutableStateFlow<State>(State.Asking)
     val state: StateFlow<State> = _state.asStateFlow()
 
+    private val _usable = MutableStateFlow(false)
+
+    /**
+     * Whether that phone took touches and keys as it was asked. Its question said so, and that
+     * holds until the end: what's turned on there meanwhile counts from the next question on.
+     */
+    val usable: StateFlow<Boolean> = _usable.asStateFlow()
+
     /** Which question the answers are for: an older one's come too late. */
     private var round = 0
 
@@ -48,6 +58,7 @@ internal class PhoneScreenSession(
     fun ask() {
         val mine = ++round
         _state.value = State.Asking
+        _usable.value = takesTouch()
         scope.launch {
             val refused = askThere() ?: return@launch
             if (round == mine) over(refused)

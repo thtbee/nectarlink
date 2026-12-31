@@ -228,7 +228,7 @@
     <string name="see_screen_keyboard">Teclado</string>
     <string name="see_screen_close">Fechar</string>
     <string name="see_screen_type">Digite em %1$s</string>
-    <string name="see_screen_view_only">Só visualização. Ative o controle em %1$s</string>
+    <string name="see_screen_view_only">Só visualização. Para usar, ative o Assist em %1$s e pergunte de novo</string>
     <string name="see_screen_ask_again">Perguntar de novo</string>
     <string name="see_screen_stop_mine">Parar de compartilhar</string>
     <string name="see_screen_refused">%1$s disse não</string>

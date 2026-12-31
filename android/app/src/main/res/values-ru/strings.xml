@@ -222,7 +222,7 @@
     <string name="see_screen_keyboard">Клавиатура</string>
     <string name="see_screen_close">Закрыть</string>
     <string name="see_screen_type">Печатать на %1$s</string>
-    <string name="see_screen_view_only">Только просмотр. Включите управление на %1$s</string>
+    <string name="see_screen_view_only">Только просмотр. Чтобы управлять, включите Assist на %1$s и спросите ещё раз</string>
     <string name="see_screen_ask_again">Спросить ещё раз</string>
     <string name="see_screen_stop_mine">Остановить показ</string>
     <string name="see_screen_refused">%1$s: отказ</string>

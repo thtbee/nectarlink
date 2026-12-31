@@ -228,7 +228,7 @@
     <string name="see_screen_keyboard">Klawiatura</string>
     <string name="see_screen_close">Zamknij</string>
     <string name="see_screen_type">Pisz na urządzeniu %1$s</string>
-    <string name="see_screen_view_only">Tylko podgląd. Włącz sterowanie na urządzeniu %1$s</string>
+    <string name="see_screen_view_only">Tylko podgląd. Aby sterować, włącz Assist na urządzeniu %1$s i zapytaj ponownie</string>
     <string name="see_screen_ask_again">Zapytaj ponownie</string>
     <string name="see_screen_stop_mine">Zatrzymaj udostępnianie</string>
     <string name="see_screen_refused">%1$s: odmowa</string>

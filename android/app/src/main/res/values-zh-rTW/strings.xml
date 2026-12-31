@@ -222,7 +222,7 @@
     <string name="see_screen_keyboard">鍵盤</string>
     <string name="see_screen_close">關閉</string>
     <string name="see_screen_type">在 %1$s 上輸入</string>
-    <string name="see_screen_view_only">僅可查看。請在 %1$s 上開啟控制</string>
+    <string name="see_screen_view_only">僅可查看。如需操作，請在 %1$s 上開啟 Assist，然後再次要求</string>
     <string name="see_screen_ask_again">再次要求</string>
     <string name="see_screen_stop_mine">停止分享</string>
     <string name="see_screen_refused">%1$s 拒絕了</string>

@@ -19,6 +19,7 @@ class PhoneScreenSessionTest {
     private val overs = MutableSharedFlow<PhoneScreenEnd>(extraBufferCapacity = 8)
     private var asks = 0
     private var leaves = 0
+    private var takes = true
     private var answer: suspend () -> PhoneScreenEnd? = { null }
 
     private fun TestScope.session() = PhoneScreenSession(
@@ -29,6 +30,7 @@ class PhoneScreenSessionTest {
             answer()
         },
         leaveThere = { leaves++ },
+        takesTouch = { takes },
     )
 
     @Test
@@ -71,6 +73,20 @@ class PhoneScreenSessionTest {
         overs.emit(PhoneScreenEnd.STOPPED)
         assertEquals("the first reason stays", State.Over(PhoneScreenEnd.LEFT), session.state.value)
         assertEquals(1, asks)
+    }
+
+    /** The shown phone keeps to what its question said, so what comes on there needs a new one. */
+    @Test
+    fun turnedOnThereItIsUsedFromTheNextQuestionOn() = runTest(UnconfinedTestDispatcher()) {
+        takes = false
+        val session = session()
+        session.ask()
+        session.shows()
+        takes = true
+        assertEquals("only seen, until it's asked again", false, session.usable.value)
+        session.leave()
+        session.ask()
+        assertEquals(true, session.usable.value)
     }
 
     @Test

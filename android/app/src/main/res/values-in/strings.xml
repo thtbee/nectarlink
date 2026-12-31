@@ -1568,7 +1568,7 @@
     <string name="see_screen_keyboard">Papan ketik</string>
     <string name="see_screen_close">Tutup</string>
     <string name="see_screen_type">Ketik di %1$s</string>
-    <string name="see_screen_view_only">Hanya melihat. Aktifkan kontrol di %1$s</string>
+    <string name="see_screen_view_only">Hanya melihat. Untuk memakainya, aktifkan Assist di %1$s, lalu tanya lagi</string>
     <string name="see_screen_ask_again">Tanya lagi</string>
     <string name="see_screen_stop_mine">Berhenti berbagi</string>
     <string name="see_screen_refused">%1$s menolak</string>

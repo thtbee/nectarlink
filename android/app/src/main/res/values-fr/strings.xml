@@ -224,7 +224,7 @@
     <string name="see_screen_keyboard">Clavier</string>
     <string name="see_screen_close">Fermer</string>
     <string name="see_screen_type">Écrire sur %1$s</string>
-    <string name="see_screen_view_only">Affichage seul. Activez le contrôle sur %1$s</string>
+    <string name="see_screen_view_only">Affichage seul. Pour l\'utiliser, activez Assist sur %1$s, puis redemandez</string>
     <string name="see_screen_ask_again">Redemander</string>
     <string name="see_screen_stop_mine">Arrêter le partage</string>
     <string name="see_screen_refused">%1$s a dit non</string>

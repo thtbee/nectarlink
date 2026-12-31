@@ -224,7 +224,7 @@
     <string name="see_screen_keyboard">لوحة المفاتيح</string>
     <string name="see_screen_close">إغلاق</string>
     <string name="see_screen_type">اكتب على %1$s</string>
-    <string name="see_screen_view_only">للعرض فقط. فعّل التحكم على %1$s</string>
+    <string name="see_screen_view_only">للعرض فقط. لاستخدامه، شغّل Assist على %1$s ثم اسأل مجددًا</string>
     <string name="see_screen_ask_again">السؤال مجددًا</string>
     <string name="see_screen_stop_mine">إيقاف المشاركة</string>
     <string name="see_screen_refused">رفض %1$s</string>

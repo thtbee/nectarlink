@@ -232,7 +232,7 @@
     <string name="see_screen_keyboard">키보드</string>
     <string name="see_screen_close">닫기</string>
     <string name="see_screen_type">%1$s에 입력</string>
-    <string name="see_screen_view_only">보기 전용입니다. %1$s에서 제어를 켜세요</string>
+    <string name="see_screen_view_only">보기 전용입니다. 사용하려면 %1$s에서 Assist를 켠 다음 다시 요청하세요</string>
     <string name="see_screen_ask_again">다시 요청</string>
     <string name="see_screen_stop_mine">공유 중지</string>
     <string name="see_screen_refused">%1$s에서 거절했습니다</string>

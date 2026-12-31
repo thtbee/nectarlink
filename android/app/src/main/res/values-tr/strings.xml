@@ -228,7 +228,7 @@
     <string name="see_screen_keyboard">Klavye</string>
     <string name="see_screen_close">Kapat</string>
     <string name="see_screen_type">%1$s üzerinde yazın</string>
-    <string name="see_screen_view_only">Yalnızca görüntüleme. %1$s üzerinde kontrolü açın</string>
+    <string name="see_screen_view_only">Yalnızca görüntüleme. Kullanmak için %1$s üzerinde Assist\'i açın, sonra yeniden sorun</string>
     <string name="see_screen_ask_again">Yeniden sor</string>
     <string name="see_screen_stop_mine">Paylaşımı durdur</string>
     <string name="see_screen_refused">%1$s hayır dedi</string>

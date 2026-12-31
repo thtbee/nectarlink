@@ -146,7 +146,7 @@ class PhoneScreenViewTest {
     @Test
     fun aPhoneThatCantBeTouchedIsOnlySeen() {
         show(400, 800, touch = false)
-        compose.onNodeWithText("View only. Turn on control on Pixel 9").assertIsDisplayed()
+        compose.onNodeWithText("View only. To use it, turn on Assist on Pixel 9, then ask again").assertIsDisplayed()
         buttons.dropLast(1).forEach { compose.onAllNodesWithContentDescription(it).assertCountEquals(0) }
         compose.onNodeWithTag(PICTURE_TAG).performTouchInput {
             down(center)

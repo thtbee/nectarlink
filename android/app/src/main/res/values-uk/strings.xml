@@ -228,7 +228,7 @@
     <string name="see_screen_keyboard">Клавіатура</string>
     <string name="see_screen_close">Закрити</string>
     <string name="see_screen_type">Друкувати на %1$s</string>
-    <string name="see_screen_view_only">Лише перегляд. Увімкніть керування на %1$s</string>
+    <string name="see_screen_view_only">Лише перегляд. Щоб керувати, увімкніть Assist на %1$s і запитайте ще раз</string>
     <string name="see_screen_ask_again">Запитати ще раз</string>
     <string name="see_screen_stop_mine">Зупинити показ</string>
     <string name="see_screen_refused">%1$s: відмова</string>

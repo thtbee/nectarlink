@@ -228,7 +228,7 @@
     <string name="see_screen_keyboard">Tastatur</string>
     <string name="see_screen_close">Schließen</string>
     <string name="see_screen_type">Auf %1$s schreiben</string>
-    <string name="see_screen_view_only">Nur ansehen. Schalte die Steuerung auf %1$s ein</string>
+    <string name="see_screen_view_only">Nur ansehen. Zum Bedienen schalte Assist auf %1$s ein und frag dann noch einmal</string>
     <string name="see_screen_ask_again">Noch einmal fragen</string>
     <string name="see_screen_stop_mine">Freigabe beenden</string>
     <string name="see_screen_refused">%1$s hat abgelehnt</string>
