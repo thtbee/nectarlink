@@ -233,9 +233,15 @@ class GamepadContentTest {
             }
             val resting = take("playing") {}
             val layout = PadLayout(IntSize(width, height), 1f)
-            val a = layout.faces.first { it.first == PadSnapshot.A }.second
+            fun place(bit: Int) = layout.faces.first { it.first == bit }.second
             // Beside the letter, on the key.
-            fun key(of: Bitmap) = of.getPixel((a.x - 16).toInt(), a.y.toInt())
+            fun key(of: Bitmap, bit: Int = PadSnapshot.A) = place(bit).let { of.getPixel((it.x - 16).toInt(), it.y.toInt()) }
+            // The same key as the other three, with nothing under its edge.
+            fun edge(of: Bitmap, bit: Int) = place(bit).let { of.getPixel((it.x + 22 * layout.u).toInt(), (it.y + 22 * layout.u).toInt()) }
+            for (other in listOf(PadSnapshot.B, PadSnapshot.X, PadSnapshot.Y)) {
+                assertEquals("$name: A is filled like the others", key(resting, other), key(resting))
+                assertEquals("$name: A has no shadow", edge(resting, other), edge(resting, PadSnapshot.A))
+            }
             assertNotEquals("$name: a press shows", key(resting), key(take("pressed") { pad = held }))
             // The words in the middle: nearly as far from the page as text can be, in the dark looks too.
             fun strongest(of: Bitmap): Float {
