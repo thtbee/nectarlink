@@ -109,13 +109,13 @@ async fn timeline_records_files_clips_links_photos_recordings_and_sessions_witho
     .to_cbor();
     let _ = tokio::task::block_in_place(|| wstream.send(PacketKind::Config, 0, wcfg));
     wait_for(&mut pc, "webcam started", |e| match e {
-        NodeEvent::Webcam { device, on: true } if *device == phone_id => Some(()),
+        NodeEvent::Webcam { device, on: true, .. } if *device == phone_id => Some(()),
         _ => None,
     })
     .await;
     wstream.close();
     wait_for(&mut pc, "webcam ended", |e| match e {
-        NodeEvent::Webcam { device, on: false } if *device == phone_id => Some(()),
+        NodeEvent::Webcam { device, on: false, .. } if *device == phone_id => Some(()),
         _ => None,
     })
     .await;

@@ -519,9 +519,27 @@ pub(super) fn end_undecodable(
     (source == Source::Camera).then_some(RemoteStop::Camera(device))
 }
 
+/// Whether the phone's camera ends by `event` only because its connection went. The end of its
+/// stream and that of the connection come in either order.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(super) fn goes_with_the_connection(phase: &Phase, event: &NodeEvent) -> bool {
+    let (Phase::Asking { source: Source::Camera, device: Some(ours) }
+    | Phase::Streaming { source: Source::Camera, device: Some(ours), .. }) = phase
+    else {
+        return false;
+    };
+    matches!(event, NodeEvent::LinkChanged { device, link: nectarlink_core::LinkState::Offline { .. } }
+        | NodeEvent::Webcam { device, on: false, lost: true } if device == ours)
+}
+
 pub fn on_event(event: &NodeEvent) {
+    // Before the webcam is off, so it isn't taken for one that was stopped.
+    #[cfg(windows)]
+    if goes_with_the_connection(&phase(), event) {
+        auto_start::lost();
+    }
     match event {
-        NodeEvent::Webcam { device, on: true } => {
+        NodeEvent::Webcam { device, on: true, .. } => {
             let yielded = state(|s| {
                 // Its sink stops it.
                 if another_phone_is_on(s, *device) {
@@ -551,7 +569,7 @@ pub fn on_event(event: &NodeEvent) {
             spawn_yielded(before);
             core_host::host().hub.changed(Changes::WEBCAM);
         }
-        NodeEvent::Webcam { device, on: false } => {
+        NodeEvent::Webcam { device, on: false, .. } => {
             let changed = state(|s| {
                 if matches!(
                     s.phase,

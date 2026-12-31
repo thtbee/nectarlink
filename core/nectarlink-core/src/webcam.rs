@@ -97,8 +97,9 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
         duration_secs: 0,
         ref_id: None,
     });
-    shared.emit(NodeEvent::Webcam { device: peer, on: true });
+    shared.emit(NodeEvent::Webcam { device: peer, on: true, lost: false });
     sink.config(config);
+    let mut lost = false;
     loop {
         let packet = tokio::select! {
             _ = stopped.notified() => break,
@@ -116,6 +117,7 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
             Ok(None) => break,
             Err(e) => {
                 tracing::debug!(error = %e, "webcam stream ended");
+                lost = crate::mirror::connection_lost(&e);
                 break;
             }
         }
@@ -127,7 +129,7 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
     }
     if shared.clear_webcam_stop(&peer, &stopped) {
         sink.ended();
-        shared.emit(NodeEvent::Webcam { device: peer, on: false });
+        shared.emit(NodeEvent::Webcam { device: peer, on: false, lost });
     }
 }
 
@@ -167,7 +169,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             // To a PC that asked and has no video yet, the phone's user said no, or the
             // camera didn't start: it needn't wait any longer.
             if !shared.stop_webcam(&peer) && shared.we_offer(webcam::VIRTUAL) {
-                shared.emit(NodeEvent::Webcam { device: peer, on: false });
+                shared.emit(NodeEvent::Webcam { device: peer, on: false, lost: false });
             }
             // Waited for, so a start right after it can't run first and be stopped by it.
             let _ = tokio::task::spawn_blocking(move || platform.webcam_stop_requested(&peer)).await;

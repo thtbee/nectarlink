@@ -766,7 +766,7 @@ impl Event {
             NodeEvent::PhoneScreenTouchBlocked { device } => {
                 Event::PhoneScreenTouchBlocked { id: device.to_string() }
             }
-            NodeEvent::Webcam { device, on } => Event::Webcam { id: device.to_string(), on },
+            NodeEvent::Webcam { device, on, .. } => Event::Webcam { id: device.to_string(), on },
             NodeEvent::CameraCaptureRequested { .. }
             | NodeEvent::CameraCaptureReceived { .. }
             | NodeEvent::CameraCaptureCancelled { .. }

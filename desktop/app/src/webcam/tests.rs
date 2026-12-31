@@ -398,3 +398,20 @@ fn video_this_pc_cant_decode_stops_the_phone_once() {
     assert_eq!(end_undecodable(&mut s, phone, Source::PhoneScreen, "no decoder".into()), None);
     assert_eq!(s.phase, streaming(Source::PhoneScreen, Some(phone)));
 }
+
+#[test]
+fn only_a_lost_connection_lets_the_camera_start_again_by_itself() {
+    use nectarlink_core::{LinkState, NodeEvent};
+
+    use super::stream::goes_with_the_connection;
+    let (phone, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
+    let off = |lost| NodeEvent::Webcam { device: phone, on: false, lost };
+    let offline = |device| NodeEvent::LinkChanged { device, link: LinkState::Offline { last_seen: None } };
+    let asking = |source| Phase::Asking { source, device: Some(phone) };
+    assert!(goes_with_the_connection(&asking(Source::Camera), &offline(phone)));
+    assert!(goes_with_the_connection(&asking(Source::Camera), &off(true)));
+    assert!(!goes_with_the_connection(&asking(Source::Camera), &off(false)), "stopped on the phone");
+    assert!(!goes_with_the_connection(&asking(Source::Camera), &offline(other)));
+    assert!(!goes_with_the_connection(&asking(Source::PhoneScreen), &offline(phone)));
+    assert!(!goes_with_the_connection(&Phase::Idle, &offline(phone)), "the second of the two that say it");
+}

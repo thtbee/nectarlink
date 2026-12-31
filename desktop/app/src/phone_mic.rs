@@ -145,6 +145,12 @@ fn by_hand() {
     auto_start::by_hand();
 }
 
+/// The phone went away while its microphone was on, or was asked for.
+fn lost() {
+    #[cfg(any(windows, target_os = "linux"))]
+    auto_start::lost();
+}
+
 /// How loud the microphone plays, in percent.
 pub fn gain() -> u32 {
     GAIN.load(Ordering::Relaxed)
@@ -461,7 +467,7 @@ fn another_phone_is_on(phase: Phase, device: &DeviceId) -> bool {
 pub fn on_event(event: &NodeEvent) {
     let before = phase();
     // It started at the same moment as the other one, or before it was picked.
-    if let NodeEvent::Mic { device, on: true } = event
+    if let NodeEvent::Mic { device, on: true, .. } = event
         && another_phone_is_on(before, device)
         && let Some(node) = core_host::node()
     {
@@ -469,7 +475,17 @@ pub fn on_event(event: &NodeEvent) {
         second_phone::say_in_use(second_phone::Use::Microphone, device);
         core_host::spawn(async move { node.mic_stop(device).await });
     }
-    set_phase(after(before, event));
+    let now = after(before, event);
+    if goes_with_the_connection(before, now, event) {
+        lost();
+    }
+    set_phase(now);
+}
+
+/// Whether the microphone ends by `event` only because its phone's connection went. The end of
+/// its stream and that of the connection come in either order.
+fn goes_with_the_connection(before: Phase, now: Phase, event: &NodeEvent) -> bool {
+    before != now && matches!(event, NodeEvent::LinkChanged { .. } | NodeEvent::Mic { lost: true, .. })
 }
 
 /// The phone whose microphone another one's took the place of: it has to stop,
@@ -487,9 +503,11 @@ fn replaced(before: Phase, now: Phase) -> Option<DeviceId> {
 fn after(phase: Phase, event: &NodeEvent) -> Phase {
     let ours = |device: &DeviceId| matches!(phase, Phase::Asking(d) | Phase::Live(d) if d == *device);
     match event {
-        NodeEvent::Mic { device, on: true } if !another_phone_is_on(phase, device) => Phase::Live(*device),
+        NodeEvent::Mic { device, on: true, .. } if !another_phone_is_on(phase, device) => {
+            Phase::Live(*device)
+        }
         // Stopped on the phone, or declined there before any sound came.
-        NodeEvent::Mic { device, on: false } if ours(device) => Phase::Off,
+        NodeEvent::Mic { device, on: false, .. } if ours(device) => Phase::Off,
         NodeEvent::LinkChanged { device, link: LinkState::Offline { .. } }
         | NodeEvent::DeviceRemoved(device)
             if ours(device) =>
@@ -709,7 +727,7 @@ mod tests {
     fn the_phone_declining_or_stopping_ends_the_ask_and_the_sound() {
         let phone = DeviceId([1; 32]);
         let other = DeviceId([2; 32]);
-        let mic = |device, on| NodeEvent::Mic { device, on };
+        let mic = |device, on| NodeEvent::Mic { device, on, lost: false };
         assert_eq!(after(Phase::Off, &mic(phone, true)), Phase::Live(phone));
         // Not now on the phone: the PC stops waiting.
         assert_eq!(after(Phase::Asking(phone), &mic(phone, false)), Phase::Off);
@@ -730,6 +748,24 @@ mod tests {
         assert_eq!(replaced(Phase::Asking(phone), Phase::Asking(phone)), None);
         // The first one stopping then doesn't end the ask.
         assert_eq!(after(Phase::Asking(other), &mic(phone, false)), Phase::Asking(other));
+    }
+
+    #[test]
+    fn only_a_lost_connection_lets_it_start_again_by_itself() {
+        let (phone, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
+        let off = |lost| NodeEvent::Mic { device: phone, on: false, lost };
+        let offline =
+            |device| NodeEvent::LinkChanged { device, link: LinkState::Offline { last_seen: None } };
+        let lost = |before, event: &NodeEvent| goes_with_the_connection(before, after(before, event), event);
+        for before in [Phase::Live(phone), Phase::Asking(phone)] {
+            assert!(lost(before, &offline(phone)));
+            assert!(lost(before, &off(true)));
+            assert!(!lost(before, &off(false)), "stopped or declined on the phone");
+            assert!(!lost(before, &NodeEvent::DeviceRemoved(phone)));
+            assert!(!lost(before, &offline(other)));
+        }
+        // The second of the two that say it.
+        assert!(!lost(Phase::Off, &offline(phone)) && !lost(Phase::Off, &off(true)));
     }
 
     #[test]

@@ -467,11 +467,15 @@ pub enum NodeEvent {
     Webcam {
         device: DeviceId,
         on: bool,
+        /// It stopped because the connection went: nobody stopped it.
+        lost: bool,
     },
     /// A paired phone's microphone started or stopped arriving on this PC.
     Mic {
         device: DeviceId,
         on: bool,
+        /// As in [`NodeEvent::Webcam`].
+        lost: bool,
     },
     /// A paired PC's microphone for the call in progress (`call.audio`):
     /// 16 kHz mono 16-bit PCM for this phone to put into the call.
