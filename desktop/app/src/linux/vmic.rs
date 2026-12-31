@@ -8,10 +8,11 @@
 
 use std::ffi::CString;
 use std::fs::{File, OpenOptions};
-use std::io::{ErrorKind, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 pub const SOURCE_NAME: &str = "NectarLink_Virtual_Mic";
 pub const DEFAULT_DESCRIPTION: &str = "NectarLink Phone Microphone";
@@ -269,6 +270,7 @@ pub struct VirtualMic {
     fifo_path: PathBuf,
     fifo_file: Option<File>,
     module_id: Option<u32>,
+    rate: u32,
     input_channels: u8,
     output_channels: u8,
 }
@@ -296,6 +298,7 @@ impl VirtualMic {
             fifo_path,
             fifo_file: Some(fifo_file),
             module_id,
+            rate,
             input_channels: in_ch,
             output_channels: out_ch,
         })
@@ -341,6 +344,114 @@ impl VirtualMic {
     }
 }
 
+impl VirtualMic {
+    /// Throws away sound nobody took: it would be the first thing the next app
+    /// hears, and delay all that follows.
+    fn clear(&mut self) {
+        let Some(file) = self.fifo_file.as_mut() else { return };
+        let mut waiting = [0u8; 4096];
+        while file.read(&mut waiting).is_ok_and(|n| n > 0) {}
+    }
+}
+
+/// The rate phones send (docs/protocol/mic.md).
+const KEPT_RATE: u32 = 48_000;
+
+/// The virtual microphones there are. Both have the same name for the sound
+/// server, so there's only ever one of them.
+struct Sources {
+    /// The one that stays while no phone's microphone is on, so an app can
+    /// open it and start one ([`keep`]).
+    kept: Option<Arc<Mutex<VirtualMic>>>,
+    /// The one made for a phone's sound, there as long as that plays.
+    stream: Weak<Mutex<VirtualMic>>,
+}
+
+static SOURCES: Mutex<Sources> = Mutex::new(Sources { kept: None, stream: Weak::new() });
+
+fn sources() -> MutexGuard<'static, Sources> {
+    SOURCES.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn locked(mic: &Mutex<VirtualMic>) -> MutexGuard<'_, VirtualMic> {
+    mic.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// The virtual microphone for a phone's sound: the kept one if it takes that
+/// format, as the app that opened it would lose another, else a new one.
+pub fn for_stream(
+    rate: u32,
+    input_channels: u8,
+    output_channels: u8,
+    phone_name: Option<&str>,
+) -> Result<Arc<Mutex<VirtualMic>>, String> {
+    let mut sources = sources();
+    if let Some(kept) = &sources.kept {
+        let mut mic = locked(kept);
+        if mic.rate == rate && mic.output_channels == output_channels {
+            mic.input_channels = input_channels.clamp(1, 2);
+            drop(mic);
+            return Ok(kept.clone());
+        }
+    }
+    sources.kept = None;
+    let mic = VirtualMic::open_with_label(rate, input_channels, output_channels, phone_name)?;
+    let mic = Arc::new(Mutex::new(mic));
+    sources.stream = Arc::downgrade(&mic);
+    Ok(mic)
+}
+
+/// Keeps a virtual microphone with this many channels, or none. While a phone
+/// plays into one of its own, that one stays the only one. Whether it's a new one.
+pub fn keep(channels: Option<u8>) -> bool {
+    let mut sources = sources();
+    let Some(channels) = channels else {
+        sources.kept = None;
+        return false;
+    };
+    if sources.kept.as_ref().is_some_and(|kept| locked(kept).output_channels == channels)
+        && source_index().is_some()
+    {
+        return false;
+    }
+    sources.kept = None;
+    if sources.stream.upgrade().is_some() {
+        return false;
+    }
+    match VirtualMic::open_with_label(KEPT_RATE, 1, channels, None) {
+        Ok(mic) => {
+            sources.kept = Some(Arc::new(Mutex::new(mic)));
+            true
+        }
+        Err(error) => {
+            tracing::warn!(%error, "can't add the virtual microphone; the phone's won't start by itself");
+            false
+        }
+    }
+}
+
+/// Empties the kept microphone ([`VirtualMic::clear`]).
+pub fn clear_kept() {
+    let kept = sources().kept.clone();
+    if let Some(kept) = kept {
+        locked(&kept).clear();
+    }
+}
+
+/// The virtual microphone's number for the sound server, while it's there.
+pub fn source_index() -> Option<String> {
+    let out = super::run_cmd_timeout("pactl", &["list", "sources", "short"], PACTL_TIMEOUT)?;
+    parse_source_index(&String::from_utf8_lossy(&out.stdout)).filter(|_| out.status.success())
+}
+
+fn parse_source_index(short: &str) -> Option<String> {
+    short.lines().find_map(|line| {
+        let mut fields = line.split_whitespace();
+        let index = fields.next()?;
+        (fields.next()? == SOURCE_NAME).then(|| index.to_owned())
+    })
+}
+
 impl Drop for VirtualMic {
     fn drop(&mut self) {
         self.fifo_file = None;
@@ -353,7 +464,6 @@ impl Drop for VirtualMic {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Read;
     use std::os::unix::fs::PermissionsExt;
 
     #[test]
@@ -374,6 +484,7 @@ mod tests {
             fifo_path: fifo_path.clone(),
             fifo_file: Some(fifo_file),
             module_id: None,
+            rate: KEPT_RATE,
             input_channels: 1,
             output_channels: 1,
         };
@@ -454,6 +565,37 @@ mod tests {
 536870914\tmodule-pipe-source\tsource_name=NectarLink_Virtual_Mic file=\"/run/user/1000/nectarlink-vmic.pcm\" format=s16le rate=48000 channels=1 source_properties=\"device.description='IOSMOB5 (NectarLink)'\"\n\
 536870915\tmodule-pipe-source\tsource_name=Other_Pipe file=/tmp/other.pcm\n";
         assert_eq!(parse_stale_pipe_source_modules(sample), vec![536870913, 536870914]);
+    }
+
+    #[test]
+    fn sound_nobody_took_is_thrown_away() {
+        let dir = tempfile::tempdir().unwrap();
+        let fifo_path = dir.path().join("test-vmic.pcm");
+        ensure_fifo(&fifo_path).unwrap();
+        let mut mic = VirtualMic {
+            fifo_file: Some(open_fifo_nonblocking(&fifo_path).unwrap()),
+            fifo_path: fifo_path.clone(),
+            module_id: None,
+            rate: KEPT_RATE,
+            input_channels: 1,
+            output_channels: 1,
+        };
+        mic.push_pcm(&[1; 9000]);
+        mic.clear();
+        mic.push_pcm(&[2; 100]);
+
+        let mut heard = vec![0u8; 9000];
+        let n = open_fifo_nonblocking(&fifo_path).unwrap().read(&mut heard).unwrap();
+        assert_eq!(&heard[..n], &[2; 100]);
+    }
+
+    #[test]
+    fn the_virtual_microphone_is_found_among_the_sources() {
+        // From `pactl list sources short` with PipeWire 1.6.
+        let short = "34\tauto_null.monitor\tPipeWire\tfloat32le 2ch 48000Hz\tSUSPENDED\n\
+                     51\tNectarLink_Virtual_Mic\tPipeWire\ts16le 1ch 48000Hz\tIDLE\n";
+        assert_eq!(parse_source_index(short).as_deref(), Some("51"));
+        assert_eq!(parse_source_index("34\tauto_null.monitor\tPipeWire\n"), None);
     }
 
     #[test]

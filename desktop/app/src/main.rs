@@ -33,7 +33,7 @@ mod call_audio_test;
 mod call_output;
 mod call_volume;
 mod calls;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 pub(crate) use nectarlink_desktop_logic::camera_demand;
 mod camera_window;
 mod chat;
@@ -1131,6 +1131,7 @@ fn main() -> ExitCode {
     magnifier::reset();
     quit.at(Step::Webcam);
     webcam::shutdown();
+    phone_mic::shutdown();
     quit.at(Step::Storage);
     storage::shutdown();
     quit.at(Step::Network);
