@@ -231,14 +231,27 @@ pub fn moved(from: &DeviceId, moved: PointerMove) {
     #[cfg(windows)]
     platform::hidden_admin::input_comes();
     crate::remote::note_pointer_peer(*from);
-    moved_with(
-        from,
-        moved,
-        platform::input::put_pointer_at,
-        crate::remote::mouse_button,
-        platform::input::scroll,
-        let_go,
-    );
+    let inject = || {
+        moved_with(
+            from,
+            moved,
+            platform::input::put_pointer_at,
+            crate::remote::mouse_button,
+            platform::input::scroll,
+            let_go,
+        );
+    };
+    #[cfg(not(target_os = "linux"))]
+    inject();
+    #[cfg(target_os = "linux")]
+    {
+        platform::input::with_its_buttons(inject);
+        if platform::input::pointer_refused() {
+            // The other PC hears that its mouse is gone when it asks where it is.
+            leave(from);
+            return;
+        }
+    }
     let late = took().note(ms_since(came), Instant::now());
     if let Some(late) = late {
         slow_here(late);
