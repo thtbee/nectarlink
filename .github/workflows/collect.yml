@@ -1,0 +1,109 @@
+name: Collect
+on:
+  push:
+    branches: ["ci/n19-collect*"]
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+  QT_VERSION: "6.12.0"
+jobs:
+  desktop-macos:
+    name: macOS app
+    runs-on: macos-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install the pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # Only pushes to main save: PR caches filled the 10 GB limit and pushed out main's.
+          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      - name: Install Qt
+        uses: ./.github/actions/install-qt
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: mac
+          arch: clang_64
+          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      - name: Clippy
+        continue-on-error: true
+        run: cargo clippy --locked -p nectarlink-desktop --all-targets --keep-going
+      - name: Tests
+        run: cargo test --locked -p nectarlink-desktop --no-fail-fast
+
+  desktop-linux:
+    name: Linux app (${{ matrix.arch }})
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    timeout-minutes: 55
+    strategy:
+      matrix:
+        arch: [x64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install the pinned Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: matrix.arch == 'x64'
+        with:
+          # Only pushes to main save: PR caches filled the 10 GB limit and pushed out main's.
+          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      - name: Where the system packages are cached
+        id: apt
+        run: |
+          echo "prefix=apt-$ImageOS-$RUNNER_ARCH-" >> "$GITHUB_OUTPUT"
+          echo "key=apt-$ImageOS-$RUNNER_ARCH-$ImageVersion-v2" >> "$GITHUB_OUTPUT"
+      # Their mirror is sometimes slow (5 minutes for 74 MB), so the packages
+      # come from this cache, refreshed with each new runner image.
+      - name: Restore the system packages
+        id: apt-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/apt-archives
+          key: ${{ steps.apt.outputs.key }}
+          restore-keys: ${{ steps.apt.outputs.prefix }}
+      - name: Install system dependencies
+        run: |
+          mkdir -p ~/apt-archives/partial
+          # The runner image's Microsoft repository sometimes answers 403; nothing here needs it.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
+          sudo apt-get -o Acquire::Retries=3 update
+          # The same packages in both Linux app jobs, which share this cache.
+          # The second group is what Qt and LayerShellQt need.
+          sudo apt-get install -y --no-install-recommends -o Dir::Cache::Archives="$HOME/apt-archives" \
+            pkg-config libgl1-mesa-dev libxkbcommon-dev libvulkan-dev libx11-dev \
+            ffmpeg libavcodec-dev libavutil-dev libopenh264-dev qt6-l10n-tools libpam0g-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            build-essential libwayland-dev wayland-protocols \
+            libgstreamer-gl1.0-0 libpulse-dev libxcb-glx0 libxcb-icccm4 libxcb-image0 \
+            libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0 \
+            libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb1 libxkbcommon-x11-0 \
+            libxcb-xkb-dev libxcb-cursor0
+          # cxx-qt links with mold, lld or gold, whichever it finds; on arm64
+          # gold hits an internal error with the Cortex-A53 erratum fix, so
+          # give it lld there.
+          if [ "$(uname -m)" = aarch64 ]; then sudo apt-get install -y --no-install-recommends lld; fi
+          pkg-config --exists gstreamer-app-1.0 gstreamer-video-1.0
+          # Drop what the mirror no longer has, so the cache doesn't grow.
+          sudo apt-get autoclean -o Dir::Cache::Archives="$HOME/apt-archives"
+          sudo chown -R "$USER" ~/apt-archives
+      - name: Save the system packages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.apt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/apt-archives
+          key: ${{ steps.apt.outputs.key }}
+      - name: Install Qt
+        uses: ./.github/actions/install-qt
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: ${{ matrix.arch == 'arm64' && 'linux_arm64' || 'linux' }}
+          arch: ${{ matrix.arch == 'arm64' && 'linux_gcc_arm64' || 'linux_gcc_64' }}
+          save: ${{ matrix.arch == 'x64' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      - name: Clippy
+        continue-on-error: true
+        run: cargo clippy --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update -p nectarlink-pam-unlock --all-targets --keep-going
+      - name: Tests
+        run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update -p nectarlink-pam-unlock --no-fail-fast
+
