@@ -128,6 +128,7 @@ mod tests {
             "write_json",
             "File::create",
             "Vault::",
+            "SealedList",
         ];
         for entry in std::fs::read_dir(dir).unwrap().flatten() {
             let path = entry.path();
