@@ -636,8 +636,9 @@ with **+**.
   NectarLink ([#1204](https://github.com/thtbee/nectarlink/issues/1204),
   [#1088](https://github.com/thtbee/nectarlink/issues/1088)).
 - **NectarLink says when Android blocks its network or a phone on a cable isn't ready.** With an always-on VPN off, the
-  phone blamed the PC when pairing failed. It now opens the VPN settings, or App info for GrapheneOS' Network
-  permission. The PC's Connection Doctor says when the phone hasn't allowed USB debugging or Windows has no driver for it.
+  phone blamed the PC when pairing failed. It now says so, with a button to the VPN settings, or to App info for
+  GrapheneOS' Network permission. The PC's Connection Doctor says when the phone hasn't allowed USB debugging or
+  Windows has no driver for it.
 - **A USB cable is used as soon as it's plugged in.** NectarLink said USB, but files went on over Wi-Fi until you
   disconnected and connected again. The connection now moves onto the cable as it is, and back to Wi-Fi when you
   pull it, so a file goes on. Both devices need 0.1.8 for that
