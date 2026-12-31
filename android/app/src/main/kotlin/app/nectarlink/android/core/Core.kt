@@ -3370,6 +3370,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         PcUnlockRefusal.NOT_ENROLLED -> R.string.pc_unlock_not_enrolled
         PcUnlockRefusal.NOT_READY -> R.string.pc_unlock_not_ready
         PcUnlockRefusal.BUSY -> R.string.pc_unlock_busy
+        PcUnlockRefusal.TOO_OFTEN -> R.string.pc_unlock_too_often
     }
 
     /** Locks a PC, or puts it to sleep; says how it went. */

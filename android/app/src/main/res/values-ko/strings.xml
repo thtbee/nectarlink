@@ -474,6 +474,7 @@
     <string name="pc_unlock_not_enrolled">%1$s의 계정에 이 휴대폰으로 잠금 해제하는 기능이 설정되어 있지 않습니다. PC의 NectarLink에서 켜세요.</string>
     <string name="pc_unlock_not_ready">지금은 여기에서 %1$s의 잠금을 해제할 수 없습니다. PC에서 NectarLink를 다시 시작한 다음 다시 시도하세요.</string>
     <string name="pc_unlock_busy">%1$s의 잠금을 이미 해제하는 중입니다. 몇 초 후에 다시 시도하세요.</string>
+    <string name="pc_unlock_too_often">%1$s 잠금 해제 요청이 너무 많았습니다. 15분 기다리거나 PC에서 잠금을 해제하세요.</string>
     <string name="action_sleep_pc">절전</string>
     <string name="action_hibernate_pc">최대 절전 모드</string>
     <string name="action_phone_sound_on_pc">PC에서 휴대폰 소리 재생</string>

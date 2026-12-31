@@ -461,6 +461,7 @@
     <string name="pc_unlock_not_enrolled">Le déverrouillage avec ce téléphone n\'est pas configuré pour le compte sur %1$s. Activez-le dans NectarLink sur le PC.</string>
     <string name="pc_unlock_not_ready">%1$s ne peut pas être déverrouillé d\'ici pour le moment. Redémarrez NectarLink sur le PC, puis réessayez.</string>
     <string name="pc_unlock_busy">%1$s est déjà en cours de déverrouillage. Réessayez dans quelques secondes.</string>
+    <string name="pc_unlock_too_often">Le déverrouillage de %1$s a été demandé trop souvent. Attendez 15 minutes ou déverrouillez-le sur le PC.</string>
     <string name="action_sleep_pc">Veille</string>
     <string name="action_hibernate_pc">Veille prolongée</string>
     <string name="action_phone_sound_on_pc">Lire le son du téléphone sur le PC</string>

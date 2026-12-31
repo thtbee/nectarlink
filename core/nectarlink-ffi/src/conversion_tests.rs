@@ -417,7 +417,9 @@ fn core_enums_map_to_their_namesakes() {
     assert_eq!(ClipboardItemKind::from(core::ClipboardItemKind::Text), ClipboardItemKind::Text);
     assert_eq!(ClipboardItemKind::from(core::ClipboardItemKind::Image), ClipboardItemKind::Image);
     use nectarlink_core::unlock::PcUnlockRefusal as R;
-    for reason in [R::Off, R::Away, R::NotLocked, R::PasswordFirst, R::NotEnrolled, R::NotReady, R::Busy] {
+    for reason in
+        [R::Off, R::Away, R::NotLocked, R::PasswordFirst, R::NotEnrolled, R::NotReady, R::Busy, R::TooOften]
+    {
         assert_eq!(format!("{:?}", PcUnlockRefusal::from(reason)), format!("{reason:?}"));
     }
     use MirrorEndReason as E;

@@ -619,6 +619,7 @@
     <string name="pc_unlock_not_enrolled">Buka kunci dengan ponsel ini belum disiapkan untuk akun di %1$s. Aktifkan di NectarLink di PC.</string>
     <string name="pc_unlock_not_ready">%1$s tidak dapat dibuka kuncinya dari sini saat ini. Mulai ulang NectarLink di PC, lalu coba lagi.</string>
     <string name="pc_unlock_busy">%1$s sedang dibuka kuncinya. Coba lagi dalam beberapa detik.</string>
+    <string name="pc_unlock_too_often">%1$s terlalu sering diminta membuka kunci. Tunggu 15 menit, atau buka kuncinya di PC.</string>
     <string name="pc_restart_requested">Permintaan mulai ulang dikirim untuk %1$s.</string>
     <string name="pc_screen_off_done">Layar %1$s mati.</string>
     <string name="pc_locked">%1$s terkunci.</string>
