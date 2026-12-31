@@ -30,6 +30,7 @@ fn main() -> ExitCode {
         ("an_end_takes_what_it_started_along", an_end_takes_what_it_started_along),
         ("endless_output_stays_bounded", endless_output_stays_bounded),
         ("one_stopped_before_it_starts_never_runs", one_stopped_before_it_starts_never_runs),
+        ("a_list_runs_on_until_its_stopped", a_list_runs_on_until_its_stopped),
         ("a_program_that_isnt_there_is_an_error", a_program_that_isnt_there_is_an_error),
     ];
     for (name, check) in checks {
@@ -266,6 +267,16 @@ fn one_stopped_before_it_starts_never_runs() {
     let control = Control::default();
     control.stop();
     assert_eq!(finish(&args_for("shell flood"), &control), (Ended::Stopped, String::new()));
+}
+
+/// One control for all the commands of a list, one after another.
+fn a_list_runs_on_until_its_stopped() {
+    let control = Control::default();
+    for _ in 0..2 {
+        assert_eq!(finish(&args_for("shell fail"), &control).0, Ended::Exit(Some(7)));
+    }
+    control.stop();
+    assert_eq!(finish(&args_for("shell fail"), &control), (Ended::Stopped, String::new()));
 }
 
 fn a_program_that_isnt_there_is_an_error() {
