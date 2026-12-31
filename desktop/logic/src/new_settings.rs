@@ -53,6 +53,8 @@ pub const NEW: &[(&str, &str)] = &[
     #[cfg(any(windows, target_os = "linux"))]
     ("unlock-pc", "lock_wake"),
     ("frame-rate", "screen"),
+    #[cfg(windows)]
+    ("extra-monitor", "screen"),
     ("ring-sound", "sound"),
     ("keep-popups-paused", "notifications"),
     ("badge-counts", "notifications"),

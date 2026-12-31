@@ -895,6 +895,13 @@ size of that monitor in its own pixels (each side 320 to 16384):
   config is the chosen one. A viewer that comes back by itself without a list
   asks by the ID from before the loss, or not at all. On Linux the PC's user picks
   in the system's dialog instead.
+- **A monitor nobody looks at.** A PC on Windows can take a virtual monitor off its
+  desktop once no view of its screen has been open for a while (30 seconds), if it was
+  last shown with `monitor`. `mirror.displays` goes on listing it, with the size it had,
+  `virtual` and no `preview`, and `mirror.start` with its `display` ID puts it back first,
+  so the answer can take a few seconds longer. It keeps that ID when it's back, in the
+  list and in the stream's config, until the PC's app ends. While the PC is locked it
+  can't be put back, and isn't listed.
 - **Back after a lost connection.** A viewer whose connection was lost, with
   neither side having stopped the view, asks again by itself once the PC is
   there, with `no_prompt`. The PC then never asks its user: where it would have
