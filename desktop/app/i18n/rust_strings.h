@@ -309,6 +309,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CommandPalette", "Go to Settings"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Go to Timeline"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Go to adb commands"), // desktop/app/src/command_palette/candidates.rs
+    QT_TRANSLATE_NOOP("CommandPalette", "Go to the pop-ups"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Guide"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Hand off document to phone"), // desktop/app/src/command_palette/candidates.rs
     QT_TRANSLATE_NOOP("CommandPalette", "Handoff"), // desktop/app/src/command_palette/candidates.rs
