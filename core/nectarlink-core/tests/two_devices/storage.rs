@@ -75,6 +75,61 @@ async fn a_read_that_breaks_off_isnt_taken_for_a_whole_file() {
     assert_eq!(bytes.len(), 40);
 }
 
+/// The cable is pulled in the middle of a file and only mobile data is left: the rest stays on
+/// the phone while "Remote PC file access" is off, and goes on when Wi-Fi is back or it's on.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_rest_of_a_file_doesnt_go_over_mobile_data() {
+    use nectarlink_core::{FolderStorage, STORAGE_MOUNT, STORAGE_READ};
+    // More than the connection holds on its way.
+    const SIZE: u64 = 256 << 20;
+
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[STORAGE_MOUNT]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ]).await;
+    let root = tempfile::tempdir().unwrap();
+    std::fs::File::create(root.path().join("video.mp4")).unwrap().set_len(SIZE).unwrap();
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(root.path()));
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+
+    // How much of the file came, and whether that was all.
+    let read_with = async |then: &dyn Fn()| {
+        let opened = pc.node.storage_read_stream(phone_id, "video.mp4", 0, None).await;
+        let (_, mut recv) = opened.unwrap();
+        let mut got = recv.read_chunk(64 * 1024).await.unwrap().unwrap().len() as u64;
+        phone.node.storage_as_if_relayed(true);
+        then();
+        let whole = loop {
+            match recv.read_chunk(64 * 1024).await {
+                Ok(Some(chunk)) => got += chunk.len() as u64,
+                Ok(None) => break true,
+                Err(_) => break false,
+            }
+        };
+        phone.node.storage_as_if_relayed(false);
+        (got, whole)
+    };
+    let limit = Duration::from_secs(90);
+
+    let (got, whole) = tokio::time::timeout(limit, read_with(&|| ())).await.expect("it ends");
+    assert!(!whole && got < SIZE, "{got} bytes came");
+
+    let node = phone.node.clone();
+    let wifi_back = move || {
+        let node = node.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_secs(2)).await;
+            node.storage_as_if_relayed(false);
+        });
+    };
+    let came = tokio::time::timeout(limit, read_with(&wifi_back)).await.expect("it goes on");
+    assert_eq!(came, (SIZE, true));
+
+    phone.node.set_device_toggle(pc_id, "remote_files", true).unwrap();
+    let came = tokio::time::timeout(limit, read_with(&|| ())).await.expect("it goes on");
+    assert_eq!(came, (SIZE, true));
+}
+
 /// A whole file, or nothing at the place it was to go.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_phone_downloads_a_pcs_file_whole() {

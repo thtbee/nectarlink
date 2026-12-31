@@ -166,6 +166,22 @@ fn removing_remote_access_cancels_only_relay_storage_streams() {
     assert!(relay.is_cancelled());
 }
 
+#[tokio::test(start_paused = true)]
+async fn a_file_on_its_way_waits_a_moment_for_a_path_it_may_take() {
+    let start = tokio::time::Instant::now();
+    assert!(path_again(|| true).await);
+    assert_eq!(start.elapsed(), Duration::ZERO, "nothing holds up a file on Wi-Fi");
+
+    // The cable was pulled at home: Wi-Fi takes over from the relay.
+    assert!(path_again(|| start.elapsed() >= Duration::from_secs(3)).await);
+    assert!(start.elapsed() < Duration::from_secs(4));
+
+    // Away from home the relay is all there is.
+    let start = tokio::time::Instant::now();
+    assert!(!path_again(|| false).await);
+    assert!(start.elapsed() >= OFF_RELAY_WITHIN && start.elapsed() < STREAM_TIMEOUT);
+}
+
 #[cfg(unix)]
 #[test]
 fn delete_and_rename_operate_on_symlinks_not_their_targets() {
