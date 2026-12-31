@@ -807,6 +807,33 @@ fn a_phone_and_a_tablet_get_the_android_pair_features() {
 }
 
 #[test]
+fn a_pc_that_cant_show_its_screen_isnt_called_outdated() {
+    let state = |peer_caps: &[&str]| {
+        let here =
+            facts(DeviceKind::Desktop, "windows", "10.0.26200", PowerLevel::NotApplicable, &["mirror.view"]);
+        let peer = facts(DeviceKind::Laptop, "linux", "6.12", PowerLevel::NotApplicable, peer_caps);
+        let matrix = compute(
+            DeviceId([3; 32]),
+            MatrixInputs {
+                local: &here,
+                peer: &peer,
+                paths: &[ConnectionPath::Lan],
+                toggles: &HashMap::new(),
+                peer_allows: None,
+            },
+        );
+        matrix.state("pc.screen").unwrap()
+    };
+    assert_eq!(state(&["mirror.capture.pc", "backup.contacts.show"]), FeatureState::Available);
+    // 0.1.8 without GStreamer's PipeWire plugin, and 0.1.7.
+    assert_eq!(
+        state(&["backup.contacts.show"]),
+        locked(UpgradeAction::EnableAddon("pc_screen"), Effort::Minutes(1))
+    );
+    assert_eq!(state(&["device.ring"]), locked(UpgradeAction::UpdateApp(Role::Desktop), Effort::Minutes(2)));
+}
+
+#[test]
 fn two_pcs_get_the_pc_pair_features() {
     // What every PC offers (BASE_CAPABILITIES and the desktop app's own).
     let caps: Vec<&str> =

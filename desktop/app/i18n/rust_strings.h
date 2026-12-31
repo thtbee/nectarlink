@@ -803,6 +803,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Keyring", "NectarLink is waiting for your keyring"), // desktop/app/src/core_host.rs
     QT_TRANSLATE_NOOP("Keyring", "This couldn't be turned off. Try again."), // desktop/app/src/core_host.rs
     QT_TRANSLATE_NOOP("Keyring", "Unlock your keyring to go on. This PC's NectarLink key is in it."), // desktop/app/src/core_host.rs
+    QT_TRANSLATE_NOOP("Keyring", "You have no wallet or keyring yet. Make one in KWalletManager or Passwords and Keys, then turn this on again."), // desktop/app/src/core_host.rs
     QT_TRANSLATE_NOOP("Keyring", "Your keyring didn't keep the key, so nothing changed."), // desktop/app/src/core_host.rs
     QT_TRANSLATE_NOOP("Keyring", "Your keyring doesn't have this PC's NectarLink key. If you use another keyring app too, open it and try again."), // desktop/app/src/core_host.rs
     QT_TRANSLATE_NOOP("Keyring", "Your keyring is still locked, so nothing changed."), // desktop/app/src/core_host.rs

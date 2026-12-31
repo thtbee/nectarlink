@@ -466,8 +466,24 @@ pub fn set_one_colour(on: bool) {
 /// PC; `None` when none does.
 pub(crate) fn set_sharing(stop: Option<String>) {
     if !cfg!(test) {
-        crate::bridge::native::ffi::linux_tray_set_sharing(stop.as_deref().unwrap_or_default());
+        crate::bridge::native::ffi::linux_tray_set_sharing(&menu_text(&stop.unwrap_or_default(), sni_tray()));
     }
+}
+
+/// Whether the desktop draws the menu itself, from what Qt sends it over D-Bus. Qt decides
+/// it the same way, once.
+fn sni_tray() -> bool {
+    static SNI: OnceLock<bool> = OnceLock::new();
+    *SNI.get_or_init(|| {
+        super::session_bus()
+            .is_ok_and(|conn| super::dbus_name_has_owner(&conn, "org.kde.StatusNotifierWatcher"))
+    })
+}
+
+/// A menu entry with a name in it. Sent over D-Bus, `_` marks the next letter as the one to
+/// press, where Qt has `&`, and Qt doesn't tell them apart: "Pixel_9" would lose its `_`.
+fn menu_text(text: &str, sni: bool) -> String {
+    if sni { text.replace('_', "__") } else { text.to_owned() }
 }
 
 /// Puts the icon in the user's hicolor theme, where the panel finds it by
@@ -736,7 +752,9 @@ impl Tray {
 
     pub fn set_batteries(&self, rows: &[String]) {
         if !cfg!(test) {
-            crate::bridge::native::ffi::linux_tray_set_batteries(rows);
+            let sni = sni_tray();
+            let rows: Vec<String> = rows.iter().map(|row| menu_text(row, sni)).collect();
+            crate::bridge::native::ffi::linux_tray_set_batteries(&rows);
         }
     }
 

@@ -17,6 +17,10 @@ use nectarlink_protocol::{
 
 use crate::events::ConnectionPath;
 
+/// The [`UpgradeAction::EnableAddon`] for a PC that lacks what it takes to show its screen: on
+/// Linux with Wayland, GStreamer's PipeWire plugin.
+pub const PC_SCREEN: &str = "pc_screen";
+
 /// Which device of a pair a requirement is about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Role {
@@ -579,6 +583,13 @@ fn check(req: &Requirement, ctx: &Context<'_>) -> Check {
             }
             let role = facts.role().unwrap_or(Role::Phone);
             match unlock {
+                // The other capability came to PCs in the same version, and needs nothing
+                // there: that app is new enough, and something of its system is missing.
+                Unlock::UpdateApp
+                    if id == cap::MIRROR_CAPTURE_PC && facts.caps.contains(cap::BACKUP_CONTACTS_SHOW) =>
+                {
+                    Check::Unlockable(Upgrade::new(UpgradeAction::EnableAddon(PC_SCREEN)))
+                }
                 Unlock::Permission(p) => Check::Unlockable(Upgrade::new(UpgradeAction::GrantPermission(p))),
                 Unlock::Addon(addon) => Check::Unlockable(Upgrade::new(UpgradeAction::EnableAddon(addon))),
                 Unlock::Power(_) | Unlock::UpdateApp => {
