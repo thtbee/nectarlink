@@ -23,11 +23,11 @@ pub fn handle_jump_task(action: &str) {
 pub(super) fn dispatch_jump_task(qt: &CxxQtThread<qobject::AppController>, action: String) {
     // A phone app's shortcut (#370): it opens in an app window, nothing else shows.
     if let Some((device, pkg)) = crate::app_shortcuts::parse_task(&action) {
-        let data_dir = &core_host::host().data_dir;
-        let fallback = nectarlink_core::parse_app_key(&pkg)
-            .map_or_else(|| pkg.clone(), |(raw_pkg, _)| raw_pkg.to_owned());
-        let label = crate::mirror::saved_label(data_dir, &device, &pkg).unwrap_or(fallback);
-        crate::app_shortcuts::when_connected(device, action, move || {
+        crate::app_shortcuts::when_connected(device, action, move |device| {
+            let data_dir = &core_host::host().data_dir;
+            let fallback = nectarlink_core::parse_app_key(&pkg)
+                .map_or_else(|| pkg.clone(), |(raw_pkg, _)| raw_pkg.to_owned());
+            let label = crate::mirror::saved_label(data_dir, &device, &pkg).unwrap_or(fallback);
             crate::mirror::start_app(device, pkg, label)
         });
         return;
@@ -35,7 +35,7 @@ pub(super) fn dispatch_jump_task(qt: &CxxQtThread<qobject::AppController>, actio
     // A phone's whole screen, from a pin, a shortcut or the taskbar icon's
     // menu (#1829): as from Home, so the phone asks as it always does.
     if let Some(device) = crate::app_shortcuts::parse_screen_task(&action) {
-        crate::app_shortcuts::when_connected(device, action, move || crate::mirror::show(device));
+        crate::app_shortcuts::when_connected(device, action, crate::mirror::show);
         return;
     }
     let _ = qt.queue(move |mut object| match action.as_str() {
