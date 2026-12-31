@@ -1110,6 +1110,7 @@
     <string name="widget_power">Питание</string>
     <string name="widget_power_lock">Заблокировать</string>
     <string name="widget_choose_pc">Выберите ПК</string>
+    <string name="widget_pc_gone">ПК больше не связан</string>
     <string name="widget_app_off">NectarLink выключен. Откройте его, чтобы включить.</string>
     <string name="widget_power_offline">Параметры питания доступны, пока %1$s подключён.</string>
     <string name="widget_pc_no_pc">Нет связанного ПК</string>

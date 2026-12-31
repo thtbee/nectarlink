@@ -77,6 +77,15 @@ internal object ScreenControlsPrefs {
         prefs(context).edit().remove("$PREFIX$pcId").apply()
     }
 
+    /** What's saved for the PC [old] is [new]'s, unless that one has its own. */
+    fun move(context: Context, old: String, new: String) {
+        val prefs = prefs(context)
+        val saved = prefs.getString("$PREFIX$old", null) ?: return
+        val edit = prefs.edit().remove("$PREFIX$old")
+        if (!prefs.contains("$PREFIX$new")) edit.putString("$PREFIX$new", saved)
+        edit.apply()
+    }
+
     internal fun decode(raw: String?): ScreenControls {
         if (raw == null) return ScreenControls.Default
         return try {

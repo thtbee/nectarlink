@@ -11,7 +11,7 @@ internal sealed interface UnlockTarget {
     /** No PC is paired: open the app to pair one. */
     data object Pair : UnlockTarget
 
-    /** Several PCs and none picked for this widget: ask which, then unlock it. */
+    /** Several PCs and none picked for this widget, or the picked one is gone: ask which, then unlock it. */
     data object Choose : UnlockTarget
 
     data class Pc(val pc: Device) : UnlockTarget
@@ -20,12 +20,12 @@ internal sealed interface UnlockTarget {
 internal object UnlockWidget {
     const val UNLOCK_FROM_PHONE = "device.unlock_from_phone"
 
-    /** The only PC, or the one picked for this widget while it's still paired. */
+    /** The one picked for this widget, or the only PC while none was picked. Never another than the one picked. */
     fun target(pcs: List<Device>, pickedId: String?): UnlockTarget {
         pcs.firstOrNull { it.id == pickedId }?.let { return UnlockTarget.Pc(it) }
-        return when (pcs.size) {
-            0 -> UnlockTarget.Pair
-            1 -> UnlockTarget.Pc(pcs.single())
+        return when {
+            pcs.isEmpty() -> UnlockTarget.Pair
+            pickedId == null && pcs.size == 1 -> UnlockTarget.Pc(pcs.single())
             else -> UnlockTarget.Choose
         }
     }

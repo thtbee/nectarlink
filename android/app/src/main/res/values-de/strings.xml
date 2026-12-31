@@ -1147,6 +1147,7 @@
     <string name="widget_power">Ein/Aus</string>
     <string name="widget_power_lock">Sperren</string>
     <string name="widget_choose_pc">PC auswählen</string>
+    <string name="widget_pc_gone">PC nicht mehr gekoppelt</string>
     <string name="widget_app_off">NectarLink ist aus. Öffne die App, um es einzuschalten.</string>
     <string name="widget_power_offline">Energieoptionen erscheinen, solange %1$s verbunden ist.</string>
     <string name="widget_pc_no_pc">Kein PC gekoppelt</string>

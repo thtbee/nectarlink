@@ -1139,6 +1139,7 @@
     <string name="widget_power">電源</string>
     <string name="widget_power_lock">ロック</string>
     <string name="widget_choose_pc">PCを選択</string>
+    <string name="widget_pc_gone">PCのペアリングは解除されています</string>
     <string name="widget_app_off">NectarLink はオフです。開くとオンになります。</string>
     <string name="widget_power_offline">電源オプションは %1$s の接続中に表示されます。</string>
     <string name="widget_pc_no_pc">ペアリング済みのPCなし</string>

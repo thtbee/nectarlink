@@ -1143,6 +1143,7 @@
     <string name="widget_power">전원</string>
     <string name="widget_power_lock">잠금</string>
     <string name="widget_choose_pc">PC 선택</string>
+    <string name="widget_pc_gone">PC가 더 이상 페어링되어 있지 않음</string>
     <string name="widget_app_off">NectarLink가 꺼져 있습니다. 열어서 켜세요.</string>
     <string name="widget_power_offline">전원 옵션은 %1$s이(가) 연결되어 있을 때 표시됩니다.</string>
     <string name="widget_pc_no_pc">페어링된 PC 없음</string>

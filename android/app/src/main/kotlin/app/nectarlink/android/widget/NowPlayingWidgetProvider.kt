@@ -56,14 +56,26 @@ class NowPlayingWidgetProvider : BloomWidget() {
         controls(context, views, id, options, pc, paint, config)
 
         if (pc == null || media == null) {
+            val gone = Widgets.pcIsGone(context, id, state)
+            if (gone) views.setOnClickPendingIntent(R.id.np_root, Widgets.pcPicker(context, id))
             views.setTextViewText(R.id.np_source, if (pc == null) "" else context.getString(R.string.widget_media_on_pc, pcName))
             views.setTextViewText(
                 R.id.np_title,
-                context.getString(if (pc == null) R.string.widget_pc_no_pc else R.string.widget_media_nothing),
+                context.getString(
+                    when {
+                        gone -> R.string.widget_pc_gone
+                        pc == null -> R.string.widget_pc_no_pc
+                        else -> R.string.widget_media_nothing
+                    },
+                ),
             )
             views.setTextViewText(
                 R.id.np_subtitle,
-                if (pc == null) context.getString(R.string.widget_pc_tap_to_pair) else context.getString(R.string.widget_media_nothing_hint, pcName),
+                when {
+                    gone -> context.getString(R.string.widget_choose_pc)
+                    pc == null -> context.getString(R.string.widget_pc_tap_to_pair)
+                    else -> context.getString(R.string.widget_media_nothing_hint, pcName)
+                },
             )
             views.setViewVisibility(R.id.np_subtitle, if (lines == 0) View.GONE else View.VISIBLE)
             views.setViewVisibility(R.id.np_art_image, View.GONE)

@@ -1188,6 +1188,7 @@
     <string name="widget_power">Power</string>
     <string name="widget_power_lock">Lock</string>
     <string name="widget_choose_pc">Choose a PC</string>
+    <string name="widget_pc_gone">PC no longer paired</string>
     <!-- A widget's button was tapped after Quit NectarLink. -->
     <string name="widget_app_off">NectarLink is off. Open it to turn it on.</string>
     <string name="widget_power_offline">Power options show up while %1$s is connected.</string>

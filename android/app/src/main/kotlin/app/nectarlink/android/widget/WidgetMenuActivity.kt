@@ -128,9 +128,10 @@ class WidgetMenuActivity : ComponentActivity() {
         var choosing by remember { mutableStateOf(false) }
         // What waits for a yes: shutting down or restarting.
         var confirming by rememberSaveable { mutableStateOf<PowerChoice?>(null) }
-        val pc = pcs.firstOrNull { it.id == pcId } ?: pcs.firstOrNull()
+        val pc = pcs.firstOrNull { it.id == pcId }
         if (pc == null) {
-            LaunchedEffect(Unit) { finishOverlay() }
+            // Unpaired since the widget was drawn: which one is asked, never guessed.
+            if (pcs.isEmpty()) LaunchedEffect(Unit) { finishOverlay() } else PcPicker(pcs) { pcId = it.id }
             return
         }
 

@@ -22,6 +22,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.CoreStatus
 import app.nectarlink.android.core.Device
+import app.nectarlink.android.core.movedId
 import app.nectarlink.android.media.PcMedia
 import app.nectarlink.android.ui.MainActivity
 import app.nectarlink.android.ui.Preferences
@@ -158,11 +159,15 @@ object Widgets {
 
     internal fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** The PC widget [widgetId] shows: the one picked for it while it's still paired, else [primaryPc]. */
+    /** The PC widget [widgetId] shows: the one picked for it and never another, or [primaryPc] while none was picked. */
     fun pcFor(context: Context, widgetId: Int, state: CoreState?): Device? {
-        val picked = pickedPc(context, widgetId)
-        return pcs(state).firstOrNull { it.id == picked } ?: primaryPc(state)
+        val picked = pickedPc(context, widgetId) ?: return primaryPc(state)
+        return pcs(state).firstOrNull { it.id == picked }
     }
+
+    /** Whether the PC picked for widget [widgetId] isn't paired any more, while others are: a tap picks one of those. */
+    fun pcIsGone(context: Context, widgetId: Int, state: CoreState?): Boolean =
+        pcs(state).isNotEmpty() && pcFor(context, widgetId, state) == null
 
     /** The PC picked for widget [widgetId], if one was; it may since have been unpaired. */
     fun pickedPc(context: Context, widgetId: Int): String? = prefs(context).getString(KEY_PC + widgetId, null)
@@ -174,6 +179,17 @@ object Widgets {
 
     fun forgetPc(context: Context, widgetId: Int) {
         prefs(context).edit { remove(KEY_PC + widgetId) }
+    }
+
+    /** The widgets of a PC that was paired again go along to its new ID. [replaced] is each old ID with the one after it. */
+    fun movePcs(context: Context, replaced: Map<String, String>) {
+        val prefs = prefs(context)
+        val moved = prefs.all.filterKeys { it.startsWith(KEY_PC) }
+            .mapNotNull { (key, pc) -> (pc as? String)?.let { key to it } }
+            .filter { (_, pc) -> movedId(pc, replaced) != pc }
+        if (moved.isEmpty()) return
+        prefs.edit { for ((key, pc) in moved) putString(key, movedId(pc, replaced)) }
+        redraw(context)
     }
 
     /** The PC's OS as a small logo, or a plain monitor for one that doesn't say. */

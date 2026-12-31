@@ -79,6 +79,19 @@ object PcSoundVolume {
         }
     }
 
+    /** How loud the PC [old] plays it is [new]'s, unless that one has its own. */
+    fun move(context: Context, old: String, new: String) {
+        val prefs = prefs(context)
+        if (!prefs.contains(old)) return
+        prefs.edit {
+            if (!prefs.contains(new)) putInt(new, prefs.getInt(old, 100))
+            remove(old)
+        }
+    }
+
+    /** [pc] isn't paired any more. */
+    fun forget(context: Context, pc: String) = prefs(context).edit { remove(pc) }
+
     /** The sound-sharing banner sets the same PC playback level as the cast controls. */
     fun setLevel(pc: String, level: Int) {
         main.post {

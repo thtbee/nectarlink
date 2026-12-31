@@ -1492,9 +1492,6 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 app.nectarlink.android.notifications.TaskNotifications.cancelRunning(context, event.id)
                 app.nectarlink.android.chat.ChatNotifications.cancel(context, event.id)
                 app.nectarlink.android.notifications.PcBatteryAlerts.forget(context, event.id)
-                app.nectarlink.android.ui.remote.PcControlModePrefs.forget(context, event.id)
-                app.nectarlink.android.ui.remote.ScreenControlsPrefs.forget(context, event.id)
-                app.nectarlink.android.ui.remote.pages.PagesStore.forget(context, event.id)
                 adminPrompts.unpaired(event.id)
                 timeline.chatMayWork(event.id)
                 // Paired again later, it asks again until chosen again.
@@ -1508,6 +1505,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                         moveKept(it)
                         settleNewPcs(it)
                     }
+                    // After what goes along has gone.
+                    KeptForPc.forget(context, event.id)
                 }
                 app.nectarlink.android.mirror.AppManage.set(context, event.id, false)
                 launchEvent("DeviceRemoved", Dispatchers.Default) {
@@ -1947,9 +1946,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     private fun moveKept(node: NectarlinkNode) {
         val replaced = runCatching { node.replacedDevices() }.getOrDefault(emptyList())
         if (replaced.isEmpty()) return
-        val newIds = replaced.associate { it.oldId to it.newId }
-        app.nectarlink.android.mirror.MirrorAsk.move(context, newIds)
-        app.nectarlink.android.clipboard.ClipboardPeers.move(context, newIds)
+        KeptForPc.move(context, replaced.associate { it.oldId to it.newId })
     }
 
     /**

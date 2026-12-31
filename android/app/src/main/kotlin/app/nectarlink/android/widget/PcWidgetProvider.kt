@@ -44,8 +44,13 @@ class PcWidgetProvider : BloomWidget() {
         views.removeAllViews(R.id.widget_actions_row)
         val pc = Widgets.pcFor(context, id, state)
         if (pc == null) {
-            views.setTextViewText(R.id.widget_pc_name, context.getString(R.string.widget_pc_no_pc))
-            views.setTextViewText(R.id.widget_pc_subtitle, context.getString(R.string.widget_pc_tap_to_pair))
+            val gone = Widgets.pcIsGone(context, id, state)
+            if (gone) views.setOnClickPendingIntent(R.id.widget_root, Widgets.pcPicker(context, id))
+            views.setTextViewText(R.id.widget_pc_name, context.getString(if (gone) R.string.widget_pc_gone else R.string.widget_pc_no_pc))
+            views.setTextViewText(
+                R.id.widget_pc_subtitle,
+                context.getString(if (gone) R.string.widget_choose_pc else R.string.widget_pc_tap_to_pair),
+            )
             views.setViewVisibility(R.id.widget_pc_on, View.GONE)
             views.setViewVisibility(R.id.widget_pc_off, View.GONE)
             views.setViewVisibility(R.id.widget_actions_row, View.GONE)

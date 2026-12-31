@@ -358,6 +358,14 @@ class Preferences(context: Context) {
             prefs.edit { for (key in OF_ONE_PHONE) remove(key) }
         }
 
+        /** Home shows the PC it showed, also when that was paired again under a new ID. Seen when Home is opened next. */
+        fun moveHomeDevice(context: Context, replaced: Map<String, String>) {
+            val prefs = context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
+            val shown = prefs.getString(SELECTED_HOME_DEVICE_ID, null) ?: return
+            val now = app.nectarlink.android.core.movedId(shown, replaced)
+            if (now != shown) prefs.edit { putString(SELECTED_HOME_DEVICE_ID, now) }
+        }
+
         /** The core's data in [Context.getNoBackupFilesDir]: this phone's identity and pairings. */
         internal const val CORE_FOLDER = "core"
 

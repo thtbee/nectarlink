@@ -1095,6 +1095,7 @@
     <string name="widget_power">电源</string>
     <string name="widget_power_lock">锁定</string>
     <string name="widget_choose_pc">选择电脑</string>
+    <string name="widget_pc_gone">电脑已不再配对</string>
     <string name="widget_app_off">NectarLink 已关闭。打开它即可开启。</string>
     <string name="widget_power_offline">%1$s 连接后会显示电源选项。</string>
     <string name="widget_pc_no_pc">未配对电脑</string>

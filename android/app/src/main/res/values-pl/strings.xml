@@ -1160,6 +1160,7 @@
     <string name="widget_power">Zasilanie</string>
     <string name="widget_power_lock">Zablokuj</string>
     <string name="widget_choose_pc">Wybierz komputer</string>
+    <string name="widget_pc_gone">Komputer nie jest już sparowany</string>
     <string name="widget_app_off">NectarLink jest wyłączony. Otwórz go, aby włączyć.</string>
     <string name="widget_power_offline">Opcje zasilania pojawią się, gdy %1$s będzie połączony.</string>
     <string name="widget_pc_no_pc">Brak sparowanego komputera</string>
