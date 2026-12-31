@@ -783,7 +783,8 @@ async fn a_save_waits_for_the_phone_and_stop_ends_the_wait() {
         tokio::time::sleep(Duration::from_secs(1)).await;
         two.phone.set_reconnect(pc_id, true).unwrap();
     };
-    let (ended, ()) = tokio::join!(read(&CancellationToken::new()), back);
+    let going = CancellationToken::new();
+    let (ended, ()) = tokio::join!(read(&going), back);
     ended.unwrap();
     assert_eq!(std::fs::read(&dest).unwrap(), photo);
     assert_eq!(std::fs::metadata(&dest).unwrap().modified().unwrap(), date);
