@@ -6,9 +6,16 @@
 //! here rather than PowerShell, which security software can hold up without a word, leaving setup
 //! stuck. Once: they all run [`IN_USE`](crate::installed), whatever version that is, and stay. The
 //! two that start by themselves end at once when there's nothing to do.
+//!
+//! An installation that's only one account's has none ([`crate::win::scope`]). What the update task
+//! does there, the updater does with the account's own rights, so [`UPDATE`] counts as there and is
+//! started that way; setup has Windows go on with the rest at the next sign-in.
 
 #[cfg(any(windows, test))]
 use std::path::Path;
+
+#[cfg(windows)]
+use crate::win::scope::only_me;
 
 /// The task any signed-in user may start. It installs a newer release.
 pub const UPDATE: &str = "Nectarlink Update";
@@ -153,12 +160,36 @@ pub fn prompts_file(install: &Path) -> Vec<u8> {
 
 #[cfg(windows)]
 pub fn remove(name: &str) -> bool {
-    schtasks(&["/Delete".as_ref(), "/TN".as_ref(), name.as_ref(), "/F".as_ref()])
+    !only_me() && schtasks(&["/Delete".as_ref(), "/TN".as_ref(), name.as_ref(), "/F".as_ref()])
+}
+
+/// The updater of the account's own installation.
+#[cfg(windows)]
+fn own_updater() -> Option<std::path::PathBuf> {
+    crate::installed::updater(&crate::win::scope::install_dir()?)
+}
+
+/// Does what the update task does, as this account. One that runs already goes on, and this one
+/// ends (`crate::service::run_task`).
+#[cfg(windows)]
+fn start_updater() -> bool {
+    use std::{os::windows::process::CommandExt, process::Stdio};
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    own_updater().is_some_and(|updater| {
+        let mut cmd = std::process::Command::new(updater);
+        // Not in the install folder: its files are about to move.
+        cmd.arg(crate::service::SERVICE_ARG).current_dir(std::env::temp_dir());
+        cmd.creation_flags(CREATE_NO_WINDOW).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+        crate::win::process::start_quietly(&mut cmd).is_ok()
+    })
 }
 
 /// Starts the task `name`, which any signed-in user may do with [`UPDATE`].
 #[cfg(windows)]
 pub fn start(name: &str) -> bool {
+    if only_me() {
+        return name == UPDATE && start_updater();
+    }
     schtasks(&["/Run".as_ref(), "/TN".as_ref(), name.as_ref()])
 }
 
@@ -167,6 +198,9 @@ pub fn start(name: &str) -> bool {
 #[cfg(windows)]
 pub fn exists(name: &str) -> bool {
     use crate::win::registry::{KEY, number};
+    if only_me() {
+        return name == UPDATE && own_updater().is_some();
+    }
     let there = || schtasks(&["/Query".as_ref(), "/TN".as_ref(), name.as_ref()]);
     there()
         || (name == UPDATE
