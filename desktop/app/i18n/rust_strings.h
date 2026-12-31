@@ -93,6 +93,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("App", "Copied to clipboard."), // desktop/app/src/bridge/adb_commands.rs
     QT_TRANSLATE_NOOP("App", "Couldn't check for updates. Try again."), // desktop/app/src/bridge/updater.rs
     QT_TRANSLATE_NOOP("App", "Couldn't copy to the clipboard."), // desktop/app/src/bridge/adb_commands.rs
+    QT_TRANSLATE_NOOP("App", "Downloading setup…"), // desktop/app/src/bridge/updater.rs
     QT_TRANSLATE_NOOP("App", "Downloading the update · %1 of %2"), // desktop/app/src/bridge/updater.rs
     QT_TRANSLATE_NOOP("App", "Downloading the update…"), // desktop/app/src/bridge/updater.rs
     QT_TRANSLATE_NOOP("App", "File"), // desktop/app/src/bridge/clipboard_overlays.rs
@@ -124,6 +125,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("App", "Send cancelled"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Sending to %1…"), // desktop/app/src/bridge/clipboard_overlays.rs
     QT_TRANSLATE_NOOP("App", "Sent text to %1."), // desktop/app/src/bridge/clipboard_overlays.rs
+    QT_TRANSLATE_NOOP("App", "Setup couldn't be opened. Try again."), // desktop/app/src/bridge/updater.rs
     QT_TRANSLATE_NOOP("App", "Show Nectar Island"), // desktop/app/src/bridge/app.rs
     QT_TRANSLATE_NOOP("App", "Some files keep their copy here for now: the phone isn't connected, or a program has them open."), // desktop/app/src/bridge/diagnostics.rs
     QT_TRANSLATE_NOOP("App", "Some history couldn't be cleared. Try again."), // desktop/app/src/bridge/diagnostics.rs
@@ -1463,7 +1465,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Updater", "%1 didn't start on this PC. NectarLink waits for the next version."), // desktop/app/src/updater/back.rs
     QT_TRANSLATE_NOOP("Updater", "Another program was using NectarLink's files."), // desktop/app/src/updater/result.rs
     QT_TRANSLATE_NOOP("Updater", "Another program was using NectarLink's files. Restart your PC, then try again from Settings."), // desktop/app/src/updater/install.rs
-    QT_TRANSLATE_NOOP("Updater", "Couldn't check for updates. Check your internet connection."), // desktop/app/src/updater/schedule.rs
+    QT_TRANSLATE_NOOP("Updater", "Couldn't check for updates. Check your internet connection."), // desktop/app/src/updater/everyone.rs
     QT_TRANSLATE_NOOP("Updater", "It couldn't be downloaded."), // desktop/app/src/updater/result.rs
     QT_TRANSLATE_NOOP("Updater", "It didn't run on this PC."), // desktop/app/src/updater/result.rs
     QT_TRANSLATE_NOOP("Updater", "It didn't start, so the older version is back."), // desktop/app/src/updater/result.rs
@@ -1480,6 +1482,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Updater", "NectarLink's updater is missing. Install the new version from the download page."), // desktop/app/src/updater/prompt.rs
     QT_TRANSLATE_NOOP("Updater", "Nightly %1"), // desktop/app/src/updater/mod.rs
     QT_TRANSLATE_NOOP("Updater", "Nightly %1 (%2)"), // desktop/app/src/updater/mod.rs
+    QT_TRANSLATE_NOOP("Updater", "Setup couldn't be opened. Download it from the release page."), // desktop/app/src/updater/everyone.rs
     QT_TRANSLATE_NOOP("Updater", "Setup couldn't finish."), // desktop/app/src/updater/result.rs
     QT_TRANSLATE_NOOP("Updater", "The download was damaged, so it wasn't installed. Try again."), // desktop/app/src/updater/install.rs
     QT_TRANSLATE_NOOP("Updater", "The new version doesn't run on this PC, so this one stays."), // desktop/app/src/updater/install.rs
