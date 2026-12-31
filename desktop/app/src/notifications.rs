@@ -1423,16 +1423,25 @@ pub fn dismiss_all(device: Option<DeviceId>) {
     }
 }
 
+/// Whether an answer (`reply`, or a button) from a pop-up isn't for the notification `now` under
+/// its key. macOS keeps pop-ups after NectarLink quits, and nobody knows any more which chat
+/// one of those showed: no reply goes out for it.
+fn cant_answer(shown: Option<&NotificationShown>, now: Option<&Notification>, reply: bool) -> bool {
+    match shown {
+        Some(shown) => now.is_some_and(|now| !shown.is_still(now)),
+        // A live one's isn't noted, as its title changes, and it has no chat.
+        None => reply && now.is_none_or(|now| now.live.is_none()),
+    }
+}
+
 /// Runs an action of a pop-up on the phone, for the chat the pop-up shows: refused when the
 /// notification shows another one by now.
 fn run_popup_action(device: &str, key: String, action: String, reply: Option<String>) {
     let Ok(id) = device.parse::<DeviceId>() else { return };
     let shown = popup_chats(|c| c.get(&(id, key.clone())).cloned());
-    let moved_on = shown.as_ref().is_some_and(|shown| {
-        core_host::host().hub.read(|s| {
-            let now = s.notifications.iter().find(|n| n.device == id && n.notification.key == key);
-            now.is_some_and(|now| !shown.is_still(&now.notification))
-        })
+    let moved_on = core_host::host().hub.read(|s| {
+        let now = s.notifications.iter().find(|n| n.device == id && n.notification.key == key);
+        cant_answer(shown.as_ref(), now.map(|now| &now.notification), reply.is_some())
     });
     if moved_on {
         take_down(id, &key);
@@ -1682,6 +1691,19 @@ mod tests {
         let shown = NotificationShown::of(&chat("a"));
         assert!(shown.is_still(&chat("a")));
         assert!(!shown.is_still(&chat("b")));
+    }
+
+    #[test]
+    fn a_reply_from_a_pop_up_of_an_earlier_run_goes_nowhere() {
+        let sam = make_note(Some("Sam"), Some("hi"));
+        let ada = make_note(Some("Ada"), Some("hello"));
+        let shown = NotificationShown::of(&sam);
+        assert!(!cant_answer(Some(&shown), Some(&sam), true));
+        assert!(!cant_answer(Some(&shown), None, true), "the phone answers for one that's gone");
+        assert!(cant_answer(Some(&shown), Some(&ada), true));
+        assert!(cant_answer(None, Some(&sam), true), "who it showed isn't known");
+        assert!(cant_answer(None, None, true));
+        assert!(!cant_answer(None, Some(&sam), false), "a button is only looked at by its title");
     }
 
     #[test]
