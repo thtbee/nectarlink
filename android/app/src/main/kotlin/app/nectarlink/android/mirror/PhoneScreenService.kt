@@ -134,6 +134,7 @@ class PhoneScreenService : Service() {
             end(PhoneScreenStop.FAILED)
             return
         }
+        PhoneScreenShare.sending(this, question.ask)
         val codec = core.mirrorCodecs(question.peerId).firstOrNull() ?: "h264"
         main.post {
             if (projection !== granted) {
