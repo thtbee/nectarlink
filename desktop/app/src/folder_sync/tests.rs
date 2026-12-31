@@ -415,6 +415,31 @@ fn a_file_changed_on_this_pc_changes_the_fingerprint() {
     assert_eq!(fingerprint_of(&off), fingerprint_of(&[]), "a rule that's off isn't looked at");
 }
 
+/// The folder of a phone that's away isn't gone through, whoever else is connected.
+#[test]
+fn only_folders_whose_phone_is_there_are_looked_at() {
+    let (here, away) = (DeviceId([6; 32]), DeviceId([7; 32]));
+    let rule = |id: &str, phone: DeviceId, enabled| FolderSyncRule {
+        id: id.into(),
+        phone_id: phone.to_string(),
+        phone_folder: "Documents".into(),
+        pc_folder: "unused".into(),
+        mode: MODE_TWO_WAY.into(),
+        enabled,
+        remove_deleted: false,
+        ignore_patterns: Vec::new(),
+        include_dotfiles: false,
+    };
+    let rules = vec![rule("a", here, true), rule("b", away, true), rule("c", here, false)];
+    let ids = |there: &[DeviceId]| -> Vec<String> {
+        let there = there.iter().copied().collect();
+        with_phone_there(rules.clone(), &there).into_iter().map(|r| r.id).collect()
+    };
+    assert_eq!(ids(&[here]), ["a"]);
+    assert_eq!(ids(&[here, away]), ["a", "b"]);
+    assert!(ids(&[DeviceId([8; 32])]).is_empty(), "only a tablet that syncs nothing");
+}
+
 #[test]
 fn read_pc_entries_scans_subfolders_and_skips_part_files() {
     let dir = tempfile::tempdir().unwrap();
