@@ -197,7 +197,8 @@ these requests from that PC with `error { code: "PHONE_AWAY" }`:
 While the phone can't tell (`unknown`), it asks its user "Allow once?"
 before refusing. Listing photos (`photos.albums`, `photos.list`,
 `photos.thumbs`) is refused without asking, as PCs do it on their own. An answer allows that request, and the sessions it starts
-keep going until the verdict changes.
+keep going until the verdict changes. A question stays open when the
+connection ends: what the PC asks over the next one waits for the same answer.
 
 When the phone moves away, it ends what's running. For a mirror session it
 sends `mirror.notice { session, code: "phone_away" }`, then `mirror.stop`

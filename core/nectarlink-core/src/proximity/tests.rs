@@ -222,6 +222,22 @@ fn allow_once_stays_quiet_for_a_while_after_not_now() {
 }
 
 #[test]
+fn a_question_stays_open_when_the_pc_goes_and_comes_back() {
+    let mut e = unsure(Settings { control: true, ..Settings::default() });
+    let open = Arc::new(watch::Sender::new(None));
+    e.asking = Some(open.clone());
+    e.disconnected(1000);
+    assert!(e.asking.as_ref().is_some_and(|asking| Arc::ptr_eq(asking, &open)), "not a second one");
+    // Not now, while the PC is gone or once it's back: quiet either way.
+    e.answered(false, 2000);
+    assert!(e.asking.is_none() && e.quiet_after_refusal(2000));
+    // Allowed while it's gone: there's nothing to allow then.
+    e.asking = Some(open);
+    e.answered(true, 3000);
+    assert!(!e.allowed_once);
+}
+
+#[test]
 fn the_phone_coming_near_ends_the_quiet_after_not_now() {
     let mut e = unsure(Settings { control: true, ..Settings::default() });
     e.answered(false, 1000);

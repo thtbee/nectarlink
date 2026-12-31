@@ -358,8 +358,9 @@ pub(crate) async fn check(shared: &Arc<Shared>, session: &Session, what: Trusted
     };
     let allowed = matches!(answer.wait_for(Option::is_some).await.as_deref(), Ok(Some(true)));
     // The answer was recorded before it was sent; if the verdict changed
-    // while the owner answered, judge by that instead.
-    if allowed && shared.proximity_allows_now(&pc) { Ok(()) } else { Err(away()) }
+    // while the owner answered, judge by that instead. A connection that ended
+    // meanwhile took its requests with it: the PC asks again over the next one.
+    if allowed && session.is_alive() && shared.proximity_allows_now(&pc) { Ok(()) } else { Err(away()) }
 }
 
 /// Phone side: the coming answer to "Allow once?" for `pc`, joining the
@@ -402,8 +403,8 @@ fn ask_once(shared: &Arc<Shared>, pc: DeviceId, what: Trusted) -> Option<watch::
         let allowed = matches!(asked, Ok(Ok(true)));
         if let Some(shared) = node.upgrade() {
             let mut st = shared.proximity.lock();
-            // Only this question's entry: one that started over since (the
-            // session ended) isn't waiting for it.
+            // Only this question's entry: one made since (the PC was unpaired)
+            // isn't waiting for it.
             if let Some(entry) = st.pcs.get_mut(&pc)
                 && entry.asking.as_ref().is_some_and(|open| Arc::ptr_eq(open, &ask))
             {
