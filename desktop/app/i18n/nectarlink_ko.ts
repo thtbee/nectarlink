@@ -12859,6 +12859,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MainTopBar.qml" line="145"/>
+        <location filename="../qml/components/MessagesFound.qml" line="34"/>
         <source>Messages</source>
         <translation>메시지</translation>
     </message>
@@ -13519,54 +13520,54 @@ What it needs
 <context>
     <name>MessagesPage</name>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="343"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="371"/>
         <source>Attach image or voice note</source>
         <translation>이미지 또는 음성 메모 첨부</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="345"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="373"/>
         <source>Media (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</source>
         <translation>미디어 (*.png *.jpg *.jpeg *.webp *.gif *.bmp *.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="346"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="374"/>
         <source>Images (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</source>
         <translation>이미지 (*.png *.jpg *.jpeg *.webp *.gif *.bmp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="347"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="375"/>
         <source>Audio (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</source>
         <translation>오디오 (*.m4a *.mp3 *.aac *.ogg *.wav *.amr *.3gp)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="497"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="525"/>
         <source>Mark %n as read</source>
         <translation>
             <numerusform>%n개를 읽음으로 표시</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="497"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="525"/>
         <source>Mark as read</source>
         <translation>읽음으로 표시</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="501"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="549"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1079"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="529"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="577"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1124"/>
         <source>Archive</source>
         <translation>보관</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="503"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="548"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1087"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="531"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="576"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1132"/>
         <source>Unarchive</source>
         <translation>보관 해제</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/components/MessagesChatHeader.qml" line="157"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="523"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="551"/>
         <source>Mark %n messages as unread</source>
         <translation>
             <numerusform>메시지 %n개를 읽지 않음으로 표시</numerusform>
@@ -13584,145 +13585,157 @@ What it needs
         <translation>어제</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="934"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="979"/>
         <source>Text from your PC</source>
         <translation>PC에서 보낸 문자</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="937"/>
+        <location filename="../qml/components/MessagesFound.qml" line="18"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="982"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1이(가) 연결되어 있지 않음</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="938"/>
+        <location filename="../qml/components/MessagesFound.qml" line="21"/>
+        <source>Update NectarLink on %1 to search all messages.</source>
+        <translation>모든 메시지를 검색하려면 %1의 NectarLink를 업데이트하세요.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MessagesFound.qml" line="22"/>
+        <source>Couldn&apos;t search all messages.</source>
+        <translation>모든 메시지를 검색할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="983"/>
         <source>Messages are off for %1</source>
         <translation>%1의 메시지가 꺼져 있습니다</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="939"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="984"/>
         <source>Allow texting on %1</source>
         <translation>%1에서 문자 보내기 허용</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="940"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1575"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="985"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1648"/>
         <source>Couldn&apos;t load messages</source>
         <translation>메시지를 불러올 수 없습니다</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="941"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="986"/>
         <source>Pair your phone to read and send texts.</source>
         <translation>휴대폰을 페어링하면 문자 메시지를 읽고 보낼 수 있습니다.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="501"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="529"/>
         <source>Archive %n conversations</source>
         <translation>
             <numerusform>대화 %n개 보관</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="503"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="531"/>
         <source>Unarchive %n conversations</source>
         <translation>
             <numerusform>대화 %n개 보관 해제</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="506"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="534"/>
         <source>Delete %n conversations</source>
         <translation>
             <numerusform>대화 %n개 삭제</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="945"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="990"/>
         <source>Turn on Messages in Settings.</source>
         <translation>설정에서 메시지를 켜세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="950"/>
+        <location filename="../qml/components/MessagesFound.qml" line="75"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="995"/>
         <source>Try again</source>
         <translation>다시 시도</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="991"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1036"/>
         <source>Conversations</source>
         <translation>대화</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1000"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1045"/>
         <source>New message (Ctrl+N)</source>
         <translation>새 메시지(Ctrl+N)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1010"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1055"/>
         <source>Refresh</source>
         <translation>새로고침</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1020"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1022"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1065"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1067"/>
         <source>Mark all as read</source>
         <translation>모두 읽음으로 표시</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1021"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1066"/>
         <source>Mark all %1 conversations as read</source>
         <translation>%1 대화를 모두 읽음으로 표시</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1130"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1176"/>
         <source>Search conversations</source>
         <translation>대화 검색</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1135"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1181"/>
         <source>Search</source>
         <translation>검색</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1145"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1191"/>
         <source>Clear search</source>
         <translation>검색어 지우기</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1313"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1359"/>
         <source>Archived (%1)</source>
         <translation>보관됨 (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1404"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1477"/>
         <source>No conversations match.</source>
         <translation>일치하는 대화가 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1404"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1477"/>
         <source>No conversations yet.</source>
         <translation>아직 대화가 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1457"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1530"/>
         <source>Drop image to attach (MMS)</source>
         <translation>이미지를 놓아 첨부(MMS)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1463"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1536"/>
         <source>PNG, JPEG, WebP, GIF, or BMP up to 900 KB</source>
         <translation>최대 900 KB의 PNG, JPEG, WebP, GIF 또는 BMP</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1471"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1544"/>
         <source>Select a conversation</source>
         <translation>대화 선택</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1472"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1545"/>
         <source>Or start a new one.</source>
         <translation>또는 새 대화를 시작하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1473"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1546"/>
         <source>New message</source>
         <translation>새 메시지</translation>
     </message>
@@ -13757,22 +13770,27 @@ What it needs
         <translation>그룹에 문자를 보내려면 휴대폰에서 NectarLink를 업데이트하세요</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1574"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1647"/>
         <source>No mirrored messages yet</source>
         <translation>아직 미러링된 메시지가 없습니다</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1576"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1649"/>
         <source>No messages</source>
         <translation>메시지 없음</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1628"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1665"/>
+        <source>Newest messages</source>
+        <translation>최신 메시지</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/MessagesPage.qml" line="1717"/>
         <source>%1 · Sent as MMS</source>
         <translation>%1 · MMS로 보냄</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1638"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1727"/>
         <source>Remove attachment</source>
         <translation>첨부파일 삭제</translation>
     </message>
@@ -13873,7 +13891,7 @@ What it needs
     <message>
         <location filename="../qml/components/MessagesBubble.qml" line="365"/>
         <location filename="../qml/components/MessagesChatHeader.qml" line="146"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="522"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="550"/>
         <source>Copy text</source>
         <translation>텍스트 복사</translation>
     </message>
@@ -13923,7 +13941,7 @@ What it needs
         <translation>휴대폰에서</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="384"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="412"/>
         <source>Save picture</source>
         <translation>사진 저장</translation>
     </message>
@@ -13933,23 +13951,23 @@ What it needs
         <translation>SMS</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="386"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="414"/>
         <source>Pictures (*.jpg *.jpeg *.png *.gif *.webp)</source>
         <translation>사진 (*.jpg *.jpeg *.png *.gif *.webp)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="386"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="414"/>
         <source>All files (*)</source>
         <translation>모든 파일(*)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="495"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="520"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="523"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="548"/>
         <source>Select</source>
         <translation>선택</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="499"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="527"/>
         <source>Mark %n as unread</source>
         <translation>
             <numerusform>%n개를 읽지 않음으로 표시</numerusform>
@@ -13957,10 +13975,10 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/MessagesChatHeader.qml" line="157"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="499"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="523"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="547"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1069"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="527"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="551"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="575"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1114"/>
         <source>Mark as unread</source>
         <translation>읽지 않음으로 표시</translation>
     </message>
@@ -13968,51 +13986,51 @@ What it needs
         <location filename="../qml/components/MessagesChatHeader.qml" line="165"/>
         <location filename="../qml/components/MessagesDeleteSheet.qml" line="90"/>
         <location filename="../qml/components/MessagesKeptRow.qml" line="85"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="506"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="550"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1095"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="534"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="578"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1140"/>
         <source>Delete</source>
         <translation>삭제</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="522"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="550"/>
         <source>Copy text of %n messages</source>
         <translation>
             <numerusform>메시지 %n개의 텍스트 복사</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/MessagesPage.qml" line="526"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="554"/>
         <source>Delete %n messages</source>
         <translation>
             <numerusform>메시지 %n개 삭제</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="526"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="554"/>
         <source>Delete message</source>
         <translation>메시지 삭제</translation>
     </message>
     <message>
         <location filename="../qml/components/MessagesChatHeader.qml" line="95"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="546"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="574"/>
         <source>Select messages</source>
         <translation>메시지 선택</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="1032"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1077"/>
         <source>Select conversations (or Ctrl+click)</source>
         <translation>대화 선택(또는 Ctrl+클릭)</translation>
     </message>
     <message>
         <location filename="../qml/components/MessagesChatHeader.qml" line="130"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1052"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1097"/>
         <source>Cancel selection (Esc)</source>
         <translation>선택 취소(Esc)</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/components/MessagesChatHeader.qml" line="139"/>
-        <location filename="../qml/pages/MessagesPage.qml" line="1062"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="1107"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n개 선택됨</numerusform>
@@ -14160,17 +14178,17 @@ What it needs
         <translation>첨부파일</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="936"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="981"/>
         <source>Your iPhone&apos;s texts, here too</source>
         <translation>iPhone 메시지를 여기에서도</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="942"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="987"/>
         <source>NectarLink can&apos;t show an iPhone&apos;s texts on this PC yet.</source>
         <translation>NectarLink는 아직 이 PC에 iPhone의 문자 메시지를 표시할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/MessagesPage.qml" line="943"/>
+        <location filename="../qml/pages/MessagesPage.qml" line="988"/>
         <source>Recent texts come over Bluetooth, and you can answer them here. Set it up, then turn on texts there. This is a preview.</source>
         <translation>최근 메시지가 Bluetooth로 도착하며 여기에서 답장할 수 있습니다. 설정한 다음 그곳에서 메시지를 켜세요. 미리보기 기능입니다.</translation>
     </message>
@@ -15401,6 +15419,7 @@ What it needs
         <translation>보내는 중: %1</translation>
     </message>
     <message>
+        <location filename="../qml/components/MessagesFoundRow.qml" line="12"/>
         <location filename="../qml/components/NotificationItem.qml" line="639"/>
         <source>You: %1</source>
         <translation>나: %1</translation>
