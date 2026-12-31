@@ -133,6 +133,7 @@ class PhoneScreenShareTest {
     private fun show(canUse: Boolean = true) {
         ask(canUse = canUse)
         PhoneScreenShare.started(app, PhoneScreenShare.question(7)!!)
+        PhoneScreenShare.sending(app, 7)
     }
 
     private fun pass(ms: Long) = ShadowSystemClock.advanceBy(Duration.ofMillis(ms))
@@ -273,6 +274,7 @@ class PhoneScreenShareTest {
         ask()
         assertFalse("a question alone shows nothing", rests(move))
         PhoneScreenShare.started(app, PhoneScreenShare.question(7)!!)
+        PhoneScreenShare.sending(app, 7)
         assertTrue(rests(click) && rests(move))
         PhoneScreenShare.over(app, 7)
         assertFalse(rests(click))
@@ -385,6 +387,22 @@ class PhoneScreenShareTest {
         val seen = PhoneScreenShare.seenNotification(app, PhoneScreenShare.Question(9, "tablet", "Tab S9", true, 0, 0, 0), true, from, from + 29 * 60_000)
         fun time(at: Long) = android.text.format.DateUtils.formatDateTime(app, at, android.text.format.DateUtils.FORMAT_SHOW_TIME)
         assertEquals("From ${time(from)} to ${time(from + 29 * 60_000)}", shadowOf(seen).contentText)
+    }
+
+    /** Allowed, but its stream never opened: nobody saw anything, now or at the next start. */
+    @Test
+    fun aViewThatNeverSentAnythingIsntToldAbout() {
+        ask()
+        PhoneScreenShare.started(app, PhoneScreenShare.question(7)!!)
+        PhoneScreenShare.look(app)
+        val prefs = app.getSharedPreferences("phone_screen", android.content.Context.MODE_PRIVATE)
+        assertTrue("nothing is written down", prefs.all.isEmpty())
+        PhoneScreenShare.over(app, 7)
+        assertTrue(notifications().isEmpty())
+        // A stream that opened too late, for a view that's over.
+        PhoneScreenShare.sending(app, 7)
+        assertTrue(prefs.all.isEmpty())
+        assertFalse(PhoneScreenShare.state.value.sent)
     }
 
     /** Android's own Stop ends the app at once: the next start says who saw the screen, and until about when. */
@@ -592,6 +610,7 @@ class PhoneScreenShareTest {
             ask()
             assertFalse("only asked so far", MirrorService.busyForAnother(app, fromPc()))
             PhoneScreenShare.started(app, PhoneScreenShare.question(7)!!)
+            PhoneScreenShare.sending(app, 7)
             assertTrue(MirrorService.busyForAnother(app, fromPc()))
             assertEquals(listOf("pc"), refused.toList())
             assertTrue("Android captures one thing at a time", MirrorService.busyForAnother(app, fromPc(soundOnly = true)))
@@ -737,6 +756,7 @@ class PhoneScreenShareTest {
         ask()
         assertFalse("not while it asks", PcInput.takesFromViewer(app, "tablet", tap))
         PhoneScreenShare.started(app, PhoneScreenShare.question(7)!!)
+        PhoneScreenShare.sending(app, 7)
         assertFalse("nor another device", PcInput.takesFromViewer(app, "other", tap))
         assertTrue(PcInput.takesFromViewer(app, "tablet", tap))
         assertTrue("an answer right after it is its own", PcInput.answeredByPc(app))
@@ -750,6 +770,7 @@ class PhoneScreenShareTest {
         val tap = MirrorInputEvent.Touch(TouchPhase.DOWN, 0.5f, 0.5f, 0u)
         ask()
         PhoneScreenShare.started(app, PhoneScreenShare.question(7)!!)
+        PhoneScreenShare.sending(app, 7)
         val own = Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
         PcInput.Screens.onActivityResumed(own)
         try {
