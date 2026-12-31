@@ -209,7 +209,7 @@ class CoreStateEventsTest {
         val covered = (quiet + shown).map { it.javaClass.simpleName }
         assertEquals("each kind once", covered.size, covered.toSet().size)
         assertEquals(kinds, covered.toSet())
-        assertEquals(74, kinds.size)
+        assertEquals(75, kinds.size)
     }
 
     @Test
