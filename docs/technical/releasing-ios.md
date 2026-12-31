@@ -5,6 +5,12 @@ Macs. With an Apple Developer account and five secrets it also signs the app and
 to TestFlight. No Mac of your own is needed. Until the secrets are there, everything else
 in the workflow works as usual and nothing fails.
 
+On `main` and in pull requests it builds the core and the app and runs the unit tests. The
+screen tests take more than two hours of Mac time, so they run on Sundays, on `feat/ios`, and
+whenever you start the workflow by hand; sending to TestFlight always runs them first. On
+Sundays the tests also run on iOS 26, the oldest one the app is for
+(`.github/workflows/ios-26.yml`).
+
 The signing steps haven't run with a real account yet. Correct this page when they have.
 
 ## Once: what Apple needs
