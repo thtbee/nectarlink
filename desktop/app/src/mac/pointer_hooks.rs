@@ -532,6 +532,8 @@ pub(crate) fn stop_hooks(hooks: Running) {
 fn taps(stop: &AtomicBool, ready: &mpsc::SyncSender<bool>) {
     /// How often it goes round when nothing happens.
     const ROUND: f64 = 0.25;
+    /// `kCFRunLoopRunFinished`: there's no tap on the run loop, so it didn't wait.
+    const NOTHING_THERE: i32 = 1;
     /// How soon it asks for a listening tap again, in ms: when macOS turned it
     /// off, and when it doesn't allow one. Asking can show its question.
     const AGAIN: [u32; 2] = [1_000, 10_000];
@@ -559,7 +561,10 @@ fn taps(stop: &AtomicBool, ready: &mpsc::SyncSender<bool>) {
     }
     while !stop.load(Ordering::Acquire) {
         // SAFETY: this thread's run loop, in its default mode.
-        unsafe { CFRunLoopRunInMode(kCFRunLoopDefaultMode, ROUND, 0) };
+        let ended = unsafe { CFRunLoopRunInMode(kCFRunLoopDefaultMode, ROUND, 0) };
+        if ended == NOTHING_THERE {
+            std::thread::sleep(Duration::from_secs_f64(ROUND));
+        }
         TAP_ROUND.store(now(), Ordering::Release);
         if has_the_mouse() && silent_for(&DOG_ROUND) > DOG_GONE {
             let_go_because("nobody watches it");
