@@ -19467,11 +19467,16 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/QuitFlow.qml" line="59"/>
+        <source>%1 is the gamepad for this PC.</source>
+        <translation>%1がこのPCのゲームパッドになっています。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="62"/>
         <source>An adb command is still running on %1.</source>
         <translation>%1 で adb コマンドがまだ実行中です。</translation>
     </message>
     <message>
-        <location filename="../qml/components/QuitFlow.qml" line="62"/>
+        <location filename="../qml/components/QuitFlow.qml" line="65"/>
         <source>An update is downloading.</source>
         <translation>アップデートをダウンロードしています。</translation>
     </message>
@@ -21473,8 +21478,8 @@ What it needs
         <translation>開く</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="177"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="179"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="189"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="191"/>
         <location filename="../qml/pages/SettingsPage.qml" line="481"/>
         <source>Stream PC audio to phone</source>
         <translation>PCの音声をスマートフォンにストリーミングする</translation>
@@ -21482,7 +21487,7 @@ What it needs
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="329"/>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="74"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="230"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="242"/>
         <location filename="../qml/pages/SettingsPage.qml" line="205"/>
         <source>Phone as microphone</source>
         <translation>スマートフォンをマイクとして使用</translation>
@@ -21773,55 +21778,55 @@ What it needs
         <translation>よりスムーズに</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="238"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="250"/>
         <source>Live from %1, playing into %2.</source>
         <translation>%1からライブ配信中、%2で再生しています。</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="35"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="233"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="245"/>
         <source>VB-CABLE isn&apos;t available, so apps can&apos;t hear the phone.</source>
         <translation>VB-CABLE が使えないため、アプリにスマホの音が届きません。</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="54"/>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="102"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="241"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="253"/>
         <source>Tap Start on %1.</source>
         <translation>%1の「開始」をタップしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="243"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="255"/>
         <source>Plays into %1, so apps can pick its other end as a microphone.</source>
         <translation>%1に出力されるため、アプリがそのもう一方の端をマイクとして利用できます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="251"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="263"/>
         <source>Output</source>
         <translation>出力</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsHelpSection.qml" line="34"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="261"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="273"/>
         <source>Start</source>
         <translation>開始</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="261"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="420"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="273"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="460"/>
         <source>Stop</source>
         <translation>停止</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="387"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="395"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="427"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="435"/>
         <source>Microphone volume</source>
         <translation>マイク音量</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="394"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="388"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="396"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="428"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="436"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1764"/>
         <source>%1%</source>
         <translation>%1%</translation>
@@ -21850,7 +21855,7 @@ What it needs
         <location filename="../qml/components/SettingsCameraSection.qml" line="74"/>
         <location filename="../qml/components/SettingsCameraSection.qml" line="158"/>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="195"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="322"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="362"/>
         <location filename="../qml/components/UnlockExtra.qml" line="229"/>
         <source>Set up</source>
         <translation>セットアップ</translation>
@@ -22271,27 +22276,28 @@ What it needs
         <translation>次に共有したときから有効になります。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="210"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="222"/>
         <source>Phone sound buffer</source>
         <translation>スマートフォンのサウンドのバッファー</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="214"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="226"/>
         <source>Low</source>
         <translation>低</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="215"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="227"/>
         <source>Medium</source>
         <translation>中</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="216"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="228"/>
         <source>High</source>
         <translation>高</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="194"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="286"/>
         <source>Phone</source>
         <translation>スマートフォン</translation>
     </message>
@@ -23230,7 +23236,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="193"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="322"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="362"/>
         <source>Manage</source>
         <translation>管理</translation>
     </message>
@@ -23840,22 +23846,22 @@ What it needs
         <translation>この PC の名前</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="47"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="59"/>
         <source>Now playing time</source>
         <translation>再生中の時間表示</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="52"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="64"/>
         <source>Remaining</source>
         <translation>残り</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="53"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="65"/>
         <source>Total</source>
         <translation>全体</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="54"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="66"/>
         <source>Both</source>
         <translation>両方</translation>
     </message>
@@ -25108,35 +25114,35 @@ What it needs
         <translation>ウェブカメラとしてストリーミングするウィンドウを選択</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="113"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="125"/>
         <source>Now playing layout</source>
         <translation>再生中のレイアウト</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="118"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="130"/>
         <source>Controls</source>
         <translation>操作ボタン</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="119"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="131"/>
         <source>Full</source>
         <translation>フル</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="149"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="153"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="161"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="165"/>
         <source>Active player at bottom</source>
         <translation>再生中のプレーヤーを下に表示</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="163"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="166"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="175"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="178"/>
         <source>Show Open app button</source>
         <translation>「アプリを開く」ボタンを表示</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="195"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="200"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="207"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="212"/>
         <source>Mute this PC while a phone plays its sound</source>
         <translation>スマートフォンがこのPCの音を再生している間、このPCをミュートにする</translation>
     </message>
@@ -25314,7 +25320,7 @@ What it needs
         <translation>即時</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="139"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="151"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1795"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1814"/>
         <source>%1 s</source>
@@ -25884,218 +25890,218 @@ What it needs
         <translation>サウンド (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="406"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="446"/>
         <source>Ring sound</source>
         <translation>鳴らすときの音</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="49"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="61"/>
         <source>The time on the right of Now playing.</source>
         <translation>「再生中」の右側の時間。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="67"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="79"/>
         <source>Play in NectarLink pauses everything else on this PC and your phones.</source>
         <translation>NectarLink で再生すると、この PC とスマートフォンのほかの再生がすべて一時停止します。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="81"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="93"/>
         <source>Uses the app&apos;s colors instead of the artwork&apos;s.</source>
         <translation>アートワークではなくアプリの色を使います。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="114"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="126"/>
         <source>How many controls Now playing opens with.</source>
         <translation>「再生中」を開いたときに出る操作ボタンの数。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="164"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="176"/>
         <source>Clicking the cover or title opens the app either way.</source>
         <translation>カバーやタイトルをクリックすると、どちらの場合もアプリが開きます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="97"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="109"/>
         <source>With Custom, drag them into order in Now playing.</source>
         <translation>カスタムでは、「再生中」でドラッグして並べ替えます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="150"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="162"/>
         <source>In the list of all players.</source>
         <translation>すべてのプレーヤーの一覧での位置です。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="151"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="163"/>
         <source>taskbar</source>
         <translation>タスクバー</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="197"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="209"/>
         <source>The speakers come back when it stops.</source>
         <translation>終わるとスピーカーは元に戻ります。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="198"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="210"/>
         <source>For Play on phone and Sound on phone.</source>
         <translation>「スマートフォンで再生」と「スマートフォンで音を再生」が対象です。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="211"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="223"/>
         <source>Raise it if the phone&apos;s sound skips. Adds a little delay.</source>
         <translation>スマートフォンの音が途切れるときに上げてください。少し遅れが増えます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="235"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="247"/>
         <source>Listen on %1 or set up a microphone for other apps.</source>
         <translation>%1 で聞くか、他のアプリ用のマイクを設定します。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="239"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="251"/>
         <source>Live from %1, playing into %2. For other apps, install a virtual audio cable such as VB-CABLE.</source>
         <translation>%1からライブ配信中、%2で再生しています。ほかのアプリで使うには、VB-CABLE などの仮想オーディオケーブルをインストールしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="244"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="256"/>
         <source>Plays into %1. For other apps, install a virtual audio cable such as VB-CABLE.</source>
         <translation>%1で再生します。ほかのアプリで使うには、VB-CABLE などの仮想オーディオケーブルをインストールしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="273"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="313"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3166"/>
         <source>Microphone for other apps</source>
         <translation>他のアプリ用のマイク</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="279"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="319"/>
         <source>Still going. Windows may be waiting for your answer.</source>
         <translation>まだ続いています。Windows が応答を待っているかもしれません。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="280"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="320"/>
         <source>Removing VB-CABLE…</source>
         <translation>VB-CABLE を削除中…</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="281"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="321"/>
         <source>Setting up…</source>
         <translation>セットアップ中…</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="282"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="322"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3180"/>
         <source>Select %1 as the microphone in your app.</source>
         <translation>アプリのマイクに %1 を選択してください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="283"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="323"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3181"/>
         <source>Use %1</source>
         <translation>%1 を使用</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="284"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="324"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3179"/>
         <source>Check VB-CABLE in Windows sound settings.</source>
         <translation>Windows のサウンド設定で VB-CABLE を確認してください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="285"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="303"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="325"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="343"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3178"/>
         <source>Restart Windows to finish setup.</source>
         <translation>Windows を再起動してセットアップを完了してください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="286"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="326"/>
         <source>Install VB-CABLE from VB-Audio&apos;s website, then restart Windows.</source>
         <translation>VB-Audio のサイトから VB-CABLE をインストールし、Windows を再起動してください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="287"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="327"/>
         <source>One-time setup for Zoom, Teams and Meet. Windows asks you to approve it.</source>
         <translation>初回のみ設定すると Zoom、Teams、Meet で使えます。Windows が承認を求めます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="289"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="329"/>
         <source>Restart Windows to finish removing VB-CABLE.</source>
         <translation>Windows を再起動して VB-CABLE の削除を完了してください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="291"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="331"/>
         <source>Couldn&apos;t confirm removal. Check VB-CABLE in Windows&apos; installed apps.</source>
         <translation>削除を確認できませんでした。Windows の「インストールされているアプリ」で VB-CABLE を確認してください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="293"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="333"/>
         <source>VB-CABLE&apos;s setup didn&apos;t work. Try again, or install it yourself from VB-Audio&apos;s website.</source>
         <translation>VB-CABLE をセットアップできませんでした。もう一度試すか、VB-Audio のサイトから自分でインストールしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="295"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="335"/>
         <source>Couldn&apos;t download VB-CABLE. Check your internet connection, or install it yourself from VB-Audio&apos;s website.</source>
         <translation>VB-CABLE をダウンロードできませんでした。インターネット接続を確認するか、VB-Audio のサイトから自分でインストールしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="297"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="337"/>
         <source>VB-Audio changed the VB-CABLE package, so NectarLink didn&apos;t install it. Install it yourself from VB-Audio&apos;s website.</source>
         <translation>VB-Audio が VB-CABLE のパッケージを変更したため、NectarLink はインストールしませんでした。VB-Audio のサイトから自分でインストールしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="299"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="339"/>
         <source>VB-CABLE&apos;s setup is still open. Answer Windows if it asks something, then restart it.</source>
         <translation>VB-CABLE のセットアップがまだ開いています。Windows から確認があれば応答し、その後 Windows を再起動してください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="301"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="341"/>
         <source>Windows kept the current name. You can change it in Sound settings.</source>
         <translation>Windows は現在の名前を維持しました。サウンド設定で変更できます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="313"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="353"/>
         <source>VB-Audio&apos;s website</source>
         <translation>VB-Audio のサイト</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="338"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="378"/>
         <source>Input level</source>
         <translation>入力レベル</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="409"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="449"/>
         <source>Plays when a phone rings this PC.</source>
         <translation>スマートフォンがこの PC を鳴らしたときに再生します。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="411"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="451"/>
         <source>Can&apos;t find %1, so the default sound plays.</source>
         <translation>%1 が見つからないため、既定の音が鳴ります。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="412"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="452"/>
         <source>Plays %1 when a phone rings this PC.</source>
         <translation>スマートフォンがこのPCを鳴らすと、%1 が鳴ります。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="420"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="460"/>
         <source>Play</source>
         <translation>再生</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="421"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="461"/>
         <source>Stop the ring sound</source>
         <translation>鳴らすときの音を停止</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="421"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="461"/>
         <source>Play the ring sound</source>
         <translation>鳴らすときの音を再生</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="436"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="476"/>
         <source>Use default</source>
         <translation>既定に戻す</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="446"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="486"/>
         <source>Choose file</source>
         <translation>ファイルを選択</translation>
     </message>
@@ -26121,7 +26127,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="189"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="117"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="129"/>
         <source>Compact</source>
         <translation>コンパクト</translation>
     </message>
@@ -26187,35 +26193,35 @@ What it needs
         <translation>テスト</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="65"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="69"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="77"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="81"/>
         <source>Play one at a time</source>
         <translation>一度に1つだけ再生</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="79"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="83"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="91"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="95"/>
         <source>Plain Now playing</source>
         <translation>シンプルな再生中</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="95"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="107"/>
         <source>Player order</source>
         <translation>プレーヤーの順序</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="144"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="100"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="112"/>
         <source>Automatic</source>
         <translation>自動</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="101"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="113"/>
         <source>A to Z</source>
         <translation>A〜Z順</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="102"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="114"/>
         <source>Custom</source>
         <translation>カスタム</translation>
     </message>
@@ -26577,17 +26583,17 @@ What it needs
         <translation>スマートフォンの通知</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="133"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="145"/>
         <source>Skip by</source>
         <translation>移動する秒数</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="136"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="148"/>
         <source>How far the skip buttons in Now playing go, and skips from the tray icons.</source>
         <translation>「再生中」の移動ボタンとトレイアイコンで移動する長さ。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="135"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="147"/>
         <source>How far the skip buttons in Now playing go.</source>
         <translation>「再生中」の移動ボタンで移動する長さ。</translation>
     </message>
@@ -26651,18 +26657,18 @@ What it needs
         <translation>使っていないときは追加のモニターをオフにする</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="368"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="377"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="408"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="417"/>
         <source>Start when an app opens the microphone</source>
         <translation>アプリがマイクを開いたら開始</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="369"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="409"/>
         <source>Stops when the last app closes it. The phone asks first, unless you let this PC start its microphone without asking.</source>
         <translation>最後のアプリがマイクを閉じると停止します。確認なしでマイクを開始することをこのPCに許可していない場合は、先にスマートフォンで確認が表示されます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="373"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="413"/>
         <source>Choose a virtual audio cable or microphone under Output first.</source>
         <translation>先に「出力」で仮想オーディオケーブルまたは仮想マイクを選んでください。</translation>
     </message>

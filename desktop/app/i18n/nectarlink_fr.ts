@@ -19526,11 +19526,16 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/components/QuitFlow.qml" line="59"/>
+        <source>%1 is the gamepad for this PC.</source>
+        <translation>%1 sert de manette à ce PC.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="62"/>
         <source>An adb command is still running on %1.</source>
         <translation>Une commande adb est encore en cours sur %1.</translation>
     </message>
     <message>
-        <location filename="../qml/components/QuitFlow.qml" line="62"/>
+        <location filename="../qml/components/QuitFlow.qml" line="65"/>
         <source>An update is downloading.</source>
         <translation>Une mise à jour est en cours de téléchargement.</translation>
     </message>
@@ -21514,8 +21519,8 @@ Ce qu&apos;il vous faut
         <translation>Ouvrir</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="177"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="179"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="189"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="191"/>
         <location filename="../qml/pages/SettingsPage.qml" line="481"/>
         <source>Stream PC audio to phone</source>
         <translation>Diffuser l&apos;audio du PC sur le téléphone</translation>
@@ -21523,7 +21528,7 @@ Ce qu&apos;il vous faut
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="329"/>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="74"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="230"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="242"/>
         <location filename="../qml/pages/SettingsPage.qml" line="205"/>
         <source>Phone as microphone</source>
         <translation>Téléphone comme microphone</translation>
@@ -21819,55 +21824,55 @@ Ce qu&apos;il vous faut
         <translation>Plus fluide</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="238"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="250"/>
         <source>Live from %1, playing into %2.</source>
         <translation>En direct depuis %1, sortie vers %2.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="35"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="233"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="245"/>
         <source>VB-CABLE isn&apos;t available, so apps can&apos;t hear the phone.</source>
         <translation>VB-CABLE n&apos;est pas disponible, les applis n&apos;entendent donc pas le téléphone.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="54"/>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="102"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="241"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="253"/>
         <source>Tap Start on %1.</source>
         <translation>Touchez Démarrer sur %1.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="243"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="255"/>
         <source>Plays into %1, so apps can pick its other end as a microphone.</source>
         <translation>Diffuse vers %1, pour que les applis puissent choisir l&apos;autre extrémité comme microphone.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="251"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="263"/>
         <source>Output</source>
         <translation>Sortie</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsHelpSection.qml" line="34"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="261"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="273"/>
         <source>Start</source>
         <translation>Démarrer</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="261"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="420"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="273"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="460"/>
         <source>Stop</source>
         <translation>Arrêter</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="387"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="395"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="427"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="435"/>
         <source>Microphone volume</source>
         <translation>Volume du microphone</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="394"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="388"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="396"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="428"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="436"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1764"/>
         <source>%1%</source>
         <translation>%1%</translation>
@@ -21896,7 +21901,7 @@ Ce qu&apos;il vous faut
         <location filename="../qml/components/SettingsCameraSection.qml" line="74"/>
         <location filename="../qml/components/SettingsCameraSection.qml" line="158"/>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="195"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="322"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="362"/>
         <location filename="../qml/components/UnlockExtra.qml" line="229"/>
         <source>Set up</source>
         <translation>Configurer</translation>
@@ -22286,27 +22291,28 @@ Ce qu&apos;il vous faut
         <translation>S&apos;applique au prochain partage.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="210"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="222"/>
         <source>Phone sound buffer</source>
         <translation>Mémoire tampon du son téléphone</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="214"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="226"/>
         <source>Low</source>
         <translation>Faible</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="215"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="227"/>
         <source>Medium</source>
         <translation>Moyenne</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="216"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="228"/>
         <source>High</source>
         <translation>Élevée</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="194"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="286"/>
         <source>Phone</source>
         <translation>Téléphone</translation>
     </message>
@@ -24342,35 +24348,35 @@ Ce qu&apos;il vous faut
         <translation>Les raccourcis Prendre une photo et Numériser un document se trouvent dans</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="113"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="125"/>
         <source>Now playing layout</source>
         <translation>Disposition d&apos;En lecture</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="118"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="130"/>
         <source>Controls</source>
         <translation>Commandes</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="119"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="131"/>
         <source>Full</source>
         <translation>Complète</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="149"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="153"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="161"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="165"/>
         <source>Active player at bottom</source>
         <translation>Lecteur actif en bas</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="163"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="166"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="175"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="178"/>
         <source>Show Open app button</source>
         <translation>Afficher le bouton Ouvrir l&apos;appli</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="195"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="200"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="207"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="212"/>
         <source>Mute this PC while a phone plays its sound</source>
         <translation>Couper le son de ce PC quand un téléphone le lit</translation>
     </message>
@@ -25222,7 +25228,7 @@ Ce qu&apos;il vous faut
         <translation>Instantané</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="139"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="151"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1795"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1814"/>
         <source>%1 s</source>
@@ -25408,7 +25414,7 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="193"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="322"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="362"/>
         <source>Manage</source>
         <translation>Gérer</translation>
     </message>
@@ -25964,22 +25970,22 @@ Ce qu&apos;il vous faut
         <translation>Nom de ce PC</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="47"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="59"/>
         <source>Now playing time</source>
         <translation>Temps dans En lecture</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="52"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="64"/>
         <source>Remaining</source>
         <translation>Restant</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="53"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="65"/>
         <source>Total</source>
         <translation>Total</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="54"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="66"/>
         <source>Both</source>
         <translation>Les deux</translation>
     </message>
@@ -26031,218 +26037,218 @@ Ce qu&apos;il vous faut
         <translation>Sons (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="406"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="446"/>
         <source>Ring sound</source>
         <translation>Sonnerie</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="49"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="61"/>
         <source>The time on the right of Now playing.</source>
         <translation>Le temps à droite de En lecture.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="67"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="79"/>
         <source>Play in NectarLink pauses everything else on this PC and your phones.</source>
         <translation>Lecture dans NectarLink met en pause tout le reste sur ce PC et vos téléphones.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="81"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="93"/>
         <source>Uses the app&apos;s colors instead of the artwork&apos;s.</source>
         <translation>Utilise les couleurs de l&apos;appli au lieu de celles de la pochette.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="114"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="126"/>
         <source>How many controls Now playing opens with.</source>
         <translation>Avec combien de commandes En lecture s&apos;ouvre.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="164"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="176"/>
         <source>Clicking the cover or title opens the app either way.</source>
         <translation>Un clic sur la pochette ou le titre ouvre l&apos;appli dans tous les cas.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="97"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="109"/>
         <source>With Custom, drag them into order in Now playing.</source>
         <translation>Avec Personnalisé, glissez-les dans l&apos;ordre voulu dans En lecture.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="150"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="162"/>
         <source>In the list of all players.</source>
         <translation>Dans la liste de tous les lecteurs.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="151"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="163"/>
         <source>taskbar</source>
         <translation>barre des tâches</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="197"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="209"/>
         <source>The speakers come back when it stops.</source>
         <translation>Les haut-parleurs reviennent à la fin.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="198"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="210"/>
         <source>For Play on phone and Sound on phone.</source>
         <translation>Pour « Lire sur le téléphone » et « Son sur le téléphone ».</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="211"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="223"/>
         <source>Raise it if the phone&apos;s sound skips. Adds a little delay.</source>
         <translation>Augmentez-le si le son du téléphone saute. Ajoute un petit délai.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="235"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="247"/>
         <source>Listen on %1 or set up a microphone for other apps.</source>
         <translation>Écoutez sur %1 ou configurez un micro pour les autres applications.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="239"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="251"/>
         <source>Live from %1, playing into %2. For other apps, install a virtual audio cable such as VB-CABLE.</source>
         <translation>En direct depuis %1, sortie vers %2. Pour d&apos;autres applis, installez un câble audio virtuel comme VB-CABLE.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="244"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="256"/>
         <source>Plays into %1. For other apps, install a virtual audio cable such as VB-CABLE.</source>
         <translation>Diffuse vers %1. Pour d&apos;autres applis, installez un câble audio virtuel comme VB-CABLE.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="273"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="313"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3166"/>
         <source>Microphone for other apps</source>
         <translation>Micro pour les autres applications</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="279"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="319"/>
         <source>Still going. Windows may be waiting for your answer.</source>
         <translation>Toujours en cours. Windows attend peut-être votre réponse.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="280"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="320"/>
         <source>Removing VB-CABLE…</source>
         <translation>Suppression de VB-CABLE…</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="281"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="321"/>
         <source>Setting up…</source>
         <translation>Configuration…</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="282"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="322"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3180"/>
         <source>Select %1 as the microphone in your app.</source>
         <translation>Sélectionnez %1 comme micro dans votre application.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="283"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="323"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3181"/>
         <source>Use %1</source>
         <translation>Utiliser %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="284"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="324"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3179"/>
         <source>Check VB-CABLE in Windows sound settings.</source>
         <translation>Vérifiez VB-CABLE dans les paramètres audio de Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="285"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="303"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="325"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="343"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3178"/>
         <source>Restart Windows to finish setup.</source>
         <translation>Redémarrez Windows pour terminer la configuration.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="286"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="326"/>
         <source>Install VB-CABLE from VB-Audio&apos;s website, then restart Windows.</source>
         <translation>Installez VB-CABLE depuis le site de VB-Audio, puis redémarrez Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="287"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="327"/>
         <source>One-time setup for Zoom, Teams and Meet. Windows asks you to approve it.</source>
         <translation>Configuration unique pour Zoom, Teams et Meet. Windows demandera votre accord.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="289"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="329"/>
         <source>Restart Windows to finish removing VB-CABLE.</source>
         <translation>Redémarrez Windows pour terminer la suppression de VB-CABLE.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="291"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="331"/>
         <source>Couldn&apos;t confirm removal. Check VB-CABLE in Windows&apos; installed apps.</source>
         <translation>Suppression non confirmée. Vérifiez si VB-CABLE figure dans les applications installées de Windows.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="293"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="333"/>
         <source>VB-CABLE&apos;s setup didn&apos;t work. Try again, or install it yourself from VB-Audio&apos;s website.</source>
         <translation>L&apos;installation de VB-CABLE n&apos;a pas fonctionné. Réessayez ou installez-le vous-même depuis le site de VB-Audio.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="295"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="335"/>
         <source>Couldn&apos;t download VB-CABLE. Check your internet connection, or install it yourself from VB-Audio&apos;s website.</source>
         <translation>Impossible de télécharger VB-CABLE. Vérifiez votre connexion internet ou installez-le vous-même depuis le site de VB-Audio.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="297"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="337"/>
         <source>VB-Audio changed the VB-CABLE package, so NectarLink didn&apos;t install it. Install it yourself from VB-Audio&apos;s website.</source>
         <translation>VB-Audio a modifié le paquet VB-CABLE, NectarLink ne l&apos;a donc pas installé. Installez-le vous-même depuis le site de VB-Audio.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="299"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="339"/>
         <source>VB-CABLE&apos;s setup is still open. Answer Windows if it asks something, then restart it.</source>
         <translation>L&apos;installation de VB-CABLE est encore ouverte. Répondez à Windows s&apos;il pose une question, puis redémarrez-le.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="301"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="341"/>
         <source>Windows kept the current name. You can change it in Sound settings.</source>
         <translation>Windows a conservé le nom actuel. Vous pouvez le modifier dans les paramètres audio.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="313"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="353"/>
         <source>VB-Audio&apos;s website</source>
         <translation>Site de VB-Audio</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="338"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="378"/>
         <source>Input level</source>
         <translation>Niveau d’entrée</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="409"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="449"/>
         <source>Plays when a phone rings this PC.</source>
         <translation>Joué quand un téléphone fait sonner ce PC.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="411"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="451"/>
         <source>Can&apos;t find %1, so the default sound plays.</source>
         <translation>Introuvable : %1 ; le son par défaut est utilisé.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="412"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="452"/>
         <source>Plays %1 when a phone rings this PC.</source>
         <translation>Joue %1 lorsqu&apos;un téléphone fait sonner ce PC.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="420"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="460"/>
         <source>Play</source>
         <translation>Lecture</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="421"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="461"/>
         <source>Stop the ring sound</source>
         <translation>Arrêter la sonnerie</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="421"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="461"/>
         <source>Play the ring sound</source>
         <translation>Écouter la sonnerie</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="436"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="476"/>
         <source>Use default</source>
         <translation>Utiliser par défaut</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="446"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="486"/>
         <source>Choose file</source>
         <translation>Choisir un fichier</translation>
     </message>
@@ -26268,7 +26274,7 @@ Ce qu&apos;il vous faut
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="189"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="117"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="129"/>
         <source>Compact</source>
         <translation>Compacte</translation>
     </message>
@@ -26334,35 +26340,35 @@ Ce qu&apos;il vous faut
         <translation>Tester</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="65"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="69"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="77"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="81"/>
         <source>Play one at a time</source>
         <translation>Une seule lecture à la fois</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="79"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="83"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="91"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="95"/>
         <source>Plain Now playing</source>
         <translation>En lecture sobre</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="95"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="107"/>
         <source>Player order</source>
         <translation>Ordre des lecteurs</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="144"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="100"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="112"/>
         <source>Automatic</source>
         <translation>Automatique</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="101"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="113"/>
         <source>A to Z</source>
         <translation>De A à Z</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="102"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="114"/>
         <source>Custom</source>
         <translation>Personnalisé</translation>
     </message>
@@ -26653,17 +26659,17 @@ Ce qu&apos;il vous faut
         <translation>Notifications sur le téléphone</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="133"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="145"/>
         <source>Skip by</source>
         <translation>Sauter de</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="136"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="148"/>
         <source>How far the skip buttons in Now playing go, and skips from the tray icons.</source>
         <translation>De combien sautent les boutons d&apos;En lecture et les icônes de la zone de notification.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="135"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="147"/>
         <source>How far the skip buttons in Now playing go.</source>
         <translation>De combien sautent les boutons d&apos;En lecture.</translation>
     </message>
@@ -26728,18 +26734,18 @@ Ce qu&apos;il vous faut
         <translation>Éteindre le moniteur supplémentaire quand il ne sert pas</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="368"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="377"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="408"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="417"/>
         <source>Start when an app opens the microphone</source>
         <translation>Démarrer quand une appli ouvre le micro</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="369"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="409"/>
         <source>Stops when the last app closes it. The phone asks first, unless you let this PC start its microphone without asking.</source>
         <translation>S&apos;arrête quand la dernière appli le ferme. Le téléphone demande d&apos;abord, sauf si vous autorisez ce PC à démarrer son micro sans demander.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="373"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="413"/>
         <source>Choose a virtual audio cable or microphone under Output first.</source>
         <translation>Choisissez d&apos;abord un câble audio ou un micro virtuel sous « Sortie ».</translation>
     </message>

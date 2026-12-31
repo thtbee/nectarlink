@@ -19467,11 +19467,16 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/QuitFlow.qml" line="59"/>
+        <source>%1 is the gamepad for this PC.</source>
+        <translation>%1이(가) 이 PC의 게임패드로 쓰이고 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/QuitFlow.qml" line="62"/>
         <source>An adb command is still running on %1.</source>
         <translation>%1에서 adb 명령이 아직 실행 중입니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/QuitFlow.qml" line="62"/>
+        <location filename="../qml/components/QuitFlow.qml" line="65"/>
         <source>An update is downloading.</source>
         <translation>업데이트를 다운로드하는 중입니다.</translation>
     </message>
@@ -21455,8 +21460,8 @@ What it needs
         <translation>열기</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="177"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="179"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="189"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="191"/>
         <location filename="../qml/pages/SettingsPage.qml" line="481"/>
         <source>Stream PC audio to phone</source>
         <translation>PC 오디오를 휴대폰으로 스트리밍</translation>
@@ -21464,7 +21469,7 @@ What it needs
     <message>
         <location filename="../qml/components/HomeLayoutController.qml" line="329"/>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="74"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="230"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="242"/>
         <location filename="../qml/pages/SettingsPage.qml" line="205"/>
         <source>Phone as microphone</source>
         <translation>휴대폰을 마이크로</translation>
@@ -21765,55 +21770,55 @@ What it needs
         <translation>부드럽게</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="238"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="250"/>
         <source>Live from %1, playing into %2.</source>
         <translation>%1에서 실시간으로 받아 %2에 출력하고 있습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="35"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="233"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="245"/>
         <source>VB-CABLE isn&apos;t available, so apps can&apos;t hear the phone.</source>
         <translation>VB-CABLE을 사용할 수 없어 앱에서 휴대폰 소리가 들리지 않습니다.</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="54"/>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="102"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="241"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="253"/>
         <source>Tap Start on %1.</source>
         <translation>%1에서 시작을 탭하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="243"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="255"/>
         <source>Plays into %1, so apps can pick its other end as a microphone.</source>
         <translation>%1에 출력되므로 앱에서 반대쪽 끝을 마이크로 선택할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="251"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="263"/>
         <source>Output</source>
         <translation>출력</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsHelpSection.qml" line="34"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="261"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="273"/>
         <source>Start</source>
         <translation>시작</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="261"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="420"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="273"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="460"/>
         <source>Stop</source>
         <translation>중지</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="387"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="395"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="427"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="435"/>
         <source>Microphone volume</source>
         <translation>마이크 볼륨</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsClipboardSection.qml" line="394"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="388"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="396"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="428"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="436"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1764"/>
         <source>%1%</source>
         <translation>%1%</translation>
@@ -21842,7 +21847,7 @@ What it needs
         <location filename="../qml/components/SettingsCameraSection.qml" line="74"/>
         <location filename="../qml/components/SettingsCameraSection.qml" line="158"/>
         <location filename="../qml/components/SettingsDevicesSection.qml" line="195"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="322"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="362"/>
         <location filename="../qml/components/UnlockExtra.qml" line="229"/>
         <source>Set up</source>
         <translation>설정</translation>
@@ -22237,27 +22242,28 @@ What it needs
         <translation>다음에 공유할 때 적용됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="210"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="222"/>
         <source>Phone sound buffer</source>
         <translation>휴대폰 소리 버퍼</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="214"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="226"/>
         <source>Low</source>
         <translation>부족</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="215"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="227"/>
         <source>Medium</source>
         <translation>보통</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="216"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="228"/>
         <source>High</source>
         <translation>높음</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="194"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="286"/>
         <source>Phone</source>
         <translation>휴대폰</translation>
     </message>
@@ -24346,35 +24352,35 @@ What it needs
         <translation>사진 촬영 및 문서 스캔 단축키 설정 위치:</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="113"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="125"/>
         <source>Now playing layout</source>
         <translation>지금 재생 중 레이아웃</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="118"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="130"/>
         <source>Controls</source>
         <translation>컨트롤</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="119"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="131"/>
         <source>Full</source>
         <translation>전체</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="149"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="153"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="161"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="165"/>
         <source>Active player at bottom</source>
         <translation>활성 플레이어를 아래에</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="163"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="166"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="175"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="178"/>
         <source>Show Open app button</source>
         <translation>앱 열기 버튼 표시</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="195"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="200"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="207"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="212"/>
         <source>Mute this PC while a phone plays its sound</source>
         <translation>휴대폰에서 소리를 재생하는 동안 이 PC 음소거</translation>
     </message>
@@ -25181,7 +25187,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="193"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="322"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="362"/>
         <source>Manage</source>
         <translation>관리</translation>
     </message>
@@ -25726,7 +25732,7 @@ What it needs
         <translation>즉시</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="139"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="151"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1795"/>
         <location filename="../qml/pages/SettingsPage.qml" line="1814"/>
         <source>%1 s</source>
@@ -25888,22 +25894,22 @@ What it needs
         <translation>이 PC의 이름</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="47"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="59"/>
         <source>Now playing time</source>
         <translation>지금 재생 중 시간 표시</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="52"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="64"/>
         <source>Remaining</source>
         <translation>남은 시간</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="53"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="65"/>
         <source>Total</source>
         <translation>전체 시간</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="54"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="66"/>
         <source>Both</source>
         <translation>모두</translation>
     </message>
@@ -25955,218 +25961,218 @@ What it needs
         <translation>소리(%1)</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="406"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="446"/>
         <source>Ring sound</source>
         <translation>벨소리</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="49"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="61"/>
         <source>The time on the right of Now playing.</source>
         <translation>지금 재생 중의 오른쪽에 표시되는 시간.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="67"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="79"/>
         <source>Play in NectarLink pauses everything else on this PC and your phones.</source>
         <translation>NectarLink에서 재생하면 이 PC와 휴대폰의 다른 재생이 모두 일시 중지됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="81"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="93"/>
         <source>Uses the app&apos;s colors instead of the artwork&apos;s.</source>
         <translation>앨범 아트 대신 앱 색상을 사용합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="114"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="126"/>
         <source>How many controls Now playing opens with.</source>
         <translation>지금 재생 중이 열릴 때 표시되는 버튼 수.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="164"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="176"/>
         <source>Clicking the cover or title opens the app either way.</source>
         <translation>표지나 제목을 클릭하면 어느 쪽이든 앱이 열립니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="97"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="109"/>
         <source>With Custom, drag them into order in Now playing.</source>
         <translation>사용자 지정에서는 지금 재생 중에서 끌어 순서를 바꾸세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="150"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="162"/>
         <source>In the list of all players.</source>
         <translation>전체 플레이어 목록에서의 위치입니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="151"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="163"/>
         <source>taskbar</source>
         <translation>작업 표시줄</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="197"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="209"/>
         <source>The speakers come back when it stops.</source>
         <translation>끝나면 스피커가 다시 켜집니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="198"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="210"/>
         <source>For Play on phone and Sound on phone.</source>
         <translation>휴대폰에서 재생, 휴대폰에서 소리 재생에 적용됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="211"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="223"/>
         <source>Raise it if the phone&apos;s sound skips. Adds a little delay.</source>
         <translation>휴대폰 소리가 끊기면 높이세요. 조금 더 지연됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="235"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="247"/>
         <source>Listen on %1 or set up a microphone for other apps.</source>
         <translation>%1에서 듣거나 다른 앱에 쓸 마이크를 설정하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="239"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="251"/>
         <source>Live from %1, playing into %2. For other apps, install a virtual audio cable such as VB-CABLE.</source>
         <translation>%1에서 실시간으로 받아 %2에 출력하고 있습니다. 다른 앱에서 쓰려면 VB-CABLE 같은 가상 오디오 케이블을 설치하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="244"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="256"/>
         <source>Plays into %1. For other apps, install a virtual audio cable such as VB-CABLE.</source>
         <translation>%1에 출력됩니다. 다른 앱에서 쓰려면 VB-CABLE 같은 가상 오디오 케이블을 설치하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="273"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="313"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3166"/>
         <source>Microphone for other apps</source>
         <translation>다른 앱에서 쓸 마이크</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="279"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="319"/>
         <source>Still going. Windows may be waiting for your answer.</source>
         <translation>아직 진행 중입니다. Windows가 응답을 기다리고 있을 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="280"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="320"/>
         <source>Removing VB-CABLE…</source>
         <translation>VB-CABLE 제거 중…</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="281"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="321"/>
         <source>Setting up…</source>
         <translation>설정 중…</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="282"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="322"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3180"/>
         <source>Select %1 as the microphone in your app.</source>
         <translation>앱에서 %1을(를) 마이크로 선택하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="283"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="323"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3181"/>
         <source>Use %1</source>
         <translation>%1 사용</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="284"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="324"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3179"/>
         <source>Check VB-CABLE in Windows sound settings.</source>
         <translation>Windows 소리 설정에서 VB-CABLE을 확인하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="285"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="303"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="325"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="343"/>
         <location filename="../qml/pages/SettingsPage.qml" line="3178"/>
         <source>Restart Windows to finish setup.</source>
         <translation>Windows를 다시 시작하여 설정을 마치세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="286"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="326"/>
         <source>Install VB-CABLE from VB-Audio&apos;s website, then restart Windows.</source>
         <translation>VB-Audio 웹사이트에서 VB-CABLE을 설치한 다음 Windows를 다시 시작하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="287"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="327"/>
         <source>One-time setup for Zoom, Teams and Meet. Windows asks you to approve it.</source>
         <translation>한 번만 설정하면 Zoom, Teams, Meet에서 쓸 수 있어요. Windows에서 승인을 요청합니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="289"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="329"/>
         <source>Restart Windows to finish removing VB-CABLE.</source>
         <translation>Windows를 다시 시작하여 VB-CABLE 제거를 완료하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="291"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="331"/>
         <source>Couldn&apos;t confirm removal. Check VB-CABLE in Windows&apos; installed apps.</source>
         <translation>제거를 확인할 수 없습니다. Windows의 설치된 앱에서 VB-CABLE을 확인하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="293"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="333"/>
         <source>VB-CABLE&apos;s setup didn&apos;t work. Try again, or install it yourself from VB-Audio&apos;s website.</source>
         <translation>VB-CABLE 설정이 되지 않았습니다. 다시 시도하거나 VB-Audio 웹사이트에서 직접 설치하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="295"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="335"/>
         <source>Couldn&apos;t download VB-CABLE. Check your internet connection, or install it yourself from VB-Audio&apos;s website.</source>
         <translation>VB-CABLE을 다운로드하지 못했습니다. 인터넷 연결을 확인하거나 VB-Audio 웹사이트에서 직접 설치하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="297"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="337"/>
         <source>VB-Audio changed the VB-CABLE package, so NectarLink didn&apos;t install it. Install it yourself from VB-Audio&apos;s website.</source>
         <translation>VB-Audio가 VB-CABLE 패키지를 변경하여 NectarLink가 설치하지 않았습니다. VB-Audio 웹사이트에서 직접 설치하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="299"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="339"/>
         <source>VB-CABLE&apos;s setup is still open. Answer Windows if it asks something, then restart it.</source>
         <translation>VB-CABLE 설정이 아직 열려 있습니다. Windows가 물어보면 응답한 다음 Windows를 다시 시작하세요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="301"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="341"/>
         <source>Windows kept the current name. You can change it in Sound settings.</source>
         <translation>Windows에서 기존 이름을 유지했습니다. 소리 설정에서 변경할 수 있어요.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="313"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="353"/>
         <source>VB-Audio&apos;s website</source>
         <translation>VB-Audio 웹사이트</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="338"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="378"/>
         <source>Input level</source>
         <translation>입력 수준</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="409"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="449"/>
         <source>Plays when a phone rings this PC.</source>
         <translation>휴대폰이 이 PC를 울릴 때 재생됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="411"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="451"/>
         <source>Can&apos;t find %1, so the default sound plays.</source>
         <translation>%1을(를) 찾을 수 없어 기본 소리가 재생됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="412"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="452"/>
         <source>Plays %1 when a phone rings this PC.</source>
         <translation>휴대폰에서 이 PC의 벨을 울리면 %1이(가) 재생됩니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="420"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="460"/>
         <source>Play</source>
         <translation>재생</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="421"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="461"/>
         <source>Stop the ring sound</source>
         <translation>벨소리 중지</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="421"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="461"/>
         <source>Play the ring sound</source>
         <translation>벨소리 재생</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="436"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="476"/>
         <source>Use default</source>
         <translation>기본값 사용</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="446"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="486"/>
         <source>Choose file</source>
         <translation>파일 선택</translation>
     </message>
@@ -26192,7 +26198,7 @@ What it needs
     </message>
     <message>
         <location filename="../qml/components/SettingsScreenSection.qml" line="189"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="117"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="129"/>
         <source>Compact</source>
         <translation>컴팩트</translation>
     </message>
@@ -26258,35 +26264,35 @@ What it needs
         <translation>테스트</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="65"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="69"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="77"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="81"/>
         <source>Play one at a time</source>
         <translation>한 번에 하나만 재생</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="79"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="83"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="91"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="95"/>
         <source>Plain Now playing</source>
         <translation>단순한 지금 재생 중</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="95"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="107"/>
         <source>Player order</source>
         <translation>플레이어 순서</translation>
     </message>
     <message>
         <location filename="../qml/components/SettingsAppearanceSection.qml" line="144"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="100"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="112"/>
         <source>Automatic</source>
         <translation>자동</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="101"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="113"/>
         <source>A to Z</source>
         <translation>가나다순</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="102"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="114"/>
         <source>Custom</source>
         <translation>사용자 지정</translation>
     </message>
@@ -26577,17 +26583,17 @@ What it needs
         <translation>휴대폰에서 알림 보기</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="133"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="145"/>
         <source>Skip by</source>
         <translation>건너뛸 시간</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="136"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="148"/>
         <source>How far the skip buttons in Now playing go, and skips from the tray icons.</source>
         <translation>지금 재생 중의 건너뛰기 버튼과 트레이 아이콘이 건너뛰는 길이.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="135"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="147"/>
         <source>How far the skip buttons in Now playing go.</source>
         <translation>지금 재생 중의 건너뛰기 버튼이 건너뛰는 길이.</translation>
     </message>
@@ -26651,18 +26657,18 @@ What it needs
         <translation>사용하지 않을 때 추가 모니터 끄기</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="368"/>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="377"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="408"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="417"/>
         <source>Start when an app opens the microphone</source>
         <translation>앱이 마이크를 열면 시작</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="369"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="409"/>
         <source>Stops when the last app closes it. The phone asks first, unless you let this PC start its microphone without asking.</source>
         <translation>마지막 앱이 마이크를 닫으면 중지됩니다. 이 PC가 묻지 않고 마이크를 시작하도록 허용하지 않았다면 휴대폰이 먼저 묻습니다.</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsSoundSection.qml" line="373"/>
+        <location filename="../qml/components/SettingsSoundSection.qml" line="413"/>
         <source>Choose a virtual audio cable or microphone under Output first.</source>
         <translation>먼저 &apos;출력&apos;에서 가상 오디오 케이블이나 가상 마이크를 선택하세요.</translation>
     </message>
