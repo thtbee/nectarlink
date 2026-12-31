@@ -124,6 +124,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 && shared.platform.screen_is_anothers(&peer);
             let came_back = !allowed && !in_use && takes_monitor && shared.monitor_comes_back(&peer).await;
             let allowed = allowed || came_back;
+            // It may see it, but there's nothing to send.
+            let mut cant_show = false;
             let mut stopped = false;
             if asks_for_screen {
                 let by_itself = options.no_prompt;
@@ -207,6 +209,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                     Err(reason) => {
                         tracing::warn!(reason, "can't ask to share the screen");
                         if desktop {
+                            cant_show = !pc_viewer;
                             Envelope::error(ErrorCode::Denied, reason)
                         } else {
                             Envelope::error(ErrorCode::Internal, "the phone couldn't ask")
@@ -219,6 +222,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 shared.end_one_time_view(&peer);
             }
             session.send(reply.reply_to(env.id)).await?;
+            if cant_show {
+                // `DENIED` alone reads as a question that's open on this PC.
+                super::pc::notice(session, mirror::SCREEN, mirror::NOTICE_PC_CAPTURE_FAILED).await?;
+            }
         }
         types::MIRROR_STOP => {
             let MirrorStop { session: mirroring, reason } = env.body()?;

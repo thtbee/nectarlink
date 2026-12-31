@@ -29,8 +29,9 @@ phone itself (as with the [webcam](webcam.md) §2), and shows an ongoing
 notification with a **Stop** button the whole time. A PC takes a stream
 it didn't ask for the same way, while `mic` is on for that phone and no other
 phone is its microphone or was asked to be: then it resets the stream with
-code `13` and asks its own user whether to switch. Android only lets the microphone
-start from the foreground, which the tap provides.
+code `13`, says so with `mirror.notice` code `mic_in_use` ([mirroring](mirror.md) §2)
+and asks its own user whether to switch. Android only lets the microphone start from
+the foreground, which the tap provides.
 
 ## 2. Starting and stopping
 

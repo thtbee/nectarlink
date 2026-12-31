@@ -210,7 +210,7 @@ impl qobject::Prompts {
                     unanswered = open;
                     Changes::REMOTE
                 });
-                if let Some((device, AskKind::Screen)) = unanswered {
+                if let Some((device, AskKind::Screen | AskKind::Webcam)) = unanswered {
                     crate::pc_viewers::refused(device);
                 }
             });
@@ -335,7 +335,7 @@ fn refuse(kinds: &[AskKind]) {
         turned_down = open;
         Changes::REMOTE
     });
-    if let Some((device, AskKind::Screen)) = turned_down {
+    if let Some((device, AskKind::Screen | AskKind::Webcam)) = turned_down {
         crate::pc_viewers::refused(device);
     }
 }

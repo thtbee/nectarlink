@@ -669,6 +669,19 @@ impl Event {
                 Event::PcMirrorCaptureFailed { id: device.to_string() }
             }
             NodeEvent::MirrorNotice { device, session: core::MIRROR_SCREEN, code }
+                if code == core::MIRROR_NOTICE_PC_REFUSED =>
+            {
+                Event::PcMirrorRefused { id: device.to_string() }
+            }
+            NodeEvent::MirrorNotice { device, session: core::MIRROR_SCREEN, code }
+                if code == core::MIRROR_NOTICE_WEBCAM_IN_USE || code == core::MIRROR_NOTICE_MIC_IN_USE =>
+            {
+                Event::OtherPhoneInUse {
+                    id: device.to_string(),
+                    camera: code == core::MIRROR_NOTICE_WEBCAM_IN_USE,
+                }
+            }
+            NodeEvent::MirrorNotice { device, session: core::MIRROR_SCREEN, code }
                 if code == core::MIRROR_NOTICE_PC_SECURE_SCREEN
                     || code == core::MIRROR_NOTICE_PC_LOCKED
                     || code == core::MIRROR_NOTICE_PC_DESKTOP_BACK =>
@@ -765,6 +778,9 @@ impl Event {
             NodeEvent::TimelineChanged => Event::TimelineChanged,
             NodeEvent::ChatReceived { device, id, text } => {
                 Event::ChatReceived { id: device.to_string(), note_id: id, text }
+            }
+            NodeEvent::ChatChanged { device, id, text } => {
+                Event::ChatChanged { id: device.to_string(), note_id: id, text }
             }
             NodeEvent::LocalSendChanged => Event::LocalSendChanged,
             NodeEvent::QueueChanged => Event::QueueChanged,

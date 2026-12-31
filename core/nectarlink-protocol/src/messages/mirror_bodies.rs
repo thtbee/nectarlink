@@ -223,8 +223,13 @@ pub mod mirror {
     /// another device sees it now. The view ends, and may come back once that one is done.
     pub const NOTICE_PC_IN_USE: &str = "pc_in_use";
     /// `mirror.notice` for session 0: the PC's user said no to showing its
-    /// screen to the other PC, or nobody answered.
+    /// screen (or, to a phone, its webcam), nobody answered, or the PC doesn't ask
+    /// again yet.
     pub const NOTICE_PC_REFUSED: &str = "pc_refused";
+    /// `mirror.notice` for session 0, from a PC to a phone whose camera or microphone
+    /// stream it reset: another phone is its webcam, or its microphone.
+    pub const NOTICE_WEBCAM_IN_USE: &str = "webcam_in_use";
+    pub const NOTICE_MIC_IN_USE: &str = "mic_in_use";
     /// Offered by phones and tablets whose screen another phone or tablet can
     /// ask for (docs/protocol/mirror.md §10): their user answers each time.
     pub const CAPTURE_PHONE: &str = "mirror.capture.phone";
