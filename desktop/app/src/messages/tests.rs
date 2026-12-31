@@ -1579,6 +1579,21 @@ fn starting_without_chats_takes_their_pictures() {
     assert_eq!(left, ["call-1.jpg", "sms-seen-a.json"]);
 }
 
+/// The plain copies of chats' pictures are only there while the app runs.
+#[test]
+fn the_plain_copies_of_chats_pictures_go() {
+    let data = tempfile::tempdir().unwrap();
+    let dir = data.path().join("cache").join("images");
+    super::clear_chat_pictures_at(data.path());
+    std::fs::create_dir_all(&dir).unwrap();
+    for name in ["chat-avatar-1.png", "chat-avatar-2.jpg", "chat-app-1.png", "sms-1.jpg"] {
+        std::fs::write(dir.join(name), b"x").unwrap();
+    }
+    super::clear_chat_pictures_at(data.path());
+    assert!(!dir.join("chat-avatar-1.png").exists() && !dir.join("chat-avatar-2.jpg").exists());
+    assert!(dir.join("chat-app-1.png").exists() && dir.join("sms-1.jpg").exists());
+}
+
 #[test]
 fn leaving_a_conversation_and_stale_pages_preserve_loading_older() {
     let mut s = super::State {

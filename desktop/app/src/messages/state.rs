@@ -642,6 +642,18 @@ pub fn clear_files_at(data_dir: &Path) {
     }
 }
 
+/// Removes the plain copies of chats' pictures, which the lists show: the pictures are kept
+/// sealed in the database, and a list writes what it needs again. At the start and when
+/// quitting.
+pub fn clear_chat_pictures_at(data_dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(data_dir.join("cache").join("images")) else { return };
+    for entry in entries.flatten() {
+        if entry.file_name().to_str().is_some_and(|n| n.starts_with("chat-avatar-")) {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
 /// `device` was unpaired. The files don't say which phone they came from, so all of them go and
 /// another open phone fetches its own again; what was read on the other phones stays known.
 pub(super) fn forget_device(device: DeviceId) {
