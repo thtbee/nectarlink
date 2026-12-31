@@ -447,6 +447,10 @@ class AppWindows(
         windows[pc to session]?.notifications?.trySend(key)
     }
 
+    /** Whether [pc]'s window [session] began after its number [run]. */
+    fun outlives(pc: String, session: UInt, run: ULong): Boolean =
+        windows[pc to session]?.let { !endedBy(it.options?.run, run) } == true
+
     /** The PC closed a window: the one with number [run], if it said that, or an earlier one ([endedBy]). */
     fun close(pc: String, session: UInt, run: ULong? = null) {
         windows[pc to session]?.takeIf { endedBy(it.options?.run, run) }?.let {

@@ -808,6 +808,22 @@ class ScreenQuestionTest {
     }
 
     @Test
+    fun `a stop also ends Android's own question, but not the one for a newer request`() {
+        fun androidAsks(run: ULong): MirrorConsentActivity {
+            val screen = tap<MirrorConsentActivity>(askForScreen(request().copy(run = run)).answer(R.string.action_allow))
+            assertNotNull(shadowOf(screen).nextStartedActivityForResult)
+            return screen
+        }
+        val screen = androidAsks(5u)
+        MirrorRequests.stopped(app, PC, 4u)
+        ShadowLooper.idleMainLooper()
+        assertFalse("a late stop of the one before", screen.isFinishing)
+        MirrorRequests.stopped(app, PC, 5u)
+        ShadowLooper.idleMainLooper()
+        assertTrue(screen.isFinishing)
+    }
+
+    @Test
     fun `a yes is for what the PC asked last, also while the question was up`() {
         val first = request().copy(run = 11u)
         MirrorRequests.show(app, first, "Studio")

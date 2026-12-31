@@ -289,10 +289,13 @@ pub(super) async fn stopped(
         }
     }
     let ok = Envelope::empty(types::OK).reply_to(env.id);
-    if !ends {
+    if !ends && by_sharer {
         return session.send(ok).await;
     }
-    if by_sharer {
+    if !ends {
+        // Something newer goes on, but it may be another thing than the question that's still up
+        // about this one. The app compares the numbers, so it hears of every stop.
+    } else if by_sharer {
         if let Some(reason) = reason.filter(|_| shared.we_offer(mirror::VIEW)) {
             shared.emit(NodeEvent::MirrorEnded { device: peer, session: mirroring, reason });
         }
@@ -307,7 +310,7 @@ pub(super) async fn stopped(
         }
     }
     // What this device sees of the other one goes on when only what it shows ended.
-    if by_sharer || shared.mirror_runs().asked(&peer, mirroring).is_none() {
+    if by_sharer || (ends && shared.mirror_runs().asked(&peer, mirroring).is_none()) {
         shared.emit(NodeEvent::Mirroring { device: peer, session: mirroring, on: false });
     }
     let platform = shared.platform.clone();

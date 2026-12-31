@@ -99,6 +99,8 @@ pub(super) struct RecordingPlatform {
     pub(super) screen_in_use: std::sync::atomic::AtomicBool,
     pub(super) ordered_pc_mirror_control: std::sync::atomic::AtomicBool,
     pub(super) mirror_stop_pause: Mutex<Option<MirrorStopPause>>,
+    /// The number of what was started last for each device and session, if it had one.
+    mirror_runs: Mutex<std::collections::HashMap<(DeviceId, u32), Option<u64>>>,
     /// The new pen samples a phone sent, and how often it only repeated itself.
     pub(super) pen: Mutex<Vec<nectarlink_core::PenSample>>,
     pub(super) pen_repeats: std::sync::atomic::AtomicUsize,
@@ -359,12 +361,13 @@ impl Platform for RecordingPlatform {
     }
     fn mirror_requested(
         &self,
-        _peer: &nectarlink_core::DeviceId,
+        peer: &nectarlink_core::DeviceId,
         options: &nectarlink_core::MirrorStart,
     ) -> Result<(), String> {
         if self.mirror_reject.load(std::sync::atomic::Ordering::SeqCst) {
             return Err("consent declined".into());
         }
+        self.mirror_runs.lock().unwrap().insert((*peer, options.session), options.run);
         let sound = if options.audio { " with sound" } else { "" };
         let app = options
             .app
@@ -457,16 +460,15 @@ impl Platform for RecordingPlatform {
         }
         self.mirror_asks.lock().unwrap().push(format!("stop {session}"));
     }
-    fn mirror_run_stopped(
-        &self,
-        peer: &nectarlink_core::DeviceId,
-        session: u32,
-        _run: u64,
-        asked_here: bool,
-    ) {
+    fn mirror_run_stopped(&self, peer: &nectarlink_core::DeviceId, session: u32, run: u64, asked_here: bool) {
         if asked_here {
             self.mirror_asks.lock().unwrap().push(format!("their stop {session}"));
-        } else {
+            return;
+        }
+        self.mirror_asks.lock().unwrap().push(format!("stop {session} up to {run}"));
+        // As every app does: what it started since goes on.
+        let newest = self.mirror_runs.lock().unwrap().get(&(*peer, session)).copied().flatten();
+        if newest.is_none_or(|newest| newest <= run) {
             self.mirror_stop_requested(peer, session);
         }
     }

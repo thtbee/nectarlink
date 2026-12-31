@@ -135,6 +135,20 @@ class CoreMirrorTest {
     }
 
     @Test
+    fun anotherViewTakesTheQuestionBackBeforeItAsks() {
+        val told = Told()
+        host.node = told
+        host.startRun()
+        start()
+        mirror.awaitAnswer(PC)
+        mirror.stopPcMirror(PC)
+        assertNull("the same view, back after a turn", start(byPerson = false))
+        mirror.stopPcMirror(PC)
+        assertNotNull(start())
+        until("the stop goes first") { told.got == listOf("screen", "stop", "screen") }
+    }
+
+    @Test
     fun aViewThatStaysAwayTakesItsQuestionBack() {
         val mirror = mirror(answerMs = 60_000, turnMs = 20)
         host.startRun()

@@ -319,7 +319,8 @@ pub trait Platform: Send + Sync {
     /// The PC stopped watching the screen (session 0) or an app window.
     fn mirror_stop_requested(&self, pc_id: String, session: u32);
     /// The same from a PC that numbers its mirrorings (`MirrorOptions.run`): it's for the one
-    /// numbered `run` and those before it. One started since, with a higher number, goes on. With
+    /// numbered `run` and those before it. One started since, with a higher number, goes on, so
+    /// compare: a late stop comes here too, for a question about it that's still up. With
     /// `asked_here` it's the PC's own screen, webcam or player that isn't shown here any more.
     fn mirror_run_stopped(&self, pc_id: String, session: u32, run: u64, asked_here: bool);
     /// The PC needs a keyframe.

@@ -350,6 +350,22 @@ async fn what_comes_late_from_an_earlier_mirroring_is_left_out() {
     assert_eq!(declined, 1);
 }
 
+/// The app hears of a stop also when something newer goes on: its question about the stopped one
+/// may still be up beside that.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_late_stop_reaches_the_app_and_ends_nothing_newer() {
+    let pair = Pair::new(true, true).await;
+    let phone = pair.phone.node.device_id();
+    pair.ask(Kind::Screen).await.unwrap();
+    let screen = pair.pc.node.mirror_run(phone, MIRROR_SCREEN).unwrap();
+    let sound = pair.begin(Kind::Sound).await;
+    with_timeout("stop", pair.pc.node.mirror_stop_run(phone, MIRROR_SCREEN, Some(screen))).await;
+    let told = format!("stop 0 up to {screen}");
+    let heard = |what: &str| pair.phone.platform.mirror_asks.lock().unwrap().iter().any(|a| a == what);
+    eventually("the app hears it", || heard(&told)).await;
+    assert!(!heard("stop 0") && !sound.stream.is_closed(), "the sound goes on");
+}
+
 /// Leaving a view that the other device has ended already leaves alone what began since.
 #[tokio::test(flavor = "multi_thread")]
 async fn with_nothing_of_its_own_on_a_device_stops_nothing() {
