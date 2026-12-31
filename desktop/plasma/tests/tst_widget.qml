@@ -87,6 +87,46 @@ TestCase {
         verify(!Widget.low(phone("a", { battery: { level: 21, charging: false } })))
     }
 
+    Component {
+        id: lists
+        ListModel {}
+    }
+
+    function keys(model) {
+        const found = []
+        for (let i = 0; i < model.count; i++)
+            found.push(model.get(i).key)
+        return found.join(" ")
+    }
+
+    function test_a_notification_keeps_its_row_wherever_it_moves() {
+        const model = createTemporaryObject(lists, this)
+        const removed = []
+        model.rowsRemoved.connect((parent, first, last) => removed.push(first))
+        const entry = (key, text) => ({ key: key, text: text || key })
+        Widget.sync(model, [entry("a"), entry("b")])
+        compare(keys(model), "a b")
+        // A newer one, and an older one that says something else and moves up.
+        Widget.sync(model, [entry("c"), entry("b", "again"), entry("a")])
+        compare(keys(model), "c b a")
+        compare(JSON.parse(model.get(1).entry).text, "again")
+        compare(removed.length, 0)
+        Widget.sync(model, [entry("a")])
+        compare(keys(model), "a")
+        Widget.sync(model, [])
+        compare(model.count, 0)
+    }
+
+    function test_a_phone_lists_its_own_notifications() {
+        const all = [{ deviceId: "a", key: "1" }, { deviceId: "b", key: "2" }]
+        compare(Widget.notificationsOf(all, phone("b")).map(n => n.key), ["2"])
+        compare(Widget.notificationsOf(null, phone("b")), [])
+        compare(Widget.notificationsOf(undefined, phone("b")), [])
+        verify(Widget.hasNotifications({ api: 4 }))
+        verify(!Widget.hasNotifications({ api: 3 }))
+        verify(!Widget.hasNotifications(null))
+    }
+
     function test_a_name_is_one_line() {
         compare(Widget.oneLine(" a\n b\t"), "a b")
     }

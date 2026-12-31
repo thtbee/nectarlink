@@ -15,77 +15,82 @@ msgstr ""
 msgid "General"
 msgstr "Genel"
 
-#: package/contents/ui/ConfigGeneral.qml:41
+#: package/contents/ui/ConfigGeneral.qml:43
 msgctxt "@item:inlistbox"
 msgid "Whichever is connected"
 msgstr "Hangisi bağlıysa"
 
-#: package/contents/ui/ConfigGeneral.qml:51
+#: package/contents/ui/ConfigGeneral.qml:53
 msgctxt "@label:listbox what the widget shows"
 msgid "When small:"
 msgstr "Küçükken:"
 
-#: package/contents/ui/ConfigGeneral.qml:52
+#: package/contents/ui/ConfigGeneral.qml:54
 msgctxt "@label:listbox"
 msgid "In the panel:"
 msgstr "Panelde:"
 
-#: package/contents/ui/ConfigGeneral.qml:56
+#: package/contents/ui/ConfigGeneral.qml:58
 msgctxt "@item:inlistbox"
 msgid "Icon and percentage"
 msgstr "Simge ve yüzde"
 
-#: package/contents/ui/ConfigGeneral.qml:57
+#: package/contents/ui/ConfigGeneral.qml:59
 msgctxt "@item:inlistbox"
 msgid "Icon"
 msgstr "Simge"
 
-#: package/contents/ui/ConfigGeneral.qml:58
+#: package/contents/ui/ConfigGeneral.qml:60
 msgctxt "@item:inlistbox"
 msgid "Percentage"
 msgstr "Yüzde"
 
-#: package/contents/ui/ConfigGeneral.qml:66
+#: package/contents/ui/ConfigGeneral.qml:68
 msgctxt "@label:listbox"
 msgid "Device when small:"
 msgstr "Küçükken gösterilen cihaz:"
 
-#: package/contents/ui/ConfigGeneral.qml:67
+#: package/contents/ui/ConfigGeneral.qml:69
 msgctxt "@label:listbox"
 msgid "Device in the panel:"
 msgstr "Paneldeki cihaz:"
 
-#: package/contents/ui/ConfigGeneral.qml:100
+#: package/contents/ui/ConfigGeneral.qml:102
 msgctxt "@title:group"
 msgid "When opened, show:"
 msgstr "Açıldığında göster:"
 
-#: package/contents/ui/ConfigGeneral.qml:101
+#: package/contents/ui/ConfigGeneral.qml:103
 msgctxt "@option:check whether it's over Wi-Fi, USB and so on"
-msgid "Connection"
-msgstr "Bağlantı"
+msgid "Connection type"
+msgstr "Bağlantı türü"
 
-#: package/contents/ui/ConfigGeneral.qml:105
+#: package/contents/ui/ConfigGeneral.qml:107
 msgctxt "@option:check"
 msgid "Ring"
 msgstr "Çaldır"
 
-#: package/contents/ui/ConfigGeneral.qml:109
+#: package/contents/ui/ConfigGeneral.qml:111
 msgctxt "@option:check"
 msgid "Send clipboard"
 msgstr "Panoyu gönder"
 
-#: package/contents/ui/ConfigGeneral.qml:113
+#: package/contents/ui/ConfigGeneral.qml:115
 msgctxt "@option:check"
 msgid "Send files"
 msgstr "Dosya gönder"
 
-#: package/contents/ui/ConfigGeneral.qml:117
+#: package/contents/ui/ConfigGeneral.qml:119
 msgctxt "@option:check"
 msgid "Clear notifications"
 msgstr "Bildirimleri temizle"
 
-#: package/contents/ui/ConfigGeneral.qml:121
+#: package/contents/ui/ConfigGeneral.qml:123
+msgctxt "@option:check"
+msgid "Notifications"
+msgstr "Bildirimler"
+
+#: package/contents/ui/ConfigGeneral.qml:127
 msgctxt "@option:check"
 msgid "What's playing"
 msgstr "Çalan"
@@ -93,51 +98,50 @@ msgstr "Çalan"
 #: package/contents/ui/DeviceItem.qml:31
 msgctxt "@info %1 is a device"
 msgid ""
-"Clear all notifications from %1? They will also be cleared on the "
-"phone."
+"Clear all notifications from %1? They will also be cleared on the phone."
 msgstr "%1 cihazındaki tüm bildirimler temizlensin mi? Telefondan da kaldırılacaklar."
 
-#: package/contents/ui/DeviceItem.qml:97
+#: package/contents/ui/DeviceItem.qml:112
 msgctxt "@info while files are dragged over a device"
 msgid "Drop to send here"
 msgstr "Göndermek için buraya bırakın"
 
-#: package/contents/ui/DeviceItem.qml:128
+#: package/contents/ui/DeviceItem.qml:143
 msgctxt "@action:button"
 msgid "Stop ringing"
 msgstr "Çalmayı durdur"
 
-#: package/contents/ui/DeviceItem.qml:128
+#: package/contents/ui/DeviceItem.qml:143
 msgctxt "@action:button makes the phone ring"
 msgid "Ring"
 msgstr "Çaldır"
 
-#: package/contents/ui/DeviceItem.qml:137
+#: package/contents/ui/DeviceItem.qml:152
 msgctxt "@action:button"
 msgid "Send clipboard"
 msgstr "Panoyu gönder"
 
-#: package/contents/ui/DeviceItem.qml:145
+#: package/contents/ui/DeviceItem.qml:160
 msgctxt "@action:button"
 msgid "Send files…"
 msgstr "Dosya gönder…"
 
-#: package/contents/ui/DeviceItem.qml:154
+#: package/contents/ui/DeviceItem.qml:169
 msgctxt "@action:button"
 msgid "Clear notifications…"
 msgstr "Bildirimleri temizle…"
 
-#: package/contents/ui/DeviceItem.qml:172
+#: package/contents/ui/DeviceItem.qml:187
 msgctxt "@action:button"
 msgid "Clear all"
 msgstr "Tümünü temizle"
 
-#: package/contents/ui/DeviceItem.qml:182
+#: package/contents/ui/DeviceItem.qml:197
 msgctxt "@action:button"
 msgid "Cancel"
 msgstr "İptal"
 
-#: package/contents/ui/FullView.qml:68 package/contents/ui/main.qml:263
+#: package/contents/ui/FullView.qml:74 package/contents/ui/main.qml:297
 msgctxt "@action:button"
 msgid "Open NectarLink"
 msgstr "NectarLink'i aç"
@@ -162,171 +166,210 @@ msgctxt "@action:button"
 msgid "Next track"
 msgstr "Sonraki parça"
 
-#: package/contents/ui/main.qml:51
+#: package/contents/ui/NotificationItem.qml:62
+msgctxt "@info in place of a notification's words"
+msgid "Hidden, as on the phone's lock screen"
+msgstr "Telefonun kilit ekranındaki gibi gizli"
+
+#: package/contents/ui/NotificationItem.qml:86
+msgctxt ""
+"@action:button opens the notification in NectarLink, to answer it there"
+msgid "Reply…"
+msgstr "Yanıtla…"
+
+#: package/contents/ui/NotificationItem.qml:99
+msgctxt "@action:button takes a notification away, on the phone too"
+msgid "Dismiss"
+msgstr "Kapat"
+
+#: package/contents/ui/main.qml:25
+msgid "Notifications need NectarLink 0.1.9 or newer."
+msgstr "Bildirimler için NectarLink 0.1.9 veya daha yenisi gerekir."
+
+#: package/contents/ui/main.qml:26
+msgid ""
+"To see notifications here, turn on Notifications and messages in "
+"NectarLink's Settings, under Connection."
+msgstr "Bildirimleri burada görmek için NectarLink'in Ayarlar'ında, Bağlantı altından Bildirimler ve mesajlar'ı açın."
+
+#: package/contents/ui/main.qml:62
 msgctxt "@action:inmenu"
 msgid "Open NectarLink"
 msgstr "NectarLink'i aç"
 
-#: package/contents/ui/main.qml:59
+#: package/contents/ui/main.qml:70
 msgctxt "battery charge"
 msgid "%1%"
 msgstr "%%1"
 
-#: package/contents/ui/main.qml:64
+#: package/contents/ui/main.qml:75
 msgid "Connecting…"
 msgstr "Bağlanılıyor…"
 
-#: package/contents/ui/main.qml:67
+#: package/contents/ui/main.qml:78
 msgid "Not connected"
 msgstr "Bağlı değil"
 
-#: package/contents/ui/main.qml:70
+#: package/contents/ui/main.qml:81
 msgctxt "%1 is a time, or a date and time"
 msgid "Last seen %1"
 msgstr "Son görülme: %1"
 
-#: package/contents/ui/main.qml:74
+#: package/contents/ui/main.qml:85
 msgid "Connected over Wi-Fi"
 msgstr "Wi-Fi ile bağlı"
 
-#: package/contents/ui/main.qml:75 package/contents/ui/main.qml:76
+#: package/contents/ui/main.qml:86 package/contents/ui/main.qml:87
 msgid "Connected over USB"
 msgstr "USB ile bağlı"
 
-#: package/contents/ui/main.qml:77
+#: package/contents/ui/main.qml:88
 msgid "Connected over Bluetooth"
 msgstr "Bluetooth ile bağlı"
 
-#: package/contents/ui/main.qml:78
+#: package/contents/ui/main.qml:89
 msgid "Connected over the internet"
 msgstr "İnternet üzerinden bağlı"
 
 #. Turned off, only what's out of the ordinary is left: charging, or away.
-#: package/contents/ui/main.qml:81
+#: package/contents/ui/main.qml:92
 msgid "Connected"
 msgstr "Bağlı"
 
-#: package/contents/ui/main.qml:85
+#: package/contents/ui/main.qml:96
 msgid "charging"
 msgstr "şarj oluyor"
 
-#: package/contents/ui/main.qml:86
+#: package/contents/ui/main.qml:97
 msgid "full in %1 minute"
 msgid_plural "full in %1 minutes"
 msgstr[0] "%1 dakikada dolacak"
 
-#: package/contents/ui/main.qml:87
+#: package/contents/ui/main.qml:98
 msgctxt "%1 hours, %2 minutes"
 msgid "full in %1 h %2 min"
 msgstr "%1 sa %2 dk içinde dolacak"
 
-#: package/contents/ui/main.qml:89
+#: package/contents/ui/main.qml:100
 msgctxt "%1 is the connection, %2 the charging"
 msgid "%1, %2"
 msgstr "%1, %2"
 
-#: package/contents/ui/main.qml:96
+#: package/contents/ui/main.qml:107
 msgctxt "%1 is the charge, %2 the connection"
 msgid "%1 · %2"
 msgstr "%1 · %2"
 
-#: package/contents/ui/main.qml:105
+#: package/contents/ui/main.qml:116
 msgid "NectarLink is starting"
 msgstr "NectarLink başlatılıyor"
 
-#: package/contents/ui/main.qml:107
+#: package/contents/ui/main.qml:118
 msgid "No device paired"
 msgstr "Eşleştirilmiş cihaz yok"
 
-#: package/contents/ui/main.qml:108
+#: package/contents/ui/main.qml:119
 msgid "Pair your phone in NectarLink, and it shows here."
 msgstr "Telefonunuzu NectarLink'te eşleştirin, burada görünsün."
 
-#: package/contents/ui/main.qml:116
+#: package/contents/ui/main.qml:127
 msgid "NectarLink isn't installed"
 msgstr "NectarLink yüklü değil"
 
-#: package/contents/ui/main.qml:117
+#: package/contents/ui/main.qml:128
 msgid ""
 "This widget shows what the NectarLink app knows about your phone. If you "
 "have it as an AppImage, open it once."
 msgstr "Bu widget, NectarLink uygulamasının telefonunuz hakkında bildiklerini gösterir. AppImage olarak kullanıyorsanız bir kez açın."
 
-#: package/contents/ui/main.qml:121
+#: package/contents/ui/main.qml:132
 msgid "NectarLink is closed"
 msgstr "NectarLink kapalı"
 
-#: package/contents/ui/main.qml:124
+#: package/contents/ui/main.qml:135
 msgid "Local automation API is off"
 msgstr "Yerel otomasyon API'si kapalı"
 
-#: package/contents/ui/main.qml:125
+#: package/contents/ui/main.qml:136
 msgid ""
 "The widget gets everything through it. Turn it on in NectarLink's Settings, "
 "under Connection."
 msgstr "Widget her şeyi onun üzerinden alır. NectarLink'in Ayarlar'ında, Bağlantı altından açın."
 
-#: package/contents/ui/main.qml:129
+#: package/contents/ui/main.qml:140
 msgid "Update NectarLink"
 msgstr "NectarLink'i güncelleyin"
 
-#: package/contents/ui/main.qml:130
+#: package/contents/ui/main.qml:141
 msgid "This widget needs NectarLink 0.1.8 or newer."
 msgstr "Bu widget NectarLink 0.1.8 veya daha yenisini gerektirir."
 
-#: package/contents/ui/main.qml:133
+#: package/contents/ui/main.qml:144
 msgid "NectarLink doesn't answer"
 msgstr "NectarLink yanıt vermiyor"
 
-#: package/contents/ui/main.qml:133
+#: package/contents/ui/main.qml:144
 msgid "Trying again…"
 msgstr "Yeniden deneniyor…"
 
-#: package/contents/ui/main.qml:158
+#: package/contents/ui/main.qml:169
 msgctxt "@info under each of several devices"
 msgid "Point here and paste again to send"
 msgstr "Göndermek için burayı gösterip yeniden yapıştırın"
 
-#: package/contents/ui/main.qml:190
+#: package/contents/ui/main.qml:201 package/contents/ui/main.qml:208
+#: package/contents/ui/main.qml:219
 msgid "That didn't work. Look in NectarLink."
 msgstr "Olmadı. NectarLink'e bakın."
 
-#: package/contents/ui/main.qml:207
+#: package/contents/ui/main.qml:218
+msgid "That notification is gone from the phone."
+msgstr "Bu bildirim artık telefonda yok."
+
+#: package/contents/ui/main.qml:236
 msgid "Only files on this PC can be sent."
 msgstr "Yalnızca bu bilgisayardaki dosyalar gönderilebilir."
 
-#: package/contents/ui/main.qml:212
+#: package/contents/ui/main.qml:241
 msgid "Sending %1 item"
 msgid_plural "Sending %1 items"
 msgstr[0] "%1 öğe gönderiliyor"
 
-#: package/contents/ui/main.qml:213
+#: package/contents/ui/main.qml:242
 msgid "%1 item goes when it's connected again"
 msgid_plural "%1 items go when it's connected again"
 msgstr[0] "%1 öğe, yeniden bağlanınca gönderilir"
 
-#: package/contents/ui/main.qml:215
+#: package/contents/ui/main.qml:244
 msgid "Update NectarLink to send files from here."
 msgstr "Buradan dosya göndermek için NectarLink'i güncelleyin."
 
-#: package/contents/ui/main.qml:217
+#: package/contents/ui/main.qml:246
 msgid "That's too much at once."
 msgstr "Tek seferde bu kadarı çok fazla."
 
-#: package/contents/ui/main.qml:219
+#: package/contents/ui/main.qml:248
+msgid "NectarLink asks you first. Allow it in its window, then send it again."
+msgstr "NectarLink önce size sorar. Penceresinde izin verin, sonra yeniden gönderin."
+
+#: package/contents/ui/main.qml:250
+msgid "Not sent: you said no in NectarLink."
+msgstr "Gönderilmedi: NectarLink'te hayır dediniz."
+
+#: package/contents/ui/main.qml:252
 msgid "NectarLink couldn't send that."
 msgstr "NectarLink bunu gönderemedi."
 
-#: package/contents/ui/main.qml:222
+#: package/contents/ui/main.qml:255
 msgid "Too many files at once. Send their folder instead."
 msgstr "Tek seferde çok fazla dosya. Bunun yerine klasörlerini gönderin."
 
-#: package/contents/ui/main.qml:253
+#: package/contents/ui/main.qml:287
 msgctxt "@title:window %1 is a device"
 msgid "Send to %1"
 msgstr "%1 cihazına gönder"
 
-#: package/contents/ui/main.qml:269
+#: package/contents/ui/main.qml:303
 msgctxt "@action:button"
 msgid "Open nectarlink.org"
 msgstr "nectarlink.org'u aç"
