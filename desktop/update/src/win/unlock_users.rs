@@ -9,8 +9,6 @@
 //!
 //! A marker lets nobody unlock anything: it only keeps what an administrator put there.
 
-#![allow(unsafe_code)]
-
 use windows::Win32::System::Registry::HKEY_LOCAL_MACHINE;
 
 use super::{current_user_sid, update_off};
