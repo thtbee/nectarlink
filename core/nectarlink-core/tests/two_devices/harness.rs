@@ -201,6 +201,9 @@ pub(super) struct RecordingPlatform {
     pub(super) pc_backlights_watched: Mutex<Vec<bool>>,
     pub(super) tasks: Mutex<Vec<nectarlink_core::TaskNotify>>,
     pub(super) storage: Mutex<Option<nectarlink_core::FolderStorage>>,
+    /// How often a folder of `storage` was read, and how long that takes, in ms.
+    pub(super) storage_lists: std::sync::atomic::AtomicUsize,
+    pub(super) storage_list_ms: std::sync::atomic::AtomicU64,
     /// Bytes a file read from `storage` says it has beyond what it holds, as
     /// one that shrank since would.
     pub(super) storage_missing: std::sync::atomic::AtomicU64,
@@ -1528,6 +1531,10 @@ impl Platform for RecordingPlatform {
         &self,
         path: &str,
     ) -> Result<Vec<nectarlink_core::StorageEntry>, nectarlink_core::StorageError> {
+        self.storage_lists.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        // As long as a test says the disk takes.
+        let takes = self.storage_list_ms.load(std::sync::atomic::Ordering::SeqCst);
+        std::thread::sleep(std::time::Duration::from_millis(takes));
         let guard = self.storage.lock().unwrap();
         let storage = guard.as_ref().ok_or(nectarlink_core::StorageError::Unsupported)?;
         storage.list(path)

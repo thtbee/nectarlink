@@ -27,11 +27,21 @@ pub(crate) async fn list(
     let mut all: Vec<StorageEntry> = Vec::new();
     let mut storage: Option<String> = None;
     let mut space = None;
+    let mut asks = 1;
     let complete = loop {
         let offset = all.len() as u64;
-        let req = Envelope::new(types::STORAGE_LIST, &StorageList { path: path.clone(), offset })?;
+        let req = Envelope::new(types::STORAGE_LIST, &StorageList { path: path.clone(), offset, asks })?;
         let reply = session.request(req, REQUEST_TIMEOUT).await?;
         let body: StorageEntries = reply.expect_body(types::STORAGE_ENTRIES)?;
+        // A big folder takes a while to read there; the answer says that it's being read.
+        if body.working {
+            if asks >= MOST_ASKS {
+                return Err(Error::Timeout);
+            }
+            asks += 1;
+            continue;
+        }
+        asks = 1;
         let got = body.entries.len();
         let on = body.storage_id().map(str::to_owned);
         if offset == 0 {

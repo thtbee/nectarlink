@@ -63,8 +63,8 @@ phone's shared storage root:
 ## 3. Control-stream messages
 
 ```
-t = "storage.list"      id = n   b = { path: text, offset?: uint }
-t = "storage.entries"   re = n   b = { entries: [ StorageEntry, ... ], more?: bool, storage?: text }
+t = "storage.list"      id = n   b = { path: text, offset?: uint, asks?: uint }
+t = "storage.entries"   re = n   b = { entries: [ StorageEntry, ... ], more?: bool, storage?: text, working?: bool }
 t = "storage.mkdir"     id = n   b = { path: text }
 t = "storage.rename"    id = n   b = { from: text, to: text, replace?: bool }
 t = "storage.delete"    id = n   b = { path: text, confirmed?: bool, only_empty?: bool }
@@ -94,6 +94,18 @@ when entries follow. The requester asks again with `offset` past the ones it
 has, until `more` is absent or false. A device from before paging ignores
 `offset` and never sends `more`, so it answers with the first page only, as
 it always did; a requester from before paging reads the first page.
+
+The folder is read once for all its pages: those after the first come from the list
+the first one was cut from, for as long as they're asked for within a minute of each
+other. An `offset` of 0 always reads it anew.
+
+A big folder can take longer to read than a request waits. A requester that can wait
+says in `asks` how many times it has asked for this page, this one included. The
+answer is then `working: true` with no entries when the folder is still being read
+after five seconds, and the requester asks for the same page again, with `asks` one
+higher, which waits for the same read. It gives up after 24 times. Without `asks`,
+as from devices before 0.1.9, the answer comes once the folder is read; a device
+from before 0.1.9 ignores `asks` and never sends `working`.
 
 `storage` (at most 64 bytes) tells the storage the folder is on from another: an
 SD card's own ID, or `internal`. Two cards can have the same name, and a file
