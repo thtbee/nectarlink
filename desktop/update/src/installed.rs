@@ -618,7 +618,7 @@ mod tests {
         swap::replace(&new, &used).unwrap();
         let count = || std::fs::read_dir(&folder).unwrap().count();
         assert_eq!((std::fs::read(&used).unwrap().as_slice(), count()), (b"b".as_slice(), 2));
-        assert_eq!(updaters_in(dir.path(), None), [used.clone()], "it's never taken for a new one");
+        assert_eq!(updaters_in(dir.path(), None), std::slice::from_ref(&used), "it's never taken for a new one");
         sweep(dir.path());
         assert_eq!(count(), 2, "it still runs");
         runs.kill().unwrap();
