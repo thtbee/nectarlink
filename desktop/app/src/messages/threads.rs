@@ -225,12 +225,7 @@ pub fn load_threads() {
                 }
                 Err(e) => {
                     tracing::debug!(error = %e, "can't list conversations");
-                    if !has_visible_chats(s) {
-                        s.status = Status::of(&e);
-                    } else {
-                        s.status = Status::Ready;
-                    }
-                    s.threads_error = Some(e);
+                    note_unlisted(s, e);
                 }
             }
             true
@@ -640,6 +635,19 @@ pub(super) fn accept_messages_page(
     true
 }
 
+/// Whether the phone failed at one request or was too late for it, which says nothing of
+/// what's shown already: a phone that's gone is told by its link.
+fn once_only(e: &Error) -> bool {
+    Status::of(e) == Status::Failed || matches!(e, Error::Timeout)
+}
+
+/// The phone couldn't list its conversations. Those shown stay usable when it's only late.
+pub(super) fn note_unlisted(s: &mut State, e: Error) {
+    let usable = has_visible_chats(s) || (once_only(&e) && !s.threads.is_empty());
+    s.status = if usable { Status::Ready } else { Status::of(&e) };
+    s.threads_error = Some(e);
+}
+
 /// The phone couldn't read the open conversation, or (`older`) its older messages.
 pub(super) fn note_unreadable(s: &mut State, e: &Error, older: bool) {
     // Not asked for again and again: the next reload finds the rest.
@@ -648,11 +656,8 @@ pub(super) fn note_unreadable(s: &mut State, e: &Error, older: bool) {
     }
     s.read_failed = s.messages.iter().all(|m| m.id.starts_with("local:"));
     // One conversation that can't be read says nothing of the others listed.
-    // Nor does one the phone was too late for: a phone that's gone is told by its link.
-    let status = Status::of(e);
-    let only_this_one = status == Status::Failed || matches!(e, Error::Timeout);
-    if !has_visible_chats(s) && (!only_this_one || s.threads.is_empty()) {
-        s.status = status;
+    if !has_visible_chats(s) && (!once_only(e) || s.threads.is_empty()) {
+        s.status = Status::of(e);
     }
 }
 
