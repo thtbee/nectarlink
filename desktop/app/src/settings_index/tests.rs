@@ -44,6 +44,10 @@ const NOT_LISTED: &[&str] = &[
     "Installed only for you",
     // Only after unpairing a phone that answered them.
     "Unpaired phones can still answer administrator prompts",
+    // Only with an iPhone paired, which the search doesn't know.
+    "iPhone over Bluetooth (Preview)",
+    "Wake NectarLink on this iPhone (Preview)",
+    "Save iPhone photos as JPEG",
 ];
 
 /// The files with Settings' rows, and the section each is in.
