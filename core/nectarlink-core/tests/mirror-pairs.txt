@@ -179,3 +179,42 @@ both pc-screen > play: once screen no, webcam yes
 both pc-webcam > pc-screen: once screen yes, webcam no
 both pc-webcam > pc-webcam: once screen yes, webcam yes
 both pc-webcam > play: once screen yes, webcam no
+
+# order: both number them, and the messages change places. The first one's stop comes before its
+# start; the second one's start before the first one's; then each is stopped, the first one first.
+order screen > screen: stopped before its start not begun, starts swapped the later one on, stops each its own
+order screen > sound: stopped before its start not begun, starts swapped the later one on, stops each its own
+order screen > webcam-source: stopped before its start not begun, starts swapped the later one on, stops each its own
+order screen > pc-screen: stopped before its start not begun, starts swapped both on, stops each its own
+order screen > pc-webcam: stopped before its start not begun, starts swapped both on, stops each its own
+order screen > play: stopped before its start not begun, starts swapped both on, stops each its own
+order sound > screen: stopped before its start not begun, starts swapped the later one on, stops each its own
+order sound > sound: stopped before its start not begun, starts swapped the later one on, stops each its own
+order sound > webcam-source: stopped before its start not begun, starts swapped the later one on, stops each its own
+order sound > pc-screen: stopped before its start not begun, starts swapped both on, stops each its own
+order sound > pc-webcam: stopped before its start not begun, starts swapped both on, stops each its own
+order sound > play: stopped before its start not begun, starts swapped both on, stops each its own
+order webcam-source > screen: stopped before its start not begun, starts swapped the later one on, stops each its own
+order webcam-source > sound: stopped before its start not begun, starts swapped the later one on, stops each its own
+order webcam-source > webcam-source: stopped before its start not begun, starts swapped the later one on, stops each its own
+order webcam-source > pc-screen: stopped before its start not begun, starts swapped both on, stops each its own
+order webcam-source > pc-webcam: stopped before its start not begun, starts swapped both on, stops each its own
+order webcam-source > play: stopped before its start not begun, starts swapped both on, stops each its own
+order pc-screen > screen: stopped before its start not begun, starts swapped both on, stops each its own
+order pc-screen > sound: stopped before its start not begun, starts swapped both on, stops each its own
+order pc-screen > webcam-source: stopped before its start not begun, starts swapped both on, stops each its own
+order pc-screen > pc-screen: stopped before its start not begun, starts swapped the later one on, stops each its own
+order pc-screen > pc-webcam: stopped before its start not begun, starts swapped the later one on, stops each its own
+order pc-screen > play: stopped before its start not begun, starts swapped the later one on, stops each its own
+order pc-webcam > screen: stopped before its start not begun, starts swapped both on, stops each its own
+order pc-webcam > sound: stopped before its start not begun, starts swapped both on, stops each its own
+order pc-webcam > webcam-source: stopped before its start not begun, starts swapped both on, stops each its own
+order pc-webcam > pc-screen: stopped before its start not begun, starts swapped the later one on, stops each its own
+order pc-webcam > pc-webcam: stopped before its start not begun, starts swapped the later one on, stops each its own
+order pc-webcam > play: stopped before its start not begun, starts swapped the later one on, stops each its own
+order play > screen: stopped before its start not begun, starts swapped both on, stops each its own
+order play > sound: stopped before its start not begun, starts swapped both on, stops each its own
+order play > webcam-source: stopped before its start not begun, starts swapped both on, stops each its own
+order play > pc-screen: stopped before its start not begun, starts swapped the later one on, stops each its own
+order play > pc-webcam: stopped before its start not begun, starts swapped the later one on, stops each its own
+order play > play: stopped before its start not begun, starts swapped the later one on, stops each its own
