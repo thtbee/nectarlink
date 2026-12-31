@@ -240,6 +240,28 @@ async fn a_calls_sound_moves_to_the_pc_and_back() {
     phone.node.shutdown().await;
 }
 
+/// A sound test ends with its connection, also one that was only agreed on: over the next
+/// connection nobody asked for one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_test_sound_isnt_carried_over_to_the_next_connection() {
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::CALLS_AUDIO_TEST]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    with_timeout("test start", pc.node.call_audio_test_start(phone_id)).await.unwrap();
+
+    let before = pc.node.session_epoch(&phone_id).expect("connected");
+    phone.node.set_reconnect(pc_id, false).unwrap();
+    eventually("the connection is over", || pc.node.session_epoch(&phone_id).is_none()).await;
+    phone.node.set_reconnect(pc_id, true).unwrap();
+    eventually("the next connection", || pc.node.session_epoch(&phone_id).is_some_and(|now| now != before))
+        .await;
+    assert!(matches!(pc.node.call_audio_test_open(phone_id).await, Err(Error::NotFound)));
+
+    pc.node.shutdown().await;
+    phone.node.shutdown().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_test_sound_goes_to_the_phone_and_comes_back_with_no_call() {
     use nectarlink_core::{MirrorAudioConfig, MirrorSend, PacketKind};
