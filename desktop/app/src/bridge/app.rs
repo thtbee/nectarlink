@@ -100,6 +100,9 @@ pub mod qobject {
         /// unloads so the window can be destroyed in the background.
         #[qproperty(QString, current_page)]
         #[qproperty(i32, current_device)]
+        /// The ID of the device that's shown ("" without one). `current_device`
+        /// is only its row, which moves whenever the list is sorted again.
+        #[qproperty(QString, selected_device_id)]
         /// Phone number to pre-fill in the Calls page dialer when opened from a
         /// clipboard context chip ("" when none).
         #[qproperty(QString, pending_dial)]
@@ -548,6 +551,7 @@ pub struct AppControllerRust {
     layer_shell_supported: bool,
     current_page: QString,
     current_device: i32,
+    selected_device_id: QString,
     pending_dial: QString,
     command_palette_open: bool,
     command_palette_open_ms: f64,
@@ -627,18 +631,14 @@ impl cxx_qt::Initialize for qobject::AppController {
             .connect_current_device_changed(
                 |c| {
                     CURRENT_DEVICE.store(c.current_device, Ordering::Relaxed);
+                    // refresh notes the device itself once it has moved the row.
                     if !MOVING_SELECTION.load(Ordering::Relaxed) {
                         DEVICE_PICKED.store(true, Ordering::Relaxed);
+                        let id = selected_device(c.current_device).filter(|_| c.current_device >= 0);
+                        c.remember_selected(id);
                     }
                 },
                 cxx_qt::ConnectionType::DirectConnection,
-            )
-            .release();
-        // Queued: Rust also changes the selection, from inside refresh.
-        self.as_mut()
-            .connect_current_device_changed(
-                |c| c.remember_selected(),
-                cxx_qt::ConnectionType::QueuedConnection,
             )
             .release();
         super::home_discovery::sync_localsend();
@@ -841,7 +841,10 @@ impl qobject::AppController {
         {
             DEVICE_PICKED.store(false, Ordering::Relaxed);
         }
-        self.as_mut().remember_selected();
+        // From the rows the selection was worked out from: the hub may have
+        // sorted them again since.
+        let shown = usize::try_from(*self.current_device()).ok().and_then(|row| rows.get(row));
+        self.as_mut().remember_selected(shown.map(|(id, _)| *id));
         // The Shelf sends to the main window's device. It rebuilds on these
         // changes too, maybe before this refresh moved the selection: a moved
         // selection rebuilds it again.
@@ -1707,11 +1710,13 @@ fn next_selection(
 }
 
 impl qobject::AppController {
-    /// Notes which phone the selected row is, so a reorder can't swap it for another.
-    fn remember_selected(mut self: Pin<&mut Self>) {
+    /// Notes which device the selected row is, so a reorder can't swap it for
+    /// another, and tells the pages.
+    fn remember_selected(mut self: Pin<&mut Self>, id: Option<DeviceId>) {
         let idx = *self.current_device();
-        let id = selected_device(idx).filter(|_| idx >= 0);
         self.as_mut().rust_mut().selected = id.map(|id| (id, idx));
+        let id = id.map(|id| QString::from(&id.to_string())).unwrap_or_default();
+        self.set_selected_device_id(id);
     }
 }
 

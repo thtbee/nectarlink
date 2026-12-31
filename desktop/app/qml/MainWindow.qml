@@ -278,12 +278,9 @@ NativeWindow {
             }
         }
     }
-    // Read again whenever the rows change (revision): a reorder or a rename
-    // keeps the count, and these calls alone wouldn't notice.
-    readonly property string currentDeviceId: DeviceList.count > 0 && DeviceList.revision >= 0
-        ? DeviceList.deviceIdAt(currentDeviceIndex) : ""
-    readonly property string currentDeviceName: DeviceList.count > 0 && DeviceList.revision >= 0
-        ? DeviceList.deviceNameAt(currentDeviceIndex) : ""
+    readonly property ShownDevice shownDevice: ShownDevice {}
+    readonly property string currentDeviceId: shownDevice.deviceId
+    readonly property string currentDeviceName: shownDevice.name
 
     // Devices pinned to the sidebar (#873) that are still paired, by ID, in
     // the user's order. Read again with the rows, so one that's unpaired or
