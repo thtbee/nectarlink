@@ -3088,6 +3088,7 @@ Item {
                         ? qsTr("This removes the virtual microphone for all apps on this PC. Windows will ask for administrator approval. Restart your PC after removal.")
                         : micPanel.missing
                         ? qsTr("Download and install VB-CABLE to use your phone in other apps. Windows asks for administrator approval. Restart your PC after installation.")
+                        : PhoneMic.micSetup === "restart" ? qsTr("Restart Windows to finish setup.")
                         : !micPanel.ready ? qsTr("Check VB-CABLE in Windows sound settings.")
                         : micPanel.selected ? qsTr("Select %1 as the microphone in your app.").arg(PhoneMic.micInput)
                         : qsTr("Use %1").arg(PhoneMic.micInput)
@@ -3097,7 +3098,16 @@ Item {
                     muted: true
                     visible: micPanel.missing && !micPanel.removing
                     wrapMode: Text.WordWrap
-                    text: qsTr("Setup will try to name the input NectarLink Microphone. VB-CABLE is donationware by VB-Audio. Contributions are welcome.")
+                    text: qsTr("Its microphone is then called NectarLink Microphone.")
+                }
+                // VB-Audio asks for this wherever its cable is offered.
+                Txt {
+                    objectName: "micLicence"
+                    width: parent.width
+                    muted: true
+                    visible: !micPanel.removing
+                    wrapMode: Text.WordWrap
+                    text: qsTr("VB-CABLE is donationware by VB-Audio, and all donations are welcome. Using it at work needs a license from VB-Audio.")
                 }
                 Column {
                     width: parent.width
@@ -3116,6 +3126,15 @@ Item {
                         iconPath: Icons.openExternal
                         onClicked: Qt.openUrlExternally("ms-settings:sound")
                     }
+                    // Not from NectarLink: other apps may need it, so it's Windows' to remove.
+                    Button {
+                        objectName: "micInstalledApps"
+                        visible: !micPanel.missing && !PhoneMic.micRemovable && PhoneMic.micSetup !== ""
+                        variant: "text"
+                        text: qsTr("Installed apps")
+                        iconPath: Icons.openExternal
+                        onClicked: Qt.openUrlExternally("ms-settings:appsfeatures")
+                    }
                     Button {
                         objectName: "micRename"
                         width: Math.min(implicitWidth, parent.width)
@@ -3128,7 +3147,7 @@ Item {
                     }
                     Button {
                         objectName: "micRemove"
-                        visible: !micPanel.missing && PhoneMic.micSetup !== ""
+                        visible: PhoneMic.micRemovable
                         enabled: !PhoneMic.setupBusy && PhoneMic.phase === "off"
                         width: Math.min(implicitWidth, parent.width)
                         wraps: true
@@ -3154,7 +3173,7 @@ Item {
                         width: Math.min(implicitWidth, parent.width)
                         wraps: true
                         enabled: !PhoneMic.setupBusy && PhoneMic.phase === "off"
-                            && (micPanel.removing ? !micPanel.missing : !micPanel.selected || PhoneMic.device !== "")
+                            && (micPanel.removing ? PhoneMic.micRemovable : !micPanel.selected || PhoneMic.device !== "")
                         variant: micPanel.removing ? "danger" : "fill"
                         text: micPanel.removing ? qsTr("Remove VB-CABLE")
                             : micPanel.missing ? qsTr("Install VB-CABLE")

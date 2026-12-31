@@ -415,7 +415,8 @@ fn main() -> ExitCode {
     platform::stack_overflow::install();
     #[cfg(windows)]
     if let Some(code) = platform::mic_setup::handle_setup() {
-        return code;
+        // Its codes don't fit an `ExitCode`.
+        std::process::exit(code.cast_signed());
     }
     #[cfg(windows)]
     if std::env::args_os().skip(1).eq([std::ffi::OsString::from(platform::doctor::FIX_FIREWALL)]) {

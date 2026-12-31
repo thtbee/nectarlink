@@ -11,7 +11,9 @@ QtObject {
     property string micRender: ""
     property string setupResult: ""
     property bool setupBusy: false
-    property bool needsCable: false
+    property bool cableMissing: false
+    property bool micRemovable: false
+    property bool micByHand: false
     function takePeak() { return 16384 }
     function micAction(action) { asked = asked.concat([action]) }
     function chooseOutput(id) {}

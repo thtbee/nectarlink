@@ -2,35 +2,41 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! Opt-in setup of the standard VB-Audio cable. Never match a different cable
 //! or a physical microphone by a substring of its editable name.
+//!
+//! This side runs as the user: it finds the cable, names it and looks after the
+//! default devices ([`kept`]). Installing and removing is [`helper`]'s, as
+//! administrator.
 #![allow(unsafe_code)]
 
 use super::{audio, elevated};
-use sha2::{Digest, Sha256};
-use std::{
-    fs::File,
-    io::{Read, Write},
-    path::Path,
-    time::Duration,
-};
+use std::time::Duration;
 use windows::{
     Win32::{
         Foundation::PROPERTYKEY,
         Media::Audio::{
-            DEVICE_STATE_ACTIVE, DEVICE_STATE_DISABLED, DEVICE_STATE_UNPLUGGED, EDataFlow, ERole, IMMDevice,
-            IMMDeviceEnumerator, MMDeviceEnumerator, eCapture, eCommunications, eConsole, eMultimedia,
-            eRender,
+            DEVICE_STATE, DEVICE_STATE_ACTIVE, DEVICE_STATE_DISABLED, DEVICE_STATE_UNPLUGGED, EDataFlow,
+            ERole, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator, eCapture, eRender,
         },
         System::{
             Com::{
                 CLSCTX_ALL, CoCreateInstance, STGM_READ,
                 StructuredStorage::{PROPVARIANT, PVCHF_DEFAULT, PropVariantChangeType},
             },
+            SystemInformation::{IMAGE_FILE_MACHINE, IMAGE_FILE_MACHINE_ARM64},
+            Threading::{GetCurrentProcess, IsWow64Process2},
             Variant::VT_LPWSTR,
         },
     },
     core::{GUID, HRESULT, HSTRING, IUnknown, Interface, PCWSTR},
 };
 
+mod helper;
+mod kept;
+
+pub use helper::handle_setup;
+pub use kept::{cable_was_removed, finish_later, remember_output};
+
+/// The saved output that means VB-CABLE, whatever its ID is now.
 pub const ROUTE: &str = "nectarlink:vb-cable";
 const ORIGINAL: &str = "CABLE Output";
 const LABEL: &str = "NectarLink Microphone";
@@ -42,22 +48,51 @@ const DESCRIPTION: PROPERTYKEY =
 const ADAPTER: PROPERTYKEY =
     PROPERTYKEY { fmtid: GUID::from_u128(0x026e516e_b814_414b_83cd_856d6fef4822), pid: 2 };
 
+/// VB-CABLE as Windows has it now.
 #[derive(Default, Debug)]
 pub struct Cable {
+    /// The ID of the output NectarLink plays into; empty when there's none.
     pub render: String,
+    /// The ID of the microphone apps record from.
     capture: String,
+    /// What that microphone is called.
     pub name: String,
+    /// It's on this PC, also turned off or before the restart it needs.
     present: bool,
+    /// Set-up is done but for a restart of Windows.
+    waiting: bool,
+    /// NectarLink installed it.
+    ours: bool,
 }
 
 impl Cable {
+    /// It's installed, but something is unclear about it.
+    fn unclear() -> Cable {
+        Cable { present: true, ..Default::default() }
+    }
+
+    /// Both ends are there and on.
     pub fn ready(&self) -> bool {
         !self.render.is_empty() && !self.capture.is_empty()
     }
 
+    /// It isn't on this PC at all.
+    pub fn is_gone(&self) -> bool {
+        !self.present
+    }
+
+    /// Whether NectarLink offers to remove it: only one it installed.
+    pub fn removable(&self) -> bool {
+        self.present && self.ours
+    }
+
+    /// For Settings: "missing", "restart" (Windows has to), "blocked" (turned
+    /// off, say), or what its microphone is called: "stock", "named" or "custom".
     pub fn state(&self) -> &'static str {
         if !self.present {
             "missing"
+        } else if !self.ready() && self.waiting {
+            "restart"
         } else if !self.ready() {
             "blocked"
         } else if self.name == ORIGINAL {
@@ -89,19 +124,32 @@ fn enumerator() -> windows::core::Result<IMMDeviceEnumerator> {
     unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) }
 }
 
+/// The one NectarLink plays into among the cable's outputs that are on (ID and
+/// name). Newer ones have a second with 16 channels; the user can have renamed
+/// the usual one.
+fn stereo(outputs: Vec<(String, String)>) -> Option<String> {
+    let mut usual: Vec<_> = outputs.iter().filter(|(_, name)| name == "CABLE Input").collect();
+    if usual.is_empty() {
+        usual = outputs.iter().filter(|(_, name)| !name.starts_with("CABLE In 16")).collect();
+    }
+    match usual[..] {
+        [(id, _)] => Some(id.clone()),
+        _ => None,
+    }
+}
+
 fn inspect() -> windows::core::Result<Cable> {
     let _guard = audio::ComGuard::new();
     let devices = enumerator()?;
     let mut cable = Cable::default();
+    let mut outputs = Vec::new();
     // Include disabled endpoints so setup doesn't reinstall an existing cable.
     // SAFETY: all endpoint objects stay within this COM apartment.
     unsafe {
         for flow in [eCapture, eRender] {
             let list = devices.EnumAudioEndpoints(
                 flow,
-                windows::Win32::Media::Audio::DEVICE_STATE(
-                    DEVICE_STATE_ACTIVE.0 | DEVICE_STATE_DISABLED.0 | DEVICE_STATE_UNPLUGGED.0,
-                ),
+                DEVICE_STATE(DEVICE_STATE_ACTIVE.0 | DEVICE_STATE_DISABLED.0 | DEVICE_STATE_UNPLUGGED.0),
             )?;
             for i in 0..list.GetCount()? {
                 let item = list.Item(i)?;
@@ -116,19 +164,17 @@ fn inspect() -> windows::core::Result<Cable> {
                 let Some(desc) = property(&item, &DESCRIPTION) else { continue };
                 if flow == eCapture {
                     if !cable.capture.is_empty() {
-                        return Ok(Cable { present: true, ..Default::default() });
+                        return Ok(Cable::unclear());
                     }
                     cable.capture = id;
                     cable.name = desc;
-                } else if desc == "CABLE Input" {
-                    if !cable.render.is_empty() {
-                        return Ok(Cable { present: true, ..Default::default() });
-                    }
-                    cable.render = id;
+                } else {
+                    outputs.push((id, desc));
                 }
             }
         }
     }
+    cable.render = stereo(outputs).unwrap_or_default();
     // A disabled adapter or a pending reboot can leave no endpoints.
     // Setup must never toggle an existing driver off.
     if !cable.present {
@@ -137,45 +183,49 @@ fn inspect() -> windows::core::Result<Cable> {
     Ok(cable)
 }
 
+/// Looks for the cable. Unclear counts as there: set-up must not run then.
 pub fn detect() -> Cable {
-    inspect().unwrap_or_else(|_| Cable { present: true, ..Default::default() })
+    inspect().unwrap_or_else(|_| Cable::unclear())
+}
+
+/// [`detect`], with what set-up knows about it, for Settings.
+pub fn look() -> Cable {
+    let kept = kept::load();
+    Cable { waiting: kept.is_waiting(), ours: kept.installed, ..detect() }
+}
+
+/// Whether VB-CABLE has to be installed by hand here: nobody has seen its setup
+/// work on Windows on ARM, though it has a driver for it.
+pub fn by_hand() -> bool {
+    static ARM: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ARM.get_or_init(|| {
+        let (mut process, mut native) = (IMAGE_FILE_MACHINE::default(), IMAGE_FILE_MACHINE::default());
+        // SAFETY: this process's own handle, and two values that outlive the call.
+        let asked = unsafe { IsWow64Process2(GetCurrentProcess(), &mut process, Some(&mut native)) };
+        asked.is_ok() && native == IMAGE_FILE_MACHINE_ARM64
+    })
+}
+
+/// The speakers or microphones that are on: each one's ID, and whether it's the cable.
+fn endpoints(flow: EDataFlow) -> windows::core::Result<Vec<(String, bool)>> {
+    let _guard = audio::ComGuard::new();
+    // SAFETY: plain calls on live objects in this apartment.
+    unsafe {
+        let list = enumerator()?.EnumAudioEndpoints(flow, DEVICE_STATE_ACTIVE)?;
+        Ok((0..list.GetCount()?)
+            .filter_map(|i| list.Item(i).ok())
+            .filter_map(|item| {
+                let cable = property(&item, &ADAPTER).is_some_and(|s| adapter(&s));
+                Some((audio::device_id_string(&item)?, cable))
+            })
+            .collect())
+    }
 }
 
 fn default_id(flow: EDataFlow, role: ERole) -> Option<String> {
     let _guard = audio::ComGuard::new();
     // SAFETY: The endpoint is held while copying its ID.
     unsafe { audio::device_id_string(&enumerator().ok()?.GetDefaultAudioEndpoint(flow, role).ok()?) }
-}
-
-fn defaults() -> Vec<(EDataFlow, ERole, String)> {
-    let mut ids = Vec::new();
-    for flow in [eRender, eCapture] {
-        for role in [eConsole, eMultimedia, eCommunications] {
-            if let Some(id) = default_id(flow, role) {
-                ids.push((flow, role, id));
-            }
-        }
-    }
-    ids
-}
-
-fn restore_defaults(before: &[(EDataFlow, ERole, String)]) {
-    let _guard = audio::ComGuard::new();
-    let Ok(devices) = enumerator() else { return };
-    for (flow, role, id) in before {
-        let Some(now) = default_id(*flow, *role) else { continue };
-        if *id == now {
-            continue;
-        }
-        // Only undo switches to the newly installed cable.
-        // SAFETY: GetDevice copies the string in this call.
-        if let Ok(item) = unsafe { devices.GetDevice(&HSTRING::from(&now)) }
-            && property(&item, &ADAPTER).is_some_and(|s| adapter(&s))
-            && let Err(e) = audio::set_default_roles(id, &[*role])
-        {
-            tracing::warn!(%e, "could not restore a default after cable setup");
-        }
-    }
 }
 
 fn rename(cable: &Cable, restore: bool) -> Result<(), String> {
@@ -220,165 +270,125 @@ fn rename(cable: &Cable, restore: bool) -> Result<(), String> {
     Err("Windows did not confirm the recording device name".into())
 }
 
-const URL: &str = "https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip";
-const SETUP: &str = "VBCABLE_Setup_x64.exe";
-const INSTALL: &str = "--install-vb-cable";
-const REMOVE: &str = "--remove-vb-cable";
-// Pack 46 and its signed x64 setup program. Review both before changing either digest.
-const ZIP_SHA: &str = "bc44e8974191a5a2427d6c979e2dab08dbb09925f3f435dfa2f0ba3e45b6eb90";
-const EXE_SHA: &str = "734c35dfa6d98f48782a451633ceb471166ec70d60482fd89a1123d0ee3c4f41";
-
-fn checked(bytes: &[u8], expected: &str) -> Result<(), String> {
-    if data_encoding::HEXLOWER.encode(&Sha256::digest(bytes)) != expected {
-        return Err("Unexpected VB-CABLE package".into());
-    }
-    Ok(())
-}
-
-fn unpack(bytes: &[u8], dir: &Path) -> Result<(), String> {
-    checked(bytes, ZIP_SHA)?;
-    for (name, content) in crate::phone_install::unzip(bytes, |_| true)? {
-        if Path::new(&name).file_name() != Some(name.as_ref()) || name.contains(':') {
-            return Err("Unexpected path in the VB-CABLE distribution".into());
-        }
-        File::create_new(dir.join(name))
-            .and_then(|mut f| f.write_all(&content))
-            .map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
 fn registered(key: &str) -> bool {
     super::shell::key_exists(windows::Win32::System::Registry::HKEY_LOCAL_MACHINE, key)
 }
 
-fn removal_result(code: Option<u32>, registered: bool, ready: bool) -> &'static str {
-    if code == Some(0) && !registered && !ready { "removed" } else { "remove_failed" }
+/// How long the helper may take before Settings says that it's still going, and
+/// before it isn't waited for any more. Windows can ask about the driver in a
+/// window of its own, and that waits for the user.
+const SLOW_AFTER: Duration = Duration::from_secs(5 * 60);
+const WAIT_MOST: Duration = Duration::from_secs(25 * 60);
+
+/// Waits for the helper: its exit code, or `None` if it still runs after all
+/// that time. `slow` is told once when it takes long.
+fn wait_for(process: &elevated::Process, slow: impl FnOnce()) -> Option<u32> {
+    process.wait(SLOW_AFTER).or_else(|| {
+        slow();
+        process.wait(WAIT_MOST)
+    })
 }
 
-fn read_setup(path: &Path) -> Result<Vec<u8>, String> {
-    let mut bytes = Vec::new();
-    File::open(path).and_then(|f| f.take(2_000_000).read_to_end(&mut bytes)).map_err(|e| e.to_string())?;
-    checked(&bytes, EXE_SHA)?;
-    Ok(bytes)
-}
-
-fn run_driver(dir: &Path, remove: bool) -> Result<(), String> {
-    let setup = dir.join(SETUP);
-    if remove {
-        // Use the installed copy offline. Never execute a registry command or
-        // run from a folder that another user could populate with DLLs.
-        if !registered(SERVICE) || !registered(UNINSTALL) {
-            return Err("Missing VB-CABLE registration".into());
-        }
-        let installed = super::shell::read_reg_sz(
-            windows::Win32::System::Registry::HKEY_LOCAL_MACHINE,
-            UNINSTALL,
-            "UninstallString",
-        )
-        .ok_or("Missing VB-CABLE setup")?;
-        let path = Path::new(installed.trim_matches('"'));
-        if !matches!(path.components().next(), Some(std::path::Component::Prefix(p)) if matches!(p.kind(), std::path::Prefix::Disk(_)))
-            || !path.is_absolute()
-            || path.file_name() != setup.file_name()
-        {
-            return Err("Unexpected VB-CABLE setup path".into());
-        }
-        let bytes = read_setup(path)?;
-        File::create_new(&setup).and_then(|mut f| f.write_all(&bytes)).map_err(|e| e.to_string())?;
-    } else {
-        let bytes = super::http::get(URL, 2_000_000)?;
-        unpack(&bytes, dir)?;
-        read_setup(&setup)?;
-        if detect().present {
-            return Err("Cable already present".into());
-        }
-    }
-    let status = std::process::Command::new(setup)
-        .current_dir(dir)
-        .args([if remove { "-u" } else { "-i" }, "-h"])
-        .status()
-        .map_err(|e| e.to_string())?;
-    if !matches!(status.code(), Some(0 | 3010)) {
-        return Err("VB-CABLE setup failed".into());
-    }
-    Ok(())
-}
-
-/// The elevated copy accepts exactly one fixed operation and no paths or URLs.
-pub fn handle_setup() -> Option<std::process::ExitCode> {
-    use std::process::ExitCode;
-    let mut args = std::env::args_os().skip(1);
-    let remove = match args.next()?.to_str()? {
-        INSTALL => false,
-        REMOVE => true,
-        _ => return None,
-    };
-    if args.next().is_some() || !elevated::is_elevated() {
-        return Some(ExitCode::FAILURE);
-    }
-    let Some(parent) = super::admin_folder::windows_dir() else { return Some(ExitCode::FAILURE) };
-    let name = format!("NectarLink-Mic-{:032x}", rand::random::<u128>());
-    let Ok(dir) = super::admin_folder::create(&parent, &name) else { return Some(ExitCode::FAILURE) };
-    let result = run_driver(&dir, remove);
-    let _ = std::fs::remove_dir_all(dir);
-    Some(if result.is_ok() { ExitCode::SUCCESS } else { ExitCode::FAILURE })
-}
-
-fn setup(remove: bool) -> Result<&'static str, String> {
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let before = if remove { Vec::new() } else { defaults() };
-    let process = match elevated::start(&exe, if remove { REMOVE } else { INSTALL }) {
-        Ok(p) => p,
-        Err(elevated::Error::Declined) => return Ok(""),
-        Err(elevated::Error::Other(e)) => return Err(e),
-    };
-    let code = process.wait(Duration::from_secs(300));
-    if remove {
-        // Keep the saved route so a missing mic never falls back to the speakers.
-        for _ in 0..18 {
-            if code != Some(0) || (!registered(UNINSTALL) && !detect().ready()) {
-                break;
-            }
+/// Tries `done` for about eight seconds: Windows shows a change to its devices
+/// a moment after the setup ended.
+fn soon(done: impl Fn() -> bool) -> bool {
+    (0..18).any(|look| {
+        if look > 0 {
             std::thread::sleep(Duration::from_millis(450));
         }
-        return Ok(removal_result(code, registered(UNINSTALL), detect().ready()));
-    }
-
-    let mut device = detect();
-    for _ in 0..18 {
-        if device.ready() || code != Some(0) {
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(450));
-        device = detect();
-    }
-    restore_defaults(&before);
-    if code != Some(0) || (!device.ready() && !registered(UNINSTALL)) {
-        return Err(format!("VB-CABLE setup returned {code:?} without a usable pair"));
-    }
-    // Remember the destination even if Windows needs a restart to expose it.
-    crate::phone_mic::set_output(ROUTE.to_owned());
-    if device.state() == "stock"
-        && let Err(e) = rename(&device, false)
-    {
-        tracing::warn!(%e, "VB-CABLE is ready with its original name");
-        return Ok("unchanged");
-    }
-    Ok("restart")
+        done()
+    })
 }
 
-pub fn run(action: &str) -> &'static str {
-    let cable = detect();
+fn start_helper(word: &str) -> Result<Option<elevated::Process>, String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    match elevated::start(&exe, word) {
+        Ok(process) => Ok(Some(process)),
+        Err(elevated::Error::Declined) => Ok(None),
+        Err(elevated::Error::Other(e)) => Err(e),
+    }
+}
+
+fn remove(slow: impl FnOnce()) -> &'static str {
+    let process = match start_helper(helper::REMOVE) {
+        Ok(Some(process)) => process,
+        Ok(None) => return "",
+        Err(e) => {
+            tracing::warn!(%e, "microphone removal didn't start");
+            return "remove_failed";
+        }
+    };
+    let Some(code) = wait_for(&process, slow) else {
+        tracing::warn!("microphone removal still runs");
+        return "still";
+    };
+    if code != 0 {
+        tracing::warn!(why = ?helper::Failed::from_code(code), "microphone removal failed");
+        return "remove_failed";
+    }
+    if !soon(|| !registered(UNINSTALL) && !detect().ready()) {
+        tracing::warn!("microphone removal ended, but the cable is still there");
+        return "remove_failed";
+    }
+    cable_was_removed();
+    "removed"
+}
+
+fn install(slow: impl FnOnce()) -> &'static str {
+    // Before anything is changed: this may be all that's left after a restart.
+    kept::update(|kept| {
+        *kept = kept::Kept { defaults: kept::defaults(), since: kept::now(), ..Default::default() };
+    });
+    let process = match start_helper(helper::INSTALL) {
+        Ok(Some(process)) => process,
+        started => {
+            kept::update(|kept| *kept = kept::Kept::default());
+            let Err(e) = started else { return "" };
+            tracing::warn!(%e, "microphone setup didn't start");
+            return "failed";
+        }
+    };
+    let Some(code) = wait_for(&process, slow) else {
+        // It may well end later: the default devices are looked after then too.
+        tracing::warn!("microphone setup still runs");
+        finish_later();
+        return "still";
+    };
+    if code != 0 {
+        let why = helper::Failed::from_code(code);
+        tracing::warn!(?why, "microphone setup failed");
+        // VB-Audio's setup can have got as far as the cable.
+        if detect().present && matches!(why, helper::Failed::Setup(_) | helper::Failed::Other(_)) {
+            finish_later();
+        } else {
+            kept::update(|kept| *kept = kept::Kept::default());
+        }
+        return why.result();
+    }
+    let ready = soon(|| detect().ready());
+    if !ready && !registered(UNINSTALL) {
+        tracing::warn!("microphone setup ended without a cable");
+        kept::update(|kept| *kept = kept::Kept::default());
+        return "failed";
+    }
+    kept::update(|kept| {
+        kept.installed = true;
+        kept.rename = true;
+    });
+    // Remember the destination even if Windows needs a restart to expose it.
+    crate::phone_mic::set_output(ROUTE.to_owned());
+    // Names it and restores the default devices: now, or after the restart.
+    finish_later();
+    "restart"
+}
+
+/// Does what the user clicked in Settings: what to say about it, "" for nothing.
+/// `slow` is told when it takes long.
+pub fn run(action: &str, slow: impl FnOnce()) -> &'static str {
+    let cable = look();
     match action {
-        "remove" => setup(true).unwrap_or_else(|e| {
-            tracing::warn!(%e, "microphone removal failed");
-            "remove_failed"
-        }),
-        "install" if !cable.present => setup(false).unwrap_or_else(|e| {
-            tracing::warn!(%e, "microphone setup failed");
-            "failed"
-        }),
+        "remove" if cable.removable() => remove(slow),
+        "install" if !cable.present && !by_hand() => install(slow),
         "use" if cable.ready() => {
             crate::phone_mic::set_output(ROUTE.to_owned());
             ""
@@ -391,24 +401,14 @@ pub fn run(action: &str) -> &'static str {
                 ""
             }
         }
-        _ => "check",
+        // It changed since Settings looked, and Settings looks again now.
+        _ => "",
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn removal_requires_a_successful_exit_and_disappearing_registration_and_pair() {
-        assert_eq!(removal_result(Some(0), false, false), "removed");
-
-        for code in [Some(1), None, Some(1223)] {
-            assert_eq!(removal_result(code, false, false), "remove_failed");
-        }
-        assert_eq!(removal_result(Some(0), true, false), "remove_failed");
-        assert_eq!(removal_result(Some(0), false, true), "remove_failed");
-    }
 
     #[test]
     fn only_the_standard_cable_can_be_set_up() {
@@ -435,21 +435,34 @@ mod tests {
     }
 
     #[test]
-    fn a_substituted_setup_package_is_never_opened() {
-        let dir = tempfile::tempdir().unwrap();
-        assert!(unpack(b"wrong file", dir.path()).is_err());
-        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+    fn the_usual_output_is_played_into_also_under_a_new_name() {
+        let named =
+            |names: &[&str]| stereo(names.iter().map(|n| (format!("id of {n}"), (*n).into())).collect());
+        assert_eq!(named(&["CABLE In 16 Ch", "CABLE Input"]).as_deref(), Some("id of CABLE Input"));
+        assert_eq!(named(&["CABLE In 16 Ch", "To my calls"]).as_deref(), Some("id of To my calls"));
+        // Turned off, or impossible to tell.
+        assert_eq!(named(&["CABLE In 16 Ch"]), None);
+        assert_eq!(named(&["One", "Two"]), None);
+        assert_eq!(named(&[]), None);
     }
 
     #[test]
-    #[ignore = "requires the separately distributed VB-Audio package"]
-    fn reviewed_package_extracts_without_running_the_installer() {
-        let dir = tempfile::tempdir().unwrap();
-        let package = std::env::var_os("NECTARLINK_MIC_PACKAGE").unwrap();
-        let bytes = std::fs::read(Path::new(&package).join("VB-CABLE/VBCABLE_Driver_Pack46.zip")).unwrap();
-        unpack(&bytes, dir.path()).unwrap();
-        assert!(read_setup(&dir.path().join(SETUP)).is_ok());
-        assert!(read_setup(&dir.path().join("VBCABLE_Setup.exe")).is_err());
-        assert!(dir.path().join("vbaudio_cable64_win10.cat").is_file());
+    fn only_a_cable_from_here_is_offered_for_removal() {
+        let mut cable = Cable::unclear();
+        assert!(!cable.removable() && !cable.is_gone());
+        cable.ours = true;
+        assert!(cable.removable());
+        // Before the restart it's there and can't be used yet.
+        assert_eq!(cable.state(), "blocked");
+        cable.waiting = true;
+        assert_eq!(cable.state(), "restart");
+        assert!(!Cable { ours: true, ..Default::default() }.removable());
+    }
+
+    #[test]
+    fn a_change_is_waited_for_a_moment() {
+        let looks = std::cell::Cell::new(0);
+        assert!(soon(|| looks.replace(looks.get() + 1) == 1));
+        assert_eq!(looks.get(), 2);
     }
 }

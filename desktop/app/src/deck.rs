@@ -217,6 +217,8 @@ pub fn init(data_dir: &Path) {
             #[cfg(not(target_os = "macos"))]
             crate::speakers::devices_changed();
             crate::call_audio::outputs_changed();
+            #[cfg(windows)]
+            crate::phone_mic::devices_changed();
             core_host::spawn(refresh_live_state());
             // A phone that looks at the outputs hears of it too (#1731).
             if let Some(node) = core_host::node() {
