@@ -291,6 +291,18 @@ pub fn received_folder_label() -> String {
     }
 }
 
+/// Whether this PC has a backup of a phone's texts and calls, which goes with
+/// the user's data: maybe the only copy, when the phone is gone.
+pub fn has_texts_backup() -> bool {
+    user_data_dir().is_some_and(|data| holds_texts_backup(&data))
+}
+
+fn holds_texts_backup(data_dir: &Path) -> bool {
+    std::fs::read_dir(crate::texts_backup::dir_in(data_dir)).is_ok_and(|files| {
+        files.flatten().any(|file| file.path().extension().is_some_and(|e| e.eq_ignore_ascii_case("db")))
+    })
+}
+
 pub fn remove_user_data() {
     let Some(data) = user_data_dir() else { return };
     if let Err(e) = std::fs::remove_dir_all(&data)
@@ -613,6 +625,19 @@ mod tests {
             r"/S /DESKTOP=0 /ADMINONLY=0 /PROGRESS=C:\Users\O'Brien\p.txt /D=D:\My Apps\Nectarlink",
             "nothing is looked for after the apostrophe"
         );
+    }
+
+    #[test]
+    fn a_texts_backup_is_found_before_its_folder_goes() {
+        let data = tempfile::tempdir().unwrap();
+        assert!(!holds_texts_backup(data.path()), "never backed up");
+        let dir = data.path().join("texts-backup");
+        std::fs::create_dir(&dir).unwrap();
+        // What a deleted backup can leave.
+        std::fs::write(dir.join("phone.export"), "x").unwrap();
+        assert!(!holds_texts_backup(data.path()));
+        std::fs::write(dir.join("phone.db"), "x").unwrap();
+        assert!(holds_texts_backup(data.path()));
     }
 
     #[test]
