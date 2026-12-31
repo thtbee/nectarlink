@@ -36,7 +36,9 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 ├── notifications.key             AES-256-GCM key for the two below, sealed by the KeyProtector (desktop)
 ├── notification-history.enc      Dismissed notifications, 1 to 30 days, sealed (desktop)
 ├── notification-cleared.enc      Keys of notifications cleared here, sealed (desktop)
-├── messages-local.json           Conversations archived, deleted or marked unread here (desktop)
+├── conversations.key             AES-256-GCM key for the two below, sealed by the KeyProtector (desktop)
+├── messages-local.enc            Conversations archived, deleted or marked unread here, sealed (desktop)
+├── badges.enc                    Notifications, texts and missed calls that were looked at, sealed (desktop)
 ├── texts-backup/<phone id>.db    Texts and calls backup, each row sealed (desktop, opt-in)
 ├── contacts-backup/<phone id>.json  Where a contacts backup's files are; no contact in it (desktop, opt-in)
 ├── desktop-settings.json         The app's settings, with those of a newer version, 200 and 64 KiB at most (desktop)
@@ -102,6 +104,7 @@ What the user wants gone at each start (`StartEmpty`: `clipboard`, `transfers`, 
 - **transfers**: `timeline` rows of kind `file`. **timeline**: every other row that isn't a chat's note. **chats**: notes with `target = ''` (sent or received) and all of `chat_threads`, `chat_messages` and `chat_pictures`. A note that waits, is on its way or failed stays, and nothing is owed to the other device.
 - **clipboard**: unpinned clips, with their `timeline` rows. When the key store is locked they go as soon as the index can be read (`ClipboardHistoryStore::start_empty`).
 - **notifications**, on the PC only and by the app itself: `notification_store::start_empty_at` removes `notification-history.enc`, a plain one from 0.1.7 and copies set aside, before the core starts. Nothing in it has to stay, so it isn't opened and a locked key store doesn't matter. A file that can't be removed isn't read, and is tried again before each save. `notification-cleared.enc` stays, or what was cleared here would come back.
+- With **chats**, the PC also drops the chats that were archived or marked unread from `messages-local.enc`. Which ones were deleted stays, without their names, or an old notification would bring them back. The marks on texts and `badges.enc` stay too: the phone still has those.
 - `send_queue`, `cancelled_transfers`, `finished_transfers`, peers and `meta` aren't touched, nor is the copy from before an upgrade.
 - The PC passes it once per process. Android's core also stops in the background and starts again in the same process, so `EmptyStart` passes it only in the first start of a process and the first after **Quit**.
 
@@ -129,6 +132,7 @@ In addition to SQLite conversation threads, the desktop app maintains fast JSON-
 - `notification-cleared.enc`: The device, key and post time of each notification cleared here, sealed the same way: a key can name a chat or a phone number.
 - **Taking over from 0.1.7:** a plain `notification-history.json` or `notification-cleared.json` is joined to the sealed list, which is written, flushed, read back and compared before the plain file goes. If the PC stops anywhere in between, both are there at the next start and the same notification counts once.
 - **A list that won't open:** it's left alone and nothing is saved over it until the key store has opened `identity.key` in the same run. Only then is it known to be another account's or damaged, not locked, and the list and `notifications.key` are renamed to `.bad`, kept for 31 days, and a new list starts. **Clear** removes those too.
+- `messages-local.enc` and `badges.enc` (`desktop/app/src/conversation_marks.rs`) are kept the same way, with a key of their own, `conversations.key`, so clearing one never costs the other. A chat's ID has its name in it: a deleted chat is kept under a hash of the ID, and `badges.enc` names no chats. A plain `messages-local.json` or `badges.json` of 0.1.8 is taken over as above, each time there is one. **Clear everything** removes both, with every copy.
 - `cache/images/<hash>.pic`: Pictures in notifications, sealed with a key made at each start and never written down. All go at the start and when quitting. `cache/pictures-shown/` has the plain copies a system pop-up or another app is showing.
 
 ## Persistent Bidirectional Send Queue (`send_queue`)

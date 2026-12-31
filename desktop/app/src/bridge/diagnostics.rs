@@ -619,6 +619,7 @@ impl qobject::Diagnostics {
                     | Changes::DATA_RETENTION
             });
             crate::notification_store::clear_disk();
+            crate::conversation_marks::clear(&core_host::host().data_dir);
             crate::messages::clear_cache();
             crate::photos::clear_cache();
             crate::calls::clear_photos();

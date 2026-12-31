@@ -81,15 +81,15 @@ fn unread() -> MutexGuard<'static, Unread> {
     UNREAD.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// A list kept sealed, and the plain file 0.1.7 and earlier kept it in.
-struct SealedList {
-    sealed: &'static str,
-    plain: &'static str,
+/// A list or a map kept sealed, and the plain file an earlier version kept it in.
+pub(crate) struct SealedList {
+    pub(crate) sealed: &'static str,
+    pub(crate) plain: &'static str,
 }
 
 /// What reading a sealed file found.
 enum Opened<T> {
-    List(Vec<T>),
+    List(T),
     Missing,
     /// Something holds the file: it can be read later.
     Held,
@@ -101,25 +101,25 @@ impl SealedList {
     /// What's kept, or `None` while that can't be known. A plain file an earlier
     /// version left is `join`ed to it (the sealed list, then the plain one) and
     /// sealed. `give_up`: a file the key doesn't open is set aside.
-    fn read<T: Serialize + DeserializeOwned>(
+    pub(crate) fn read<T: Default + Serialize + DeserializeOwned, P: DeserializeOwned>(
         &self,
         dir: &Path,
         seal: &DataKey,
         wait: bool,
         give_up: bool,
-        join: impl FnOnce(Vec<T>, Vec<T>) -> Vec<T>,
-    ) -> Option<Vec<T>> {
+        join: impl FnOnce(T, P) -> T,
+    ) -> Option<T> {
         let path = dir.join(self.sealed);
         let sealed = match open_list(&path, seal, wait) {
             Opened::List(list) => list,
-            Opened::Missing => Vec::new(),
+            Opened::Missing => T::default(),
             Opened::Locked if give_up => {
                 tracing::warn!(file = self.sealed, "can't open this here; set aside, starting empty");
                 state_file::set_aside(&path);
                 if path.exists() {
                     return None;
                 }
-                Vec::new()
+                T::default()
             }
             Opened::Held => return None,
             Opened::Locked => {
@@ -131,7 +131,8 @@ impl SealedList {
             }
         };
         let plain_path = dir.join(self.plain);
-        let plain = if wait { state_file::read(&plain_path) } else { state_file::read_once(&plain_path) };
+        let plain: Kept<P> =
+            if wait { state_file::read(&plain_path) } else { state_file::read_once(&plain_path) };
         let plain = match plain {
             Kept::Read(plain) => plain,
             Kept::Missing | Kept::Corrupt => {
@@ -152,12 +153,12 @@ impl SealedList {
 
     /// Keeps `list`, or nothing when it's empty. A plain file goes once the
     /// sealed one was read back.
-    fn save<T: Serialize>(&self, dir: &Path, seal: &DataKey, list: &[T]) -> std::io::Result<()> {
-        if list.is_empty() {
+    pub(crate) fn save(&self, dir: &Path, seal: &DataKey, list: &impl Serialize) -> std::io::Result<()> {
+        let json = serde_json::to_vec(list).map_err(std::io::Error::other)?;
+        if json == b"[]" || json == b"{}" {
             return self.remove(dir);
         }
         let path = dir.join(self.sealed);
-        let json = serde_json::to_vec(list).map_err(std::io::Error::other)?;
         state_file::write_private(&path, &seal.protect(&json)?)?;
         let plain = dir.join(self.plain);
         if plain.exists() {
@@ -181,7 +182,7 @@ impl SealedList {
     }
 
     /// Removes the list and every copy of it, also those set aside.
-    fn erase(&self, dir: &Path) -> std::io::Result<()> {
+    pub(crate) fn erase(&self, dir: &Path) -> std::io::Result<()> {
         let removed = self.remove(dir);
         for name in [self.sealed, self.plain] {
             remove(&beside(&dir.join(name), ".bad"))?;
@@ -570,30 +571,39 @@ fn clear_disk_in(data_dir: &Path, seal: Option<&DataKey>) {
             *saved = Some(Vec::new());
         }
     }
-    let _ = remove(&beside(&data_dir.join(KEY_FILE), ".bad"));
+    remove_aside(data_dir, KEY_FILE);
     // Nothing is sealed with it any more, so an unreadable one can go.
     if let Some(seal) = seal {
         seal.replace_unreadable();
     }
 }
 
-/// Lets go of what was set aside so long ago that nothing in it would still be
-/// shown.
+/// Removes what was set aside from `name`.
+pub(crate) fn remove_aside(dir: &Path, name: &str) {
+    let _ = remove(&beside(&dir.join(name), ".bad"));
+}
+
 fn remove_old_copies(dir: &Path) {
+    remove_old(dir, &[&HISTORY, &CLEARED], KEY_FILE);
+}
+
+/// Lets go of what was set aside from `lists`, sealed with the key in `key_file`, so long
+/// ago that nothing in it would still be shown.
+pub(crate) fn remove_old(dir: &Path, lists: &[&SealedList], key_file: &str) {
     let aside = |name: &str| beside(&dir.join(name), ".bad");
     let old = |path: &Path| {
         fs::metadata(path)
             .and_then(|m| m.modified())
             .is_ok_and(|t| t.elapsed().is_ok_and(|age| age > KEEP_ASIDE))
     };
-    for copy in [HISTORY.sealed, HISTORY.plain, CLEARED.sealed, CLEARED.plain].map(aside) {
+    for copy in lists.iter().flat_map(|list| [list.sealed, list.plain]).map(aside) {
         if old(&copy) {
             let _ = remove(&copy);
         }
     }
     // The key stays as long as something it may open.
-    if !aside(HISTORY.sealed).exists() && !aside(CLEARED.sealed).exists() {
-        let _ = remove(&aside(KEY_FILE));
+    if !lists.iter().any(|list| aside(list.sealed).exists()) {
+        let _ = remove(&aside(key_file));
     }
 }
 
@@ -699,6 +709,7 @@ pub fn start(dir: PathBuf) {
     let pruner = std::thread::Builder::new().name("prune-history".into()).spawn(move || {
         loop {
             remove_old_copies(&copies);
+            crate::conversation_marks::remove_old_copies(&copies);
             std::thread::sleep(Duration::from_secs(600));
             core_host::host().hub.update(|s| s.prune_history(unix_ms(SystemTime::now())));
             // Their pictures too: an always-on PC otherwise keeps them until a restart.
