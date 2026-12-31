@@ -19,11 +19,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
 import org.robolectric.shadow.api.Shadow
 
 /** Which app Elevated offers beside Wireless debugging: Shizuku, or Shevery (#1865). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
+@ConscryptMode(ConscryptMode.Mode.OFF)
 class ShizukuAppTest {
     private val context: Application get() = RuntimeEnvironment.getApplication()
 
