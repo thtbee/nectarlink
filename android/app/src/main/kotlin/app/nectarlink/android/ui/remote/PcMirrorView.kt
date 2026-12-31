@@ -265,6 +265,8 @@ internal fun PcMirrorView(
         else -> PcPadShows.PAD
     }
     val padUp = padShown && padShows == PcPadShows.PAD
+    // Only while the pad is there to arrange: with the phone upright a controller plays on. Read by the handlers too.
+    val padArranging by rememberUpdatedState(padDraft != null && padShown)
     // With the Gamepad the pointer is always the one a finger drags, whatever full screen is set to:
     // it reaches small buttons, and what lies under the bar.
     val mouseActive = isFullScreen && controlsEnabled &&
@@ -367,7 +369,7 @@ internal fun PcMirrorView(
             if (isFullScreen && controlsEnabled && PhysicalGamepadMapper.shouldAutoHide(
                     autoHideEnabled = currentAutoHideGamepad,
                     currentlyHidden = currentControlsHidden,
-                    choosing = padChoosing || padDraft != null,
+                    choosing = padChoosing || padArranging,
                     activePhysicalInput = true,
                     nowMs = now,
                     revealedManuallyAtMs = revealedControlsAtMs,
@@ -381,14 +383,14 @@ internal fun PcMirrorView(
             val before = padTouch.get().merge(padRef.getAndSet(snap))
             val after = padTouch.get().merge(snap)
             padDrawn = after
-            if (padSends.get() && padDraft == null && after != before) {
+            if (padSends.get() && !padArranging && after != before) {
                 core.remotePad(pcId, after, coalesce = !(urgent || after.isUrgentAfter(before)))
             }
         },
     )
     val padWanted = controlsEnabled && pcInfo.online && !pcInfo.onlyBluetooth && !captureFailed && secureScreen == null &&
         // Arranging the pad leaves a controller that's plugged in where it is, and plugs none in.
-        padOnScreen && (padDraft == null || padAccess == Core.PadAccess.Allowed) && (padOpen || (pcInfo.takesGamepad && physicalGamepad.hasController))
+        padOnScreen && (!padArranging || padAccess == Core.PadAccess.Allowed) && (padOpen || (pcInfo.takesGamepad && physicalGamepad.hasController))
     val padAllowedState = padAccess == Core.PadAccess.Allowed && padWanted
     SideEffect { padSends.set(padAllowedState) }
 
@@ -396,21 +398,21 @@ internal fun PcMirrorView(
         val before = padTouch.getAndSet(next).merge(padRef.get())
         val after = next.merge(padRef.get())
         padDrawn = after
-        if (padSends.get() && padDraft == null && after != before) core.remotePad(pcId, after, coalesce = !after.isUrgentAfter(before))
+        if (padSends.get() && !padArranging && after != before) core.remotePad(pcId, after, coalesce = !after.isUrgentAfter(before))
     }
 
     /** What the PC's controller has down now: nothing while the pad is arranged. */
-    fun padHeld(): PadSnapshot = if (padDraft != null) PadSnapshot() else padTouch.get().merge(padRef.get())
-    LaunchedEffect(padDraft != null) {
-        if (padDraft != null && padSends.get()) core.remotePad(pcId, PadSnapshot(), coalesce = false)
+    fun padHeld(): PadSnapshot = if (padArranging) PadSnapshot() else padTouch.get().merge(padRef.get())
+    LaunchedEffect(padArranging) {
+        if (padArranging && padSends.get()) core.remotePad(pcId, PadSnapshot(), coalesce = false)
     }
     // The mouse, the keyboard, the options or Windows' question came: every finger lets go. Here too,
     // because a pad that's gone at once can't say so itself.
-    val padTakesTouches = padUp && !padChoosing && padDraft == null && secureScreen == null
+    val padTakesTouches = padUp && !padChoosing && !padArranging && secureScreen == null
     LaunchedEffect(padTakesTouches) { if (!padTakesTouches) onPadTouch(PadSnapshot()) }
     val padRumbling = rememberPadRumble(
         core, pcId,
-        on = padAllowedState && padOptions.rumble && padDraft == null,
+        on = padAllowedState && padOptions.rumble && !padArranging,
         controllerId = physicalGamepad.connectedDevices.firstOrNull()?.id,
     )
     val physicalPadRecent = rememberPhysicalGamepadRecentlyActive(physicalGamepad.lastActivityMs)

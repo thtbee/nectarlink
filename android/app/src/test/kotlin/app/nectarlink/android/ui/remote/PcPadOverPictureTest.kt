@@ -3,12 +3,19 @@
 package app.nectarlink.android.ui.remote
 
 import android.app.Application
+import android.content.res.Configuration
+import android.view.InputDevice
+import android.view.KeyEvent
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
@@ -46,14 +53,36 @@ class PcPadOverPictureTest {
     private val app = RuntimeEnvironment.getApplication()
     private val scene = ControlPcScene(app)
     private lateinit var backs: OnBackPressedDispatcher
+    private var upright by mutableStateOf(false)
+    private var controller: PhysicalGamepadEventHandler? = null
+    private val host = object : PhysicalGamepadInputHost {
+        override fun registerGamepadHandler(token: Any, handler: PhysicalGamepadEventHandler) {
+            controller = handler
+        }
+
+        override fun unregisterGamepadHandler(token: Any) {
+            controller = null
+        }
+    }
 
     private fun fullScreen(device: Device = ControlPcScene.pc()) {
         scene.running()
         scene.paired(device)
         compose.setContent {
             backs = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
+            val turned = Configuration(LocalConfiguration.current).apply {
+                if (upright) {
+                    orientation = Configuration.ORIENTATION_PORTRAIT
+                    screenWidthDp = 393
+                    screenHeightDp = 873
+                }
+            }
             NectarlinkTheme(Appearance(dynamicColor = false)) {
-                CompositionLocalProvider(LocalReducedMotion provides true) {
+                CompositionLocalProvider(
+                    LocalReducedMotion provides true,
+                    LocalConfiguration provides turned,
+                    LocalPhysicalGamepadHost provides host,
+                ) {
                     Box(Modifier.fillMaxSize()) {
                         RemoteScreen(
                             device = device, core = scene.core, sensitivity = 1f, onBack = {}, initialMode = RemoteMode.Screen,
@@ -200,6 +229,30 @@ class PcPadOverPictureTest {
         assertTrue(scene.pads.isEmpty())
         back()
         assertEquals("and it plays after", PadSnapshot(), onPc())
+    }
+
+    private fun controllerA(action: Int) {
+        val event = KeyEvent(100L, 100L, action, KeyEvent.KEYCODE_BUTTON_A, 0, 0, 7, 0, 0, InputDevice.SOURCE_GAMEPAD)
+        compose.runOnUiThread { assertTrue(controller!!.onKeyEvent(event)) }
+    }
+
+    @Test
+    fun `a controller plays on when the phone is turned upright while the pad is arranged`() {
+        fullScreen()
+        press(R.string.gamepad_open)
+        customize()
+        controllerA(KeyEvent.ACTION_DOWN)
+        assertEquals("nothing is pressed while it's arranged", PadSnapshot(), onPc())
+        upright = true
+        compose.waitForIdle()
+        controllerA(KeyEvent.ACTION_UP)
+        assertEquals(PadSnapshot(), onPc())
+        controllerA(KeyEvent.ACTION_DOWN)
+        assertEquals(PadSnapshot(PadSnapshot.A), onPc())
+        // Sideways again the arranging goes on, and the PC lets go.
+        upright = false
+        assertEquals(PadSnapshot(), onPc())
+        assertEquals("plugged in once", 1, scene.pads.count { it.second })
     }
 
     @Test
