@@ -445,7 +445,8 @@ struct Asker;
 
 impl Asker {
     fn new() -> Option<Self> {
-        (!ASKING.swap(true, std::sync::atomic::Ordering::AcqRel)).then_some(Self)
+        // Made only by the one who asks: any other would end the asking as it's dropped.
+        if ASKING.swap(true, std::sync::atomic::Ordering::AcqRel) { None } else { Some(Self) }
     }
 }
 
