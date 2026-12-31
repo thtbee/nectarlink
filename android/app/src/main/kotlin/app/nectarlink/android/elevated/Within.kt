@@ -8,6 +8,18 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import kotlin.concurrent.thread
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/**
+ * Runs [stop] once [lock] is free, without holding up the caller, unless [wanted] says then that
+ * it's no longer meant to stop.
+ */
+internal fun CoroutineScope.stopOnceFree(lock: Mutex, wanted: () -> Boolean, stop: () -> Unit): Job =
+    launch { lock.withLock { if (wanted()) stop() } }
 
 /**
  * [block]'s result, or an [IOException] when it takes longer than [ms]: for

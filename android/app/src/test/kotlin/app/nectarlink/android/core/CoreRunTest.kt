@@ -6,6 +6,7 @@ import android.app.Application
 import app.nectarlink.core.NectarlinkNode
 import app.nectarlink.core.NoHandle
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -244,6 +245,29 @@ class CoreRunTest {
         quit = false
         settle(begin())
         assertSame("opened again", opened.single(), runs.node)
+    }
+
+    @Test
+    fun aStopDoesntWaitForWhatBlocksBesideTheRun() {
+        settle(begin())
+        val blocking = CompletableDeferred<Unit>()
+        val answered = CountDownLatch(1)
+        // As a request to a server that doesn't answer: a cancel can't end it.
+        val hangs = runs.current!!.beside.launch(Dispatchers.IO) {
+            blocking.complete(Unit)
+            answered.await()
+        }
+        within { blocking.await() }
+        try {
+            within { stop().join() }
+            assertEquals("the node is closed", opened.toList(), closed.toList())
+            assertTrue("still hanging, and cancelled", hangs.isCancelled && !hangs.isCompleted)
+            settle(begin())
+            assertSame("and the next start isn't held up", opened[1], runs.node)
+        } finally {
+            answered.countDown()
+        }
+        within { hangs.join() }
     }
 
     @Test

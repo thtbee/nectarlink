@@ -31,6 +31,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Starts the core with the process and keeps it for the app's lifetime. */
 class NectarlinkApplication : Application(), DefaultLifecycleObserver {
@@ -216,7 +217,8 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         val stopped = core.stop(closed = true)
         return scope.launch {
             stopped.join()
-            Elevated.stop()
+            // The helper gets a moment to end. Behind a start that hangs it ends later, and Quit is done.
+            withTimeoutOrNull(HELPER_STOP_MS) { Elevated.stopSoon().join() }
             app.nectarlink.android.mirror.PhoneScreenShare.clearOthers(getSystemService(NotificationManager::class.java))
         }
     }
@@ -279,6 +281,9 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
     companion object {
         const val STOP_DELAY_MS = 5_000L
         private const val REMINDERS_DELAY_MS = 5_000L
+
+        /** How long Quit waits for the Elevated helper to stop. */
+        private const val HELPER_STOP_MS = 1_000L
 
         /** Android's CONFIG_ASSETS_PATHS, which its SDK keeps to itself: new Material You colours come with it. */
         private const val CONFIG_ASSETS_PATHS = Int.MIN_VALUE
