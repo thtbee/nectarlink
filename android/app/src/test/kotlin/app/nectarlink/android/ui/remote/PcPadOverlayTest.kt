@@ -74,6 +74,7 @@ class PcPadOverlayTest {
     private var options by mutableStateOf(GamepadOptions(introSeen = true))
     private var look by mutableStateOf(Appearance(theme = "bloom", mode = "light", dynamicColor = false))
     private var picture by mutableStateOf(Color.White)
+    private var draft by mutableStateOf<PadArrangement?>(null)
     private val did = mutableListOf<String>()
 
     private fun show(width: Int = 873, height: Int = 393) {
@@ -107,6 +108,8 @@ class PcPadOverlayTest {
                             onRetry = { did += "retry" },
                             onOpenDownload = { did += "download" },
                             onLeave = { did += "leave" },
+                            draft = draft,
+                            onDraft = { draft = it },
                         )
                     }
                 }
@@ -169,6 +172,28 @@ class PcPadOverlayTest {
         compose.runOnIdle { assertEquals(82, options.visibility) }
         compose.onNodeWithText(text(R.string.gamepad_leave)).performScrollTo().performClick()
         compose.runOnIdle { assertEquals(listOf("download", "retry", "leave", "leave"), did) }
+    }
+
+    @Test
+    fun `Customize saves for the pad over the picture alone`() {
+        show()
+        button(R.string.gamepad_options, "Desk PC").performClick()
+        compose.onNodeWithText(text(R.string.desk_customize)).performScrollTo().performClick()
+        surface().assertDoesNotExist()
+        val home = PadLayout(IntSize(873, 393), 1f, overPicture = true).guide
+        compose.onRoot().performTouchInput {
+            down(home)
+            for (step in 1..10) moveTo(home - Offset(0f, 10f * step))
+            up()
+        }
+        button(R.string.action_done).performClick()
+        compose.runOnIdle {
+            assertEquals(null, draft)
+            assertEquals(setOf(PadPart.GUIDE), options.arrangementOverPicture.tweaks.keys)
+            assertTrue(options.arrangement.isUsual)
+            assertTrue("nothing got to the PC or the picture", pad.isNeutral && did.isEmpty())
+        }
+        surface().assertExists()
     }
 
     private val looks = mapOf(

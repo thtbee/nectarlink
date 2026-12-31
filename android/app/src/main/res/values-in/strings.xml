@@ -81,6 +81,14 @@
     <string name="gamepad_visibility_faint">Samar</string>
     <string name="gamepad_visibility_medium">Sedang</string>
     <string name="gamepad_visibility_strong">Jelas</string>
+    <string name="gamepad_left_stick">Stik kiri</string>
+    <string name="gamepad_right_stick">Stik kanan</string>
+    <string name="gamepad_dpad">D-pad</string>
+    <string name="gamepad_customize_hint">Seret bagian untuk memindahkannya. Ketuk untuk mengubah ukuran atau menyembunyikannya.</string>
+    <string name="gamepad_move_left">Pindahkan ke kiri</string>
+    <string name="gamepad_move_right">Pindahkan ke kanan</string>
+    <string name="gamepad_save_changes">Simpan perubahan?</string>
+    <string name="gamepad_discard">Buang</string>
     <string name="gamepad_leave">Keluar</string>
     <string name="gamepad_reconnects">Akan tersambung kembali sendiri.</string>
     <string name="gamepad_intro">Ibu jari di stik, telunjuk di atas. Ketuk stik dua kali lalu tahan untuk mengeklik.</string>

@@ -633,6 +633,14 @@
     <string name="gamepad_visibility_faint">Mờ</string>
     <string name="gamepad_visibility_medium">Vừa</string>
     <string name="gamepad_visibility_strong">Rõ</string>
+    <string name="gamepad_left_stick">Cần trái</string>
+    <string name="gamepad_right_stick">Cần phải</string>
+    <string name="gamepad_dpad">Phím điều hướng</string>
+    <string name="gamepad_customize_hint">Kéo một phần để di chuyển. Chạm để đổi kích thước hoặc ẩn.</string>
+    <string name="gamepad_move_left">Di chuyển sang trái</string>
+    <string name="gamepad_move_right">Di chuyển sang phải</string>
+    <string name="gamepad_save_changes">Lưu thay đổi?</string>
+    <string name="gamepad_discard">Bỏ</string>
     <string name="gamepad_leave">Thoát</string>
     <string name="gamepad_reconnects">Sẽ tự kết nối lại.</string>
     <string name="gamepad_intro">Ngón cái đặt trên cần, ngón trỏ ở phía trên. Chạm hai lần vào cần rồi giữ để nhấn.</string>

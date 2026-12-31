@@ -625,6 +625,14 @@
     <string name="gamepad_visibility_faint">淡</string>
     <string name="gamepad_visibility_medium">中</string>
     <string name="gamepad_visibility_strong">濃</string>
+    <string name="gamepad_left_stick">左搖桿</string>
+    <string name="gamepad_right_stick">右搖桿</string>
+    <string name="gamepad_dpad">方向鍵</string>
+    <string name="gamepad_customize_hint">拖曳可移動按鍵，點一下可調整大小或隱藏。</string>
+    <string name="gamepad_move_left">左移</string>
+    <string name="gamepad_move_right">右移</string>
+    <string name="gamepad_save_changes">要儲存變更嗎？</string>
+    <string name="gamepad_discard">捨棄</string>
     <string name="gamepad_leave">離開</string>
     <string name="gamepad_reconnects">會自動重新連線。</string>
     <string name="gamepad_intro">拇指放在搖桿上，食指放在上方。輕點搖桿兩次並按住即可按下搖桿。</string>

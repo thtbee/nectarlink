@@ -634,6 +634,14 @@
     <string name="gamepad_visibility_faint">薄い</string>
     <string name="gamepad_visibility_medium">中</string>
     <string name="gamepad_visibility_strong">濃い</string>
+    <string name="gamepad_left_stick">左スティック</string>
+    <string name="gamepad_right_stick">右スティック</string>
+    <string name="gamepad_dpad">十字キー</string>
+    <string name="gamepad_customize_hint">ドラッグで移動できます。タップするとサイズ変更や非表示ができます。</string>
+    <string name="gamepad_move_left">左へ移動</string>
+    <string name="gamepad_move_right">右へ移動</string>
+    <string name="gamepad_save_changes">変更を保存しますか？</string>
+    <string name="gamepad_discard">破棄</string>
     <string name="gamepad_leave">終了</string>
     <string name="gamepad_reconnects">自動的に再接続します。</string>
     <string name="gamepad_intro">親指はスティック、人差し指は上のボタンへ。スティックを2回タップして長押しすると押し込めます。</string>

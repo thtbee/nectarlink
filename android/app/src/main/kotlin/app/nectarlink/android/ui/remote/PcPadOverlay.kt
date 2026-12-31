@@ -105,8 +105,27 @@ internal fun PcPadOverlay(
     onOpenDownload: () -> Unit,
     onLeave: () -> Unit,
     rumbling: () -> Boolean = { false },
+    /** The parts as somebody arranges them now, or null while nobody does. */
+    draft: PadArrangement? = null,
+    onDraft: (PadArrangement?) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    if (draft != null) {
+        PadArranger(
+            draft = draft,
+            onDraft = onDraft,
+            saved = options.arrangementOverPicture,
+            scale = options.size / 100f,
+            overPicture = options.visibility / 100f,
+            onDone = {
+                onOptions(options.copy(arrangementOverPicture = draft))
+                onDraft(null)
+            },
+            onClose = { onDraft(null) },
+            modifier = modifier,
+        )
+        return
+    }
     val reducedMotion = LocalReducedMotion.current
     val enter = if (reducedMotion) EnterTransition.None else fadeIn(tween(180))
     val exit = if (reducedMotion) ExitTransition.None else fadeOut(tween(180))
@@ -114,7 +133,7 @@ internal fun PcPadOverlay(
     val live = access == Core.PadAccess.Allowed && !held
     val takesTouches by rememberUpdatedState(padUp && !choosing && !held)
     var size by remember { mutableStateOf(IntSize.Zero) }
-    val layout = rememberPadLayout(size, options.size / 100f, overPicture = true)
+    val layout = rememberPadLayout(size, options.size / 100f, overPicture = true, options.arrangementOverPicture)
     val title = stringResource(R.string.gamepad_title, pcName)
     BackHandler(enabled = choosing) { onChoosing(false) }
 
@@ -188,6 +207,10 @@ internal fun PcPadOverlay(
                 },
                 onLeave = onLeave,
                 onDone = { onChoosing(false) },
+                onCustomize = {
+                    onChoosing(false)
+                    onDraft(options.arrangementOverPicture)
+                },
                 overPicture = true,
             )
         }
@@ -212,39 +235,51 @@ private fun PadBar(
     val explored = rememberTouchExploration()
     val away = faint && !explored
     val alpha by animateFloatAsState(if (away) 0.3f else 1f, tween(if (LocalReducedMotion.current) 0 else 150), label = "padBar")
-    val graphite = LocalGraphiteTheme.current
-    val shape = RoundedCornerShape(if (graphite) 3.dp else 20.dp)
-    Box(Modifier.alpha(alpha).height(PadLayout.BAR_HEIGHT.dp)) {
+    BarFrame(strength, line = Color.White.copy(alpha = 0.3f), Modifier.alpha(alpha)) {
+        BarButton(stringResource(R.string.gamepad_open), NectarIcons.Gamepad, picked = !mouse, onClick = onPad)
+        BarButton(stringResource(R.string.pc_mirror_mode_mouse), NectarIcons.MouseCursorFilled, picked = mouse, onClick = onMouse)
+        BarButton(stringResource(R.string.pc_mirror_keyboard), NectarIcons.forKeyboard(false), onClick = onKeyboard)
+        if (mouse) {
+            BarButton(stringResource(R.string.pc_mirror_right_click), NectarIcons.RightClick, onClick = onRightClick)
+            BarButton(stringResource(R.string.remote_key_esc_desc), icon = null, onClick = onEscape)
+        }
+        BarButton(optionsLabel, NectarIcons.MoreVertical, onClick = onOptions)
+    }
+}
+
+/** What the bar's buttons lie on, 48 dp high: the theme's surface, as solid as [strength], with a [line] around it. */
+@Composable
+internal fun BarFrame(strength: Float, line: Color, modifier: Modifier = Modifier, buttons: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(if (LocalGraphiteTheme.current) 3.dp else 20.dp)
+    Box(modifier.height(PadLayout.BAR_HEIGHT.dp)) {
         Box(
             Modifier
                 .matchParentSize()
                 .padding(vertical = 4.dp)
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = strength), shape)
-                .border(1.dp, Color.White.copy(alpha = 0.3f), shape),
+                .border(1.dp, line, shape),
         )
-        Row {
-            BarButton(stringResource(R.string.gamepad_open), NectarIcons.Gamepad, picked = !mouse, onClick = onPad)
-            BarButton(stringResource(R.string.pc_mirror_mode_mouse), NectarIcons.MouseCursorFilled, picked = mouse, onClick = onMouse)
-            BarButton(stringResource(R.string.pc_mirror_keyboard), NectarIcons.forKeyboard(false), onClick = onKeyboard)
-            if (mouse) {
-                BarButton(stringResource(R.string.pc_mirror_right_click), NectarIcons.RightClick, onClick = onRightClick)
-                BarButton(stringResource(R.string.remote_key_esc_desc), icon = null, onClick = onEscape)
-            }
-            BarButton(optionsLabel, NectarIcons.MoreVertical, onClick = onOptions)
-        }
+        Row { buttons() }
     }
 }
 
 /** One of the bar's buttons; without an [icon] it's Esc, in letters. [picked] is null for one that isn't a choice. */
 @Composable
-private fun BarButton(description: String, @DrawableRes icon: Int?, picked: Boolean? = null, onClick: () -> Unit) {
+internal fun BarButton(
+    description: String,
+    @DrawableRes icon: Int?,
+    picked: Boolean? = null,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val ink = if (picked == true) colors.onPrimary else colors.onSurface
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .size(PadLayout.BAR_HEIGHT.dp)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.38f)
             .semantics(mergeDescendants = true) {
                 contentDescription = description
                 if (picked != null) selected = picked

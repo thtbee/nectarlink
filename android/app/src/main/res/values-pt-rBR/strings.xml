@@ -640,6 +640,14 @@
     <string name="gamepad_visibility_faint">Fraca</string>
     <string name="gamepad_visibility_medium">Média</string>
     <string name="gamepad_visibility_strong">Forte</string>
+    <string name="gamepad_left_stick">Analógico esquerdo</string>
+    <string name="gamepad_right_stick">Analógico direito</string>
+    <string name="gamepad_dpad">Direcional</string>
+    <string name="gamepad_customize_hint">Arraste uma parte para movê-la. Toque nela para mudar o tamanho ou ocultá-la.</string>
+    <string name="gamepad_move_left">Mover para a esquerda</string>
+    <string name="gamepad_move_right">Mover para a direita</string>
+    <string name="gamepad_save_changes">Salvar as alterações?</string>
+    <string name="gamepad_discard">Descartar</string>
     <string name="gamepad_leave">Sair</string>
     <string name="gamepad_reconnects">A conexão volta sozinha.</string>
     <string name="gamepad_intro">Polegares nos analógicos, indicadores em cima. Toque duas vezes em um analógico e segure para clicar.</string>

@@ -636,6 +636,14 @@
     <string name="gamepad_visibility_faint">Слабая</string>
     <string name="gamepad_visibility_medium">Средняя</string>
     <string name="gamepad_visibility_strong">Сильная</string>
+    <string name="gamepad_left_stick">Левый стик</string>
+    <string name="gamepad_right_stick">Правый стик</string>
+    <string name="gamepad_dpad">Крестовина</string>
+    <string name="gamepad_customize_hint">Перетащите элемент, чтобы переместить его. Нажмите, чтобы изменить размер или скрыть.</string>
+    <string name="gamepad_move_left">Переместить влево</string>
+    <string name="gamepad_move_right">Переместить вправо</string>
+    <string name="gamepad_save_changes">Сохранить изменения?</string>
+    <string name="gamepad_discard">Не сохранять</string>
     <string name="gamepad_leave">Выйти</string>
     <string name="gamepad_reconnects">Подключится снова само.</string>
     <string name="gamepad_intro">Большие пальцы на стиках, указательные сверху. Чтобы нажать стик, коснитесь его дважды и удерживайте.</string>

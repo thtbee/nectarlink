@@ -646,6 +646,14 @@
     <string name="gamepad_visibility_faint">Tenue</string>
     <string name="gamepad_visibility_medium">Media</string>
     <string name="gamepad_visibility_strong">Fuerte</string>
+    <string name="gamepad_left_stick">Stick izquierdo</string>
+    <string name="gamepad_right_stick">Stick derecho</string>
+    <string name="gamepad_dpad">Cruceta</string>
+    <string name="gamepad_customize_hint">Arrastra una parte para moverla. Tócala para cambiar su tamaño u ocultarla.</string>
+    <string name="gamepad_move_left">Mover a la izquierda</string>
+    <string name="gamepad_move_right">Mover a la derecha</string>
+    <string name="gamepad_save_changes">¿Guardar los cambios?</string>
+    <string name="gamepad_discard">Descartar</string>
     <string name="gamepad_leave">Salir</string>
     <string name="gamepad_reconnects">Se vuelve a conectar solo.</string>
     <string name="gamepad_intro">Pulgares en los sticks, índices arriba. Toca un stick dos veces y mantén para pulsarlo.</string>
