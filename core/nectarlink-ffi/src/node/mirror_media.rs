@@ -162,8 +162,7 @@ impl NectarlinkNode {
         let id = parse_id(&pc_id)?;
         let node = self.node.clone();
         self.run(async move {
-            let run = node.mirror_given(id, core::MIRROR_SCREEN);
-            node.mirror_end_run(id, core::MIRROR_SCREEN, run, None).await;
+            node.mirror_end_given(id, core::MIRROR_SCREEN).await;
             Ok(())
         })
         .await
@@ -237,8 +236,7 @@ impl NectarlinkNode {
         let id = parse_id(&pc_id)?;
         let node = self.node.clone();
         self.run(async move {
-            let run = node.mirror_run(id, core::MIRROR_SCREEN);
-            node.mirror_stop_run(id, core::MIRROR_SCREEN, run).await;
+            node.mirror_stop_asked(id, core::MIRROR_SCREEN).await;
             Ok(())
         })
         .await

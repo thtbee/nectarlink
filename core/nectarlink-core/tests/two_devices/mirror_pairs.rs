@@ -350,6 +350,31 @@ async fn what_comes_late_from_an_earlier_mirroring_is_left_out() {
     assert_eq!(declined, 1);
 }
 
+/// Leaving a view that the other device has ended already leaves alone what began since.
+#[tokio::test(flavor = "multi_thread")]
+async fn with_nothing_of_its_own_on_a_device_stops_nothing() {
+    let pair = Pair::new(true, true).await;
+    let (pc, phone) = (pair.pc.node.device_id(), pair.phone.node.device_id());
+    pair.pc.node.set_device_toggle(phone, PC_MIRROR_TOGGLE, true).unwrap();
+
+    let view = pair.begin(Kind::PcScreen).await;
+    with_timeout("Stop sharing", pair.pc.node.mirror_stop(phone, MIRROR_SCREEN)).await;
+    eventually("the view is over", || view.stream.is_closed()).await;
+    let shown = pair.begin(Kind::Screen).await;
+    with_timeout("the phone leaves its view", pair.phone.node.mirror_stop_asked(pc, MIRROR_SCREEN)).await;
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    assert!(!shown.stream.is_closed());
+    pair.clean_up(&[view, shown]).await;
+
+    // The other way round: a no for which nobody waits any more.
+    let shown = pair.begin(Kind::Screen).await;
+    pair.end_late(Kind::Screen, shown.run, true).await;
+    let view = pair.begin(Kind::PcScreen).await;
+    with_timeout("a late no", pair.phone.node.mirror_end_given(pc, MIRROR_SCREEN)).await;
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    assert!(!view.stream.is_closed());
+}
+
 /// An app window that starts over waits for the phone to have closed the old one, and what the
 /// phone does meanwhile holds nothing else up.
 #[tokio::test(flavor = "multi_thread")]

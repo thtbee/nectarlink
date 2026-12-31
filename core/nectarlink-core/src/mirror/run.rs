@@ -122,8 +122,14 @@ impl MirrorRuns {
                 && self.kinds.iter().any(|((of, its), number)| of == peer && *its != seen && *number == run))
     }
 
+    /// The newest of `peer` that this device took or asks its user about. As session 0 also after
+    /// a lost connection, until `peer` stops it: it may still wait for the answer.
     pub(crate) fn given(&self, peer: &DeviceId, session: u32) -> Option<u64> {
-        self.given.get(&(*peer, session)).copied()
+        let last = || {
+            let of_peer = |((of, _), number): (&(DeviceId, Seen), &u64)| (of == peer).then_some(*number);
+            self.kinds.iter().filter_map(of_peer).max().filter(|_| session == mirror::SCREEN)
+        };
+        self.given.get(&(*peer, session)).copied().or_else(last)
     }
 
     pub(crate) fn is_over(&self, peer: &DeviceId, session: u32, run: u64) -> bool {
@@ -450,6 +456,20 @@ mod tests {
         assert_eq!(runs.yes_over(&PEER, 2), [Seen::Screen]);
         assert!(runs.stop_given(&PEER, SCREEN, 3));
         assert_eq!(runs.yes_over(&PEER, 3), [Seen::Camera]);
+    }
+
+    #[test]
+    fn a_no_after_a_lost_connection_still_has_its_number() {
+        let mut runs = MirrorRuns::default();
+        assert_eq!(runs.given(&PEER, SCREEN), None);
+        assert!(runs.give(&PEER, SCREEN, 5, Seen::Screen));
+        runs.given_ended(&PEER);
+        assert_eq!(runs.given(&PEER, SCREEN), Some(5));
+        assert_eq!((runs.given(&PEER, 3), runs.given(&OTHER, SCREEN)), (None, None));
+        // Stopped there: nobody waits for an answer any more.
+        assert!(runs.stop_given(&PEER, SCREEN, 5));
+        runs.yes_over(&PEER, 5);
+        assert_eq!(runs.given(&PEER, SCREEN), None);
     }
 
     #[test]
