@@ -247,6 +247,8 @@ mod tests {
             |file: &&std::path::PathBuf| !file.ends_with("update/src/tasks.rs") && !file.ends_with(prompts);
         for file in files.iter().filter(elsewhere) {
             let text = String::from_utf8_lossy(&std::fs::read(file).unwrap()).to_lowercase();
+            // What a test names isn't done by the app.
+            let text = text.split("\nmod tests {").next().unwrap();
             for way in ["schtasks", "/create\"", "register-scheduledtask", "itaskservice", "taskscheduler"] {
                 assert!(!text.contains(way), "{} has {way}", file.display());
             }

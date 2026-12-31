@@ -21,11 +21,14 @@ fn a_macs_modifiers_can_sit_where_a_pc_has_them() {
     assert_eq!(there(pc, VK_RIGHT_OPTION).0, vk::RWIN);
     assert_eq!(there(pc, VK_RIGHT_CONTROL).0, vk::RCONTROL);
     let keys = [VK_CONTROL, VK_OPTION, VK_COMMAND, VK_RIGHT_COMMAND, VK_RIGHT_OPTION, VK_RIGHT_CONTROL];
-    // The same six keys, only elsewhere, each with a place a PC takes.
+    // The same six keys, only elsewhere, each with the place a PC takes it by. The Windows keys
+    // have none and go by name.
     let places = |keys_as: PcKeys| {
         let place = |keycode| {
             let (code, scan, extended) = there(keys_as, keycode);
-            (code, key_position(code, scan, extended).expect("it has a place"))
+            let at = key_position(code, scan, extended);
+            assert_eq!(at.is_none(), matches!(code, vk::LWIN | vk::RWIN), "{code:#x}");
+            (code, at)
         };
         let mut all = keys.map(place);
         all.sort_unstable();
