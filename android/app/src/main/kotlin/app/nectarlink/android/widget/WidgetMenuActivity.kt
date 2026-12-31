@@ -25,8 +25,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -92,24 +94,16 @@ class WidgetMenuActivity : ComponentActivity() {
             val state by core.state.collectAsStateWithLifecycle()
             val pcs = Widgets.pcs(state)
             NectarlinkTheme(appearance = appearance) {
-                Dialog(onDismissRequest = ::finishOverlay) {
-                    Surface(
-                        shape = RoundedCornerShape(28.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.padding(20.dp)) {
-                            if (action == ACTION_PICK) {
-                                PcPicker(pcs) { pc ->
-                                    Widgets.choosePc(this@WidgetMenuActivity, widgetId, pc.id)
-                                    // The Unlock PC widget's first tap asks which PC, then unlocks it.
-                                    if (thenUnlock) unlock(pc.id)
-                                    finishOverlay()
-                                }
-                            } else if (state.status != CoreStatus.Starting || pcs.isNotEmpty()) {
-                                PowerMenu(core, pcs, pcId!!)
-                            }
+                MenuCard(onDismiss = ::finishOverlay) {
+                    if (action == ACTION_PICK) {
+                        PcPicker(pcs) { pc ->
+                            Widgets.choosePc(this@WidgetMenuActivity, widgetId, pc.id)
+                            // The Unlock PC widget's first tap asks which PC, then unlocks it.
+                            if (thenUnlock) unlock(pc.id)
+                            finishOverlay()
                         }
+                    } else if (state.status != CoreStatus.Starting || pcs.isNotEmpty()) {
+                        PowerMenu(core, pcs, pcId!!)
                     }
                 }
             }
@@ -329,6 +323,20 @@ class WidgetMenuActivity : ComponentActivity() {
                 .putExtra(EXTRA_WIDGET_ID, widgetId)
                 .putExtra(EXTRA_THEN_UNLOCK, thenUnlock)
                 .addFlags(LAUNCH_FLAGS)
+    }
+}
+
+/** The card a widget's menu is on. It scrolls: sideways a phone is lower than all of its entries. */
+@Composable
+internal fun MenuCard(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) { content() }
+        }
     }
 }
 
