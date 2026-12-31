@@ -13,6 +13,9 @@ pub(super) const AWAY: &str = "away";
 /// Downloaded files that the phone doesn't list, or not as the same file. They stay here until it
 /// lists that very file again ([`goes`]).
 pub(super) const LEFT: &str = "left";
+/// Folders with downloaded files that something new was sent into since they were read last. The
+/// phone makes a folder it lost again for that ([`note_lost_folders`]).
+pub(super) const MADE: &str = "made";
 /// The storage each folder was on when it was last read ([`refresh_folder`]).
 pub(super) const STORAGES: &str = "storages";
 
