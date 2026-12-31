@@ -651,15 +651,17 @@ Item {
     }
 
     // Keyboard shortcuts for viewer navigation and selection.
+    // The photos run right to left in a right-to-left language. A video's time doesn't.
+    readonly property int rightStep: LayoutMirroring.enabled ? -1 : 1
     Shortcut {
         sequence: "Left"
-        enabled: page.photosActive && (page.videoStarted || page.viewerStep(-1) >= 0)
-        onActivated: page.videoStarted ? stage.seekBy(-5000) : page.stepViewer(-1)
+        enabled: page.photosActive && (page.videoStarted || page.viewerStep(-page.rightStep) >= 0)
+        onActivated: page.videoStarted ? stage.seekBy(-5000) : page.stepViewer(-page.rightStep)
     }
     Shortcut {
         sequence: "Right"
-        enabled: page.photosActive && (page.videoStarted || page.viewerStep(1) >= 0)
-        onActivated: page.videoStarted ? stage.seekBy(5000) : page.stepViewer(1)
+        enabled: page.photosActive && (page.videoStarted || page.viewerStep(page.rightStep) >= 0)
+        onActivated: page.videoStarted ? stage.seekBy(5000) : page.stepViewer(page.rightStep)
     }
     // The way on from a video, whose arrow keys move in it.
     Shortcut {
