@@ -292,6 +292,8 @@ pub fn compute_capabilities(node: Option<&Node>) -> Vec<String> {
         cap::TOGGLES_SHOW.into(),
         cap::MIRROR_VIEW.into(),
         cap::MIRROR_VIEW_ASK.into(),
+        // Names the mirroring it stops, and hears which one a phone or PC means.
+        cap::MIRROR_RUN.into(),
         cap::MIRROR_APP_PROFILES.into(),
         cap::MIRROR_LISTEN.into(),
         // The phone's sound may come as Opus, about a tenth of PCM's data (#1043);

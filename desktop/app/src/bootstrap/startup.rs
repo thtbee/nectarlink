@@ -187,6 +187,13 @@ impl Platform for DesktopPlatform {
             pc_mirror::stop_for(peer);
         }
     }
+    fn mirror_run_stopped(&self, peer: &nectarlink_core::DeviceId, session: u32, run: u64, asked_here: bool) {
+        // What `peer` stopped sharing says so with its stream. What it sees of this PC goes on.
+        if session == nectarlink_core::MIRROR_SCREEN && !asked_here {
+            crate::pc_viewers::took_back(*peer);
+            pc_mirror::stop_run(peer, run);
+        }
+    }
     fn mirror_keyframe_requested(&self, peer: &nectarlink_core::DeviceId, session: u32) {
         if session == nectarlink_core::MIRROR_SCREEN {
             pc_mirror::request_keyframe(peer);

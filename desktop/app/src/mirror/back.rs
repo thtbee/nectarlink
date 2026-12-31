@@ -174,11 +174,14 @@ fn ask(window: Window) {
             ..with_frame_rate(app_options(quality, relayed, flexible(&window)), relayed)
         }
     };
-    let options = MirrorStart { no_prompt: true, ..options };
+    let mut options = MirrorStart { no_prompt: true, ..options };
     let attempt = next_attempt(window);
     let sound_stop =
         if window.session == MIRROR_SCREEN { crate::phone_sound::stop_before_screen(device) } else { None };
     let Some(node) = core_host::node() else { return give_up(window) };
+    // The window keeps its session, by which the phone knows what this PC saw. The number is new.
+    let run = number(&node, window);
+    options.run = run;
     let current = move || is_latest_attempt(window, attempt) && is_returning(&window);
     core_host::spawn(async move {
         if let Some(stop) = sound_stop {
@@ -213,7 +216,7 @@ fn ask(window: Window) {
         }
         // Before the stop, whose end comes back here.
         give_up(window);
-        node.mirror_stop(device, window.session).await;
+        node.mirror_stop_run(device, window.session, run).await;
     });
 }
 

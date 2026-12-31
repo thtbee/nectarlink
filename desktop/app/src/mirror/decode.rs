@@ -454,7 +454,8 @@ fn give_up(window: Window, codec: &str) {
     state(|s| s.end_reasons.insert(window, reason.clone()));
     set_phase(window, Phase::Ended(Some(reason)));
     if let Some(node) = core_host::node() {
-        core_host::spawn(async move { node.mirror_stop(window.device, window.session).await });
+        let run = run_of(&window);
+        core_host::spawn(async move { node.mirror_stop_run(window.device, window.session, run).await });
     }
 }
 

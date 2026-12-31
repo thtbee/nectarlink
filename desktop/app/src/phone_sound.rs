@@ -55,11 +55,26 @@ impl Session {
     }
 }
 
+/// What a phone was asked for, until it's told to stop.
+#[derive(Debug, Clone, Copy)]
+struct Remote {
+    session: Session,
+    /// Its number, where the phone goes by them: a stop for it leaves the phone's screen alone,
+    /// which goes as session 0 too.
+    run: Option<u64>,
+}
+
+impl Remote {
+    async fn stop(self, node: &nectarlink_core::Node) {
+        node.mirror_stop_run(self.session.device, MIRROR_SCREEN, self.run).await;
+    }
+}
+
 /// The one phone whose sound plays here, if any.
 static ACTIVE: Mutex<Option<Session>> = Mutex::new(None);
 static NEXT_REQUEST: AtomicU64 = AtomicU64::new(0);
 /// Serialize remote stop/start commands, including rapid source changes.
-static REMOTE: tokio::sync::Mutex<Option<Session>> = tokio::sync::Mutex::const_new(None);
+static REMOTE: tokio::sync::Mutex<Option<Remote>> = tokio::sync::Mutex::const_new(None);
 /// Whether it plays for the phone's app windows (it stops with the last
 /// one), rather than because it was turned on here.
 static FOR_APPS: AtomicBool = AtomicBool::new(false);
@@ -288,12 +303,13 @@ fn start(device: DeviceId, name: String, quiet: bool) {
             return;
         }
         if let Some(previous) = remote.take() {
-            node.mirror_stop(previous.device, MIRROR_SCREEN).await;
+            previous.stop(&node).await;
         }
         if !is_current(session) {
             return;
         }
-        *remote = Some(session);
+        let run = node.mirror_new_run(device, MIRROR_SCREEN);
+        *remote = Some(Remote { session, run });
         let options = MirrorStart {
             max_size: 0,
             fps: 0,
@@ -314,7 +330,7 @@ fn start(device: DeviceId, name: String, quiet: bool) {
             camera: false,
             monitor: None,
             continue_open: false,
-            run: None,
+            run,
         };
         // The phone creates its remote volume session when the stream starts.
         // Tell it the saved level first, in the same ordered control stream,
@@ -389,9 +405,8 @@ fn stop_remote(session: Session) {
     let Some(node) = core_host::node() else { return };
     core_host::spawn(async move {
         let mut remote = REMOTE.lock().await;
-        if remote.is_some_and(|s| s.request == session.request) {
-            *remote = None;
-            node.mirror_stop(session.device, MIRROR_SCREEN).await;
+        if let Some(asked) = remote.take_if(|asked| asked.session.request == session.request) {
+            asked.stop(&node).await;
         }
     });
 }
@@ -419,9 +434,8 @@ pub fn stop_before_screen(
     let node = core_host::node()?;
     Some(async move {
         let mut remote = REMOTE.lock().await;
-        if remote.is_some_and(|s| s.request == session.request) {
-            *remote = None;
-            node.mirror_stop(session.device, MIRROR_SCREEN).await;
+        if let Some(asked) = remote.take_if(|asked| asked.session.request == session.request) {
+            asked.stop(&node).await;
         }
     })
 }
@@ -500,7 +514,7 @@ impl MirrorSink for Sink {
             let session = self.session;
             core_host::spawn(async move {
                 let mut remote = REMOTE.lock().await;
-                if remote.is_some_and(|s| s.request == session.request) {
+                if remote.is_some_and(|asked| asked.session.request == session.request) {
                     *remote = None;
                 }
             });

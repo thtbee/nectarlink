@@ -8,7 +8,10 @@
 use cxx_qt_lib::QString;
 use nectarlink_core::{DeviceId, MIRROR_NOTICE_PC_REFUSED, MIRROR_SCREEN, NodeEvent, PC_SCREEN_TOGGLE};
 
-use crate::{core_host, state::AskKind};
+use crate::{
+    core_host,
+    state::{AskKind, Changes},
+};
 
 /// Whether a PC that sees this one's screen can use its mouse and keyboard
 /// from that window yet. Until then the question and the sign say nothing
@@ -38,8 +41,9 @@ fn in_question(offered: bool, allowed: bool) -> &'static str {
 /// waits for it there says so. A phone from before 0.1.9 doesn't know this and drops it.
 pub fn refused(device: DeviceId) {
     let Some(node) = core_host::node() else { return };
+    let run = node.mirror_given(device, MIRROR_SCREEN);
     core_host::spawn(async move {
-        if let Err(e) = node.mirror_notice(device, MIRROR_SCREEN, MIRROR_NOTICE_PC_REFUSED).await {
+        if let Err(e) = node.mirror_notice_run(device, MIRROR_SCREEN, MIRROR_NOTICE_PC_REFUSED, run).await {
             tracing::debug!(peer = %device.short(), error = %e, "couldn't tell the other device the answer");
         }
     });
@@ -65,6 +69,19 @@ pub fn allow(device: DeviceId, always: bool, control: bool) {
         let id = QString::from(&device.to_string());
         crate::bridge::app::set_device_switch(&id, &QString::from(name), true);
     }
+}
+
+/// A phone stopped what it asked for, by its number, so nobody waits for an answer any more: the
+/// question goes. One that only turned comes back without a stop. A PC's goes in [`on_event`].
+pub fn took_back(device: DeviceId) {
+    if is_pc(&device) {
+        return;
+    }
+    core_host::host().hub.update(|s| {
+        let now = std::time::Instant::now();
+        let gone = [AskKind::Screen, AskKind::Webcam].map(|kind| s.asks.withdraw(device, Some(kind), now));
+        if gone.contains(&true) { Changes::REMOTE } else { Changes::NONE }
+    });
 }
 
 /// Whether this PC is unlocked with its own user in front, for certain: a yes given

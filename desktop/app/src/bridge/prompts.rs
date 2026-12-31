@@ -344,6 +344,11 @@ fn refuse(kinds: &[AskKind]) {
 /// allowed apart.
 fn show_this_pc(ask: Ask, camera: bool) {
     if let Some(node) = core_host::node() {
+        let run = ask.options.as_ref().and_then(|options| options.run);
+        if run.is_some_and(|run| node.mirror_run_is_over(ask.device, nectarlink_core::MIRROR_SCREEN, run)) {
+            tracing::info!(peer = %ask.device.short(), "it stopped waiting for this PC's screen meanwhile");
+            return;
+        }
         if camera {
             node.set_pc_camera_session_allowed(ask.device, true);
         } else {

@@ -13,9 +13,22 @@ pub(super) enum RemoteStop {
 
 impl RemoteStop {
     pub(super) async fn send(self, node: &nectarlink_core::Node) {
+        self.send_for(node, self.run(node)).await;
+    }
+
+    /// The number of the screen share that's on now. What's asked for next as session 0, a mirror
+    /// window's screen say, isn't what this stops.
+    fn run(self, node: &nectarlink_core::Node) -> Option<u64> {
+        match self {
+            RemoteStop::Camera(_) => None,
+            RemoteStop::Screen(device) => node.mirror_run(device, MIRROR_SCREEN),
+        }
+    }
+
+    async fn send_for(self, node: &nectarlink_core::Node, run: Option<u64>) {
         match self {
             RemoteStop::Camera(device) => node.webcam_stop(device).await,
-            RemoteStop::Screen(device) => node.mirror_stop(device, MIRROR_SCREEN).await,
+            RemoteStop::Screen(device) => node.mirror_stop_run(device, MIRROR_SCREEN, run).await,
         }
     }
 }
@@ -45,7 +58,8 @@ pub(super) fn take_active(s: &mut State) -> (Option<RemoteStop>, Option<Arc<Stop
 /// Tells the phone to stop, on its own (nothing waits for it).
 pub(super) fn spawn_remote_stop(remote: Option<RemoteStop>) {
     if let (Some(remote), Some(node)) = (remote, core_host::node()) {
-        core_host::spawn(async move { remote.send(&node).await });
+        let run = remote.run(&node);
+        core_host::spawn(async move { remote.send_for(&node, run).await });
     }
 }
 

@@ -88,6 +88,8 @@ struct ActiveSession {
     camera: bool,
     /// Another PC uses the screen as a monitor.
     monitor: bool,
+    /// Which of the viewer's mirrorings it is, by its number (`MirrorStart::run`).
+    run: Option<u64>,
     video_ready: bool,
     /// The screen shown, when it isn't the main one (#442): taps land there.
     #[cfg(windows)]
@@ -411,7 +413,10 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
                 && let Some(wayland) =
                     active.wayland.as_mut().filter(|s| !s.closing && s.monitor == options.monitor.is_some())
             {
-                return wayland.replace_with(options);
+                let run = options.run;
+                wayland.replace_with(options)?;
+                active.run = run;
+                return Ok(());
             }
             if opens_dialog {
                 return Err("the system would ask which screen to share".into());
@@ -442,6 +447,7 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
             window: options.window.clone(),
             camera: options.camera,
             monitor: options.monitor.is_some(),
+            run: options.run,
             video_ready: false,
             #[cfg(windows)]
             area: None,
@@ -526,18 +532,17 @@ pub fn start(peer: DeviceId, mut options: MirrorStart) -> Result<(), String> {
 
 /// Stops PC-to-phone mirroring if `peer` matches the active viewer.
 pub fn stop_for(peer: &DeviceId) {
-    let stopped = {
-        let mut guard = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
-        if guard.as_ref().is_some_and(|s| &s.peer == peer)
-            && let Some(s) = guard.take()
-        {
-            s.stop.store(true, Ordering::SeqCst);
-            true
-        } else {
-            false
-        }
-    };
-    if stopped {
+    stop_if(peer, |_| true);
+}
+
+/// `peer` stopped what it asked for with number `run`, and before that: the next one, which may
+/// have begun by now, goes on.
+pub fn stop_run(peer: &DeviceId, run: u64) {
+    stop_if(peer, |s| s.run.is_none_or(|own| own <= run));
+}
+
+fn stop_if(peer: &DeviceId, which: impl Fn(&ActiveSession) -> bool) {
+    if take_session(peer, which) {
         release_held_input(*peer);
         let _ = crate::input_share::leave_remote_for(*peer);
         core_host::host().hub.changed(crate::state::Changes::REMOTE);
@@ -1378,7 +1383,12 @@ impl<'a> ScreenShare<'a> {
         if portal.is_some() && wayland_replacement_pending(stop) {
             return Ok(None);
         }
-        let sender = match runtime.block_on(node.mirror_open(peer)) {
+        let sender = match runtime.block_on(node.mirror_open_run(
+            peer,
+            nectarlink_core::MIRROR_SCREEN,
+            false,
+            options.run,
+        )) {
             Ok(sender) => sender,
             Err(error) => {
                 tracing::warn!(peer = %peer.short(), %error, "couldn't open PC mirror stream to phone");
@@ -2567,6 +2577,10 @@ fn screen_size(area: Option<RECT>) -> (u32, u32) {
 }
 
 fn finish_failed_capture(peer: DeviceId, stop: &Arc<AtomicBool>, error: &dyn std::fmt::Display) {
+    let run = {
+        let active = ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+        active.as_ref().filter(|s| Arc::ptr_eq(&s.stop, stop)).and_then(|s| s.run)
+    };
     if cleanup_session(stop) && !stop.load(Ordering::Acquire) {
         tracing::warn!(peer = %peer.short(), error = %format_args!("{error:#}"), "PC screen capture failed");
         if let Some(node) = core_host::node() {
@@ -2574,10 +2588,11 @@ fn finish_failed_capture(peer: DeviceId, stop: &Arc<AtomicBool>, error: &dyn std
                 // A retry can take over while resources from the old attempt close.
                 if active_peer() != Some(peer) {
                     let _ = node
-                        .mirror_notice(
+                        .mirror_notice_run(
                             peer,
                             nectarlink_core::MIRROR_SCREEN,
                             nectarlink_core::MIRROR_NOTICE_PC_CAPTURE_FAILED,
+                            run,
                         )
                         .await;
                 }
