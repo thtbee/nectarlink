@@ -979,6 +979,31 @@ async fn a_yes_after_the_api_went_off_does_nothing() {
     assert_eq!(asked.unwrap_err().code, Code::Denied);
 }
 
+/// What nobody is asked about isn't counted as a question: tries while it's paused, and a tool
+/// that comes back for the answer.
+#[tokio::test(start_paused = true)]
+async fn only_questions_count_towards_the_local_apis_limit() {
+    let api = nectarlink_actions::store::API_CLIENT;
+    let lock_pc = json!({ "action": "lock" });
+    let s = deck_setup(FakeHost::default(), &[]);
+    s.gw.store().api_client().unwrap();
+    s.gw.store().change_client(api, |c| c.asks_paused = true).unwrap();
+    for _ in 0..40 {
+        assert_eq!(s.gw.api("pc.power", lock_pc.clone()).await.unwrap_err().code, Code::ClientPaused);
+    }
+    s.gw.store().change_client(api, |c| c.asks_paused = false).unwrap();
+    assert_eq!(s.gw.api("pc.power", lock_pc.clone()).await.unwrap_err().code, Code::ConfirmDenied);
+    assert_eq!(s.host.asked.lock().unwrap().len(), 1, "resumed, it asks");
+
+    let s = deck_setup(FakeHost { silent: true, ..Default::default() }, &[]);
+    for _ in 0..8 {
+        let waits = s.gw.api("pc.power", lock_pc.clone()).await.unwrap_err();
+        assert_eq!(waits.code, Code::ConfirmationPending);
+    }
+    let asked = s.host.asked.lock().unwrap().len();
+    assert!((1..5).contains(&asked), "{asked} questions for eight tries");
+}
+
 /// Three no's to one tool stop what asks, and nothing else: a widget's buttons go on, and so
 /// does what the user allowed for good. The user's own pause stops all of it.
 #[tokio::test(start_paused = true)]
