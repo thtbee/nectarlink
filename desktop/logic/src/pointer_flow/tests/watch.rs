@@ -454,10 +454,27 @@ fn a_crossing_is_called_off_once_the_mouse_leaves_the_edge() {
     let edge = at(EdgeZone::default(), 0);
     assert!(!edge.left_by(Side::Right, EDGE + 9, 700), "still pushing");
     assert!(!edge.left_by(Side::Right, EDGE - 20, 700), "a hand isn't that steady");
-    assert!(edge.left_by(Side::Right, EDGE - 48, 700));
-    assert!(!FacingEdge { dpi: 192, ..edge }.left_by(Side::Right, EDGE - 48, 700));
-    assert!(edge.left_by(Side::Left, SCREEN.left + 48, 700));
+    assert!(edge.left_by(Side::Right, EDGE - 32, 700));
+    assert!(!FacingEdge { dpi: 192, ..edge }.left_by(Side::Right, EDGE - 32, 700));
+    assert!(FacingEdge { dpi: 192, ..edge }.left_by(Side::Right, EDGE - 64, 700));
+    assert!(edge.left_by(Side::Left, SCREEN.left + 32, 700));
     assert!(!edge.left_by(Side::Left, SCREEN.left - 2, 700));
+
+    // Retreating through NearEdge's filter still cancels at high DPI (150 %, 200 %, 500 %).
+    for dpi in [144, 192, 480] {
+        let scaled_edge = FacingEdge { dpi, ..edge };
+        let mut near = NearEdge::default();
+        let mut cancelled = false;
+        for dist in (0..=200).step_by(8) {
+            let move_seen = Seen { x: EDGE - dist, y: 700, ms: dist as u32, can_push: true };
+            for seen in near.pass(dist, move_seen).into_iter().flatten() {
+                if scaled_edge.left_by(Side::Right, seen.x, seen.y) {
+                    cancelled = true;
+                }
+            }
+        }
+        assert!(cancelled, "high-DPI retreat was suppressed by NearEdge at dpi={dpi}");
+    }
 
     // For the X, but the edge came first: it slides up into the corner long
     // before a phone shows its pointer.
@@ -628,7 +645,7 @@ fn a_crossing_at_the_top_is_called_off_like_any_other() {
     let edge = over(AtEdge::Nothing, 0);
     assert!(!edge.left_by(Side::Top, 700, -9));
     assert!(!edge.left_by(Side::Top, 700, 20));
-    assert!(edge.left_by(Side::Top, 700, 48));
+    assert!(edge.left_by(Side::Top, 700, 32));
     assert!(edge.left_by(Side::Top, 5, 0), "into the corner");
     assert!(over(AtEdge::Window, 0).left_by(Side::Top, 1400, 0), "on to the X");
     assert!(FacingEdge { here: false, ..edge }.left_by(Side::Top, 700, 0), "on another screen");

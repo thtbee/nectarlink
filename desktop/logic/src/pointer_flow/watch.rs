@@ -77,7 +77,7 @@ const OVER_PAST_DIP: i32 = 24;
 const OVER_SLOPE: i64 = 50;
 /// How far back from the edge calls off a crossing the phone hasn't answered
 /// yet, at 100 %.
-const LET_GO_DIP: i32 = 48;
+const LET_GO_DIP: i32 = 32;
 
 /// What's along the top or bottom edge where the mouse is (#1450).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -190,7 +190,8 @@ impl FacingEdge {
     /// it pushed there: it went back, or on into a corner. The phone takes a
     /// moment to show its pointer, and the mouse has moved on by then.
     pub fn left_by(&self, side: Side, x: i32, y: i32) -> bool {
-        self.distance(side, x, y) >= self.scaled(LET_GO_DIP) || self.in_corner(side, side.along(x, y))
+        let cancel = self.scaled(LET_GO_DIP).min(NEAR);
+        self.distance(side, x, y) >= cancel || self.in_corner(side, side.along(x, y))
     }
 }
 
@@ -376,9 +377,10 @@ impl EdgeWatch {
     }
 }
 
-/// How near the edge (in pixels) a move matters to [`EdgeWatch`]: a push, and
-/// the way back to where another one counts ([`REARM`]).
-pub(super) const NEAR: i32 = 2 * REARM;
+/// How near the edge (in pixels) a move matters to [`EdgeWatch`]: a push,
+/// the way back to where another one counts ([`REARM`]), and retreating past
+/// [`LET_GO_DIP`] at high DPI (up to 400 %) to cancel an in-flight handoff.
+pub(super) const NEAR: i32 = 128;
 
 /// A move of the PC's mouse as the hook sees it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
