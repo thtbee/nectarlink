@@ -626,6 +626,8 @@ with **+**.
   downloaded as soon as it's found, not over a metered network. A quiet moment then only installs it, and **Update** has it at
   once. A quiet moment is now 5 minutes without anyone at the PC, or a minute when it's locked. Opening the window
   looks for a new version too.
+- **The Shelf's latest photo and screenshot are sent with their Send button.** Flicking one up no longer sends it: any
+  drag takes it out of the Shelf, to drop where you like.
 
 ### Fixed
 

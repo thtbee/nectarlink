@@ -342,6 +342,8 @@ missing.
   “添加文件夹”不再预先选中手机文件夹
 - Updates of the PC app arrive sooner
   电脑应用会更快收到并安装更新
+- The Shelf's latest photo and screenshot are sent with their Send button
+  Shelf 中的最新照片和截图改用发送按钮发送，不再支持上滑发送
 
 ### Fixed
 
