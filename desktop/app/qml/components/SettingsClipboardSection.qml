@@ -118,7 +118,7 @@ SettingsSection {
                     iconPath: StrokeIcons.lock
                     title: qsTranslate("SettingsPage", "Clear copied codes")
                     description: Qt.platform.os === "linux"
-                        ? qsTranslate("SettingsPage", "Clears an automatically copied code after 45 seconds. Needs a Wayland desktop such as KDE Plasma or Sway.")
+                        ? qsTranslate("SettingsPage", "Clears an automatically copied code after 45 seconds. Needs a Wayland desktop such as GNOME, KDE Plasma or Sway.")
                         : qsTranslate("SettingsPage", "Clears an automatically copied code after 45 seconds.")
                     opacity: Preferences.autoCopyOtp ? 1.0 : 0.5
                     Toggle {
