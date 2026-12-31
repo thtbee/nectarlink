@@ -22,7 +22,6 @@ use super::vmic;
 /// Nothing to look for in between: the sound server tells.
 pub const LOOK_EVERY: Option<Duration> = None;
 
-const PACTL_TIMEOUT: Duration = Duration::from_millis(800);
 /// The wait before `pactl subscribe` is started again after it ended (the sound
 /// server restarted, say), doubling up to the longest while it fails.
 const AGAIN: Duration = Duration::from_secs(1);
@@ -60,7 +59,7 @@ impl MicUse {
     /// Whether an app other than this one records from the virtual microphone.
     pub fn in_use(&mut self, _output: &str) -> bool {
         if self.shared.recording_changed.swap(false, Ordering::AcqRel) {
-            self.used = look();
+            self.used = still_used(self.used, look());
         }
         self.used
     }
@@ -75,11 +74,15 @@ impl Drop for MicUse {
     }
 }
 
-fn look() -> bool {
-    let Some(source) = vmic::source_index() else { return false };
-    super::run_cmd_timeout("pactl", &["list", "source-outputs"], PACTL_TIMEOUT)
-        .filter(|out| out.status.success())
-        .is_some_and(|out| recorded(&String::from_utf8_lossy(&out.stdout), &source, std::process::id()))
+fn look() -> Result<bool, vmic::NoAnswer> {
+    let Some(source) = vmic::source_index()? else { return Ok(false) };
+    let list = vmic::ask(&["list", "source-outputs"])?;
+    Ok(list.is_some_and(|list| recorded(&list, &source, std::process::id())))
+}
+
+/// Without an answer it's as it was: a call mustn't lose its microphone for that.
+fn still_used(before: bool, seen: Result<bool, vmic::NoAnswer>) -> bool {
+    seen.unwrap_or(before)
 }
 
 /// Whether `pactl list source-outputs` has one that records from `source` now
@@ -182,6 +185,14 @@ mod tests {
         assert!(!recorded(&stream(511, "no", "Firefox", 4511), "51", 100));
         let both = stream(34, "no", "OBS", 4) + &stream(51, "no", "Firefox", 4511);
         assert!(recorded(&both, "51", 100));
+    }
+
+    #[test]
+    fn a_sound_server_that_says_nothing_ends_no_call() {
+        assert!(still_used(true, Err(vmic::NoAnswer)));
+        assert!(!still_used(false, Err(vmic::NoAnswer)));
+        assert!(!still_used(true, Ok(false)));
+        assert!(still_used(false, Ok(true)));
     }
 
     #[test]
