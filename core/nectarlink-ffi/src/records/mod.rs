@@ -262,6 +262,13 @@ pub enum Event {
         note_id: String,
         text: String,
     },
+    /// A paired device changed a note it had sent, to `text`, or a note in the chat
+    /// with it was deleted there (null).
+    ChatChanged {
+        id: String,
+        note_id: String,
+        text: Option<String>,
+    },
     /// The LocalSend compatibility setting or discovered LocalSend peers changed.
     LocalSendChanged,
     /// A PCM audio frame arrived from a paired PC (`audio.pcm`).
@@ -310,6 +317,17 @@ pub enum Event {
     /// The PC couldn't start or continue sharing its screen.
     PcMirrorCaptureFailed {
         id: String,
+    },
+    /// The PC doesn't show this phone the screen or webcam it asked for: its user said
+    /// no, nobody answered, or it doesn't ask again yet. Not sent by a PC before 0.1.9.
+    PcMirrorRefused {
+        id: String,
+    },
+    /// The PC didn't take this phone's camera (`camera`) or microphone: another phone is
+    /// its webcam or microphone. Not sent by a PC before 0.1.9.
+    OtherPhoneInUse {
+        id: String,
+        camera: bool,
     },
     /// Windows shows its secure desktop on the PC whose screen this phone
     /// views (`on`): a UAC prompt or Ctrl+Alt+Del, or with `locked` the lock

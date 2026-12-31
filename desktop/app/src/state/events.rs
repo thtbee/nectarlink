@@ -334,7 +334,7 @@ impl AppState {
             NodeEvent::ClipboardHistoryChanged => Changes::CLIPBOARD | Changes::TIMELINE,
             NodeEvent::TimelineChanged => Changes::TIMELINE,
             // The note is on the timeline already (TimelineChanged).
-            NodeEvent::ChatReceived { .. } => Changes::NONE,
+            NodeEvent::ChatReceived { .. } | NodeEvent::ChatChanged { .. } => Changes::NONE,
             NodeEvent::LocalSendChanged => Changes::LOCALSEND,
             NodeEvent::QueueChanged | NodeEvent::QueueDroppedOnUnpair { .. } => {
                 Changes::QUEUE | Changes::TRANSFERS

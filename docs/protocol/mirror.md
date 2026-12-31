@@ -187,7 +187,15 @@ means 0, so PCs and phones that predate sessions work as before.
   sharing its screen, `pc_secure_screen` when Windows switches to its secure
   desktop (such as a UAC prompt or Ctrl+Alt+Del), `pc_locked` when the lock
   screen holds the secure desktop, and `pc_desktop_back` once the user's own
-  desktop returns. A phone offering `mirror.screen.pickup` sends, for
+  desktop returns. From 0.1.9 on a PC also tells a phone, for session 0, how the
+  question ended that it answered `DENIED` for: `pc_refused` when its user said
+  no to its screen or webcam, when nobody answered, and at once when it doesn't
+  ask because of an answer less than a minute ago. A yes is the video stream.
+  `pc_capture_failed` follows a `DENIED` that asked nobody. An older PC sends
+  neither, so a phone gives up by itself after about a minute.
+  `webcam_in_use` and `mic_in_use` say why the PC reset the phone's camera or
+  microphone stream: another phone is its [webcam](webcam.md) or
+  [microphone](mic.md). A phone offering `mirror.screen.pickup` sends, for
   session 0, `screen_lit_here` when its own screen, turned off for this
   mirroring (`screen_off`), lit because someone touched the phone or pressed a
   volume key, or went to sleep while dark (its power button) and so wakes lit;
