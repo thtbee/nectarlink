@@ -316,7 +316,7 @@ class ElevatedLineProtocolTest {
         helper.onLine = { line ->
             if (line.startsWith("BW ")) {
                 // The helper parses it, writes the clip and answers `SW <seq> ok`.
-                val parsed = InputServer.parseClipboardWrite(line.removePrefix("BW "))
+                val parsed = HelperClipboard.parseClipboardWrite(line.removePrefix("BW "))
                 seen = parsed
                 parsed?.let { (seq, _) -> acked[seq]?.complete(true) }
             }
@@ -469,9 +469,9 @@ class ElevatedLineProtocolTest {
         assertEquals("PICKUP", InputServer.PICKUP)
         assertEquals("LIT", InputServer.LIT)
         assertEquals("IL\t", InputServer.DIAG)
-        assertEquals("CLIPIMG", InputServer.CLIP_IMAGE_CMD)
-        assertEquals("CLIPIMG\t", InputServer.CLIP_IMAGE_PREFIX)
-        assertEquals("CLIPIMG_LARGE\t", InputServer.CLIP_IMAGE_LARGE_PREFIX)
+        assertEquals("CLIPIMG", HelperClipboard.CLIP_IMAGE_CMD)
+        assertEquals("CLIPIMG\t", HelperClipboard.CLIP_IMAGE_PREFIX)
+        assertEquals("CLIPIMG_LARGE\t", HelperClipboard.CLIP_IMAGE_LARGE_PREFIX)
         assertEquals("OK", InputServer.MANAGE_DONE)
         assertEquals("NO", InputServer.MANAGE_REFUSED)
         assertEquals("FAIL", InputServer.MANAGE_FAILED)
@@ -481,10 +481,10 @@ class ElevatedLineProtocolTest {
     @Test
     fun repliesTheHelperFormatsTheAppParses() {
         // `CR`: a clipboard read (#1315).
-        val clip = InputServer.formatClipboardReadReply(5, "text", "<i>t</i>", sensitive = false, own = true, timestampMs = 42)
+        val clip = HelperClipboard.formatClipboardReadReply(5, "text", "<i>t</i>", sensitive = false, own = true, timestampMs = 42)
         assertEquals("CR\t5\tclip\t${b64("text")}\t${b64("<i>t</i>")}\t0\t1\t42", clip)
         assertEquals(5L to Elevated.ClipboardRead.Clip("text", "<i>t</i>", false, true, 42), Elevated.parseClipboardReadReply(clip))
-        assertEquals("CR\t6\tempty", InputServer.formatClipboardReadReply(6, null, null, false, false, 0))
+        assertEquals("CR\t6\tempty", HelperClipboard.formatClipboardReadReply(6, null, null, false, false, 0))
         assertEquals(6L to Elevated.ClipboardRead.Empty, Elevated.parseClipboardReadReply("CR\t6\tempty"))
 
         // `MANAGE`: one word back.

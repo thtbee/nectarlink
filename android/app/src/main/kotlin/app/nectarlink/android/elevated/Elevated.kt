@@ -1607,8 +1607,8 @@ object Elevated {
                         inputRefusal.blocked()
                         onInputBlocked()
                     }
-                    if (line.startsWith(InputServer.CLIP_IMAGE_PREFIX) ||
-                        line.startsWith(InputServer.CLIP_IMAGE_LARGE_PREFIX)
+                    if (line.startsWith(HelperClipboard.CLIP_IMAGE_PREFIX) ||
+                        line.startsWith(HelperClipboard.CLIP_IMAGE_LARGE_PREFIX)
                     ) {
                         parseClipboardImageEvent(line)?.let(onClipboardImageChanged)
                         return@forEach
@@ -2443,7 +2443,7 @@ object Elevated {
                 if (parts.size < 6) return null
                 val seq = parts[1].toLongOrNull()?.takeIf { it > 0L } ?: return null
                 val mime = parts[2].trim().lowercase().takeIf { it.startsWith("image/") } ?: return null
-                val size = parts[3].toLongOrNull()?.takeIf { it in 1L..InputServer.MAX_AUTO_CLIP_IMAGE_BYTES } ?: return null
+                val size = parts[3].toLongOrNull()?.takeIf { it in 1L..HelperClipboard.MAX_AUTO_CLIP_IMAGE_BYTES } ?: return null
                 val uri = runCatching { String(decoder.decode(parts[4]), Charsets.UTF_8) }
                     .getOrNull()?.takeIf(String::isNotBlank) ?: return null
                 val timestampMs = parts[5].toLongOrNull()?.coerceAtLeast(0L) ?: 0L
@@ -2467,13 +2467,13 @@ object Elevated {
      */
     fun fetchClipboardImage(
         seq: Long,
-        maxBytes: Int = InputServer.MAX_AUTO_CLIP_IMAGE_BYTES.toInt(),
+        maxBytes: Int = HelperClipboard.MAX_AUTO_CLIP_IMAGE_BYTES.toInt(),
     ): ByteArray? {
         if (seq <= 0L || maxBytes <= 0) return null
         if (Looper.myLooper() == Looper.getMainLooper()) return null
         val (port, token) = helper ?: return null
         return runCatching {
-            HelperProof.open(port, token, "${InputServer.CLIP_IMAGE_CMD} $seq", PROOF_MS).use { stream ->
+            HelperProof.open(port, token, "${HelperClipboard.CLIP_IMAGE_CMD} $seq", PROOF_MS).use { stream ->
                 stream.soTimeout = CLIPBOARD_IMAGE_FETCH_MS
                 val dataIn = java.io.DataInputStream(stream.inputStream)
                 val len = dataIn.readInt()
