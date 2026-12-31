@@ -158,6 +158,7 @@ fn mirror_input_round_trips_every_kind() {
         MirrorInputEvent::Key { key: "back".into() },
         MirrorInputEvent::Text { text: "héllo".into() },
         MirrorInputEvent::Gamepad { buttons: 0b101, lx: -100, ly: 100, rx: 0, ry: -32768, lt: 0, rt: 255 },
+        MirrorInputEvent::Mouse { x: 0.25, y: 0.75, buttons: 2, dx: 0.0, dy: 1.5, away: false },
     ]);
 }
 

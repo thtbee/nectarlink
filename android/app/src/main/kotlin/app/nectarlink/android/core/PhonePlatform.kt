@@ -585,7 +585,8 @@ internal class PhonePlatform(
             if (input is MirrorInputEvent.Touch && input.pointer.toInt() != 0) return
             InputService.handle(input)
         } else if (input is MirrorInputEvent.Key || input is MirrorInputEvent.Text ||
-            (input is MirrorInputEvent.Touch && input.action == TouchPhase.DOWN)
+            (input is MirrorInputEvent.Touch && input.action == TouchPhase.DOWN) ||
+            (input is MirrorInputEvent.Mouse && input.buttons.toInt() != 0)
         ) {
             // Text the helper types never reaches Assist's typing cache, which
             // would otherwise write over it with the next accented letter.

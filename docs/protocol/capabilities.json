@@ -449,6 +449,11 @@
       "needed_by": ["mirroring.control: phone"]
     },
     {
+      "id": "mirror.input.mouse",
+      "doc": "Takes the PC's mouse as a mouse (`mouse` in `mirror.input`), with hover and its own buttons",
+      "sent_by": ["phone/android"]
+    },
+    {
       "id": "mirror.listen",
       "doc": "Plays a mirrored phone's sound",
       "sent_by": ["pc/windows", "pc/linux", "pc/macos"],

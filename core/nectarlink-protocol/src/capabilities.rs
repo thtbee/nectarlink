@@ -311,6 +311,10 @@ pub const MIRROR_DISPLAYS: &str = "mirror.displays";
 /// Needed by mirroring.control: phone.
 pub const MIRROR_INPUT: &str = "mirror.input";
 
+/// Takes the PC's mouse as a mouse (`mouse` in `mirror.input`), with hover and its own buttons.
+/// Sent by phone/android.
+pub const MIRROR_INPUT_MOUSE: &str = "mirror.input.mouse";
+
 /// Plays a mirrored phone's sound. Sent by pc/windows, pc/linux, pc/macos. Needed by
 /// mirroring.audio: desktop, mirroring.limit.audio_some_apps: desktop, mirroring.sound: desktop.
 pub const MIRROR_LISTEN: &str = "mirror.listen";
@@ -718,6 +722,7 @@ pub const ALL: &[&str] = &[
     MIRROR_DECODE_HEVC,
     MIRROR_DISPLAYS,
     MIRROR_INPUT,
+    MIRROR_INPUT_MOUSE,
     MIRROR_LISTEN,
     MIRROR_LISTEN_ASK,
     MIRROR_LOCK,

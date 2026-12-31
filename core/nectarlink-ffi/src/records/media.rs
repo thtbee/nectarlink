@@ -502,6 +502,18 @@ pub enum MirrorInputEvent {
         lt: u8,
         rt: u8,
     },
+    /// The PC's mouse as a mouse (#1856): where it is, the buttons held (1
+    /// left, 2 right, 4 middle), the notches its wheel turned (positive: right
+    /// / down) and whether it left the picture. Only a phone offering
+    /// `mirror.input.mouse` is sent it.
+    Mouse {
+        x: f32,
+        y: f32,
+        buttons: u8,
+        dx: f32,
+        dy: f32,
+        away: bool,
+    },
 }
 
 pub type MirrorInput = MirrorInputEvent;
@@ -515,6 +527,7 @@ impl std::fmt::Debug for MirrorInputEvent {
             MirrorInputEvent::Scroll { .. } => f.write_str("Scroll"),
             MirrorInputEvent::Key { key } => write!(f, "Key({key})"),
             MirrorInputEvent::Gamepad { buttons, .. } => write!(f, "Gamepad({buttons:#06x})"),
+            MirrorInputEvent::Mouse { buttons, .. } => write!(f, "Mouse({buttons:#04x})"),
         }
     }
 }
@@ -546,6 +559,9 @@ impl From<core::MirrorInput> for MirrorInputEvent {
             core::MirrorInput::Text { text } => MirrorInputEvent::Text { text },
             core::MirrorInput::Gamepad { buttons, lx, ly, rx, ry, lt, rt } => {
                 MirrorInputEvent::Gamepad { buttons, lx, ly, rx, ry, lt, rt }
+            }
+            core::MirrorInput::Mouse { x, y, buttons, dx, dy, away } => {
+                MirrorInputEvent::Mouse { x, y, buttons, dx, dy, away }
             }
         }
     }
@@ -635,6 +651,9 @@ impl From<MirrorInputEvent> for core::MirrorInput {
             MirrorInputEvent::Text { text } => core::MirrorInput::Text { text },
             MirrorInputEvent::Gamepad { buttons, lx, ly, rx, ry, lt, rt } => {
                 core::MirrorInput::Gamepad { buttons, lx, ly, rx, ry, lt, rt }
+            }
+            MirrorInputEvent::Mouse { x, y, buttons, dx, dy, away } => {
+                core::MirrorInput::Mouse { x, y, buttons, dx, dy, away }
             }
         }
     }
