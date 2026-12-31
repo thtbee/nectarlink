@@ -741,7 +741,7 @@ Live banners and incoming requests always show above the cards. Setup cards sit 
 
 To set up another phone the same way, tap **Export** in **Settings › Storage and privacy › Settings file** and pick where the small JSON file goes. Get the file to the other phone and tap **Import** there. It says how many settings change and what it leaves out, and asks before it changes anything. If the Timeline would then keep things for less time than now, it says so first. If NectarLink closes halfway, it finishes the import the next time it starts.
 
-For several phones, send the file from a PC they're all paired with: **Send file** on the PC, then tap the notification on each phone and pick **NectarLink**. The phone asks first there too.
+For several phones, send the file from a PC they're all paired with: **Send files** on the PC, then tap the notification on each phone and pick **NectarLink**. The phone asks first there too.
 
 The file has:
 
