@@ -162,6 +162,7 @@ impl Letting {
             if look_of(&path) == before {
                 self.gone.copies += 1;
             } else {
+                told("changed since it was noted", &path.to_string_lossy());
                 self.gone.unsent += 1;
             }
         }
@@ -210,7 +211,10 @@ impl Letting {
         if local_state(&path) != LocalState::Mirror {
             // One left from an earlier time is no news.
             let known = file_stamp(&path).is_some_and(|now| self.found.unchanged(&rel, &path, now).is_some());
-            self.gone.unsent += usize::from(!known);
+            if !known {
+                told("never sent", &rel);
+                self.gone.unsent += 1;
+            }
             return;
         }
         let Some((size, written)) = before.filter(|_| file_data_at(&path) == FileData::Here) else { return };
