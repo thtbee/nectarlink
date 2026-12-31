@@ -59,6 +59,7 @@ pub fn save() {
         if let Some(host) = crate::core_host::try_host() {
             crate::notification_store::flush(&host.data_dir);
         }
+        crate::photo_backup::flush(SETTINGS_WITHIN);
         settings
     });
     let ms = started.elapsed().as_millis() as u64;
