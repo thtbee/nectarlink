@@ -608,6 +608,7 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
             name: "Unlock".into(),
             command: "shell input text 4711".into(),
             commands: Vec::new(),
+            keys: "Ctrl+Alt+1".into(),
         }],
         automation_rules: vec![crate::automations::AutomationRule {
             id: "rule".into(),
@@ -656,8 +657,8 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
             "macCtrl",
             "macKeys",
             "macWin",
-            "zoneFrom",
             "pcKeys",
+            "zoneFrom",
             "zoneHeight",
             "zonePosition",
             "zoneTo"

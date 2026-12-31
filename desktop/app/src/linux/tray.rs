@@ -42,6 +42,8 @@ pub enum TrayEvent {
     ShelfDismiss,
     /// A shortcut for the phone beside the PC: here, only locking it.
     Beside(crate::beside_shortcuts::Action),
+    /// The shortcut of the saved adb command with this number.
+    AdbCommand(u64),
     TakePhoto,
     ScanDocument,
     FindPhone,
@@ -99,10 +101,10 @@ static LAST_EXTERNAL_WINDOW: Mutex<Option<(isize, String)>> = Mutex::new(None);
 static WINDOW_ID_MAP: OnceLock<Mutex<HashMap<isize, String>>> = OnceLock::new();
 const MAX_WINDOW_IDS: usize = 256;
 /// The keys to take a photo, scan a document, open the Command Palette and
-/// the Shelf, and lock the phone.
-type HotkeySpecs = (String, String, String, String, String);
+/// the Shelf, and lock the phone, and those of saved adb commands.
+type HotkeySpecs = (String, String, String, String, String, Vec<crate::adb_commands::Shortcut>);
 static HOTKEY_SPECS: Mutex<HotkeySpecs> =
-    Mutex::new((String::new(), String::new(), String::new(), String::new(), String::new()));
+    Mutex::new((String::new(), String::new(), String::new(), String::new(), String::new(), Vec::new()));
 static HOTKEY_GENERATION: AtomicU64 = AtomicU64::new(1);
 
 fn window_id_map() -> &'static Mutex<HashMap<isize, String>> {

@@ -103,6 +103,17 @@ pub fn set_beside_hotkeys(keys: crate::beside_shortcuts::Keys) {
     wake_listeners();
 }
 
+/// Sets the shortcuts of saved adb commands.
+pub fn set_adb_hotkeys(shortcuts: Vec<crate::adb_commands::Shortcut>) {
+    let mut specs = HOTKEY_SPECS.lock().unwrap_or_else(|e| e.into_inner());
+    if specs.5 != shortcuts {
+        specs.5 = shortcuts;
+        drop(specs);
+        HOTKEY_GENERATION.fetch_add(1, Ordering::Release);
+        wake_listeners();
+    }
+}
+
 /// Wakes whichever thread listens for the hotkeys: they changed, or it should stop.
 pub(super) fn wake_listeners() {
     super::portal_shortcuts::wake();
@@ -245,7 +256,7 @@ fn run_x11_hotkey_loop(stop: &AtomicBool, handler: &SharedHandler) {
         while !stop.load(Ordering::Acquire) {
             let current_gen = HOTKEY_GENERATION.load(Ordering::Acquire);
             if current_gen != applied_gen {
-                let (photo, scan, palette, shelf, lock_phone) =
+                let (photo, scan, palette, shelf, lock_phone, adb) =
                     HOTKEY_SPECS.lock().unwrap_or_else(|e| e.into_inner()).clone();
                 let targets = [
                     (photo.as_str(), TrayEvent::TakePhoto),
@@ -263,7 +274,8 @@ fn run_x11_hotkey_loop(stop: &AtomicBool, handler: &SharedHandler) {
                     }
                     grabbed.clear();
 
-                    for (spec, ev) in targets {
+                    let adb = adb.iter().map(|a| (a.keys.as_str(), TrayEvent::AdbCommand(a.number)));
+                    for (spec, ev) in targets.into_iter().chain(adb) {
                         let Some((mods, vk)) = parse_hotkey(spec) else { continue };
                         let Some(keysym) = vk_to_x11_keysym(vk) else { continue };
                         let keycode = u32::from(x_keysym_to_keycode(dpy, keysym));
@@ -352,7 +364,7 @@ pub(crate) fn parse_portal_shortcut_id(id: &str) -> Option<TrayEvent> {
         "command-palette" => Some(TrayEvent::CommandPalette),
         "shelf" => Some(TrayEvent::Shelf),
         "lock-phone" => Some(TrayEvent::Beside(Action::Lock)),
-        _ => None,
+        id => crate::adb_commands::number_of(id).map(TrayEvent::AdbCommand),
     }
 }
 
@@ -404,8 +416,8 @@ pub(super) fn hotkey_specs() -> HotkeySpecs {
 }
 
 /// The portal shortcut IDs NectarLink binds for `specs` (those with a key).
-pub(super) fn portal_shortcut_ids(specs: &HotkeySpecs) -> Vec<&'static str> {
-    let (photo, scan, palette, shelf, lock_phone) = specs;
+pub(super) fn portal_shortcut_ids(specs: &HotkeySpecs) -> Vec<String> {
+    let (photo, scan, palette, shelf, lock_phone, adb) = specs;
     [
         ("take-photo", photo),
         ("scan-document", scan),
@@ -414,6 +426,8 @@ pub(super) fn portal_shortcut_ids(specs: &HotkeySpecs) -> Vec<&'static str> {
         ("lock-phone", lock_phone),
     ]
     .into_iter()
+    .map(|(id, spec)| (id.to_owned(), spec))
+    .chain(adb.iter().map(|a| (crate::adb_commands::id_of(a.number), &a.keys)))
     .filter(|(_, spec)| hotkey_to_portal_trigger(spec).is_some_and(|t| !t.is_empty()))
     .map(|(id, _)| id)
     .collect()

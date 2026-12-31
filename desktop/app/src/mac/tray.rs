@@ -289,6 +289,8 @@ pub fn update_hotkeys(_photo_spec: &str, _scan_spec: &str, _palette_spec: &str, 
 
 pub fn set_beside_hotkeys(_keys: crate::beside_shortcuts::Keys) {}
 
+pub fn set_adb_hotkeys(_shortcuts: Vec<crate::adb_commands::Shortcut>) {}
+
 /// Makes the window titled `title` an overlay: above other windows, on every
 /// Space, and still shown when NectarLink isn't the active app. Runs on the
 /// Qt thread, once the window is up.

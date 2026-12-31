@@ -65,6 +65,7 @@ fn with_everything() -> Settings {
             name: "Unlock".into(),
             command: "shell input text 4711".into(),
             commands: Vec::new(),
+            keys: "Ctrl+Alt+1".into(),
         }],
         automation_rules: vec![crate::automations::AutomationRule {
             id: "rule".into(),
@@ -498,8 +499,8 @@ fn limited_values() -> Vec<(&'static str, serde_json::Value, serde_json::Value)>
         ("besideLeftHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+[")),
         ("besideRightHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+]")),
         ("besideTopHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+'")),
-        ("lockPhoneHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+K")),
         ("mouseStaysHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+L")),
+        ("lockPhoneHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+K")),
         ("mirrorBackHotkey", json!("Alt+Nope"), json!("Alt+B")),
         ("mirrorHomeHotkey", json!("Ctrl+A"), json!("Alt+H")),
         ("mirrorRecentsHotkey", json!("Alt+Nope"), json!("Alt+R")),

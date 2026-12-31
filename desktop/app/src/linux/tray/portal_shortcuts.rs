@@ -31,8 +31,6 @@ const CONFIGURE_SINCE: u32 = 2;
 /// Before a session the portal closed is opened again.
 const REOPEN_AFTER: Duration = Duration::from_secs(5);
 
-const SHORTCUT_IDS: [&str; 5] = ["take-photo", "scan-document", "command-palette", "shelf", "lock-phone"];
-
 type Options<'a> = HashMap<&'static str, Variant<'a>>;
 type Response = HashMap<String, OwnedVariant>;
 
@@ -276,7 +274,7 @@ impl<'a> Portal<'a> {
             }
         } else {
             bound.clear();
-            bound.extend(SHORTCUT_IDS.iter().filter(|id| keys.keys.iter().any(|(known, _)| known == *id)));
+            bound.extend(keys.keys.iter().map(|(known, _)| known.clone()));
         }
         (app.show)(Some(keys.clone()));
 
@@ -327,7 +325,7 @@ impl<'a> Portal<'a> {
                     // A shortcut removed in the app does nothing, whatever the desktop keeps.
                     if let Ok((_, id, _, _)) =
                         message.body().deserialize::<(OwnedObjectPath, String, u64, Response)>()
-                        && portal_shortcut_ids(&(app.specs)()).contains(&id.as_str())
+                        && portal_shortcut_ids(&(app.specs)()).contains(&id)
                         && let Some(event) = parse_portal_shortcut_id(&id)
                     {
                         (app.emit)(event);
@@ -386,7 +384,7 @@ impl<'a> Portal<'a> {
         session: &OwnedObjectPath,
         specs: &HotkeySpecs,
     ) -> zbus::Result<OwnedObjectPath> {
-        let (photo, scan, palette, shelf, lock_phone) = specs;
+        let (photo, scan, palette, shelf, lock_phone, adb) = specs;
         // The desktop lists these in its shortcut settings, in the app's language.
         let shortcuts = [
             ("take-photo", crate::i18n::tr!("Shortcuts", "Take photo with phone"), photo),
@@ -395,8 +393,12 @@ impl<'a> Portal<'a> {
             ("shelf", crate::i18n::tr!("Shortcuts", "Open File Shelf"), shelf),
             ("lock-phone", crate::i18n::tr!("Shortcuts", "Lock phone"), lock_phone),
         ];
-        let shortcuts: Vec<(&str, Options<'_>)> = shortcuts
+        let of_adb =
+            adb.iter().map(|a| (crate::adb_commands::id_of(a.number), format!("adb: {}", a.name), &a.keys));
+        let shortcuts: Vec<(String, Options<'_>)> = shortcuts
             .into_iter()
+            .map(|(id, description, spec)| (id.to_owned(), description, spec))
+            .chain(of_adb)
             .filter_map(|(id, description, spec)| {
                 let trigger = hotkey_to_portal_trigger(spec)?;
                 let about = [
@@ -580,7 +582,7 @@ mod tests {
     }
 
     fn specs(palette: &str, shelf: &str) -> HotkeySpecs {
-        (String::new(), String::new(), palette.to_owned(), shelf.to_owned(), String::new())
+        (String::new(), String::new(), palette.to_owned(), shelf.to_owned(), String::new(), Vec::new())
     }
 
     /// Waits for `ready`, a few seconds at most.

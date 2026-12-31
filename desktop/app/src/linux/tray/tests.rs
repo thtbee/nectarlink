@@ -238,6 +238,8 @@ fn portal_shortcut_mapping_and_triggers_work() {
         Some(TrayEvent::Beside(crate::beside_shortcuts::Action::Lock))
     );
     assert_eq!(parse_portal_shortcut_id("unknown"), None);
+    let adb = crate::adb_commands::id_of(7);
+    assert_eq!(parse_portal_shortcut_id(&adb), Some(TrayEvent::AdbCommand(7)));
 
     assert_eq!(hotkey_to_portal_trigger("Ctrl+Alt+C").as_deref(), Some("CTRL+ALT+c"));
     assert_eq!(hotkey_to_portal_trigger("Ctrl+Alt+Space").as_deref(), Some("CTRL+ALT+space"));
@@ -253,11 +255,19 @@ fn only_shortcuts_with_a_key_go_to_the_portal() {
         "Ctrl+Alt+Space".to_owned(),
         "Ctrl+Alt+S".to_owned(),
         String::new(),
+        Vec::new(),
     );
     assert_eq!(portal_shortcut_ids(&specs), ["take-photo", "command-palette", "shelf"]);
     // Off until the user turns it on, so a desktop doesn't ask about it on its own.
     specs.4 = "Ctrl+Alt+P".to_owned();
     assert_eq!(portal_shortcut_ids(&specs), ["take-photo", "command-palette", "shelf", "lock-phone"]);
+    let adb = |number, keys: &str| crate::adb_commands::Shortcut {
+        number,
+        name: "Restart".into(),
+        keys: keys.into(),
+    };
+    specs.5 = vec![adb(1, "Ctrl+Alt+1"), adb(2, "none")];
+    assert_eq!(portal_shortcut_ids(&specs)[4..], [crate::adb_commands::id_of(1)]);
 }
 
 #[test]
