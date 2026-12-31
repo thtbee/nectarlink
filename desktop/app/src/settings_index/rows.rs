@@ -187,6 +187,7 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("screen", "Frame rate").english("FPS, smooth, lag"),
     row("screen", "Enter sends messages"),
     row("screen", "Right-click is a long press"),
+    row("screen", "Real mouse in apps").english("hover, right-click, pointer"),
     row("screen", "Toolbar in mirroring and app windows"),
     row("screen", "Toolbar layout"),
     row("screen", "Toolbar beside the picture"),
@@ -334,6 +335,11 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("shortcuts", "Beside this PC: left").on(WINDOWS).with_device(),
     row("shortcuts", "Beside this PC: right").on(WINDOWS).with_device(),
     row("shortcuts", "Beside this PC: top").on(WINDOWS).with_device(),
+    row("shortcuts", "In the phone's screen and app windows").english("Logitech, mouse buttons"),
+    row("shortcuts", "Back on the phone"),
+    row("shortcuts", "Home on the phone"),
+    row("shortcuts", "Recent apps on the phone"),
+    row("shortcuts", "Notifications on the phone"),
     row("shortcuts", "Automations")
         .words(noop!("SettingsSearch", "automation, routines, when phone leaves"))
         .english("trigger-action rules, when this then that"),

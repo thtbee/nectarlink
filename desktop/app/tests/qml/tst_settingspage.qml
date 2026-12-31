@@ -1345,6 +1345,25 @@ Item {
             Preferences.shelfHotkey = ""
         }
 
+        function test_shortcuts_for_the_phones_buttons_have_no_keys_at_first() {
+            const page = make()
+            waitForSections(page)
+            page.showSection("shortcuts")
+            const back = findChild(page, "mirrorBackHotkey")
+            verify(back && back.visible, "on every system")
+            compare(back.value, "")
+            back.recorded("Alt+B")
+            compare(Preferences.mirrorBackHotkey, "Alt+B")
+            compare(back.problem, "")
+            const home = findChild(page, "mirrorHomeHotkey")
+            home.recorded("Alt+B")
+            verify(home.problem.length > 0 && back.problem.length > 0, "both rows say so")
+            home.recorded("Ctrl+Shift+C")
+            verify(home.problem.length > 0, "the window has that one already")
+            Preferences.mirrorHomeHotkey = ""
+            Preferences.mirrorBackHotkey = ""
+        }
+
         function test_a_lock_rule_that_cant_run_here_says_so() {
             Preferences.canTell = false
             Preferences.automationRulesJson = JSON.stringify([

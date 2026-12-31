@@ -58,6 +58,35 @@ Window {
     }
     readonly property bool mappingOn: keymapAvailable && keymap.on === true
     readonly property bool hasKeymap: (keymap.file || "").length > 0
+    // The mouse is a mouse to the phone's apps, not a finger (#1856): set in
+    // Settings, and only where the phone takes one. Key mapping has fingers of
+    // its own, and Android takes one of the two at a time.
+    readonly property bool realMouse: Preferences.mirrorMouse && canControl && info.mouse === true
+        && phase === "showing" && !mappingOn
+    onRealMouseChanged: pointer.letGo()
+
+    // The user's own keys for the phone's buttons (#1857): what `event` presses there, or "".
+    function phoneButton(event) {
+        const keys = Format.comboOf(event)
+        if (keys.length === 0)
+            return ""
+        const own = { back: Preferences.mirrorBackHotkey, home: Preferences.mirrorHomeHotkey,
+                      recents: Preferences.mirrorRecentsHotkey, notifications: Preferences.mirrorNotificationsHotkey }
+        return Object.keys(own).find((name) => {
+            const set = Format.parseKeys(own[name])
+            return set !== null && !set.typing && set.text === keys
+        }) || ""
+    }
+    function pressPhoneButton(name) {
+        // An app's own window has neither.
+        if (info.app === true && (name === "recents" || name === "notifications")) {
+            localNotice = qsTr("Works in the phone's screen, not in an app's window.")
+            localNoticeTimer.restart()
+            return
+        }
+        Mirror.press(mirrorKey, name)
+    }
+
     // The app an app window shows, whose profile it picks.
     readonly property string keymapApp: info.app === true ? (info.pkg || "") : ""
     onKeymapAppChanged: Keymap.open(mirrorKey, keymapApp)
@@ -737,25 +766,73 @@ Window {
                         Mirror.enterWindow(win.mirrorKey)
                 } else {
                     Mirror.leaveWindow()
+                    // Dragging, it goes on outside until the button comes up.
+                    if (pointer.mouseButtons === 0)
+                        pointer.mouseLeaves()
                 }
+            }
+            onPointChanged: {
+                if (win.realMouse && hovered && pointer.enabled && pointer.mouseButtons === 0)
+                    pointer.moveMouse(video.at(point.position.x, point.position.y))
             }
         }
 
         // The mouse: left is a finger, right is Back (or a long press, in
         // Settings), middle is Home. Shift+click is a long press too (#341).
+        // As a real mouse (#1856), each button is itself; the side button is Back.
         MouseArea {
             id: pointer
             anchors.fill: parent
             // Not `enabled`: the wheel still zooms under the frost.
             enabled: win.phase === "showing" && !win.resizing && !win.editingKeys
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton | Qt.BackButton | Qt.ForwardButton
-            cursorShape: win.canControl ? Qt.PointingHandCursor : Qt.ArrowCursor
+            cursorShape: win.canControl && !win.realMouse ? Qt.PointingHandCursor : Qt.ArrowCursor
             property bool down: false
             property double lastMove: 0
             // Buttons key mapping holds as fingers (#739), until they're let go.
             property int mappedButtons: 0
             // The finger's last place on the phone's screen.
             property var lastPoint: ({ x: 0, y: 0 })
+
+            // The buttons the real mouse holds on the phone, and whether it's over the picture there.
+            property int mouseButtons: 0
+            property bool mouseThere: false
+            function mouseButton(button) {
+                return button === Qt.LeftButton ? 1 : button === Qt.RightButton ? 2 : button === Qt.MiddleButton ? 4 : 0
+            }
+            function sendMouse(p, dx, dy) {
+                mouseTimer.stop()
+                lastMove = Date.now()
+                lastPoint = p
+                mouseThere = true
+                Mirror.mouse(win.mirrorKey, p.x, p.y, mouseButtons, dx, dy, false)
+            }
+            // About 60 moves a second, and always the last one: it stops there.
+            function moveMouse(p) {
+                if (!p.inside && mouseButtons === 0) {
+                    mouseLeaves()
+                } else if (Date.now() - lastMove >= 16) {
+                    sendMouse(p, 0, 0)
+                } else {
+                    mouseTimer.to = p
+                    if (!mouseTimer.running)
+                        mouseTimer.start()
+                }
+            }
+            function mouseLeaves() {
+                mouseTimer.stop()
+                mouseButtons = 0
+                if (!mouseThere)
+                    return
+                mouseThere = false
+                Mirror.mouse(win.mirrorKey, lastPoint.x, lastPoint.y, 0, 0, 0, true)
+            }
+            Timer {
+                id: mouseTimer
+                property var to
+                interval: 16
+                onTriggered: if (win.realMouse) pointer.sendMouse(to, 0, 0)
+            }
 
             // The press ends without its release (the lock screen, an
             // administrator's prompt, another window): no finger stays down
@@ -764,6 +841,7 @@ Window {
                 if (win.mappingOn)
                     Keymap.lift(win.mirrorKey)
                 mappedButtons = 0
+                mouseLeaves()
                 if (down) {
                     down = false
                     Mirror.touch(win.mirrorKey, "up", lastPoint.x, lastPoint.y)
@@ -804,6 +882,16 @@ Window {
                     mappedButtons |= mouse.button
                     return
                 }
+                // A finger on this PC's touchscreen stays a finger.
+                if (win.realMouse && mouse.source === Qt.MouseEventNotSynthesized) {
+                    if (mouse.button === Qt.BackButton)
+                        Mirror.press(win.mirrorKey, "back")
+                    if (!p.inside || mouseButton(mouse.button) === 0)
+                        return
+                    mouseButtons |= mouseButton(mouse.button)
+                    sendMouse(p, 0, 0)
+                    return
+                }
                 // The side buttons do nothing on the phone without key mapping.
                 if (mouse.button === Qt.BackButton || mouse.button === Qt.ForwardButton)
                     return
@@ -829,6 +917,10 @@ Window {
                     win.toggleFullscreen()
             }
             onPositionChanged: (mouse) => {
+                if (mouseButtons !== 0) {
+                    moveMouse(video.at(mouse.x, mouse.y))
+                    return
+                }
                 if (!down || !win.canControl) return
                 // About 60 a second is plenty for a finger.
                 const now = Date.now()
@@ -842,6 +934,14 @@ Window {
                 if (mappedButtons & mouse.button) {
                     mappedButtons &= ~mouse.button
                     Keymap.keyUp(win.mirrorKey, Keymap.buttonName(mouse.button), false)
+                    return
+                }
+                if (mouseButtons & mouseButton(mouse.button)) {
+                    const at = video.at(mouse.x, mouse.y)
+                    mouseButtons &= ~mouseButton(mouse.button)
+                    sendMouse(at, 0, 0)
+                    if (mouseButtons === 0 && !at.inside)
+                        mouseLeaves()
                     return
                 }
                 if (!down) return
@@ -867,7 +967,9 @@ Window {
                     return
                 }
                 const p = video.at(wheel.x, wheel.y)
-                if (p.inside)
+                if (p.inside && win.realMouse)
+                    sendMouse(p, -wheel.angleDelta.x / 120, -wheel.angleDelta.y / 120)
+                else if (p.inside)
                     Mirror.scroll(win.mirrorKey, p.x, p.y, -wheel.angleDelta.x / 120, -wheel.angleDelta.y / 120)
             }
         }
@@ -877,6 +979,15 @@ Window {
         Keys.onPressed: (event) => {
             if (win.phase !== "showing")
                 return
+            // The user's own keys for the phone's buttons (#1857), before a game's:
+            // they always have Ctrl, Alt or the like with them.
+            const own = win.canControl && video.preedit.length === 0 ? win.phoneButton(event) : ""
+            if (own.length > 0) {
+                if (!event.isAutoRepeat)
+                    win.pressPhoneButton(own)
+                event.accepted = true
+                return
+            }
             // Key mapping first (#739): its switch key, then the keys it holds as fingers.
             if (win.keymapAvailable) {
                 const physical = Keymap.keyName(video.nativeKey())

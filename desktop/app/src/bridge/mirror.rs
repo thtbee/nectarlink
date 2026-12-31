@@ -4,6 +4,8 @@
 //! window, by key), the phone's apps that open in windows, and the input
 //! QML sends to them.
 
+#![allow(clippy::too_many_arguments)]
+
 use std::pin::Pin;
 
 use cxx_qt::{CxxQtType, Threading};
@@ -33,7 +35,8 @@ pub mod qobject {
         #[qml_singleton]
         /// The windows, as JSON: `[{ key, device, session, name, title,
         /// phase ("asking", "showing", "ended"), reason, online, canControl,
-        /// keyMapping, inputBlocked (the phone can't take input at all,
+        /// keyMapping, mouse (the phone takes this PC's mouse as a mouse,
+        /// #1856), inputBlocked (the phone can't take input at all,
         /// #541), hdc (its input goes through HDC instead, #541), sound, app,
         /// pc (null for a phone; for another PC's screen `{ why ("", "refused",
         /// "views_this_pc", "ask_again"), away ("", "locked", "secure"),
@@ -223,6 +226,15 @@ pub mod qobject {
         fn scroll(self: &Mirror, key: &QString, x: f64, y: f64, dx: f64, dy: f64);
         /// A key without text ("back", "home", "enter"...).
         #[qinvokable]
+        /// The mouse as a mouse on a window whose phone takes one (#1856): where
+        /// it is, the buttons held (1 left, 2 right, 4 middle), the notches the
+        /// wheel turned (positive: right / down), and whether it left the picture.
+        #[qinvokable]
+        fn mouse(self: &Mirror, key: &QString, x: f64, y: f64, buttons: i32, dx: f64, dy: f64, away: bool);
+        /// Whether a phone takes this PC's mouse as a mouse now.
+        #[qinvokable]
+        #[cxx_name = "takesMouse"]
+        fn takes_mouse(self: &Mirror, device: &QString) -> bool;
         fn press(self: &Mirror, key: &QString, name: &QString);
         /// Typed text.
         #[qinvokable]
@@ -428,6 +440,11 @@ impl qobject::Mirror {
         let host = crate::core_host::host();
         let hub = &host.hub;
         let data_dir = &host.data_dir;
+/// Whether `device` takes this PC's mouse as a mouse now (#1856).
+fn takes_mouse(device: DeviceId) -> bool {
+    crate::core_host::node().is_some_and(|node| node.peer_offers(device, nectarlink_core::MIRROR_INPUT_MOUSE))
+}
+
         let windows: Vec<serde_json::Value> = mirror::windows()
             .into_iter()
             .map(|(window, shown)| {
@@ -439,6 +456,7 @@ impl qobject::Mirror {
                     let feature = if window.session == MIRROR_SCREEN {
                         "mirroring.control"
                     } else {
+                let mouse = takes_mouse(window.device);
                         "mirroring.app_windows"
                     };
                     let matrix = s.matrices.get(&window.device);
@@ -513,6 +531,7 @@ impl qobject::Mirror {
                     // An app window has the phone's sound while it plays here (#121).
                     "sound": if window.session == MIRROR_SCREEN {
                         mirror::has_sound(&window.device)
+                    "mouse": control && mouse && !hdc,
                     } else {
                         crate::phone_sound::playing(&window.device)
                     },
@@ -992,6 +1011,24 @@ impl qobject::Mirror {
                 page: false,
             },
         );
+    pub fn mouse(&self, key: &QString, x: f64, y: f64, buttons: i32, dx: f64, dy: f64, away: bool) {
+        self.send(
+            key,
+            MirrorInput::Mouse {
+                x: fraction(x),
+                y: fraction(y),
+                buttons: (buttons & 7) as u8,
+                dx: dx.clamp(-100.0, 100.0) as f32,
+                dy: dy.clamp(-100.0, 100.0) as f32,
+                away,
+            },
+        );
+    }
+
+    pub fn takes_mouse(&self, device: &QString) -> bool {
+        super::parse_device(device).is_some_and(takes_mouse)
+    }
+
     }
 
     pub fn press(&self, key: &QString, name: &QString) {

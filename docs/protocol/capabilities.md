@@ -106,6 +106,7 @@ rest on a server.
 | `mirror.pace` | Reports video packets as they arrive, and paces what it sends by those reports ([mirroring](mirror.md) §3) | app update |
 | `mirror.decode.hevc` | Decodes H.265 screen-mirroring streams | app update |
 | `mirror.input` | Accepts touch, key and scroll input while mirrored | Assist |
+| `mirror.input.mouse` | Takes the PC's mouse as a mouse (`mouse` in `mirror.input`), with hover and its own buttons ([mirroring](mirror.md) §4) | Elevated |
 | `mirror.lock` | Takes the `lock` key of `mirror.input` whenever mirroring is on for the PC, not only while it's mirrored or has the PC's mouse ([mirroring](mirror.md) §4) | Assist on Android 9+, or Elevated |
 | `mirror.capture.phone` | Another phone or tablet can ask for its screen; its user answers each time ([mirroring](mirror.md) §10) | app update |
 | `mirror.view.phone` | Shows another phone's or tablet's screen ([mirroring](mirror.md) §10) | app update |

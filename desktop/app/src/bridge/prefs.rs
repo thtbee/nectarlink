@@ -177,6 +177,9 @@ pub mod qobject {
         #[qproperty(bool, enter_sends_asked)]
         /// In mirroring and app windows, right-click is a long press instead of Back.
         #[qproperty(bool, right_click_long_press)]
+        /// In mirroring and app windows, the mouse is a mouse to the phone's
+        /// apps instead of a finger, where the phone takes one (#1856).
+        #[qproperty(bool, mirror_mouse)]
         /// No floating toolbar in mirroring and app windows.
         #[qproperty(bool, hide_mirror_toolbar)]
         /// Where that toolbar sits: dragged to a corner of the window.
@@ -295,6 +298,12 @@ pub mod qobject {
         #[qproperty(QString, beside_right_hotkey, cxx_name = "besideRightHotkey")]
         #[qproperty(QString, beside_top_hotkey, cxx_name = "besideTopHotkey")]
         #[qproperty(QString, lock_phone_hotkey, cxx_name = "lockPhoneHotkey")]
+        /// The keys for the phone's own buttons in a mirroring or app window
+        /// that has the keyboard (#1857), empty until set. Never global.
+        #[qproperty(QString, mirror_back_hotkey, cxx_name = "mirrorBackHotkey")]
+        #[qproperty(QString, mirror_home_hotkey, cxx_name = "mirrorHomeHotkey")]
+        #[qproperty(QString, mirror_recents_hotkey, cxx_name = "mirrorRecentsHotkey")]
+        #[qproperty(QString, mirror_notifications_hotkey, cxx_name = "mirrorNotificationsHotkey")]
         /// The global shortcuts Windows refused because another app has
         /// them, one a line. Not a setting.
         #[qproperty(QString, taken_hotkeys)]
@@ -1007,6 +1016,7 @@ pub struct PreferencesRust {
     disconnect_alerts: bool,
     battery_full_threshold: i32,
     battery_low_threshold: i32,
+    mirror_mouse: bool,
     phone_sound_buffer_ms: i32,
     pins_revision: i32,
     home_layout_revision: i32,
@@ -1075,6 +1085,10 @@ pub struct PreferencesRust {
     clipboard_excluded_apps_supported: bool,
     clipboard_excluded_apps: QString,
     keep_popups_paused: bool,
+    mirror_back_hotkey: QString,
+    mirror_home_hotkey: QString,
+    mirror_recents_hotkey: QString,
+    mirror_notifications_hotkey: QString,
     usb_debugging: bool,
     bluetooth_link: bool,
     notification_history_days: i32,
@@ -2598,6 +2612,7 @@ impl qobject::Preferences {
             webcam_auto_start: crate::webcam::auto_start(),
             webcam_camera: crate::webcam::camera().to_owned(),
             webcam_source: crate::webcam::source().as_str().to_owned(),
+            mirror_mouse: p.mirror_mouse,
             webcam_file: crate::webcam::video_file(),
             phone_mic_output: crate::phone_mic::chosen_output(),
             phone_mic_gain: crate::phone_mic::gain(),
@@ -2679,6 +2694,10 @@ impl qobject::Preferences {
             pc_audio_phones: crate::settings::pc_audio_phones(),
             share_pc_storage: p.share_pc_storage,
             forward_pc_notifications_to_phone: p.forward_pc_notifications_to_phone,
+            mirror_back_hotkey: String::from(&p.mirror_back_hotkey),
+            mirror_home_hotkey: String::from(&p.mirror_home_hotkey),
+            mirror_recents_hotkey: String::from(&p.mirror_recents_hotkey),
+            mirror_notifications_hotkey: String::from(&p.mirror_notifications_hotkey),
             beside_places,
             beside_left_out: crate::settings::beside_left_out(),
             phone_beside,
