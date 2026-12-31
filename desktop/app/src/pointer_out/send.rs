@@ -40,7 +40,7 @@ pub(crate) struct Enter {
 }
 
 /// Minimum gap between pre-warm pings to the same device.
-const WARM_COOLDOWN: Duration = Duration::from_secs(2);
+const WARM_COOLDOWN: Duration = Duration::from_secs(5);
 
 /// Sends a throttled, non-blocking ping to wake an idle link before the cursor
 /// finishes pushing against the edge.

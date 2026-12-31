@@ -155,18 +155,6 @@ pub fn sync_disconnect_waits() {
         crate::disconnect_alerts::enabled(),
         settings::clear_photo_thumbnails_on_disconnect(),
     );
-    // Keep devices configured beside this PC out of deep link-rest sleep so
-    // pointer handoff stays responsive after idle periods.
-    #[cfg(any(windows, target_os = "macos"))]
-    let phones = {
-        let mut phones = phones;
-        for device in crate::pointer_out::beside() {
-            if !phones.contains(&device) {
-                phones.push(device);
-            }
-        }
-        phones
-    };
     node.set_waits_for_disconnect(any, phones);
 }
 

@@ -569,8 +569,9 @@ fn reaching_for_a_tab_or_a_title_stays_on_the_pc() {
         ),
     ];
     for (name, hand) in throws {
-        for at_edge in [AtEdge::Window, AtEdge::HiddenBar] {
-            assert_eq!(hand.goes_up(at_edge, 200), None, "{name}, {at_edge:?}, 200 ms");
+        assert_eq!(hand.goes_up(AtEdge::Window, 200), None, "{name}, Window, 200 ms");
+        for dwell in [0, 200] {
+            assert_eq!(hand.goes_up(AtEdge::HiddenBar, dwell), None, "{name}, HiddenBar, {dwell} ms");
         }
     }
 }
@@ -583,18 +584,21 @@ fn a_push_that_goes_on_leaves_a_maximized_window() {
     for hand in [&push, &slanted, &fast_mouse] {
         let took = hand.goes_up(AtEdge::Window, 200).expect("it goes over");
         assert!((300..=310).contains(&took), "{took} ms");
-        // A taskbar that hides there has had its time to come out.
-        let took = hand.goes_up(AtEdge::HiddenBar, 200).expect("it goes over");
-        assert!((700..=710).contains(&took), "{took} ms");
-        // Explicit "Instant" (0 ms) is respected even over a window or taskbar.
+        // Explicit "Instant" (0 ms) is respected over a window.
         let instant = hand.goes_up(AtEdge::Window, 0).expect("instant goes over");
         assert!(instant < 100, "instant took {instant} ms");
+        // A taskbar that hides there keeps its time to come out, even with Instant.
+        for dwell in [0, 200] {
+            let took = hand.goes_up(AtEdge::HiddenBar, dwell).expect("it goes over");
+            assert!((700..=710).contains(&took), "HiddenBar dwell={dwell}: {took} ms");
+        }
     }
     // The user's own delay, when it's longer.
     assert_eq!(push.goes_up(AtEdge::Window, 1000), Some(1000));
     // Where Windows only says where the cursor ends up (remote desktop, virtual
     // machines), a push looks like a hand resting on a tab: it stays, however long.
     assert_eq!(push.clamped().goes_up(AtEdge::Window, 200), None);
+    assert_eq!(push.clamped().goes_up(AtEdge::HiddenBar, 0), None);
     assert_eq!(Path::from(2000, 700).go(12, 0, 8, 2000).clamped().goes_up(AtEdge::Window, 200), None);
     assert!(Path::from(2000, 700).go(12, 0, 8, 400).clamped().goes_up(AtEdge::Nothing, 0).is_some());
 }

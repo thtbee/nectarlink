@@ -167,7 +167,6 @@ pub fn configure(places: Vec<Place>) {
         tracing::debug!(places = count, on, "the devices around the monitors changed");
     }
     refresh();
-    crate::automations::sync_disconnect_waits();
     #[cfg(windows)]
     crate::platform::edge_drop::pointer_target_changed();
 }

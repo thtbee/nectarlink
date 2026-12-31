@@ -173,7 +173,7 @@ impl FacingEdge {
 
     fn effort(&self, side: Side) -> Effort {
         let dwell_ms = self.dwell_ms.min(MAX_DWELL_MS);
-        if self.in_use(side) && dwell_ms > 0 {
+        if self.in_use(side) && (dwell_ms > 0 || self.at_edge == AtEdge::HiddenBar) {
             let least = if self.at_edge == AtEdge::HiddenBar { OVER_HIDDEN_BAR_MS } else { OVER_WINDOW_MS };
             return Effort {
                 dwell_ms: dwell_ms.max(least),

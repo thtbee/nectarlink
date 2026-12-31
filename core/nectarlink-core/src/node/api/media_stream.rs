@@ -278,10 +278,13 @@ impl Node {
         crate::mirror::pointer_enter(&self.shared, &session, edge, y).await
     }
 
-    /// Wakes an idle transport path (e.g. Wi-Fi power save or a resting link)
-    /// ahead of a pointer handoff by sending a lightweight protocol ping.
+    /// Wakes a resting or quiet transport path ahead of a pointer handoff by
+    /// sending a lightweight protocol ping.
     pub async fn warm_link(&self, peer: DeviceId) {
         let Ok(session) = self.connected(&peer) else { return };
+        if !session.needs_warm() {
+            return;
+        }
         let Ok(env) = Envelope::new(types::PING, &nectarlink_protocol::messages::Ping { ts: 0 }) else {
             return;
         };
