@@ -110,6 +110,13 @@ internal object SettingsFile {
                 else -> changes[setting] = value
             }
         }
+        // One that goes by another switch would change along with it, so it's set as the file has it.
+        for (setting in CopiedSettings.all) {
+            val place = setting.place as? Place.Saved ?: continue
+            val follows = place.follows ?: continue
+            if (setting in changes || changes.keys.none { it.place == Place.Saved(place.file, follows) }) continue
+            setting.read(settings.opt(setting.key))?.let { changes[setting] = it }
+        }
         val pages = changes.entries.firstOrNull { it.key.place == Place.ControlPages }?.let { PagesJson.read(it.value as String) }
         return SettingsFound.Settings(changes, byHand, notHere, unknown, pages?.let(PagesFile::turnedOff).orEmpty())
     }
