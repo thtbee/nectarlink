@@ -293,24 +293,33 @@ impl Link {
             return Err(-libc::ENOTCONN);
         };
         let mut spool = self.new_spool()?;
-        let version = self.ask(End::Stopping, async {
-            let (meta, mut recv) = node
-                .storage_read_stream(self.device, rel_path, 0, None)
-                .await
-                .map_err(|e| storage_errno(&e))?;
-            while let Some(chunk) = in_time(READ_TIMEOUT, recv.read_chunk(STREAM_READ_CHUNK_BYTES)).await? {
-                // One that sends without end would fill this PC's disk.
-                if spool.len + chunk.len() as u64 > meta.length {
-                    tracing::debug!("the phone sent more than it said");
-                    return Err(-libc::EIO);
-                }
-                spool.write_at(spool.len, &chunk).map_err(|e| io_errno(&e))?;
-            }
-            all_arrived(spool.len, meta.length)?;
-            Ok(PhoneVersion { size: meta.size, modified: meta.modified.max(0) })
-        })?;
+        let version = self.ask(End::Stopping, fetch_into(&node, self.device, rel_path, &mut spool))?;
         Ok((spool, version))
     }
+}
+
+/// How long a program that opens a file waits for a phone that went away in the middle of
+/// it. The kernel holds the program meanwhile, and a file manager that hangs is worse than
+/// an error.
+const PHONE_BACK_WITHIN: Duration = Duration::from_secs(10);
+
+/// Brings the phone's file `rel_path` into `spool`, an empty one, and says which version it is.
+pub(super) async fn fetch_into(
+    node: &nectarlink_core::Node,
+    device: DeviceId,
+    rel_path: &str,
+    spool: &mut Spool,
+) -> Result<PhoneVersion, i32> {
+    // The spool reads and writes at offsets, so it doesn't mind where this handle is.
+    let file = spool.file.try_clone().map_err(|e| io_errno(&e))?;
+    let options = StorageFetchOptions::new(PHONE_BACK_WITHIN);
+    let fetched = node
+        .storage_fetch(device, rel_path, tokio::fs::File::from_std(file), spool.path.clone(), options)
+        .await
+        .map_err(|e| storage_errno(&e))?;
+    let StorageVersion { size, modified } = fetched.version;
+    spool.len = size;
+    Ok(PhoneVersion { size, modified: modified.max(0) })
 }
 
 /// How long files with unsaved writes get to reach the phone when the mount

@@ -197,6 +197,29 @@ fn a_spool_reads_back_writes_and_resizes_without_holding_the_file_in_memory() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// Opening a file to edit it: its spool holds all of the phone's file, and changes go over it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_phone_file_comes_into_a_spool_whole() {
+    let two = crate::folder_sync::tests::Two::start().await;
+    let data: Vec<u8> = (0..900_000u32).map(|n| n as u8).collect();
+    fs::write(two.phone_root.path().join("notes.txt"), &data).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let mut spool = Spool::create(dir.path()).unwrap();
+    let version = fetch_into(&two.pc, two.phone_id, "notes.txt", &mut spool).await.unwrap();
+    assert_eq!((version.size, spool.len), (900_000, 900_000));
+    assert_eq!(spool.read_at(0, 1_000_000).unwrap(), data);
+    spool.write_at(4, b"edit").unwrap();
+    spool.write_at(900_000, b"end").unwrap();
+    assert_eq!(spool.read_at(2, 7).unwrap(), [2, 3, b'e', b'd', b'i', b't', 8]);
+    assert_eq!(fs::metadata(&spool.path).unwrap().len(), 900_003);
+
+    let mut empty = Spool::create(dir.path()).unwrap();
+    let gone = fetch_into(&two.pc, two.phone_id, "gone.txt", &mut empty).await;
+    assert_eq!(gone.unwrap_err(), -libc::ENOENT);
+    assert_eq!(empty.len, 0);
+    two.stop().await;
+}
+
 fn handle(nodeid: u64, rel_path: &str) -> OpenFileHandle {
     OpenFileHandle {
         nodeid,
