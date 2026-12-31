@@ -58,7 +58,13 @@ mod fake {
             }
             ["--trial", "--data-dir", data] => trial(Path::new(data)),
             ["--can-use-data"] => ExitCode::from(behaviour("data").parse().unwrap_or(0)),
-            ["--uninstall" | "--quit", ..] => ExitCode::SUCCESS,
+            ["--uninstall"] => {
+                // Where the app takes out this account's entries, or leaves them.
+                let left = scope::own_copy_beside().map_or("nothing".into(), |own| own.display().to_string());
+                std::fs::write(watch::data_dir().unwrap().join("uninstalled.txt"), left).unwrap();
+                ExitCode::SUCCESS
+            }
+            ["--quit", ..] => ExitCode::SUCCESS,
             // What the task of a version without the updater runs: a newer app starts the updater.
             ["--update-service"] => {
                 if let Some(updater) = installed::in_use(&dir()) {

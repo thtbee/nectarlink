@@ -446,6 +446,12 @@ pub(crate) fn uninstall() {
 }
 
 pub(crate) fn remove_user_entries() {
+    // This account goes on with its own copy, which uses the same entries.
+    #[cfg(windows)]
+    if let Some(own) = platform::scope::own_copy_beside() {
+        platform::autostart::hand_over_to(&own);
+        return;
+    }
     // First: the uninstaller doesn't wait long for this, and a full phone's folder takes a while.
     #[cfg(windows)]
     platform::extra_monitor::give_back_uninstalled(&default_data_dir());

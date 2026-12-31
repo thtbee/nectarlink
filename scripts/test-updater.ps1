@@ -1045,6 +1045,18 @@ start "" /wait "%~dp0setup.exe" /S /ONLYME
         $said = Get-Content 'C:\Users\nlonly\AppData\Local\Temp\setup-said.txt' -ErrorAction SilentlyContinue
         Check "it installs too (setup said: $said)" ((Test-Path 'C:\Users\nlonly\AppData\Local\Programs\Nectarlink\nectarlink-desktop.exe') -and $said -eq '0')
         CheckTheirs 'installed by another account'
+
+        Write-Host '== the one for everyone is uninstalled beside my own'
+        $run = Start-Process $setupOld -ArgumentList '/S', '/ONLYME' -Wait -PassThru
+        Check "$old is installed for this account" ($run.ExitCode -eq 0 -and (Installed) -eq $old)
+        Start-Process $exe
+        WaitFor 'my own runs' 20 { (Running).Count -eq 1 }
+        $own = (Running)[0].Id
+        Start-Process (Join-Path $everyones.dir 'uninstall.exe') -ArgumentList '/S' -Wait
+        WaitFor 'it is gone' 90 { -not (Test-Path $everyones.dir) -and -not (Test-Path $everyones.key) -and -not (Test-Path $everyones.uninstallKey) }
+        Check 'the app was told that mine stays, with its entries' ((Get-Content (Join-Path $data 'uninstalled.txt')) -eq $dir)
+        Check 'and mine still runs' ((Running)[0].Id -eq $own -and (Installed) -eq $old)
+        CheckWhole $old
     }
     'runtime' {
         # Before it goes: NSIS may need it. Windows' own (_clr0400) stays.

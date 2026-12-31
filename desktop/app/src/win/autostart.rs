@@ -61,6 +61,20 @@ pub fn set(enabled: bool, exe: &Path) -> windows::core::Result<()> {
     result
 }
 
+/// Whether a copy of the app starts at sign-in, whichever it is.
+pub fn is_on() -> bool {
+    super::reg_string(HKEY_CURRENT_USER, RUN_KEY, VALUE).is_some()
+}
+
+/// The copy in `dir` starts at sign-in from now on, if one did.
+pub fn hand_over_to(dir: &Path) {
+    if is_on()
+        && let Err(e) = set(true, &dir.join(nectarlink_update::swap::APP_EXE))
+    {
+        tracing::warn!(error = %e, "this account's own copy won't start with Windows");
+    }
+}
+
 /// Whether the user turned NectarLink off in Task Manager or in Windows'
 /// Settings, so Windows skips its `Run` value.
 pub fn turned_off_in_windows() -> bool {
