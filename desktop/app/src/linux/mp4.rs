@@ -185,6 +185,84 @@ mod tests {
         assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1, "nothing else is left behind");
     }
 
+    /// Seven pictures as an encoder makes them, two a second: a keyframe, then six others.
+    #[cfg(target_os = "linux")]
+    fn seven_pictures() -> Vec<Vec<u8>> {
+        let made = std::process::Command::new("ffmpeg")
+            .args(["-v", "error", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=2", "-frames:v", "7"])
+            .args(["-pix_fmt", "yuv420p", "-c:v", "libx264", "-tune", "zerolatency", "-g", "100"])
+            // Each picture starts with a delimiter, to split them at.
+            .args(["-x264-params", "aud=1:scenecut=0", "-f", "h264", "-"])
+            .output()
+            .unwrap();
+        assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+        const DELIMITER: [u8; 5] = [0, 0, 0, 1, 9];
+        let stream = made.stdout;
+        let mut starts: Vec<usize> =
+            (0..stream.len()).filter(|&at| stream[at..].starts_with(&DELIMITER)).collect();
+        starts.push(stream.len());
+        starts.windows(2).map(|w| stream[w[0]..w[1]].to_vec()).collect()
+    }
+
+    /// How many frames of `stream` (`v:0`, `a:0`) a player decodes from the file, without a
+    /// complaint.
+    #[cfg(target_os = "linux")]
+    fn decoded(path: &Path, stream: &str) -> u32 {
+        let read = std::process::Command::new("ffprobe")
+            .args(["-v", "error", "-count_frames", "-select_streams", stream])
+            .args(["-show_entries", "stream=nb_read_frames", "-of", "default=nk=1:nw=1"])
+            .arg(path)
+            .output()
+            .unwrap();
+        let said = String::from_utf8_lossy(&read.stderr);
+        assert!(read.status.success() && said.trim().is_empty(), "{}: {said}", path.display());
+        String::from_utf8_lossy(&read.stdout).trim().parse().unwrap_or(0)
+    }
+
+    /// The boxes are right when a player that isn't ours finds every picture in them.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_player_decodes_a_cut_off_and_a_finished_recording() {
+        if std::process::Command::new("ffprobe").arg("-version").output().is_err() {
+            // CI installs it.
+            assert!(std::env::var_os("CI").is_none(), "ffprobe is missing");
+            eprintln!("skipped: no ffprobe here");
+            return;
+        }
+        let pictures = seven_pictures();
+        assert_eq!(pictures.len(), 7);
+        let dir = tempfile::tempdir().unwrap();
+        let record = |name: &str, audio: Option<(u32, u8)>| {
+            let mut rec = MirrorRecorder::new(dir.path().join(name), 320, 240, 30, audio);
+            for (i, picture) in pictures.iter().enumerate() {
+                rec.on_packet(i == 0, i as u64 * 500_000, picture).unwrap();
+            }
+            rec
+        };
+
+        let cut = record("cut.mp4", None);
+        let path = cut.path().to_owned();
+        drop(cut);
+        assert_eq!(decoded(&path, "v:0"), 6, "all but the one that waited for its fragment");
+
+        let whole = record("whole.mp4", None).finish().unwrap();
+        assert_eq!(decoded(&whole, "v:0"), 7);
+
+        let mut with_sound = record("sound.mp4", Some((48_000, 2)));
+        // 3 s of a quiet tone.
+        let pcm: Vec<u8> = (0..144_000u32)
+            .flat_map(|i| {
+                let level = ((i as f32 / 48_000.0 * 440.0 * std::f32::consts::TAU).sin() * 3_000.0) as i16;
+                [level.to_le_bytes(), level.to_le_bytes()].concat()
+            })
+            .collect();
+        with_sound.on_audio_at(Instant::now(), 0, &pcm).unwrap();
+        let with_sound = with_sound.finish().unwrap();
+        assert_eq!(decoded(&with_sound, "v:0"), 7);
+        // AAC has 1,024 samples in a frame.
+        assert!(decoded(&with_sound, "a:0") >= 140, "the sound is in it");
+    }
+
     #[test]
     fn a_recording_never_goes_over_a_file_that_is_there() {
         let dir = tempfile::tempdir().unwrap();
