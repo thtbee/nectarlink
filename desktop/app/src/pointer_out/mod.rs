@@ -109,6 +109,10 @@ pub(crate) enum Event {
 static EVENTS: Mutex<Option<mpsc::Sender<Event>>> = Mutex::new(None);
 /// The device the mouse is on.
 static ON: Mutex<Option<DeviceId>> = Mutex::new(None);
+/// Whether a window or a taskbar is at the edge where the mouse is, as the flow saw it at
+/// the last move there. The hook asks for it and can't look itself: Explorer has to
+/// answer, and every move of the mouse waits for the hook.
+static EDGE_IN_USE: AtomicBool = AtomicBool::new(false);
 
 /// Since when the flow is at the same event ([`clock`]), 0 while it waits for one.
 static AT_IT_SINCE: AtomicU32 = AtomicU32::new(0);
