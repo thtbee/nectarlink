@@ -320,6 +320,51 @@ pub enum Event {
         on: bool,
         locked: bool,
     },
+    /// A UAC consent prompt on a paired Windows PC started a live,
+    /// authenticated session. Unarmed until the user taps Allow control.
+    SecureDesktopActive {
+        id: String,
+        session_id: Vec<u8>,
+        width: u32,
+        height: u32,
+    },
+    /// One authenticated picture of that prompt (JPEG).
+    SecureDesktopFrame {
+        id: String,
+        session_id: Vec<u8>,
+        width: u32,
+        height: u32,
+        jpeg: Vec<u8>,
+    },
+    /// The PC went quiet (`live` false: the picture is stale and control was
+    /// withdrawn, so Allow control is needed again) or came back.
+    SecureDesktopLive {
+        id: String,
+        session_id: Vec<u8>,
+        live: bool,
+    },
+    /// The session ended.
+    SecureDesktopEnded {
+        id: String,
+        session_id: Vec<u8>,
+        reason: String,
+    },
+    /// A paired PC's setup step asks to enroll this phone for its admin
+    /// prompts and shows a code on its screen: ask the user to type it here
+    /// (`submit_secure_desktop_code`). `replaces_pin` when this phone trusts
+    /// another key for that PC; `retry` after a code that didn't match.
+    SecureDesktopEnrollAsk {
+        id: String,
+        replaces_pin: bool,
+        retry: bool,
+    },
+    /// Enrollment finished (`enrolled`) or stopped, with a reason such as
+    /// `code_mismatch`, `cancelled`, `timeout` or `busy`.
+    SecureDesktopEnrollEnded {
+        id: String,
+        enrolled: bool,
+        reason: String,
+    },
     /// Another phone's screen isn't shown here any more, or won't be: once
     /// for each `phone_screen_ask` that gave no reason itself.
     PhoneScreenOver {

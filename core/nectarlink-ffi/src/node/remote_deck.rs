@@ -391,4 +391,55 @@ impl NectarlinkNode {
         let node = self.node.clone();
         self.block_on_rt(async move { Ok(node.wake_via_relay(&peer_id, mac_bytes, bcast).await?) })
     }
+
+    /// Arms the live consent-prompt session after the user tapped Allow control.
+    /// Fails while there's no live picture yet.
+    pub async fn arm_secure_desktop(&self, pc_id: String, session_id: Vec<u8>) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let session_id: [u8; 16] = session_id
+            .try_into()
+            .map_err(|_| NectarlinkError::Internal { reason: "invalid session ID".into() })?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.arm_secure_desktop(id, session_id).await?) }).await
+    }
+
+    /// Sends one encrypted pointer or key action on an armed consent-prompt session.
+    pub async fn send_secure_desktop_input(
+        &self,
+        pc_id: String,
+        session_id: Vec<u8>,
+        input: SecureDesktopInputEvent,
+    ) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let session_id: [u8; 16] = session_id
+            .try_into()
+            .map_err(|_| NectarlinkError::Internal { reason: "invalid session ID".into() })?;
+        let input = input.try_into_core()?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.send_secure_desktop_input(id, session_id, input).await?) }).await
+    }
+
+    /// Stops the consent-prompt session with `pc_id` (the user tapped Stop).
+    pub async fn stop_secure_desktop(&self, pc_id: String, session_id: Vec<u8>) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let session_id: [u8; 16] = session_id
+            .try_into()
+            .map_err(|_| NectarlinkError::Internal { reason: "invalid session ID".into() })?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.stop_secure_desktop(id, session_id).await?) }).await
+    }
+
+    /// The user typed the code `pc_id` shows on its screen.
+    pub async fn submit_secure_desktop_code(&self, pc_id: String, code: String) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.submit_secure_desktop_code(id, code).await?) }).await
+    }
+
+    /// The user cancelled the enrollment code dialog for `pc_id`.
+    pub async fn cancel_secure_desktop_enroll(&self, pc_id: String) -> Result<()> {
+        let id = parse_id(&pc_id)?;
+        let node = self.node.clone();
+        self.run(async move { Ok(node.cancel_secure_desktop_enroll(id).await?) }).await
+    }
 }
