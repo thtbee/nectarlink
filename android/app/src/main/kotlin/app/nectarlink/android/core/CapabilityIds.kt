@@ -451,6 +451,12 @@ object CapabilityIds {
     const val MIRROR_INPUT = "mirror.input"
 
     /**
+     * Takes the PC's mouse as a mouse (`mouse` in `mirror.input`), with hover and its own buttons.
+     * Sent by phone/android.
+     */
+    const val MIRROR_INPUT_MOUSE = "mirror.input.mouse"
+
+    /**
      * Plays a mirrored phone's sound. Sent by pc/windows, pc/linux, pc/macos. Needed by
      * mirroring.audio: desktop, mirroring.limit.audio_some_apps: desktop, mirroring.sound:
      * desktop.
@@ -1004,6 +1010,7 @@ object CapabilityIds {
         MIRROR_DECODE_HEVC,
         MIRROR_DISPLAYS,
         MIRROR_INPUT,
+        MIRROR_INPUT_MOUSE,
         MIRROR_LISTEN,
         MIRROR_LISTEN_ASK,
         MIRROR_LOCK,

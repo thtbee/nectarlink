@@ -484,7 +484,7 @@ fn is_viewer_input(input: &MirrorInput) -> bool {
         && match input {
             MirrorInput::Touch { .. } | MirrorInput::Text { .. } => true,
             MirrorInput::Key { key } => KEYS.contains(&key.as_str()),
-            MirrorInput::Scroll { .. } | MirrorInput::Gamepad { .. } => false,
+            MirrorInput::Scroll { .. } | MirrorInput::Gamepad { .. } | MirrorInput::Mouse { .. } => false,
         }
 }
 

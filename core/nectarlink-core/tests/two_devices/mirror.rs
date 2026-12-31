@@ -668,6 +668,12 @@ async fn the_phone_screen_streams_to_the_pc() {
         pc.node.mirror_input(phone_id, 0, second).await,
         Err(nectarlink_core::Error::Unsupported)
     ));
+    // Nor of a mouse, which it couldn't read (#1856).
+    let mouse = MirrorInput::Mouse { x: 0.5, y: 0.5, buttons: 0, dx: 0.0, dy: 0.0, away: false };
+    assert!(matches!(
+        pc.node.mirror_input(phone_id, 0, mouse).await,
+        Err(nectarlink_core::Error::Unsupported)
+    ));
     // The PC stops watching: the phone hears it, and its stream closes.
     pc.node.mirror_stop(phone_id, 0).await;
     wait_for(&mut pc, "stopped", |e| matches!(e, NodeEvent::Mirroring { on: false, .. }).then_some(())).await;
@@ -1078,6 +1084,7 @@ async fn phone_apps_open_in_windows_of_their_own() {
                 nectarlink_core::MIRROR_CAPTURE.into(),
                 nectarlink_core::MIRROR_VIRTUAL_DISPLAY.into(),
                 nectarlink_core::MIRROR_RESIZE_DPI.into(),
+                nectarlink_core::MIRROR_INPUT_MOUSE.into(),
                 nectarlink_core::MIRROR_APP_PROFILES.into(),
                 nectarlink_core::MIRROR_APP_CONTINUE.into(),
                 nectarlink_core::MIRROR_NOTIFICATION_LINK.into(),
@@ -1096,6 +1103,8 @@ async fn phone_apps_open_in_windows_of_their_own() {
     ));
     pc.node.mirror_open_notification(phone_id, 7, "synthetic-key".into()).await.unwrap();
     pc.node.mirror_input(phone_id, 7, MirrorInput::Key { key: "back".into() }).await.unwrap();
+    let right_click = MirrorInput::Mouse { x: 0.5, y: 0.5, buttons: 2, dx: 0.0, dy: 0.0, away: false };
+    pc.node.mirror_input(phone_id, 7, right_click).await.unwrap();
     pc.node.mirror_keyframe(phone_id, 7).await;
     pc.node.mirror_stop(phone_id, 7).await;
     let ended = wait_for(&mut pc, "stopped", |e| match e {
@@ -1114,6 +1123,7 @@ async fn phone_apps_open_in_windows_of_their_own() {
         "resize 7 1800x1200@240",
         "open notification 7 synthetic-key",
         "Key(back) on 7",
+        "Mouse(0x02) on 7",
         "keyframe 7",
         "stop 7",
     ] {

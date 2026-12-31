@@ -497,7 +497,9 @@ class AppWindows(
             null
         }
         Elevated.handleOn(window.display, window.width.toFloat(), window.height.toFloat(), event, finger)
-        if (event is MirrorInputEvent.Key || (event is MirrorInputEvent.Touch && event.action == TouchPhase.DOWN)) {
+        if (event is MirrorInputEvent.Key || (event is MirrorInputEvent.Touch && event.action == TouchPhase.DOWN) ||
+            (event is MirrorInputEvent.Mouse && event.buttons.toInt() != 0)
+        ) {
             InputService.forgetTyping()
         }
     }

@@ -129,6 +129,11 @@ internal class HelperLine(val to: Any, val line: String, private val send: (Stri
                     p[0] == "M" && p.size == 3 -> state("M 0")
                     p[0] == "MT" && p.size == 5 && p[2] == "M" -> state("M ${p[1]}")
                     p[0] == "G" && p.size == 8 -> state("G", hold = p[1])
+                    // The PC's mouse where it is now, with what the wheel turned in all. Its going away stands alone.
+                    p[0] == MouseEvents.NAME && p.size == 7 && p[6] == "0" -> {
+                        val by = (p[4].toFloatOrNull() ?: return null) to (p[5].toFloatOrNull() ?: return null)
+                        Move(display + p[0], p[3], line, by) { dx, dy -> "$display${p[0]} ${p[1]} ${p[2]} ${p[3]} $dx $dy 0" }
+                    }
                     p[0] == "S" && p.size == 5 -> {
                         val by = (p[3].toFloatOrNull() ?: return null) to (p[4].toFloatOrNull() ?: return null)
                         Move(display + "S", "", line, by) { dx, dy -> "${display}S ${p[1]} ${p[2]} $dx $dy" }
@@ -163,12 +168,21 @@ internal class HelperInput(
         // Each page is one of its own.
         is MirrorInputEvent.Scroll -> if (event.page) null else "$target scroll"
         is MirrorInputEvent.Gamepad -> "$target gamepad"
+        is MirrorInputEvent.Mouse -> if (event.away) null else "$target mouse"
         else -> null
     }
-    override val hold: Any = (event as? MirrorInputEvent.Gamepad)?.buttons ?: Unit
+    override val hold: Any = when (event) {
+        is MirrorInputEvent.Gamepad -> event.buttons
+        is MirrorInputEvent.Mouse -> event.buttons
+        else -> Unit
+    }
 
     override fun after(earlier: HelperOutbox.Item): HelperOutbox.Item {
-        val before = (earlier as? HelperInput)?.event as? MirrorInputEvent.Scroll ?: return this
+        val was = (earlier as? HelperInput)?.event
+        if (was is MirrorInputEvent.Mouse && event is MirrorInputEvent.Mouse) {
+            return HelperInput(target, event.copy(dx = was.dx + event.dx, dy = was.dy + event.dy), handle)
+        }
+        val before = was as? MirrorInputEvent.Scroll ?: return this
         val now = event as? MirrorInputEvent.Scroll ?: return this
         return HelperInput(target, now.copy(dx = before.dx + now.dx, dy = before.dy + now.dy), handle)
     }
