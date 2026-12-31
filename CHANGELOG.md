@@ -649,8 +649,8 @@ with **+**.
 - **A mirrored screen and app windows go on when you pull the cable.** With Elevated started through the cable, the
   picture stands still for a few seconds, until Elevated has started through Wireless debugging, Shizuku or root, and
   goes on in the same window. An app in a window opens anew. On a phone where Elevated only starts through the cable,
-  app windows close and say so, and a mirrored screen goes on only where Android shares it without asking. Both devices
-  need 0.1.8 for that ([#1877](https://github.com/thtbee/nectarlink/issues/1877)).
+  app windows close and say so, and a mirrored screen usually ends too. Both devices need 0.1.8 for that
+  ([#1877](https://github.com/thtbee/nectarlink/issues/1877)).
 - **A phone on a cable no longer disconnects every minute** while Wi-Fi is on too. The phone could send over
   the cable while the PC answered over Wi-Fi, and then took the cable for dead, which closed app windows and
   mirroring ([#1692](https://github.com/thtbee/nectarlink/issues/1692)).
