@@ -138,7 +138,7 @@ internal class PhoneSms(context: Context, private val onChange: () -> Unit) {
             null,
             null,
         )?.use { c ->
-            buildList {
+            buildList<Long> {
                 while (c.moveToNext()) {
                     val with = SmsAddress.people(c.getString(1).orEmpty().split(' ').map { it.toLongOrNull()?.let(addresses::get) })
                     if (with.size == wanted.size && with.all { a -> wanted.any { SmsAddress.samePerson(a, it) } }) add(c.getLong(0))

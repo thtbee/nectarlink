@@ -1249,7 +1249,7 @@ mod tests {
         // Left unread on the phone long ago: never counted, so never read.
         let old = Conversation { fresh: Some(0), ..known.clone() };
         assert!(!could_count(&old, 0));
-        assert_eq!(new_texts(&old, &HashMap::new(), &HashMap::new(), None), 0);
+        assert_eq!(unread_texts(std::slice::from_ref(&old), &HashMap::new(), &HashMap::new(), None), 0);
         assert!(could_count(&conversation("1", 300, 2, None), 0), "the phone doesn't say which are new");
 
         let before = [known.clone()];
