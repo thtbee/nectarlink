@@ -18,7 +18,8 @@
 ;   "new" in the install folder, while the app runs, for it to try them
 ;   (desktop/app/src/updater/trial.rs). Without, it goes on from there. If the
 ;   trial fails, /DISCARD removes them. /UNPACK ends with 4 when the folder has
-;   to be made new first (RenewInstallDir), which it can't be under the app.
+;   to be made new first (RenewInstallDir), which it can't be under the app, and so
+;   does /DISCARD.
 ;
 ; The setup window can pick another folder (#102): /D=<folder> (last, as
 ; NSIS wants) and /ADMINONLY=1 when only administrators can change the
@@ -1468,7 +1469,8 @@ FunctionEnd
 ; Validate the whole existing tree before running the app or changing files.
 ; Don't reset a populated folder to the parent's inherited permissions.
 ; check-folder.ps1 into $0: 0 when the folder passes, 3 when only entries
-; it inherits from the folder above stop it (an older setup left it open).
+; it inherits from the folder above stop it (an older setup left it open), or
+; the owner of a folder in it (a setup was cut off before it took them over).
 !macro RunFolderCheck mode
   InitPluginsDir
   File /oname=$PLUGINSDIR\check-folder.ps1 "check-folder.ps1"
@@ -1778,7 +1780,17 @@ Section "Install"
           !insertmacro StopSetup "${SPACE_ERROR}" "not enough free space" "no_space"
         ${EndIf}
       ${EndIf}
-      ${If} $UnpackOnly == 1
+      ; Neither may do what follows for a folder that doesn't pass: that empties it, with the
+      ; version in it that stays.
+      StrCpy $R8 $UnpackOnly
+      ${GetParameters} $R0
+      ClearErrors
+      ${GetOptions} $R0 "/DISCARD" $R1
+      ${IfNot} ${Errors}
+        StrCpy $R8 1
+      ${EndIf}
+      ClearErrors
+      ${If} $R8 == 1
         !insertmacro RunFolderCheck "-Existing"
         ${If} $0 != 0
         ${OrIf} $Renew == 1
@@ -1903,6 +1915,16 @@ Section "Install"
     !insertmacro StopFailedSetup "${UNPACK_ERROR}" "couldn't unpack the files" "unpack"
   ${EndIf}
   ${If} $UnpackOnly == 1
+    ${If} $CustomFolder == 1
+      ; The next setup looks through them too, and on some PCs they belong to the account
+      ; that answered the administrator prompt.
+      nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR\new" /L /setowner *S-1-5-32-544 /T'
+      Pop $0
+      ${If} $0 != 0
+        RMDir /r "$INSTDIR\new"
+        !insertmacro StopFailedSetup "${UNPACK_ERROR}" "couldn't take over the unpacked files" "unpack"
+      ${EndIf}
+    ${EndIf}
     ; On the disk before the note that it's all there.
     Call FlushDrive
     FileOpen $0 "$INSTDIR\new.version" w

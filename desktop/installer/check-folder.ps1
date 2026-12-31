@@ -13,8 +13,11 @@ $trusted = @(
 
 $repair = [Collections.Generic.List[IO.FileInfo]]::new()
 # The first entry that fails only because the folder was never locked: it
-# inherits from outside, or a folder in it still belongs to who installed it.
+# inherits from outside.
 $inherited = $null
+# The first folder that still belongs to who installed it, also in a locked one:
+# a setup that's cut off leaves what it had unpacked like that.
+$foreign = $null
 
 function Check-Link([IO.FileSystemInfo]$entry) {
     $attributes = [IO.File]::GetAttributes($entry.FullName)
@@ -30,7 +33,7 @@ function Check-Entry([IO.FileSystemInfo]$entry, [bool]$inside) {
     if ($acl.GetOwner($sid).Value -notin $trusted) {
         if ($entry -isnot [IO.DirectoryInfo]) { $repair.Add($entry) }
         elseif (!$inside) { throw 'Unexpected folder owner' }
-        elseif ($null -eq $script:inherited) { $script:inherited = "Unexpected folder owner of $($entry.FullName)" }
+        elseif ($null -eq $script:foreign) { $script:foreign = "Unexpected folder owner of $($entry.FullName)" }
     }
     $descriptor = [Security.AccessControl.RawSecurityDescriptor]::new($acl.GetSecurityDescriptorBinaryForm(), 0)
     if ($null -eq $descriptor.DiscretionaryAcl) { throw 'Missing folder permissions' }
@@ -95,6 +98,11 @@ if ($Existing) {
     if ($null -ne $inherited) {
         if ($target.GetAccessControl().AreAccessRulesProtected) { throw $inherited }
         Write-Output $inherited
+        exit 3
+    }
+    # Its owner could have changed what's in it, so nothing of it is kept either.
+    if ($null -ne $foreign) {
+        Write-Output $foreign
         exit 3
     }
     # Some PCs keep the creating account as file owner. Change only ownership,

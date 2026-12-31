@@ -654,6 +654,35 @@ switch ($Part) {
         Set-ItemProperty $key PreviousUntil ([string]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - 1))
         Start-Process (InUse) -ArgumentList '--elevated', 'stable' -Wait
         Check 'it is gone' ($null -eq (Value 'Previous') -and -not (Test-Path "$dir\previous"))
+
+        Write-Host "== and what was unpacked belongs to an account, as on some PCs"
+        $password = ConvertTo-SecureString "Nl-$([Guid]::NewGuid())" -AsPlainText -Force
+        $owner = (New-LocalUser 'nlowner' -Password $password).SID.Value
+        function GiveAway([string]$path) {
+            icacls.exe $path /setowner "*$owner" | Out-Host
+            Check "$path belongs to it" ((Get-Acl $path).GetOwner([Security.Principal.SecurityIdentifier]).Value -eq $owner)
+        }
+        $run = Start-Process (Setup '0.1.12') -ArgumentList '/S', '/UNPACK' -Wait -PassThru
+        Check '0.1.12 is unpacked' ($run.ExitCode -eq 0 -and (Test-Path "$dir\new.version"))
+        GiveAway "$dir\new\platforms"
+        GiveAway "$dir\new"
+        # Something nobody should run.
+        Set-Content "$dir\new\planted.dll" 'planted'
+        $run = Start-Process (Setup '0.1.12') -ArgumentList '/S' -Wait -PassThru
+        Check 'it still installs, with files of its own' ($run.ExitCode -eq 0 -and (Installed) -eq '0.1.12' -and -not (Test-Path "$dir\planted.dll"))
+        CheckWhole '0.1.12'
+        $run = Start-Process (Setup '0.1.13') -ArgumentList '/S', '/UNPACK' -Wait -PassThru
+        GiveAway "$dir\new\platforms"
+        # The trial failed. What's unpacked is the next setup's then, and the installed version stays.
+        Start-Process (Setup '0.1.13') -ArgumentList '/S', '/DISCARD' -Wait
+        Check '0.1.12 is still there' ((Installed) -eq '0.1.12' -and (Get-Content "$dir\version.txt") -eq '0.1.12' -and
+            (Test-Path "$dir\nectarlink-desktop.exe"))
+        Start-Process (Setup '0.1.13') -ArgumentList '/S' -Wait
+        CheckWhole '0.1.13'
+        GiveAway "$dir\platforms"
+        Uninstall
+        Check 'and it can be uninstalled' (-not (Test-Path $dir) -and -not (Test-Path $key))
+        Remove-LocalUser 'nlowner'
     }
     'updaters' {
         Write-Host '== an old updater hands over to a new one'
