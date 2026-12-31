@@ -35,7 +35,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-use nectarlink_core::{DeviceId, Error, LinkState, Node, NodeEvent, StorageEntry};
+use nectarlink_core::{
+    CancellationToken, DeviceId, Error, LinkState, Node, NodeEvent, StorageEntry, StorageFetchOptions,
+    StorageFetchProgress,
+};
 use serde_json::{Value, json};
 
 use crate::{
@@ -48,13 +51,14 @@ use crate::{
     storage_thumbs::{self, ThumbKey},
 };
 
-const STREAM_CHUNK: usize = 64 * 1024;
 /// The largest file Open brings to a temporary copy; Save takes any size.
 const LARGEST_TO_OPEN: u64 = 4 * 1024 * 1024 * 1024;
 /// The most files one Save or one drop walks through.
 pub(crate) const MOST_FILES: usize = 10_000;
 /// How deep a Save or a drop goes into folders.
 const DEEPEST: usize = 16;
+/// How long a file on its way here waits for a phone that went away, as one that's sent does.
+const PHONE_BACK_WITHIN: Duration = Duration::from_secs(10 * 60);
 /// How often a running job's progress is shown.
 const PROGRESS_EVERY: Duration = Duration::from_millis(120);
 /// How long files brought over for a drag stay for the app they were dropped

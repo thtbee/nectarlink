@@ -16,7 +16,7 @@ pub fn open(device: DeviceId) {
             return (false, Vec::new());
         }
         if let Some(job) = &s.job {
-            job.stop.store(true, Ordering::Relaxed);
+            job.stop.cancel();
         }
         let cancelled: Vec<ThumbKey> = s.active_thumb_keys.drain().map(|(_, k)| k).collect();
         let thumb_revision = s.thumb_revision.wrapping_add(1);
@@ -333,7 +333,7 @@ pub fn on_event(event: &NodeEvent) {
             if Some(*d) == device {
                 let cancelled = state(|s| {
                     if let Some(job) = &s.job {
-                        job.stop.store(true, Ordering::Relaxed);
+                        job.stop.cancel();
                     }
                     let cancelled: Vec<ThumbKey> = s.active_thumb_keys.drain().map(|(_, k)| k).collect();
                     let thumb_revision = s.thumb_revision.wrapping_add(1);

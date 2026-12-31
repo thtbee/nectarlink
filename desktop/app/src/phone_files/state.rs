@@ -56,7 +56,11 @@ pub(super) struct Job {
     pub(super) files_done: usize,
     pub(super) bytes: u64,
     pub(super) bytes_done: u64,
-    pub(super) stop: Arc<AtomicBool>,
+    /// It waits for the phone to come back.
+    pub(super) waiting: bool,
+    /// It began while the phone was only connected over the internet.
+    pub(super) relayed: bool,
+    pub(super) stop: CancellationToken,
     pub(super) shown_at: Instant,
 }
 
@@ -186,13 +190,13 @@ impl State {
             .collect()
     }
 
-    /// Starts a job: its number and stop flag, or `None` while another runs.
-    pub(super) fn begin_job(&mut self, kind: JobKind, name: String) -> Option<(u64, Arc<AtomicBool>)> {
+    /// Starts a job: its number and what stops it, or `None` while another runs.
+    pub(super) fn begin_job(&mut self, kind: JobKind, name: String) -> Option<(u64, CancellationToken)> {
         if self.job.is_some() {
             return None;
         }
         self.last_job += 1;
-        let stop = Arc::new(AtomicBool::new(false));
+        let stop = CancellationToken::new();
         self.job = Some(Job {
             token: self.last_job,
             kind,
@@ -201,6 +205,8 @@ impl State {
             files_done: 0,
             bytes: 0,
             bytes_done: 0,
+            waiting: false,
+            relayed: false,
             stop: stop.clone(),
             shown_at: Instant::now(),
         });
@@ -316,6 +322,8 @@ pub struct View {
     pub job_files_done: usize,
     pub job_bytes: u64,
     pub job_bytes_done: u64,
+    /// It waits for the phone to come back.
+    pub job_waiting: bool,
     pub untrashable: usize,
     pub path_problem: String,
     pub thumb_revision: u64,
@@ -352,6 +360,7 @@ pub fn view() -> View {
         job_files_done: s.job.as_ref().map_or(0, |j| j.files_done),
         job_bytes: s.job.as_ref().map_or(0, |j| j.bytes),
         job_bytes_done: s.job.as_ref().map_or(0, |j| j.bytes_done),
+        job_waiting: s.job.as_ref().is_some_and(|j| j.waiting),
         untrashable: s.untrashable.len(),
         path_problem: s.path_problem.clone(),
         thumb_revision: s.thumb_revision,
@@ -379,5 +388,13 @@ pub(super) fn why(error: &Error) -> String {
         Error::Unsupported => tr!("PhoneFiles", "The phone doesn't let this PC change its files."),
         Error::Io(_) => tr!("PhoneFiles", "This PC couldn't write the file."),
         _ => tr!("PhoneFiles", "The phone couldn't do that."),
+    }
+}
+
+/// [`why`], for a file that was to come here: then it's this PC that's full.
+pub(super) fn why_not_here(error: &Error) -> String {
+    match error {
+        Error::NoSpace => tr!("Setup", "Not enough space on the disk."),
+        error => why(error),
     }
 }

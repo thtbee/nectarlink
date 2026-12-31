@@ -319,7 +319,7 @@ fn one_job_at_a_time_with_its_progress() {
     assert!(s.advance(first, 2, 0, start + PROGRESS_EVERY), "the last file shows at once");
     let job = s.job.as_ref().unwrap();
     assert_eq!((job.files_done, job.bytes_done), (2, 20));
-    assert!(!stop.load(Ordering::Relaxed));
+    assert!(!stop.is_cancelled());
     assert!(!s.finish_job(first + 1));
     assert!(s.finish_job(first));
     assert!(!s.finish_job(first), "a job ends once");
@@ -735,4 +735,62 @@ fn read_only_copies_go_at_the_end_too() {
     assert!(std::fs::metadata(&copy).unwrap().permissions().readonly());
     clean_up_at(data.path());
     assert!(!data.path().join("cache").join("phone-files").exists());
+}
+
+/// Saving many files goes on after the Wi-Fi blinked, also when it did between two of them.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_save_waits_for_the_phone_and_stop_ends_the_wait() {
+    let two = crate::folder_sync::tests::Two::start().await;
+    let (pc_id, phone_id) = (two.pc.device_id(), two.phone_id);
+    let photo = vec![7u8; 300_000];
+    let there = two.phone_root.path().join("a.jpg");
+    std::fs::write(&there, &photo).unwrap();
+    let date = std::time::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+    std::fs::OpenOptions::new().write(true).open(&there).unwrap().set_modified(date).unwrap();
+
+    let here = tempfile::tempdir().unwrap();
+    let dest = here.path().join("Trip").join("a.jpg");
+    let read = async |stop: &CancellationToken| {
+        let reading = read_to_file(&two.pc, phone_id, "a.jpg".into(), here.path(), &dest, 0, stop);
+        tokio::time::timeout(Duration::from_secs(60), reading).await.expect("it ends")
+    };
+    let offline = async || {
+        two.phone.set_reconnect(pc_id, false).unwrap();
+        for _ in 0..2_000 {
+            if two.pc.session_epoch(&phone_id).is_none() {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        panic!("the phone stays connected");
+    };
+
+    offline().await;
+    let stop = CancellationToken::new();
+    let stopping = async {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        assert!(dest.exists(), "it waits, with its place taken");
+        let at = Instant::now();
+        stop.cancel();
+        at
+    };
+    let (ended, stopped_at) = tokio::join!(read(&stop), stopping);
+    assert!(matches!(ended, Err(Failed::Stopped)), "{ended:?}");
+    assert!(stopped_at.elapsed() < Duration::from_secs(5), "at once");
+    assert!(!dest.exists(), "nothing is left of it");
+
+    let back = async {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        two.phone.set_reconnect(pc_id, true).unwrap();
+    };
+    let (ended, ()) = tokio::join!(read(&CancellationToken::new()), back);
+    ended.unwrap();
+    assert_eq!(std::fs::read(&dest).unwrap(), photo);
+    assert_eq!(std::fs::metadata(&dest).unwrap().modified().unwrap(), date);
+
+    // A file that's there already is neither replaced nor removed.
+    let taken = read(&CancellationToken::new()).await;
+    assert!(matches!(taken, Err(Failed::Error(Error::Io(_)))), "{taken:?}");
+    assert_eq!(std::fs::read(&dest).unwrap(), photo);
+    two.stop().await;
 }

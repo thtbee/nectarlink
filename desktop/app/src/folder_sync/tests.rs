@@ -1734,7 +1734,7 @@ async fn wait_online_peer(events: &mut tokio::sync::broadcast::Receiver<NodeEven
 /// A PC and a phone, paired and connected over real QUIC storage streams.
 pub(crate) struct Two {
     pub(crate) pc: Node,
-    phone: Node,
+    pub(crate) phone: Node,
     pub(crate) phone_id: DeviceId,
     /// The PC's synced folder.
     pc_sync: tempfile::TempDir,

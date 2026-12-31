@@ -71,6 +71,7 @@ enum Read {
     /// All it promised is here.
     Whole,
     Paused,
+    /// Broken off.
     Lost,
     /// Nothing came for [`STREAM_TIMEOUT`].
     Stalled,

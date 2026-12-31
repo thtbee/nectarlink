@@ -154,7 +154,7 @@ pub fn move_items(paths: Vec<String>) {
         let mut report = MoveReport { single, to: shown_path(&to), ..MoveReport::default() };
         let mut ended = None;
         for (from, dest) in planned {
-            if stop.load(Ordering::Relaxed) {
+            if stop.is_cancelled() {
                 break;
             }
             match node.storage_rename(device, from, dest, false).await {
@@ -261,7 +261,7 @@ fn run_delete(picked: Vec<(String, String)>, for_good: bool, skip_trash: bool) {
         let mut report = DeleteReport { single, ..DeleteReport::default() };
         let mut ended = None;
         for (path, _) in picked {
-            if stop.load(Ordering::Relaxed) {
+            if stop.is_cancelled() {
                 break;
             }
             // The phone moves a photo, video or song to its trash, and says
