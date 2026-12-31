@@ -13,8 +13,10 @@ Column {
     readonly property bool searching: page.searchesTexts && Messages.searchState.length > 0
     readonly property var found: { try { return JSON.parse(Messages.found) } catch (e) { return [] } }
     readonly property bool listed: searching && found.length > 0
+    // The phone doesn't share its texts, only chats: there are none to look through.
+    readonly property bool noTexts: ["locked", "unsupported"].indexOf(page.smsFeature.state) >= 0
     // Why there's nothing from the phone, in words.
-    readonly property string problem: !searching ? ""
+    readonly property string problem: !searching || (noTexts && Messages.searchState !== "offline") ? ""
         : Messages.searchState === "offline" ? qsTranslate("MessagesPage", "%1 isn't connected").arg(page.deviceName)
         // An iPhone's app can't, whatever its version.
         : Messages.searchState === "unsupported" && !page.noPictures
@@ -69,7 +71,7 @@ Column {
         objectName: "searchAgain"
         anchors.left: parent.left
         anchors.leftMargin: 20
-        visible: section.searching && Messages.searchState === "failed"
+        visible: section.problem.length > 0 && Messages.searchState === "failed"
         size: "sm"
         variant: "tonal"
         text: qsTranslate("MessagesPage", "Try again")

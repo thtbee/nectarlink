@@ -437,6 +437,30 @@ Item {
             endSearch()
         }
 
+        // Up to date, but with its chats only: there are no texts to look through.
+        function test_a_phone_that_shares_no_texts_has_no_search_to_explain_data() {
+            return [
+                { tag: "not allowed there", feature: { state: "locked", action: "grantPermission", target: "sms" }, answer: "unsupported" },
+                { tag: "off here", feature: { state: "locked", action: "enableToggle", target: "messages" }, answer: "failed" }
+            ]
+        }
+        function test_a_phone_that_shares_no_texts_has_no_search_to_explain(data) {
+            endSearch()
+            AppController.featureStates = { "messages.sms": data.feature }
+            AppController.capsRevision += 1
+            root.find(page, "threadSearch").text = "zzz"
+            Messages.searchState = data.answer
+            const problem = root.find(page, "foundProblem")
+            const again = root.find(page, "searchAgain")
+            verify(!problem.visible && !again.visible)
+            verify(root.find(page, "emptyThreads").visible, "it says that nothing matches")
+            AppController.featureStates = ({})
+            AppController.capsRevision += 1
+            verify(problem.visible)
+            compare(again.visible, data.answer === "failed")
+            endSearch()
+        }
+
         // Texts aren't among one app's chats.
         function test_one_apps_chats_have_no_found_texts() {
             endSearch()
