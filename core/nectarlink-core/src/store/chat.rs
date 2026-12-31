@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-use nectarlink_protocol::messages::{NotificationConversation, NotifyActionChat};
+use nectarlink_protocol::messages::{NotificationChatMessage, NotificationConversation, NotifyActionChat};
 
 use super::*;
 
@@ -548,7 +548,7 @@ fn upsert_chat_notification_tx(
     };
     let same_time = |kept: i64, new: &NotificationChatMessage| {
         let apart = if new.self_sent { OWN_STAMPS_APART_MS } else { STAMPS_APART_MS };
-        !timed || new.time > latest_ms || is_corrected(kept) || (kept - new.time).abs() <= apart
+        !timed || new.time > latest_ms || is_corrected(kept) || kept.abs_diff(new.time) <= apart
     };
     let mut matched_prefix = 0usize;
     for p in (1..=incoming_keys.len().min(existing.len())).rev() {
@@ -718,10 +718,10 @@ fn upsert_chat_notification_tx(
 const CLOCKS_APART_MS: i64 = 60_000;
 
 /// How far apart an app may stamp one message in two notifications.
-const STAMPS_APART_MS: i64 = 60_000;
+const STAMPS_APART_MS: u64 = 60_000;
 /// The same for the user's own: a reply from here has this device's time, and the phone's clock
 /// may be another one.
-const OWN_STAMPS_APART_MS: i64 = 600_000;
+const OWN_STAMPS_APART_MS: u64 = 600_000;
 
 /// A time given here for a wrong one. It ends in a millisecond that tells it from an app's own
 /// ([`is_corrected`]): the same message can come again with a time that's no longer ahead.
