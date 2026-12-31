@@ -544,7 +544,7 @@ const ROUTES: [(&str, &str); 19] = [
 
 #[tokio::test]
 async fn every_route_answers_and_nothing_else_does() {
-    assert_eq!(API_LEVEL, 3);
+    assert_eq!(API_LEVEL, 4);
     assert_eq!(DEFAULT_PORT, 53320);
     assert_eq!(TOKEN_FILE_NAME, "api-token.json");
 

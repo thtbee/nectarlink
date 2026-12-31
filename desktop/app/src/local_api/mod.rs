@@ -58,9 +58,9 @@ use crate::settings::{DEFAULT_LOCAL_API_PORT, Settings};
 pub const DEFAULT_PORT: u16 = DEFAULT_LOCAL_API_PORT;
 
 /// What this API offers, in `GET /v1/devices` (`api`): 2 added sessions,
-/// switches, typing and pages, 3 what a widget shows (docs/api.md). Routes and fields only ever get
-/// added within `/v1`.
-pub const API_LEVEL: u32 = 3;
+/// switches, typing and pages, 3 what a widget shows, 4 clearing notifications from one
+/// (docs/api.md). Routes and fields only ever get added within `/v1`.
+pub const API_LEVEL: u32 = 4;
 
 /// File name inside `<data_dir>` storing the active port and 256-bit bearer token.
 pub const TOKEN_FILE_NAME: &str = "api-token.json";

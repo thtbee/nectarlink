@@ -1,7 +1,7 @@
 # NectarLink for KDE Plasma
 
 A widget for Plasma 6: the phone and its battery in a panel or on the desktop. Clicked open, it shows each
-paired device, rings it, and sends it the clipboard and files. Drop files on it, or paste them, to send them. How to use it is
+paired device, rings it, clears its notifications, and sends it the clipboard and files. Drop files on it, or paste them, to send them. How to use it is
 in the [guide](../../docs/guide/desktop-surfaces.md#on-kde-plasma).
 
 | Path | What it is |

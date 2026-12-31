@@ -15,100 +15,127 @@ msgstr ""
 msgid "General"
 msgstr "Ogólne"
 
-#: package/contents/ui/ConfigGeneral.qml:39
+#: package/contents/ui/ConfigGeneral.qml:41
 msgctxt "@item:inlistbox"
 msgid "Whichever is connected"
 msgstr "To, które jest połączone"
 
-#: package/contents/ui/ConfigGeneral.qml:49
+#: package/contents/ui/ConfigGeneral.qml:51
 msgctxt "@label:listbox what the widget shows"
 msgid "When small:"
 msgstr "Gdy mały:"
 
-#: package/contents/ui/ConfigGeneral.qml:50
+#: package/contents/ui/ConfigGeneral.qml:52
 msgctxt "@label:listbox"
 msgid "In the panel:"
 msgstr "Na panelu:"
 
-#: package/contents/ui/ConfigGeneral.qml:54
+#: package/contents/ui/ConfigGeneral.qml:56
 msgctxt "@item:inlistbox"
 msgid "Icon and percentage"
 msgstr "Ikona i procent"
 
-#: package/contents/ui/ConfigGeneral.qml:55
+#: package/contents/ui/ConfigGeneral.qml:57
 msgctxt "@item:inlistbox"
 msgid "Icon"
 msgstr "Ikona"
 
-#: package/contents/ui/ConfigGeneral.qml:56
+#: package/contents/ui/ConfigGeneral.qml:58
 msgctxt "@item:inlistbox"
 msgid "Percentage"
 msgstr "Procent"
 
-#: package/contents/ui/ConfigGeneral.qml:64
+#: package/contents/ui/ConfigGeneral.qml:66
 msgctxt "@label:listbox"
 msgid "Device when small:"
 msgstr "Urządzenie, gdy mały:"
 
-#: package/contents/ui/ConfigGeneral.qml:65
+#: package/contents/ui/ConfigGeneral.qml:67
 msgctxt "@label:listbox"
 msgid "Device in the panel:"
 msgstr "Urządzenie na panelu:"
 
-#: package/contents/ui/ConfigGeneral.qml:98
+#: package/contents/ui/ConfigGeneral.qml:100
 msgctxt "@title:group"
 msgid "When opened, show:"
 msgstr "Po otwarciu pokazuj:"
 
-#: package/contents/ui/ConfigGeneral.qml:99
+#: package/contents/ui/ConfigGeneral.qml:101
 msgctxt "@option:check whether it's over Wi-Fi, USB and so on"
 msgid "Connection"
 msgstr "Połączenie"
 
-#: package/contents/ui/ConfigGeneral.qml:103
+#: package/contents/ui/ConfigGeneral.qml:105
 msgctxt "@option:check"
 msgid "Ring"
 msgstr "Zadzwoń"
 
-#: package/contents/ui/ConfigGeneral.qml:107
+#: package/contents/ui/ConfigGeneral.qml:109
 msgctxt "@option:check"
 msgid "Send clipboard"
 msgstr "Wyślij zawartość schowka"
 
-#: package/contents/ui/ConfigGeneral.qml:111
+#: package/contents/ui/ConfigGeneral.qml:113
 msgctxt "@option:check"
 msgid "Send files"
 msgstr "Wyślij pliki"
 
-#: package/contents/ui/ConfigGeneral.qml:115
+#: package/contents/ui/ConfigGeneral.qml:117
+msgctxt "@option:check"
+msgid "Clear notifications"
+msgstr "Wyczyść powiadomienia"
+
+#: package/contents/ui/ConfigGeneral.qml:121
 msgctxt "@option:check"
 msgid "What's playing"
 msgstr "Co jest odtwarzane"
 
-#: package/contents/ui/DeviceItem.qml:75
+#: package/contents/ui/DeviceItem.qml:31
+msgctxt "@info %1 is a device"
+msgid ""
+"Clear all notifications from %1? They will also be cleared on the "
+"phone."
+msgstr "Wyczyścić wszystkie powiadomienia z urządzenia %1? Zostaną usunięte także na telefonie."
+
+#: package/contents/ui/DeviceItem.qml:97
 msgctxt "@info while files are dragged over a device"
 msgid "Drop to send here"
 msgstr "Upuść tutaj, aby wysłać"
 
-#: package/contents/ui/DeviceItem.qml:104
+#: package/contents/ui/DeviceItem.qml:128
 msgctxt "@action:button"
 msgid "Stop ringing"
 msgstr "Wyłącz dzwonienie"
 
-#: package/contents/ui/DeviceItem.qml:104
+#: package/contents/ui/DeviceItem.qml:128
 msgctxt "@action:button makes the phone ring"
 msgid "Ring"
 msgstr "Zadzwoń"
 
-#: package/contents/ui/DeviceItem.qml:113
+#: package/contents/ui/DeviceItem.qml:137
 msgctxt "@action:button"
 msgid "Send clipboard"
 msgstr "Wyślij zawartość schowka"
 
-#: package/contents/ui/DeviceItem.qml:121
+#: package/contents/ui/DeviceItem.qml:145
 msgctxt "@action:button"
 msgid "Send files…"
 msgstr "Wyślij pliki…"
+
+#: package/contents/ui/DeviceItem.qml:154
+msgctxt "@action:button"
+msgid "Clear notifications…"
+msgstr "Wyczyść powiadomienia…"
+
+#: package/contents/ui/DeviceItem.qml:172
+msgctxt "@action:button"
+msgid "Clear all"
+msgstr "Wyczyść wszystko"
+
+#: package/contents/ui/DeviceItem.qml:182
+msgctxt "@action:button"
+msgid "Cancel"
+msgstr "Anuluj"
 
 #: package/contents/ui/FullView.qml:68 package/contents/ui/main.qml:263
 msgctxt "@action:button"

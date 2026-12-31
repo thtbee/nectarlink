@@ -16,6 +16,7 @@ NectarLink for Windows and Linux includes an opt-in, loopback-only HTTP/JSON API
 | 1 | 0.1.0 | Devices, send, clipboard, notify, ring, Play on phone, camera, timeline. Notifications and messages from 0.1.6. |
 | 2 | 0.1.7 | A phone's switches and sessions, typing on it, its Messages, Calls, Photos and Apps and this PC's Deck a page at a time, and the actions on them. Stopping a ring. |
 | 3 | 0.1.8 | What a desktop widget shows, in one answer that waits for a change, and its buttons. |
+| 4 | 0.1.9 | Whether a phone has notifications to clear (`clearable`), and clearing them, for a desktop widget. |
 
 Level 2 was worked out with @vladikchi for the Noctalia plugin (Discussion #511).
 
@@ -79,7 +80,7 @@ Lists paired devices with connection state and battery status.
 ```json
 {
   "ok": true,
-  "api": 3,
+  "api": 4,
   "devicesReady": true,
   "privateMessages": true,
   "privateReadEpoch": "3",
@@ -491,7 +492,7 @@ The phone reports its new state in `controls.state` of `GET /v1/devices`. Errors
 
 ### Widgets (level 3)
 
-For a widget on the desktop or in a panel: each device's battery and connection, and what's playing. It has no notifications, messages, calls or photos, and players of apps hidden in NectarLink stay out.
+For a widget on the desktop or in a panel: each device's battery and connection, and what's playing. It has no notifications (only whether there are any to clear), messages, calls or photos, and players of apps hidden in NectarLink stay out.
 
 ### `GET /v1/widget`
 
@@ -499,7 +500,7 @@ For a widget on the desktop or in a panel: each device's battery and connection,
 ```json
 {
   "ok": true,
-  "api": 3,
+  "api": 4,
   "revision": "5f0c2b9e4d7a40c1",
   "devicesReady": true,
   "devices": [
@@ -511,7 +512,8 @@ For a widget on the desktop or in a panel: each device's battery and connection,
       "link": "lan",
       "lastSeen": null,
       "battery": { "level": 84, "charging": true, "fullInMinutes": 35 },
-      "ringing": false
+      "ringing": false,
+      "clearable": true
     }
   ],
   "media": {
@@ -530,7 +532,7 @@ For a widget on the desktop or in a panel: each device's battery and connection,
 }
 ```
 
-- `name` is the name the user gave the device, else its own. `link` and `battery` are as in `GET /v1/devices`. `lastSeen` is in Unix seconds, only while the device is offline (`null` if it never connected).
+- `name` is the name the user gave the device, else its own. `link` and `battery` are as in `GET /v1/devices`. `lastSeen` is in Unix seconds, only while the device is offline (`null` if it never connected). `clearable` (level 4) says whether the device is connected and has notifications that **Clear all** in NectarLink would clear.
 - `media` is the player NectarLink's tray icon acts on, on a phone or this PC (`"device": null`), or `null` when there's none. `title`, `artist`, `durationMs`, `positionMs` and `artPath` can be `null`.
 - `positionMs` was right at `positionAt` (Unix milliseconds) and moves on by itself while `playing`.
 - `revision` changes when anything here does. The position moving on is no change, but a jump to another one is.
@@ -550,6 +552,7 @@ Names and titles were written by other people and apps: show them as plain text,
 | --- | --- | --- |
 | `ring`, `stop_ring` | Rings the device, or stops it | `device` |
 | `send_clipboard` | Sends what's copied on this PC, like **Send clipboard** in the app: NectarLink says how it went, and what's marked private or comes from an excluded app stays on the PC | `device` |
+| `clear_notifications` (level 4) | Clears all of the phone's notifications, here and on the phone, like **Clear all** in the app but without a question: ask before you send it | `device`, always |
 | `play`, `pause`, `next`, `previous` | For the player it names, never another one | `player` and `device` from `media` (no `device` for this PC's) |
 | `open` | Shows NectarLink's window | |
 
@@ -560,7 +563,7 @@ Without `device`, `ring`, `stop_ring` and `send_clipboard` go to the first onlin
 { "ok": true, "accepted": true }
 ```
 
-`accepted` means it was asked for; the next `GET /v1/widget` shows what came of it. Errors: `400` with `invalid_json` or `invalid_action`; `404` with `no_player` (it's gone); `409` with `no_device` or `unavailable` (NectarLink is starting, or the player can't do that now); `502` with `ring_failed`.
+`accepted` means it was asked for; the next `GET /v1/widget` shows what came of it. Errors: `400` with `invalid_json` or `invalid_action`; `404` with `no_player` (it's gone); `409` with `no_device` or `unavailable` (NectarLink is starting, the player can't do that now, or the phone to clear isn't connected); `502` with `ring_failed`.
 
 ### As a command
 
