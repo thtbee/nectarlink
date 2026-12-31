@@ -141,6 +141,10 @@ missing.
   只允许运行一份的应用，在窗口关闭后会回到手机上
 - After you pull the cable, an app you have open on the phone stays there
   拔掉数据线后，手机上正在使用的应用会留在手机上
+- App windows start over faster
+  应用窗口重新启动更快
+- Stopping one thing leaves the other alone
+  停止查看电脑屏幕时，手机声音仍在电脑上播放
 - A PC can mirror the phone while another device asks to see its screen
   其他设备请求查看手机屏幕时，电脑仍可镜像手机
 - A PC that starts playing the phone's sound
