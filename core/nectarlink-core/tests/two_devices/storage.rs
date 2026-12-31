@@ -163,6 +163,29 @@ async fn a_phone_downloads_a_pcs_file_whole() {
     let cut = into.path().join("cut.bin");
     assert!(phone.node.storage_download(pc_id, "big.bin", cut.clone()).await.is_err());
     assert!(!cut.exists(), "no part of a file is left as the file");
+    // One that's there stays as it was.
+    assert!(phone.node.storage_download(pc_id, "big.bin", empty.clone()).await.is_err());
+    assert_eq!(std::fs::read(&empty).unwrap(), b"");
+    pc.platform.storage_missing.store(0, std::sync::atomic::Ordering::Relaxed);
+
+    // The connection drops in the middle: it goes on, and takes the old one's place.
+    std::fs::write(shared.path().join("big.bin"), data(40 * 1024 * 1024 + 17, 6)).unwrap();
+    let phone_id = phone.node.device_id();
+    let mut hold = phone.node.hold_at("fetch.read");
+    let drops = async {
+        with_timeout("some of it is here", hold.reached()).await;
+        pc.node.set_reconnect(phone_id, false).unwrap();
+        eventually("offline", || phone.node.session_epoch(&pc_id).is_none()).await;
+        hold.release();
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        assert_eq!(std::fs::read(&dest).unwrap(), payload, "the old one is there meanwhile");
+        pc.node.set_reconnect(phone_id, true).unwrap();
+    };
+    let (came, ()) = tokio::join!(phone.node.storage_download(pc_id, "big.bin", dest.clone()), drops);
+    assert_eq!(came.unwrap().size, 40 * 1024 * 1024 + 17);
+    assert!(same_files(&shared.path().join("big.bin"), &dest));
+    let beside = std::fs::read_dir(dest.parent().unwrap()).unwrap().count();
+    assert_eq!(beside, 1, "no part of one is left");
 }
 
 /// Each device needs its own switch on the PC, and the app hears once about
