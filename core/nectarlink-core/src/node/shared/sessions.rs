@@ -325,6 +325,8 @@ impl Shared {
         self.stop_showing_all(peer);
         self.stop_webcam(peer);
         self.stop_mic(peer);
+        // One that was agreed on, and whose sound hadn't come yet.
+        self.stop_call_audio_test(peer);
         self.end_mirror_sends(peer);
         // It may have been the last phone that looked at this PC's outputs.
         self.deck.outputs.tell(&self.platform);
