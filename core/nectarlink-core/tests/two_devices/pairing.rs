@@ -635,6 +635,36 @@ async fn a_reinstalled_phone_replaces_its_old_pairing() {
     new.node.shutdown().await;
 }
 
+/// A send that's paused goes along to the phone's new pairing, as those that wait do.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_paused_send_goes_along_to_a_reinstalled_phone() {
+    const INSTALL: &str = "0123456789abcdef0123456789abcdef";
+    let mut pc = device("pc", DeviceKind::Desktop).await;
+    let mut old = phone_with_install_id("phone", INSTALL).await;
+    pair_qr(&mut pc, &mut old).await;
+    let old_id = old.node.device_id();
+    let src = tempfile::tempdir().unwrap();
+    let big = data(64 * 1024 * 1024, 29);
+    let id = pc.node.send_files(old_id, vec![outgoing(src.path(), "big.bin", &big)]).await.unwrap();
+    wait_transfer(&mut old, &id, "receiving", |t| (t.state == TransferState::Running).then_some(())).await;
+    pc.node.pause_transfer(&id);
+    wait_transfer(&mut pc, &id, "paused", |t| (t.state == TransferState::Paused).then_some(())).await;
+    old.node.shutdown().await;
+    wait_offline(&mut pc, old_id).await;
+
+    let mut new = phone_with_install_id("phone", INSTALL).await;
+    pair_qr(&mut pc, &mut new).await;
+    let new_id = new.node.device_id();
+    let queue = pc.node.send_queue(Some(new_id)).unwrap();
+    assert_eq!(queue.iter().map(|item| item.id.as_str()).collect::<Vec<_>>(), [id.as_str()]);
+    pc.node.resume_transfer(&id);
+    let received = wait_transfer(&mut new, &id, "received by the new one", saved).await;
+    assert!(std::fs::read(&received[0]).unwrap() == big, "whole");
+
+    pc.node.shutdown().await;
+    new.node.shutdown().await;
+}
+
 /// A PC's app in the account `account` (`None`: a version that doesn't say), with its
 /// data in `dir`. Every account has the PC's one install ID.
 async fn pc_account(dir: tempfile::TempDir, account: Option<&str>) -> TestDevice {
