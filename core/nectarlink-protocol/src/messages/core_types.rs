@@ -41,6 +41,9 @@ pub mod types {
     pub const PAIR_REVEAL: &str = "pair.reveal";
     pub const PAIR_CONFIRM: &str = "pair.confirm";
     pub const PAIR_DONE: &str = "pair.done";
+    /// The host's last word: it stored the pairing. Only to an initiator that reads it
+    /// (`PairConfirmed::reads_stored`).
+    pub const PAIR_STORED: &str = "pair.stored";
     pub const PAIR_REVOKE: &str = "pair.revoke";
 
     pub const NOTIFY_SNAPSHOT: &str = "notify.snapshot";
@@ -776,6 +779,10 @@ pub struct PairConfirmed {
     /// Absent from phones, and from computers before 0.1.8.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub account: Option<String>,
+    /// In an initiator's `pair.done`: it waits for `pair.stored` and closes the connection
+    /// itself. A version that doesn't say so (before 0.1.9) knows only the host's close.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reads_stored: bool,
 }
 
 impl PairConfirmed {

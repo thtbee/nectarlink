@@ -63,10 +63,13 @@ Verifies TLS peer == joiner_id
 Verifies HMAC proof in constant time
                   ──── pair.accept { id, name, kind } ────────────►
                   ◄─── pair.done ──────────────────────────────────
-Persists peer to SQLite                                 Persists peer to SQLite
-Closes with CLOSE_PAIRED (0)
+Persists peer to SQLite
+                  ──── pair.stored (0.1.9) ───────────────────────►
+                                                        Persists peer to SQLite
+                                                        Closes with CLOSE_PAIRED (0)
 ```
 
+- To a joiner before 0.1.9 the host sends no `pair.stored`: it closes with `CLOSE_PAIRED` itself.
 - Because the 128-bit secret `S` is transferred optically via the QR code (`s` encoded in URL-safe base64 without padding) and the HMAC binds both `joiner_id` and `host_id` verified against the TLS 1.3 peer certificates, an active network attacker cannot forge `pair.request` or substitute their own `DeviceId`.
 
 ### 2. Nearby Discovery and 6-Digit Code Flow
@@ -80,7 +83,7 @@ When pairing via mDNS discovery or manual IP without scanning a QR code, both de
    - Host verifies `SHA-256(nA) == commit` in constant time (`subtle::ConstantTimeEq`).
 2. **SAS Calculation**: Both sides compute a 6-digit numeric code:
    - `SAS = u32_be(HMAC-SHA256(nA || nB, "nectarlink-sas-v0" || idA || idB)[0..4]) mod 1,000,000` (formatted as 6 zero-padded decimal digits, using the full unsigned 32-bit integer without masking the high bit; for example, a leading big-endian `u32` of `0x8000_0000` (`2,147,483,648`) yields `483648`, not `000000`) (where `idA` is the initiator's 32-byte Ed25519 public key and `idB` is the responder's). The IDs are the ones TLS verified, so a man in the middle, who holds a different key, changes the input on at least one side.
-3. **Two-Sided User Confirmation**: Both devices display the 6-digit code and require explicit user approval (`pair.confirm`). Neither side writes the peer to SQLite until `pair.done` completes the two-phase commit.
+3. **Two-Sided User Confirmation**: Both devices display the 6-digit code and require explicit user approval (`pair.confirm`). Neither side writes the peer to SQLite until `pair.done` completes the two-phase commit, and the joiner only once the host says it did.
 
 ## Session Authentication (`ALPN_SESSION = "nectarlink/0"`)
 
