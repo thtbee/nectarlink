@@ -678,6 +678,19 @@ The power level as one thing, with a bar of three steps lit up to where the phon
 | **Home › Home card color** | **Follow theme** | A preset or a hex color of your own for the device cards on Home. |
 | **Home › Show Now playing on Home** | **On** | Shows or hides the **Now playing** card on Home across your paired devices. When on, it hides itself while nothing plays unless you turn off **Hide when nothing plays** in its header menu. |
 | **Home › Reset Home on all devices** | **Reset** (with **Undo**) | Restores the default Home cards, sizes and order for every paired PC, phone or tablet. |
+| **Home screen widgets** | | The NectarLink widgets on your phone's home screen, each with its colors, its actions and its PC. See [Home screen widgets](#home-screen-widgets). |
+
+#### Home screen widgets
+
+NectarLink has five widgets for your phone's home screen: **PC at a glance**, **Quick actions**, **Now playing**, **From your PC** and **Unlock PC**. Each one can look and work its own way. Touch and hold the widget, then tap its pencil or **Settings** (Android 12 and newer, where your launcher offers it), or open **Settings › Appearance › Home screen widgets** and pick it there. On Android 8 to 11 the same page opens when you add a widget. The top of the page shows the widget as it will look, and every change is on your home screen at once.
+
+- **Color**: **Same as the app** follows the app's theme, mode and colors, also when you change them. **Colors from wallpaper** (Android 12 and newer) takes your phone's Material You colors whatever the app looks like. **Honey**, **Graphite** and **Hive** are always those. Widgets switch between light and dark with the phone, or stay as the app does if you set its **Mode** to light or dark. With **Glass** they're solid, so they stay readable on any wallpaper.
+- **Choose what it shows**: the buttons and their order. **Quick actions** can have the clipboard, files, **Ring PC**, **Power**, **Lock**, **Sleep**, **Screen off**, **Unlock PC**, **Wake**, **Control PC**, **Deck**, **Webcam**, **Chat**, the media buttons, volume and mute. **PC at a glance** takes most of them too, and shows **Wake** by itself while the PC is off. **Now playing** can add volume and mute, and **From your PC** can show only clips or only files.
+- **Choose a PC**: with more than one paired.
+
+A widget shows as many of its actions as fit, in your order. Make it larger for more, or shrink **Quick actions** to a single cell for one. With large text, icons stand alone where names would be cut off; TalkBack still reads them. While the PC is away, what needs it is dimmed, and sending still works: it goes once the PC is back.
+
+New widgets start with **Same as the app**. The ones you had before 0.1.9 stay as they are until you change something.
 
 #### Customizing Home on Android
 
