@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performTextInput
 import app.nectarlink.android.R
 import app.nectarlink.android.core.AdminCodeAsk
 import app.nectarlink.android.ui.pairing.ANSWER_DELAY_MS
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -53,6 +54,21 @@ class AdminPromptDialogsTest {
     @Before
     fun mayHideOtherAppsWindows() =
         shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.HIDE_OVERLAY_WINDOWS)
+
+    /**
+     * A dialog's window gets the size it asks for, as on a phone. Robolectric otherwise makes it as
+     * wide as the screen, so each layout measures the dialog at two widths, and a text field in it
+     * never lets Compose get idle.
+     */
+    @Before
+    fun windowsGetTheSizeTheyAskFor() {
+        System.setProperty(USE_REQUESTED_SIZE, "true")
+    }
+
+    @After
+    fun windowsBackToRobolectricsSize() {
+        System.clearProperty(USE_REQUESTED_SIZE)
+    }
 
     private fun showPrompt() = compose.setContent {
         MaterialTheme {
@@ -137,3 +153,5 @@ class AdminPromptDialogsTest {
         assertEquals(listOf("123456"), codes)
     }
 }
+
+private const val USE_REQUESTED_SIZE = "robolectric.windowManager.useRequestedSize"
