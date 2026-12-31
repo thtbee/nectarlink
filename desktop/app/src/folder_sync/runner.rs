@@ -506,6 +506,7 @@ where
         phone_away,
         pc_files: io,
     } = *pass;
+    let _under_way = SYNC.begin();
     let mut report = SyncReport::default();
     let matcher = rule.ignore_matcher();
     let started = Instant::now();

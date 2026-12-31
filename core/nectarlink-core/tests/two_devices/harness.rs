@@ -182,6 +182,17 @@ pub(super) struct RecordingPlatform {
     pub(super) wallpaper_reads: std::sync::atomic::AtomicU32,
     /// Holds the next wallpaper read until the test lets it go.
     pub(super) wallpaper_pause: Mutex<Option<MirrorStopPause>>,
+    /// Another phone's view of this one's screen: whether this one is unlocked
+    /// (it's locked until a test says so), the questions that went up, what ended
+    /// and what the viewer sent.
+    pub(super) unlocked: std::sync::atomic::AtomicBool,
+    /// What an unlocked phone says of itself instead of being ready.
+    pub(super) screen_look: Mutex<Option<nectarlink_core::PhoneScreenLook>>,
+    pub(super) screen_asks: Mutex<Vec<(DeviceId, nectarlink_core::PhoneScreenQuestion)>>,
+    /// Answers a question instead of putting it up.
+    pub(super) screen_ask_fails: Mutex<Option<nectarlink_core::PhoneScreenAsk>>,
+    pub(super) screen_overs: Mutex<Vec<(u64, nectarlink_core::PhoneScreenEnd)>>,
+    pub(super) screen_inputs: Mutex<Vec<nectarlink_core::MirrorInput>>,
 }
 
 impl Platform for RecordingPlatform {
@@ -308,11 +319,35 @@ impl Platform for RecordingPlatform {
         let from = options.notification_key.as_deref().map(|k| format!(" from {k}")).unwrap_or_default();
         let monitor =
             options.monitor.map(|m| format!(" as a {}x{} monitor", m.width, m.height)).unwrap_or_default();
+        let goes_on = if options.continue_open { " going on" } else { "" };
         self.mirror_asks
             .lock()
             .unwrap()
-            .push(format!("start {}{sound}{only}{app}{watch}{on}{from}{monitor}", options.max_size));
+            .push(format!("start {}{sound}{only}{app}{watch}{on}{from}{monitor}{goes_on}", options.max_size));
         Ok(())
+    }
+    fn phone_screen_look(&self) -> nectarlink_core::PhoneScreenLook {
+        if !self.unlocked.load(std::sync::atomic::Ordering::SeqCst) {
+            return nectarlink_core::PhoneScreenLook::Locked;
+        }
+        self.screen_look.lock().unwrap().unwrap_or(nectarlink_core::PhoneScreenLook::Ready)
+    }
+    fn phone_screen_asked(
+        &self,
+        peer: &DeviceId,
+        question: nectarlink_core::PhoneScreenQuestion,
+    ) -> nectarlink_core::PhoneScreenAsk {
+        if let Some(fails) = *self.screen_ask_fails.lock().unwrap() {
+            return fails;
+        }
+        self.screen_asks.lock().unwrap().push((*peer, question));
+        nectarlink_core::PhoneScreenAsk::Asking
+    }
+    fn phone_screen_over(&self, _peer: &DeviceId, ask: u64, why: nectarlink_core::PhoneScreenEnd) {
+        self.screen_overs.lock().unwrap().push((ask, why));
+    }
+    fn phone_screen_input(&self, _peer: &DeviceId, input: nectarlink_core::MirrorInput) {
+        self.screen_inputs.lock().unwrap().push(input);
     }
     fn mirror_windows(&self, previews: bool) -> Vec<nectarlink_core::MirrorWindow> {
         vec![nectarlink_core::MirrorWindow {

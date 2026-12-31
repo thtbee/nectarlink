@@ -5,26 +5,22 @@
 //! checked against the release's SHA-256 sums, and installed silently.
 //!
 //! The app lives in Program Files, so installing needs administrator rights.
-//! The installer registers a scheduled task, [`TASK`], that runs this program
-//! as SYSTEM with [`SERVICE_ARG`]: it takes nothing from the user, fetches
-//! the latest release itself, and only ever installs a newer published one.
-//! Any signed-in user may start it, so updates need no prompt. With
-//! automatic updates on, the app starts it at a quiet moment (nobody at the
-//! PC, nothing being mirrored, sent or called); "Update" starts it right
-//! away. An account that turns them off says so with a registry key of its
-//! own, which only it or an administrator can remove (`win/update_off.rs`);
-//! while any account's is there the task installs nothing, and "Update"
-//! asks for an administrator, as it does without the task (a copy installed
-//! before it existed).
-//!
-//! Whatever starts the task, it installs only an official build for the
-//! PC's channel that is newer than the installed one and matches its
-//! published SHA-256 ([`service_accepts`]).
+//! On Windows a small program of its own does it, `nectarlink-updater.exe`
+//! ([`nectarlink_update`]). Setup registers a scheduled task, [`TASK`], that
+//! runs it as SYSTEM: it takes nothing from the user, fetches the latest
+//! release itself, and only ever installs a newer published one. Any
+//! signed-in user may start it, so updates need no prompt. With automatic
+//! updates on, the app starts it at a quiet moment (nobody at the PC, nothing
+//! being mirrored, sent or called); "Update" starts it right away. An account
+//! that turns them off says so with a registry key of its own, which only it
+//! or an administrator can remove (`nectarlink_update::win::update_off`);
+//! while any account's is there the task installs nothing, and "Update" asks
+//! for an administrator, as it does where there's no task.
 //!
 //! The app downloads the installer first, as the user, showing progress and
 //! resuming after a dropped connection ([`stage`]), into a shared folder:
 //! from GitHub, or from the second place when GitHub doesn't give it
-//! (`second_place.rs`). With automatic updates on it does that as soon as an
+//! (`nectarlink_update::second_place`). With automatic updates on it does that as soon as an
 //! update is found ([`stage_ahead`]), so a quiet moment, when the PC may be
 //! about to sleep and its network with it, only has to install.
 //! The task takes that file only when it matches the release's sums, which
@@ -32,20 +28,25 @@
 //! checking and running it; otherwise it downloads the installer itself.
 //! The app leaves the signed feed there too ([`LEFT_FEED`]), for when the task
 //! can reach neither place: then it takes only the installer beside it that
-//! the feed names ([`latest_or_left`]).
+//! the feed names (`nectarlink_update::offer::left_update`).
 //!
-//! The installer replaces the running app, so once the download is ready the
-//! app starts a small hidden relauncher and the task, and quits as soon as the
-//! task says that it installs; the relauncher opens the new version once the
-//! installer is done, or the old one again if the update didn't go through. Each try is written down first ([`attempt`]), so
-//! an update the task can't install is tried less and less often, and
-//! "Update" then asks for an administrator.
+//! On Windows the new version is tried before anything is replaced ([`trial`]):
+//! the updater unpacks it beside the running one, and the app starts it on a
+//! copy of the user's data. Only one that runs is installed.
+//!
+//! Setup replaces the running app, so once the new version is ready the app
+//! leaves the updater waiting as the user and quits; it opens the new version
+//! once setup is done, or the old one again if the update didn't go through.
+//! The updater keeps the version before and watches the new one until it ran
+//! properly once; if it never does, it goes back by itself ([`back`]).
+//! How an update ended is in a file only administrators can write
+//! ([`result`]). Each try is written down first ([`attempt`]), so an update
+//! the task can't install is tried less and less often, and "Update" then
+//! asks for an administrator.
 
 use crate::i18n::tr;
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
-#[cfg(any(windows, test))]
-use std::time::Instant;
 use std::{
     path::{Path, PathBuf},
     process::ExitCode,
@@ -53,16 +54,14 @@ use std::{
         Condvar, Mutex, MutexGuard, TryLockError,
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
-use sha2::{Digest, Sha256};
+use nectarlink_update::{feed, second_place};
 
 use crate::{
     core_host,
-    feed::{self, RELEASE_DOWNLOADS},
-    platform::{autostart, toast},
-    second_place,
+    platform::{autostart, http, toast},
     state::Changes,
     version::{self, Channel},
 };
@@ -86,73 +85,30 @@ const STABLE_EVERY: Duration = Duration::from_secs(12 * 3600);
 /// A check asked for early (a phone heard of a new build, the channel
 /// changed, the window was opened) waits at least this long after the last one.
 const MIN_BETWEEN: Duration = Duration::from_secs(5 * 60);
-/// The most an installer may be, downloaded or copied. The biggest file a
-/// release ships is under 100 MB (Windows' installers are about 45 MB).
-const MAX_INSTALLER: u64 = 400 * 1024 * 1024;
-/// How the folders the update service downloads into start.
-const SERVICE_DIR_PREFIX: &str = "nectarlink-update-";
-/// How long the app waits to hear how the elevated update went: the time to
-/// read the feed and copy and check the installer, or download it again.
-#[cfg(windows)]
-const ELEVATED_WAIT: Duration = Duration::from_secs(10 * 60);
 /// The toast "device" for update notices.
 pub const TOAST_GROUP: &str = "update";
 pub const ACTION_UPDATE: &str = "update";
 const AVAILABLE_TOAST_KEY: &str = "available";
 
-/// A newer build.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Update {
-    pub version: String,
-    /// A nightly's name ("Amber Clover"), when its feed gave one.
-    pub name: Option<String>,
-    pub notes_url: String,
-    installer_url: String,
-    installer_name: String,
-    /// The installer's SHA-256, from the signed feed.
-    sha256: String,
-    /// The installer's size in bytes, from the signed feed; 0 when it doesn't say.
-    size: u64,
-}
-
-impl Update {
-    /// Its installer, to be downloaded.
-    fn wanted(&self) -> second_place::Wanted<'_> {
-        second_place::Wanted {
-            version: &self.version,
-            name: &self.installer_name,
-            url: &self.installer_url,
-            sha256: &self.sha256,
-            size: self.size,
-        }
-    }
-
-    /// How to name it to people: "0.1.5" or "Nightly 7 (Amber Clover)".
-    pub fn title(&self) -> String {
-        match (crate::version::nightly_build(&self.version), &self.name) {
-            (Some(n), Some(name)) => tr!("Updater", "Nightly %1 (%2)", n, name),
-            (Some(n), None) => tr!("Updater", "Nightly %1", n),
-            (None, _) => self.version.clone(),
-        }
+/// How to name an update to people: "0.1.5" or "Nightly 7 (Amber Clover)".
+pub fn title(update: &Update) -> String {
+    match (crate::version::nightly_build(&update.version), &update.name) {
+        (Some(n), Some(name)) => tr!("Updater", "Nightly %1 (%2)", n, name),
+        (Some(n), None) => tr!("Updater", "Nightly %1", n),
+        (None, _) => update.version.clone(),
     }
 }
 
-/// The scheduled task the installer registers (see the module docs).
-pub const TASK: &str = "Nectarlink Update";
-/// What the task runs: `nectarlink-desktop.exe --update-service`.
+/// The scheduled task setup registers (see the module docs).
+pub const TASK: &str = nectarlink_update::tasks::UPDATE;
+/// What the task ran up to 0.1.8: `nectarlink-desktop.exe --update-service`.
 pub const SERVICE_ARG: &str = "--update-service";
-/// What the administrator prompt runs when there's no task (Windows):
-/// `nectarlink-desktop.exe --update-elevated <channel>`.
-pub const ELEVATED_ARG: &str = "--update-elevated";
-/// With [`ELEVATED_ARG`]: the installer opens the new version, as the app that
-/// asked has nothing that could.
-pub const OPEN_AFTER_ARG: &str = "--open-after";
 /// The app's file name, as Windows lists what runs.
 #[cfg(windows)]
-const APP_EXE: &str = "nectarlink-desktop.exe";
+const APP_EXE: &str = nectarlink_update::swap::APP_EXE;
 /// What waits to open the app again once this copy has quit.
 #[cfg(windows)]
-static RELAUNCHER: Mutex<Option<Relauncher>> = Mutex::new(None);
+static OPENER: Mutex<Option<Opener>> = Mutex::new(None);
 /// This copy quits for an update ([`quit_for_update`]), and comes back.
 #[cfg(windows)]
 static FOR_UPDATE: AtomicBool = AtomicBool::new(false);
@@ -163,6 +119,8 @@ static FOR_GOOD: AtomicBool = AtomicBool::new(false);
 static HANDING_OVER: Mutex<()> = Mutex::new(());
 /// The user clicked Update while an automatic one has [`HANDING_OVER`].
 static USER_JOINED: AtomicBool = AtomicBool::new(false);
+/// How that automatic one ended, for the click.
+static STOPPED: Mutex<Option<Outcome>> = Mutex::new(None);
 /// How often to see whether a check is due. By the clock, not by one long wait: that stands still
 /// while the PC sleeps.
 const LOOK_EVERY: Duration = Duration::from_secs(5 * 60);
@@ -171,8 +129,6 @@ const LOOK_EVERY: Duration = Duration::from_secs(5 * 60);
 const LOOK_FOR_QUIET: Duration = Duration::from_secs(60);
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-#[cfg(windows)]
-const DETACHED_PROCESS: u32 = 0x0000_0008;
 
 static AUTO: AtomicBool = AtomicBool::new(true);
 static AUTO_INSTALL: AtomicBool = AtomicBool::new(true);
@@ -210,29 +166,68 @@ pub fn available() -> Option<Update> {
     found().clone()
 }
 
+/// The feed of `channel`. `again` is one check's (`feed::fetch`).
+pub fn read_feed(channel: Channel, again: &mut feed::Again) -> Result<Option<feed::Feed>, String> {
+    feed::fetch(channel, http::HTTP, again)
+}
+
+/// The newest build for this install's channel, if it's newer than this one.
+fn latest() -> Result<Option<Update>, String> {
+    let mut again = feed::Again::default();
+    let fetch = |channel| {
+        let found = read_feed(channel, &mut again)?;
+        if let Some(found) = &found {
+            crate::update_relay::seen(channel, &found.version);
+        }
+        Ok(found)
+    };
+    let found = nectarlink_update::offer::latest_for(
+        channel(),
+        env!("CARGO_PKG_VERSION"),
+        install_suffixes(),
+        fetch,
+    )?;
+    // Only a newer one than the version this PC went back from.
+    Ok(found.filter(|update| went_back_from().as_ref() != Some(&update.version)))
+}
+
 mod attempt;
+mod back;
 mod channel;
 mod download;
+mod handover;
 mod install;
 mod install_kind;
-mod lookup;
 mod notice;
 mod paths;
 mod prompt;
+mod result;
 mod schedule;
-mod service;
+mod trial;
+mod waiting;
 
+pub use nectarlink_update::offer::Update;
+#[cfg(windows)]
+use nectarlink_update::shared::{is_regular_file, legacy_auto_file, service_channel_file, staging_dir};
+use nectarlink_update::{
+    download::{LEFT_FEED, MAX_INSTALLER, installer_size_fits, leave_feed, sha256_file},
+    offer::is_installer_name,
+    shared::{machine_auto, read_service_channel},
+};
+
+pub use back::*;
 pub use channel::*;
 pub use download::*;
+pub use handover::*;
 pub use install::*;
 use install_kind::*;
-use lookup::*;
 use paths::*;
 #[cfg(target_os = "linux")]
 pub(crate) use prompt::installed_exe;
 use prompt::*;
+use result::Outcome;
+pub use result::{for_report, last, last_update_json};
 pub use schedule::*;
-pub use service::*;
 
 pub(crate) use crate::version::is_newer;
 

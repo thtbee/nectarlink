@@ -73,11 +73,23 @@ QtObject {
         managed = []
         installs = []
         uninstalled = []
+        continueOpen = false
+        continuing = []
     }
 
     function startApp(device, app, label) {
         startedApps = startedApps.concat([{ device: device, app: app, label: label, notificationKey: "" }])
     }
+    // Whether the phone lets a window go on with what's open there, and the "<device>/<app>" that do.
+    property bool continueOpen: false
+    property var continuing: []
+    function canContinueOpen(device) { return continueOpen }
+    function continuesOpen(device, key) { return continuing.indexOf(device + "/" + key) >= 0 }
+    function setContinuesOpen(device, key, on) {
+        continuing = continuing.filter(s => s !== device + "/" + key).concat(on ? [device + "/" + key] : [])
+    }
+    property var openedGroups: []
+    function openAppGroup(id) { openedGroups = openedGroups.concat([id]) }
     function loadApps(device) { loadedApps = loadedApps.concat([device]) }
     function needAppIcon(device, key) { neededIcons = neededIcons.concat([key]) }
     function loadAllApps(device) { loadedAllApps = loadedAllApps.concat([device]) }
@@ -115,8 +127,17 @@ QtObject {
     function leaveWindow() {}
     property var touches: []
     function touch(key, kind, x, y) { touches = touches.concat([kind]) }
+    // The real mouse (#1856): each message as "x y buttons dx dy", or "away".
+    property var mice: []
+    function mouse(key, x, y, buttons, dx, dy, away) {
+        mice = mice.concat([away ? "away" : [x.toFixed(2), y.toFixed(2), buttons, dx, dy].join(" ")])
+    }
+    // The phones that take one.
+    property var mousePhones: []
+    function takesMouse(device) { return mousePhones.indexOf(device) >= 0 }
     function requestControl(key) { controlRequests = controlRequests.concat([key]) }
-    function scroll(key, x, y, dx, dy) {}
+    property int scrolls: 0
+    function scroll(key, x, y, dx, dy) { scrolls++ }
     function screenshotClipboard(key) {}
     function screenshotFile(key) {}
     function toggleRecording(key) {}

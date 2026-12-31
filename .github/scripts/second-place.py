@@ -3,7 +3,7 @@
 # Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 """Copies a published version to the second place, https://downloads.nectarlink.org,
 which the apps ask when GitHub doesn't give a feed or a file
-(desktop/app/src/second_place.rs, AppUpdater.kt):
+(desktop/update/src/second_place.rs, AppUpdater.kt):
 
     v<version>/<file name>          every file the signed feed names
     v<version>/SHA256SUMS.txt       the release's own list, for people and install.sh

@@ -269,6 +269,71 @@
         <source>adb reaches a phone, but NectarLink on it didn&apos;t say which one it is. Unlock %1 and open NectarLink on it.</source>
         <translation type="vanished">adb 連得上一支手機，但其中的 NectarLink 沒有說明是哪一支。請解鎖 %1 並在上面開啟 NectarLink。</translation>
     </message>
+    <message>
+        <source>Line %1: %2</source>
+        <extracomment>%1 is the line&apos;s number, %2 is why it can&apos;t run</extracomment>
+        <translation>第 %1 行：%2</translation>
+    </message>
+    <message>
+        <source>A list can have up to %1 commands.</source>
+        <translation>一份清單最多可以有 %1 個指令。</translation>
+    </message>
+    <message>
+        <source>Your list of adb commands stopped at command %1 of %2</source>
+        <extracomment>A notification&apos;s title</extracomment>
+        <translation>adb 指令清單停在第 %1 個（共 %2 個）</translation>
+    </message>
+    <message>
+        <source>Your list of adb commands is done</source>
+        <extracomment>A notification&apos;s title</extracomment>
+        <translation>adb 指令清單已完成</translation>
+    </message>
+    <message>
+        <source>The phone may not take some of the file names.</source>
+        <translation>手機可能不接受部分檔案名稱。</translation>
+    </message>
+    <message>
+        <source>The connection dropped. Connecting adb to %1 again…</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>連線已中斷。正在重新將 adb 連線到 %1…</translation>
+    </message>
+    <message>
+        <source>adb doesn&apos;t reach %1. Unlock it, then connect it.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>adb 連不上 %1。請先解鎖手機，再連線。</translation>
+    </message>
+    <message>
+        <source>adb on this PC isn&apos;t paired with %1. Pair them here, or use a cable.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>這台電腦上的 adb 尚未與 %1 配對。請在這裡配對，或使用傳輸線。</translation>
+    </message>
+    <message>
+        <source>Type the address as %1.</source>
+        <extracomment>%1 is an example such as 192.168.1.20:5555</extracomment>
+        <translation>請依 %1 的格式輸入位址。</translation>
+    </message>
+    <message>
+        <source>adb still doesn&apos;t reach %1.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>adb 仍然連不上 %1。</translation>
+    </message>
+    <message>
+        <source>The pairing code has 6 digits.</source>
+        <translation>配對碼有 6 位數字。</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t pair. Check the code, and keep it open on the phone.</source>
+        <translation>配對沒有成功。請檢查配對碼，並讓它一直顯示在手機上。</translation>
+    </message>
+    <message>
+        <source>NectarLink can&apos;t find the pairing screen. Type the address it shows under the code too.</source>
+        <translation>NectarLink 找不到配對畫面。請把配對碼下方顯示的位址也輸入進來。</translation>
+    </message>
+    <message>
+        <source>Paired, but adb doesn&apos;t reach %1 yet. Type the address at the top of its Wireless debugging page, then Connect.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>已配對，但 adb 還連不上 %1。請輸入手機「無線偵錯」頁面頂端的位址，然後按一下「連線」。</translation>
+    </message>
 </context>
 <context>
     <name>AdbPage</name>
@@ -488,6 +553,66 @@
         <location filename="../qml/pages/AdbPage.qml" line="774"/>
         <source>Remove %1</source>
         <translation>移除 %1</translation>
+    </message>
+    <message>
+        <source>Command %1 of %2</source>
+        <extracomment>Which command of a list runs</extracomment>
+        <translation>第 %1 個指令，共 %2 個</translation>
+    </message>
+    <message>
+        <source>Nothing was copied yet.</source>
+        <translation>還沒有複製任何內容。</translation>
+    </message>
+    <message>
+        <source>NectarLink: connected</source>
+        <translation>NectarLink：已連線</translation>
+    </message>
+    <message>
+        <source>NectarLink: not connected</source>
+        <translation>NectarLink：未連線</translation>
+    </message>
+    <message>
+        <source>adb: not connected</source>
+        <translation>adb：未連線</translation>
+    </message>
+    <message>
+        <source>Reconnect NectarLink</source>
+        <extracomment>A button</extracomment>
+        <translation>重新連線 NectarLink</translation>
+    </message>
+    <message>
+        <source>Connect adb</source>
+        <extracomment>A button</extracomment>
+        <translation>連線 adb</translation>
+    </message>
+    <message>
+        <source>How adb reaches the phone</source>
+        <extracomment>For screen readers: the choice between USB and Wi-Fi</extracomment>
+        <translation>adb 連線手機的方式</translation>
+    </message>
+    <message>
+        <source>Wi-Fi</source>
+        <translation>Wi-Fi</translation>
+    </message>
+    <message>
+        <source>New list…</source>
+        <extracomment>A button: makes a list of adb commands</extracomment>
+        <translation>新增清單…</translation>
+    </message>
+    <message>
+        <source>Android doesn&apos;t allow %1 in them.</source>
+        <extracomment>%1 is a row of characters; them: the file names</extracomment>
+        <translation>Android 的檔案名稱中不能有 %1。</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <extracomment>After a few file names</extracomment>
+        <translation>還有 %1 個</translation>
+    </message>
+    <message>
+        <source>Copy anyway</source>
+        <extracomment>A button</extracomment>
+        <translation>仍要複製</translation>
     </message>
 </context>
 <context>
@@ -1014,6 +1139,11 @@
     <message>
         <source>Your user folders couldn&apos;t be found.</source>
         <translation type="vanished">找不到你的使用者資料夾。</translation>
+    </message>
+    <message>
+        <source>Opens apps from the phone</source>
+        <extracomment>What a Deck tile does, when an AI agent asks to press it</extracomment>
+        <translation>開啟手機上的應用程式</translation>
     </message>
 </context>
 <context>
@@ -1851,11 +1981,20 @@
     </message>
     <message>
         <source>Trying the new version…</source>
-        <translation type="vanished">正在試用新版本…</translation>
+        <translation>正在試用新版本…</translation>
     </message>
     <message>
         <source>Going back. NectarLink reopens by itself.</source>
-        <translation type="vanished">正在退回舊版本。NectarLink 會自動重新開啟。</translation>
+        <translation>正在退回舊版本。NectarLink 會自動重新開啟。</translation>
+    </message>
+    <message>
+        <source>Clear phone notifications…</source>
+        <translation>清除手機通知…</translation>
+    </message>
+    <message>
+        <source>Some files keep their copy here for now: the phone isn&apos;t connected, or a program has them open.</source>
+        <extracomment>After Free up space in Settings</extracomment>
+        <translation>部分檔案的副本暫時保留在這裡：手機未連線，或有程式正在開啟它們。</translation>
     </message>
 </context>
 <context>
@@ -2509,6 +2648,36 @@
         <location filename="../qml/pages/AppsPage.qml" line="1106"/>
         <source>Clone</source>
         <translation>分身</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <extracomment>Apps page heading: groups of apps that open together</extracomment>
+        <translation>群組</translation>
+    </message>
+    <message>
+        <source>New app group…</source>
+        <extracomment>In the More menu; opens a sheet</extracomment>
+        <translation>新增應用程式群組…</translation>
+    </message>
+    <message>
+        <source>Open the group %1</source>
+        <extracomment>For screen readers. %1: the group&apos;s name</extracomment>
+        <translation>開啟群組 %1</translation>
+    </message>
+    <message>
+        <source>Edit %1</source>
+        <extracomment>%1: the group&apos;s name</extracomment>
+        <translation>編輯 %1</translation>
+    </message>
+    <message>
+        <source>Continue what&apos;s open on the phone</source>
+        <extracomment>A switch in an app&apos;s menu on the Apps page</extracomment>
+        <translation>接續手機上開啟的內容</translation>
+    </message>
+    <message>
+        <source>The app moves from the phone into the window. Close the window, and it&apos;s back on the phone.</source>
+        <extracomment>Under the switch &quot;Continue what&apos;s open on the phone&quot;</extracomment>
+        <translation>應用程式會從手機移到視窗中。關閉視窗後，它會回到手機上。</translation>
     </message>
 </context>
 <context>
@@ -6304,6 +6473,25 @@
         <source>The picture is missing. Choose it again.</source>
         <translation>圖片不見了。請重新選擇。</translation>
     </message>
+    <message>
+        <source>Choose an app on this Mac.</source>
+        <extracomment>Launch app tile without an app</extracomment>
+        <translation>請選擇這台 Mac 上的應用程式。</translation>
+    </message>
+    <message>
+        <source>Enter a command to run on this Mac.</source>
+        <translation>請輸入要在這台 Mac 上執行的指令。</translation>
+    </message>
+    <message>
+        <source>Choose an app group.</source>
+        <extracomment>Saving a tile without one</extracomment>
+        <translation>請選擇一個應用程式群組。</translation>
+    </message>
+    <message>
+        <source>This app group was deleted</source>
+        <extracomment>Under a Deck tile whose group is gone</extracomment>
+        <translation>此應用程式群組已刪除</translation>
+    </message>
 </context>
 <context>
     <name>DeckPage</name>
@@ -7117,6 +7305,39 @@
         <location filename="../qml/components/DeckTileGrid.qml" line="136"/>
         <source>Edit %1</source>
         <translation>編輯 %1</translation>
+    </message>
+    <message>
+        <source>On a Mac, Deck works here only, not from your phone. Tiles that press keys don&apos;t run.</source>
+        <extracomment>Replaces &quot;On macOS, Deck works locally only. …&quot;</extracomment>
+        <translation>在 Mac 上，Deck 只能在這裡使用，不能從手機使用。按鍵類圖磚不會執行。</translation>
+    </message>
+    <message>
+        <source>Lock Mac</source>
+        <extracomment>Deck action and tile name on a Mac</extracomment>
+        <translation>鎖定 Mac</translation>
+    </message>
+    <message>
+        <source>This Mac</source>
+        <extracomment>Heading over the actions for this computer, on a Mac</extracomment>
+        <translation>這台 Mac</translation>
+    </message>
+    <message>
+        <source>Shell command to run on this Mac:</source>
+        <translation>要在這台 Mac 上執行的 shell 指令：</translation>
+    </message>
+    <message>
+        <source>App group (phone apps)</source>
+        <extracomment>What a Deck tile does, in the list of actions</extracomment>
+        <translation>應用程式群組（手機應用程式）</translation>
+    </message>
+    <message>
+        <source>App group</source>
+        <extracomment>A new tile&apos;s name</extracomment>
+        <translation>應用程式群組</translation>
+    </message>
+    <message>
+        <source>No app groups yet. Make one on the Apps page: More › New app group.</source>
+        <translation>還沒有應用程式群組。請在「應用程式」頁面建立：更多 › 新增應用程式群組。</translation>
     </message>
 </context>
 <context>
@@ -8039,6 +8260,31 @@
         <location filename="rust_strings.h" line="539"/>
         <source>On public networks, other devices can&apos;t find this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>在公用網路上，其他裝置找不到這台電腦。如果這是家裡或公司的網路，請將它設為「私人」。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="534"/>
+        <source>No phone on a cable right now. If one is plugged in, turn on USB debugging on it, or try another cable.</source>
+        <translation>目前沒有手機透過傳輸線連接。如果已插上手機，請在手機上開啟 USB 偵錯，或換一條傳輸線。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="573"/>
+        <source>The phone on the USB cable isn&apos;t ready yet</source>
+        <translation>USB 傳輸線上的手機尚未就緒</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="583"/>
+        <source>Unlock it and tap Allow when it asks about USB debugging. If it doesn&apos;t ask, unplug it and plug it in again.</source>
+        <translation>請解鎖手機，並在詢問 USB 偵錯時點選「允許」。如果沒有詢問，請拔下後重新連線。</translation>
+    </message>
+    <message>
+        <source>macOS doesn&apos;t let NectarLink find devices on your network</source>
+        <extracomment>Connection Doctor row, on a Mac</extracomment>
+        <translation>macOS 不允許 NectarLink 尋找你網路中的裝置</translation>
+    </message>
+    <message>
+        <source>Turn on System Settings › Privacy &amp; Security › Local Network › NectarLink.</source>
+        <extracomment>macOS&apos;s own names for these pages</extracomment>
+        <translation>請開啟 系統設定 › 隱私權與安全性 › 區域網路 › NectarLink。</translation>
     </message>
 </context>
 <context>
@@ -9709,35 +9955,35 @@
     <name>GoBackSheet</name>
     <message>
         <source>Go back to %1?</source>
-        <translation type="vanished">退回 %1？</translation>
+        <translation>退回 %1？</translation>
     </message>
     <message>
         <source>Can&apos;t go back to %1</source>
-        <translation type="vanished">無法退回 %1</translation>
+        <translation>無法退回 %1</translation>
     </message>
     <message>
         <source>Your data stays as it is. NectarLink reopens by itself.</source>
-        <translation type="vanished">你的資料保持不變。NectarLink 會自動重新開啟。</translation>
+        <translation>你的資料保持不變。NectarLink 會自動重新開啟。</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data and uses its copy from before the update. Devices and history from since then will be missing, and so will chats from your phone&apos;s apps. Unsent items are paused.</source>
-        <translation type="vanished">舊版本無法讀取目前的資料，將使用更新前的副本。此後新增的裝置和歷史紀錄以及手機應用程式中的聊天將不會出現。未傳送的內容會暫停。</translation>
+        <translation>舊版本無法讀取目前的資料，將使用更新前的副本。此後新增的裝置和歷史紀錄以及手機應用程式中的聊天將不會出現。未傳送的內容會暫停。</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data, and has no copy from before the update.</source>
-        <translation type="vanished">舊版本無法讀取目前的資料，也沒有更新前的副本。</translation>
+        <translation>舊版本無法讀取目前的資料，也沒有更新前的副本。</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="vanished">取消</translation>
+        <translation>取消</translation>
     </message>
     <message>
         <source>OK</source>
-        <translation type="vanished">確定</translation>
+        <translation>確定</translation>
     </message>
     <message>
         <source>Go back</source>
-        <translation type="vanished">退回</translation>
+        <translation>退回</translation>
     </message>
 </context>
 <context>
@@ -15947,6 +16193,22 @@ What it needs
         <source>Now playing</source>
         <translation>正在播放</translation>
     </message>
+    <message>
+        <source>Media icon mouse wheel</source>
+        <translation>在媒體圖示上捲動滾輪</translation>
+    </message>
+    <message>
+        <source>What scrolling over it does. Up skips forward.</source>
+        <translation>在它上面捲動時執行的操作。向上捲動為快轉。</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation>無操作</translation>
+    </message>
+    <message>
+        <source>Skip in the track</source>
+        <translation>在曲目內快轉或倒轉</translation>
+    </message>
 </context>
 <context>
     <name>Messages</name>
@@ -17233,6 +17495,16 @@ What it needs
         <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
         <translation>%1 離這台電腦太遠。請靠近後再鏡射其螢幕。</translation>
     </message>
+    <message>
+        <source>This app group isn&apos;t there any more.</source>
+        <extracomment>A Deck tile or rule wanted to open it</extracomment>
+        <translation>此應用程式群組已不存在。</translation>
+    </message>
+    <message>
+        <source>None of this group&apos;s apps can open on the phone now.</source>
+        <extracomment>They were uninstalled or turned off there</extracomment>
+        <translation>此群組中的應用程式目前都無法在手機上開啟。</translation>
+    </message>
 </context>
 <context>
     <name>MirrorDrag</name>
@@ -17854,6 +18126,11 @@ What it needs
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="315"/>
         <source>Toolbar beside the picture</source>
         <translation>工具列放在畫面旁邊</translation>
+    </message>
+    <message>
+        <source>Works in the phone&apos;s screen, not in an app&apos;s window.</source>
+        <extracomment>A shortcut for Recent apps or Notifications was pressed in an app&apos;s window</extracomment>
+        <translation>可在手機畫面中使用，不能在應用程式視窗中使用。</translation>
     </message>
 </context>
 <context>
@@ -18631,6 +18908,14 @@ What it needs
         <location filename="../qml/components/NowPlayingChips.qml" line="58"/>
         <source>Drag it, or press Ctrl and an arrow key, to move it.</source>
         <translation>拖曳，或按 Ctrl 和方向鍵來移動。</translation>
+    </message>
+    <message>
+        <source>Rewind %1 seconds</source>
+        <translation>後退 %1 秒</translation>
+    </message>
+    <message>
+        <source>Forward %1 seconds</source>
+        <translation>前進 %1 秒</translation>
     </message>
 </context>
 <context>
@@ -23013,6 +23298,11 @@ What it needs
 <context>
     <name>Remote</name>
     <message>
+        <location filename="rust_strings.h" line="1109"/>
+        <source>Another device can&apos;t control this window</source>
+        <translation>其他裝置無法控制此視窗</translation>
+    </message>
+    <message>
         <source>Allow NectarLink in Accessibility</source>
         <translation type="vanished">在輔助使用中允許 NectarLink</translation>
     </message>
@@ -23040,6 +23330,11 @@ What it needs
         <location filename="rust_strings.h" line="1106"/>
         <source>Open System Settings</source>
         <translation>打開系統設定</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1115"/>
+        <source>The program in front runs as administrator, so Windows only takes this PC&apos;s own mouse and keyboard there.</source>
+        <translation>前景程式正以系統管理員身分執行，因此 Windows 在該視窗中只接受這台電腦自己的滑鼠和鍵盤。</translation>
     </message>
 </context>
 <context>
@@ -24904,6 +25199,16 @@ What it needs
         <location filename="../qml/components/MonitorsSheet.qml" line="347"/>
         <source>Drag a device to the edge it sits at. Your mouse goes over there.</source>
         <translation>將裝置拖到它所在一側的邊緣，滑鼠就會從那裡移過去。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="370"/>
+        <source>This is new on the Mac. If the mouse gets stuck on the other device, press Control+Option+Esc.</source>
+        <translation>這是 Mac 上的新功能。如果滑鼠卡在另一台裝置上，請按 Control+Option+Esc。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="377"/>
+        <source>macOS has to let NectarLink use the mouse and keyboard first.</source>
+        <translation>需要先在 macOS 中允許 NectarLink 使用滑鼠和鍵盤。</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="390"/>
@@ -30427,23 +30732,176 @@ What it needs
     </message>
     <message>
         <source>Last update</source>
-        <translation type="vanished">上次更新</translation>
+        <translation>上次更新</translation>
     </message>
     <message>
         <source>Download page</source>
-        <translation type="vanished">下載頁面</translation>
+        <translation>下載頁面</translation>
     </message>
     <message>
         <source>Go back to %1</source>
-        <translation type="vanished">退回 %1</translation>
+        <translation>退回 %1</translation>
     </message>
     <message>
         <source>If this version causes trouble. Until %1.</source>
-        <translation type="vanished">如果此版本有問題，可以退回。保留至 %1。</translation>
+        <translation>如果此版本有問題，可以退回。保留至 %1。</translation>
     </message>
     <message>
         <source>Go back</source>
-        <translation type="vanished">退回</translation>
+        <translation>退回</translation>
+    </message>
+    <message>
+        <source>System title bar</source>
+        <extracomment>Settings row, Linux: the desktop draws the window&apos;s title bar</extracomment>
+        <translation>系統標題列</translation>
+    </message>
+    <message>
+        <source>Your desktop&apos;s own title bar and buttons on NectarLink&apos;s window.</source>
+        <extracomment>Under &quot;System title bar&quot;</extracomment>
+        <translation>NectarLink 視窗使用桌面本身的標題列和按鈕。</translation>
+    </message>
+    <message>
+        <source>Real mouse in apps</source>
+        <extracomment>Settings › Screen, a switch</extracomment>
+        <translation>在應用程式中使用真正的滑鼠</translation>
+    </message>
+    <message>
+        <source>Apps on the phone see a mouse instead of a finger: hover, right-click, middle-click and the wheel. Esc is Back. Needs Elevated on the phone.</source>
+        <extracomment>Under Real mouse in apps</extracomment>
+        <translation>手機上的應用程式會看到滑鼠而不是手指：懸停、右鍵、中鍵和滾輪都可用。Esc 為返回。需要手機上有 Elevated。</translation>
+    </message>
+    <message>
+        <source>Still a finger on %1: it needs Elevated and NectarLink 0.1.9.</source>
+        <extracomment>%1: names of connected phones, with commas</extracomment>
+        <translation>%1 上仍是手指：需要 Elevated 和 NectarLink 0.1.9。</translation>
+    </message>
+    <message>
+        <source>In the phone&apos;s screen and app windows</source>
+        <extracomment>Settings › Shortcuts and rules, a heading over four shortcuts</extracomment>
+        <translation>在手機畫面和應用程式視窗中</translation>
+    </message>
+    <message>
+        <source>These work while one of those windows has the keyboard. To use a mouse button, give it the same keys in the mouse&apos;s own software.</source>
+        <extracomment>Under In the phone&apos;s screen and app windows</extracomment>
+        <translation>當其中一個視窗接收鍵盤輸入時有效。要使用滑鼠按鈕，請在滑鼠的軟體中為它設定相同的按鍵。</translation>
+    </message>
+    <message>
+        <source>In the phone&apos;s screen only.</source>
+        <extracomment>Under the shortcuts for Recent apps and Notifications</extracomment>
+        <translation>僅在手機畫面中有效。</translation>
+    </message>
+    <message>
+        <source>Back on the phone</source>
+        <extracomment>A shortcut that presses the phone&apos;s Back</extracomment>
+        <translation>手機上的返回</translation>
+    </message>
+    <message>
+        <source>Home on the phone</source>
+        <extracomment>A shortcut that goes to the phone&apos;s home screen</extracomment>
+        <translation>手機上的主畫面</translation>
+    </message>
+    <message>
+        <source>Recent apps on the phone</source>
+        <extracomment>A shortcut that opens the phone&apos;s recent apps</extracomment>
+        <translation>手機上的最近任務</translation>
+    </message>
+    <message>
+        <source>Notifications on the phone</source>
+        <extracomment>A shortcut that pulls down the phone&apos;s notifications</extracomment>
+        <translation>手機上的通知</translation>
+    </message>
+    <message>
+        <source>Skip by</source>
+        <translation>每次跳轉</translation>
+    </message>
+    <message>
+        <source>How far the skip buttons in Now playing go, and skips from the tray icons.</source>
+        <translation>「正在播放」中的跳轉按鈕和系統匣圖示每次跳過的時間。</translation>
+    </message>
+    <message>
+        <source>How far the skip buttons in Now playing go.</source>
+        <translation>「正在播放」中的跳轉按鈕每次跳過的時間。</translation>
+    </message>
+    <message>
+        <source>Phone files opened on this PC</source>
+        <extracomment>A row in Settings, Storage and privacy</extracomment>
+        <translation>在這台電腦上開啟過的手機檔案</translation>
+    </message>
+    <message>
+        <source>Files you open in the phone&apos;s folder keep a copy here.</source>
+        <extracomment>Its text while there are none</extracomment>
+        <translation>你在手機資料夾中開啟的檔案會在這裡保留一份副本。</translation>
+    </message>
+    <message>
+        <source>1 file · %1 · also on the phone</source>
+        <extracomment>%1: a size</extracomment>
+        <translation>1 個檔案 · %1 · 手機上也有</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files · %1 · also on the phone</source>
+        <extracomment>More than one file. %1: their size</extracomment>
+        <translation>
+            <numerusform>%n 個檔案 · %1 · 手機上也有</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <extracomment>The button beside it, as File Explorer calls it</extracomment>
+        <translation>釋放空間</translation>
+    </message>
+    <message>
+        <source>The files stay on the phone and download again when you open them.</source>
+        <extracomment>What a screen reader says about that button</extracomment>
+        <translation>檔案仍保留在手機上，開啟時會重新下載。</translation>
+    </message>
+    <message>
+        <source>Show the phones&apos; folders in</source>
+        <extracomment>A row in Settings, Files, on Linux, and its folder picker&apos;s title: where they are mounted</extracomment>
+        <translation>手機資料夾顯示於</translation>
+    </message>
+    <message>
+        <source>The folder you chose isn&apos;t available, so the phones&apos; folders are in %1 for now.</source>
+        <extracomment>%1: a folder&apos;s path</extracomment>
+        <translation>你選擇的資料夾不可用，手機資料夾暫時在 %1。</translation>
+    </message>
+    <message>
+        <source>%1. If search tools keep reading the phone, choose a folder outside your home folder.</source>
+        <extracomment>%1: a folder&apos;s path, the default</extracomment>
+        <translation>%1。如果搜尋工具不斷讀取手機，請選擇家目錄以外的資料夾。</translation>
+    </message>
+    <message>
+        <source>Choose where the phones&apos; folders are shown</source>
+        <extracomment>What a screen reader calls the Choose folder button of that row</extracomment>
+        <translation>選擇手機資料夾的顯示位置</translation>
+    </message>
+    <message>
+        <source>Turn off the extra monitor when it isn&apos;t used</source>
+        <translation>不使用時關閉額外的螢幕</translation>
+    </message>
+    <message>
+        <source>Windows turns off a virtual monitor of this PC 30 seconds after another PC stops showing it. It&apos;s back in its place when that PC shows it again.</source>
+        <translation>另一台電腦停止顯示這台電腦的虛擬螢幕 30 秒後，Windows 會將它關閉。那台電腦再次顯示時，它會回到原來的位置。</translation>
+    </message>
+    <message>
+        <source>Start when an app opens the microphone</source>
+        <translation>應用程式開啟麥克風時自動啟動</translation>
+    </message>
+    <message>
+        <source>Stops when the last app closes it. The phone asks first, unless you let this PC start its microphone without asking.</source>
+        <translation>最後一個應用程式關閉麥克風後停止。手機會先詢問，除非你允許這台電腦不經詢問就啟動手機的麥克風。</translation>
+    </message>
+    <message>
+        <source>Choose a virtual audio cable or microphone under Output first.</source>
+        <extracomment>Output is the button on the row above; use its translation.</extracomment>
+        <translation>請先在「輸出」中選擇虛擬音訊線或虛擬麥克風。</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>將滑鼠移過那側邊緣，即可使用那台電腦。移回滑鼠或按 Control+Option+Esc 即可返回。那台電腦第一次會詢問。</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>將滑鼠移過那側邊緣，即可使用手機。移回滑鼠或按 Control+Option+Esc 即可返回。需要 Elevated。</translation>
     </message>
 </context>
 <context>
@@ -31110,6 +31568,10 @@ What it needs
         <source>Privacy details</source>
         <translation>隱私詳情</translation>
     </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>手機簡訊和通話的備份也會被刪除。如需保留，請先打開 NectarLink，選擇「設定 › 訊息 › 儲存為檔案」。</translation>
+    </message>
 </context>
 <context>
     <name>ShareToSheet</name>
@@ -31594,6 +32056,11 @@ What it needs
 <context>
     <name>Shortcuts</name>
     <message>
+        <location filename="rust_strings.h" line="1239"/>
+        <source>A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal.</source>
+        <translation>這台 Mac 上的密碼欄位正在使用鍵盤。請先離開該欄位，或在「終端機」中關閉安全鍵盤輸入。</translation>
+    </message>
+    <message>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
         <translation type="vanished">「位於此電腦旁」已關閉。請在 設定 › 控制 中選擇手機所在的一側。</translation>
     </message>
@@ -31828,6 +32295,71 @@ What it needs
         <source>Phone storage folder is not available</source>
         <translation type="vanished">手機儲存資料夾不可用</translation>
     </message>
+    <message>
+        <source>“%1” is still on %2</source>
+        <extracomment>A notification&apos;s title. %1: a folder, %2: the phone</extracomment>
+        <translation>「%1」仍在 %2 上</translation>
+    </message>
+    <message>
+        <source>Another program deleted the folder without looking inside. To delete it with everything in it, delete it again.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>另一個程式沒有查看裡面的內容就刪除了這個資料夾。要連同裡面的所有內容一起刪除，請再刪除一次。</translation>
+    </message>
+    <message>
+        <source>Downloaded files from %1 stay</source>
+        <extracomment>A notification&apos;s title, after a phone was turned off or unpaired. %1: the phone. Its text is &quot;Still on this PC, in %1.&quot;</extracomment>
+        <translation>從 %1 下載的檔案會保留</translation>
+    </message>
+    <message>
+        <source>“%1” isn&apos;t on %2 any more</source>
+        <extracomment>A notification&apos;s title. %1: a folder, such as an SD card, %2: the phone</extracomment>
+        <translation>「%1」已不在 %2 上</translation>
+    </message>
+    <message>
+        <source>What was downloaded from it stays on this PC. If you don&apos;t need it, delete the folder here.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>從中下載的內容會保留在這台電腦上。如果不需要，請在這裡刪除該資料夾。</translation>
+    </message>
+    <message>
+        <source>No room to keep files from %1 on this PC</source>
+        <extracomment>A notification&apos;s title. %1: the phone</extracomment>
+        <translation>這台電腦沒有空間保留來自 %1 的檔案</translation>
+    </message>
+    <message>
+        <source>“Always keep on this device” leaves %1 GB free for Windows and goes on once there&apos;s more room. What&apos;s here stays.</source>
+        <extracomment>That notification&apos;s text. %1: a number. The name in quotes is File Explorer&apos;s own menu entry</extracomment>
+        <translation>「一律保留在此裝置上」會為 Windows 保留 %1 GB 可用空間，有更多空間時會繼續。已在這裡的內容會保留。</translation>
+    </message>
+    <message>
+        <source>Files in “%1” aren&apos;t on %2 any more</source>
+        <extracomment>A notification&apos;s title. %1: a folder that&apos;s still there, %2: the phone</extracomment>
+        <translation>「%1」中的檔案已不在 %2 上</translation>
+    </message>
+    <message>
+        <source>What you downloaded stays on this PC. Delete it here if you don&apos;t need it.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>你下載的內容會保留在這台電腦上。如果不需要，請在這裡刪除。</translation>
+    </message>
+    <message>
+        <source>“%1” is another file on %2 now</source>
+        <extracomment>A notification&apos;s title. %1: a file&apos;s name, %2: the phone. Another SD card has a different file with this name</extracomment>
+        <translation>「%1」現在是 %2 上的另一個檔案</translation>
+    </message>
+    <message>
+        <source>The one you downloaded before is in %1.</source>
+        <extracomment>That notification&apos;s text. %1: a folder&apos;s path</extracomment>
+        <translation>你之前下載的檔案在 %1。</translation>
+    </message>
+    <message>
+        <source>%1 files on %2 are different ones now</source>
+        <extracomment>A notification&apos;s title. %1: how many, always more than one, %2: the phone. Another SD card has different files with the same names</extracomment>
+        <translation>%2 上的 %1 個檔案現在是不同的檔案</translation>
+    </message>
+    <message>
+        <source>The ones you downloaded before are in %1.</source>
+        <extracomment>That notification&apos;s text. %1: a folder&apos;s path</extracomment>
+        <translation>你之前下載的檔案在 %1。</translation>
+    </message>
 </context>
 <context>
     <name>StoredData</name>
@@ -31883,19 +32415,19 @@ What it needs
     </message>
     <message>
         <source>A newer version changed your data, so this one can&apos;t read it. The next update brings it back.</source>
-        <translation type="vanished">較新的版本變更了你的資料，因此此版本無法讀取。下次更新後就會恢復。</translation>
+        <translation>較新的版本變更了你的資料，因此此版本無法讀取。下次更新後就會恢復。</translation>
     </message>
     <message>
         <source>NectarLink can&apos;t open your data</source>
-        <translation type="vanished">NectarLink 無法開啟你的資料</translation>
+        <translation>NectarLink 無法開啟你的資料</translation>
     </message>
     <message>
         <source>NectarLink uses its copy from before the update</source>
-        <translation type="vanished">NectarLink 正在使用更新前的副本</translation>
+        <translation>NectarLink 正在使用更新前的副本</translation>
     </message>
     <message>
         <source>Changes since then are missing, and so are chats from your phone&apos;s apps. Unsent items are paused.</source>
-        <translation type="vanished">此後的變更和手機應用程式中的聊天不在其中。未傳送的內容已暫停。</translation>
+        <translation>此後的變更和手機應用程式中的聊天不在其中。未傳送的內容已暫停。</translation>
     </message>
 </context>
 <context>
@@ -32872,7 +33404,7 @@ What it needs
     </message>
     <message>
         <source>Paused when NectarLink went back to an older version</source>
-        <translation type="vanished">NectarLink 退回舊版本時已暫停</translation>
+        <translation>NectarLink 退回舊版本時已暫停</translation>
     </message>
 </context>
 <context>
@@ -33207,63 +33739,63 @@ What it needs
     </message>
     <message>
         <source>It couldn&apos;t be downloaded.</source>
-        <translation type="vanished">無法下載。</translation>
+        <translation>無法下載。</translation>
     </message>
     <message>
         <source>It didn&apos;t run on this PC.</source>
-        <translation type="vanished">它無法在這台電腦上執行。</translation>
+        <translation>它無法在這台電腦上執行。</translation>
     </message>
     <message>
         <source>It didn&apos;t start, so the older version is back.</source>
-        <translation type="vanished">它未能啟動，因此已恢復舊版本。</translation>
+        <translation>它未能啟動，因此已恢復舊版本。</translation>
     </message>
     <message>
         <source>It waits for the next version after %1.</source>
-        <translation type="vanished">會等待 %1 之後的下一個版本。</translation>
+        <translation>會等待 %1 之後的下一個版本。</translation>
     </message>
     <message>
         <source>NectarLink %1 had trouble starting</source>
-        <translation type="vanished">NectarLink %1 啟動時遇到問題</translation>
+        <translation>NectarLink %1 啟動時遇到問題</translation>
     </message>
     <message>
         <source>NectarLink %1 is back</source>
-        <translation type="vanished">已恢復 NectarLink %1</translation>
+        <translation>已恢復 NectarLink %1</translation>
     </message>
     <message>
         <source>NectarLink couldn&apos;t go back. Try again.</source>
-        <translation type="vanished">NectarLink 無法退回舊版本。請重試。</translation>
+        <translation>NectarLink 無法退回舊版本。請重試。</translation>
     </message>
     <message>
         <source>NectarLink&apos;s updater is missing. Install the new version from the download page.</source>
-        <translation type="vanished">找不到 NectarLink 的更新程式。請從下載頁面安裝新版本。</translation>
+        <translation>找不到 NectarLink 的更新程式。請從下載頁面安裝新版本。</translation>
     </message>
     <message>
         <source>Setup couldn&apos;t finish.</source>
-        <translation type="vanished">安裝未能完成。</translation>
+        <translation>安裝未能完成。</translation>
     </message>
     <message>
         <source>The new version doesn&apos;t run on this PC, so this one stays.</source>
-        <translation type="vanished">新版本無法在這台電腦上執行，因此保留此版本。</translation>
+        <translation>新版本無法在這台電腦上執行，因此保留此版本。</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data, so this one stays.</source>
-        <translation type="vanished">舊版本無法讀取你目前的資料，因此保留此版本。</translation>
+        <translation>舊版本無法讀取你目前的資料，因此保留此版本。</translation>
     </message>
     <message>
         <source>There wasn&apos;t enough free space on your drive.</source>
-        <translation type="vanished">磁碟可用空間不足。</translation>
+        <translation>磁碟可用空間不足。</translation>
     </message>
     <message>
         <source>You went back to the older version.</source>
-        <translation type="vanished">你已退回舊版本。</translation>
+        <translation>你已退回舊版本。</translation>
     </message>
     <message>
         <source>%1 didn&apos;t start on this PC. NectarLink waits for the next version.</source>
-        <translation type="vanished">%1 無法在這台電腦上啟動。NectarLink 會等待下一個版本。</translation>
+        <translation>%1 無法在這台電腦上啟動。NectarLink 會等待下一個版本。</translation>
     </message>
     <message>
         <source>Another program was using NectarLink&apos;s files.</source>
-        <translation type="vanished">另一個程式正在使用 NectarLink 的檔案。</translation>
+        <translation>另一個程式正在使用 NectarLink 的檔案。</translation>
     </message>
 </context>
 <context>
@@ -35399,6 +35931,73 @@ What it needs
         <location filename="../qml/components/YourReportsSheet.qml" line="343"/>
         <source>Close</source>
         <translation>關閉</translation>
+    </message>
+</context>
+<context>
+    <name>AppGroupSheet</name>
+    <message>
+        <source>New app group</source>
+        <translation>新增應用程式群組</translation>
+    </message>
+    <message>
+        <source>Edit app group</source>
+        <translation>編輯應用程式群組</translation>
+    </message>
+    <message>
+        <source>One click opens these apps, each in a window of its own. A Deck tile can open them too.</source>
+        <translation>點選一次即可開啟這些應用程式，每個都有自己的視窗。Deck 圖磚也可以開啟它們。</translation>
+    </message>
+    <message>
+        <source>%1 of %2 apps, opened in this order</source>
+        <extracomment>%1: apps picked, %2: the most there can be</extracomment>
+        <translation>已選 %1/%2 個應用程式，依此順序開啟</translation>
+    </message>
+    <message>
+        <source>%1 of %1 apps: a phone opens no more at once.</source>
+        <extracomment>%1: the most apps, twice the same number</extracomment>
+        <translation>已選 %1/%1 個應用程式：手機最多同時開啟這麼多。</translation>
+    </message>
+    <message>
+        <source>Delete this group</source>
+        <extracomment>The second press on Delete</extracomment>
+        <translation>刪除此群組</translation>
+    </message>
+</context>
+<context>
+    <name>AdbConnectPanel</name>
+    <message>
+        <source>In %1&apos;s Developer options, turn on Wireless debugging and open it. The first time, tap Pair device with pairing code there and type the code here.</source>
+        <extracomment>%1 is the phone&apos;s name; Wireless debugging and Pair device with pairing code are Android&apos;s names</extracomment>
+        <translation>在 %1 的開發者選項中，開啟無線偵錯並進入該頁面。第一次使用時，輕觸其中的「使用配對碼配對裝置」，然後在這裡輸入配對碼。</translation>
+    </message>
+    <message>
+        <source>Pairing code</source>
+        <translation>配對碼</translation>
+    </message>
+    <message>
+        <source>Address, if it isn&apos;t found</source>
+        <extracomment>A hint in a text field</extracomment>
+        <translation>位址（找不到時填寫）</translation>
+    </message>
+</context>
+<context>
+    <name>AdbListSheet</name>
+    <message>
+        <source>Edit commands</source>
+        <translation>編輯指令</translation>
+    </message>
+    <message>
+        <source>New list of commands</source>
+        <translation>新增指令清單</translation>
+    </message>
+    <message>
+        <source>One command on each line, as typed after adb. They run one after another and stop at the first that fails.</source>
+        <translation>每行一個指令，寫法與 adb 後面輸入的一樣。指令會依序執行，遇到第一個失敗的就停止。</translation>
+    </message>
+    <message>
+        <source>Commands, one on each line</source>
+        <extracomment>For screen readers</extracomment>
+        <translation>指令，每行一個</translation>
     </message>
 </context>
 </TS>

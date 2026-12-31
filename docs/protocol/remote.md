@@ -202,7 +202,9 @@ and the PC does what its own touchpad would:
 
 The first `switcher_*` opens the app switcher and holds it open; the PC lets
 go of Alt on `switcher_done`, after 8 seconds without a `switcher_*`, when
-the link drops, or when `remote_input` is turned off.
+the link drops, or when `remote_input` is turned off. A Mac whose keyboard is
+on the PC (mirror.md §4.1) sends them for Command+Tab, and `switcher_done` when
+Command is let go.
 
 ### 3.3 Screen magnifier (`magnify`)
 

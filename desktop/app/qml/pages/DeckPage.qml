@@ -112,7 +112,7 @@ Item {
     ]
 
     property bool onMac: Qt.platform.os === "osx"
-    readonly property string macNote: qsTr("On macOS, Deck works locally only. Keyboard and media keys are unavailable.")
+    readonly property string macNote: qsTr("On a Mac, Deck works here only, not from your phone. Tiles that press keys don't run.")
     readonly property var actionChoices: [
         { id: "media_play_pause", hidden: page.onMac, group: "media", label: qsTr("Play / pause") },
         { id: "media_previous", hidden: page.onMac,   group: "media", label: qsTr("Previous track") },
@@ -124,7 +124,7 @@ Item {
         { id: "show_desktop", hidden: page.onMac,     group: "pc", label: Qt.platform.os === "linux" ? qsTr("Show desktop (Super+D)") : qsTr("Show desktop (Win+D)") },
         { id: "switch_window", hidden: page.onMac,    group: "pc", label: qsTr("Switch window (Alt+Tab)") },
         { id: "screenshot", hidden: page.onMac,       group: "pc", label: Qt.platform.os === "linux" ? qsTr("Screenshot") : qsTr("Screenshot (Win+Shift+S)") },
-        { id: "lock_pc",          group: "pc", label: qsTr("Lock PC") },
+        { id: "lock_pc",          group: "pc", label: page.onMac ? qsTr("Lock Mac") : qsTr("Lock PC") },
         { id: "screen_off",       group: "pc", label: qsTr("Turn the screens off"), hidden: !DeckController.canScreenOff() },
         // The screen magnifier: not on macOS, which takes no input from the phone yet.
         { id: "zoom_in",          group: "pc", label: qsTr("Zoom in (magnifier)"), hidden: page.onMac },
@@ -137,6 +137,7 @@ Item {
         { id: "type_text", hidden: page.onMac,        group: "type", label: qsTr("Type text") },
         { id: "launch_app",       group: "open", label: page.onMac ? qsTr("Launch app") : Qt.platform.os === "linux" ? qsTr("Launch application (.desktop / binary)") : qsTr("Launch application (.exe / .lnk)") },
         { id: "run_command",      group: "open", label: qsTr("Run shell command") },
+        { id: "app_group",        group: "open", label: qsTr("App group (phone apps)") },
         { id: "macro",            group: "several", label: qsTr("Macro (several actions)") },
         { id: "toggle",           group: "several", label: qsTr("On / off (two actions in turn)") },
         // Not on macOS yet: the Mac app doesn't restart or shut down the Mac.
@@ -147,12 +148,18 @@ Item {
     // The same, in the groups the editor lists them in.
     readonly property var actionGroups: [
         { id: "media", title: qsTr("Media") },
-        { id: "pc", title: qsTr("This PC") },
+        { id: "pc", title: page.onMac ? qsTr("This Mac") : qsTr("This PC") },
         { id: "open", title: qsTr("Open") },
         { id: "type", title: qsTr("Type") },
         { id: "several", title: qsTr("Multiple actions") },
         { id: "power", title: qsTr("Power") }
     ].map(g => Object.assign(g, { choices: availableChoices.filter(c => c.group === g.id) })).filter(g => g.choices.length > 0)
+
+    // The groups of phone apps a tile can open (#1085), made on the Apps page.
+    readonly property var appGroups: {
+        Preferences.pinsRevision
+        try { return JSON.parse(Preferences.appGroups()) } catch (e) { return [] }
+    }
 
     // What a new tile is called, in the app's language. A tile still called
     // what its action was called to begin with is saved with that plain name,
@@ -166,7 +173,7 @@ Item {
         case "volume_down": return qsTr("Volume down")
         case "volume_mute": return qsTr("Mute audio")
         case "mic_mute": return qsTr("Mic mute")
-        case "lock_pc": return qsTr("Lock PC")
+        case "lock_pc": return page.onMac ? qsTr("Lock Mac") : qsTr("Lock PC")
         case "screen_off": return qsTr("Turn the screens off")
         case "show_desktop": return qsTr("Show desktop")
         case "switch_window": return qsTr("Switch window")
@@ -176,6 +183,7 @@ Item {
         case "type_text": return qsTr("Type text")
         case "launch_app": return qsTr("Launch app")
         case "run_command": return qsTr("Run command")
+        case "app_group": return qsTr("App group")
         case "restart_pc": return qsTr("Restart")
         case "shut_down_pc": return qsTr("Shut down")
         case "macro": return qsTr("Macro")

@@ -30,6 +30,10 @@
     <entry name="showFiles" type="Bool">
       <default>true</default>
     </entry>
+    <entry name="showClear" type="Bool">
+      <label>A button that clears the phone's notifications</label>
+      <default>false</default>
+    </entry>
     <entry name="showMedia" type="Bool">
       <default>false</default>
     </entry>

@@ -886,6 +886,16 @@ Item {
     }
 
     OnDemand {
+        id: phonesFolderPicker
+        FolderPicker {
+            what: "phones_folder"
+            title: qsTr("Show the phones' folders in")
+            currentFolder: Preferences.folderUrl(Preferences.phonesFolder)
+            onAccepted: Preferences.choosePhonesFolder(selectedFolder.toString())
+        }
+    }
+
+    OnDemand {
         id: sendFolderPicker
         FolderPicker {
             what: "agent_send_folder"
@@ -1441,6 +1451,7 @@ Item {
                 settingsLogic: settingsLogic
                 receivedFolderPicker: receivedFolderPicker
                 recordingsFolderPicker: recordingsFolderPicker
+                phonesFolderPicker: phonesFolderPicker
                 folderSyncSheet: folderSyncSheet
             }
 
@@ -1671,6 +1682,8 @@ Item {
                 objectName: "besideThisPcRow"
                 width: parent.width
                 readonly property bool platformExcluded: !settingsLogic.sendsMouse
+                // A Mac's own names for the keys. Not Format.withKeys: Ctrl isn't Command here.
+                property bool macKeys: page.onMac
                 visible: !platformExcluded && deviceCard.peerCanTakePointer
                 iconPath: StrokeIcons.desktop
                 title: qsTr("Beside this PC")
@@ -1680,7 +1693,11 @@ Item {
                         ? qsTr("Update NectarLink on that PC to use this edge.")
                         : qsTr("Update NectarLink on this phone to use this edge."))
                     : deviceCard.isPc
-                    ? qsTr("Move the mouse over that edge to use that PC. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time.")
+                    ? (macKeys
+                        ? qsTr("Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.")
+                        : qsTr("Move the mouse over that edge to use that PC. Move it back, or press Ctrl+Alt+Esc, to return. That PC asks the first time."))
+                    : macKeys
+                    ? qsTr("Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.")
                     : qsTr("Move the mouse over that edge to use the phone. Move it back, or press Ctrl+Alt+Esc, to return. Needs Elevated.")
                 Row {
                     spacing: 10
@@ -1736,7 +1753,7 @@ Item {
                 iconPath: StrokeIcons.history
                 title: qsTr("Edge delay")
                 readonly property string howLong: qsTr("How long to push against the edge.")
-                description: deviceCard.isLevel && deviceCard.besideDwellMs < 300
+                description: deviceCard.isLevel && deviceCard.besideDwellMs > 0 && deviceCard.besideDwellMs < 300
                     ? howLong + "\n" + qsTr("Longer over a maximized window or the taskbar, so you can reach what's there.")
                     : howLong
                 Row {
@@ -1771,15 +1788,16 @@ Item {
                     }
                 }
             }
-            // Which key is which on a Mac (Discussion #432).
+            // Which key is which on a Mac (Discussion #432). From another Mac
+            // they are what they are.
             Divider {
                 width: parent.width
-                visible: settingsLogic.sendsMouse && deviceCard.isBeside && deviceCard.isMac
+                visible: settingsLogic.sendsMouse && !page.onMac && deviceCard.isBeside && deviceCard.isMac
             }
             ListRow {
                 objectName: "besideMacKeysRow"
                 width: parent.width
-                readonly property bool platformExcluded: !settingsLogic.sendsMouse || !deviceCard.isMac
+                readonly property bool platformExcluded: !settingsLogic.sendsMouse || page.onMac || !deviceCard.isMac
                 visible: !platformExcluded && deviceCard.isBeside
                 iconPath: StrokeIcons.keyboard
                 title: qsTr("Keys on that Mac")
@@ -1810,7 +1828,7 @@ Item {
                     id: macKeyRow
                     required property var modelData
                     width: deviceCard.width
-                    readonly property bool platformExcluded: !settingsLogic.sendsMouse || !deviceCard.isMac
+                    readonly property bool platformExcluded: !settingsLogic.sendsMouse || page.onMac || !deviceCard.isMac
                         || deviceCard.macKeys !== "own"
                     visible: !platformExcluded && deviceCard.isBeside
                     subRow: true
@@ -1847,13 +1865,14 @@ Item {
                 }
             }
             // The PC's cursor out of sight while the mouse is over there (#1329).
+            // macOS lets only the app in front hide it: there it stays at the edge.
             Divider {
                 width: parent.width
-                visible: settingsLogic.sendsMouse && deviceCard.isBeside
+                visible: settingsLogic.sendsMouse && !page.onMac && deviceCard.isBeside
             }
             ListRow {
                 width: parent.width
-                readonly property bool platformExcluded: !settingsLogic.sendsMouse
+                readonly property bool platformExcluded: !settingsLogic.sendsMouse || page.onMac
                 visible: !platformExcluded && deviceCard.isBeside
                 iconPath: StrokeIcons.eyeOff
                 title: deviceCard.isPc
@@ -2615,6 +2634,7 @@ Item {
     OnDemand {
         id: monitorsSheet
         MonitorsSheet {
+            onMac: page.onMac
             devices: settingsLogic.devices.filter((d) => {
                 void settingsLogic.revision
                 return d.role !== "pc" || Preferences.besidePlaces.indexOf(d.id) >= 0 || AppController.peerTakesPointer(d.id)
@@ -3100,6 +3120,19 @@ Item {
                 }
             }
         }
+    }
+
+    // Settings, Updates: the version before said what it could do with the data.
+    Connections {
+        target: Updater
+        function onGoBackAsked(keeps) {
+            goBackSheet.load().keeps = keeps
+            goBackSheet.open()
+        }
+    }
+    OnDemand {
+        id: goBackSheet
+        GoBackSheet {}
     }
 
     // Asks before clearing one kind of history: it can't be brought back.

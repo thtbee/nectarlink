@@ -107,6 +107,23 @@ Item {
         AppController.openGuideDoc("notifications")
     }
 
+    // The tray menu's Clear phone notifications (#1885): the same question as the
+    // button here, about every phone.
+    readonly property bool clearAsked: page.active && AppController.clearNotificationsAsked
+    onClearAskedChanged: if (clearAsked) Qt.callLater(page.askToClearAll)
+    Component.onCompleted: if (clearAsked) Qt.callLater(page.askToClearAll)
+
+    function askToClearAll() {
+        if (!page.clearAsked)
+            return
+        AppController.clearNotificationsAsked = false
+        page.deviceFilter = ""
+        searchInput.text = ""
+        page.confirmClearAll = page.hasDismissible
+        if (page.confirmClearAll)
+            Qt.callLater(() => cancelClearButton.forceActiveFocus(Qt.TabFocusReason))
+    }
+
     onDeviceFilterChanged: {
         confirmClearAll = false
         rowGlides.refill()

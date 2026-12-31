@@ -397,6 +397,11 @@ fn inject(
     event: RemoteInput,
     session: Option<u64>,
 ) -> std::result::Result<(), String> {
+    // Its own question waits for an answer here, which it could tap itself.
+    if shared.phone_screen_waits_for(peer) {
+        input_drops::dropped(peer, DROP_KIND, "asks_for_screen");
+        return Ok(());
+    }
     let wait = session.is_some();
     match event {
         RemoteInput::Hold { n, keys, buttons } => {

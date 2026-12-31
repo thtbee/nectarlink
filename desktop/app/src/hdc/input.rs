@@ -143,7 +143,7 @@ pub fn input(window: Window, input: MirrorInput) {
             finger.touch(action, Point { x, y }, Instant::now()).into_iter().collect()
         }
         // One finger only: HDC's touches are whole gestures.
-        MirrorInput::Touch { .. } | MirrorInput::Gamepad { .. } => Vec::new(),
+        MirrorInput::Touch { .. } | MirrorInput::Gamepad { .. } | MirrorInput::Mouse { .. } => Vec::new(),
         MirrorInput::Scroll { x, y, dx, dy, .. } => vec![Command::Scroll(Point { x, y }, dx, dy)],
         MirrorInput::Key { key } => match key_command(&key) {
             Some(command) => vec![command],

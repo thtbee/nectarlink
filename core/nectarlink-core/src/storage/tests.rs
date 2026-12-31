@@ -166,6 +166,22 @@ fn removing_remote_access_cancels_only_relay_storage_streams() {
     assert!(relay.is_cancelled());
 }
 
+#[tokio::test(start_paused = true)]
+async fn a_file_on_its_way_waits_a_moment_for_a_path_it_may_take() {
+    let start = tokio::time::Instant::now();
+    assert!(path_again(|| true).await);
+    assert_eq!(start.elapsed(), Duration::ZERO, "nothing holds up a file on Wi-Fi");
+
+    // The cable was pulled at home: Wi-Fi takes over from the relay.
+    assert!(path_again(|| start.elapsed() >= Duration::from_secs(3)).await);
+    assert!(start.elapsed() < Duration::from_secs(4));
+
+    // Away from home the relay is all there is.
+    let start = tokio::time::Instant::now();
+    assert!(!path_again(|| false).await);
+    assert!(start.elapsed() >= OFF_RELAY_WITHIN && start.elapsed() < STREAM_TIMEOUT);
+}
+
 #[cfg(unix)]
 #[test]
 fn delete_and_rename_operate_on_symlinks_not_their_targets() {
@@ -227,7 +243,7 @@ fn storage_list_reply_sorts_dirs_first_case_insensitively_with_tiebreak() {
         entry("docs", true),
         entry("../bad", false),
     ];
-    let env = build_storage_list_reply(raw, 0, Some(7), MAX_FRAME_LEN).unwrap();
+    let env = build_storage_list_reply(raw, None, 0, Some(7), MAX_FRAME_LEN).unwrap();
     assert_eq!(env.re, Some(7));
     let body: StorageEntries = env.expect_body(types::STORAGE_ENTRIES).unwrap();
     assert!(!body.more);
@@ -259,14 +275,11 @@ fn storage_list_reply_pages_within_frame_limit_and_matches_wire_format() {
         .collect();
 
     // Borrowed serialization matches owned `StorageEntries` byte for byte.
-    for more in [false, true] {
-        let owned =
-            Envelope::new(types::STORAGE_ENTRIES, &StorageEntries { entries: raw[..3].to_vec(), more })
-                .unwrap()
-                .reply_to(Some(9));
-        let borrowed = Envelope::new(types::STORAGE_ENTRIES, &StorageEntriesRef { entries: &raw[..3], more })
-            .unwrap()
-            .reply_to(Some(9));
+    for (more, storage) in [(false, None), (true, None), (false, Some("1A2B-3C4D"))] {
+        let owned = StorageEntries { entries: raw[..3].to_vec(), more, storage: storage.map(str::to_owned) };
+        let owned = Envelope::new(types::STORAGE_ENTRIES, &owned).unwrap().reply_to(Some(9));
+        let borrowed = StorageEntriesRef { entries: &raw[..3], more, storage };
+        let borrowed = Envelope::new(types::STORAGE_ENTRIES, &borrowed).unwrap().reply_to(Some(9));
         assert_eq!(borrowed.to_cbor(), owned.to_cbor());
     }
 
@@ -275,10 +288,12 @@ fn storage_list_reply_pages_within_frame_limit_and_matches_wire_format() {
     let mut collected = Vec::new();
     let mut pages = 0usize;
     loop {
-        let env = build_storage_list_reply(raw.clone(), collected.len() as u64, Some(1), limit).unwrap();
+        let env = build_storage_list_reply(raw.clone(), Some("id"), collected.len() as u64, Some(1), limit)
+            .unwrap();
         assert!(env.to_cbor().len() <= limit);
         let body: StorageEntries = env.expect_body(types::STORAGE_ENTRIES).unwrap();
         assert!(!body.entries.is_empty());
+        assert_eq!(body.storage_id(), Some("id"), "each page says which storage it's from");
         pages += 1;
         collected.extend(body.entries);
         if !body.more {
@@ -289,7 +304,7 @@ fn storage_list_reply_pages_within_frame_limit_and_matches_wire_format() {
     assert_eq!(collected, raw);
 
     // Offset past the end returns an empty page with `more = false`.
-    let tail = build_storage_list_reply(raw, 100, Some(2), limit).unwrap();
+    let tail = build_storage_list_reply(raw, None, 100, Some(2), limit).unwrap();
     let tail_body: StorageEntries = tail.expect_body(types::STORAGE_ENTRIES).unwrap();
     assert!(tail_body.entries.is_empty());
     assert!(!tail_body.more);

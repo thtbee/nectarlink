@@ -47,6 +47,10 @@ pub struct NodeConfig {
     /// It never leaves this device: each peer gets a hash of it made for that peer
     /// alone, and only with an install ID in `device`. `None` on phones.
     pub account: Option<String>,
+    /// On a computer, what its hardware says it is (the UUID in its firmware), so two
+    /// computers with a copy of one system stay two devices. Goes out as `account` does:
+    /// only as a hash made for each peer. `None` where the system doesn't tell.
+    pub computer: Option<String>,
     /// The app version, e.g. "0.1.0".
     pub app_version: String,
     /// This device's power level (phones) or [`PowerLevel::NotApplicable`].
@@ -223,6 +227,7 @@ impl NodeConfig {
             data_dir: data_dir.into(),
             device,
             account: None,
+            computer: None,
             app_version: app_version.into(),
             power: PowerLevel::NotApplicable,
             away_mode: false,
@@ -485,6 +490,38 @@ pub trait Platform: Send + Sync + 'static {
     fn screen_is_anothers(&self, _peer: &nectarlink_protocol::DeviceId) -> bool {
         false
     }
+
+    /// Whether this phone may be asked about or shown to another one now:
+    /// unlocked, saying who looks, and used by someone here. Asked before a
+    /// question goes up, when it's answered, and twice a second while the
+    /// other one sees this screen; anything but `Ready` ends that.
+    fn phone_screen_look(&self) -> crate::PhoneScreenLook {
+        crate::PhoneScreenLook::Locked
+    }
+    /// Another phone or tablet asks to see this one's screen: ask this phone's
+    /// user, then answer with
+    /// [`Node::phone_screen_answer`](crate::Node::phone_screen_answer). After a
+    /// yes, ask Android for the capture and stream it with
+    /// [`Node::phone_screen_open`](crate::Node::phone_screen_open).
+    fn phone_screen_asked(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+        _question: crate::PhoneScreenQuestion,
+    ) -> crate::PhoneScreenAsk {
+        crate::PhoneScreenAsk::CantAsk
+    }
+    /// The question or view `ask` is over: take the question away, stop the
+    /// capture and lift every finger. May come for one that never went up.
+    fn phone_screen_over(
+        &self,
+        _peer: &nectarlink_protocol::DeviceId,
+        _ask: u64,
+        _why: crate::PhoneScreenEnd,
+    ) {
+    }
+    /// A finger, a key or text from the device that sees this screen (checked,
+    /// and only while it does). In order; must return quickly.
+    fn phone_screen_input(&self, _peer: &nectarlink_protocol::DeviceId, _input: crate::MirrorInput) {}
 
     /// This PC's app windows, for a phone to pick one to view (`mirror.windows`).
     fn mirror_windows(&self, _previews: bool) -> Vec<crate::MirrorWindow> {
@@ -1054,6 +1091,12 @@ pub trait Platform: Send + Sync + 'static {
     /// this phone (`storage.list`, `docs/protocol/storage.md`).
     fn storage_list(&self, _path: &str) -> Result<Vec<crate::StorageEntry>, crate::StorageError> {
         Err(crate::StorageError::Unsupported)
+    }
+
+    /// What tells the storage `path` is on from another one, such as an SD card's own ID: two
+    /// cards can have the same name. `None` when that can't be told.
+    fn storage_id(&self, _path: &str) -> Option<String> {
+        None
     }
 
     /// Open a file in this phone's shared storage for ranged reading (`storage.read`).

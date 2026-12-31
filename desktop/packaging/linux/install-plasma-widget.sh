@@ -12,13 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WIDGET="$(cd "${SCRIPT_DIR}/../../plasma" && pwd)"
 DEST="${1:?usage: install-plasma-widget.sh <share folder>}/plasma/plasmoids/org.nectarlink.phone"
 
-while IFS= read -r file; do
-    install -Dm 0644 "${WIDGET}/package/${file}" "${DEST}/${file}"
-done < <(cd "${WIDGET}/package" && find . -type f)
-# Its translations, once there are any: as pack.py puts them into the .plasmoid.
-for po in "${WIDGET}"/po/*.po; do
-    [[ -f "${po}" ]] || continue
-    mo="${DEST}/contents/locale/$(basename "${po}" .po)/LC_MESSAGES/plasma_applet_org.nectarlink.phone.mo"
-    mkdir -p "$(dirname "${mo}")"
-    msgfmt --check -o "${mo}" "${po}"
-done
+# The same files as in the .plasmoid, its translations with them.
+python3 "${WIDGET}/pack.py" --unpacked "${DEST}" >/dev/null
+find "${DEST}" -type d -exec chmod 0755 {} +
+find "${DEST}" -type f -exec chmod 0644 {} +

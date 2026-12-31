@@ -15,6 +15,8 @@ Item {
     property bool externalDeviceBar: false
     // The picture on the phone shown is on its way (HomeDeviceCard).
     property bool pictureLoading: false
+    // The webcam card that asked for the picture last (HomeWebcamCard).
+    property Item previewCard: null
     property int current: AppController.currentDevice
     Connections {
         target: AppController
@@ -869,6 +871,7 @@ Item {
                 cardId: "webcam"
                 controller: arrange
                 home: home
+                page: homeRefs.pageItem
                 column: homeRefs.column
                 grid: grid
                 homeFlick: homeRefs.homeFlick

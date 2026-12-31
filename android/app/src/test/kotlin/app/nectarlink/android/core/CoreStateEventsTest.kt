@@ -154,6 +154,8 @@ class CoreStateEventsTest {
         Event.PcMirrorEnded(PC),
         Event.PcMirrorCaptureFailed(PC),
         Event.PcMirrorSecureScreen(PC, true, false),
+        Event.PhoneScreenOver(PHONE, app.nectarlink.core.PhoneScreenEnd.STOPPED),
+        Event.PhoneScreenTouchBlocked(PHONE),
         Event.ProximityAsked(PC),
         // Test calls of a PC's audio: Core plays and ends them; the state is left alone.
         Event.CallAudioTestUplink(PC, ByteArray(4)),
@@ -196,7 +198,7 @@ class CoreStateEventsTest {
         val covered = (quiet + shown).map { it.javaClass.simpleName }
         assertEquals("each kind once", covered.size, covered.toSet().size)
         assertEquals(kinds, covered.toSet())
-        assertEquals(63, kinds.size)
+        assertEquals(65, kinds.size)
     }
 
     @Test

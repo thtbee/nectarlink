@@ -12,6 +12,13 @@ const LEAVES_TO: usize = 4;
 /// stays open for a while, and a connection has room for eight.
 const NEXT_ADDR_AFTER: Duration = Duration::from_millis(250);
 
+/// Whether a session that left its cable waits for a better way than the relay it can go on
+/// over (`relay_open`): it isn't `direct` yet, and an address of the other device may still
+/// answer (`may_be_near`).
+fn waits_for_direct(relay_open: bool, direct: bool, may_be_near: bool) -> bool {
+    relay_open && !direct && may_be_near
+}
+
 /// Keeps a bridge port listed as `peer`'s tunnel, and forgets it once dropped.
 struct ForgetBridgePort {
     shared: Arc<Shared>,
@@ -310,7 +317,9 @@ impl Shared {
     /// The cable's tunnel at `ended`, which `session` runs over, is gone: takes the session
     /// to another tunnel or to the network, as it is, so nothing running over it stops
     /// (#1868). The device that dialed it opens the path, and the other one waits for that.
-    /// Returns whether the session got through; at once when there's nowhere to go.
+    /// Returns whether the session got through; at once when there's nowhere to go. A relay
+    /// carries it at once, but iroh looks for a better way by itself only a minute later: every
+    /// address gets its turn first, as the likeliest may be from another network.
     async fn leave_tunnel(self: &Arc<Self>, session: &Arc<Session>, ended: SocketAddr) -> bool {
         let peer = session.peer;
         // Also one that's still being checked: the other device may be a moment ahead.
@@ -332,6 +341,7 @@ impl Shared {
         if to.is_empty() && !(to_network && self.internet_on() && session.relay_open()) {
             return false;
         }
+        let may_be_near = to_network && !to.is_empty();
         // Another path that's open already, such as a relay's, carries it meanwhile.
         session.close_path(ended);
         let mut opening = tokio::task::JoinSet::new();
@@ -352,7 +362,10 @@ impl Shared {
                 return false;
             }
             if session.selected_path_avoids(ended) {
-                return true;
+                let direct = session.selected_ip_path().is_some();
+                if !waits_for_direct(session.relay_open(), direct, may_be_near) {
+                    return true;
+                }
             }
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
@@ -408,6 +421,9 @@ impl Shared {
                 if !stays && on_old_tunnel.is_some_and(|s| Arc::ptr_eq(&s, &session)) {
                     session.close(CLOSE_NORMAL, b"tunnel replaced");
                 } else {
+                    if !self.is_bt_port(bridge_port) {
+                        session.note_cable_in();
+                    }
                     self.publish_online(&session);
                 }
             }
@@ -610,6 +626,8 @@ impl Shared {
             session.close(CLOSE_NORMAL, USB_ONLY);
         } else {
             self.publish_online(session);
+            // How near the device is goes by the cable, also when it's shown on Wi-Fi already.
+            self.proximity_link_changed(session.peer);
         }
     }
 
@@ -646,5 +664,20 @@ impl Shared {
                 });
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::waits_for_direct;
+
+    /// The relay took over the moment the cable was pulled, and the addresses after the first
+    /// were never tried: at home, the session stayed on the relay for up to a minute.
+    #[test]
+    fn a_relay_doesnt_end_the_look_for_the_other_device_nearby() {
+        assert!(waits_for_direct(true, false, true), "the next address gets its turn");
+        assert!(!waits_for_direct(true, true, true), "one answered");
+        assert!(!waits_for_direct(true, false, false), "nowhere else to look");
+        assert!(!waits_for_direct(false, false, true), "without a relay, any other path will do");
     }
 }

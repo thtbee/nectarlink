@@ -340,7 +340,13 @@ pub(super) fn with_wayland_portal<F: FnOnce(&RemoteDesktopPortal) -> bool + Send
     match INPUT_PORTAL.with(|portal| portal.borrow().clone()) {
         InputPortal::Screencast(portal) => portal.as_deref().is_some_and(|p| super::non_tokio(|| f(p))),
         InputPortal::Standalone => super::non_tokio(|| {
-            let Some(portal) = standalone_portal() else { return false };
+            let portal = match standalone_portal() {
+                Standalone::Open(portal) => portal,
+                // Its place is in the desktop, which asks the user first: any other way
+                // would ask a second time, or reach X11 programs only.
+                Standalone::Asking => return true,
+                Standalone::Unavailable => return false,
+            };
             let done = f(&portal);
             if !done {
                 // Its session is gone: another one next time.
@@ -418,29 +424,78 @@ fn follow_end(portal: Arc<RemoteDesktopPortal>) {
     });
 }
 
-pub(super) fn standalone_portal() -> Option<Arc<RemoteDesktopPortal>> {
+/// The session for a phone's touchpad and keyboard, as an event finds it.
+pub(super) enum Standalone {
+    Open(Arc<RemoteDesktopPortal>),
+    /// The desktop asks the user now. What comes meanwhile is dropped.
+    Asking,
+    Unavailable,
+}
+
+/// How long an event waits for a session. A desktop that kept the user's answer
+/// gives one sooner. A question can stay open for a minute, and what the other
+/// device sends next would wait behind the event.
+const SESSION_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// A session is being asked for.
+static ASKING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Held by whoever asks for a session.
+struct Asker;
+
+impl Asker {
+    fn new() -> Option<Self> {
+        // Made only by the one who asks: any other would end the asking as it's dropped.
+        if ASKING.swap(true, std::sync::atomic::Ordering::AcqRel) { None } else { Some(Self) }
+    }
+}
+
+impl Drop for Asker {
+    fn drop(&mut self) {
+        ASKING.store(false, std::sync::atomic::Ordering::Release);
+    }
+}
+
+pub(super) fn standalone_portal() -> Standalone {
     use std::time::{Duration, Instant};
     if let Some(portal) = open_portal() {
-        return Some(portal);
+        return Standalone::Open(portal);
     }
-    // Don't queue gestures behind a consent prompt or prompt again on every move.
-    let mut retry = RETRY.try_lock().ok()?;
-    if retry.is_some_and(|at| at > Instant::now()) {
-        return None;
+    // One question at a time.
+    let Some(asker) = Asker::new() else { return Standalone::Asking };
+    if RETRY.lock().unwrap_or_else(|e| e.into_inner()).is_some_and(|at| at > Instant::now()) {
+        return Standalone::Unavailable;
     }
     // Another event may have opened it since the look above.
     if let Some(portal) = open_portal() {
-        return Some(portal);
+        return Standalone::Open(portal);
     }
-    let mut declined = false;
-    let Some(portal) = RemoteDesktopPortal::connect(&mut declined).map(Arc::new) else {
-        let delay = if declined { DECLINED_FOR } else { Duration::from_secs(60) };
-        *retry = Some(Instant::now() + delay);
-        return None;
+    let (tell, told) = std::sync::mpsc::channel();
+    let ask = move || {
+        let mut declined = false;
+        let portal = RemoteDesktopPortal::connect(&mut declined).map(Arc::new);
+        if let Some(portal) = &portal {
+            *PORTAL.lock().unwrap_or_else(|e| e.into_inner()) = Some(portal.clone());
+            follow_end(portal.clone());
+        } else {
+            let delay = if declined { DECLINED_FOR } else { Duration::from_secs(60) };
+            *RETRY.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now() + delay);
+        }
+        drop(asker);
+        // Nobody listens once the event has gone on without it.
+        let _ = tell.send(portal);
     };
-    *PORTAL.lock().unwrap_or_else(|e| e.into_inner()) = Some(portal.clone());
-    follow_end(portal.clone());
-    Some(portal)
+    if std::thread::Builder::new().name("remote-ask".into()).spawn(ask).is_err() {
+        return Standalone::Unavailable;
+    }
+    match told.recv_timeout(SESSION_WAIT) {
+        Ok(Some(portal)) => Standalone::Open(portal),
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+            tracing::info!("the desktop asks whether this PC may be controlled: input waits for the answer");
+            Standalone::Asking
+        }
+        Ok(None) | Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => Standalone::Unavailable,
+    }
 }
 
 pub(super) fn has_remote_desktop_portal() -> bool {

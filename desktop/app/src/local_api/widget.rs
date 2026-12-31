@@ -7,7 +7,7 @@
 //!
 //! It gives nothing the rest of the API doesn't give a tool with the token: no
 //! notifications, messages, calls or photos, and no players of apps hidden on
-//! this PC.
+//! this PC. Of notifications it says only whether a phone has any to clear.
 
 use std::{
     collections::{BTreeSet, HashMap},
@@ -57,6 +57,7 @@ fn changes() -> watch::Receiver<u64> {
                     | Changes::RINGING
                     | Changes::MEDIA
                     | Changes::APPS
+                    | Changes::NOTIFICATIONS
                     // The API was turned off.
                     | Changes::PREFS;
                 let changes = changes.clone();
@@ -225,6 +226,7 @@ fn devices_json(s: &AppState) -> Value {
                 },
                 "battery": d.battery.as_ref().map(battery_json),
                 "ringing": s.ringing_devices.contains(&d.id),
+                "clearable": online && s.dismissible(Some(d.id)).next().is_some(),
             })
         })
         .collect()
@@ -305,6 +307,7 @@ pub(super) async fn press(body: &[u8]) -> Reply {
     match press.action.as_str() {
         "ring" | "stop_ring" => ring(device, press.action == "ring").await,
         "send_clipboard" => send_clipboard(device),
+        "clear_notifications" => clear_notifications(device),
         "open" => {
             #[cfg(not(test))]
             crate::bridge::app::request_activation();
@@ -350,6 +353,25 @@ fn send_clipboard(device: Option<&str>) -> Reply {
     }
     // Reading a copied picture takes a moment.
     tokio::task::spawn_blocking(move || crate::clipboard::send_now(device));
+    accepted()
+}
+
+/// As the app's own Clear all, on the phone too. Only for a phone that was named: the
+/// first one there is may not be the one that was meant, and the phone can't undo it.
+fn clear_notifications(device: Option<&str>) -> Reply {
+    let Some(named) = device.filter(|d| !d.trim().is_empty()) else { return no_device() };
+    let device = match pressed_device(Some(named)) {
+        Ok(device) => device,
+        Err(refused) => return refused,
+    };
+    let online = with_state(|s| {
+        s.devices.iter().any(|d| d.id == device && matches!(d.link, LinkState::Online { .. }))
+    });
+    if online != Some(true) || try_node().is_none() {
+        return unavailable();
+    }
+    // Taking many pop-ups down takes a moment.
+    tokio::task::spawn_blocking(move || crate::notifications::dismiss_all(Some(device)));
     accepted()
 }
 
@@ -500,6 +522,7 @@ mod tests {
                 "lastSeen": 1_730_000_000,
                 "battery": null,
                 "ringing": false,
+                "clearable": false,
             })
         );
 
@@ -529,6 +552,33 @@ mod tests {
         // The round trip isn't shown, so it's no change.
         s.apply(&NodeEvent::LinkChanged { device: id, link: link(90) });
         assert_eq!(devices_json(&s), online);
+
+        // One that stays up can't be cleared; one that doesn't can, while the phone is there.
+        let notification = |key: &str, ongoing: bool| nectarlink_core::Notification {
+            key: key.into(),
+            app: "org.example.chat".into(),
+            app_name: "Chat".into(),
+            title: Some("Private title".into()),
+            text: None,
+            sub: None,
+            when: 100,
+            actions: Vec::new(),
+            silent: false,
+            ongoing,
+            sounded: false,
+            icon: None,
+            image: None,
+            live: None,
+            conversation: None,
+        };
+        s.apply(&NodeEvent::NotificationPosted { device: id, notification: notification("music", true) });
+        assert_eq!(devices_json(&s)[0]["clearable"], false);
+        s.apply(&NodeEvent::NotificationPosted { device: id, notification: notification("chat", false) });
+        let some = devices_json(&s);
+        assert_eq!(some[0]["clearable"], true);
+        assert!(!some.to_string().contains("Private title"), "nothing of what they say");
+        s.apply(&NodeEvent::LinkChanged { device: id, link: LinkState::Offline { last_seen: None } });
+        assert_eq!(devices_json(&s)[0]["clearable"], false);
     }
 
     #[test]
@@ -567,6 +617,9 @@ mod tests {
             (r#"{"action":"ring","device":"not-a-phone"}"#, 409, "no_device"),
             (r#"{"action":"stop_ring"}"#, 409, "no_device"),
             (r#"{"action":"send_clipboard"}"#, 409, "no_device"),
+            (r#"{"action":"clear_notifications"}"#, 409, "no_device"),
+            (r#"{"action":"clear_notifications","device":" "}"#, 409, "no_device"),
+            (r#"{"action":"clear_notifications","device":"not-a-phone"}"#, 409, "no_device"),
         ] {
             let (code, _, answer) = press(body.as_bytes()).await;
             assert_eq!((code, answer["error"].as_str()), (status, Some(error)), "{body}");

@@ -21,6 +21,12 @@ internal object HelperOffers {
     fun appProfiles(connected: Boolean): Boolean = connected
 
     /**
+     * App windows that go on with what the app has open on the phone, and give it back: through
+     * the helper, which moves the app, from Android 12 ([OpenOnPhone]).
+     */
+    fun appContinue(connected: Boolean, sdk: Int): Boolean = connected && sdk >= OpenOnPhone.MIN_SDK
+
+    /**
      * Looking after the phone's apps from a PC (#762): not in the Play build,
      * and only for the phone's main user, whose apps the helper acts on.
      */
@@ -36,6 +42,15 @@ internal object HelperOffers {
      */
     fun screenPickup(play: Boolean, connected: Boolean, helperSaid: Boolean, serviceDarkens: Boolean): Boolean =
         !play && connected && helperSaid && !serviceDarkens
+
+    /** The helper's line for an app window: [line] with whose app it is and how to open it, where there's something to say. */
+    fun windowLine(line: String, userId: Int, continues: Boolean, unlessInFront: Boolean): String {
+        val how = listOfNotNull(
+            InputServer.CONTINUE.takeIf { continues },
+            InputServer.UNLESS_IN_FRONT.takeIf { unlessInFront },
+        )
+        return if (userId > 0 || how.isNotEmpty()) (listOf(line, userId.toString()) + how).joinToString(" ") else line
+    }
 
     /**
      * Whether [line] can go to the helper as one command. A line break would

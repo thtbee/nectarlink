@@ -114,8 +114,6 @@ Item {
             Preferences.colorMode = "light"
             Preferences.recordingsFolder = ""
             Preferences.textSize = 100
-            Preferences.mediaTray = false
-            Preferences.mediaTrayMiddleClick = "next"
             Preferences.disconnectAlerts = false
             Preferences.resetRailPages()
             Preferences.shelfControls = '{"closeOnCopy":false,"autoCloseSeconds":0,"showClipDevice":true,"edgeEnabled":false,"edgeLeft":false,"edgeOffset":50,"edgeHeight":25,"edgeThickness":4,"edgeIndicator":"off"}'
@@ -380,8 +378,6 @@ Item {
         function test_a_hidden_row_shows_where_it_is(data) {
             Preferences.settingsLayout = data.layout
             Preferences.theme = "graphite"
-            Preferences.mediaTray = true
-            Preferences.mediaTrayMiddleClick = "skip_forward"
             AppController.sendsMouseForTest = true
             addPhone()
             addPhone({ deviceId: "phone-2", name: "Pixel 8", rawName: "Pixel 8" })
@@ -392,9 +388,6 @@ Item {
             compare(page.onePage, data.tag !== "sidebar")
 
             const found = [["control", "Edge delay"]]
-            // The menu bar on a Mac has no such clicks.
-            if (Qt.platform.os !== "osx")
-                found.push(["general", "Skip by"])
             for (const [section, title] of found) {
                 const open = [
                     () => page.openTarget("settings:" + section + ":" + title),
@@ -629,6 +622,28 @@ Item {
             }
         }
 
+        // #1808: only Windows needs a driver's monitor, which stays when nobody sees it.
+        function test_the_extra_monitor_can_be_kept() {
+            const page = make()
+            waitForSections(page)
+            page.showSection("screen")
+            tryVerify(() => page.sectionItem("screen").visible)
+            waitForPolish(root.Window.window)
+            const row = findChild(page, "extraMonitorRow")
+            verify(row !== null)
+            compare(row.visible, Qt.platform.os === "windows")
+            if (!row.visible)
+                return
+            compare(row.newKey, "extra-monitor")
+            const toggle = findChild(row, "extraMonitorToggle")
+            verify(toggle.checked)
+            compare(toggle.label, row.title)
+            toggle.toggled(false)
+            compare(Preferences.extraMonitorFollows, false)
+            tryCompare(toggle, "checked", false)
+            Preferences.extraMonitorFollows = true
+        }
+
         // Nightly 5: in a section built in the background a choice had no
         // pill, its selected label kept the pill's color, and picking took
         // two clicks. One click picks, and the pill follows.
@@ -833,6 +848,22 @@ Item {
                 verify(page.sectionItem(sectionIds[i]).loaded, sectionIds[i])
         }
 
+        function test_a_failed_trial_offers_the_download_page() {
+            Updater.canUpdate = true
+            const page = make()
+            tryVerify(() => page.sectionItem("updates").loaded)
+            const last = (byHand) => JSON.stringify({ version: "0.2.0", at: 1800000000, why: "It didn't run on this PC.", byHand: byHand })
+            page.showSection("updates")
+            const button = findChild(page, "downloadPageButton")
+            verify(button)
+            for (const byHand of [false, true]) {
+                Updater.lastUpdate = last(byHand)
+                compare(button.visible, byHand)
+            }
+            Updater.lastUpdate = ""
+            Updater.canUpdate = false
+        }
+
         function test_a_link_builds_its_section_at_once() {
             const page = make()
             verify(!page.sectionItem("clipboard").loaded)
@@ -853,10 +884,10 @@ Item {
             addPhone()
             const page = make()
             const parts = onDemandParts(page)
-            // 16 sheets, 5 folder pickers, the ring sound picker, the webcam video picker,
+            // 17 sheets, 6 folder pickers, the ring sound picker, the webcam video picker,
             // the texts and calls backup's save dialog (#755), and the settings file's
             // two dialogs and its import sheet (#1607).
-            compare(parts.length, 28)
+            compare(parts.length, 30)
             for (let i = 0; i < parts.length; i++)
                 compare(parts[i].item, null, "nothing built when Settings opens")
             for (let i = 0; i < parts.length; i++) {
@@ -1345,6 +1376,25 @@ Item {
             Preferences.shelfHotkey = ""
         }
 
+        function test_shortcuts_for_the_phones_buttons_have_no_keys_at_first() {
+            const page = make()
+            waitForSections(page)
+            page.showSection("shortcuts")
+            const back = findChild(page, "mirrorBackHotkey")
+            verify(back && back.visible, "on every system")
+            compare(back.value, "")
+            back.recorded("Alt+B")
+            compare(Preferences.mirrorBackHotkey, "Alt+B")
+            compare(back.problem, "")
+            const home = findChild(page, "mirrorHomeHotkey")
+            home.recorded("Alt+B")
+            verify(home.problem.length > 0 && back.problem.length > 0, "both rows say so")
+            home.recorded("Ctrl+Shift+C")
+            verify(home.problem.length > 0, "the window has that one already")
+            Preferences.mirrorHomeHotkey = ""
+            Preferences.mirrorBackHotkey = ""
+        }
+
         function test_a_lock_rule_that_cant_run_here_says_so() {
             Preferences.canTell = false
             Preferences.automationRulesJson = JSON.stringify([
@@ -1510,6 +1560,50 @@ Item {
             toggle.toggled(false)
             compare(Diagnostics.keyringCalls, [true, false])
             Diagnostics.keyPlace = ""
+        }
+
+        // Where a phone is mounted on Linux (#1835).
+        function test_the_phones_folder_says_where_it_is() {
+            const page = make()
+            page.showSection("files")
+            const row = findChild(page, "phonesFolderRow")
+            const reset = findChild(row, "resetPhonesFolder")
+            compare(row.visible, Qt.platform.os === "linux")
+            Preferences.phonesFolder = "/home/me/Nectarlink"
+            verify(row.description.indexOf("/home/me/Nectarlink") === 0, row.description)
+            verify(!reset.visible)
+            Preferences.phonesFolderIsDefault = false
+            Preferences.phonesFolder = "/mnt/phones"
+            compare(row.description, "/mnt/phones")
+            compare(reset.visible, row.visible)
+            Preferences.phonesFolder = "/home/me/Nectarlink"
+            Preferences.phonesFolderUnavailable = true
+            verify(row.description.indexOf("isn't available") > 0, row.description)
+            Preferences.phonesFolderUnavailable = false
+            Preferences.phonesFolderIsDefault = true
+            Preferences.phonesFolder = ""
+        }
+
+        // Files opened in the phone's folder in File Explorer (#1866).
+        function test_opened_phone_files_can_give_their_space_back() {
+            const page = make()
+            page.showSection("storage")
+            const row = findChild(page, "phoneCopies")
+            const button = findChild(row, "freePhoneCopies")
+            compare(row.visible, Qt.platform.os === "windows", "elsewhere nothing stays here")
+            Diagnostics.dataRetentionSummary = "{}"
+            verify(!button.visible, "nothing to give back")
+            const none = row.description
+            Diagnostics.dataRetentionSummary = JSON.stringify({ phoneCopies: 1, phoneCopyBytes: 2048 })
+            const one = row.description
+            Diagnostics.dataRetentionSummary = JSON.stringify({ phoneCopies: 12, phoneCopyBytes: 5000000 })
+            verify(none !== one && one !== row.description, row.description)
+            compare(row.description.indexOf("%"), -1, row.description)
+            compare(button.visible, row.visible)
+            const before = Diagnostics.freePhoneCopiesCalls
+            button.clicked()
+            compare(Diagnostics.freePhoneCopiesCalls, before + 1)
+            Diagnostics.dataRetentionSummary = ""
         }
 
         function test_a_shorter_chat_notes_period_asks_first_with_the_count() {
@@ -2097,6 +2191,25 @@ Item {
             Preferences.besidePlaces = JSON.stringify([{ device: "pc-1", side: "right", monitor: "" }])
             tryVerify(() => !row.visible)
             Preferences.besideOptions = "{}"
+        }
+
+        // Ctrl+Alt+Esc has other names on a Mac's keyboard, and Command isn't one of them.
+        function test_a_mac_names_its_own_keys_to_bring_the_mouse_back() {
+            AppController.sendsMouseForTest = true
+            for (const other of [{}, { deviceId: "pc-1", name: "Office PC", rawName: "Office PC", kind: "desktop", os: "windows" }]) {
+                DeviceList.clear()
+                addPhone(other)
+                const page = make()
+                page.showSection("control")
+                tryVerify(() => page.sectionItem("control").loaded)
+                const row = findChild(page, "besideThisPcRow")
+                compare(row.macKeys, Qt.platform.os === "osx")
+                row.macKeys = true
+                verify(row.description.indexOf("press Control+Option+Esc,") > 0, row.description)
+                verify(row.description.indexOf("Ctrl") < 0, row.description)
+                row.macKeys = false
+                verify(row.description.indexOf("press Ctrl+Alt+Esc,") > 0, row.description)
+            }
         }
 
         function test_a_device_above_the_pc_has_a_zone_from_left_to_right() {

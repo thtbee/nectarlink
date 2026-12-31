@@ -58,6 +58,7 @@ import app.nectarlink.android.ui.remote.typeLines
 import app.nectarlink.android.ui.remote.typedOnPc
 import app.nectarlink.android.ui.settings.CLIPBOARD_RECEIVE_TOGGLE
 import app.nectarlink.android.ui.settings.DeviceAccess
+import app.nectarlink.android.ui.settings.PHONE_SCREEN_TOGGLE
 import app.nectarlink.android.webcam.WebcamRequests
 import app.nectarlink.android.webcam.WebcamService
 import app.nectarlink.android.wifi.CopiedPassword
@@ -160,6 +161,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
     private val ringer = Ringer(this.context)
+
+    /** Who makes the sound while a PC rings this phone. */
+    val ringSource: StateFlow<Ringer.Source?> get() = ringer.source
     private val pcNotificationPoster = PcNotificationPoster(this.context)
 
     /** Shows and takes away other devices' notifications one after the other, as they came: a removal never overtakes its post. */
@@ -244,6 +248,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             nameOf = { pc -> _state.value.nameOf(pc).orEmpty() },
         ),
         nameOf = { pc -> _state.value.distinctName(pc) },
+        modelOf = { id -> _state.value.devices.firstOrNull { it.id == id }?.model },
         onKeyboardFromPc = { pc, on -> setKeyboardFromPc(pc, on) },
         onPcScreenStopped = { pc -> pcScreenStopped(pc) },
         typingFrom = { pc -> pc in _state.value.keyboardFromPc },
@@ -514,7 +519,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             s.transfers.any { !it.isFinished() } ||
                 s.sendQueue.any { it.status is FfiQueueStatus.Sending || it.status is FfiQueueStatus.Waiting }
         }.distinctUntilChanged(),
-        MirrorService.session.map { it.active }.distinctUntilChanged(),
+        combine(MirrorService.session, app.nectarlink.android.mirror.PhoneScreenShare.state) { pc, phone -> pc.active || phone.shown != null }
+            .distinctUntilChanged(),
         WebcamService.session.map { it.active || it.connecting }.distinctUntilChanged(),
         MicService.streaming.map { it != null }.distinctUntilChanged(),
         // Phone as speaker: frames arriving, or the PC still has it on
@@ -539,7 +545,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
         // Headphones unplugged while this phone plays a PC's sound mute it.
         scope.launch(Dispatchers.Default) {
-            pcSpeakerPlayer.playing.collect { app.nectarlink.android.audio.PcSoundMute.onPlaying(this@Core.context, it) }
+            pcSpeakerPlayer.playing.collect {
+                app.nectarlink.android.audio.PcSoundMute.onPlaying(this@Core.context, it)
+                app.nectarlink.android.audio.PcSoundInBackground.onPlaying(this@Core.context, it)
+            }
         }
         // Phone as speaker turned off: turned on again, it's meant to be heard.
         scope.launch(Dispatchers.Default) {
@@ -958,6 +967,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     }
                 }
                 withContext(monitors) { accent.start() }
+                app.nectarlink.android.mirror.PhoneScreenShare.tellMissed(context)
                 network.start()
                 if (NotificationListener.hasAccess(context)) phoneMedia.start()
                 if (PhoneCalls.canFollow(context) || PhoneCalls.canReadLog(context)) calls.start()
@@ -1048,6 +1058,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 proximityMonitor?.stop()
                 proximityMonitor = null
                 MirrorService.stopCurrent(app.nectarlink.core.MirrorEndReason.STOPPED)
+                app.nectarlink.android.mirror.PhoneScreenShare.nodeStops(context)
                 activeNode?.let { shutdownAndCloseNode(it) }
                 storage.stopWatching()
                 _state.value.devices.forEach { pcMedia.update(it.id, "", emptyList()) }
@@ -1134,7 +1145,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     fun notificationRemoved(key: String) {
         // Posted again later, it goes after this.
         waitingPosts.settle(key)
-        enqueueNotificationOp { it.notificationRemoved(key) }
+        enqueueNotificationOp { it.notificationRemoved(key.whole()) }
     }
 
     fun notificationsRefreshed(showing: List<Notification>) {
@@ -1481,6 +1492,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.PcBacklights -> if (event.id in openPcBacklights) {
                 _pcBacklights.update { it + (event.id to event.backlights) }
             }
+            is Event.PhoneScreenOver -> _phoneScreenOver.tryEmit(event.id to event.why)
+            is Event.PhoneScreenTouchBlocked -> _phoneScreenTouchBlocked.value = event.id
             is Event.PcMirrorSecureScreen -> {
                 if (event.on) {
                     _pcMirrorSecureScreen.value = PcMirrorSecureScreenState(pcId = event.id, locked = event.locked)
@@ -1510,6 +1523,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     CallAudioService.linkLost(event.id)
                     // Sound or screen shared with that PC stops at once on a link drop (#1445).
                     MirrorService.linkLost(event.id)
+                    AppWindows.linkLost(event.id)
                     if (_pcMirrorConfig.value?.pcId == event.id) {
                         _pcMirrorConfig.value = null
                     }
@@ -1764,6 +1778,28 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val node = checkNotNull(node) { "the core isn't running" }
         return node.mirrorOpen(pcId)
     }
+
+    /** Someone here answered another phone's question about this screen: whether a yes counts. */
+    suspend fun phoneScreenAnswer(ask: Long, yes: Boolean): Boolean {
+        startJob?.join()
+        return runCatching { node?.phoneScreenAnswer(ask.toULong(), yes) }.getOrNull() == true
+    }
+
+    /** Opens this phone's screen stream for question [ask], after its yes and Android's. */
+    suspend fun phoneScreenOpen(ask: Long): MirrorStream {
+        startJob?.join()
+        val node = checkNotNull(node) { "the core isn't running" }
+        return node.phoneScreenOpen(ask.toULong())
+    }
+
+    /** Ends showing this phone's screen to another one, or its question [ask] (null: whichever there is). */
+    fun phoneScreenEnd(ask: Long?, why: app.nectarlink.core.PhoneScreenStop) {
+        runCatching { node?.phoneScreenEnd(ask?.toULong(), why) }
+            .onFailure { Log.w(TAG, "can't end showing the screen", it) }
+    }
+
+    /** Whether [deviceId], another phone, may ask for this one's screen (on by default). */
+    fun setScreenAsksAllowed(deviceId: String, allowed: Boolean) = setDeviceAccess(deviceId, PHONE_SCREEN_TOGGLE, allowed)
 
     /** Whether [pcId] plays this phone's sound sent as Opus (#1043), from what it offered when it last connected. */
     fun pcPlaysOpus(pcId: String): Boolean =
@@ -2094,7 +2130,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             if (StoreCapabilities.backup() && toggles.any { it.name == BACKUP_TOGGLE && it.enabled }) backup += id
             if (StoreCapabilities.backup() && toggles.any { it.name == CONTACTS_BACKUP_TOGGLE && it.enabled }) contactsBackup += id
             accessOff[id] = toggles
-                .filter { !it.enabled && (it.name in DeviceAccess.toggles || it.name == CLIPBOARD_RECEIVE_TOGGLE || it.name == WIFI_SHARE_TOGGLE) }
+                .filter { !it.enabled && (it.name in DeviceAccess.toggles || it.name == CLIPBOARD_RECEIVE_TOGGLE || it.name == WIFI_SHARE_TOGGLE || it.name == PHONE_SCREEN_TOGGLE) }
                 .mapTo(mutableSetOf()) { it.name }
         }
         return PerPcToggles(storage, micOff, unlock, control, linksOff, backup, contactsBackup, accessOff)
@@ -2816,6 +2852,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** Elevated's taps are refused: tells the PC that sent the last ones what to turn on. */
     fun onElevatedInputBlocked() {
+        // PCs whose mouse is a mouse here go back to a finger, which Assist can play ([Elevated.supportsMouse]).
+        refreshCapabilities()
         val (pcId, session) = PhonePlatform.lastMirrorInput ?: return
         val appWindow = session != PhonePlatform.SCREEN
         // Assist takes the PC's input on the phone's own screen (#1288), not in app windows (#1509).
@@ -2992,6 +3030,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             listOf(CapabilityIds.WIFI_JOIN) +
             // Play on phone: shows a PC's playback, streamed from the PC.
             listOf(CapabilityIds.MEDIA_WATCH) +
+            // Another phone or tablet can ask for this one's screen (#1775); someone here answers each time.
+            listOf(CapabilityIds.MIRROR_CAPTURE_PHONE, CapabilityIds.MIRROR_VIEW_PHONE) +
             // Shows a paired phone's or tablet's notifications.
             listOf(CapabilityIds.NOTIFY_SHOW) +
             // Sends its home-screen wallpaper to a PC that shows it, or says why it can't.
@@ -3095,6 +3135,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 // Sized by the PC's display scaling: real pixels and the dpi to draw at (#1590).
                 listOf(CapabilityIds.MIRROR_VIRTUAL_DISPLAY, CapabilityIds.MIRROR_RESIZE_DPI) +
                     (if (Elevated.supportsAppProfiles) listOf(CapabilityIds.MIRROR_APP_PROFILES) else emptyList()) +
+                    // Goes on with what an app has open on the phone, and gives it back.
+                    (if (Elevated.supportsAppContinue) listOf(CapabilityIds.MIRROR_APP_CONTINUE) else emptyList()) +
                     // A clicked notification's own screen in its app's window (#879): from
                     // Android 12, which says whether its intent starts an activity.
                     (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listOf(CapabilityIds.MIRROR_NOTIFICATION_LINK) else emptyList())
@@ -3124,6 +3166,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             (if (runsAppWindows() || Elevated.supportsAppManage) listOf(CapabilityIds.MIRROR_APPS_ICONS) else emptyList()) +
             // Several of the PC's fingers at once, for key mapping in games (#739).
             (if (Elevated.supportsMultiTouch) listOf(CapabilityIds.MIRROR_TOUCH_MULTI) else emptyList()) +
+            // The PC's mouse as a mouse in its mirror and app windows (#1856).
+            (if (Elevated.supportsMouse) listOf(CapabilityIds.MIRROR_INPUT_MOUSE) else emptyList()) +
             // The PC's mouse over the edge of its screen, with a pointer of the phone's own (#107).
             (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_POINTER_FLOW)) {
                 listOf(CapabilityIds.MIRROR_POINTER, CapabilityIds.MIRROR_POINTER_MOTION)
@@ -3339,8 +3383,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
     }
 
-    /** Asks a supported PC to restart. */
-    fun pcRestart(id: String) {
+    /** Asks a supported PC to restart; says how it went. */
+    fun pcRestart(id: String, say: (String) -> Unit = { _messages.tryEmit(it) }) {
         scope.launch {
             startJob?.join()
             val node = node ?: return@launch
@@ -3351,7 +3395,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             } catch (e: NectarlinkException) {
                 if (e is NectarlinkException.Denied) context.getString(R.string.pc_actions_off, name) else describe(e)
             }
-            _messages.tryEmit(message)
+            say(message)
         }
     }
 
@@ -3798,6 +3842,63 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** Sends a normalized touch, scroll, key, or text event to a paired PC during reverse mirroring. */
     fun sendPcMirrorInput(id: String, input: app.nectarlink.core.MirrorInputEvent) = pcMirror.sendPcMirrorInput(id, input)
+
+    // ---- Another phone's or tablet's screen here (#1775) ----
+
+    /** What ended a look at another phone's screen: its ID and why. */
+    private val _phoneScreenOver = MutableSharedFlow<Pair<String, app.nectarlink.core.PhoneScreenEnd>>(extraBufferCapacity = 8)
+    val phoneScreenOver: SharedFlow<Pair<String, app.nectarlink.core.PhoneScreenEnd>> = _phoneScreenOver.asSharedFlow()
+
+    /** The phone shown here that refuses the taps it's sent (its maker's setting is off). */
+    private val _phoneScreenTouchBlocked = MutableStateFlow<String?>(null)
+    val phoneScreenTouchBlocked: StateFlow<String?> = _phoneScreenTouchBlocked.asStateFlow()
+
+    private val screenAsks = ScreenAsks(scope)
+
+    /**
+     * Asks [id], a paired phone or tablet, for its screen. Null once someone is asked there:
+     * [phoneScreenOver] says how it ends, and the picture comes as a PC's does ([pcMirrorPackets]).
+     * Otherwise why nobody is asked. [wanted]: whether someone here still waits for it. A question
+     * that was left before it went out is taken back.
+     */
+    suspend fun phoneScreenAsk(id: String, maxSize: Int, wanted: () -> Boolean): app.nectarlink.core.PhoneScreenEnd? {
+        startJob?.join()
+        return screenAsks.ask(wanted, ask = { sendPhoneScreenAsk(id, maxSize) }, leave = { leavePhoneScreen(id) })
+    }
+
+    private suspend fun sendPhoneScreenAsk(id: String, maxSize: Int): app.nectarlink.core.PhoneScreenEnd? {
+        _phoneScreenTouchBlocked.value = null
+        clearPcMirrorVideo(id)
+        val node = node ?: return app.nectarlink.core.PhoneScreenEnd.LOST
+        return try {
+            node.phoneScreenAsk(id, maxSize.toUInt())
+        } catch (e: NectarlinkException) {
+            Log.w(TAG, "can't ask for the screen", e)
+            when (e) {
+                is NectarlinkException.Offline, is NectarlinkException.Timeout -> app.nectarlink.core.PhoneScreenEnd.LOST
+                else -> app.nectarlink.core.PhoneScreenEnd.CANT_ASK
+            }
+        }
+    }
+
+    /** Stops looking at [id]'s screen, or waiting for it. */
+    fun phoneScreenLeave(id: String) = screenAsks.leave { leavePhoneScreen(id) }
+
+    private suspend fun leavePhoneScreen(id: String) {
+        runCatching { node?.phoneScreenLeave(id) }
+        clearPcMirrorVideo(id)
+    }
+
+    /** A finger, a key or text for the phone shown here, in order with everything else sent to it. */
+    fun phoneScreenInput(id: String, input: app.nectarlink.core.MirrorInputEvent) = pcMirror.sendPhoneScreenInput(id, input)
+
+    /** Whether [id] takes touches and keys now, and more than one finger. */
+    fun phoneTakes(id: String): PhoneTakes = PhoneTakes(
+        touch = runCatching { node?.peerOffers(id, CapabilityIds.MIRROR_INPUT) }.getOrNull() == true,
+        fingers = runCatching { node?.peerOffers(id, CapabilityIds.MIRROR_TOUCH_MULTI) }.getOrNull() == true,
+    )
+
+    data class PhoneTakes(val touch: Boolean, val fingers: Boolean)
 
     /** Sends stylus [samples] to a PC that offers `mirror.pen`, at once on the calling thread. */
     fun sendPcMirrorPen(id: String, samples: List<app.nectarlink.core.PenSample>) = pcMirror.sendPcMirrorPen(id, samples)

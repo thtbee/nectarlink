@@ -110,6 +110,11 @@ pub enum DeckAction {
     RunCommand {
         command: String,
     },
+    /// Opens the phone's apps in the PC's app group of this ID, each in a
+    /// window on the PC (#1085).
+    AppGroup {
+        group: String,
+    },
     RestartPc,
     ShutDownPc,
     /// Its steps in order (#490). Not nested, and no restart or shut down
@@ -134,7 +139,16 @@ impl std::fmt::Debug for DeckAction {
 }
 
 impl DeckAction {
-    /// The wire action kind (`docs/protocol/deck.md` §2.4).
+    /// The kind phones get for it (`docs/protocol/deck.md` §2.4).
+    pub fn wire_kind(&self) -> &'static str {
+        match self {
+            // To a phone it starts something on the PC, as every version knows.
+            Self::AppGroup { .. } => deck_kinds::LAUNCH_APP,
+            _ => self.kind(),
+        }
+    }
+
+    /// The action's kind on this PC.
     pub fn kind(&self) -> &'static str {
         match self {
             Self::MediaPlayPause => deck_kinds::MEDIA_PLAY_PAUSE,
@@ -158,6 +172,7 @@ impl DeckAction {
             Self::TypeText { .. } => deck_kinds::TYPE_TEXT,
             Self::LaunchApp { .. } => deck_kinds::LAUNCH_APP,
             Self::RunCommand { .. } => deck_kinds::RUN_COMMAND,
+            Self::AppGroup { .. } => deck_kinds::APP_GROUP,
             Self::RestartPc => deck_kinds::RESTART_PC,
             Self::ShutDownPc => deck_kinds::SHUT_DOWN_PC,
             Self::Macro { .. } => deck_kinds::MACRO,
@@ -219,6 +234,7 @@ impl DeckAction {
             Self::TypeText { text } => is_valid_snippet(text),
             Self::LaunchApp { path } => is_valid_app_path(path),
             Self::RunCommand { command } => is_valid_command(command),
+            Self::AppGroup { group } => is_valid_deck_id(group),
         }
     }
 
@@ -249,6 +265,7 @@ impl DeckAction {
             Self::Toggle { on, off } => format!("On: {}. Off: {}", on.summary(), off.summary()),
             Self::Shortcut { key, mods } => format_shortcut(key, mods),
             Self::OpenUrl { url } => url.clone(),
+            Self::AppGroup { .. } => "Open an app group".into(),
             Self::TypeText { text } => {
                 let single: String =
                     text.chars().map(|c| if c == '\n' || c == '\t' { ' ' } else { c }).collect();

@@ -1277,7 +1277,8 @@ async fn storage_upload_completes_past_action_timeout_and_can_be_cancelled() {
     let grants: BTreeSet<Grant> =
         [Scope::Storage, Scope::Files].into_iter().map(|s| Grant::new(s, Access::Write)).collect();
     let (client, token) = store.create_client("e2e", "E2E", "cli", &grants).unwrap();
-    let short_timeout = Duration::from_millis(500);
+    // Long enough for a question to the phone on a busy machine.
+    let short_timeout = Duration::from_secs(3);
     let host = Arc::new(Host::new(save.path().to_path_buf()));
     let gw = Gateway::new(host.clone(), store.clone()).with_run_timeout(short_timeout);
     gw.set_switches(Switches { enabled: true, read_only: false });

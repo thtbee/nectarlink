@@ -14,7 +14,7 @@ mod tray;
 /// Every key the settings file holds, as saved. Settings keys are never
 /// renamed (a file from an older or newer build must still read), so a
 /// change to this list is a change to the file format.
-const ALWAYS_SAVED_KEYS: [&str; 178] = [
+const ALWAYS_SAVED_KEYS: [&str; 187] = [
     "agentAccessEnabled",
     "agentReadOnly",
     "amoled",
@@ -60,6 +60,7 @@ const ALWAYS_SAVED_KEYS: [&str; 178] = [
     "enterSends",
     "enterSendsAsked",
     "exclusivePlayback",
+    "extraMonitorFollows",
     "firstPhoneOff",
     "flowFollowClipboard",
     "fluentBackdrop",
@@ -95,10 +96,16 @@ const ALWAYS_SAVED_KEYS: [&str; 178] = [
     "mediaTrayLeftClick",
     "mediaTrayMiddleClick",
     "mediaTrayMiddleDoubleClick",
+    "mediaTrayWheel",
     "mediaView",
     "menuBarStatus",
+    "mirrorBackHotkey",
     "mirrorFps",
+    "mirrorHomeHotkey",
+    "mirrorMouse",
+    "mirrorNotificationsHotkey",
     "mirrorQuality",
+    "mirrorRecentsHotkey",
     "mirrorToolbarBottom",
     "mirrorToolbarLayout",
     "mirrorToolbarLeft",
@@ -131,6 +138,7 @@ const ALWAYS_SAVED_KEYS: [&str; 178] = [
     "pauseMediaOnCall",
     "pcScreenFps",
     "pcScreenResolution",
+    "phoneMicAutoStart",
     "phoneMicGain",
     "phonePicture",
     "phoneSoundBufferMs",
@@ -164,6 +172,7 @@ const ALWAYS_SAVED_KEYS: [&str; 178] = [
     "syncDnd",
     "syncPasswords",
     "syncWifiOnly",
+    "systemTitleBar",
     "textRendering",
     "textSize",
     "theme",
@@ -194,9 +203,10 @@ const ALWAYS_SAVED_KEYS: [&str; 178] = [
     "windowMaximized",
     "windowWidth",
 ];
-const SAVED_WHEN_SET_KEYS: [&str; 41] = [
+const SAVED_WHEN_SET_KEYS: [&str; 43] = [
     "adbCommands",
     "adbSavedCommands",
+    "appGroups",
     "appsHideOff",
     "automationRules",
     "besideLeftOut",
@@ -220,6 +230,7 @@ const SAVED_WHEN_SET_KEYS: [&str; 41] = [
     "phoneBesideLast",
     "phoneBesideSide",
     "phoneMicOutput",
+    "phonesFolder",
     "pinnedApps",
     "railDevices",
     "railPages",

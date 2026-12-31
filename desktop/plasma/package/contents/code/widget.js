@@ -68,6 +68,14 @@ function withId(devices, id) {
     return devices.find(d => d.id === id) || null
 }
 
+// Where files pasted into the open widget go: to the device whose button the
+// keyboard is on, the one under the pointer, the only one, or the one chosen in
+// the settings. Or else null: nothing says which of several is meant.
+function pasteTarget(devices, keyboard, pointed, chosen) {
+    return withId(devices, keyboard) || withId(devices, pointed)
+        || (devices.length === 1 ? devices[0] : withId(devices, chosen))
+}
+
 // A device's charge in percent, or -1 when it isn't known now.
 function level(device) {
     if (!device || !device.online || !device.battery || typeof device.battery.level !== "number")
@@ -82,6 +90,11 @@ function charging(device) {
 // The app's own limit, on Home.
 function low(device) {
     return level(device) >= 0 && level(device) <= 20 && !charging(device)
+}
+
+// Whether the phone has notifications to clear. NectarLink before 0.1.9 doesn't say.
+function clearable(device) {
+    return !!device && device.online === true && device.clearable === true
 }
 
 function sameDay(a, b) {

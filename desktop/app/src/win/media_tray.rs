@@ -15,6 +15,9 @@
 //! `NIN_POPUPCLOSE`), which open and close Now playing beside it (#1067), as
 //! the main icon's hover setting does.
 //!
+//! With its wheel setting on (#1854), the main icon's mouse hook (`tray_hook`)
+//! also looks for the wheel over this icon while the pointer is on it.
+//!
 //! Everything runs on the Qt GUI thread, which creates the window, so Qt's
 //! event loop dispatches its messages.
 
@@ -41,18 +44,21 @@ use windows::{
                 DestroyWindow, GetCursorPos, HICON, HMENU, KillTimer, MF_GRAYED, MF_SEPARATOR, MF_STRING,
                 PostMessageW, RegisterClassExW, RegisterWindowMessageW, SetForegroundWindow, SetTimer,
                 TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenuEx, WINDOW_EX_STYLE, WM_APP,
-                WM_CONTEXTMENU, WM_LBUTTONDBLCLK, WM_MBUTTONDBLCLK, WM_MBUTTONUP, WM_NULL, WM_SETTINGCHANGE,
-                WM_TIMER, WNDCLASSEXW, WS_EX_TOOLWINDOW, WS_POPUP,
+                WM_CONTEXTMENU, WM_LBUTTONDBLCLK, WM_MBUTTONDBLCLK, WM_MBUTTONUP, WM_MOUSEMOVE, WM_NULL,
+                WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_TOOLWINDOW, WS_POPUP,
             },
         },
     },
     core::{GUID, PCWSTR, w},
 };
 
-use super::tray::{self, TrayAnchor};
+use super::{
+    tray::{self, TrayAnchor},
+    tray_hook,
+};
 use crate::{
     media_tray::{self, Event, Glyph, MenuCommand, View, glyph},
-    settings::TrayClickAction,
+    settings::{MediaTrayWheelAction, TrayClickAction},
     tray_clicks::{self, Actions, Click, Dispatcher, Outcome, SecondPress},
 };
 
@@ -70,6 +76,9 @@ const NIN_KEYSELECT: u32 = NIN_SELECT | 0x1;
 const TIMER_CLICK: usize = 1;
 /// Looks at the middle button for a middle double-click's second press (#1157).
 const TIMER_MIDDLE_LOOK: usize = 2;
+/// Looks whether the pointer is still on the icon while the wheel is watched.
+const TIMER_WHEEL: usize = 3;
+const WHEEL_LOOK_MS: u32 = 200;
 
 type Handler = Box<dyn Fn(Event)>;
 
@@ -89,6 +98,9 @@ thread_local! {
     static CLICKS: RefCell<Dispatcher> = RefCell::new(Dispatcher::default());
     /// The look for a middle double-click's second press, while a middle-click waits.
     static MIDDLE_LOOK: Cell<Option<SecondPress>> = const { Cell::new(None) };
+    /// The wheel over the icon is watched, and what's left of its last notch.
+    static WHEEL_WATCHED: Cell<bool> = const { Cell::new(false) };
+    static WHEEL_LEFT: Cell<i32> = const { Cell::new(0) };
 }
 
 /// The media tray icon. Removed when dropped. Create, use and drop on the
@@ -171,6 +183,7 @@ impl MediaTray {
 
 impl Drop for MediaTray {
     fn drop(&mut self) {
+        stop_wheel(self.hwnd);
         MEDIA_HWND.store(0, Ordering::Release);
         if ADDED.with(Cell::get) {
             remove_icon(self.hwnd);
@@ -362,6 +375,62 @@ fn on_key(hwnd: HWND) {
     finish_click(hwnd, outcome);
 }
 
+fn wheel_on() -> bool {
+    crate::settings::media_tray_wheel() != MediaTrayWheelAction::None
+}
+
+/// The pointer moved on the icon: Windows doesn't send the wheel to tray icons,
+/// so while it's there the tray's mouse hook looks for it.
+fn start_wheel(hwnd: HWND) {
+    if !wheel_on() || WHEEL_WATCHED.with(|w| w.replace(true)) {
+        return;
+    }
+    tray::watch_media_wheel(true);
+    // SAFETY: `hwnd` is the media icon's window on this thread.
+    unsafe {
+        let _ = SetTimer(Some(hwnd), TIMER_WHEEL, WHEEL_LOOK_MS, None);
+    }
+}
+
+fn stop_wheel(hwnd: HWND) {
+    if !WHEEL_WATCHED.with(|w| w.replace(false)) {
+        return;
+    }
+    WHEEL_LEFT.with(|l| l.set(0));
+    // SAFETY: `hwnd` is the media icon's window on this thread.
+    unsafe {
+        let _ = KillTimer(Some(hwnd), TIMER_WHEEL);
+    }
+    tray::watch_media_wheel(false);
+}
+
+/// Goes on watching the wheel while the pointer is on the icon.
+fn look_after_wheel(hwnd: HWND) {
+    let mut at = POINT::default();
+    // SAFETY: `at` is a live POINT on the stack.
+    let here = unsafe { GetCursorPos(&mut at) }.is_ok()
+        && icon_rect().is_some_and(|rect| tray_hook::point_in_rect(at, rect));
+    if here && wheel_on() {
+        // The icon may have moved.
+        tray::watch_media_wheel(true);
+    } else {
+        stop_wheel(hwnd);
+    }
+}
+
+/// The wheel turned over the icon, by `delta` (120 a notch).
+pub(super) fn on_wheel(delta: i32) {
+    if !WHEEL_WATCHED.with(Cell::get) || !wheel_on() {
+        return;
+    }
+    let mut left = WHEEL_LEFT.with(Cell::get);
+    let notches = media_tray::wheel_notches(&mut left, delta);
+    WHEEL_LEFT.with(|l| l.set(left));
+    if notches != 0 {
+        emit(Event::Wheel(notches));
+    }
+}
+
 fn show_menu(hwnd: HWND, x: i32, y: i32) {
     let Some(menu) = VIEW.with(|v| v.borrow().as_ref().map(|view| view.menu.clone())) else { return };
     let to_wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
@@ -426,6 +495,7 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
                 // Always passed on: Now playing may have opened on hover
                 // before the player went away.
                 NIN_POPUPCLOSE => emit(Event::HoverClose),
+                WM_MOUSEMOVE => start_wheel(hwnd),
                 WM_CONTEXTMENU => {
                     // The menu takes the place of a Now playing opened on hover.
                     tray::dismiss_unfocused_flyout();
@@ -449,6 +519,10 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
             if tray::middle_look_tick(hwnd, TIMER_MIDDLE_LOOK, &MIDDLE_LOOK, waiting) {
                 dispatch_click(hwnd, Click::MiddleDouble, "second_press");
             }
+            LRESULT(0)
+        }
+        WM_TIMER if wparam.0 == TIMER_WHEEL => {
+            look_after_wheel(hwnd);
             LRESULT(0)
         }
         WM_SETTINGCHANGE => {

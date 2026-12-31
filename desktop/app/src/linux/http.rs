@@ -14,7 +14,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use crate::download_tries::Tries;
+use nectarlink_update::download_tries::Tries;
 
 /// Tries in a row without progress before a download gives up.
 const ATTEMPTS: u32 = 6;
@@ -517,14 +517,19 @@ fn curl_status(url: &str, extra: &[String], stdin: &[u8], limit: usize) -> Resul
     run_bounded_status_cmd(cmd, stdin, limit)
 }
 
-/// What a conditional GET found.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Fresh {
-    /// The same as the copy with that ETag.
-    NotModified,
-    /// New content, and its ETag when the server gave one.
-    Changed { body: Vec<u8>, etag: Option<String> },
-}
+pub use nectarlink_update::http::Fresh;
+
+/// The requests an update needs (`nectarlink_update`).
+#[allow(clippy::redundant_closure)] // Each takes a `progress` of any lifetime, the functions of one.
+pub const HTTP: nectarlink_update::http::Http = nectarlink_update::http::Http {
+    get_fresh,
+    get_direct,
+    download: |url, file, limit, go_on, progress| download(url, file, limit, go_on, progress),
+    download_first: |url, file, limit, silent, go_on, progress| {
+        download_first(url, file, limit, silent, go_on, progress)
+    },
+    download_direct: |url, file, limit, go_on, progress| download_direct(url, file, limit, go_on, progress),
+};
 
 /// The `ETag` of the last response in `curl -D` output.
 fn last_etag(headers: &str) -> Option<String> {

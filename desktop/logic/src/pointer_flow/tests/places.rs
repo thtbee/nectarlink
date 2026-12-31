@@ -208,22 +208,30 @@ fn the_bottom_edge_is_the_top_one_turned_over() {
     assert_eq!(Side::Bottom.phone_edge(), nectarlink_core::PointerEdge::Top);
     assert_eq!(return_point(Side::Bottom, (700, 1439), Some(1.0), edge.screen), (2559, 1439));
 
-    // Over the taskbar it takes as long as over a window's title.
-    let facing = |at_edge| FacingEdge {
+    // Over the taskbar: non-zero dwell still takes at least 300 ms, while
+    // explicit Instant (0 ms) is respected.
+    let facing = |at_edge, dwell_ms| FacingEdge {
         screen: edge.screen,
         dpi: 96,
         here: true,
         free: edge.free,
         zone: EdgeZone::default(),
-        dwell_ms: 0,
+        dwell_ms,
         at_edge,
     };
-    let took = |at_edge| {
+    let took = |at_edge, dwell_ms| {
         let mut watch = EdgeWatch::new(Side::Bottom);
-        (0..200).find(|i| watch.moved(1200, 1400 + i * 12, 1000 + *i as u32 * 8, &facing(at_edge)))
+        (0..200).find(|i| watch.moved(1200, 1400 + i * 12, 1000 + *i as u32 * 8, &facing(at_edge, dwell_ms)))
     };
-    let (free, taskbar) = (took(AtEdge::Nothing).unwrap(), took(AtEdge::Window).unwrap());
-    assert!(free * 8 < 100 && (300..400).contains(&(taskbar * 8)), "{free}, {taskbar}");
+    let (free, taskbar_instant, taskbar_delayed) = (
+        took(AtEdge::Nothing, 0).unwrap(),
+        took(AtEdge::Window, 0).unwrap(),
+        took(AtEdge::Window, 200).unwrap(),
+    );
+    assert!(
+        free * 8 < 100 && taskbar_instant * 8 < 100 && (300..400).contains(&(taskbar_delayed * 8)),
+        "{free}, {taskbar_instant}, {taskbar_delayed}"
+    );
 }
 
 /// The desk of the one who asked for this (#1807): an ultrawide left of a big
@@ -285,7 +293,7 @@ fn the_cursor_is_held_only_where_a_device_is_and_windows_could_ease_it_away() {
     // Another one covers the right half of 2's top edge.
     let monitors = [monitor("2", 0, 0, 3440, 1440), monitor("3", 1720, -1080, 1920, 1080)];
     let held = |places: &[Place], monitors: &[Monitor], from, x, y| {
-        Edges::of(places, monitors, |_| true).held_at(from, x, y)
+        Edges::of(places, monitors, |_| true).held_at(from, x, y, false)
     };
     let top = [at(PHONE, Some("2"), Side::Top)];
     assert_eq!(held(&top, &monitors, (800, 4), 803, -9), Some((803, 0)), "along with the mouse");
@@ -310,10 +318,11 @@ fn the_cursor_is_held_only_where_a_device_is_and_windows_could_ease_it_away() {
 fn the_cursor_is_held_only_where_the_mouse_crosses() {
     let monitors = [monitor("2", 0, 0, 3440, 1440), monitor("3", 1720, -1080, 1920, 1080)];
     let top = [at(PHONE, Some("2"), Side::Top)];
-    let held = |zone: EdgeZone, x| {
+    let held_over = |in_use, zone: EdgeZone, x| {
         let edges = Edges::of(&top, &monitors, |_| true).with_zones(|_| zone);
-        edges.held_at((x, 0), x, -9).is_some()
+        edges.held_at((x, 0), x, -9, in_use).is_some()
     };
+    let held = |zone, x| held_over(false, zone, x);
     let whole = EdgeZone::default();
     assert!(held(whole, 860) && held(whole, 40) && held(whole, 1680));
     assert!(!held(whole, 10) && !held(whole, 1710), "a corner never crosses");
@@ -321,6 +330,11 @@ fn the_cursor_is_held_only_where_the_mouse_crosses() {
     assert!(held(left, 200) && !held(left, 440) && !held(left, 860));
     let own = EdgeZone { position: ZonePosition::Own, own: (40, 60), ..whole };
     assert!(held(own, 860) && !held(own, 600) && !held(own, 1100));
+    // A window that reaches the edge has its buttons there: no crossing, no holding.
+    let over_a_window = |zone, x| held_over(true, zone, x);
+    assert!(over_a_window(whole, 160) && over_a_window(whole, 1560));
+    assert!(!over_a_window(whole, 140) && !over_a_window(whole, 1580));
+    assert!(over_a_window(own, 860) && !over_a_window(own, 600));
 }
 
 /// A phone put on the right of a laptop is there with and without the dock.

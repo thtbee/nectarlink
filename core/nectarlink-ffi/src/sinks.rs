@@ -189,12 +189,40 @@ impl core::Platform for PlatformAdapter {
             app_user: options.app_user,
             no_prompt: options.no_prompt,
             notification_key: options.notification_key.clone(),
+            continue_open: options.continue_open,
         };
         if self.0.mirror_requested(peer.to_string(), options) {
             Ok(())
         } else {
             Err("the phone couldn't".into())
         }
+    }
+    fn phone_screen_look(&self) -> core::PhoneScreenLook {
+        match self.0.phone_screen_look() {
+            PhoneScreenLook::Ready => core::PhoneScreenLook::Ready,
+            PhoneScreenLook::Locked => core::PhoneScreenLook::Locked,
+            PhoneScreenLook::NoSign => core::PhoneScreenLook::NoSign,
+            PhoneScreenLook::Untouched => core::PhoneScreenLook::Untouched,
+        }
+    }
+    fn phone_screen_asked(
+        &self,
+        peer: &DeviceId,
+        question: core::PhoneScreenQuestion,
+    ) -> core::PhoneScreenAsk {
+        let core::PhoneScreenQuestion { ask, max_size, fps, bitrate } = question;
+        let question = PhoneScreenQuestion { ask, max_size, fps, bitrate };
+        match self.0.phone_screen_asked(peer.to_string(), question) {
+            PhoneScreenAsk::Asking => core::PhoneScreenAsk::Asking,
+            PhoneScreenAsk::Busy => core::PhoneScreenAsk::Busy,
+            PhoneScreenAsk::CantAsk => core::PhoneScreenAsk::CantAsk,
+        }
+    }
+    fn phone_screen_over(&self, peer: &DeviceId, ask: u64, why: core::PhoneScreenEnd) {
+        self.0.phone_screen_over(peer.to_string(), ask, why.into());
+    }
+    fn phone_screen_input(&self, peer: &DeviceId, input: core::MirrorInput) {
+        self.0.phone_screen_input(peer.to_string(), input.into());
     }
     fn mirror_stop_requested(&self, peer: &DeviceId, session: u32) {
         self.0.mirror_stop_requested(peer.to_string(), session);
@@ -778,6 +806,9 @@ impl core::Platform for PlatformAdapter {
                 is_dir: e.is_dir,
             })
             .collect())
+    }
+    fn storage_id(&self, path: &str) -> Option<String> {
+        self.0.storage_id(path.to_owned())
     }
     fn storage_open_read(&self, path: &str) -> Result<core::StorageReadFile, core::StorageError> {
         let file = self.0.storage_open_read(path.to_owned())?;

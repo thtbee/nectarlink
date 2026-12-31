@@ -667,6 +667,130 @@ Item {
             verify(!pointer.down)
         }
 
+        // A phone that takes a mouse (#1856), with the setting on.
+        function withMouse(change, test) {
+            const windows = Mirror.windows
+            Mirror.windows = JSON.stringify([Object.assign(JSON.parse(windows)[0], { mouse: true }, change)])
+            Preferences.mirrorMouse = true
+            Mirror.mice = []
+            Mirror.touches = []
+            Mirror.presses = []
+            Mirror.scrolls = 0
+            try {
+                test(video())
+            } finally {
+                Preferences.mirrorMouse = false
+                Mirror.windows = windows
+                Mirror.mice = []
+                Mirror.touches = []
+                Mirror.presses = []
+            }
+        }
+
+        function test_the_mouse_is_a_finger_unless_asked_and_taken() {
+            const v = video()
+            verify(!mirror.realMouse)
+            withMouse({ mouse: false }, () => {
+                verify(!mirror.realMouse, "the phone takes no mouse")
+                mouseClick(v, 60, 200, Qt.RightButton)
+                mouseClick(v, 60, 200)
+                compare(Mirror.presses, ["back"])
+                compare(Mirror.touches, ["down", "up"])
+                compare(Mirror.mice, [])
+            })
+            withMouse({}, () => {
+                Preferences.mirrorMouse = false
+                verify(!mirror.realMouse, "a finger is the default")
+            })
+        }
+
+        function test_a_real_mouse_hovers_clicks_and_turns() {
+            withMouse({}, (v) => {
+                verify(mirror.realMouse)
+                const x = v.width / 2, y = v.height / 2
+                mouseMove(v, x, y)
+                tryVerify(() => Mirror.mice.length > 0, 1000, "it hovers")
+                tryCompare(Mirror.mice.slice(-1), "0", "0.50 0.50 0 0 0")
+                Mirror.mice = []
+                mousePress(v, x, y, Qt.RightButton)
+                mouseRelease(v, x, y, Qt.RightButton)
+                verify(Mirror.mice.indexOf("0.50 0.50 2 0 0") >= 0, "right-click is right-click")
+                compare(Mirror.mice[Mirror.mice.length - 1], "0.50 0.50 0 0 0")
+                mousePress(v, x, y, Qt.MiddleButton)
+                verify(Mirror.mice.indexOf("0.50 0.50 4 0 0") >= 0)
+                mouseRelease(v, x, y, Qt.MiddleButton)
+                mouseWheel(v, x, y, 0, -120)
+                compare(Mirror.mice[Mirror.mice.length - 1], "0.50 0.50 0 0 1")
+                compare(Mirror.presses, [], "no Back, no Home")
+                compare(Mirror.touches, [], "no finger")
+                compare(Mirror.scrolls, 0)
+                mouseClick(v, x, y, Qt.BackButton)
+                compare(Mirror.presses, ["back"], "the side button is Back")
+            })
+        }
+
+        function test_a_real_mouse_lets_go_when_the_window_loses_it() {
+            withMouse({}, (v) => {
+                mousePress(v, 60, 200)
+                const pointer = find(mirror.contentItem, (i) => i.letGo !== undefined)
+                compare(pointer.mouseButtons, 1)
+                pointer.canceled()
+                compare(pointer.mouseButtons, 0)
+                compare(Mirror.mice[Mirror.mice.length - 1], "away")
+                mouseRelease(v, 60, 200)
+                compare(Mirror.mice[Mirror.mice.length - 1], "away", "once")
+            })
+        }
+
+        // The user's own keys for the phone's buttons (#1857).
+        function test_own_shortcuts_press_the_phones_buttons() {
+            const v = video()
+            const windows = Mirror.windows
+            const alt = Qt.AltModifier
+            try {
+                mirror.requestActivate()
+                v.forceActiveFocus()
+                Mirror.presses = []
+                Mirror.texts = []
+                keyClick(Qt.Key_R, alt)
+                compare(Mirror.presses, [], "off until they're set")
+                Preferences.mirrorBackHotkey = "Alt+B"
+                Preferences.mirrorHomeHotkey = "Ctrl+Alt+H"
+                Preferences.mirrorRecentsHotkey = "alt + r"
+                Preferences.mirrorNotificationsHotkey = "Alt+/"
+                keyClick(Qt.Key_B, alt)
+                keyClick(Qt.Key_H, Qt.ControlModifier | alt)
+                keyClick(Qt.Key_R, alt)
+                keyClick(Qt.Key_Slash, alt)
+                compare(Mirror.presses, ["back", "home", "recents", "notifications"])
+                // The same letters alone still type.
+                keyClick("b")
+                compare(Mirror.texts, ["b"])
+
+                // An app's window has no recent apps or notifications of its own.
+                Mirror.presses = []
+                Mirror.windows = JSON.stringify([Object.assign(JSON.parse(windows)[0], { app: true, title: "Maps", flexible: false })])
+                keyClick(Qt.Key_R, alt)
+                compare(Mirror.presses, [])
+                verify(mirror.localNotice.length > 0)
+                keyClick(Qt.Key_B, alt)
+                compare(Mirror.presses, ["back"])
+
+                // Without control nothing is pressed.
+                Mirror.presses = []
+                Mirror.windows = JSON.stringify([Object.assign(JSON.parse(windows)[0], { canControl: false })])
+                keyClick(Qt.Key_B, alt)
+                compare(Mirror.presses, [])
+            } finally {
+                Mirror.windows = windows
+                mirror.localNotice = ""
+                Mirror.presses = []
+                Mirror.texts = []
+                for (const key of ["Back", "Home", "Recents", "Notifications"])
+                    Preferences["mirror" + key + "Hotkey"] = ""
+            }
+        }
+
         function test_app_window_resize_passes_device_pixel_ratio() {
             const windows = Mirror.windows
             const info = JSON.parse(windows)[0]

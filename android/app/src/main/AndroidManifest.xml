@@ -17,7 +17,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <!-- Reconnecting after the phone restarts. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Sharing the screen with a PC (each time, after Android's prompt). -->
+    <!-- Sharing the screen with a PC, or another phone or tablet (each time, after Android's prompt). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!-- Keeping the phone awake while mirroring its screen to a PC. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -34,6 +34,9 @@
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
+    <!-- Elevated through Shevery (#1865), a Shizuku under names of its own: it answers the
+         apps that ask for this one. Shizuku's own comes with its library. -->
+    <uses-permission android:name="com.hamondev.shevery.permission.PRIVILEGED_API" />
     <!-- Pause for banking apps: which app is in front (usage access, granted
          by Elevated or in Settings › Usage access). -->
     <uses-permission
@@ -351,7 +354,7 @@
 
         <!-- Shizuku hands NectarLink its Binder through this (Elevated through
              Shizuku, #110). Only callers that may act across users (Shizuku,
-             the system) can reach it. -->
+             the system) can reach it. Shevery (#1865) uses it too. -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
@@ -431,6 +434,15 @@
         <!-- Shows Android's screen capture prompt for a PC's request. -->
         <activity
             android:name=".mirror.MirrorConsentActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Nectarlink.Overlay" />
+
+        <!-- Another phone or tablet asks for this one's screen: Allow, then Android's prompt. -->
+        <activity
+            android:name=".mirror.PhoneScreenAskActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="false"
@@ -518,6 +530,15 @@
             android:name=".mirror.MirrorService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection|connectedDevice" />
+
+        <!-- This phone's screen on another phone or tablet, while its user allows it. -->
+        <service
+            android:name=".mirror.PhoneScreenService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection|connectedDevice" />
+        <receiver
+            android:name=".mirror.PhoneScreenShare$Receiver"
+            android:exported="false" />
 
         <receiver
             android:name=".mirror.AppWindows$CloseReceiver"
@@ -621,6 +642,14 @@
         <!-- Play on phone: a PC player's picture and sound, full screen. -->
         <activity
             android:name=".ui.watch.WatchActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Nectarlink" />
+
+        <!-- See screen: another phone's or tablet's screen, once it's allowed there. -->
+        <activity
+            android:name=".ui.phonescreen.PhoneScreenActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
             android:exported="false"
             android:launchMode="singleTop"

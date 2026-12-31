@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
+import app.nectarlink.android.mirror.PhoneScreenShare
 import app.nectarlink.android.settings.CopiedSettings
 import app.nectarlink.android.settings.SettingsImport
 import org.junit.Assert.assertEquals
@@ -177,6 +178,18 @@ class AppUpdaterFlowTest {
     private fun notifications() = shadowOf(app.getSystemService(NotificationManager::class.java)).allNotifications
 
     private fun mayNotify() = shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+
+    @Test
+    fun anUpdateWaitsWhileAnotherDeviceSeesThisScreen() {
+        val context = RuntimeEnvironment.getApplication()
+        val seen = PhoneScreenShare.Question(1, "tablet", "Tab S9", canUse = true, maxSize = 1920, fps = 60, bitrate = 8_000_000)
+        PhoneScreenShare.started(context, seen)
+        try {
+            assertTrue(AndroidUpdateSystem(context).inUse())
+        } finally {
+            PhoneScreenShare.over(context, seen.ask)
+        }
+    }
 
     @Test
     fun `an update is found, downloaded, checked and installed`() = run {

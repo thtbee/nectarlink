@@ -373,6 +373,8 @@ async fn send(
     stop: &AtomicBool,
     plan: UploadPlan,
 ) -> Result<(usize, usize, Option<String>), Failed> {
+    // How far a big file is, only the core knows. An automatic update waits for it.
+    let _under_way = moving::FOLDER.begin();
     set_totals(token, plan.files.len(), plan.files.iter().map(|f| f.size).sum());
     for dir in &plan.dirs {
         if stop.load(Ordering::Relaxed) {

@@ -472,6 +472,32 @@ Item {
             compare(PhoneFiles.madeFolders, ["New folder"])
         }
 
+        // The list can turn to another device by itself while a sheet or the
+        // picker is open: what's confirmed there was meant for the one before.
+        function test_a_name_and_picked_files_stay_with_their_device() {
+            // (The picker itself would open a window of the system's.)
+            const files = ["file:///C:/a.txt"]
+            try {
+                const sheet = find(pane, "filesNameSheet")
+                pane.startNewFolder()
+                verify(sheet.opened)
+                pane.filesPickedFor = "phone"
+                pane.deviceId = "tablet"
+                verify(!sheet.opened, "New folder closes")
+                pane.sendPicked(files)
+                compare(PhoneFiles.uploaded, [])
+                // Back on the first, at its top folder: not where it was picked.
+                pane.deviceId = "phone"
+                pane.sendPicked(files)
+                compare(PhoneFiles.uploaded, [])
+                pane.filesPickedFor = "phone"
+                pane.sendPicked(files)
+                compare(PhoneFiles.uploaded, files)
+            } finally {
+                pane.deviceId = "phone"
+            }
+        }
+
         function test_save_takes_whats_picked() {
             pane.selectOnly(0)
             pane.toggleAt(3)

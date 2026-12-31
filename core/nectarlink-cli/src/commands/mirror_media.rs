@@ -218,6 +218,7 @@ pub(crate) async fn mirror(cli: &Cli, node: &Node, args: MirrorArgs<'_>) -> Resu
         notification_key: None,
         camera: false,
         monitor: None,
+        continue_open: false,
     };
     let mut events = node.events();
     node.mirror_start(id, options).await.context("the phone didn't ask its user")?;
@@ -446,6 +447,7 @@ pub(crate) async fn watch_playback(
         notification_key: None,
         camera: false,
         monitor: None,
+        continue_open: false,
     };
     node.mirror_start(id, options).await.context("the PC didn't stream it")?;
     say!("Watching {player}; recording for {seconds} s after the first frame.");

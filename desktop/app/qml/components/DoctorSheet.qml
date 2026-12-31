@@ -13,10 +13,10 @@ Sheet {
     // Test the connection (#726): one row per connected device, [{ title, detail, ok }].
     readonly property var linkResults: { try { return JSON.parse(Diagnostics.linkTestResults) } catch (e) { return [] } }
     readonly property bool allWell: checks.length > 0 && checks.every(c => fine(c))
-    // Checks for features that need setup (ids "linux-...") and for how this
-    // window is drawn, as opposed to what stands between the phone and this PC.
+    // Checks for features that need setup (ids "linux-..."), for how this window is
+    // drawn, and for a cable beside a phone that's connected, as opposed to what stands between the phone and this PC.
     readonly property bool connectionWell: checks.length > 0
-        && checks.every(c => fine(c) || c.id === "graphics" || c.id.startsWith("linux-"))
+        && checks.every(c => fine(c) || c.id === "graphics" || c.id === "adb-cable" || c.id.startsWith("linux-"))
 
     // "info" is nothing wrong: something you may not need, or turned off.
     function fine(check) { return check.outcome === "ok" || check.outcome === "info" }
@@ -24,10 +24,12 @@ Sheet {
     function fixLabel(fix) {
         switch (fix) {
         case "firewall": return qsTr("Allow")
-        case "network-settings": return qsTr("Open settings")
+        case "network-settings":
+        case "local-network-settings": return qsTr("Open settings")
         case "reconnect": return qsTr("Reconnect")
         case "start-adb": return qsTr("Start adb")
         case "get-adb": return qsTr("Set up USB")
+        case "get-driver": return qsTranslate("PhoneInstallPane", "Find the driver")
         default: return ""
         }
     }
@@ -164,6 +166,8 @@ Sheet {
                                     if (row.modelData.fix === "get-adb") {
                                         sheet.close()
                                         AppController.triggerHighlight("settings:install_phone")
+                                    } else if (row.modelData.fix === "get-driver") {
+                                        Links.open("oemUsb")
                                     } else {
                                         Diagnostics.doctorFix(row.modelData.fix)
                                     }

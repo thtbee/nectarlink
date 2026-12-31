@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 
 use nectarlink_core::{DeviceId, NodeEvent};
 
+#[cfg(windows)]
+use super::moving;
 use crate::{core_host, platform};
 
 mod deleting;
@@ -135,6 +137,48 @@ fn version_in(identity: &[u8]) -> Option<PhoneVersion> {
     Some(PhoneVersion { size: size.parse().ok()?, modified: modified.parse().ok()? })
 }
 
+/// [`identity_of`], with how long the file is here while it's just what the phone has. That's put
+/// before the version, where versions that don't know it skip it. No path starts like that.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn identity_with_size(version: Option<PhoneVersion>, size: u64) -> Vec<u8> {
+    let mut identity = format!(":{size}").into_bytes();
+    identity.extend(identity_of(version));
+    identity
+}
+
+/// The size in what [`identity_with_size`] made.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn size_in(identity: &[u8]) -> Option<u64> {
+    let text = std::str::from_utf8(identity).ok()?;
+    text.split_once('\0')?.0.strip_prefix(':')?.parse().ok()
+}
+
+/// Whether something was appended to a downloaded file that Windows calls in sync: the one change
+/// it takes no notice of, when a program opened the file only to append. Every other write clears
+/// the mark.
+///
+/// Only the size tells, as an append always makes the file longer. A date can differ with nothing
+/// changed: the phone rounds it, a memory card shifts it with the time zone, or a program puts
+/// back an old one. A file nobody touched may never count as changed, as it would be sent.
+///
+/// `noted`: its size when it was fetched or sent. Versions before 0.1.9 noted only the phone's
+/// `version`, and then it also has to be newer than that by more than rounding. For files shown by
+/// 0.1.7 there's neither, and Windows' word counts.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn was_appended_to(noted: Option<u64>, version: Option<PhoneVersion>, here: PhoneVersion) -> bool {
+    match (noted, version) {
+        (Some(size), _) => here.size != size,
+        (None, Some(version)) => {
+            here.size > version.size && here.modified > version.modified.saturating_add(CLOCK_SLACK_MS)
+        }
+        (None, None) => false,
+    }
+}
+
+/// How much later a date has to be to count as later.
+#[cfg_attr(not(windows), allow(dead_code))]
+const CLOCK_SLACK_MS: i64 = 2_000;
+
 /// What to do with a file the PC shows, in sync, when the phone is listed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -158,7 +202,6 @@ fn compare_shown(
     listed: PhoneVersion,
     downloaded: bool,
 ) -> Shown {
-    const CLOCK_SLACK_MS: i64 = 2_000;
     match base {
         Some(base) if base == listed => Shown::Current,
         Some(_) => Shown::Outdated,
@@ -380,16 +423,21 @@ impl Uploads {
 /// Returns the local sync root path for a paired phone (`%USERPROFILE%\Nectarlink\<Phone name>`).
 pub fn sync_root_path_for(device: DeviceId) -> Option<PathBuf> {
     #[cfg(windows)]
-    if let Some(active) = get_active_root(&device) {
-        return Some(active.root_path.clone());
+    {
+        // Never by its name alone: that can be another phone's.
+        own_folder(device)
     }
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     if let Some(path) = platform::storage::mounted_path_for(&device) {
         return Some(path);
     }
-    let mut folders =
-        core_host::host().hub.read(|s| folder_names(s.devices.iter().map(|d| (d.id, d.info.name.as_str()))));
-    Some(base_sync_dir()?.join(folders.remove(&device)?))
+    #[cfg(not(windows))]
+    {
+        let mut folders = core_host::host()
+            .hub
+            .read(|s| folder_names(s.devices.iter().map(|d| (d.id, d.info.name.as_str()))));
+        Some(base_sync_dir()?.join(folders.remove(&device)?))
+    }
 }
 
 /// Each phone's folder under `Nectarlink`: its name, or its name and
@@ -445,6 +493,14 @@ fn open_folder(device: DeviceId) -> Result<(), String> {
     }
 }
 
+/// The folder the phones' folders are in.
+#[cfg(target_os = "linux")]
+pub(crate) fn base_sync_dir() -> Option<PathBuf> {
+    platform::storage::phones_folder()
+}
+
+/// The folder the phones' folders are in.
+#[cfg(not(target_os = "linux"))]
 pub(crate) fn base_sync_dir() -> Option<PathBuf> {
     dirs::home_dir().map(|h| h.join("Nectarlink"))
 }

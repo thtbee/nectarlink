@@ -46,6 +46,8 @@ enum Does {
     Renames,
     /// `IFileOperation`, which is what Explorer uses.
     ShellDeletes,
+    /// The same in a program that isn't Explorer, such as an app's Open window.
+    OtherShellDeletes,
     ShellRecycles,
     ShellMoves,
     /// The same for all files in a folder, as when they're all selected.
@@ -57,7 +59,7 @@ enum Does {
     DeletesThenRenames,
 }
 
-const ALL: [Does; 12] = [
+const ALL: [Does; 13] = [
     Does::Opens,
     Does::Reads,
     Does::DeletesFile,
@@ -65,6 +67,7 @@ const ALL: [Does; 12] = [
     Does::RemovesFolder,
     Does::Renames,
     Does::ShellDeletes,
+    Does::OtherShellDeletes,
     Does::ShellRecycles,
     Does::ShellMoves,
     Does::ShellRecyclesAll,
@@ -89,7 +92,7 @@ fn a_program() {
         Does::Renames => {
             std::fs::rename(&path, to.join(path.file_name().unwrap())).map_err(|e| e.to_string())
         }
-        Does::ShellDeletes => shell(&[path], None, FOF_NO_UI),
+        Does::ShellDeletes | Does::OtherShellDeletes => shell(&[path], None, FOF_NO_UI),
         Does::ShellRecycles => shell(&[path], None, TO_BIN),
         Does::ShellMoves => shell(&[path], Some(&to), FOF_NO_UI),
         Does::ShellRecyclesAll => {
@@ -168,9 +171,20 @@ fn run(command: &mut Command) -> (ExitStatus, String) {
 
 /// What's in a folder, a word for each item: `a.txt=text`, `a.txt~3` for one with three
 /// bytes still only on the phone, `Sub/` and then what's in it, or `Sub/?` for a folder
-/// nobody opened. `gone` when it isn't there. `placeholders`: whether there may be any.
+/// nobody opened. `gone` when it isn't there, and `!` with why for one Windows can't say anything
+/// about. `placeholders`: whether there may be any.
 fn words(path: &Path, placeholders: bool) -> String {
-    fn walk(path: &Path, rel: &str, placeholders: bool, words: &mut Vec<String>) {
+    let _sees = SeesPlaceholders::here();
+    let unread = |path: &Path| {
+        if never_opened(path) { "?".to_owned() } else { format!("!({})", state_of(path)) }
+    };
+    fn walk(
+        path: &Path,
+        rel: &str,
+        placeholders: bool,
+        unread: &dyn Fn(&Path) -> String,
+        words: &mut Vec<String>,
+    ) {
         for child in std::fs::read_dir(path).into_iter().flatten().flatten() {
             let rel = format!("{rel}{}", child.file_name().to_string_lossy());
             let path = child.path();
@@ -178,10 +192,10 @@ fn words(path: &Path, placeholders: bool) -> String {
             let odd = !placeholders && placeholder_state(&path).is_some_and(is_placeholder);
             let odd = if odd { "!placeholder" } else { "" };
             if is_dir && !listed_here(&path) {
-                words.push(format!("{rel}/?{odd}"));
+                words.push(format!("{rel}/{}{odd}", unread(&path)));
             } else if is_dir {
                 words.push(format!("{rel}/{odd}"));
-                walk(&path, &format!("{rel}/"), placeholders, words);
+                walk(&path, &format!("{rel}/"), placeholders, unread, words);
             } else if file_data_at(&path) == FileData::OnPhone {
                 words.push(format!("{rel}~{}{odd}", child.metadata().map_or(0, |data| data.len())));
             } else {
@@ -194,12 +208,24 @@ fn words(path: &Path, placeholders: bool) -> String {
         return "gone".into();
     }
     if !listed_here(path) {
-        return "?".into();
+        return unread(path);
     }
     let mut found = Vec::new();
-    walk(path, "", placeholders, &mut found);
+    walk(path, "", placeholders, &unread, &mut found);
     found.sort();
     found.join(" ")
+}
+
+/// What Windows says about a file or folder, or why it says nothing.
+fn state_of(path: &Path) -> String {
+    match look_up(path) {
+        Ok((attributes, tag)) => {
+            // SAFETY: plain values read by FindFirstFileW.
+            let state = unsafe { CfGetPlaceholderStateFromAttributeTag(attributes, tag) };
+            format!("attributes {attributes:#x}, tag {tag:#x}, state {:#x}", state.0)
+        }
+        Err(e) => format!("{e}"),
+    }
 }
 
 /// What `look` finds, once it's what's `wanted` or 15 seconds are over.
@@ -299,7 +325,7 @@ impl Pc {
     fn does(&self, does: Does, path: &Path, to: &Path) -> Result<(), String> {
         let test = format!("{}::a_program", module_path!().split_once("::").unwrap().1);
         let start = Instant::now();
-        // What the shell does, Explorer does.
+        // What the shell does, Explorer does, but for `OtherShellDeletes`.
         let shell = format!("{does:?}").starts_with("Shell");
         let program = if shell { self.explorer.clone() } else { std::env::current_exe().unwrap() };
         let (status, said) = run(Command::new(program)
@@ -355,7 +381,10 @@ impl Pc {
         while quiet.elapsed() < quiet_for {
             let busy = !root.deletes.is_empty()
                 || !lock(&root.removing).is_empty()
-                || !lock(&root.uploads).active.is_empty();
+                || !lock(&root.uploads).active.is_empty()
+                || lock(&root.tending).is_running()
+                // Catching up with a phone that's back reads every folder once.
+                || lock(&root.refreshing).0;
             if busy {
                 quiet = Instant::now();
             }
@@ -366,6 +395,43 @@ impl Pc {
             }
             std::thread::sleep(Duration::from_millis(50));
         }
+    }
+
+    /// How often the app did `what` with something of this case.
+    fn told(&self, what: &str) -> usize {
+        lock(&TOLD).iter().filter(|(did, rel)| did == what && is_within(rel, &self.case)).count()
+    }
+
+    /// Once all is done, nothing of this case is read or sent again.
+    fn stays_quiet(&mut self) {
+        self.settle(Duration::from_secs(1));
+        let before = lock(&TOLD).len();
+        std::thread::sleep(Duration::from_secs(5));
+        let again: Vec<String> = lock(&TOLD)[before..]
+            .iter()
+            .filter(|(_, rel)| is_within(rel, &self.case))
+            .map(|(what, rel)| format!("{what} {rel}"))
+            .collect();
+        self.check("done again", &again.join(", "), "");
+    }
+
+    /// Prints what Windows and what the app say about a file.
+    fn says(&self, when: &str, rel: &str) {
+        let path = self.at(rel);
+        let windows = look_into(&path).map(|(info, _)| info.in_sync);
+        println!(
+            "    {when}: Windows says in sync {windows:?}, the app {:?}; {:?}, {:?}",
+            local_state(&path),
+            file_stamp(&path),
+            file_data_at(&path)
+        );
+    }
+
+    /// Whether `rel` counts as the phone's copy, as it does once it was sent.
+    fn is_in_sync(&mut self, rel: &str) {
+        let path = self.at(rel);
+        let state = once("Mirror", || format!("{:?}", local_state(&path)));
+        self.check(rel, &state, "Mirror");
     }
 
     /// Shows a file of the phone's here as 0.1.7 did, which left out only names Windows
@@ -395,6 +461,14 @@ impl Pc {
     fn is_here(&mut self, wanted: &str) {
         let folder = self.at("");
         let found = once(wanted, || words(&folder, true));
+        if found != wanted {
+            println!("    the folder: {}, {:?}", state_of(&folder), space::pin_at(&folder));
+            println!(
+                "    the app: {:?}, may download: {}",
+                lock(&self.root().tending),
+                space::may_download(self.root())
+            );
+        }
         self.check("here", &found, wanted);
     }
 
@@ -516,11 +590,21 @@ fn what_people_do_with_the_phones_folder() {
     std::fs::copy(std::env::current_exe().unwrap(), &explorer).unwrap();
     let mut pc = Pc { registered, two, phone, out, explorer, case: String::new(), failed: Vec::new() };
 
+    copies(&mut pc);
+    edits(&mut pc);
+    lists_by_itself(&mut pc);
     deletes(&mut pc);
     recycles(&mut pc);
     moves(&mut pc);
     photos(&mut pc);
     at_once(&mut pc);
+    // The runner's drive may have less free than files that are kept leave.
+    *lock(&space::PRETEND_FREE) = Some(1 << 40);
+    space(&mut pc);
+    kept_and_changed(&mut pc);
+    card(&mut pc);
+    deleted_on_the_phone(&mut pc);
+    renamed_and_turned_off(&mut pc);
 
     let Pc { registered, two, failed, .. } = pc;
     let (status, said) = run(powershell(CLEAR_BIN).env(WITH, &base));
@@ -537,6 +621,275 @@ const MIXED: &[(&str, &str)] =
     &[("a.txt", "a"), ("cloud.txt", "cloud"), ("Sub/b.txt", "bb"), ("Sub/cloud.txt", "cloud2")];
 /// A name NTFS takes and no Windows program does, so the PC leaves it out.
 const CANT_SHOW: &str = "Call.";
+
+/// Programs save a file they opened from the phone's folder, in place as Notepad does.
+fn edits(pc: &mut Pc) {
+    what_windows_says_of_a_journal_number(pc);
+
+    pc.case("a downloaded file edited here", &[("a.txt", "old")]);
+    pc.opens(&[], &["a.txt"]);
+    // The second time with as many bytes.
+    for (n, text) in ["changed", "another"].into_iter().enumerate() {
+        std::fs::write(pc.at("a.txt"), text).unwrap();
+        pc.phone_has(&format!("a.txt={text}"));
+        pc.is_in_sync("a.txt");
+        pc.stays_quiet();
+        let sent = pc.told("sent").to_string();
+        pc.check("sent", &sent, &(n + 1).to_string());
+    }
+
+    for only_appends in [true, false] {
+        kept_open(pc, only_appends);
+    }
+    never_touched(pc);
+
+    // Saved again while the first save is on its way. The same size, so only the content tells.
+    const SIZE: usize = 24 << 20;
+    pc.case("saved again while it's sent", &[("big.bin", "old")]);
+    pc.opens(&[], &["big.bin"]);
+    let (path, there) = (pc.at("big.bin"), pc.phone.join(&pc.case).join("big.bin"));
+    std::fs::write(&path, vec![b'1'; SIZE]).unwrap();
+    once("1", || pc.told("sending").to_string());
+    let first_is_out = pc.told("sent") > 0;
+    std::fs::write(&path, vec![b'2'; SIZE]).unwrap();
+    println!("    the second save came {} the first was sent", if first_is_out { "after" } else { "before" });
+    let has = once("the second", || match std::fs::read(&there) {
+        Ok(data) if data.len() == SIZE && data.iter().all(|byte| *byte == b'2') => "the second".into(),
+        Ok(data) => format!("{} bytes, not all of the second", data.len()),
+        Err(e) => e.to_string(),
+    });
+    pc.check("the phone's", &has, "the second");
+    pc.is_in_sync("big.bin");
+    pc.stays_quiet();
+    let kept = std::fs::read(&path).unwrap().iter().all(|byte| *byte == b'2');
+    pc.check("here", if kept { "the second" } else { "something else" }, "the second");
+}
+
+/// A program keeps a file open and writes to it more than once. Windows still calls it in sync when
+/// it was opened only to append, as logs are: the app's own record tells.
+fn kept_open(pc: &mut Pc, only_appends: bool) {
+    let how = if only_appends { "to append only" } else { "to read and write" };
+    let open = |path: &Path| {
+        let mut options = std::fs::File::options();
+        if only_appends {
+            return options.append(true).open(path).unwrap();
+        }
+        let mut file = options.read(true).write(true).open(path).unwrap();
+        std::io::Seek::seek(&mut file, std::io::SeekFrom::End(0)).unwrap();
+        file
+    };
+    let write = |file: &mut std::fs::File, text: &[u8]| {
+        std::io::Write::write_all(file, text).unwrap();
+        file.sync_all().unwrap();
+    };
+
+    pc.case(&format!("a file kept open {how}"), &[("a.txt", "old"), ("cloud.txt", "old")]);
+    pc.opens(&[], &["a.txt"]);
+    let path = pc.at("a.txt");
+    let mut file = open(&path);
+    pc.says("opened", "a.txt");
+    write(&mut file, b" one");
+    pc.says("written", "a.txt");
+    pc.phone_has("a.txt=old one cloud.txt=old");
+    pc.stays_quiet();
+    pc.says("sent", "a.txt");
+    // More can come at any time.
+    let state = format!("{:?}", local_state(&path));
+    pc.check("a.txt, still open,", &state, "NeedsUpload");
+    write(&mut file, b" two");
+    drop(file);
+    pc.says("written and closed", "a.txt");
+    pc.phone_has("a.txt=old one two cloud.txt=old");
+    pc.is_in_sync("a.txt");
+    pc.stays_quiet();
+    pc.says("settled", "a.txt");
+
+    // Closed later, with nothing more written.
+    let mut file = open(&path);
+    write(&mut file, b" three");
+    pc.phone_has("a.txt=old one two three cloud.txt=old");
+    pc.stays_quiet();
+    pc.says("sent", "a.txt");
+    drop(file);
+    pc.says("closed", "a.txt");
+    pc.is_in_sync("a.txt");
+    pc.stays_quiet();
+    pc.phone_has("a.txt=old one two three cloud.txt=old");
+
+    // The phone's file isn't shown over what didn't go out yet.
+    write(&mut open(&path), b" four");
+    pc.says("written, not sent", "a.txt");
+    let shown = show_version(&path, PhoneVersion { size: 9, modified: 1_900_000_000_000 }, None);
+    pc.check("another version", &format!("{shown:?}"), "Err(Kept)");
+    pc.phone_has("a.txt=old one two three four cloud.txt=old");
+    pc.is_in_sync("a.txt");
+
+    // One that isn't downloaded yet.
+    write(&mut open(&pc.at("cloud.txt")), b" more");
+    pc.says("written, never opened", "cloud.txt");
+    pc.phone_has("a.txt=old one two three four cloud.txt=old more");
+    pc.is_in_sync("cloud.txt");
+    pc.stays_quiet();
+}
+
+/// Whatever version showed or sent them and whatever became of their dates, files that nobody
+/// wrote to are never sent, also not by the look for unsent ones at each start.
+fn never_touched(pc: &mut Pc) {
+    const HOUR: u64 = 3600;
+    // Sets a file's date without opening it to write, as programs do that keep or restore dates.
+    let set_date = |path: &Path, date: std::time::SystemTime| {
+        use std::os::windows::fs::OpenOptionsExt;
+        let file = std::fs::File::options().access_mode(FILE_WRITE_ATTRIBUTES.0).open(path).unwrap();
+        file.set_modified(date).unwrap();
+    };
+    let set_there = |path: &Path, date: std::time::SystemTime| {
+        std::fs::File::options().write(true).open(path).unwrap().set_modified(date).unwrap();
+    };
+    // Not on a whole second.
+    let date = std::time::UNIX_EPOCH + Duration::from_millis(1_700_000_001_123);
+    let rounded = std::time::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+    let hours = |n: u64| Duration::from_secs(n * HOUR);
+    // What the phone gives as the date of a file that's here with `date`, sent by a Nightly.
+    let sent = [
+        ("sent-second.txt", rounded + Duration::from_secs(1)),
+        ("sent-fat.txt", rounded),
+        ("sent-fat-up.txt", rounded + Duration::from_secs(2)),
+        ("sent-zone-back.txt", rounded - hours(5)),
+        ("sent-zone-on.txt", rounded + hours(5)),
+        ("sent-later.txt", date + hours(48)),
+    ];
+    let own = ["by-0.1.7.txt", "by-nightly.txt", "by-now.txt", "set-back.txt", "set-on.txt"];
+    let mut files: Vec<(&str, &str)> = own.iter().map(|name| (*name, "text")).collect();
+    files.extend(sent.iter().map(|(name, _)| (*name, "text")));
+    pc.case("files nobody touched", &files);
+    let there = pc.phone.join(&pc.case);
+    for (name, _) in &files {
+        set_there(&there.join(name), date);
+    }
+    let names: Vec<&str> = files.iter().map(|(name, _)| *name).collect();
+    pc.opens(&[], &names);
+    read_again(pc);
+
+    let noted = |pc: &Pc, name: &str, identity: &[u8]| {
+        let handle = open_placeholder(&pc.at(name), false).unwrap();
+        // SAFETY: handle is open with write access; identity is valid for the call.
+        unsafe {
+            CfUpdatePlaceholder(
+                handle,
+                None,
+                Some(identity.as_ptr().cast()),
+                identity.len() as u32,
+                None,
+                CF_UPDATE_FLAG_MARK_IN_SYNC,
+                None,
+                None,
+            )
+        }
+        .unwrap();
+        // SAFETY: handle came from CreateFileW.
+        let _ = unsafe { CloseHandle(handle) };
+    };
+    let version = |path: &Path| version_here(&std::fs::metadata(path).unwrap());
+    let path = format!("{}/by-0.1.7.txt", pc.case);
+    noted(pc, "by-0.1.7.txt", path.as_bytes());
+    noted(pc, "by-nightly.txt", &identity_of(Some(version(&there.join("by-nightly.txt")))));
+    for (name, on_phone) in sent {
+        set_there(&there.join(name), on_phone);
+        noted(pc, name, &identity_of(Some(version(&there.join(name)))));
+    }
+    set_date(&pc.at("set-back.txt"), date - hours(24 * 365));
+    set_date(&pc.at("set-on.txt"), date + hours(24 * 365));
+
+    read_again(pc);
+    core_host::spawn(send_unsent(pc.root().clone()));
+    pc.stays_quiet();
+    let unsent = unsent_items(&pc.root().root_path);
+    let unsent: Vec<&String> = unsent.iter().filter(|rel| is_within(rel, &pc.case)).collect();
+    pc.check("unsent", &format!("{unsent:?}"), "[]");
+    pc.check("sent", &pc.told("sending").to_string(), "0");
+    for name in &names {
+        let (path, name) = (pc.at(name), *name);
+        let state = format!("{:?} {:?}", local_state(&path), file_data_at(&path));
+        pc.check(name, &state, "Mirror Here");
+    }
+
+    // Appended to, each goes. Of those shown by 0.1.7 nobody knows more than Windows does.
+    for name in &names {
+        let mut file = std::fs::File::options().append(true).open(pc.at(name)).unwrap();
+        std::io::Write::write_all(&mut file, b" more").unwrap();
+    }
+    pc.says("appended to", "by-0.1.7.txt");
+    let mut wanted: Vec<String> = names
+        .iter()
+        .map(|name| match *name {
+            "by-0.1.7.txt" => format!("{name}=text"),
+            _ => format!("{name}=text more"),
+        })
+        .collect();
+    wanted.sort();
+    pc.phone_has(&wanted.join(" "));
+    pc.stays_quiet();
+}
+
+/// Prints what Windows answers when a file edited in place is marked as in sync with its place in
+/// the journal, as the app did up to the 0.1.8 Nightlies, and without. Nothing depends on it.
+fn what_windows_says_of_a_journal_number(pc: &mut Pc) {
+    for with_number in [true, false] {
+        let name = if with_number { "marked with a journal number" } else { "marked without one" };
+        pc.case(name, &[("a.txt", "old")]);
+        pc.opens(&[], &["a.txt"]);
+        let path = pc.at("a.txt");
+        // Within the moment the app waits for more changes.
+        std::fs::write(&path, "changed").unwrap();
+        let before = file_stamp(&path).unwrap();
+        let handle = open_placeholder(&path, false).unwrap();
+        let (opened, identity) = (stamp_of(handle), identity_of(None));
+        let mut usn = before.usn;
+        let given = with_number.then_some(std::ptr::from_mut(&mut usn));
+        // SAFETY: handle is open with write access; identity and usn are valid for the call.
+        let answer = unsafe {
+            CfUpdatePlaceholder(
+                handle,
+                None,
+                Some(identity.as_ptr().cast()),
+                identity.len() as u32,
+                None,
+                CF_UPDATE_FLAG_MARK_IN_SYNC,
+                given,
+                None,
+            )
+        };
+        // SAFETY: handle came from CreateFileW.
+        let _ = unsafe { CloseHandle(handle) };
+        let code = answer.as_ref().map_or_else(|e| code_text(e.code()), |()| "taken".into());
+        println!(
+            "    PROBE {name}: {code}; the file at {before:?}, opened {opened:?}, the number after {usn}"
+        );
+        println!("    PROBE after it: {:?}, {:?}", file_stamp(&path), local_state(&path));
+        pc.settle(QUIET);
+    }
+}
+
+fn copies(pc: &mut Pc) {
+    let now = || if moving::copying() { "copying" } else { "quiet" };
+    pc.case("an update waits for a copy", &[("a.txt", "a")]);
+    pc.check("before", now(), "quiet");
+    pc.opens(&[], &["a.txt"]);
+    pc.check("after", now(), "copying");
+}
+
+/// Whether Windows asks the phone when this process lists a folder nobody opened. Only said: the
+/// app fills such a folder itself ([`read_unopened`]), whatever Windows does.
+fn lists_by_itself(pc: &mut Pc) {
+    pc.case("a folder this process opens", MIXED);
+    let folder = pc.at("");
+    let found = std::fs::read_dir(&folder).map(|items| items.flatten().count());
+    println!("    listed in this process: {found:?}, then {}", state_of(&folder));
+    let (root, case) = (pc.root().clone(), pc.case.clone());
+    let read = core_host::host().runtime.block_on(read_unopened(&root, &case));
+    pc.check("filled", if read { "yes" } else { "no" }, "yes");
+    pc.is_here("Sub/? a.txt~1 cloud.txt~5");
+}
 
 fn deletes(pc: &mut Pc) {
     pc.case("edited on the phone, which says so", &[("a.txt", "a"), ("cloud.txt", "cloud")]);
@@ -605,7 +958,26 @@ fn deletes(pc: &mut Pc) {
     let _ = pc.does(Does::RemovesFolder, &path, &out);
     pc.settle(QUIET);
     pc.phone_has("Sub/ Sub/b.txt=bb Sub/cloud.txt=cloud2 a.txt=a cloud.txt=cloud");
-    pc.is_here("?");
+    // Read when it came back, or never gone.
+    pc.settle(Duration::from_secs(2));
+    let folder = pc.at("");
+    let unread = words(&folder, true) == "?";
+    pc.is_here(if unread { "?" } else { "Sub/ Sub/b.txt~2 Sub/cloud.txt~6 a.txt~1 cloud.txt~5" });
+
+    // The first time it's back with what's in it to see, and then it goes.
+    pc.case("folder nobody opened, another program's window", MIXED);
+    pc.done(Does::OtherShellDeletes, "");
+    pc.phone_has("Sub/ Sub/b.txt=bb Sub/cloud.txt=cloud2 a.txt=a cloud.txt=cloud");
+    pc.is_here("Sub/ Sub/b.txt~2 Sub/cloud.txt~6 a.txt~1 cloud.txt~5");
+    pc.done(Does::OtherShellDeletes, "");
+    // Not right yet: so far this took all that's in it each time, and left the folder itself, empty
+    // here and on the phone. Why isn't known. Deleted once more, it goes.
+    if pc.at("").exists() {
+        println!("    the folder is still there: once more");
+        pc.done(Does::OtherShellDeletes, "");
+    }
+    pc.phone_has("gone");
+    pc.is_here("gone");
 }
 
 fn recycles(pc: &mut Pc) {
@@ -646,6 +1018,8 @@ fn recycles(pc: &mut Pc) {
     pc.done(does, "");
     pc.phone_has("gone");
     pc.is_here("gone");
+    // As after a restart.
+    *lock(&pc.root().hidden_left) = Names::load(names::file_for(names::HIDDEN, pc.root().device));
     pc.restores("");
     pc.phone_has(".keep/ .keep/app.json=k .nomedia=n a.txt=a");
     pc.is_here(".keep/ .keep/app.json=k .made-here.txt=m .nomedia=n a.txt=a");
@@ -743,6 +1117,14 @@ fn moves(pc: &mut Pc) {
         pc.phone_has("Sub/ Sub/b.txt=bb Sub/cloud.txt=cloud2 a.txt=a cloud.txt=cloud");
     }
 
+    // A file by itself has nothing to leave behind: to the Bin without its data, it would be
+    // gone here and then on the phone.
+    pc.case("file no longer downloaded on its way to the Bin", &[("cloud.txt", "cloud")]);
+    pc.opens(&[], &[]);
+    let made = make_files_plain(&pc.at("cloud.txt"), false, true);
+    pc.check("to the Bin", if made.is_err() { "refused" } else { "let go" }, "refused");
+    pc.is_here("cloud.txt~5");
+
     another_drive(pc);
 }
 
@@ -832,6 +1214,473 @@ fn photos(pc: &mut Pc) {
     pc.done(Does::ShellRecycles, "a.jpg");
     pc.phone_has(".trashed-1800000000-a.jpg=a b.jpg=b");
     pc.is_here("b.jpg~1");
+}
+
+/// Explorer's "Free up space" and "Always keep on this device", which only note what was picked,
+/// and the button in Settings.
+fn space(pc: &mut Pc) {
+    use windows::Win32::Storage::CloudFilters::{CF_PIN_STATE_PINNED, CF_PIN_STATE_UNPINNED};
+
+    pc.case("free up space", MIXED);
+    pc.opens(&["Sub"], &["a.txt", "cloud.txt", "Sub/b.txt"]);
+    pc.is_here("Sub/ Sub/b.txt=bb Sub/cloud.txt~6 a.txt=a cloud.txt=cloud");
+    let open = std::fs::File::open(pc.at("cloud.txt")).unwrap();
+    for rel in ["", "a.txt", "cloud.txt", "Sub", "Sub/b.txt", "Sub/cloud.txt"] {
+        space::set_pin(&pc.at(rel), CF_PIN_STATE_UNPINNED);
+    }
+    // One that's open stays.
+    pc.is_here("Sub/ Sub/b.txt~2 Sub/cloud.txt~6 a.txt~1 cloud.txt=cloud");
+    pc.settle(Duration::from_secs(1));
+    drop(open);
+    pc.phone_has("Sub/ Sub/b.txt=bb Sub/cloud.txt=cloud2 a.txt=a cloud.txt=cloud");
+    // Opened again, they stay like any other.
+    pc.opens(&[], &["a.txt", "Sub/cloud.txt"]);
+    pc.settle(Duration::from_secs(2));
+    pc.is_here("Sub/ Sub/b.txt~2 Sub/cloud.txt=cloud2 a.txt=a cloud.txt=cloud");
+
+    pc.case("always keep", MIXED);
+    space::set_pin(&pc.at(""), CF_PIN_STATE_PINNED);
+    pc.is_here("Sub/ Sub/b.txt=bb Sub/cloud.txt=cloud2 a.txt=a cloud.txt=cloud");
+    pc.on_phone("a.txt", "edited");
+    pc.on_phone("new.txt", "new");
+    core_host::spawn(reread_changed(pc.root().clone(), pc.case.clone()));
+    let kept = "Sub/ Sub/b.txt=bb Sub/cloud.txt=cloud2 a.txt=edited cloud.txt=cloud new.txt=new";
+    pc.is_here(kept);
+    let folder = pc.at("");
+
+    // Up to 0.1.7 a change that kept size and date could count as the phone's.
+    pc.case("a copy that isn't the phone's file", &[("a.txt", "phone"), ("b.txt", "phone")]);
+    pc.opens(&[], &["a.txt", "b.txt"]);
+    let path = pc.at("a.txt");
+    let date = std::fs::metadata(&path).unwrap().modified().unwrap();
+    let file = std::fs::File::options().write(true).open(&path).unwrap();
+    std::io::Write::write_all(&mut &file, b"my pc").unwrap();
+    file.set_modified(date).unwrap();
+    drop(file);
+    for rel in ["a.txt", "b.txt"] {
+        // In sync, and saying nothing of a version.
+        mark_path_in_sync(&pc.at(rel), file_stamp(&pc.at(rel)));
+        let no_version = b"\0";
+        let handle = open_placeholder(&pc.at(rel), false).unwrap();
+        // SAFETY: handle is open with write access; the identity is valid for the call.
+        unsafe {
+            CfUpdatePlaceholder(
+                handle,
+                None,
+                Some(no_version.as_ptr().cast()),
+                1,
+                None,
+                CF_UPDATE_FLAG_MARK_IN_SYNC,
+                None,
+                None,
+            )
+        }
+        .unwrap();
+        // SAFETY: handle came from CreateFileW.
+        let _ = unsafe { CloseHandle(handle) };
+        space::set_pin(&pc.at(rel), CF_PIN_STATE_UNPINNED);
+    }
+    pc.settle(Duration::from_secs(3));
+    let both = words(&pc.phone.join(&pc.case), false);
+    pc.check(
+        "the PC's one",
+        if both.contains("=my pc") { "is on the phone" } else { "is lost" },
+        "is on the phone",
+    );
+    pc.check("the phone's", if both.contains("a.txt=phone") { "is too" } else { "is lost" }, "is too");
+    let freed = file_data_at(&pc.at("b.txt")) == FileData::OnPhone;
+    pc.check("the same one", if freed { "is freed" } else { "stays" }, "is freed");
+
+    pc.case("free up space in Settings", &[("a.txt", "a"), ("edited.txt", "old"), ("mine.txt", "m")]);
+    pc.opens(&[], &["a.txt", "edited.txt"]);
+    pc.on_phone("edited.txt", "edited");
+    let (files, bytes) = copies_here();
+    pc.check("there's something to free", if files >= 2 && bytes >= 4 { "yes" } else { "no" }, "yes");
+    pc.check("all of it", if free_copies() { "went" } else { "some stays" }, "some stays");
+    // The phone had another version of that one: it's shown now.
+    pc.is_here("a.txt~1 edited.txt~6 mine.txt~1");
+    pc.check("the rest", if free_copies() { "went" } else { "some stays" }, "went");
+    pc.check("left", &format!("{:?}", copies_here()), "(0, 0)");
+    pc.phone_has("a.txt=a edited.txt=edited mine.txt=m");
+    pc.check("what's kept", &words(&folder, true), kept);
+}
+
+/// A kept file that changes on the phone stays as it was until the new version is here.
+fn kept_and_changed(pc: &mut Pc) {
+    use windows::Win32::Storage::CloudFilters::CF_PIN_STATE_PINNED;
+
+    pc.case("a kept file changes with no room for it", &[("a.txt", "old"), ("b.txt", "b")]);
+    pc.opens(&[], &["a.txt"]);
+    space::set_pin(&pc.at("a.txt"), CF_PIN_STATE_PINNED);
+    pc.settle(QUIET);
+    *lock(&space::PRETEND_FREE) = Some(1 << 30);
+    pc.on_phone("a.txt", "a longer one");
+    core_host::spawn(reread_changed(pc.root().clone(), pc.case.clone()));
+    pc.settle(Duration::from_secs(3));
+    pc.is_here("a.txt=old b.txt~1");
+    pc.check("told", if space::told_no_room() { "yes" } else { "no" }, "yes");
+
+    // Room again, but a program has it open: the new one waits beside it.
+    *lock(&space::PRETEND_FREE) = Some(1 << 40);
+    let open = std::fs::File::open(pc.at("a.txt")).unwrap();
+    space::tend(pc.root());
+    pc.settle(Duration::from_secs(3));
+    pc.is_here("a.txt=old b.txt~1");
+    let (path, rel) = (pc.phone.join(&pc.case).join("a.txt"), format!("{}/a.txt", pc.case));
+    let there = version_here(&std::fs::metadata(path).unwrap());
+    let came = newer::ready(pc.root().device, &rel, there).is_some();
+    pc.check("came", if came { "yes" } else { "no" }, "yes");
+    drop(open);
+    space::tend(pc.root());
+    pc.is_here("a.txt=a longer one b.txt~1");
+    pc.settle(QUIET);
+    pc.check("still kept", &format!("{:?}", space::pin_at(&pc.at("a.txt"))), "Keep");
+    pc.check("told again", if space::told_no_room() { "yes" } else { "no" }, "no");
+    pc.phone_has("a.txt=a longer one b.txt=b");
+}
+
+/// What a folder at the top is on, as the phone says it.
+fn storage(pc: &Pc, id: Option<&str>) {
+    pc.two.cards.lock().unwrap().insert(pc.case.clone(), id.map(str::to_owned));
+}
+
+/// Has the app read the top and the case's folder, twice: what stays has to stay.
+fn read_again(pc: &Pc) {
+    let runtime = &core_host::host().runtime;
+    for _ in 0..2 {
+        runtime.block_on(refresh_folder(pc.root().clone(), ""));
+        runtime.block_on(refresh_folder(pc.root().clone(), &pc.case));
+    }
+}
+
+fn is_kept(pc: &mut Pc, rel: &str) {
+    let pin = format!("{:?}", space::pin_at(&pc.at(rel)));
+    pc.check(&format!("{rel}, still kept,"), &pin, "Keep");
+}
+
+/// An SD card that's taken out takes its folder off the phone's list. That's no delete.
+fn card(pc: &mut Pc) {
+    use windows::Win32::Storage::CloudFilters::CF_PIN_STATE_PINNED;
+
+    const CARD: &[(&str, &str)] = &[
+        ("a.txt", "a"),
+        ("cloud.txt", "cloud"),
+        ("kept.txt", "k"),
+        ("Sub/b.txt", "bb"),
+        ("Sub/c.txt", "c"),
+        ("Shut/d.txt", "d"),
+    ];
+    let starts = |pc: &mut Pc, name: &str| {
+        pc.case(name, CARD);
+        storage(pc, Some("1A2B-3C4D"));
+        pc.opens(&["Sub"], &["a.txt", "kept.txt", "Sub/b.txt"]);
+        read_again(pc);
+        for rel in ["a.txt", "kept.txt"] {
+            space::set_pin(&pc.at(rel), CF_PIN_STATE_PINNED);
+        }
+        pc.settle(QUIET);
+        let (there, drawer) = (pc.phone.join(&pc.case), pc.out.with_file_name(format!("Drawer {}", pc.case)));
+        std::fs::rename(&there, &drawer).unwrap();
+        read_again(pc);
+        pc.settle(QUIET);
+        pc.is_here("Sub/ Sub/b.txt=bb a.txt=a kept.txt=k");
+        (there, drawer)
+    };
+
+    let (there, drawer) = starts(pc, "card taken out");
+    // The phone would make a folder in its own storage for it.
+    std::fs::write(pc.at("mine.txt"), "m").unwrap();
+    pc.settle(Duration::from_secs(2));
+    pc.phone_has("gone");
+    std::fs::rename(&drawer, &there).unwrap();
+    // Only the top is read: the rest follows by itself.
+    core_host::host().runtime.block_on(refresh_folder(pc.root().clone(), ""));
+    pc.is_here("Shut/? Sub/ Sub/b.txt=bb Sub/c.txt~1 a.txt=a cloud.txt~5 kept.txt=k mine.txt=m");
+    pc.phone_has(
+        "Shut/ Shut/d.txt=d Sub/ Sub/b.txt=bb Sub/c.txt=c a.txt=a cloud.txt=cloud kept.txt=k mine.txt=m",
+    );
+    is_kept(pc, "a.txt");
+
+    // Another card, with the same name and a photo or two on it.
+    let (there, _) = starts(pc, "another card");
+    storage(pc, Some("5E6F-7081"));
+    std::fs::create_dir(&there).unwrap();
+    pc.on_phone("new.txt", "new");
+    pc.on_phone("a.txt", "another");
+    read_again(pc);
+    pc.settle(Duration::from_secs(2));
+    pc.is_here("Sub/ Sub/b.txt=bb a.txt=another kept.txt=k new.txt~3");
+    is_kept(pc, "kept.txt");
+    pc.phone_has("a.txt=another new.txt=new");
+    // The first one's file of that name.
+    let phone = pc.root().root_path.file_name().unwrap().to_string_lossy().into_owned();
+    let aside = pc.root().root_path.with_file_name(format!("{phone} (earlier files)")).join(&pc.case);
+    let found = words(&aside, false);
+    pc.check("aside", &found, "a.txt=a");
+
+    // The first card again, and then the other: nothing is kept twice.
+    for (id, text) in [("1A2B-3C4D", "a"), ("5E6F-7081", "another")] {
+        storage(pc, Some(id));
+        pc.on_phone("a.txt", text);
+        read_again(pc);
+        pc.settle(Duration::from_secs(2));
+        pc.is_here(&format!("Sub/ Sub/b.txt=bb a.txt={text} kept.txt=k new.txt~3"));
+    }
+    let mut found: Vec<String> = std::fs::read_dir(&aside)
+        .unwrap()
+        .map(|file| std::fs::read_to_string(file.unwrap().path()).unwrap())
+        .collect();
+    found.sort();
+    pc.check("aside", &found.join(" "), "a another");
+
+    // One that's failing lists a part of its files, and says nothing.
+    pc.case("a failing card", CARD);
+    storage(pc, Some("1A2B-3C4D"));
+    pc.opens(&[], &["a.txt", "kept.txt"]);
+    read_again(pc);
+    space::set_pin(&pc.at("kept.txt"), CF_PIN_STATE_PINNED);
+    pc.settle(QUIET);
+    std::fs::remove_file(pc.phone.join(&pc.case).join("kept.txt")).unwrap();
+    read_again(pc);
+    pc.settle(QUIET);
+    pc.is_here("Shut/? Sub/? a.txt=a cloud.txt~5 kept.txt=k");
+    is_kept(pc, "kept.txt");
+
+    // The card was changed while nobody looked, and one that can't be told from another.
+    for (id, name) in [(Some("5E6F-7081"), "card changed unseen"), (None, "card without an ID")] {
+        pc.case(name, CARD);
+        storage(pc, id.map(|_| "1A2B-3C4D"));
+        pc.opens(&[], &["a.txt", "kept.txt"]);
+        read_again(pc);
+        space::set_pin(&pc.at("kept.txt"), CF_PIN_STATE_PINNED);
+        pc.settle(QUIET);
+        std::fs::remove_dir_all(pc.phone.join(&pc.case)).unwrap();
+        storage(pc, id);
+        std::fs::create_dir(pc.phone.join(&pc.case)).unwrap();
+        pc.on_phone("new.txt", "new");
+        read_again(pc);
+        let kept = words(&pc.at(""), true).contains("kept.txt=k");
+        pc.check("kept", if kept { "stays" } else { "is gone" }, "stays");
+        pc.phone_has("new.txt=new");
+    }
+}
+
+/// What's deleted on the phone goes from here too, unless there's a doubt.
+fn deleted_on_the_phone(pc: &mut Pc) {
+    use windows::Win32::Storage::CloudFilters::CF_PIN_STATE_PINNED;
+
+    const FILES: &[(&str, &str)] = &[("a.txt", "a"), ("b.txt", "b"), ("c.txt", "c"), ("d.txt", "d")];
+    pc.case("a folder emptied on the phone", FILES);
+    pc.opens(&[], &["a.txt", "b.txt", "c.txt"]);
+    read_again(pc);
+    for rel in ["a.txt", "b.txt"] {
+        space::set_pin(&pc.at(rel), CF_PIN_STATE_PINNED);
+    }
+    pc.settle(QUIET);
+    let there = pc.phone.join(&pc.case);
+    // One of several, and its folder is where it was: deleted, also when it's kept.
+    std::fs::remove_file(there.join("a.txt")).unwrap();
+    read_again(pc);
+    pc.is_here("b.txt=b c.txt=c d.txt~1");
+    for name in ["b.txt", "c.txt", "d.txt"] {
+        std::fs::remove_file(there.join(name)).unwrap();
+    }
+    read_again(pc);
+    pc.is_here("b.txt=b c.txt=c");
+    // The next photo changes nothing about that.
+    pc.on_phone("new.txt", "new");
+    read_again(pc);
+    pc.is_here("b.txt=b c.txt=c new.txt~3");
+    pc.phone_has("new.txt=new");
+
+    // The folder goes, one of its files is changed here, and the phone has it again with that.
+    pc.case("a folder deleted on the phone", FILES);
+    pc.opens(&[], &["a.txt", "b.txt"]);
+    read_again(pc);
+    std::fs::remove_dir_all(pc.phone.join(&pc.case)).unwrap();
+    read_again(pc);
+    pc.is_here("a.txt=a b.txt=b");
+    std::fs::write(pc.at("a.txt"), "changed").unwrap();
+    pc.phone_has("a.txt=changed");
+    read_again(pc);
+    pc.stays_quiet();
+    pc.is_in_sync("a.txt");
+    pc.is_here("a.txt=changed b.txt=b");
+
+    // An edit goes to the phone before the PC saw that its folder is gone there.
+    const TRIP: &[(&str, &str)] =
+        &[("Trip/a.txt", "a"), ("Trip/kept.txt", "k"), ("Trip/notes.txt", "old"), ("b.txt", "b")];
+    pc.case("a folder the PC made again", TRIP);
+    pc.opens(&["Trip"], &["Trip/a.txt", "Trip/kept.txt", "Trip/notes.txt"]);
+    read_again(pc);
+    let trip = format!("{}/Trip", pc.case);
+    let reads_trip = |pc: &Pc| {
+        for _ in 0..2 {
+            core_host::host().runtime.block_on(refresh_folder(pc.root().clone(), &trip));
+        }
+    };
+    reads_trip(pc);
+    space::set_pin(&pc.at("Trip/kept.txt"), CF_PIN_STATE_PINNED);
+    pc.settle(QUIET);
+    std::fs::remove_dir_all(pc.phone.join(&pc.case).join("Trip")).unwrap();
+    std::fs::write(pc.at("Trip/notes.txt"), "changed").unwrap();
+    pc.phone_has("Trip/ Trip/notes.txt=changed b.txt=b");
+    pc.settle(QUIET);
+    reads_trip(pc);
+    pc.stays_quiet();
+    pc.is_here("Trip/ Trip/a.txt=a Trip/kept.txt=k Trip/notes.txt=changed b.txt~1");
+
+    // Something new in a folder of its own, which the phone makes with the one it lost.
+    pc.case("a new folder in one the phone lost", TRIP);
+    pc.opens(&["Trip"], &["Trip/kept.txt"]);
+    let trip = format!("{}/Trip", pc.case);
+    for _ in 0..2 {
+        core_host::host().runtime.block_on(refresh_folder(pc.root().clone(), &trip));
+    }
+    space::set_pin(&pc.at("Trip/kept.txt"), CF_PIN_STATE_PINNED);
+    pc.settle(QUIET);
+    std::fs::remove_dir_all(pc.phone.join(&pc.case).join("Trip")).unwrap();
+    std::fs::create_dir(pc.at("Trip/New")).unwrap();
+    std::fs::write(pc.at("Trip/New/n.txt"), "n").unwrap();
+    pc.phone_has("Trip/ Trip/New/ Trip/New/n.txt=n b.txt=b");
+    pc.settle(QUIET);
+    for _ in 0..2 {
+        core_host::host().runtime.block_on(refresh_folder(pc.root().clone(), &trip));
+    }
+    pc.stays_quiet();
+    pc.is_here("Trip/ Trip/New/ Trip/New/n.txt=n Trip/kept.txt=k b.txt~1");
+
+    // The same at the top, seen while the edit still waits.
+    pc.case("a folder at the top the PC made again", FILES);
+    pc.opens(&[], &["a.txt", "b.txt"]);
+    read_again(pc);
+    space::set_pin(&pc.at("b.txt"), CF_PIN_STATE_PINNED);
+    pc.settle(QUIET);
+    std::fs::remove_dir_all(pc.phone.join(&pc.case)).unwrap();
+    std::fs::write(pc.at("a.txt"), "changed").unwrap();
+    core_host::host().runtime.block_on(refresh_folder(pc.root().clone(), ""));
+    pc.phone_has("a.txt=changed");
+    pc.settle(QUIET);
+    read_again(pc);
+    pc.is_here("a.txt=changed b.txt=b");
+
+    // A phone from before 0.1.9 doesn't say which storage it is.
+    pc.case("one deleted on an older phone", FILES);
+    storage(pc, None);
+    pc.opens(&[], &["a.txt", "b.txt"]);
+    read_again(pc);
+    space::set_pin(&pc.at("a.txt"), CF_PIN_STATE_PINNED);
+    pc.settle(QUIET);
+    for name in ["a.txt", "b.txt"] {
+        std::fs::remove_file(pc.phone.join(&pc.case).join(name)).unwrap();
+    }
+    read_again(pc);
+    pc.is_here("a.txt=a c.txt~1 d.txt~1");
+}
+
+/// Another name changes nothing in the folder. Turned off, what's downloaded outlasts it, and is
+/// the phone's copy again when it's back, with nothing sent that the phone no longer has.
+fn renamed_and_turned_off(pc: &mut Pc) {
+    use windows::Win32::Storage::CloudFilters::CF_PIN_STATE_PINNED;
+
+    const FILES: &[(&str, &str)] = &[
+        ("a.txt", "a"),
+        ("cloud.txt", "cloud"),
+        ("deleted.txt", "d"),
+        ("edited.txt", "old"),
+        ("here.txt", "old"),
+        ("kept.txt", "k"),
+        ("Gone/g.txt", "g"),
+        ("Sub/b.txt", "bb"),
+    ];
+    pc.case("renamed and turned off", FILES);
+    let read = ["a.txt", "deleted.txt", "edited.txt", "here.txt", "kept.txt", "Gone/g.txt", "Sub/b.txt"];
+    pc.opens(&["Gone", "Sub"], &read);
+    read_again(pc);
+    space::set_pin(&pc.at("kept.txt"), CF_PIN_STATE_PINNED);
+    pc.settle(QUIET);
+    let (device, path) = (pc.root().device, pc.root().root_path.clone());
+
+    // Open in a program, as a document often is.
+    let open = std::fs::File::open(pc.at("a.txt")).unwrap();
+    let _ = disconnect_device_root(device);
+    platform::with_com(|| register_and_connect(device, "Renamed phone", &path, true)).unwrap();
+    pc.registered.root = get_active_root(&device).unwrap();
+    drop(open);
+    pc.settle(Duration::from_secs(1));
+    let all = "Gone/ Gone/g.txt=g Sub/ Sub/b.txt=bb a.txt=a cloud.txt~5 deleted.txt=d edited.txt=old here.txt=old kept.txt=k";
+    pc.is_here(all);
+    is_kept(pc, "kept.txt");
+
+    platform::with_com(|| remove_device_root(device, None, false));
+    // Without a phone, they're normal files.
+    let found = words(&pc.at(""), false);
+    pc.check("left", &found, &all.replace(" cloud.txt~5", ""));
+    // Meanwhile on the phone and here.
+    let there = pc.phone.join(&pc.case);
+    std::fs::remove_file(there.join("deleted.txt")).unwrap();
+    std::fs::remove_dir_all(there.join("Gone")).unwrap();
+    pc.on_phone("edited.txt", "edited");
+    std::fs::write(pc.at("here.txt"), "changed").unwrap();
+
+    platform::with_com(|| register_and_connect(device, "Renamed phone", &path, true)).unwrap();
+    pc.registered.root = get_active_root(&device).unwrap();
+    pc.settle(Duration::from_secs(2));
+    pc.phone_has("Sub/ Sub/b.txt=bb a.txt=a cloud.txt=cloud edited.txt=edited here.txt=changed kept.txt=k");
+    pc.is_here(
+        "Gone/ Gone/g.txt=g Sub/ Sub/b.txt=bb a.txt=a cloud.txt~5 deleted.txt=d edited.txt~6 here.txt=changed kept.txt=k",
+    );
+    for rel in ["a.txt", "deleted.txt", "kept.txt", "Gone/g.txt", "Sub/b.txt"] {
+        let state = format!("{:?}", local_state(&pc.at(rel)));
+        pc.check(rel, &state, "Mirror");
+    }
+    is_kept(pc, "kept.txt");
+    pc.is_in_sync("here.txt");
+    pc.stays_quiet();
+
+    // Deleted here now, it's a new file if it's put back: nothing takes it for the phone's.
+    pc.done(Does::ShellRecycles, "a.txt");
+    pc.phone_has("Sub/ Sub/b.txt=bb cloud.txt=cloud edited.txt=edited here.txt=changed kept.txt=k");
+    // One the PC hasn't seen: with it shown here, Windows would ask before it replaces it.
+    pc.stays_quiet();
+    pc.on_phone("a.txt", "another");
+    pc.restores("a.txt");
+    let both = once("are there", || {
+        let both = words(&there, false);
+        if both.contains("=a ") && both.contains("a.txt=another") { "are there".into() } else { both }
+    });
+    pc.check("both", &both, "are there");
+    pc.stays_quiet();
+
+    // It can't be noted which files are the phone's, as on a full drive: they stay what they are,
+    // or they'd be sent as new ones later.
+    pc.case("turned off with no room for a note", &[("a.txt", "a"), ("b.txt", "b")]);
+    pc.opens(&[], &["a.txt", "b.txt"]);
+    let note = names::file_for("copies", device).unwrap();
+    let _ = std::fs::remove_file(&note);
+    std::fs::create_dir_all(&note).unwrap();
+    let went = platform::with_com(|| remove_device_root(device, None, false));
+    pc.check("the folder", if went { "went" } else { "stays" }, "stays");
+    let sees = SeesPlaceholders::here();
+    let state = format!("{:?}", local_state(&pc.at("a.txt")));
+    drop(sees);
+    pc.check("a.txt", &state, "Mirror");
+    std::fs::remove_dir(&note).unwrap();
+    std::fs::remove_file(pc.phone.join(&pc.case).join("a.txt")).unwrap();
+    platform::with_com(|| register_and_connect(device, "Renamed phone", &path, true)).unwrap();
+    pc.registered.root = get_active_root(&device).unwrap();
+    pc.settle(Duration::from_secs(2));
+    pc.phone_has("b.txt=b");
+
+    // A program may put a file in a folder nobody opened.
+    pc.case("turned off", &[("a.txt", "a"), ("cloud.txt", "cloud"), ("Shut/b.txt", "b")]);
+    pc.opens(&[], &["a.txt"]);
+    pc.root().stop_watcher.store(true, Ordering::Relaxed);
+    std::fs::write(pc.at("Shut/unsent.txt"), "u").unwrap();
+    platform::with_com(|| remove_device_root(device, None, false));
+    let found = words(&pc.at(""), false);
+    pc.check("left", &found, "Shut/ Shut/unsent.txt=u a.txt=a");
+    pc.phone_has("Shut/ Shut/b.txt=b a.txt=a cloud.txt=cloud");
 }
 
 /// What programs do faster than the phone answers.

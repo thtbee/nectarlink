@@ -1,7 +1,7 @@
 # NectarLink for KDE Plasma
 
 A widget for Plasma 6: the phone and its battery in a panel or on the desktop. Clicked open, it shows each
-paired device, rings it, and sends it the clipboard and files. Drop files on it to send them. How to use it is
+paired device, rings it, clears its notifications, and sends it the clipboard and files. Drop files on it, or paste them, to send them. How to use it is
 in the [guide](../../docs/guide/desktop-surfaces.md#on-kde-plasma).
 
 | Path | What it is |
@@ -10,7 +10,7 @@ in the [guide](../../docs/guide/desktop-surfaces.md#on-kde-plasma).
 | `package/contents/ui/Agent.qml` | The only place that runs a command: `nectarlink-agent widget` ([docs/api.md](../../docs/api.md#widgets-level-3)) |
 | `package/contents/code/agent.sh` | Finds `nectarlink-agent`, however NectarLink was installed |
 | `pack.py` | Checks the package and packs it into a `.plasmoid` |
-| `messages.sh`, `po/` | Its texts, for translating |
+| `messages.sh`, `po/` | Its texts, in every language of the app |
 | `tests/` | Its tests |
 
 ```sh
@@ -27,6 +27,10 @@ What to know before changing it:
 
 - **Names, titles and paths are other people's text.** Every label is `Text.PlainText` (`pack.py --check`
   looks), and every word of a command goes through `quote()` in `widget.js`.
+- **A new or changed text needs all its languages.** Run `messages.sh` (it needs gettext), then fill each
+  `po/<language>.po`, in the app's own words where it has them. `pack.py --check` names what's missing. Its
+  description in Plasma's list of widgets is in `metadata.json`. `pack.py` compiles the catalogues into
+  `contents/locale/`, where Plasma looks for a widget's own.
 - **It doesn't poll.** `--since` waits for a change, up to 20 seconds, and is run again. Plasma gives a widget a
   command's output only once the command has ended, so `--follow` can't work here.
 - **The packages carry it** (`desktop/packaging/linux/install-plasma-widget.sh`), and the `.plasmoid` is a release

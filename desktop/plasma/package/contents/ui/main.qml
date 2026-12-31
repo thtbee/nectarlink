@@ -5,6 +5,7 @@ import QtQuick.Dialogs
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
+import org.kde.kquickcontrolsaddons as KQuickControlsAddons
 import "../code/widget.js" as Widget
 
 // NectarLink in a panel or on the desktop.
@@ -137,6 +138,27 @@ PlasmoidItem {
         forget.restart()
     }
 
+    // Ctrl+V with files on the clipboard: like dropping them on `device`. With
+    // none, each device says how it gets them. Returns whether they were sent.
+    function paste(event, device) {
+        if (!event.matches(StandardKey.Paste) || devices.length === 0)
+            return false
+        const urls = clipboard.contentFormat("text/uri-list")
+        if (!urls || urls.length === 0)
+            return false
+        event.accepted = true
+        // Held down, it's still one paste.
+        if (event.isAutoRepeat)
+            return false
+        if (device) {
+            sendFiles(device, urls)
+            return true
+        }
+        for (const each of devices)
+            say(each, i18nc("@info under each of several devices", "Point here and paste again to send"))
+        return false
+    }
+
     function dragEntered() {
         dragEnd.stop()
         dragging = true
@@ -206,6 +228,8 @@ PlasmoidItem {
         active: root.Window.window !== null && root.Window.window.visible
         eager: root.expanded
     }
+
+    KQuickControlsAddons.Clipboard { id: clipboard }
 
     Timer {
         id: forget

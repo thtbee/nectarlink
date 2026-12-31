@@ -306,6 +306,7 @@ NativeWindow {
                     : window.phase === "working" ? Setup.step
                     : window.removing
                     ? qsTr("This uninstalls NectarLink and deletes its settings and pairings on this PC. Files you received stay in %1.").arg(Setup.receivedFolder)
+                      + (Setup.hasTextsBackup ? "\n\n" + qsTr("The backup of your phone's texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.") : "")
                     : Setup.kind === "update"
                     ? qsTr("Update from %1 to %2. Your settings and pairings stay.").arg(Setup.installedVersion).arg(Setup.version)
                     : Setup.kind === "reinstall"

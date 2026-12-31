@@ -84,7 +84,11 @@ pub(super) fn serve_and_mount(listener: TcpListener, mounted: &Arc<MountedDevice
         if mounted.stop.load(Ordering::Acquire) {
             break;
         }
-        let Ok(stream) = incoming else { continue };
+        let Ok(stream) = incoming else {
+            // Out of sockets or the like: don't spin while it lasts.
+            std::thread::sleep(Duration::from_millis(100));
+            continue;
+        };
         if mounted.stop.load(Ordering::Acquire) {
             break;
         }

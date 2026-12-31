@@ -3,6 +3,7 @@
 //! Who is around the monitors, and the hooks: in only while one of them can
 //! take the mouse.
 
+#[cfg(windows)]
 use std::path::PathBuf;
 use std::sync::{
     Arc, Mutex,
@@ -22,7 +23,7 @@ use super::{
 };
 use crate::{
     platform::pointer_hooks as hooks,
-    pointer_flow::{Edge, Edges, Monitor, Place},
+    pointer_flow::{Edges, Monitor, Place},
 };
 
 /// The devices around the monitors, and their edges.
@@ -35,7 +36,7 @@ static HOOKS: Mutex<Option<hooks::Running>> = Mutex::new(None);
 const SETTLE: Duration = Duration::from_secs(1);
 
 /// The edges that send the mouse over now.
-fn edges() -> Arc<Edges> {
+pub(crate) fn edges() -> Arc<Edges> {
     AROUND.edges()
 }
 
@@ -50,7 +51,7 @@ pub(crate) fn from_nearest_edge(x: i32, y: i32) -> i32 {
 /// ([`Edges::held_at`]).
 #[cfg(windows)]
 pub(crate) fn held_at(from: (i32, i32), x: i32, y: i32) -> Option<(i32, i32)> {
-    with_edges(|edges| edges.held_at(from, x, y))
+    with_edges(|edges| edges.held_at(from, x, y, super::EDGE_IN_USE.load(Ordering::Acquire)))
 }
 
 /// Asks this thread's copy of the list, taken again when it's old.
@@ -86,6 +87,7 @@ pub fn monitors() -> Vec<Monitor> {
 }
 
 /// The shortcut that takes the mouse to a device beside the PC, or back.
+#[cfg(windows)]
 pub fn switch() {
     if is_configured() {
         queue(Event::Switch);
@@ -110,7 +112,7 @@ pub fn lock_phone_there() -> bool {
 /// Share sheet, and not an offline phone, whose Share sheet would open whenever
 /// the queued files reached it.
 #[cfg(windows)]
-pub(crate) fn drop_edges() -> Vec<Edge> {
+pub(crate) fn drop_edges() -> Vec<crate::pointer_flow::Edge> {
     if hooks::has_the_mouse() || hooks::pc_has_the_mouse().is_some() {
         return Vec::new();
     }
@@ -122,7 +124,7 @@ pub(crate) fn drop_edges() -> Vec<Edge> {
 /// sheet and the mouse over at (`x`, `y`). False when that phone isn't there
 /// any more.
 #[cfg(windows)]
-pub(crate) fn queue_file_drop(edge: Edge, x: i32, y: i32, paths: Vec<PathBuf>) -> bool {
+pub(crate) fn queue_file_drop(edge: crate::pointer_flow::Edge, x: i32, y: i32, paths: Vec<PathBuf>) -> bool {
     drop_edges().contains(&edge)
         && !hooks::has_the_mouse()
         && lock(&EVENTS).as_ref().is_some_and(|tx| tx.send(Event::FilesDropped { edge, x, y, paths }).is_ok())
@@ -188,28 +190,27 @@ fn refresh() {
         },
         |wanted| {
             let mut running = lock(&HOOKS);
-            match (wanted, *running) {
-                (true, None) => {
-                    *running = hooks::start_hooks();
-                    tracing::debug!(
-                        hooks = running.is_some(),
-                        "watching the mouse for the devices beside the PC"
-                    );
-                }
-                (false, Some(hooks)) => {
-                    *running = None;
-                    hooks::stop_hooks(hooks);
-                    tracing::debug!("not watching the mouse any more");
-                }
-                _ => {}
+            if wanted && running.is_none() {
+                *running = hooks::start_hooks();
+                tracing::debug!(
+                    hooks = running.is_some(),
+                    "watching the mouse for the devices beside the PC"
+                );
+            } else if !wanted && let Some(hooks) = running.take() {
+                hooks::stop_hooks(hooks);
+                tracing::debug!("not watching the mouse any more");
+            }
+            #[cfg(target_os = "macos")]
+            if running.is_none() && somebody_is_there(&AROUND.places(), device_is_there) {
+                try_again_later();
             }
         },
     );
 }
 
 /// The system doesn't say which monitor is which while it asks for permission
-/// (UAC), which it does for two minutes at most. After the lock screen
-/// [`screens_changed`] looks again.
+/// (UAC), which it does for two minutes at most: one could be another by then.
+/// After the lock screen [`screens_changed`] looks again.
 fn look_until_known() {
     static LOOKING: AtomicBool = AtomicBool::new(false);
     if LOOKING.swap(true, Ordering::AcqRel) {
@@ -225,6 +226,29 @@ fn look_until_known() {
             }
         }
         LOOKING.store(false, Ordering::Release);
+    });
+}
+
+/// Whether one of the devices around the monitors could take the mouse.
+#[cfg(any(target_os = "macos", test))]
+fn somebody_is_there(places: &[Place], is_there: impl Fn(DeviceId) -> bool) -> bool {
+    places.iter().any(|place| place.on && is_there(place.device))
+}
+
+/// Looks again until the hooks run, for as long as a device is there. macOS may not allow them
+/// yet, with the user on the way to System Settings. Or there was no edge: its displays were
+/// asleep as the device connected, or the one it sits at wasn't plugged in. While the hooks don't
+/// run nobody here hears that the displays changed.
+#[cfg(target_os = "macos")]
+fn try_again_later() {
+    static WAITING: AtomicBool = AtomicBool::new(false);
+    if WAITING.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    nectarlink_core::threads::spawn("pointer-hooks-later", || {
+        std::thread::sleep(Duration::from_secs(5));
+        WAITING.store(false, Ordering::Release);
+        refresh();
     });
 }
 
@@ -253,12 +277,12 @@ pub fn screens_changed() {
 
 /// The page that shows the monitors has them as they are now, if it's open.
 fn show_monitors() {
-    #[cfg(windows)]
     crate::bridge::prefs::read_beside_layout();
 }
 
-/// The computer was locked: the mouse comes back, or what's typed first after
+/// Windows was locked: the mouse comes back, or what's typed first after
 /// unlocking would go to the phone.
+#[cfg(windows)]
 pub fn session_locked() {
     queue(Event::Locked);
 }
@@ -291,6 +315,17 @@ pub fn on_event(event: &nectarlink_core::NodeEvent) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pointer_flow::Side;
+
+    #[test]
+    fn the_mac_goes_on_looking_only_for_a_device_that_is_there() {
+        let (here, away) = (DeviceId([1; 32]), DeviceId([2; 32]));
+        let place = |device, on| Place { device, side: Side::Left, monitor: None, on };
+        let is_there = |device: DeviceId| device == here;
+        assert!(somebody_is_there(&[place(away, true), place(here, true)], is_there));
+        assert!(!somebody_is_there(&[place(away, true), place(here, false)], is_there));
+        assert!(!somebody_is_there(&[], is_there));
+    }
 
     #[test]
     fn a_flow_that_crashed_isnt_heard_any_more() {

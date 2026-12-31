@@ -65,6 +65,10 @@ pub mod mirror {
     /// phone its window's real pixels and `dpi`; any other phone gets twice
     /// the window's logical size and no `dpi`, as before.
     pub const RESIZE_DPI: &str = "mirror.resize.dpi";
+    /// Offered with [`VIRTUAL_DISPLAY`] by phones whose app windows can go on
+    /// with what the app has open on the phone (`continue_open` on
+    /// `mirror.start`), and give it back when they close.
+    pub const APP_CONTINUE: &str = "mirror.app_continue";
     /// Offered by both devices that distinguish secondary Android app profiles
     /// (`user_id` and `profile_kind` on `mirror.apps`, `app_user` on `mirror.start`).
     pub const APP_PROFILES: &str = "mirror.app_profiles";
@@ -101,6 +105,9 @@ pub mod mirror {
     /// (`pointer` on a `mirror.input` touch, #739): only with the Elevated
     /// shell helper, which injects them as one multi-touch gesture.
     pub const TOUCH_MULTI: &str = "mirror.touch.multi";
+    /// Offered by phones that take the PC's mouse as a mouse (`mouse` in
+    /// `mirror.input`, #1856): with the Elevated shell helper, which injects it.
+    pub const INPUT_MOUSE: &str = "mirror.input.mouse";
     /// Offered by phones that take the `lock` key while mirroring is on for
     /// the PC, though it doesn't show their screen and its mouse isn't there
     /// (#1633). Others drop it then.
@@ -218,6 +225,28 @@ pub mod mirror {
     /// `mirror.notice` for session 0: the PC's user said no to showing its
     /// screen to the other PC, or nobody answered.
     pub const NOTICE_PC_REFUSED: &str = "pc_refused";
+    /// Offered by phones and tablets whose screen another phone or tablet can
+    /// ask for (docs/protocol/mirror.md §10): their user answers each time.
+    pub const CAPTURE_PHONE: &str = "mirror.capture.phone";
+    /// Offered by phones and tablets that can see another one's screen.
+    pub const VIEW_PHONE: &str = "mirror.view.phone";
+    /// Error codes of a phone that doesn't put another phone's question up:
+    /// it's locked, the two aren't directly on one network, there were too
+    /// many questions, or it has no way to ask now.
+    pub const ERR_PHONE_LOCKED: &str = "PHONE_LOCKED";
+    pub const ERR_NOT_LOCAL: &str = "NOT_LOCAL";
+    pub const ERR_ASK_LATER: &str = "ASK_LATER";
+    pub const ERR_CANT_ASK: &str = "CANT_ASK";
+    /// `mirror.notice` for session 0, from a phone to the phone or tablet that
+    /// asked for its screen or sees it: why that's over.
+    pub const NOTICE_PHONE_REFUSED: &str = "phone_refused";
+    pub const NOTICE_PHONE_NO_ANSWER: &str = "phone_no_answer";
+    pub const NOTICE_PHONE_LOCKED: &str = "phone_locked";
+    pub const NOTICE_PHONE_STOPPED: &str = "phone_stopped";
+    /// It ended by itself: half an hour is over, or nobody touched the phone.
+    pub const NOTICE_PHONE_TIME_UP: &str = "phone_time_up";
+    pub const NOTICE_PHONE_NOT_LOCAL: &str = "phone_not_local";
+    pub const NOTICE_PHONE_CAPTURE_FAILED: &str = "phone_capture_failed";
     /// Screens in a `mirror.displays` answer, at most.
     pub const MAX_DISPLAYS: usize = 16;
     /// Highest secondary Android user profile id (`user_id` / `app_user`).
@@ -427,6 +456,12 @@ pub struct MirrorStart {
     /// sent to a PC that offers [`mirror::MONITOR`]; others ignore it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub monitor: Option<MirrorMonitor>,
+    /// Go on with what [`MirrorStart::app`] has open on the phone instead of
+    /// starting it anew beside that, and give it back when the window closes.
+    /// Only with `app`, and only to a phone offering
+    /// [`mirror::APP_CONTINUE`]; others ignore it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub continue_open: bool,
 }
 
 /// The monitor another PC's screen is shown on ([`MirrorStart::monitor`]), in
@@ -467,6 +502,7 @@ impl std::fmt::Debug for MirrorStart {
             .field("notification_key", &self.notification_key.is_some())
             .field("camera", &self.camera)
             .field("monitor", &self.monitor)
+            .field("continue_open", &self.continue_open)
             .finish()
     }
 }
@@ -474,6 +510,10 @@ impl std::fmt::Debug for MirrorStart {
 impl MirrorStart {
     /// The screen without an app, or an app with a session of its own.
     pub fn is_valid(&self) -> bool {
+        // Only an app has something open to go on with.
+        if self.continue_open && self.app.is_none() {
+            return false;
+        }
         // A monitor shows a whole screen.
         if self.monitor.is_some_and(|monitor| {
             !monitor.is_valid()

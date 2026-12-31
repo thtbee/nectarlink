@@ -16,6 +16,9 @@ QtObject {
     property string outputName: ""
     property string outputs: "[]"
     property string phase: "off"
+    property bool autoStart: false
+    property bool autoStartSupported: true
+    function setStartWithApps(on) { autoStart = on }
     function refresh() {}
     function setLoudness(percent) {}
     // What was asked, for tests that look.

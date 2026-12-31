@@ -100,9 +100,15 @@ pub mod qobject {
         /// unloads so the window can be destroyed in the background.
         #[qproperty(QString, current_page)]
         #[qproperty(i32, current_device)]
+        /// The ID of the device that's shown ("" without one). `current_device`
+        /// is only its row, which moves whenever the list is sorted again.
+        #[qproperty(QString, selected_device_id)]
         /// Phone number to pre-fill in the Calls page dialer when opened from a
         /// clipboard context chip ("" when none).
         #[qproperty(QString, pending_dial)]
+        /// The tray menu asked to clear every phone's notifications (#1885): the
+        /// Notifications page asks, and takes this back.
+        #[qproperty(bool, clear_notifications_asked)]
         /// Command Palette state and latest open latency measurement.
         #[qproperty(bool, command_palette_open)]
         #[qproperty(f64, command_palette_open_ms)]
@@ -183,10 +189,22 @@ pub mod qobject {
             edge: &QString,
             position: &QString,
         );
-        /// Asks Hyprland to make this app's window titled `title` `width` by `height` pixels,
-        /// which it does only while the window floats. Nothing elsewhere.
+        /// Asks Hyprland to make this app's window titled `title`, now `from_width` by
+        /// `from_height` pixels, `width` by `height`, which it does only while the window
+        /// floats. Nothing elsewhere.
         #[qinvokable]
-        fn size_on_hyprland(self: &AppController, title: &QString, width: i32, height: i32);
+        fn size_on_hyprland(
+            self: &AppController,
+            title: &QString,
+            from_width: i32,
+            from_height: i32,
+            width: i32,
+            height: i32,
+        );
+        /// Asks niri whether this app's window titled `title` floats. The answer comes in
+        /// `niriWindowFound`, or not at all. Nothing elsewhere.
+        #[qinvokable]
+        fn look_on_niri(self: &AppController, title: &QString);
         /// Whether the pointer is inside `(x, y, width, height)`, in physical pixels.
         #[qinvokable]
         fn pointer_inside(self: &AppController, x: i32, y: i32, width: i32, height: i32) -> bool;
@@ -486,6 +504,9 @@ pub mod qobject {
         /// nothing, 1 an app window, 2 a full-screen app.
         #[qsignal]
         fn island_cover_found(self: Pin<&mut AppController>, cover: i32);
+        /// Whether the window titled `title` floats on niri, answering `lookOnNiri`.
+        #[qsignal]
+        fn niri_window_found(self: Pin<&mut AppController>, title: QString, floating: bool);
         /// Show the main window (tray click, second launch).
         #[qsignal]
         fn activate_requested(self: Pin<&mut AppController>);
@@ -548,7 +569,9 @@ pub struct AppControllerRust {
     layer_shell_supported: bool,
     current_page: QString,
     current_device: i32,
+    selected_device_id: QString,
     pending_dial: QString,
+    clear_notifications_asked: bool,
     command_palette_open: bool,
     command_palette_open_ms: f64,
     guide_doc_open: bool,
@@ -560,6 +583,8 @@ pub struct AppControllerRust {
     selected: Option<(DeviceId, i32)>,
     last_tray_tooltip: String,
     last_tray_batteries: Vec<String>,
+    /// Whether the tray's menu offers to clear phone notifications.
+    tray_can_clear: bool,
     tray: Option<tray::Tray>,
     /// The media tray icon (#911), while it's turned on.
     #[cfg(any(windows, target_os = "linux"))]
@@ -627,18 +652,14 @@ impl cxx_qt::Initialize for qobject::AppController {
             .connect_current_device_changed(
                 |c| {
                     CURRENT_DEVICE.store(c.current_device, Ordering::Relaxed);
+                    // refresh notes the device itself once it has moved the row.
                     if !MOVING_SELECTION.load(Ordering::Relaxed) {
                         DEVICE_PICKED.store(true, Ordering::Relaxed);
+                        let id = selected_device(c.current_device).filter(|_| c.current_device >= 0);
+                        c.remember_selected(id);
                     }
                 },
                 cxx_qt::ConnectionType::DirectConnection,
-            )
-            .release();
-        // Queued: Rust also changes the selection, from inside refresh.
-        self.as_mut()
-            .connect_current_device_changed(
-                |c| c.remember_selected(),
-                cxx_qt::ConnectionType::QueuedConnection,
             )
             .release();
         super::home_discovery::sync_localsend();
@@ -670,6 +691,9 @@ impl cxx_qt::Initialize for qobject::AppController {
             super::home_discovery::sync_localsend();
         });
 
+        if crate::trial::running() {
+            return;
+        }
         let labels = tray::MenuLabels {
             open: tr!("App", "Open NectarLink"),
             now_playing: tr!("App", "Now playing"),
@@ -681,6 +705,7 @@ impl cxx_qt::Initialize for qobject::AppController {
             open_link: tr!("App", "Open copied link on phone"),
             pause_notifications: tr!("App", "Pause phone notifications"),
             resume_notifications: tr!("App", "Resume phone notifications"),
+            clear_notifications: tr!("App", "Clear phone notifications…"),
             show_island: tr!("App", "Show Nectar Island"),
             quit: tr!("App", "Quit NectarLink"),
         };
@@ -691,6 +716,12 @@ impl cxx_qt::Initialize for qobject::AppController {
                 tray.set_notifications_paused(crate::notifications::paused());
                 self.as_mut().rust_mut().tray = Some(tray);
                 crate::note_tray_ready();
+                super::subscribe(
+                    self.qt_thread(),
+                    Changes::NOTIFICATIONS | Changes::APPS,
+                    Self::refresh_tray_notifications,
+                );
+                self.as_mut().refresh_tray_notifications();
             }
             Err(e) => tracing::warn!(error = %e, "no tray icon"),
         }
@@ -769,6 +800,18 @@ impl qobject::AppController {
         self.apply_tray_tooltip(devices, online, battery, waiting_count);
     }
 
+    /// Whether the tray's menu can clear phone notifications now.
+    fn refresh_tray_notifications(mut self: Pin<&mut Self>) {
+        let can = core_host::host().hub.read(|s| s.dismissible(None).next().is_some());
+        if self.rust().tray_can_clear == can {
+            return;
+        }
+        if let Some(tray) = self.rust().tray.as_ref() {
+            tray.set_can_clear_notifications(can);
+        }
+        self.as_mut().rust_mut().tray_can_clear = can;
+    }
+
     fn apply_tray_tooltip(
         mut self: Pin<&mut Self>,
         devices: usize,
@@ -841,7 +884,10 @@ impl qobject::AppController {
         {
             DEVICE_PICKED.store(false, Ordering::Relaxed);
         }
-        self.as_mut().remember_selected();
+        // From the rows the selection was worked out from: the hub may have
+        // sorted them again since.
+        let shown = usize::try_from(*self.current_device()).ok().and_then(|row| rows.get(row));
+        self.as_mut().remember_selected(shown.map(|(id, _)| *id));
         // The Shelf sends to the main window's device. It rebuilds on these
         // changes too, maybe before this refresh moved the selection: a moved
         // selection rebuilds it again.
@@ -1285,7 +1331,7 @@ impl qobject::AppController {
     }
 
     pub fn sends_mouse(&self) -> bool {
-        cfg!(windows)
+        cfg!(any(windows, target_os = "macos"))
     }
 
     pub fn mac_input_pane(&self) -> QString {
@@ -1537,13 +1583,33 @@ impl qobject::AppController {
         });
     }
 
-    pub fn size_on_hyprland(&self, title: &QString, width: i32, height: i32) {
+    pub fn size_on_hyprland(
+        &self,
+        title: &QString,
+        from_width: i32,
+        from_height: i32,
+        width: i32,
+        height: i32,
+    ) {
         #[cfg(target_os = "linux")]
         if *self.on_hyprland() {
-            platform::hyprland::size_window(title.to_string(), width, height);
+            platform::hyprland::size_window(title.to_string(), (from_width, from_height), (width, height));
         }
         #[cfg(not(target_os = "linux"))]
-        let _ = (title, width, height);
+        let _ = (title, from_width, from_height, width, height);
+    }
+
+    pub fn look_on_niri(&self, title: &QString) {
+        #[cfg(target_os = "linux")]
+        if *self.on_niri() {
+            let qt = self.qt_thread();
+            platform::niri::look(title.to_string(), move |title, floating| {
+                let _ = qt.queue(move |object| object.niri_window_found(QString::from(&title), floating));
+            });
+        }
+        // The signal is there everywhere: the QML that listens is the same.
+        #[cfg(not(target_os = "linux"))]
+        let _ = (title, qobject::AppController::niri_window_found);
     }
 
     pub fn place_island_on_hyprland(
@@ -1707,11 +1773,13 @@ fn next_selection(
 }
 
 impl qobject::AppController {
-    /// Notes which phone the selected row is, so a reorder can't swap it for another.
-    fn remember_selected(mut self: Pin<&mut Self>) {
+    /// Notes which device the selected row is, so a reorder can't swap it for
+    /// another, and tells the pages.
+    fn remember_selected(mut self: Pin<&mut Self>, id: Option<DeviceId>) {
         let idx = *self.current_device();
-        let id = selected_device(idx).filter(|_| idx >= 0);
         self.as_mut().rust_mut().selected = id.map(|id| (id, idx));
+        let id = id.map(|id| QString::from(&id.to_string())).unwrap_or_default();
+        self.set_selected_device_id(id);
     }
 }
 

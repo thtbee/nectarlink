@@ -84,6 +84,27 @@ fn plain_tiles_keep_their_kinds_alone_and_inside_other_tiles() {
 }
 
 #[test]
+fn an_app_group_tile_is_one_every_phone_knows() {
+    let group = DeckAction::AppGroup { group: "0b1c-updates".into() };
+    assert_eq!(group.kind(), deck_kinds::APP_GROUP);
+    let json = serde_json::to_string(&group).unwrap();
+    assert_eq!(json, r#"{"kind":"app_group","group":"0b1c-updates"}"#);
+    assert_eq!(serde_json::from_str::<DeckAction>(&json).unwrap(), group);
+    assert!(group.is_valid() && group.fits_in_macro() && !group.requires_commands_toggle());
+    assert!(!DeckAction::AppGroup { group: "../up".into() }.is_valid());
+
+    let mut config = DeckConfig::default_deck();
+    config.pages[0].tiles[0].action = group.clone();
+    config.pages[0].tiles[0].label = "Updates".into();
+    let kept = config.sanitized().unwrap();
+    assert_eq!(kept.pages[0].tiles[0].action, group, "the PC keeps what it is");
+    let wire = kept.to_wire_layout();
+    assert!(wire.is_valid());
+    assert_eq!(wire.pages[0].tiles[0].kind, deck_kinds::LAUNCH_APP);
+    assert_eq!(wire.pages[0].tiles[0].label, "Updates");
+}
+
+#[test]
 fn a_touchpad_tile_goes_to_the_phone_and_stands_alone() {
     let pad = DeckAction::Touchpad;
     assert_eq!(pad.kind(), deck_kinds::TOUCHPAD);

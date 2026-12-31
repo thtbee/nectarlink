@@ -107,6 +107,7 @@ fn every_field_set() -> Settings {
         call_speaker: Some("{0.0.0.00000000}.{headset}".into()),
         webcam_file: Some("clip.mp4".into()),
         received_folder: Some(PathBuf::from("received")),
+        phones_folder: Some(PathBuf::from("phones")),
         clipboard_excluded_apps: vec!["KeePassXC.exe".into()],
         clipboard_history_excluded_apps: vec!["Signal.exe".into()],
         beside_places: vec![BesidePlace {
@@ -145,6 +146,7 @@ fn every_field_set() -> Settings {
             id: "adb-1".into(),
             name: "Unlock".into(),
             command: "shell input text 4711".into(),
+            commands: Vec::new(),
         }],
         automation_rules: vec![crate::automations::AutomationRule {
             id: "rule".into(),

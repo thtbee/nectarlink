@@ -111,6 +111,33 @@ SettingsSection {
 
                 Divider { width: parent.width }
 
+                // #1856. Touch stays the default: every app knows a finger.
+                ListRow {
+                    objectName: "mirrorMouseRow"
+                    // The phones that are here and take only taps, whatever this says.
+                    readonly property string tapsOnly: {
+                        AppController.capsRevision
+                        if (!Preferences.mirrorMouse || !settingsLogic)
+                            return ""
+                        return settingsLogic.devices.filter((d) => d.online && d.role !== "pc" && !Mirror.takesMouse(d.id))
+                            .map((d) => d.name).join(", ")
+                    }
+                    width: parent.width
+                    iconPath: StrokeIcons.settingsPointer
+                    title: qsTranslate("SettingsPage", "Real mouse in apps")
+                    newKey: "mirror-mouse"
+                    description: qsTranslate("SettingsPage", "Apps on the phone see a mouse instead of a finger: hover, right-click, middle-click and the wheel. Esc is Back. Needs Elevated on the phone.")
+                    reason: tapsOnly.length > 0
+                        ? qsTranslate("SettingsPage", "Still a finger on %1: it needs Elevated and NectarLink 0.1.9.").arg(tapsOnly) : ""
+                    Toggle {
+                        label: qsTranslate("SettingsPage", "Real mouse in apps")
+                        checked: Preferences.mirrorMouse
+                        onToggled: (on) => Preferences.mirrorMouse = on
+                    }
+                }
+
+                Divider { width: parent.width }
+
                 ListRow {
                     width: parent.width
                     iconPath: StrokeIcons.eyeOff
@@ -206,6 +233,25 @@ SettingsSection {
                         ]
                         value: String(Preferences.pcScreenFps)
                         onPicked: (value) => Preferences.pcScreenFps = Number(value)
+                    }
+                }
+                Divider { width: parent.width; visible: extraMonitorRow.visible }
+                // #1808: one that a virtual display driver makes, shown on another PC.
+                ListRow {
+                    id: extraMonitorRow
+                    objectName: "extraMonitorRow"
+                    readonly property bool platformExcluded: Qt.platform.os !== "windows"
+                    visible: !platformExcluded
+                    width: parent.width
+                    iconPath: StrokeIcons.window
+                    title: qsTranslate("SettingsPage", "Turn off the extra monitor when it isn't used")
+                    description: qsTranslate("SettingsPage", "Windows turns off a virtual monitor of this PC 30 seconds after another PC stops showing it. It's back in its place when that PC shows it again.")
+                    newKey: "extra-monitor"
+                    Toggle {
+                        objectName: "extraMonitorToggle"
+                        label: qsTranslate("SettingsPage", "Turn off the extra monitor when it isn't used")
+                        checked: Preferences.extraMonitorFollows
+                        onToggled: (on) => Preferences.extraMonitorFollows = on
                     }
                 }
             }

@@ -858,13 +858,13 @@ class ScreenQuestionTest {
 
     private fun mapsWindow(session: UInt) = MirrorOptions(
         maxSize = 1920u, fps = 60u, bitrate = 8_000_000u, audio = false, session = session, app = "maps", stayAwake = false,
-        screenOff = false, soundOnly = false, appUser = null, noPrompt = false, notificationKey = null,
+        screenOff = false, soundOnly = false, appUser = null, noPrompt = false, notificationKey = null, continueOpen = false,
     )
 
     /** Opens a window through the helper, which takes long enough for [meanwhile]. */
     private fun openWhile(session: UInt, meanwhile: () -> Unit): Pair<Boolean, Still> {
         val stream = Still()
-        appWindows.launch = { _, _, _, _ ->
+        appWindows.launch = { _, _, _, _, _ ->
             meanwhile()
             stream
         }

@@ -93,9 +93,15 @@ for f in /usr/bin/nectarlink /usr/lib/systemd/user/nectarlink-node.service /usr/
     test -f "${WORK}/deb-content${f}"
     grep -qx "${f}" "${WORK}/rpm-content"
 done
-# The widget for KDE Plasma, in all three, and all of it.
+# The widget for KDE Plasma, in all three, and all of it, in every language.
 WIDGET=share/plasma/plasmoids/org.nectarlink.phone
-(cd "${SCRIPT_DIR}/../../plasma/package" && find . -type f | sort) > "${WORK}/widget-files"
+{
+    (cd "${SCRIPT_DIR}/../../plasma/package" && find . -type f)
+    for po in "${SCRIPT_DIR}"/../../plasma/po/*.po; do
+        echo "./contents/locale/$(basename "${po}" .po)/LC_MESSAGES/plasma_applet_org.nectarlink.phone.mo"
+    done
+} | sort > "${WORK}/widget-files"
+grep -qF ./contents/locale/pt_BR/ "${WORK}/widget-files"
 (cd "${WORK}/deb-content/usr/${WIDGET}" && find . -type f | sort) | diff "${WORK}/widget-files" -
 sed -n "s|^/usr/${WIDGET}/\(.*\..*\)\$|./\1|p" "${WORK}/rpm-content" | sort | diff "${WORK}/widget-files" -
 # The rule that lets the phone type and point, in both, and the same as install.sh writes for the tarball.

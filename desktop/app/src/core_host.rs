@@ -883,9 +883,11 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         // The core can start before the settings are applied: its name is read here.
         crate::settings::set_own_name(settings.own_name.clone());
         crate::settings::set_received_folder(settings.received_folder.clone());
+        crate::settings::set_phones_folder(settings.phones_folder.clone());
         use_received_folder();
         let mut config = NodeConfig::new(&data_dir, this_device(), env!("CARGO_PKG_VERSION"));
         config.account = this_account(&data_dir);
+        config.computer = crate::platform::computer_id();
         config.key_protector = Some(protector.clone());
         config.downloads_dir = Some(downloads_dir());
         config.adb_server = adb_enabled().then(nectarlink_core::configured_adb_server);
@@ -916,6 +918,7 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
             s.status = Some(CoreStatus::KeyLocked(why));
             Changes::STATUS
         });
+        crate::updater::core_cant_start();
         KEY_WAKE.notified().await;
         host.hub.update(|s| {
             s.status = Some(CoreStatus::Starting);
@@ -927,10 +930,15 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         Ok(node) => node,
         Err(e) => {
             tracing::error!(error = %e, "core failed to start");
+            // Another account on this PC went back to this version, and here there's no copy to go
+            // back to. The updater goes on, so the next version brings the devices back.
+            let newer = matches!(nectarlink_core::data_fit(&data_dir), Ok(nectarlink_core::DataFit::No));
+            let why = if newer { crate::stored_data::tell_its_newer() } else { e.to_string() };
             host.hub.update(|s| {
-                s.status = Some(CoreStatus::Failed(e.to_string()));
+                s.status = Some(CoreStatus::Failed(why));
                 Changes::STATUS
             });
+            crate::updater::core_cant_start();
             host.started.notify_waiters();
             return;
         }
@@ -1035,6 +1043,9 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
     host.started.notify_waiters();
     if has_online_device() {
         notify_online_waiters();
+        // One that connected before the events were listened to: nobody else tells the mouse.
+        #[cfg(any(windows, target_os = "macos"))]
+        crate::pointer_out::look_again();
     }
 
     host.runtime.spawn(async {
@@ -1215,7 +1226,7 @@ const FOLLOWERS: &[Follower] = &[
 /// Told after the link changes.
 const LATE_FOLLOWERS: &[Follower] = &[
     ("agents", crate::agents::on_event),
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos"))]
     ("pointer_out", crate::pointer_out::on_event),
     #[cfg(windows)]
     ("edge_drop", crate::platform::edge_drop::on_event),

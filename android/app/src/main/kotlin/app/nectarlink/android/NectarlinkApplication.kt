@@ -175,6 +175,7 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         ConnectionService.stop(this)
         listOf(
             app.nectarlink.android.mirror.MirrorService::class.java,
+            app.nectarlink.android.mirror.PhoneScreenService::class.java,
             app.nectarlink.android.recorder.RecorderService::class.java,
             app.nectarlink.android.mic.MicService::class.java,
             app.nectarlink.android.webcam.WebcamService::class.java,
@@ -184,7 +185,7 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         return scope.launch {
             stopped.join()
             Elevated.stop()
-            getSystemService(NotificationManager::class.java).cancelAll()
+            app.nectarlink.android.mirror.PhoneScreenShare.clearOthers(getSystemService(NotificationManager::class.java))
         }
     }
 

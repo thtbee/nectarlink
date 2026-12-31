@@ -6,7 +6,7 @@ import QtQuick.Window
 import app.nectarlink
 
 // adb commands on the selected phone (#1733): one command at a time, as typed
-// after `adb`, with what it prints as it comes. NectarLink adds the phone
+// after `adb`, or a saved list of them one after another (#1878), with what it prints as it comes. NectarLink adds the phone
 // itself, once the phone has shown adb that it's this one. There only while
 // adb commands are on in Settings › Connection. A command goes on when the page
 // is left, and the sidebar marks it. The command, the output and the saved
@@ -30,6 +30,7 @@ Item {
     function follow() {
         problem = ""
         naming = false
+        linking = false
         if (!open) {
             AdbCommands.leave()
             return
@@ -54,6 +55,16 @@ Item {
     readonly property var history: {
         try { return JSON.parse(AdbCommands.history || "[]") } catch (e) { return [] }
     }
+    // How the phone is connected to NectarLink and to adb.
+    readonly property var reach: known && view.reach ? view.reach
+        : ({ linked: false, wireless: false, both: false, connecting: false, problem: "" })
+    readonly property bool canConnect: status.action === "connect"
+    // What's asked for to connect adb without a cable shows.
+    property bool linking: false
+    onCanConnectChanged: if (!canConnect && status.kind === "ready") linking = false
+    // The phone may not take some file names, and nothing was copied yet.
+    readonly property bool asksNames: !running && ended.kind === "names"
+
     // Why the last command typed wasn't run, or saved.
     property string problem: ""
     // The name of a command being saved is asked for.
@@ -74,6 +85,12 @@ Item {
 
     // How it stands, in a line under the command.
     readonly property string progress: {
+        const now = standing
+        if (now.length === 0 || !(view.of > 0))
+            return now
+        return qsTr("Command %1 of %2").arg(Format.digits(view.at)).arg(Format.digits(view.of)) + " · " + now
+    }
+    readonly property string standing: {
         if (running) {
             switch (far.step) {
             case "toPhone": return qsTr("Copying to the phone…")
@@ -86,6 +103,7 @@ Item {
         case "exit": return ended.code >= 0 ? qsTr("Ended with exit code %1").arg(Format.digits(ended.code)) : qsTr("Ended without an exit code")
         case "stopped": return qsTr("Stopped")
         case "failed": return ended.text
+        case "names": return qsTr("Nothing was copied yet.")
         default: return ""
         }
     }
@@ -120,13 +138,25 @@ Item {
     }
     readonly property bool wentWrong: !running && (ended.kind === "failed" || (ended.kind === "exit" && ended.code !== 0))
 
-    function run(line) {
+    function run(line) { begin(() => AdbCommands.run(deviceId, line)) }
+    function runSaved(saved) {
+        if (saved.commands && saved.commands.length > 0)
+            begin(() => AdbCommands.runSaved(deviceId, saved.id))
+        else
+            run(saved.command)
+    }
+    function begin(start) {
         if (running)
             return
         naming = false
         paused = false
-        problem = AdbCommands.run(deviceId, line)
+        problem = start()
     }
+    // A double click on Run runs once: its second half would stop the command, or run one
+    // that has ended by then again.
+    property double turnedAt: 0
+    onRunningChanged: turnedAt = Date.now()
+    function isSecondClick() { return Date.now() - turnedAt < Math.max(500, Qt.styleHints.mouseDoubleClickInterval) }
 
     // ---- The up and down arrows bring back what was run before ----
     property int recalled: -1
@@ -271,55 +301,128 @@ Item {
         anchors.margins: Theme.contentPadding
         anchors.topMargin: Theme.pageTop
         readonly property bool wide: width >= 820
-        readonly property bool narrow: width < 560
+        readonly property bool narrow: width < 640
 
         // ---- Whether adb reaches the phone ----
-        Item {
-            id: statusRow
+        Column {
+            id: top
             anchors.left: parent.left
             anchors.right: parent.right
-            height: Math.max(32, statusText.implicitHeight)
-            Icon {
-                id: statusIcon
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                size: Theme.iconMd
-                name: page.status.kind === "todo" ? Icons.info : Icons.phone
-                color: Theme.surfaceContentVariant
+            spacing: 12
+            Glides {}
+            Item {
+                id: statusRow
+                width: parent.width
+                // Beside the text, or under it where there's no room.
+                readonly property bool stacked: content.narrow && statusActions.width > 0
+                height: stacked ? statusTexts.height + 8 + statusActions.height
+                    : Math.max(32, statusTexts.height, statusActions.height)
+                Icon {
+                    id: statusIcon
+                    anchors.left: parent.left
+                    y: Math.round(((statusRow.stacked ? statusTexts.height : statusRow.height) - height) / 2)
+                    size: Theme.iconMd
+                    name: page.status.kind === "todo" ? Icons.info : Icons.phone
+                    color: Theme.surfaceContentVariant
+                }
+                Column {
+                    id: statusTexts
+                    anchors.left: statusIcon.right
+                    anchors.leftMargin: 10
+                    anchors.right: statusRow.stacked || statusActions.width === 0 ? parent.right : statusActions.left
+                    anchors.rightMargin: statusRow.stacked || statusActions.width === 0 ? 0 : 12
+                    y: statusRow.stacked ? 0 : Math.round((statusRow.height - height) / 2)
+                    spacing: 2
+                    Txt {
+                        objectName: "adbStatus"
+                        width: parent.width
+                        role: "bodySmall"
+                        muted: page.status.kind !== "todo"
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        text: page.status.text
+                    }
+                    // Which of the two is missing.
+                    Txt {
+                        objectName: "adbParts"
+                        visible: page.canConnect
+                        width: parent.width
+                        role: "caption"
+                        muted: true
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        text: (page.reach.linked ? qsTr("NectarLink: connected") : qsTr("NectarLink: not connected"))
+                            + " · " + qsTr("adb: not connected")
+                    }
+                }
+                Row {
+                    id: statusActions
+                    anchors.right: parent.right
+                    y: statusRow.stacked ? statusTexts.height + 8 : Math.round((statusRow.height - height) / 2)
+                    spacing: 8
+                    Button {
+                        objectName: "adbLinkAction"
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: page.canConnect && !page.reach.linked
+                        variant: "text"
+                        size: "sm"
+                        text: qsTr("Reconnect NectarLink")
+                        onClicked: AppController.syncNow()
+                    }
+                    Button {
+                        objectName: "adbStatusAction"
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: page.status.action.length > 0 && !(page.canConnect && page.linking)
+                        variant: "tonal"
+                        size: "sm"
+                        text: page.canConnect ? qsTr("Connect adb") : qsTr("Open Settings")
+                        onClicked: {
+                            if (!page.canConnect) {
+                                page.showMeRequested(page.status.action === "install" ? "settings:install_phone" : "settings:connection")
+                                return
+                            }
+                            // It often takes no more than this.
+                            page.linking = true
+                            connectPanel.connectNow()
+                            connectPanel.focusCode()
+                        }
+                    }
+                    // A cable and Wi-Fi at once: which one the commands use.
+                    Segmented {
+                        objectName: "adbWay"
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: page.status.kind === "ready" && page.reach.both
+                        Accessible.name: qsTr("How adb reaches the phone")
+                        options: [{ value: "usb", label: qsTranslate("HomePage", "USB") }, { value: "wifi", label: qsTr("Wi-Fi") }]
+                        value: page.reach.wireless ? "wifi" : "usb"
+                        onPicked: (value) => AdbCommands.useWireless(page.deviceId, value === "wifi")
+                    }
+                }
             }
-            Txt {
-                id: statusText
-                objectName: "adbStatus"
-                anchors.left: statusIcon.right
-                anchors.leftMargin: 10
-                anchors.right: statusAction.visible ? statusAction.left : parent.right
-                anchors.rightMargin: statusAction.visible ? 12 : 0
-                anchors.verticalCenter: parent.verticalCenter
-                role: "bodySmall"
-                muted: page.status.kind !== "todo"
-                wrapMode: Text.WordWrap
-                elide: Text.ElideNone
-                text: page.status.text
-            }
-            Button {
-                id: statusAction
-                objectName: "adbStatusAction"
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                visible: page.status.action.length > 0
-                variant: "tonal"
-                size: "sm"
-                text: qsTr("Open Settings")
-                onClicked: page.showMeRequested(page.status.action === "install" ? "settings:install_phone" : "settings:connection")
+            AdbConnectPanel {
+                id: connectPanel
+                objectName: "adbConnectPanel"
+                visible: page.linking
+                width: parent.width
+                deviceId: page.deviceId
+                deviceName: page.deviceName
+                connecting: page.reach.connecting
+                failure: page.reach.problem
+                onClosed: {
+                    page.linking = false
+                    command.forceActiveFocus()
+                }
             }
         }
 
         // ---- The command ----
+        // It goes along with what opens above it.
+        Glide { item: commandCard }
         Card {
             id: commandCard
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.top: statusRow.bottom
+            anchors.top: top.bottom
             anchors.topMargin: 12
             Column {
                 width: parent.width
@@ -383,6 +486,13 @@ Item {
                         y: content.narrow ? box.height + 8 : Math.round((box.height - height) / 2)
                         spacing: 8
                         Button {
+                            objectName: "adbNewList"
+                            anchors.verticalCenter: parent.verticalCenter
+                            variant: "text"
+                            text: qsTr("New list…")
+                            onClicked: listSheet.load().show(null)
+                        }
+                        Button {
                             objectName: "adbSave"
                             anchors.verticalCenter: parent.verticalCenter
                             variant: "text"
@@ -404,6 +514,8 @@ Item {
                             enabled: page.running || command.text.trim().length > 0
                             text: page.running ? qsTr("Stop") : qsTr("Run")
                             onClicked: {
+                                if (page.isSecondClick())
+                                    return
                                 if (page.running)
                                     AdbCommands.stop(page.deviceId)
                                 else
@@ -475,6 +587,57 @@ Item {
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
                     text: qsTr("Without a place on this PC, files go to %1.").arg(AdbCommands.folder())
+                }
+
+                // Asked before anything is copied: adb would stop in the middle.
+                Column {
+                    objectName: "adbNames"
+                    visible: page.asksNames
+                    width: parent.width
+                    spacing: 8
+                    onVisibleChanged: {
+                        if (visible && typeof namesTitle.Accessible.announce === "function")
+                            namesTitle.Accessible.announce(namesTitle.text)
+                    }
+                    Txt {
+                        id: namesTitle
+                        width: parent.width
+                        role: "bodySmall"
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        text: qsTranslate("AdbCommands", "The phone may not take some of the file names.") + " "
+                            + qsTr("Android doesn't allow %1 in them.").arg("\u2066\" * : < > ? \\ |\u2069")
+                    }
+                    Txt {
+                        objectName: "adbNamesList"
+                        width: parent.width
+                        role: "code"
+                        size: 12
+                        verbatim: true
+                        wrapMode: Text.WrapAnywhere
+                        elide: Text.ElideNone
+                        readonly property var names: page.ended.names || []
+                        text: names.join("\n") + (page.ended.count > names.length
+                            ? "\n" + qsTr("and %1 more").arg(Format.digits(page.ended.count - names.length)) : "")
+                    }
+                    Row {
+                        spacing: 8
+                        Button {
+                            objectName: "adbNamesAnyway"
+                            variant: "tonal"
+                            size: "sm"
+                            armAfterMs: 500
+                            text: qsTr("Copy anyway")
+                            onClicked: page.begin(() => AdbCommands.runAnyway(page.deviceId))
+                        }
+                        Button {
+                            objectName: "adbNamesCancel"
+                            variant: "text"
+                            size: "sm"
+                            text: qsTr("Cancel")
+                            onClicked: AdbCommands.clearOutput(page.deviceId)
+                        }
+                    }
                 }
             }
         }
@@ -754,11 +917,13 @@ Item {
                                     }
                                     Txt {
                                         width: parent.width
-                                        visible: savedRow.modelData.command !== savedRow.modelData.name
+                                        readonly property var list: savedRow.modelData.commands || []
+                                        visible: text !== savedRow.modelData.name
                                         role: "code"
                                         size: 11
                                         muted: true
-                                        text: savedRow.modelData.command
+                                        maximumLineCount: 1
+                                        text: list.length > 0 ? list.join(" · ") : savedRow.modelData.command
                                     }
                                 }
                                 Row {
@@ -771,7 +936,13 @@ Item {
                                         iconFilled: true
                                         enabled: !page.running
                                         label: qsTr("Run %1").arg(savedRow.modelData.name)
-                                        onClicked: page.run(savedRow.modelData.command)
+                                        onClicked: if (!page.isSecondClick()) page.runSaved(savedRow.modelData)
+                                    }
+                                    IconButton {
+                                        objectName: "adbSavedEdit:" + savedRow.modelData.id
+                                        iconPath: Icons.edit
+                                        label: qsTranslate("DeckPage", "Edit %1").arg(savedRow.modelData.name)
+                                        onClicked: listSheet.load().show(savedRow.modelData)
                                     }
                                     IconButton {
                                         objectName: "adbSavedRemove:" + savedRow.modelData.id
@@ -787,6 +958,11 @@ Item {
                 ScrollRail { flick: savedScroller }
             }
         }
+    }
+
+    OnDemand {
+        id: listSheet
+        AdbListSheet { objectName: "adbListSheet" }
     }
 
     // Saves the command typed, under the name typed.

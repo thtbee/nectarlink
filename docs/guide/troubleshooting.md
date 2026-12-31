@@ -12,6 +12,7 @@ NectarLink checks for what most often keeps devices apart, on Windows, Linux and
    - **Windows or Linux Firewall**: Checks whether `nectarlink-desktop` is allowed to receive incoming UDP (QUIC) and mDNS packets (Windows Firewall on Windows, or `ufw` / `firewalld` on Linux). If a firewall rule is missing or blocked, click **Allow** to add the rule (requires Administrator / Polkit approval). On Windows the rule covers private and domain networks, never public ones. On Linux it lets in your local network only, and with `firewalld` it goes in the zone of the network you're on. When the firewall can't be read, as with rules of your own in `iptables`, or on a Mac, there's no row for it: check there yourself that NectarLink is let in.
    - **Network Profile (`Public` vs. `Private` on Windows)**: Windows 11 often marks home Wi-Fi networks as **Public** by default, which blocks local device discovery and incoming connections. If your home Wi-Fi is set to **Public**, switch it to **Private** in **Windows Settings › Network & internet › Wi-Fi › `<Your Network>` properties › Network profile type**.
    - **What features need (Linux)**: Whether your phone can control this PC, use its gamepad and pen, and show its screen, whether the virtual camera is set up, and whether `fusermount3` (phone storage) and the programs that play and record sound are installed. Each row says what's missing.
+   - **Local Network (macOS)**: Whether macOS lets NectarLink find devices on your network. If it doesn't, no phone is found: click **Open settings** and turn on NectarLink under **Local Network**.
    - **Active VPN Interfaces**: Full-tunnel corporate or privacy VPNs often route local subnet traffic (`192.168.x.x` / `10.x.x.x`) into the VPN tunnel so your PC and phone cannot reach each other directly. Enable **Split tunneling** (or "Allow LAN traffic") in your VPN client's settings, or connect your phone over a USB cable (`On USB`), or turn on **Connect over mobile data** on both devices.
    - **Suspected Wi-Fi AP Isolation (Guest / Campus Wi-Fi)**: If your PC can hear your phone's multicast mDNS broadcasts (seen within the last 2 minutes) but every direct QUIC connection attempt times out, your Wi-Fi router has **AP Isolation** (Client Isolation) turned on. AP Isolation is common on hotel, campus, cafe, and "Guest" Wi-Fi networks. To connect on an isolated Wi-Fi network, either switch both devices to your main home Wi-Fi SSID, plug in a USB cable, or turn on **Connect over mobile data** on both devices.
    - **The phone stopped answering**: If the PC hears the phone on the network but can't connect, and it has been connected to the phone at that address before, the router isn't what's in the way. The Doctor shows **`<phone>` is on this network but stopped answering**: the phone has most likely put NectarLink to sleep. Open NectarLink on the phone, and let it run in the background in the phone's battery settings (the Doctor lists the steps for your phone's maker).
@@ -22,13 +23,15 @@ NectarLink checks for what most often keeps devices apart, on Windows, Linux and
 
 ### Pairing says the PC can't be reached
 
-**On a Mac,** look first in **System Settings › Privacy & Security › Local Network**: NectarLink has to be on there. If macOS's question was answered with **Don't Allow**, no phone is found, and the Connection Doctor doesn't notice that yet.
+**On a Mac,** look first in **System Settings › Privacy & Security › Local Network**: NectarLink has to be on there. If macOS's question was answered with **Don't Allow**, no phone is found. The Connection Doctor says so, and **Open settings** beside it goes there. After you turn it on, quit NectarLink and open it again if no phone shows up.
 
 The phone keeps trying for about 25 seconds, by every address in the code and whatever it finds on the network. If nothing answers, it says what that points at, and **Try again** uses the same code, so there's nothing to scan again:
 
 - **This phone isn't on Wi-Fi**, or **on different networks**: tap **Wi-Fi settings** and connect the phone to the PC's network, not its guest network.
 - **The PC doesn't let this phone in**: the PC's firewall is in the way. The PC's pairing screen says so too, and **Allow** there fixes it. On Windows this usually means the network is set to **Public**, where NectarLink's firewall rule never lets devices in: if it's your home or work network, **Open settings** there and set it to **Private**.
 - **The PC didn't answer**: check the firewall with the `Connection Doctor`. If it's fine, the router keeps devices apart (AP isolation), or a VPN is in the way. A USB cable works in both cases.
+- **Android is blocking NectarLink's network**: an always-on VPN is off while **Block connections without VPN** is on, so no app gets a network. GrapheneOS turns both on by default. Tap **VPN settings**, then turn the VPN on, or tap the gear beside it and turn **Block connections without VPN** off.
+- **This phone doesn't let NectarLink use the network**: on GrapheneOS, the app's **Network** permission is off, which stops the USB cable too. Tap **App info** and allow **Network** under **Permissions**.
 - **Android asks before an app talks to devices on your network** (Android 17): tap **Allow**.
 
 No shared Wi-Fi at all? Connect the PC to the phone's hotspot or USB tethering. The phone looks for paired PCs there even with only mobile data, and the connection stays between the two devices. On the hotspot, Home on the PC shows **Hotspot** for the phone and the phone shows **On your hotspot** for the PC, not the phone's mobile network; over USB tethering they show **USB network** and **On a USB network**.
@@ -164,7 +167,7 @@ If plugging your phone into your PC with a USB cable does not trigger USB auto-p
 1. **Check the USB cable**: Use a USB cable that carries data (some charging-only cables lack data wires).
 2. **Enable USB debugging on the phone**: Open **Android Settings › Developer options** and turn on **USB debugging**.
 3. **Approve the RSA key prompt on the phone**: Wake your phone screen when plugging it into the PC, check **Always allow from this computer**, and tap **Allow** on Android's **Allow USB debugging?** dialog.
-4. **Check Connection Doctor on the PC**, even if Wi-Fi works. If **Use USB debugging** is off, turn it on in **Settings › Connection** and restart NectarLink. Install Android's USB tools from **Settings › Install on a phone** if they're missing. If `adb` isn't running, choose **Start adb** in the Doctor. With **USB only** on, Home on the phone tells you whether it's waiting for a cable, USB debugging or the PC.
+4. **Check Connection Doctor on the PC**, even if Wi-Fi works. If **Use USB debugging** is off, turn it on in **Settings › Connection** and restart NectarLink. Install Android's USB tools from **Settings › Install on a phone** if they're missing. If `adb` isn't running, choose **Start adb** in the Doctor. With `adb` running, the Doctor also says when the phone hasn't allowed this PC yet, when Windows has no driver for it, or when there's no phone on a cable. With **USB only** on, Home on the phone tells you whether it's waiting for a cable, USB debugging or the PC.
 5. **Declined or failed a moment ago**: after a pairing over USB is declined or fails, the phone pairs over USB only with its pairing screen open for a few minutes. Open **Pair with your PC** on the phone and plug the cable in again. A PC on NectarLink 0.1.6 or older needs that pairing screen open every time, so update it or pair by QR code.
 
 ### Home says `USB network`
@@ -210,7 +213,7 @@ Windows N and KN editions (for example Windows 11 Pro N or Enterprise N LTSC) co
 1. Open NectarLink on your PC and go to **Settings › Camera**.
 2. Check the **Virtual camera add-on** row. If it shows **Set up** instead of **Ready**, click **Set up** and approve the Windows Administrator prompt.
 3. Close the app you want to use the camera in (Zoom, Teams, OBS or your browser) and open it again, so it reads its list of cameras again.
-4. On Windows 10, the camera only shows in 64-bit apps that find cameras through DirectShow. A 32-bit app, or one that only looks for Media Foundation cameras, won't list it.
+4. On Windows 10, the camera only shows in 64-bit apps that find cameras through DirectShow. A 32-bit app, or one that only looks for Media Foundation cameras, such as Windows' own Camera app, won't list it.
 
 ### Clicking "Start webcam" on the PC Stays on "Starting camera"
 
@@ -220,8 +223,15 @@ Windows N and KN editions (for example Windows 11 Pro N or Enterprise N LTSC) co
 
 1. In PC **Settings › Camera**, check that **Start when an app opens the camera** is on, **Source** is **Camera**, and the chosen phone is connected.
 2. Look at the phone: unless you let this PC start its camera without asking, it waits for a tap on the request.
-3. If you just updated NectarLink, restart your PC. Windows can keep the previous version's camera loaded while an app uses it, and one from before 0.1.8 can't tell NectarLink that it's in use. The camera itself still works when you start it by hand.
+3. If you updated NectarLink while an app had a camera open, restart your PC. Windows can keep the previous version's camera loaded then, and one from before 0.1.8 can't tell NectarLink that it's in use. The camera itself still works when you start it by hand.
 4. After you stop the webcam or decline the request, close the camera in the app and open it again.
+
+### The Phone's Microphone Doesn't Start When an App Opens It
+
+1. In PC **Settings › Sound and media**, check that **Start when an app opens the microphone** is on, and that **Output** is a virtual audio cable or virtual microphone.
+2. In the app, pick the microphone at the other end: **CABLE Output** with VB-CABLE, `NectarLink Phone Microphone` on Linux.
+3. Check that the phone is connected over a network or a cable, and look at it: unless you let this PC start its microphone without asking, it waits for a tap on the request.
+4. After you stop the microphone or decline the request, close it in the app and open it again.
 
 ## 8. NectarLink on the PC Says It Can't Open Its Key
 
@@ -238,9 +248,13 @@ The database holds your paired devices, their switches and the Timeline. If a po
 
 ### Going Back to an Older Version
 
-An update can change the database so that older versions can't open it. The PC app keeps a copy from before the last such update for 30 days, without the chats from your phone's apps. It's removed earlier when you unpair a device or use **Clear everything**.
+An update can change the database so that older versions can't use it. The PC app keeps a copy from before the last such update for 30 days, without the chats from your phone's apps. It's removed earlier when you unpair a device or use **Clear everything**.
 
-**Before you go back to 0.1.7**, if you use these:
+**On Windows, for 14 days after an update**, use **Settings › Updates › Go back**. A new version that fails to start three times goes back by itself. Both work from the first update after 0.1.9.
+
+**To 0.1.9 or later** there's nothing to do by hand otherwise: install the older version. If it can use the newer database, it does, and nothing is lost. Otherwise it goes back to its copy and says so. What changed since the update isn't there then, and what was waiting to be sent is paused under **Waiting to send**, so nothing goes out twice. A device you unpaired and a switch you turned off since stay that way. The newer database stays in the data folder for 30 days as `nectarlink.db.newer-<number>`.
+
+**To 0.1.8 or 0.1.7**, by hand. Going back to 0.1.7, first, if you use these:
 
 - **This PC's key** on Linux: turn it off and start NectarLink once more. 0.1.7 can't open the key while it's in the keyring, and doesn't connect.
 - Synced folders with **Ignore patterns**: turn them off. 0.1.7 doesn't know the patterns and copies those files too.
@@ -249,8 +263,8 @@ Then:
 
 1. Quit NectarLink from its tray icon.
 2. Open its data folder: `%LOCALAPPDATA%\Nectarlink` on Windows, `~/.local/share/Nectarlink` on Linux, `~/Library/Application Support/Nectarlink` on a Mac.
-3. Move `nectarlink.db`, `nectarlink.db-wal` and `nectarlink.db-shm` somewhere else (the last two may not be there). Going back to 0.1.7, also move `clipboard_history.enc` and the folder `clipboard_images`: 0.1.7 can't open them, and wouldn't keep new copies while they're there.
-4. Rename `nectarlink.db.v12` to `nectarlink.db`. The number is the older version's: 12 is 0.1.7.
+3. Move `nectarlink.db`, `nectarlink.db-wal` and `nectarlink.db-shm` somewhere else (the last two may not be there). Without a file `nectarlink.db.v18` beside them, 0.1.8 can use them as they are: leave them and go on with step 5. Going back to 0.1.7, also move `clipboard_history.enc` and the folder `clipboard_images`: 0.1.7 can't open them, and wouldn't keep new copies while they're there.
+4. Rename `nectarlink.db.v18` to `nectarlink.db` for 0.1.8, or `nectarlink.db.v12` for 0.1.7.
 5. Install the older version, and turn off automatic updates there.
 
 Devices you paired after the update have to be paired again.

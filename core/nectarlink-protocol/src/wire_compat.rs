@@ -553,8 +553,25 @@ fn mirror_inputs(rng: &mut Rng) -> Result<Vec<MirrorInput>, String> {
             lt: rng.unsigned(u8::MAX.into()) as u8,
             rt: rng.unsigned(u8::MAX.into()) as u8,
         });
+        // A mouse with nothing held, still and there says only where it is (#1856).
+        out.push(MirrorInput::Mouse {
+            x: rng.f32(),
+            y: rng.f32(),
+            buttons: 0,
+            dx: 0.0,
+            dy: 0.0,
+            away: false,
+        });
+        out.push(MirrorInput::Mouse {
+            x: rng.f32(),
+            y: rng.f32(),
+            buttons: rng.unsigned(u8::MAX.into()) as u8,
+            dx: rng.f32(),
+            dy: rng.f32(),
+            away: true,
+        });
     }
-    let mut seen = [false; 5];
+    let mut seen = [false; 6];
     for input in &out {
         seen[match input {
             MirrorInput::Touch { .. } => 0,
@@ -562,6 +579,7 @@ fn mirror_inputs(rng: &mut Rng) -> Result<Vec<MirrorInput>, String> {
             MirrorInput::Key { .. } => 2,
             MirrorInput::Text { .. } => 3,
             MirrorInput::Gamepad { .. } => 4,
+            MirrorInput::Mouse { .. } => 5,
         }] = true;
     }
     if seen.contains(&false) {

@@ -813,6 +813,7 @@ fn execute_action(action: &DeckAction, peer: Option<DeviceId>) -> Result<(), Str
                 platform::shell::run_command(command)
             }
         }
+        DeckAction::AppGroup { group } => crate::mirror::open_group(group),
         DeckAction::RestartPc => platform::shell::restart(),
         DeckAction::ShutDownPc => platform::shell::shutdown(),
         // Runs through its tile, which knows whether it's on (execute_tile).
@@ -1051,15 +1052,29 @@ pub fn build_action(
         deck_kinds::LAUNCH_APP => {
             let unquoted = p.trim_matches('"');
             if unquoted.is_empty() {
-                return Err(tr!("Deck", "Choose an application (.exe or .lnk) on this PC."));
+                return Err(if cfg!(target_os = "macos") {
+                    tr!("Deck", "Choose an app on this Mac.")
+                } else {
+                    tr!("Deck", "Choose an application (.exe or .lnk) on this PC.")
+                });
             }
             DeckAction::LaunchApp { path: unquoted.to_owned() }
         }
         deck_kinds::RUN_COMMAND => {
             if p.is_empty() {
-                return Err(tr!("Deck", "Enter a command to run on this PC."));
+                return Err(if cfg!(target_os = "macos") {
+                    tr!("Deck", "Enter a command to run on this Mac.")
+                } else {
+                    tr!("Deck", "Enter a command to run on this PC.")
+                });
             }
             DeckAction::RunCommand { command: p.to_owned() }
+        }
+        deck_kinds::APP_GROUP => {
+            if p.is_empty() {
+                return Err(tr!("Deck", "Choose an app group."));
+            }
+            DeckAction::AppGroup { group: p.to_owned() }
         }
         deck_kinds::RESTART_PC => DeckAction::RestartPc,
         deck_kinds::SHUT_DOWN_PC => DeckAction::ShutDownPc,
@@ -1303,6 +1318,10 @@ mod tests {
                 .unwrap();
         assert_eq!(app, DeckAction::LaunchApp { path: "C:\\Windows\\System32\\calc.exe".into() });
         assert!(build_action("launch_app", "C:\\script.bat", false, false, false, false).is_err());
+
+        let group = build_action("app_group", "g-1", false, false, false, false).unwrap();
+        assert_eq!(group, DeckAction::AppGroup { group: "g-1".into() });
+        assert!(build_action("app_group", "", false, false, false, false).is_err());
 
         let linux_bin = build_action("launch_app", "/usr/bin/firefox", false, false, false, false).unwrap();
         assert_eq!(linux_bin, DeckAction::LaunchApp { path: "/usr/bin/firefox".into() });

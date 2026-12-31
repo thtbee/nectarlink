@@ -725,7 +725,8 @@ pub fn handle_input(peer: &DeviceId, session: u32, input: MirrorInput) {
             mirror_keys::NOTIFICATIONS => platform::input::press_key("n", &[KeyMod::Win]),
             _ => {}
         },
-        MirrorInput::Gamepad { .. } => {}
+        // Nor does it offer to take a mouse this way: phones have `remote.*`.
+        MirrorInput::Gamepad { .. } | MirrorInput::Mouse { .. } => {}
     };
     #[cfg(windows)]
     inject();
@@ -1393,10 +1394,13 @@ impl<'a> ScreenShare<'a> {
         #[cfg(windows)]
         let selected_display = if chosen_window.is_none() && options.watch.is_none() {
             platform::browser::use_physical_pixels();
-            let Some(display) = platform::displays::for_capture(options.display) else {
+            let Some(display) = platform::extra_monitor::for_capture(options.display, stop) else {
                 sender.close();
                 return Err("the selected screen is unavailable");
             };
+            if options.monitor.is_some() {
+                platform::extra_monitor::used(display);
+            }
             Some(display)
         } else {
             None
@@ -2144,7 +2148,7 @@ impl<'a> ScreenShare<'a> {
                         session: nectarlink_core::MIRROR_SCREEN,
                         // Which screen, so a phone that swiped on can drop it (#826).
                         #[cfg(windows)]
-                        display: self.selected_display.map(platform::displays::Display::id),
+                        display: self.selected_display.map(platform::extra_monitor::id_of),
                         #[cfg(not(windows))]
                         display: self.wayland_display,
                     });

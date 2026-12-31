@@ -134,6 +134,25 @@ fn never_shared(window: &Window, phase: Option<&Phase>) -> bool {
     window.session == MIRROR_SCREEN && matches!(phase, Some(Phase::Asking))
 }
 
+/// Whether a window that was `showing` an app ended because Elevated did on its
+/// phone, as it does with the cable a PC started it over: `app_windows` is what
+/// the phone offers for them now. An app closed on the phone leaves that as it is.
+fn ended_with_elevated(
+    session: u32,
+    showing: bool,
+    app_windows: Option<nectarlink_core::FeatureState>,
+) -> bool {
+    session != MIRROR_SCREEN
+        && showing
+        && matches!(
+            app_windows,
+            Some(
+                nectarlink_core::FeatureState::Locked { .. }
+                    | nectarlink_core::FeatureState::Unsupported { .. }
+            )
+        )
+}
+
 /// Whether a stream that ended should be asked for again at Balanced: Sharper or
 /// Smoother was asked for, the phone started, and no picture ever came, which is
 /// how a phone's encoder refusing that size looks from here.
@@ -169,6 +188,7 @@ const OPTIONS: MirrorStart = MirrorStart {
     notification_key: None,
     camera: false,
     monitor: None,
+    continue_open: false,
 };
 /// A short burst, rather than seconds of old frames behind the user's input.
 const BACKLOG: usize = 8;
@@ -193,6 +213,7 @@ const MONITOR_NOTICE_DURATION: Duration = Duration::from_secs(12);
 mod apps;
 mod audio;
 mod decode;
+mod groups;
 mod input;
 mod pc;
 mod record;
@@ -204,6 +225,7 @@ mod window;
 pub use apps::*;
 pub use audio::*;
 pub use decode::*;
+pub use groups::open_group;
 pub use input::*;
 #[cfg(all(test, windows))]
 pub(crate) use pc::first_choice_for_a_monitor;
@@ -541,6 +563,7 @@ fn start_app_with_notification(
         let window =
             ended.unwrap_or_else(|| Window { device, session: NEXT_SESSION.fetch_add(1, Ordering::Relaxed) });
         s.reset_screen_off(&device);
+        let goes_on = s.saved.continues.contains(&format!("{device}/{key}"));
         s.windows.insert(
             window,
             Shown {
@@ -551,10 +574,10 @@ fn start_app_with_notification(
                 pending_notification: None,
             },
         );
-        Ok(window)
+        Ok((window, goes_on))
     });
-    let window = match opened {
-        Ok(window) => window,
+    let (window, continue_open) = match opened {
+        Ok(started) => started,
         Err((window, now)) => {
             if let Some(notification) = now {
                 open_notification_in_window(window, notification);
@@ -577,6 +600,7 @@ fn start_app_with_notification(
             app: Some(pkg),
             app_user,
             notification_key,
+            continue_open,
             ..options
         },
     );
@@ -870,6 +894,13 @@ pub fn on_event(event: &NodeEvent) {
         return;
     }
     keyboard_again(event);
+    // What a phone takes can change with nothing else about it, such as this PC's
+    // mouse as a mouse (#1856): its windows go by it.
+    if let NodeEvent::Capabilities(matrix) = event
+        && state(|s| s.windows.keys().any(|w| w.device == matrix.device))
+    {
+        core_host::host().hub.changed(Changes::MIRROR);
+    }
     match event {
         NodeEvent::MirrorNotice { device, session, code } => {
             // The phone moved away (#862); its stop, with no reason, follows.
@@ -1045,7 +1076,18 @@ pub fn on_event(event: &NodeEvent) {
             }
             let refused = never_shared(&window, phase(&window).as_ref());
             let reason = state(|s| s.end_reasons.remove(&window))
-                .or_else(|| refused.then(|| describe(&Error::Declined)));
+                .or_else(|| refused.then(|| describe(&Error::Declined)))
+                .or_else(|| {
+                    let app_windows = core_host::host()
+                        .hub
+                        .read(|s| s.matrices.get(device).and_then(|m| m.state("mirroring.app_windows")));
+                    ended_with_elevated(*session, showing, app_windows).then(|| {
+                        tr!(
+                            "Mirror",
+                            "Set up Wireless debugging in NectarLink on the phone to open its apps here."
+                        )
+                    })
+                });
             if phase(&window).is_some() {
                 set_phase(window, Phase::Ended(reason));
             }

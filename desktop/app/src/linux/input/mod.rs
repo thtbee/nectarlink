@@ -124,6 +124,7 @@ mod portal;
 mod positions;
 mod randr;
 mod uinput;
+mod xwayland;
 
 use super::{
     dbus_name_has_owner, gamescope, gamescope_pointer, keymap, non_tokio, portal_response, portal_responses,
@@ -138,6 +139,7 @@ pub use positions::*;
 use randr::x11_screens;
 pub use uinput::prepare;
 pub(crate) use uinput::*;
+pub use xwayland::{pointer_refused, with_its_buttons};
 
 /// Converts a Unicode character to its X11 keysym (`XK_*` or `0x0100_0000 | codepoint`).
 pub(crate) fn char_to_x11_keysym(ch: char) -> u32 {

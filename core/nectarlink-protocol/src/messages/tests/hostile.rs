@@ -44,6 +44,7 @@ mod tests {
             notification_key: Some("0|com.example.chat|7|alice|1000".into()),
             camera: false,
             monitor: None,
+            continue_open: false,
         };
         let printed = format!("{start:?}");
         assert!(!printed.contains("alice"));

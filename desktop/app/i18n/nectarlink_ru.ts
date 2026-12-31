@@ -269,6 +269,71 @@
         <source>adb reaches a phone, but NectarLink on it didn&apos;t say which one it is. Unlock %1 and open NectarLink on it.</source>
         <translation type="vanished">adb видит телефон, но NectarLink на нём не сообщил, какой это телефон. Разблокируйте %1 и откройте на нём NectarLink.</translation>
     </message>
+    <message>
+        <source>Line %1: %2</source>
+        <extracomment>%1 is the line&apos;s number, %2 is why it can&apos;t run</extracomment>
+        <translation>Строка %1: %2</translation>
+    </message>
+    <message>
+        <source>A list can have up to %1 commands.</source>
+        <translation>В списке может быть не больше %1 команд.</translation>
+    </message>
+    <message>
+        <source>Your list of adb commands stopped at command %1 of %2</source>
+        <extracomment>A notification&apos;s title</extracomment>
+        <translation>Список команд adb остановился на команде %1 из %2</translation>
+    </message>
+    <message>
+        <source>Your list of adb commands is done</source>
+        <extracomment>A notification&apos;s title</extracomment>
+        <translation>Список команд adb выполнен</translation>
+    </message>
+    <message>
+        <source>The phone may not take some of the file names.</source>
+        <translation>Телефон может не принять некоторые имена файлов.</translation>
+    </message>
+    <message>
+        <source>The connection dropped. Connecting adb to %1 again…</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>Соединение прервалось. adb снова подключается к %1…</translation>
+    </message>
+    <message>
+        <source>adb doesn&apos;t reach %1. Unlock it, then connect it.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>adb не видит %1. Разблокируйте его и подключите.</translation>
+    </message>
+    <message>
+        <source>adb on this PC isn&apos;t paired with %1. Pair them here, or use a cable.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>adb на этом ПК не связан с %1. Свяжите их здесь или используйте кабель.</translation>
+    </message>
+    <message>
+        <source>Type the address as %1.</source>
+        <extracomment>%1 is an example such as 192.168.1.20:5555</extracomment>
+        <translation>Введите адрес в таком виде: %1.</translation>
+    </message>
+    <message>
+        <source>adb still doesn&apos;t reach %1.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>adb по-прежнему не видит %1.</translation>
+    </message>
+    <message>
+        <source>The pairing code has 6 digits.</source>
+        <translation>Код подключения состоит из 6 цифр.</translation>
+    </message>
+    <message>
+        <source>That didn&apos;t pair. Check the code, and keep it open on the phone.</source>
+        <translation>Связать не удалось. Проверьте код и не закрывайте его на телефоне.</translation>
+    </message>
+    <message>
+        <source>NectarLink can&apos;t find the pairing screen. Type the address it shows under the code too.</source>
+        <translation>NectarLink не находит экран с кодом. Введите и адрес, указанный под кодом.</translation>
+    </message>
+    <message>
+        <source>Paired, but adb doesn&apos;t reach %1 yet. Type the address at the top of its Wireless debugging page, then Connect.</source>
+        <extracomment>%1 is the phone&apos;s name</extracomment>
+        <translation>Связь создана, но adb пока не видит %1. Введите адрес вверху страницы «Отладка по Wi-Fi» и нажмите «Подключить».</translation>
+    </message>
 </context>
 <context>
     <name>AdbPage</name>
@@ -488,6 +553,66 @@
         <location filename="../qml/pages/AdbPage.qml" line="774"/>
         <source>Remove %1</source>
         <translation>Удалить %1</translation>
+    </message>
+    <message>
+        <source>Command %1 of %2</source>
+        <extracomment>Which command of a list runs</extracomment>
+        <translation>Команда %1 из %2</translation>
+    </message>
+    <message>
+        <source>Nothing was copied yet.</source>
+        <translation>Пока ничего не скопировано.</translation>
+    </message>
+    <message>
+        <source>NectarLink: connected</source>
+        <translation>NectarLink: подключено</translation>
+    </message>
+    <message>
+        <source>NectarLink: not connected</source>
+        <translation>NectarLink: не подключено</translation>
+    </message>
+    <message>
+        <source>adb: not connected</source>
+        <translation>adb: не подключено</translation>
+    </message>
+    <message>
+        <source>Reconnect NectarLink</source>
+        <extracomment>A button</extracomment>
+        <translation>Переподключить NectarLink</translation>
+    </message>
+    <message>
+        <source>Connect adb</source>
+        <extracomment>A button</extracomment>
+        <translation>Подключить adb</translation>
+    </message>
+    <message>
+        <source>How adb reaches the phone</source>
+        <extracomment>For screen readers: the choice between USB and Wi-Fi</extracomment>
+        <translation>Как adb подключается к телефону</translation>
+    </message>
+    <message>
+        <source>Wi-Fi</source>
+        <translation>Wi-Fi</translation>
+    </message>
+    <message>
+        <source>New list…</source>
+        <extracomment>A button: makes a list of adb commands</extracomment>
+        <translation>Новый список…</translation>
+    </message>
+    <message>
+        <source>Android doesn&apos;t allow %1 in them.</source>
+        <extracomment>%1 is a row of characters; them: the file names</extracomment>
+        <translation>Android не допускает в них %1.</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <extracomment>After a few file names</extracomment>
+        <translation>и ещё %1</translation>
+    </message>
+    <message>
+        <source>Copy anyway</source>
+        <extracomment>A button</extracomment>
+        <translation>Всё равно копировать</translation>
     </message>
 </context>
 <context>
@@ -1014,6 +1139,11 @@
     <message>
         <source>Your user folders couldn&apos;t be found.</source>
         <translation type="vanished">Не удалось найти папки пользователя.</translation>
+    </message>
+    <message>
+        <source>Opens apps from the phone</source>
+        <extracomment>What a Deck tile does, when an AI agent asks to press it</extracomment>
+        <translation>Открывает приложения с телефона</translation>
     </message>
 </context>
 <context>
@@ -1851,11 +1981,20 @@
     </message>
     <message>
         <source>Trying the new version…</source>
-        <translation type="vanished">Проверяем новую версию…</translation>
+        <translation>Проверяем новую версию…</translation>
     </message>
     <message>
         <source>Going back. NectarLink reopens by itself.</source>
-        <translation type="vanished">Возврат к прежней версии. NectarLink откроется снова сам.</translation>
+        <translation>Возврат к прежней версии. NectarLink откроется снова сам.</translation>
+    </message>
+    <message>
+        <source>Clear phone notifications…</source>
+        <translation>Очистить уведомления телефона…</translation>
+    </message>
+    <message>
+        <source>Some files keep their copy here for now: the phone isn&apos;t connected, or a program has them open.</source>
+        <extracomment>After Free up space in Settings</extracomment>
+        <translation>Копии некоторых файлов пока остаются здесь: телефон не подключён или файлы открыты в программе.</translation>
     </message>
 </context>
 <context>
@@ -2509,6 +2648,36 @@
         <location filename="../qml/pages/AppsPage.qml" line="1106"/>
         <source>Clone</source>
         <translation>Клон</translation>
+    </message>
+    <message>
+        <source>Groups</source>
+        <extracomment>Apps page heading: groups of apps that open together</extracomment>
+        <translation>Группы</translation>
+    </message>
+    <message>
+        <source>New app group…</source>
+        <extracomment>In the More menu; opens a sheet</extracomment>
+        <translation>Новая группа приложений…</translation>
+    </message>
+    <message>
+        <source>Open the group %1</source>
+        <extracomment>For screen readers. %1: the group&apos;s name</extracomment>
+        <translation>Открыть группу %1</translation>
+    </message>
+    <message>
+        <source>Edit %1</source>
+        <extracomment>%1: the group&apos;s name</extracomment>
+        <translation>Изменить: %1</translation>
+    </message>
+    <message>
+        <source>Continue what&apos;s open on the phone</source>
+        <extracomment>A switch in an app&apos;s menu on the Apps page</extracomment>
+        <translation>Продолжать то, что открыто на телефоне</translation>
+    </message>
+    <message>
+        <source>The app moves from the phone into the window. Close the window, and it&apos;s back on the phone.</source>
+        <extracomment>Under the switch &quot;Continue what&apos;s open on the phone&quot;</extracomment>
+        <translation>Приложение переходит с телефона в окно. Закройте окно, и оно вернётся на телефон.</translation>
     </message>
 </context>
 <context>
@@ -6297,6 +6466,25 @@
         <source>The picture is missing. Choose it again.</source>
         <translation>Изображение пропало. Выберите его снова.</translation>
     </message>
+    <message>
+        <source>Choose an app on this Mac.</source>
+        <extracomment>Launch app tile without an app</extracomment>
+        <translation>Выберите приложение на этом Mac.</translation>
+    </message>
+    <message>
+        <source>Enter a command to run on this Mac.</source>
+        <translation>Введите команду для запуска на этом Mac.</translation>
+    </message>
+    <message>
+        <source>Choose an app group.</source>
+        <extracomment>Saving a tile without one</extracomment>
+        <translation>Выберите группу приложений.</translation>
+    </message>
+    <message>
+        <source>This app group was deleted</source>
+        <extracomment>Under a Deck tile whose group is gone</extracomment>
+        <translation>Эта группа приложений удалена</translation>
+    </message>
 </context>
 <context>
     <name>DeckPage</name>
@@ -7112,6 +7300,39 @@
         <location filename="../qml/components/DeckTileGrid.qml" line="136"/>
         <source>Edit %1</source>
         <translation>Изменить: %1</translation>
+    </message>
+    <message>
+        <source>On a Mac, Deck works here only, not from your phone. Tiles that press keys don&apos;t run.</source>
+        <extracomment>Replaces &quot;On macOS, Deck works locally only. …&quot;</extracomment>
+        <translation>На Mac Deck работает только здесь, не с телефона. Плитки, которые нажимают клавиши, не запускаются.</translation>
+    </message>
+    <message>
+        <source>Lock Mac</source>
+        <extracomment>Deck action and tile name on a Mac</extracomment>
+        <translation>Заблокировать Mac</translation>
+    </message>
+    <message>
+        <source>This Mac</source>
+        <extracomment>Heading over the actions for this computer, on a Mac</extracomment>
+        <translation>Этот Mac</translation>
+    </message>
+    <message>
+        <source>Shell command to run on this Mac:</source>
+        <translation>Команда для запуска на этом Mac:</translation>
+    </message>
+    <message>
+        <source>App group (phone apps)</source>
+        <extracomment>What a Deck tile does, in the list of actions</extracomment>
+        <translation>Группа приложений (с телефона)</translation>
+    </message>
+    <message>
+        <source>App group</source>
+        <extracomment>A new tile&apos;s name</extracomment>
+        <translation>Группа приложений</translation>
+    </message>
+    <message>
+        <source>No app groups yet. Make one on the Apps page: More › New app group.</source>
+        <translation>Групп приложений пока нет. Создайте на странице «Приложения»: Ещё › Новая группа приложений.</translation>
     </message>
 </context>
 <context>
@@ -8040,6 +8261,31 @@
         <location filename="rust_strings.h" line="539"/>
         <source>On public networks, other devices can&apos;t find this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>В общедоступных сетях другие устройства не находят этот ПК. Если это домашняя или рабочая сеть, сделайте её «Частной».</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="534"/>
+        <source>No phone on a cable right now. If one is plugged in, turn on USB debugging on it, or try another cable.</source>
+        <translation>Сейчас к кабелю не подключён ни один телефон. Если телефон подключён, включите на нём отладку по USB или попробуйте другой кабель.</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="573"/>
+        <source>The phone on the USB cable isn&apos;t ready yet</source>
+        <translation>Телефон на USB-кабеле ещё не готов</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="583"/>
+        <source>Unlock it and tap Allow when it asks about USB debugging. If it doesn&apos;t ask, unplug it and plug it in again.</source>
+        <translation>Разблокируйте его и нажмите «Разрешить», когда он спросит об отладке по USB. Если не спросит, отключите и снова подключите его.</translation>
+    </message>
+    <message>
+        <source>macOS doesn&apos;t let NectarLink find devices on your network</source>
+        <extracomment>Connection Doctor row, on a Mac</extracomment>
+        <translation>macOS не даёт NectarLink находить устройства в вашей сети</translation>
+    </message>
+    <message>
+        <source>Turn on System Settings › Privacy &amp; Security › Local Network › NectarLink.</source>
+        <extracomment>macOS&apos;s own names for these pages</extracomment>
+        <translation>Включите Системные настройки › Конфиденциальность и безопасность › Локальная сеть › NectarLink.</translation>
     </message>
 </context>
 <context>
@@ -9712,35 +9958,35 @@
     <name>GoBackSheet</name>
     <message>
         <source>Go back to %1?</source>
-        <translation type="vanished">Вернуться к %1?</translation>
+        <translation>Вернуться к %1?</translation>
     </message>
     <message>
         <source>Can&apos;t go back to %1</source>
-        <translation type="vanished">Нельзя вернуться к %1</translation>
+        <translation>Нельзя вернуться к %1</translation>
     </message>
     <message>
         <source>Your data stays as it is. NectarLink reopens by itself.</source>
-        <translation type="vanished">Ваши данные останутся как есть. NectarLink откроется снова сам.</translation>
+        <translation>Ваши данные останутся как есть. NectarLink откроется снова сам.</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data and uses its copy from before the update. Devices and history from since then will be missing, and so will chats from your phone&apos;s apps. Unsent items are paused.</source>
-        <translation type="vanished">Старая версия не может прочитать текущие данные и использует свою копию до обновления. Не будет устройств и истории, добавленных после этого, и чатов из приложений телефона. Неотправленное будет приостановлено.</translation>
+        <translation>Старая версия не может прочитать текущие данные и использует свою копию до обновления. Не будет устройств и истории, добавленных после этого, и чатов из приложений телефона. Неотправленное будет приостановлено.</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data, and has no copy from before the update.</source>
-        <translation type="vanished">Старая версия не может прочитать текущие данные, и у неё нет копии до обновления.</translation>
+        <translation>Старая версия не может прочитать текущие данные, и у неё нет копии до обновления.</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="vanished">Отмена</translation>
+        <translation>Отмена</translation>
     </message>
     <message>
         <source>OK</source>
-        <translation type="vanished">ОК</translation>
+        <translation>ОК</translation>
     </message>
     <message>
         <source>Go back</source>
-        <translation type="vanished">Вернуться</translation>
+        <translation>Вернуться</translation>
     </message>
 </context>
 <context>
@@ -15970,6 +16216,22 @@ What it needs
         <source>Now playing</source>
         <translation>Сейчас играет</translation>
     </message>
+    <message>
+        <source>Media icon mouse wheel</source>
+        <translation>Колесо мыши над значком мультимедиа</translation>
+    </message>
+    <message>
+        <source>What scrolling over it does. Up skips forward.</source>
+        <translation>Что делает прокрутка над ним. Вверх — перемотка вперёд.</translation>
+    </message>
+    <message>
+        <source>Nothing</source>
+        <translation>Ничего</translation>
+    </message>
+    <message>
+        <source>Skip in the track</source>
+        <translation>Перематывать трек</translation>
+    </message>
 </context>
 <context>
     <name>Messages</name>
@@ -17294,6 +17556,16 @@ What it needs
         <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
         <translation>%1 далеко от этого ПК. Поднесите его ближе, чтобы показать его экран.</translation>
     </message>
+    <message>
+        <source>This app group isn&apos;t there any more.</source>
+        <extracomment>A Deck tile or rule wanted to open it</extracomment>
+        <translation>Этой группы приложений больше нет.</translation>
+    </message>
+    <message>
+        <source>None of this group&apos;s apps can open on the phone now.</source>
+        <extracomment>They were uninstalled or turned off there</extracomment>
+        <translation>Сейчас ни одно приложение этой группы не открыть на телефоне.</translation>
+    </message>
 </context>
 <context>
     <name>MirrorDrag</name>
@@ -17911,6 +18183,11 @@ What it needs
         <location filename="../qml/components/MirrorToolbarMenu.qml" line="315"/>
         <source>Toolbar beside the picture</source>
         <translation>Панель инструментов рядом с изображением</translation>
+    </message>
+    <message>
+        <source>Works in the phone&apos;s screen, not in an app&apos;s window.</source>
+        <extracomment>A shortcut for Recent apps or Notifications was pressed in an app&apos;s window</extracomment>
+        <translation>Работает на экране телефона, а не в окне приложения.</translation>
     </message>
 </context>
 <context>
@@ -18696,6 +18973,14 @@ What it needs
         <location filename="../qml/components/NowPlayingChips.qml" line="58"/>
         <source>Drag it, or press Ctrl and an arrow key, to move it.</source>
         <translation>Перетащите или нажмите Ctrl и стрелку, чтобы переместить.</translation>
+    </message>
+    <message>
+        <source>Rewind %1 seconds</source>
+        <translation>Назад на %1 секунд</translation>
+    </message>
+    <message>
+        <source>Forward %1 seconds</source>
+        <translation>Вперёд на %1 секунд</translation>
     </message>
 </context>
 <context>
@@ -23124,6 +23409,11 @@ What it needs
 <context>
     <name>Remote</name>
     <message>
+        <location filename="rust_strings.h" line="1109"/>
+        <source>Another device can&apos;t control this window</source>
+        <translation>Другое устройство не может управлять этим окном</translation>
+    </message>
+    <message>
         <source>Allow NectarLink in Accessibility</source>
         <translation type="vanished">Разрешите NectarLink в Универсальном доступе</translation>
     </message>
@@ -23151,6 +23441,11 @@ What it needs
         <location filename="rust_strings.h" line="1106"/>
         <source>Open System Settings</source>
         <translation>Открыть Системные настройки</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1115"/>
+        <source>The program in front runs as administrator, so Windows only takes this PC&apos;s own mouse and keyboard there.</source>
+        <translation>Программа на переднем плане запущена от имени администратора, поэтому Windows принимает там только мышь и клавиатуру этого ПК.</translation>
     </message>
 </context>
 <context>
@@ -25045,6 +25340,16 @@ What it needs
         <location filename="../qml/components/MonitorsSheet.qml" line="347"/>
         <source>Drag a device to the edge it sits at. Your mouse goes over there.</source>
         <translation>Перетащите устройство к тому краю, у которого оно стоит. Там мышь будет переходить на него.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="370"/>
+        <source>This is new on the Mac. If the mouse gets stuck on the other device, press Control+Option+Esc.</source>
+        <translation>На Mac это новая функция. Если мышь застрянет на другом устройстве, нажмите Control+Option+Esc.</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/MonitorsSheet.qml" line="377"/>
+        <source>macOS has to let NectarLink use the mouse and keyboard first.</source>
+        <translation>Сначала macOS должна разрешить NectarLink использовать мышь и клавиатуру.</translation>
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="390"/>
@@ -30560,23 +30865,178 @@ What it needs
     </message>
     <message>
         <source>Last update</source>
-        <translation type="vanished">Последнее обновление</translation>
+        <translation>Последнее обновление</translation>
     </message>
     <message>
         <source>Download page</source>
-        <translation type="vanished">Страница загрузки</translation>
+        <translation>Страница загрузки</translation>
     </message>
     <message>
         <source>Go back to %1</source>
-        <translation type="vanished">Вернуться к %1</translation>
+        <translation>Вернуться к %1</translation>
     </message>
     <message>
         <source>If this version causes trouble. Until %1.</source>
-        <translation type="vanished">Если с этой версией возникнут проблемы. До %1.</translation>
+        <translation>Если с этой версией возникнут проблемы. До %1.</translation>
     </message>
     <message>
         <source>Go back</source>
-        <translation type="vanished">Вернуться</translation>
+        <translation>Вернуться</translation>
+    </message>
+    <message>
+        <source>System title bar</source>
+        <extracomment>Settings row, Linux: the desktop draws the window&apos;s title bar</extracomment>
+        <translation>Системный заголовок окна</translation>
+    </message>
+    <message>
+        <source>Your desktop&apos;s own title bar and buttons on NectarLink&apos;s window.</source>
+        <extracomment>Under &quot;System title bar&quot;</extracomment>
+        <translation>Заголовок и кнопки вашего рабочего стола на окне NectarLink.</translation>
+    </message>
+    <message>
+        <source>Real mouse in apps</source>
+        <extracomment>Settings › Screen, a switch</extracomment>
+        <translation>Настоящая мышь в приложениях</translation>
+    </message>
+    <message>
+        <source>Apps on the phone see a mouse instead of a finger: hover, right-click, middle-click and the wheel. Esc is Back. Needs Elevated on the phone.</source>
+        <extracomment>Under Real mouse in apps</extracomment>
+        <translation>Приложения на телефоне видят мышь вместо пальца: наведение, правая и средняя кнопки, колесо. Esc работает как «Назад». Нужен Elevated на телефоне.</translation>
+    </message>
+    <message>
+        <source>Still a finger on %1: it needs Elevated and NectarLink 0.1.9.</source>
+        <extracomment>%1: names of connected phones, with commas</extracomment>
+        <translation>На %1 пока палец: нужны Elevated и NectarLink 0.1.9.</translation>
+    </message>
+    <message>
+        <source>In the phone&apos;s screen and app windows</source>
+        <extracomment>Settings › Shortcuts and rules, a heading over four shortcuts</extracomment>
+        <translation>На экране телефона и в окнах приложений</translation>
+    </message>
+    <message>
+        <source>These work while one of those windows has the keyboard. To use a mouse button, give it the same keys in the mouse&apos;s own software.</source>
+        <extracomment>Under In the phone&apos;s screen and app windows</extracomment>
+        <translation>Работают, пока клавиатура у одного из этих окон. Чтобы использовать кнопку мыши, назначьте ей те же клавиши в программе мыши.</translation>
+    </message>
+    <message>
+        <source>In the phone&apos;s screen only.</source>
+        <extracomment>Under the shortcuts for Recent apps and Notifications</extracomment>
+        <translation>Только на экране телефона.</translation>
+    </message>
+    <message>
+        <source>Back on the phone</source>
+        <extracomment>A shortcut that presses the phone&apos;s Back</extracomment>
+        <translation>«Назад» на телефоне</translation>
+    </message>
+    <message>
+        <source>Home on the phone</source>
+        <extracomment>A shortcut that goes to the phone&apos;s home screen</extracomment>
+        <translation>Главный экран на телефоне</translation>
+    </message>
+    <message>
+        <source>Recent apps on the phone</source>
+        <extracomment>A shortcut that opens the phone&apos;s recent apps</extracomment>
+        <translation>Недавние приложения на телефоне</translation>
+    </message>
+    <message>
+        <source>Notifications on the phone</source>
+        <extracomment>A shortcut that pulls down the phone&apos;s notifications</extracomment>
+        <translation>Уведомления на телефоне</translation>
+    </message>
+    <message>
+        <source>Skip by</source>
+        <translation>Перематывать на</translation>
+    </message>
+    <message>
+        <source>How far the skip buttons in Now playing go, and skips from the tray icons.</source>
+        <translation>На сколько перематывают кнопки в «Сейчас играет» и значки в трее.</translation>
+    </message>
+    <message>
+        <source>How far the skip buttons in Now playing go.</source>
+        <translation>На сколько перематывают кнопки в «Сейчас играет».</translation>
+    </message>
+    <message>
+        <source>Phone files opened on this PC</source>
+        <extracomment>A row in Settings, Storage and privacy</extracomment>
+        <translation>Файлы телефона, открытые на этом ПК</translation>
+    </message>
+    <message>
+        <source>Files you open in the phone&apos;s folder keep a copy here.</source>
+        <extracomment>Its text while there are none</extracomment>
+        <translation>От файлов, которые вы открываете в папке телефона, здесь остаётся копия.</translation>
+    </message>
+    <message>
+        <source>1 file · %1 · also on the phone</source>
+        <extracomment>%1: a size</extracomment>
+        <translation>1 файл · %1 · есть и на телефоне</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files · %1 · also on the phone</source>
+        <extracomment>More than one file. %1: their size</extracomment>
+        <translation>
+            <numerusform>Файлов: %n · %1 · есть и на телефоне</numerusform>
+            <numerusform>Файлов: %n · %1 · есть и на телефоне</numerusform>
+            <numerusform>Файлов: %n · %1 · есть и на телефоне</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Free up space</source>
+        <extracomment>The button beside it, as File Explorer calls it</extracomment>
+        <translation>Освободить место</translation>
+    </message>
+    <message>
+        <source>The files stay on the phone and download again when you open them.</source>
+        <extracomment>What a screen reader says about that button</extracomment>
+        <translation>Файлы остаются на телефоне и снова загружаются, когда вы их открываете.</translation>
+    </message>
+    <message>
+        <source>Show the phones&apos; folders in</source>
+        <extracomment>A row in Settings, Files, on Linux, and its folder picker&apos;s title: where they are mounted</extracomment>
+        <translation>Показывать папки телефонов в</translation>
+    </message>
+    <message>
+        <source>The folder you chose isn&apos;t available, so the phones&apos; folders are in %1 for now.</source>
+        <extracomment>%1: a folder&apos;s path</extracomment>
+        <translation>Выбранная папка недоступна, поэтому пока папки телефонов находятся в %1.</translation>
+    </message>
+    <message>
+        <source>%1. If search tools keep reading the phone, choose a folder outside your home folder.</source>
+        <extracomment>%1: a folder&apos;s path, the default</extracomment>
+        <translation>%1. Если программы поиска постоянно читают телефон, выберите папку вне домашней.</translation>
+    </message>
+    <message>
+        <source>Choose where the phones&apos; folders are shown</source>
+        <extracomment>What a screen reader calls the Choose folder button of that row</extracomment>
+        <translation>Выбрать, где показывать папки телефонов</translation>
+    </message>
+    <message>
+        <source>Turn off the extra monitor when it isn&apos;t used</source>
+        <translation>Выключать дополнительный монитор, когда он не используется</translation>
+    </message>
+    <message>
+        <source>Windows turns off a virtual monitor of this PC 30 seconds after another PC stops showing it. It&apos;s back in its place when that PC shows it again.</source>
+        <translation>Windows выключает виртуальный монитор этого ПК через 30 секунд после того, как другой ПК перестал его показывать. Он вернётся на своё место, когда тот ПК снова его покажет.</translation>
+    </message>
+    <message>
+        <source>Start when an app opens the microphone</source>
+        <translation>Включать, когда приложение открывает микрофон</translation>
+    </message>
+    <message>
+        <source>Stops when the last app closes it. The phone asks first, unless you let this PC start its microphone without asking.</source>
+        <translation>Выключается, когда его закрывает последнее приложение. Телефон сначала спросит, если вы не разрешили этому компьютеру включать его микрофон без запроса.</translation>
+    </message>
+    <message>
+        <source>Choose a virtual audio cable or microphone under Output first.</source>
+        <extracomment>Output is the button on the row above; use its translation.</extracomment>
+        <translation>Сначала выберите виртуальный аудиокабель или микрофон в разделе «Вывод».</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use that PC. Move it back, or press Control+Option+Esc, to return. That PC asks the first time.</source>
+        <translation>Уведите мышь за этот край, чтобы управлять тем ПК. Вернуться можно, уведя её обратно или нажав Control+Option+Esc. В первый раз тот ПК спросит.</translation>
+    </message>
+    <message>
+        <source>Move the mouse over that edge to use the phone. Move it back, or press Control+Option+Esc, to return. Needs Elevated.</source>
+        <translation>Уведите мышь за этот край, чтобы управлять телефоном. Вернуться можно, уведя её обратно или нажав Control+Option+Esc. Нужен Elevated.</translation>
     </message>
 </context>
 <context>
@@ -31231,6 +31691,10 @@ What it needs
         <source>Privacy details</source>
         <translation>Подробнее о конфиденциальности</translation>
     </message>
+    <message>
+        <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
+        <translation>Резервная копия SMS и вызовов телефона тоже будет удалена. Чтобы сохранить её, сначала откройте NectarLink и выберите Настройки › Сообщения › Сохранить в файл.</translation>
+    </message>
 </context>
 <context>
     <name>ShareToSheet</name>
@@ -31717,6 +32181,11 @@ What it needs
 <context>
     <name>Shortcuts</name>
     <message>
+        <location filename="rust_strings.h" line="1239"/>
+        <source>A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal.</source>
+        <translation>Клавиатуру на этом Mac занимает поле пароля. Сначала выйдите из него или выключите безопасный ввод с клавиатуры в Терминале.</translation>
+    </message>
+    <message>
         <source>Beside this PC is off. Pick your phone&apos;s side in Settings › Control.</source>
         <translation type="vanished">«Рядом с этим ПК» выключено. Выберите сторону телефона в разделе «Настройки › Управление».</translation>
     </message>
@@ -31951,6 +32420,71 @@ What it needs
         <source>Phone storage folder is not available</source>
         <translation type="vanished">Папка хранилища телефона недоступна</translation>
     </message>
+    <message>
+        <source>“%1” is still on %2</source>
+        <extracomment>A notification&apos;s title. %1: a folder, %2: the phone</extracomment>
+        <translation>«%1» всё ещё на %2</translation>
+    </message>
+    <message>
+        <source>Another program deleted the folder without looking inside. To delete it with everything in it, delete it again.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>Другая программа удалила папку, не заглянув внутрь. Чтобы удалить её со всем содержимым, удалите ещё раз.</translation>
+    </message>
+    <message>
+        <source>Downloaded files from %1 stay</source>
+        <extracomment>A notification&apos;s title, after a phone was turned off or unpaired. %1: the phone. Its text is &quot;Still on this PC, in %1.&quot;</extracomment>
+        <translation>Загруженные файлы с %1 остаются</translation>
+    </message>
+    <message>
+        <source>“%1” isn&apos;t on %2 any more</source>
+        <extracomment>A notification&apos;s title. %1: a folder, such as an SD card, %2: the phone</extracomment>
+        <translation>«%1» больше нет на %2</translation>
+    </message>
+    <message>
+        <source>What was downloaded from it stays on this PC. If you don&apos;t need it, delete the folder here.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>Загруженное оттуда остаётся на этом ПК. Если оно не нужно, удалите папку здесь.</translation>
+    </message>
+    <message>
+        <source>No room to keep files from %1 on this PC</source>
+        <extracomment>A notification&apos;s title. %1: the phone</extracomment>
+        <translation>Нет места, чтобы хранить файлы с %1 на этом ПК</translation>
+    </message>
+    <message>
+        <source>“Always keep on this device” leaves %1 GB free for Windows and goes on once there&apos;s more room. What&apos;s here stays.</source>
+        <extracomment>That notification&apos;s text. %1: a number. The name in quotes is File Explorer&apos;s own menu entry</extracomment>
+        <translation>«Всегда сохранять на этом устройстве» оставляет %1 ГБ свободными для Windows и продолжит, когда места станет больше. То, что уже здесь, остаётся.</translation>
+    </message>
+    <message>
+        <source>Files in “%1” aren&apos;t on %2 any more</source>
+        <extracomment>A notification&apos;s title. %1: a folder that&apos;s still there, %2: the phone</extracomment>
+        <translation>Файлов из «%1» больше нет на %2</translation>
+    </message>
+    <message>
+        <source>What you downloaded stays on this PC. Delete it here if you don&apos;t need it.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>Загруженное остаётся на этом ПК. Удалите его здесь, если оно не нужно.</translation>
+    </message>
+    <message>
+        <source>“%1” is another file on %2 now</source>
+        <extracomment>A notification&apos;s title. %1: a file&apos;s name, %2: the phone. Another SD card has a different file with this name</extracomment>
+        <translation>«%1» теперь другой файл на %2</translation>
+    </message>
+    <message>
+        <source>The one you downloaded before is in %1.</source>
+        <extracomment>That notification&apos;s text. %1: a folder&apos;s path</extracomment>
+        <translation>Загруженный ранее файл находится в %1.</translation>
+    </message>
+    <message>
+        <source>%1 files on %2 are different ones now</source>
+        <extracomment>A notification&apos;s title. %1: how many, always more than one, %2: the phone. Another SD card has different files with the same names</extracomment>
+        <translation>Файлов на %2, которые теперь другие: %1</translation>
+    </message>
+    <message>
+        <source>The ones you downloaded before are in %1.</source>
+        <extracomment>That notification&apos;s text. %1: a folder&apos;s path</extracomment>
+        <translation>Загруженные ранее файлы находятся в %1.</translation>
+    </message>
 </context>
 <context>
     <name>StoredData</name>
@@ -32006,19 +32540,19 @@ What it needs
     </message>
     <message>
         <source>A newer version changed your data, so this one can&apos;t read it. The next update brings it back.</source>
-        <translation type="vanished">Более новая версия изменила ваши данные, поэтому эта не может их прочитать. Следующее обновление вернёт их.</translation>
+        <translation>Более новая версия изменила ваши данные, поэтому эта не может их прочитать. Следующее обновление вернёт их.</translation>
     </message>
     <message>
         <source>NectarLink can&apos;t open your data</source>
-        <translation type="vanished">NectarLink не может открыть ваши данные</translation>
+        <translation>NectarLink не может открыть ваши данные</translation>
     </message>
     <message>
         <source>NectarLink uses its copy from before the update</source>
-        <translation type="vanished">NectarLink использует копию, сделанную до обновления</translation>
+        <translation>NectarLink использует копию, сделанную до обновления</translation>
     </message>
     <message>
         <source>Changes since then are missing, and so are chats from your phone&apos;s apps. Unsent items are paused.</source>
-        <translation type="vanished">Нет изменений, сделанных после этого, и чатов из приложений телефона. Неотправленное приостановлено.</translation>
+        <translation>Нет изменений, сделанных после этого, и чатов из приложений телефона. Неотправленное приостановлено.</translation>
     </message>
 </context>
 <context>
@@ -32995,7 +33529,7 @@ What it needs
     </message>
     <message>
         <source>Paused when NectarLink went back to an older version</source>
-        <translation type="vanished">На паузе после возврата NectarLink к прежней версии</translation>
+        <translation>На паузе после возврата NectarLink к прежней версии</translation>
     </message>
 </context>
 <context>
@@ -33330,63 +33864,63 @@ What it needs
     </message>
     <message>
         <source>It couldn&apos;t be downloaded.</source>
-        <translation type="vanished">Не удалось загрузить.</translation>
+        <translation>Не удалось загрузить.</translation>
     </message>
     <message>
         <source>It didn&apos;t run on this PC.</source>
-        <translation type="vanished">Эта версия не заработала на этом ПК.</translation>
+        <translation>Эта версия не заработала на этом ПК.</translation>
     </message>
     <message>
         <source>It didn&apos;t start, so the older version is back.</source>
-        <translation type="vanished">Она не запустилась, поэтому вернулась старая версия.</translation>
+        <translation>Она не запустилась, поэтому вернулась старая версия.</translation>
     </message>
     <message>
         <source>It waits for the next version after %1.</source>
-        <translation type="vanished">Ждёт следующую версию после %1.</translation>
+        <translation>Ждёт следующую версию после %1.</translation>
     </message>
     <message>
         <source>NectarLink %1 had trouble starting</source>
-        <translation type="vanished">NectarLink %1 запускался с трудом</translation>
+        <translation>NectarLink %1 запускался с трудом</translation>
     </message>
     <message>
         <source>NectarLink %1 is back</source>
-        <translation type="vanished">NectarLink %1 снова с вами</translation>
+        <translation>NectarLink %1 снова с вами</translation>
     </message>
     <message>
         <source>NectarLink couldn&apos;t go back. Try again.</source>
-        <translation type="vanished">Не удалось вернуться к прежней версии. Попробуйте ещё раз.</translation>
+        <translation>Не удалось вернуться к прежней версии. Попробуйте ещё раз.</translation>
     </message>
     <message>
         <source>NectarLink&apos;s updater is missing. Install the new version from the download page.</source>
-        <translation type="vanished">Не найдена программа обновления NectarLink. Установите новую версию со страницы загрузки.</translation>
+        <translation>Не найдена программа обновления NectarLink. Установите новую версию со страницы загрузки.</translation>
     </message>
     <message>
         <source>Setup couldn&apos;t finish.</source>
-        <translation type="vanished">Не удалось завершить установку.</translation>
+        <translation>Не удалось завершить установку.</translation>
     </message>
     <message>
         <source>The new version doesn&apos;t run on this PC, so this one stays.</source>
-        <translation type="vanished">Новая версия не работает на этом ПК, поэтому остаётся эта.</translation>
+        <translation>Новая версия не работает на этом ПК, поэтому остаётся эта.</translation>
     </message>
     <message>
         <source>The older version can&apos;t read your current data, so this one stays.</source>
-        <translation type="vanished">Прежняя версия не может прочитать ваши текущие данные, поэтому остаётся эта.</translation>
+        <translation>Прежняя версия не может прочитать ваши текущие данные, поэтому остаётся эта.</translation>
     </message>
     <message>
         <source>There wasn&apos;t enough free space on your drive.</source>
-        <translation type="vanished">На диске было недостаточно свободного места.</translation>
+        <translation>На диске было недостаточно свободного места.</translation>
     </message>
     <message>
         <source>You went back to the older version.</source>
-        <translation type="vanished">Вы вернулись к прежней версии.</translation>
+        <translation>Вы вернулись к прежней версии.</translation>
     </message>
     <message>
         <source>%1 didn&apos;t start on this PC. NectarLink waits for the next version.</source>
-        <translation type="vanished">Версия %1 не запустилась на этом ПК. NectarLink ждёт следующую.</translation>
+        <translation>Версия %1 не запустилась на этом ПК. NectarLink ждёт следующую.</translation>
     </message>
     <message>
         <source>Another program was using NectarLink&apos;s files.</source>
-        <translation type="vanished">Файлы NectarLink использовала другая программа.</translation>
+        <translation>Файлы NectarLink использовала другая программа.</translation>
     </message>
 </context>
 <context>
@@ -35515,6 +36049,73 @@ What it needs
         <location filename="../qml/components/YourReportsSheet.qml" line="343"/>
         <source>Close</source>
         <translation>Закрыть</translation>
+    </message>
+</context>
+<context>
+    <name>AppGroupSheet</name>
+    <message>
+        <source>New app group</source>
+        <translation>Новая группа приложений</translation>
+    </message>
+    <message>
+        <source>Edit app group</source>
+        <translation>Изменить группу приложений</translation>
+    </message>
+    <message>
+        <source>One click opens these apps, each in a window of its own. A Deck tile can open them too.</source>
+        <translation>Один щелчок открывает эти приложения, каждое в своём окне. Их может открыть и плитка Deck.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 apps, opened in this order</source>
+        <extracomment>%1: apps picked, %2: the most there can be</extracomment>
+        <translation>Приложений: %1 из %2, открываются в этом порядке</translation>
+    </message>
+    <message>
+        <source>%1 of %1 apps: a phone opens no more at once.</source>
+        <extracomment>%1: the most apps, twice the same number</extracomment>
+        <translation>Приложений: %1 из %1. Больше телефон сразу не открывает.</translation>
+    </message>
+    <message>
+        <source>Delete this group</source>
+        <extracomment>The second press on Delete</extracomment>
+        <translation>Удалить эту группу</translation>
+    </message>
+</context>
+<context>
+    <name>AdbConnectPanel</name>
+    <message>
+        <source>In %1&apos;s Developer options, turn on Wireless debugging and open it. The first time, tap Pair device with pairing code there and type the code here.</source>
+        <extracomment>%1 is the phone&apos;s name; Wireless debugging and Pair device with pairing code are Android&apos;s names</extracomment>
+        <translation>В параметрах разработчика на %1 включите отладку по Wi-Fi и откройте её. В первый раз нажмите там «Подключить устройство с помощью кода подключения» и введите код здесь.</translation>
+    </message>
+    <message>
+        <source>Pairing code</source>
+        <translation>Код подключения</translation>
+    </message>
+    <message>
+        <source>Address, if it isn&apos;t found</source>
+        <extracomment>A hint in a text field</extracomment>
+        <translation>Адрес, если не найден</translation>
+    </message>
+</context>
+<context>
+    <name>AdbListSheet</name>
+    <message>
+        <source>Edit commands</source>
+        <translation>Изменить команды</translation>
+    </message>
+    <message>
+        <source>New list of commands</source>
+        <translation>Новый список команд</translation>
+    </message>
+    <message>
+        <source>One command on each line, as typed after adb. They run one after another and stop at the first that fails.</source>
+        <translation>По одной команде в строке, как после adb. Они выполняются по очереди до первой неудачной.</translation>
+    </message>
+    <message>
+        <source>Commands, one on each line</source>
+        <extracomment>For screen readers</extracomment>
+        <translation>Команды, по одной в строке</translation>
     </message>
 </context>
 </TS>

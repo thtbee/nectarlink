@@ -23,7 +23,16 @@ TestCase {
             verify(!deck.canTest(saved))
             verify(deck.canTest({ kind: kind, param: JSON.stringify([obs, { kind: "volume_up" }]) }))
         }
+        // A Mac's words, also for a tile nobody renamed.
+        const lock = () => deck.actionChoices.find(c => c.id === "lock_pc").label
+        const group = () => deck.actionGroups.find(g => g.id === "pc").title
+        compare(lock(), "Lock Mac")
+        compare(deck.defaultName("lock_pc"), "Lock Mac")
+        compare(group(), "This Mac")
         deck.onMac = false
+        compare(lock(), "Lock PC")
+        compare(deck.defaultName("lock_pc"), "Lock PC")
+        compare(group(), "This PC")
         verify(deck.canTest(keys))
         verify(deck.stepChoices.some(c => c.id === "zoom_in"))
     }

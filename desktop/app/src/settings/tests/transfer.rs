@@ -32,6 +32,7 @@ fn with_everything() -> Settings {
         start_with_windows: Some(false),
         recordings_folder: Some(PathBuf::from("C:/Users/me/Recordings")),
         received_folder: Some(PathBuf::from("C:/Users/me/Received")),
+        phones_folder: Some(PathBuf::from("/mnt/phones")),
         ring_sound: Some(PathBuf::from("C:/Users/me/bell.ogg")),
         webcam_phone: Some("abc".into()),
         webcam_file: Some("C:/Users/me/clip.mp4".into()),
@@ -63,6 +64,7 @@ fn with_everything() -> Settings {
             id: "adb-1".into(),
             name: "Unlock".into(),
             command: "shell input text 4711".into(),
+            commands: Vec::new(),
         }],
         automation_rules: vec![crate::automations::AutomationRule {
             id: "rule".into(),
@@ -497,6 +499,10 @@ fn limited_values() -> Vec<(&'static str, serde_json::Value, serde_json::Value)>
         ("besideRightHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+]")),
         ("besideTopHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+'")),
         ("lockPhoneHotkey", json!("Ctrl+Alt+Nope"), json!("Ctrl+Alt+K")),
+        ("mirrorBackHotkey", json!("Alt+Nope"), json!("Alt+B")),
+        ("mirrorHomeHotkey", json!("Ctrl+A"), json!("Alt+H")),
+        ("mirrorRecentsHotkey", json!("Alt+Nope"), json!("Alt+R")),
+        ("mirrorNotificationsHotkey", json!("Alt+Nope"), json!("Alt+N")),
     ]
 }
 

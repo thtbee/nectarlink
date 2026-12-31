@@ -5,13 +5,13 @@
 //! [`Os`]'s.
 
 use std::collections::HashSet;
-use std::sync::{Arc, mpsc};
+use std::sync::{Arc, atomic::Ordering, mpsc};
 use std::time::Instant;
 
 use nectarlink_core::{DeviceId, MirrorInput, PointerEdge, PointerMove, PointerScreen};
 
 use super::{
-    Event, ON, Os, Stays, gone_to, lock,
+    AT_IT_SINCE, EDGE_IN_USE, Event, ON, Os, Stays, clock, gone_to, lock,
     send::{Enter, Out, moves_waited, send_drag_events},
 };
 use crate::pointer_flow::{
@@ -183,6 +183,11 @@ pub(super) struct Flow<O: Os> {
     /// That PC takes keys by where they are on the keyboard (#1450). Asked
     /// each time too: it may have been updated.
     pub(super) by_position: bool,
+    /// That PC can hold its window switcher open (`input.gestures`). Asked
+    /// again as `by_position` is.
+    pub(super) has_switcher: bool,
+    /// Its switcher is open, for as long as Command is held here.
+    switching: bool,
     /// Modifiers pressed on their own there.
     pub(super) lone: Lone,
     /// Counts the times the mouse went over, so an answer or a failed send
@@ -199,6 +204,10 @@ pub(super) struct Flow<O: Os> {
     /// Where the cursor was when the shortcut took the mouse over (#1411):
     /// the shortcuts bring it back there. `None` when it went over the edge.
     pub(super) came_from: Option<(i32, i32)>,
+    /// The user heard that a password field keeps the mouse here.
+    told_of_keys: bool,
+    /// What the key being handled types, where the system said so ([`Event::Typed`]).
+    pub(super) typed: Option<String>,
     /// Where it left the PC's screen, to come back there.
     pub(super) left_at: (i32, i32),
     /// How long the mouse's moves wait here before they go on (#1450).
@@ -228,6 +237,11 @@ fn facing(os: &impl Os, edges: &Edges, edge: &Edge, x: i32, y: i32) -> FacingEdg
 /// Whether `device` types a key by where it is on the keyboard.
 fn takes_positions(device: DeviceId) -> bool {
     crate::core_host::node().is_some_and(|node| node.peer_offers(device, nectarlink_core::INPUT_POSITIONS))
+}
+
+/// Whether `device` can hold its window switcher open.
+fn has_switcher(device: DeviceId) -> bool {
+    crate::core_host::node().is_some_and(|node| node.peer_offers(device, nectarlink_core::INPUT_GESTURES))
 }
 
 /// Whether `device` is a PC (a desktop or laptop) rather than a phone.
@@ -283,6 +297,7 @@ impl<O: Os> Flow<O> {
                 screen: nowhere,
                 free: (0, 0),
                 crosses: (0, 0),
+                crosses_in_use: (0, 0),
                 dpi: 96,
             },
             state: State::Watching,
@@ -291,12 +306,16 @@ impl<O: Os> Flow<O> {
             to_pc: false,
             to_mac: false,
             by_position: false,
+            has_switcher: false,
+            switching: false,
             lone: Lone::default(),
             handoff: 0,
             session: None,
             owed: HashSet::new(),
             cant_say_where: HashSet::new(),
             came_from: None,
+            told_of_keys: false,
+            typed: None,
             left_at: (0, 0),
             waited: LagLog::default(),
         }
@@ -318,7 +337,9 @@ impl<O: Os> Flow<O> {
             if matches!(event, Event::Stop) {
                 break;
             }
+            AT_IT_SINCE.store(clock(), Ordering::Release);
             self.handle(event);
+            AT_IT_SINCE.store(0, Ordering::Release);
         }
         self.come_back(None, "stopped");
         // An answer that's in already; one that comes later finds nobody
@@ -389,7 +410,12 @@ impl<O: Os> Flow<O> {
                 let ((x, py), fraction) = (*at, *along);
                 let (pushed_ms, answered_ms) = (*pushed_ms, pointer_flow::ms_since(*since));
                 self.left_at = (x, py);
-                let (cx, cy) = self.os.hold(self.edge.screen);
+                let Some((cx, cy)) = self.os.hold(self.edge.screen) else {
+                    tracing::warn!("the system doesn't let this app hold the mouse");
+                    let _ = self.os.way_to(self.edge.device, self.handoff).send(Out::Leave);
+                    self.come_back(None, "not allowed to hold it");
+                    return;
+                };
                 let caps = self.os.caps_on();
                 let edge: PointerEdge = self.edge.side.phone_edge();
                 let out = self.os.way_to(self.edge.device, self.handoff);
@@ -409,6 +435,8 @@ impl<O: Os> Flow<O> {
                 self.mods = Mods::already_held(self.os.mods(), caps, self.os.right_alt_held());
                 self.lone = Lone::default();
                 self.by_position = self.to_pc && takes_positions(self.edge.device);
+                self.has_switcher = self.to_pc && has_switcher(self.edge.device);
+                self.switching = false;
                 gone_to(self.edge.device);
                 crate::settings::set_phone_beside_last(&self.edge.device.to_string());
                 crate::input_share::enter_remote(self.edge.device);
@@ -554,8 +582,11 @@ impl<O: Os> Flow<O> {
                 let _ = out.send(back);
             }
             (State::OnPhone { .. }, Event::Key { code, scan, extended, down }) => {
-                self.key(code, scan, extended, down)
+                self.key(code, scan, extended, down);
+                self.typed = None;
             }
+            (_, Event::Typed(text)) => self.typed = Some(text),
+            (State::OnPhone { .. }, Event::LetGo(why)) => self.come_back(None, why),
             (_, Event::Fired) => {
                 self.mods.win_alone = false;
                 self.lone.spoil();
@@ -626,17 +657,29 @@ impl<O: Os> Flow<O> {
             return;
         }
         let mut over = None;
+        let mut in_use = false;
         for (edge, watch) in self.edges.list.iter().zip(&mut self.watches) {
-            if watch.moved(x, y, ms, &facing(&self.os, &self.edges, edge, x, y)) {
+            if self.edges.distance(edge, x, y) <= 64 {
+                self.os.warm_link(edge.device);
+            }
+            let facing = facing(&self.os, &self.edges, edge, x, y);
+            in_use |= facing.here && facing.at_edge != AtEdge::Nothing;
+            if watch.moved(x, y, ms, &facing) {
                 over = over.or(Some((*edge, watch.pushed_ms())));
             }
         }
+        EDGE_IN_USE.store(in_use, Ordering::Release);
         let Some((edge, pushed_ms)) = over else { return };
         if let Some(why) = self.os.has_the_mouse().or_else(|| self.os.looks_at_this_pc(edge.device)) {
             tracing::debug!(why, "the mouse stays: an app here has it");
+            // Once, until a push goes through again.
+            if self.os.keeps_the_keys() && !std::mem::replace(&mut self.told_of_keys, true) {
+                self.os.say_it_stays(edge.device, Stays::KeysKept);
+            }
             self.watches.iter_mut().for_each(EdgeWatch::disarm);
             return;
         }
+        self.told_of_keys = false;
         if self.os.screens() != self.edges.screens {
             tracing::debug!("the mouse stays: the monitors changed");
             return self.os.look_again();
@@ -694,6 +737,9 @@ impl<O: Os> Flow<O> {
             if let Some(keys) = self.mac_keys() {
                 return self.mac_key(code, scan, down, win_alone, keys);
             }
+            if self.switch_windows(code, down) {
+                return;
+            }
             // News of it can come after the mouse: only then was this PC allowed there.
             self.by_position |= down && takes_positions(self.edge.device);
             if self.by_position && !caps_repeats && self.press(code, scan, extended, down) {
@@ -709,7 +755,14 @@ impl<O: Os> Flow<O> {
             return;
         }
         let (ctrl, alt, shift) = (self.mods.ctrl, self.mods.alt, self.mods.shift);
-        let action = pointer_flow::phone_key_action(code, ctrl, alt, shift, crate::settings::enter_sends());
+        let mut action =
+            pointer_flow::phone_key_action(code, ctrl, alt, shift, crate::settings::enter_sends());
+        if matches!(code, vk::LWIN | vk::RWIN) && !self.os.win_is_home() {
+            action = KeyAction::Ignore;
+        }
+        if action == KeyAction::Ignore && alt && !ctrl && self.typed.is_some() && self.os.alt_types() {
+            action = KeyAction::Text;
+        }
         if action != KeyAction::Text && !vk::is_modifier(code) {
             self.mods.accents.forget();
         }
@@ -741,8 +794,64 @@ impl<O: Os> Flow<O> {
         }
     }
 
+    /// Command+Tab on a Mac's keyboard goes through the windows of the PC there,
+    /// as Alt+Tab does on its own: its switcher stays open while Command is
+    /// held, and letting go picks. Whether the key was for that.
+    fn switch_windows(&mut self, code: u16, down: bool) -> bool {
+        use nectarlink_core::{RemoteInput, TouchGesture, remote_keys};
+        if self.switching && !self.mods.ctrl {
+            self.close_switcher();
+        }
+        if !down || vk::is_modifier(code) || self.to_mac || !self.os.ctrl_tab_switches() {
+            return false;
+        }
+        let Held { ctrl, alt, shift, win } = self.mods.held();
+        if code == vk::TAB && ctrl && !alt && !win {
+            self.has_switcher |= has_switcher(self.edge.device);
+            if !self.has_switcher {
+                return false;
+            }
+            self.switching = true;
+            self.lone.spoil();
+            self.mods.accents.forget();
+            let gesture = if shift { TouchGesture::SwitcherPrevious } else { TouchGesture::SwitcherNext };
+            self.send_remote(RemoteInput::Gesture { gesture });
+            return true;
+        }
+        // Control+Option+Esc still brings the mouse back.
+        if !self.switching || alt || win {
+            return false;
+        }
+        // The PC holds Alt meanwhile: without Command, Esc closes the switcher and the
+        // arrows move in it. Any other key would be a shortcut with Alt.
+        let key = match code {
+            vk::ESCAPE => remote_keys::ESCAPE,
+            vk::LEFT => remote_keys::LEFT,
+            vk::RIGHT => remote_keys::RIGHT,
+            vk::UP => remote_keys::UP,
+            vk::DOWN => remote_keys::DOWN,
+            _ => return true,
+        };
+        self.send_remote(RemoteInput::Key { key: key.into(), mods: Vec::new() });
+        if code == vk::ESCAPE {
+            self.close_switcher();
+        }
+        true
+    }
+
+    /// The PC there lets go of Alt: the window picked comes up.
+    fn close_switcher(&mut self) {
+        if std::mem::take(&mut self.switching) {
+            let gesture = nectarlink_core::TouchGesture::SwitcherDone;
+            self.send_remote(nectarlink_core::RemoteInput::Gesture { gesture });
+        }
+    }
+
     /// What the key types on this PC's keyboard, as the window being typed into has it.
     fn text(&mut self, code: u16, scan: u16) -> Option<String> {
+        if self.typed.is_some() {
+            return self.typed.take();
+        }
         let layout = self.os.layout();
         self.mods.text(layout, code, scan, |strokes| self.os.typed_on(layout, strokes))
     }
@@ -998,6 +1107,7 @@ impl<O: Os> Flow<O> {
     fn come_back(&mut self, fraction: Option<f32>, why: &'static str) {
         // By this flow's own word: the hook thread clears `ON_PHONE` too when it ends.
         let was_on_phone = matches!(self.state, State::OnPhone { .. });
+        self.close_switcher();
         let mut held_again = 0;
         let mut at_exit_ms = None;
         if let State::OnPhone { track, out, buttons, drag, held_again: times, .. } = &mut self.state {

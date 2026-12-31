@@ -178,6 +178,10 @@ pub(super) struct SavedWindows {
     /// swapped, for apps with no dark mode of their own.
     #[serde(default)]
     pub(super) dark: HashSet<String>,
+    /// `<device>/<pkg>` of apps whose windows go on with what's open on the
+    /// phone, instead of starting the app anew.
+    #[serde(default, skip_serializing_if = "HashSet::is_empty")]
+    pub(super) continues: HashSet<String>,
     /// Keyed by `<device>`: the PCs whose screen is a monitor of this one's.
     #[serde(default)]
     pub(super) monitors: HashMap<String, SavedMonitor>,
@@ -229,6 +233,7 @@ impl SavedWindows {
         self.fixed_zoom.retain(|key, _| !key.starts_with(&theirs));
         self.fixed.retain(|key| !key.starts_with(&theirs));
         self.dark.retain(|key| !key.starts_with(&theirs));
+        self.continues.retain(|key| !key.starts_with(&theirs));
         self.last_screen.take_if(|last| *last == id);
         self.len() != before
     }
@@ -240,6 +245,7 @@ impl SavedWindows {
             + self.fixed_zoom.len()
             + self.fixed.len()
             + self.dark.len()
+            + self.continues.len()
             + self.monitors.len()
             + self.copy_hints.len()
             + usize::from(self.last_screen.is_some())

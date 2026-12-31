@@ -671,15 +671,9 @@ fn on_transfer(t: &Transfer) {
 
 /// Files a finished download (off the event thread: it may copy a large file).
 fn finish(device: DeviceId, transfer: String, outcome: TransferState) {
-    {
-        let mut s = state();
-        if !s.filing.insert(transfer.clone()) {
-            return;
-        }
-    }
-    std::thread::Builder::new()
-        .name("photo-backup-file".into())
-        .spawn(move || {
+    let id = transfer.clone();
+    start_filing(&id, move || {
+        std::thread::Builder::new().name("photo-backup-file".into()).spawn(move || {
             let filed = file_download(device, &transfer, &outcome);
             let tell = {
                 let mut s = state();
@@ -728,7 +722,20 @@ fn finish(device: DeviceId, transfer: String, outcome: TransferState) {
                 wake().notify_one();
             }
         })
-        .ok();
+    });
+}
+
+/// Starts filing `transfer` with `start`, unless that's under way already. Where the system
+/// refuses the thread it isn't under way: the item is given up on as one that stopped, and
+/// asked for again ([`give_up_stalled`]).
+fn start_filing<T>(transfer: &str, start: impl FnOnce() -> std::io::Result<T>) {
+    if !state().filing.insert(transfer.to_owned()) {
+        return;
+    }
+    if let Err(e) = start() {
+        state().filing.remove(transfer);
+        tracing::warn!(error = %e, "can't start filing a backed-up item");
+    }
 }
 
 /// How long an item waits after its `failures`th failure in a row.
@@ -855,6 +862,11 @@ fn place(staged: &Path, folder: &Path, item: &Pending) -> std::io::Result<u64> {
     let same = dir.join(&name);
     // Same name and size isn't enough: another photo can share both.
     if std::fs::metadata(&same).is_ok_and(|m| m.is_file() && m.len() == size) && same_bytes(&same, staged) {
+        // The try before may have ended right here. One that can't be opened was
+        // there all along.
+        if let Ok(file) = std::fs::OpenOptions::new().write(true).open(&same) {
+            on_disk(&file)?;
+        }
         let _ = std::fs::remove_file(staged);
         return Ok(size);
     }
@@ -865,14 +877,43 @@ fn place(staged: &Path, folder: &Path, item: &Pending) -> std::io::Result<u64> {
         }
         crate::photos::move_or_copy(staged, &dest)?;
     }
+    // The photo is there, whole. A virus scanner or a cloud folder can have it open right now, and
+    // some shares let no file be changed: then it goes without its date and the wait for the disk.
+    let file = match std::fs::OpenOptions::new().write(true).open(&dest) {
+        Ok(file) => file,
+        Err(e) => {
+            tracing::debug!(error = %e, "can't open a backed-up item to flush it");
+            return Ok(size);
+        }
+    };
     // Windows' dates end long before the phone's numbers do: one past that isn't kept.
     if let Some(when) = u64::try_from(item.date).ok().filter(|ms| *ms > 0)
         && let Some(modified) = UNIX_EPOCH.checked_add(Duration::from_millis(when))
-        && let Ok(file) = std::fs::OpenOptions::new().write(true).open(&dest)
     {
         let _ = file.set_modified(modified);
     }
+    // It's noted as backed up after this and never looked at again, so it has to
+    // outlast a power cut.
+    if let Err(e) = on_disk(&file) {
+        drop(file);
+        let _ = std::fs::remove_file(&dest);
+        return Err(e);
+    }
     Ok(size)
+}
+
+/// Waits until `file` is on the disk. A drive that can't say so, as some network
+/// ones, is taken at its word.
+fn on_disk(file: &std::fs::File) -> std::io::Result<()> {
+    file.sync_all().or_else(|e| if cant_flush(&e) { Ok(()) } else { Err(e) })
+}
+
+fn cant_flush(e: &std::io::Error) -> bool {
+    use std::io::ErrorKind;
+    // ERROR_INVALID_FUNCTION and ERROR_NOT_SUPPORTED; ENOTTY.
+    let codes: &[i32] = if cfg!(windows) { &[1, 50] } else { &[25] };
+    matches!(e.kind(), ErrorKind::Unsupported | ErrorKind::InvalidInput)
+        || e.raw_os_error().is_some_and(|code| codes.contains(&code))
 }
 
 /// Whether two files of the same length hold the same bytes.
@@ -1224,6 +1265,26 @@ mod tests {
     }
 
     #[test]
+    fn an_item_the_system_refused_a_thread_for_can_be_filed_later() {
+        const TRANSFER: &str = "refused-a-thread";
+        let starts = std::cell::Cell::new(0);
+        let start = |refuse: bool| {
+            start_filing(TRANSFER, || {
+                starts.set(starts.get() + 1);
+                if refuse { Err(std::io::Error::from(std::io::ErrorKind::OutOfMemory)) } else { Ok(()) }
+            });
+        };
+        start(true);
+        assert!(!state().filing.contains(TRANSFER), "it isn't under way");
+        start(false);
+        assert_eq!(starts.get(), 2);
+        assert!(state().filing.contains(TRANSFER));
+        start(false);
+        assert_eq!(starts.get(), 2, "only once while it's under way");
+        state().filing.remove(TRANSFER);
+    }
+
+    #[test]
     fn calendar_dates_come_out_right() {
         assert_eq!(civil_from_days(0), (1970, 1, 1));
         assert_eq!(civil_from_days(19_723), (2024, 1, 1));
@@ -1517,6 +1578,35 @@ mod tests {
         assert_eq!(place(&edited, &folder, &stale).unwrap(), 6);
         assert_eq!(std::fs::read(folder.join("2024").join("03").join("IMG_3.jpg")).unwrap(), b"edited");
         assert!(!edited.exists());
+    }
+
+    /// As a virus scanner or a cloud folder's sync does.
+    #[cfg(windows)]
+    #[test]
+    fn a_photo_another_program_is_reading_counts_as_backed_up() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("backup");
+        let staged = dir.path().join("IMG_1.jpg");
+        std::fs::write(&staged, b"first").unwrap();
+        // FILE_SHARE_READ and FILE_SHARE_DELETE: it can be moved, not written to.
+        let reader = std::fs::OpenOptions::new().read(true).share_mode(1 | 4).open(&staged).unwrap();
+        let pending = Pending { id: "1".into(), name: "IMG_1.jpg".into(), size: 5, date: 1_710_504_000_000 };
+        assert_eq!(place(&staged, &folder, &pending).unwrap(), 5);
+        let filed = folder.join("2024").join("03").join("IMG_1.jpg");
+        assert!(std::fs::OpenOptions::new().write(true).open(&filed).is_err(), "it's still being read");
+        assert_eq!(std::fs::read(&filed).unwrap(), b"first");
+        drop(reader);
+    }
+
+    #[test]
+    fn only_a_drive_that_cannot_flush_is_taken_at_its_word() {
+        use std::io::{Error, ErrorKind};
+        assert!(cant_flush(&Error::from(ErrorKind::Unsupported)));
+        assert!(cant_flush(&Error::from_raw_os_error(if cfg!(windows) { 50 } else { 25 })));
+        assert!(!cant_flush(&Error::from(ErrorKind::StorageFull)));
+        // ERROR_WRITE_FAULT, EIO.
+        assert!(!cant_flush(&Error::from_raw_os_error(if cfg!(windows) { 29 } else { 5 })));
     }
 
     #[test]

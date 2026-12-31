@@ -37,9 +37,9 @@ internal fun openAppInfoSettings(context: Context) {
     }
 }
 
-/** Shizuku's app, where it's started and where NectarLink is allowed. */
-internal fun openShizuku(context: Context) {
-    context.packageManager.getLaunchIntentForPackage(ShizukuElevated.PACKAGE)
+/** Shizuku's app, or Shevery's, where it's started and where NectarLink is allowed. */
+internal fun openShizuku(context: Context, app: ShizukuElevated.App) {
+    context.packageManager.getLaunchIntentForPackage(app.packageName)
         ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         ?.let { runCatching { context.startActivity(it) } }
 }

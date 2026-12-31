@@ -1608,6 +1608,7 @@ recordings       on
 toggles          on
 pc_actions       on
 mirroring        on
+phone_screen     on
 webcam           on
 mic              on
 storage          off

@@ -21,6 +21,9 @@ QtObject {
     // It was, until just now: the window goes by its long side once, whichever moved.
     property bool released: false
     onGivenChanged: released = !given
+    // Niri says the window floats: then its size is the user's.
+    property bool floating: false
+    property string lookedFor: ""
     property real askedWidth: 0
     property real askedHeight: 0
     // The size the window opens at.
@@ -36,8 +39,9 @@ QtObject {
         if (AppController.onHyprland || AppController.onNiri) {
             // Hyprland says of every window that it's tiled and maximized, a floating one
             // too. Niri says it of none, or of all when its config asks for no title bars.
-            // There, any size but the one the window asked for is the compositor's.
-            given = askedWidth > 0 && window.visibility !== Window.FullScreen
+            // There, any size but the one the window asked for is the compositor's, unless
+            // niri says that it floats.
+            given = askedWidth > 0 && window.visibility !== Window.FullScreen && !floating
                 && (Math.abs(window.width - askedWidth) > 1 || Math.abs(window.height - askedHeight) > 1)
         } else {
             given = window.visibility === Window.Maximized || (view !== null && view.windowTiled())
@@ -61,18 +65,34 @@ QtObject {
         askedHeight = h
         if (AppController.onHyprland && window.visible) {
             if (window.width !== w || window.height !== h)
-                AppController.sizeOnHyprland(window.title, w, h)
+                AppController.sizeOnHyprland(window.title, window.width, window.height, w, h)
             return
         }
         window.width = w
         window.height = h
     }
+    function look() {
+        isGiven()
+        if (AppController.onNiri && window !== null && window.visible) {
+            lookedFor = window.title
+            AppController.lookOnNiri(lookedFor)
+        }
+    }
     // A moment later, when both sides of a new size are there.
     property Connections changes: Connections {
         target: root.window
-        function onWidthChanged() { Qt.callLater(root.isGiven) }
-        function onHeightChanged() { Qt.callLater(root.isGiven) }
-        function onVisibilityChanged() { Qt.callLater(root.isGiven) }
+        function onWidthChanged() { Qt.callLater(root.look) }
+        function onHeightChanged() { Qt.callLater(root.look) }
+        function onVisibilityChanged() { Qt.callLater(root.look) }
+    }
+    property Connections niri: Connections {
+        target: AppController
+        function onNiriWindowFound(title, floating) {
+            if (title !== root.lookedFor)
+                return
+            root.floating = floating
+            root.isGiven()
+        }
     }
 
     // What a monitor is known by from one start to the next. Its name comes last:

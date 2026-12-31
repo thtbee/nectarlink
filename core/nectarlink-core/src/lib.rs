@@ -48,6 +48,7 @@ mod pairing;
 pub mod palette;
 mod path_choice;
 mod pen;
+mod phone_screen;
 mod photos;
 mod pkarr;
 pub mod play_on_phone;
@@ -184,19 +185,21 @@ pub use nectarlink_protocol::{
         media_watch::{MAX_READ as MEDIA_WATCH_MAX_READ, STREAM as MEDIA_STREAM, WATCH as MEDIA_WATCH},
         mic::{LISTEN as MIC_LISTEN, STREAM as MIC_STREAM},
         mirror::{
-            APP_ICONS as MIRROR_APP_ICONS, APP_LIST_ALL as MIRROR_APP_LIST_ALL,
-            APP_MANAGE as MIRROR_APP_MANAGE, APP_PROFILES as MIRROR_APP_PROFILES, AUDIO as MIRROR_AUDIO,
-            AUDIO_OPUS as MIRROR_AUDIO_OPUS, AUDIO_PLAYBACK as MIRROR_AUDIO_PLAYBACK, AV1 as MIRROR_AV1,
-            CAMERA as MIRROR_CAMERA, CAPTURE as MIRROR_CAPTURE, CAPTURE_PC as MIRROR_CAPTURE_PC,
-            CAPTURE_SOUND as MIRROR_CAPTURE_SOUND, DISPLAYS as MIRROR_DISPLAYS, H264 as MIRROR_H264,
-            H265 as MIRROR_H265, HD_ICON_PX as MIRROR_HD_ICON_PX, HEVC as MIRROR_HEVC, INPUT as MIRROR_INPUT,
-            LISTEN as MIRROR_LISTEN, LISTEN_ASK as MIRROR_LISTEN_ASK, LOCK as MIRROR_LOCK,
-            MAX_APP_USER as MIRROR_MAX_APP_USER, MAX_HD_ICON_BYTES as MIRROR_MAX_HD_ICON_BYTES,
-            MAX_ICON_BATCH as MIRROR_MAX_ICON_BATCH, MAX_POINTER as MIRROR_MAX_POINTER,
-            MAX_TEXT_BYTES as MIRROR_MAX_TEXT_BYTES, MONITOR as MIRROR_MONITOR,
-            MONITOR_EDGE as MIRROR_MONITOR_EDGE, NOTICE_ASKS_FIRST as MIRROR_NOTICE_ASKS_FIRST,
-            NOTICE_CANT_ASK as MIRROR_NOTICE_CANT_ASK, NOTICE_DECLINED as MIRROR_NOTICE_DECLINED,
-            NOTICE_ENTER_BY_SEND as MIRROR_NOTICE_ENTER_BY_SEND,
+            APP_CONTINUE as MIRROR_APP_CONTINUE, APP_ICONS as MIRROR_APP_ICONS,
+            APP_LIST_ALL as MIRROR_APP_LIST_ALL, APP_MANAGE as MIRROR_APP_MANAGE,
+            APP_PROFILES as MIRROR_APP_PROFILES, AUDIO as MIRROR_AUDIO, AUDIO_OPUS as MIRROR_AUDIO_OPUS,
+            AUDIO_PLAYBACK as MIRROR_AUDIO_PLAYBACK, AV1 as MIRROR_AV1, CAMERA as MIRROR_CAMERA,
+            CAPTURE as MIRROR_CAPTURE, CAPTURE_PC as MIRROR_CAPTURE_PC,
+            CAPTURE_PHONE as MIRROR_CAPTURE_PHONE, CAPTURE_SOUND as MIRROR_CAPTURE_SOUND,
+            DISPLAYS as MIRROR_DISPLAYS, H264 as MIRROR_H264, H265 as MIRROR_H265,
+            HD_ICON_PX as MIRROR_HD_ICON_PX, HEVC as MIRROR_HEVC, INPUT as MIRROR_INPUT,
+            INPUT_MOUSE as MIRROR_INPUT_MOUSE, LISTEN as MIRROR_LISTEN, LISTEN_ASK as MIRROR_LISTEN_ASK,
+            LOCK as MIRROR_LOCK, MAX_APP_USER as MIRROR_MAX_APP_USER,
+            MAX_HD_ICON_BYTES as MIRROR_MAX_HD_ICON_BYTES, MAX_ICON_BATCH as MIRROR_MAX_ICON_BATCH,
+            MAX_POINTER as MIRROR_MAX_POINTER, MAX_TEXT_BYTES as MIRROR_MAX_TEXT_BYTES,
+            MONITOR as MIRROR_MONITOR, MONITOR_EDGE as MIRROR_MONITOR_EDGE,
+            NOTICE_ASKS_FIRST as MIRROR_NOTICE_ASKS_FIRST, NOTICE_CANT_ASK as MIRROR_NOTICE_CANT_ASK,
+            NOTICE_DECLINED as MIRROR_NOTICE_DECLINED, NOTICE_ENTER_BY_SEND as MIRROR_NOTICE_ENTER_BY_SEND,
             NOTICE_INPUT_BLOCKED as MIRROR_NOTICE_INPUT_BLOCKED,
             NOTICE_PC_CAPTURE_FAILED as MIRROR_NOTICE_PC_CAPTURE_FAILED,
             NOTICE_PC_DESKTOP_BACK as MIRROR_NOTICE_PC_DESKTOP_BACK,
@@ -211,7 +214,8 @@ pub use nectarlink_protocol::{
             POINTER_EDGES as MIRROR_POINTER_EDGES, POINTER_MOTION as MIRROR_POINTER_MOTION,
             RESIZE_DPI as MIRROR_RESIZE_DPI, SCREEN as MIRROR_SCREEN, SCREEN_PICKUP as MIRROR_SCREEN_PICKUP,
             SOUND as MIRROR_SOUND, TOUCH_MULTI as MIRROR_TOUCH_MULTI, VIEW as MIRROR_VIEW,
-            VIRTUAL_DISPLAY as MIRROR_VIRTUAL_DISPLAY, VOLUME as MIRROR_VOLUME, WINDOWS as MIRROR_WINDOWS,
+            VIEW_PHONE as MIRROR_VIEW_PHONE, VIRTUAL_DISPLAY as MIRROR_VIRTUAL_DISPLAY,
+            VOLUME as MIRROR_VOLUME, WINDOWS as MIRROR_WINDOWS,
         },
         mirror_keys, notify_limits, parse_app_key, parse_mac,
         photos::{
@@ -258,6 +262,10 @@ pub use palette::{
     extract_artwork_scheme_rgba, scheme_from_seed_rgb, scheme_json, seed_from_grid, seed_from_pixels,
 };
 pub use pen::{PenContact, PenSample, PenTool};
+pub use phone_screen::{
+    MAX_SIZE as PHONE_SCREEN_MAX_SIZE, PhoneScreenAsk, PhoneScreenEnd, PhoneScreenLook, PhoneScreenQuestion,
+    TOGGLE as PHONE_SCREEN_TOGGLE,
+};
 pub use photos::PhotoPart;
 pub use play_on_phone::PlayOnPhone;
 pub use pointer::{ERR_POINTER_BUSY, POINTER_BUSY};
@@ -281,10 +289,10 @@ pub use storage::{
 #[cfg(feature = "perf-tests")]
 pub use store::lock_timing;
 pub use store::{
-    CHAT_RETENTION_SECS, ChatMessageRecord, ChatThreadRecord, MAX_CHAT_MESSAGES_PER_THREAD,
+    CHAT_RETENTION_SECS, ChatMessageRecord, ChatThreadRecord, DataFit, MAX_CHAT_MESSAGES_PER_THREAD,
     MAX_CHAT_THREADS_PER_PEER, MAX_QUEUE_ACTIVE_BYTES, MAX_QUEUE_ACTIVE_ITEMS,
     MAX_QUEUE_CLIPBOARD_IMAGE_BYTES, NotSent, OfflineClipboardExpiry, QueueItem, QueueKind, QueuePayload,
-    QueueStatus, QueuedFileSpec, RestoredStorage, file_mtime_ms,
+    QueueStatus, QueuedFileSpec, RestoredStorage, TRIAL_FOLDER, file_mtime_ms,
 };
 pub use timeline::{
     DEFAULT_TIMELINE_MAX_DAYS, DEFAULT_TIMELINE_MAX_ENTRIES, DEFAULT_TIMELINE_PAGE_LIMIT, FileDetail,
@@ -298,7 +306,8 @@ pub use transfer::{
     outgoing_paths, safe_file_name, save_received, storable_name,
 };
 pub use usb::{
-    AdbPhone, AdbProbeAnswer, DEFAULT_ADB_ADDR, DEFAULT_USB_PORT, ForwardOwner, ProvedAdb, USB_PORT_COUNT,
+    AdbLook, AdbPairing, AdbPhone, AdbProbeAnswer, DEFAULT_ADB_ADDR, DEFAULT_USB_PORT, ForwardOwner,
+    ProvedAdb, USB_PORT_COUNT,
 };
 pub use wallpaper::Wallpaper;
 pub use webcam::{TOGGLE as WEBCAM_TOGGLE, WebcamSink};
@@ -327,6 +336,23 @@ pub(crate) fn now_unix_ms() -> i64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
         .unwrap_or_default()
+}
+
+/// Whether this version can use the data in `data_dir`, which a newer one may have changed.
+/// Changes nothing. For an updater that wants to go back to this version.
+pub fn data_fit(data_dir: &std::path::Path) -> Result<DataFit> {
+    store::data_fit(data_dir)
+}
+
+/// Copies the database in `data_dir`, which may be in use, into the folder `to`, for a newer
+/// version to try itself on. Nothing when there's none yet.
+pub fn copy_database(data_dir: &std::path::Path, to: &std::path::Path) -> Result<()> {
+    store::copy_database(data_dir, to)
+}
+
+/// Opens the database copied into `dir` ([`copy_database`]), which upgrades it, and closes it.
+pub fn upgrade_copy(dir: &std::path::Path) -> Result<()> {
+    store::Store::open(dir).map(drop)
 }
 
 /// Adds a made-up paired phone to the store in `data_dir`, so the desktop

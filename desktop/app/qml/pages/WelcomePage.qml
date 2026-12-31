@@ -111,6 +111,27 @@ Item {
                 text: qsTr("Open the logs folder")
                 onClicked: Qt.openUrlExternally(Diagnostics.logsUrl())
             }
+            // It may be this version after all, and Settings can't be reached from here.
+            Button {
+                objectName: "welcomeGoBack"
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: page.status === "failed" && Updater.goBackTo.length > 0
+                variant: "text"
+                text: visible ? qsTranslate("SettingsPage", "Go back to %1").arg(Updater.goBackTo) : ""
+                onClicked: Updater.askAboutGoingBack()
+            }
         }
+    }
+
+    Connections {
+        target: page.status === "failed" ? Updater : null
+        function onGoBackAsked(keeps) {
+            goBackSheet.load().keeps = keeps
+            goBackSheet.open()
+        }
+    }
+    OnDemand {
+        id: goBackSheet
+        GoBackSheet {}
     }
 }

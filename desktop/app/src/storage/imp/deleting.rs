@@ -215,7 +215,11 @@ async fn delete_file(
     match phone_version(node, device, rel).await? {
         None => Ok(true),
         Some(there) if shown == Some(there) => match node.storage_delete(device, rel, true).await {
-            Ok(()) | Err(Error::NotFound) => Ok(true),
+            Ok(()) => {
+                super::super::moving::FOLDER.moved();
+                Ok(true)
+            }
+            Err(Error::NotFound) => Ok(true),
             Err(e) => Err(e),
         },
         Some(_) => Ok(false),

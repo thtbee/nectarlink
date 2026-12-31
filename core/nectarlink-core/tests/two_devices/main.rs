@@ -9,7 +9,7 @@ use std::{
 };
 
 use nectarlink_core::{
-    AdbPhone, Battery, DeviceId, DeviceInfo, DeviceKind, Direction, Error, FeatureState, FileSource,
+    AdbLook, AdbPhone, Battery, DeviceId, DeviceInfo, DeviceKind, Direction, Error, FeatureState, FileSource,
     LinkState, MediaAction, MediaError, MediaPlayer, Node, NodeConfig, NodeEvent, Notification,
     NotificationAction, NotificationError, OutgoingFile, PairingEvent, PairingFailure, PairingUri,
     PlainKeyProtector, Platform, PowerAction, PowerLevel, Transfer, TransferFailure, TransferState,
@@ -43,6 +43,7 @@ mod open_files;
 mod pairing;
 mod pc_mirror;
 mod pc_to_pc;
+mod phone_screen;
 mod photos;
 mod proximity;
 mod queue;

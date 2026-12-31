@@ -2,12 +2,13 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What the mouse and keyboard do goes to the device they're on, in order.
 
+use std::collections::HashMap;
 use std::sync::{
-    Arc, Mutex,
+    Arc, LazyLock, Mutex,
     atomic::{AtomicBool, Ordering},
     mpsc,
 };
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use nectarlink_core::{DeviceId, MirrorInput, PointerEdge, PointerMove, PointerScreen};
 
@@ -38,9 +39,56 @@ pub(crate) struct Enter {
     pub by_shortcut: bool,
 }
 
+/// Minimum gap between pre-warm pings to the same device.
+const WARM_COOLDOWN: Duration = Duration::from_secs(5);
+
+/// Sends a throttled, non-blocking ping to wake an idle link before the cursor
+/// finishes pushing against the edge.
+pub(super) fn warm(device: DeviceId) {
+    static LAST_WARM: LazyLock<Mutex<HashMap<DeviceId, Instant>>> = LazyLock::new(Mutex::default);
+    let Some(node) = crate::core_host::node() else { return };
+    let now = Instant::now();
+    {
+        let mut map = lock(&LAST_WARM);
+        if map.get(&device).is_some_and(|last| now.saturating_duration_since(*last) < WARM_COOLDOWN) {
+            return;
+        }
+        map.insert(device, now);
+    }
+    crate::core_host::spawn(async move {
+        node.warm_link(device).await;
+    });
+}
+
+/// How often each device was asked to take the mouse. A flow that's gone can't tell
+/// whether a new one has asked since.
+#[derive(Debug, Default)]
+struct Asks(Vec<(DeviceId, u32)>);
+
+impl Asks {
+    /// `device` is asked now: the number of that ask.
+    fn next(&mut self, device: DeviceId) -> u32 {
+        let at = self.0.iter().position(|(asked, _)| *asked == device).unwrap_or_else(|| {
+            self.0.push((device, 0));
+            self.0.len() - 1
+        });
+        self.0[at].1 = self.0[at].1.wrapping_add(1);
+        self.0[at].1
+    }
+
+    /// Whether `device` wasn't asked again since `ask`. If it was, the mouse may be there
+    /// for that one.
+    fn is_last(&self, device: DeviceId, ask: u32) -> bool {
+        self.0.contains(&(device, ask))
+    }
+}
+
+static ASKS: Mutex<Asks> = Mutex::new(Asks(Vec::new()));
+
 /// Asks the device to show its pointer: [`Event::Entered`] has the answer.
 pub(super) fn enter(ask: Enter, events: mpsc::Sender<Event>) {
     let Enter { device, edge, along, handoff, by_shortcut } = ask;
+    let number = lock(&ASKS).next(device);
     crate::core_host::spawn(async move {
         let Some(node) = crate::core_host::node() else {
             let _ = events.send(Event::Entered(handoff, device, Err("not started".into())));
@@ -62,7 +110,7 @@ pub(super) fn enter(ask: Enter, events: mpsc::Sender<Event>) {
         }
         let news = news_of(handoff, device, result);
         let may_be_in = !matches!(news, Event::Entered(.., Err(_)));
-        if events.send(news).is_err() && may_be_in {
+        if events.send(news).is_err() && may_be_in && lock(&ASKS).is_last(device, number) {
             // Turned off meanwhile: the phone would keep its pointer up.
             let _ = node.pointer_leave(device).await;
         }
@@ -297,6 +345,20 @@ pub(super) fn send_drag_events(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// All devices were turned off and on again while one was still being asked, and the
+    /// mouse is there now: the first ask, given up, doesn't take it away.
+    #[test]
+    fn an_ask_that_was_given_up_leaves_a_later_visit_alone() {
+        let (one, other) = (DeviceId([1; 32]), DeviceId([2; 32]));
+        let mut asks = Asks::default();
+        let given_up = asks.next(one);
+        assert!(asks.is_last(one, given_up));
+        asks.next(other);
+        assert!(asks.is_last(one, given_up), "another device's visit says nothing of this one");
+        let later = asks.next(one);
+        assert!(!asks.is_last(one, given_up) && asks.is_last(one, later));
+    }
 
     #[test]
     fn an_answer_that_didnt_come_in_time_is_no_refusal() {

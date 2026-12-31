@@ -270,6 +270,17 @@ pub trait Platform: Send + Sync {
     /// on a display of its own and stream it with `mirror_open`, its config
     /// packets carrying the session. False if it can't.
     fn mirror_requested(&self, pc_id: String, options: MirrorOptions) -> bool;
+    /// Whether this phone's screen may be asked about or shown to another
+    /// phone now. Asked twice a second while one asks or looks. Return quickly.
+    fn phone_screen_look(&self) -> PhoneScreenLook;
+    /// Another phone or tablet asks for this one's screen: ask the user, and
+    /// answer with `phone_screen_answer`. Never answer it any other way.
+    fn phone_screen_asked(&self, peer_id: String, question: PhoneScreenQuestion) -> PhoneScreenAsk;
+    /// The question or view `ask` is over: take the question away and stop the
+    /// capture. May come for one that never went up.
+    fn phone_screen_over(&self, peer_id: String, ask: u64, why: PhoneScreenEnd);
+    /// A finger, a key or text from the device that sees this screen. Return quickly.
+    fn phone_screen_input(&self, peer_id: String, input: MirrorInputEvent);
     /// A PC asked to uninstall `pkg` (D349): true once it's gone.
     fn app_uninstall_requested(&self, pc_id: String, pkg: String) -> bool;
     /// A PC asked to do `action` (`info`, `force_stop`, `clear_data`, `off`
@@ -496,6 +507,9 @@ pub trait Platform: Send + Sync {
     fn linux_unlock_forget(&self, pc: String, uid: Option<u32>);
     /// A PC asked to list a folder in this phone's storage (`""` is root).
     fn storage_list(&self, path: String) -> Result<Vec<StorageEntry>, StorageFailure>;
+    /// What tells the storage `path` is on from another, such as an SD card's own ID, or
+    /// none when Android doesn't say.
+    fn storage_id(&self, path: String) -> Option<String>;
     /// A PC asked to open a file in this phone's storage for ranged reading.
     fn storage_open_read(&self, path: String) -> Result<StorageReadFile, StorageFailure>;
     /// A folder on the same storage as `path` to keep an upload in until it's

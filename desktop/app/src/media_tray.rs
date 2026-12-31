@@ -14,7 +14,7 @@
 //!
 //! This file works out what the icon shows from the player the tray acts on
 //! (`media::current_player`, the same one the main tray icon's middle-click
-//! and wheel use). The platform icons draw it: `win::media_tray` on Windows
+//! and wheel use). Turning the wheel over it can skip in the track (#1854). The platform icons draw it: `win::media_tray` on Windows
 //! and Linux; the menu bar on macOS has none. Their clicks go through a
 //! `tray_clicks::Dispatcher` of their own, with the media icon's choices
 //! (`tray_clicks::Actions::media`), so a double-click never plays and pauses
@@ -265,6 +265,20 @@ pub enum MenuCommand {
     Next,
 }
 
+/// What a wheel sends for one notch. Finer wheels and touchpads send parts of it.
+pub const NOTCH: i32 = 120;
+
+/// The whole notches a wheel turned, with `delta` added to what was `left` of
+/// the last one. Turning the other way starts over.
+pub fn wheel_notches(left: &mut i32, delta: i32) -> i32 {
+    if (*left > 0 && delta < 0) || (*left < 0 && delta > 0) {
+        *left = 0;
+    }
+    let turned = left.saturating_add(delta);
+    *left = turned % NOTCH;
+    turned / NOTCH
+}
+
 /// What the user did with the media icon.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Event {
@@ -272,6 +286,8 @@ pub enum Event {
     /// what that click is set to do.
     Click(TrayClickAction),
     Menu(MenuCommand),
+    /// The wheel turned over it by this many notches, up when above zero (#1854).
+    Wheel(i32),
     /// Open Now playing, from the menu.
     OpenNowPlaying,
     /// The pointer rested on the icon while it opens Now playing on hover
@@ -621,6 +637,20 @@ mod tests {
         let phone_player = NowPlaying::from_view(&player(phone(), true, ALL), Some("Pixel 9".into()));
         assert_eq!(player_app(Some(&phone_player), true), PlayerApp::NowPlaying);
         assert_eq!(player_app(None, true), PlayerApp::NowPlaying);
+    }
+
+    #[test]
+    fn a_wheel_counts_in_whole_notches() {
+        let mut left = 0;
+        assert_eq!(wheel_notches(&mut left, 120), 1);
+        assert_eq!(wheel_notches(&mut left, -240), -2);
+        // A fine wheel: four parts are one notch.
+        assert_eq!([30, 30, 30, 30].map(|d| wheel_notches(&mut left, d)), [0, 0, 0, 1]);
+        // Turned back halfway, what was left of the other way is gone.
+        assert_eq!(wheel_notches(&mut left, 100), 0);
+        assert_eq!(wheel_notches(&mut left, -100), 0);
+        assert_eq!(wheel_notches(&mut left, -20), -1);
+        assert_eq!(left, 0);
     }
 
     /// The media icon's clicks as a new install has them.
