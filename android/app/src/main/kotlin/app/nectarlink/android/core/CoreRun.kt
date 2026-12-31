@@ -13,6 +13,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -113,11 +114,14 @@ internal class CoreRun(
     fun workQueues(started: NectarlinkNode) {
         scope.launch {
             for (op in notificationOps) {
+                // What still waits when the run ends doesn't go any more.
+                ensureActive()
                 runCatching { op(started) }.onFailure { Log.w(TAG, "notification update failed", it) }
             }
         }
         scope.launch {
             for (op in remoteOps) {
+                ensureActive()
                 backlog.sending()
                 runCatching { op(started) }.onFailure { Log.w(TAG, "remote input failed", it) }
                 backlog.answered()
