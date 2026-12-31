@@ -68,7 +68,8 @@ screen, and prompts that want a password, PIN or Windows Hello. A phone can pres
 
 The phone takes a new `sd.enroll.start` only after a code that didn't match, at
 most three times. Cancelling, a timeout or any other start makes it wait, from
-30 seconds up to an hour, before that PC can ask again. While the code box is
+30 seconds up to an hour, before that PC can ask again. So does the third ask in a
+row that the PC takes back or that ends with its connection. While the code box is
 open, the phone stops showing its screen on that PC, and nothing can be typed
 with USB or wireless debugging on.
 
