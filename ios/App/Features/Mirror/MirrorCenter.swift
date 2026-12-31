@@ -59,6 +59,11 @@ final class MirrorCenter {
     @ObservationIgnored private var waiting: Task<Void, Never>?
     /// Goes up with every start, so what an earlier one still says isn't taken for this one.
     @ObservationIgnored private var round = 0
+    /// The number of what's shown, where its PC gives one.
+    @ObservationIgnored private var shownRun: UInt64?
+    /// iOS takes a moment to end a capture. What its PC asks for meanwhile waits in `next`.
+    @ObservationIgnored private var isEnding = false
+    @ObservationIgnored private var next: MirrorRequest?
     @ObservationIgnored private static let log = Logger(subsystem: "app.nectarlink", category: "mirror")
 
     init(source: (any ScreenSource)? = nil, isOnScreen: @escaping @MainActor () -> Bool = { UIApplication.shared.applicationState == .active }) {
@@ -122,12 +127,10 @@ final class MirrorCenter {
             end(nil, nil)
         case .starting(let request):
             tell(request.pc)
-            await finish(.stoppedHere)
-            end(nil, nil)
+            await finishAndEnd(.stoppedHere, nil, nil)
         case .showing(let pc, _):
             tell(pc)
-            await finish(.stoppedHere)
-            end(nil, nil)
+            await finishAndEnd(.stoppedHere, nil, nil)
         }
     }
 
@@ -141,6 +144,8 @@ final class MirrorCenter {
     func requested(_ request: MirrorRequest) {
         guard isAvailable else { return tell(request.pc) }
         switch phase {
+        case .starting(let now) where now.pc == request.pc && isEnding: next = request
+        case .showing(let pc, _) where pc == request.pc && isEnding: next = request
         case .asking(let pc) where pc == request.pc:
             // The PC's answer to a tap here: that was the yes.
             Task { await start(request) }
@@ -157,16 +162,21 @@ final class MirrorCenter {
         }
     }
 
-    /// The PC stopped watching, or the connection is gone.
-    func stopRequested(by pc: String) async {
+    /// The PC stopped watching, or the connection is gone. With `run` it stopped what it asked for
+    /// with that number and before, and not what it has asked for since.
+    func stopRequested(by pc: String, run: UInt64? = nil) async {
+        func ends(_ own: UInt64?) -> Bool {
+            guard let run, let own else { return true }
+            return own <= run
+        }
+        if let waits = next, waits.pc == pc, ends(waits.run) { next = nil }
+        guard !isEnding else { return }
         switch phase {
-        case .asked(let request) where request.pc == pc: end(nil, nil)
-        case .starting(let request) where request.pc == pc:
-            await finish(.stoppedByViewer)
-            end(nil, nil)
-        case .showing(let now, _) where now == pc:
-            await finish(.stoppedByViewer)
-            end(nil, nil)
+        case .asked(let request) where request.pc == pc && ends(request.run): end(nil, nil)
+        case .starting(let request) where request.pc == pc && ends(request.run):
+            await finishAndEnd(.stoppedByViewer, nil, nil)
+        case .showing(let now, _) where now == pc && ends(shownRun):
+            await finishAndEnd(.stoppedByViewer, nil, nil)
         default: break
         }
     }
@@ -221,13 +231,13 @@ final class MirrorCenter {
                 Task { @MainActor in await self?.sourceEnded(end, round) }
             }
             guard round == self.round, case .starting = phase else { return await finish(.stoppedHere) }
+            shownRun = run
             phase = .showing(pc: request.pc, since: .now)
         } catch {
             guard round == self.round else { return }
             Self.log.error("the screen can't be shown: \((error as NSError).code, privacy: .public)")
             tell(request.pc)
-            await finish(.captureFailed)
-            end(request.pc, words(for: error, request.pc))
+            await finishAndEnd(.captureFailed, request.pc, words(for: error, request.pc))
         }
     }
 
@@ -240,8 +250,7 @@ final class MirrorCenter {
     private func broke(_ reason: MirrorEndReason, _ round: Int) async {
         guard round == self.round, case .showing(let pc, _) = phase else { return }
         if reason != .stoppedByViewer { tell(pc) }
-        await finish(reason)
-        end(pc, reason == .stoppedByViewer ? nil : String(localized: "mirror.failed", defaultValue: "iPhone couldn't share its screen. Try again."))
+        await finishAndEnd(reason, pc, reason == .stoppedByViewer ? nil : String(localized: "mirror.failed", defaultValue: "iPhone couldn't share its screen. Try again."))
     }
 
     private func sourceEnded(_ end: ScreenEnd, _ round: Int) async {
@@ -255,14 +264,11 @@ final class MirrorCenter {
         tell(pc)
         switch end {
         case .byUser:
-            await finish(.stoppedHere)
-            self.end(nil, nil)
+            await finishAndEnd(.stoppedHere, nil, nil)
         case .bySystem:
-            await finish(.captureEnded)
-            self.end(pc, String(localized: "mirror.stopped_by_ios", defaultValue: "iPhone stopped sharing its screen. Start it again to go on."))
+            await finishAndEnd(.captureEnded, pc, String(localized: "mirror.stopped_by_ios", defaultValue: "iPhone stopped sharing its screen. Start it again to go on."))
         case .failed:
-            await finish(.captureFailed)
-            self.end(pc, String(localized: "mirror.failed", defaultValue: "iPhone couldn't share its screen. Try again."))
+            await finishAndEnd(.captureFailed, pc, String(localized: "mirror.failed", defaultValue: "iPhone couldn't share its screen. Try again."))
         }
     }
 
@@ -275,6 +281,18 @@ final class MirrorCenter {
         await source.stop()
         pipeline?.stop()
         for stream in streams { stream.endBecause(reason: reason) }
+    }
+
+    /// Ends it, and then takes up what its PC has asked for meanwhile. After a stop here that gets
+    /// the same answer.
+    private func finishAndEnd(_ reason: MirrorEndReason, _ pc: String?, _ why: String?) async {
+        isEnding = true
+        await finish(reason)
+        isEnding = false
+        end(pc, why)
+        guard let request = next else { return }
+        next = nil
+        if reason == .stoppedHere { tell(request.pc) } else { requested(request) }
     }
 
     /// Back to nothing, or to a line that says why it ended.

@@ -24,7 +24,7 @@ final class IOSPlatform: Platform {
         var photosAskedFor: @MainActor @Sendable () -> Void
         /// A PC would like to see this iPhone's screen, or doesn't any more.
         var mirrorAskedFor: @MainActor @Sendable (MirrorRequest) -> Void = { _ in }
-        var mirrorStopped: @MainActor @Sendable (String) async -> Void = { _ in }
+        var mirrorStopped: @MainActor @Sendable (String, UInt64?) async -> Void = { _, _ in }
         /// The PC missed something and needs a whole picture.
         var wholePictureAskedFor: @Sendable (String) -> Void = { _ in }
         /// A PC would like a photo or a scan, or doesn't any more: its ID, and its name for the request.
@@ -87,13 +87,14 @@ final class IOSPlatform: Platform {
 
     func mirrorStopRequested(pcId: String, session: UInt32) {
         guard session == 0 else { return }
-        Task { @MainActor in await screens.mirrorStopped(pcId) }
+        Task { @MainActor in await screens.mirrorStopped(pcId, nil) }
     }
 
-    /// The core lets a stop of an earlier mirroring go by. With `askedHere` it's the PC's screen that
-    /// isn't shown any more, which says so itself, and this iPhone's goes on.
+    /// `MirrorCenter` compares the numbers. With `askedHere` it's the PC's screen that isn't shown any
+    /// more, which says so itself, and this iPhone's goes on.
     func mirrorRunStopped(pcId: String, session: UInt32, run: UInt64, askedHere: Bool) {
-        if !askedHere { mirrorStopRequested(pcId: pcId, session: session) }
+        guard session == 0, !askedHere else { return }
+        Task { @MainActor in await screens.mirrorStopped(pcId, run) }
     }
 
     func mirrorKeyframeRequested(pcId: String, session: UInt32) {
