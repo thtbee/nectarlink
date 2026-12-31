@@ -255,7 +255,7 @@ pub enum ToggleError {
     CodeMismatch,
     /// The phone isn't connected, was busy, or didn't answer.
     PhoneUnavailable,
-    /// The phone is too old, or has no fingerprint or face that Android counts as strong.
+    /// The phone is too old, or has no fingerprint that Android counts as strong.
     PhoneCant,
     /// Something switched the screen away from the code, so setup stopped.
     Interrupted,

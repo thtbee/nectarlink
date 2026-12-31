@@ -1245,8 +1245,8 @@ async fn handle_on_phone(
             if !hello.is_valid() {
                 return Ok(true);
             }
-            // Without a fingerprint or face set up (any more), the app can't
-            // ask who is holding the phone: the PC keeps its plain notice.
+            // Without a fingerprint set up (any more) nobody could say Yes here:
+            // the PC keeps its plain notice.
             if !shared.we_offer(INPUT_SECURE_DESKTOP) {
                 send_end(session, hello.session_id, proto::REASON_NOT_ALLOWED).await;
                 return Ok(true);
