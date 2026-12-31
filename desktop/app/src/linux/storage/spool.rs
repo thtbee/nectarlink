@@ -337,7 +337,8 @@ struct Request {
 /// Requests are answered one at a time, except that one which copies a whole
 /// file from or to the phone runs on a thread of its own, or the whole folder
 /// would hang for as long. Changes to that file wait their turn behind it, and
-/// so does renaming or deleting it, or a folder it's in.
+/// so does renaming or deleting it, or a folder it's in. Removing a folder has a
+/// thread too, and so what's done to that folder waits behind it.
 ///
 /// Reading a part of a file from the phone has a thread for each file too: a
 /// phone that stops halfway holds up that file, not the folder.
@@ -357,7 +358,7 @@ enum Lane {
     Reading,
 }
 
-/// Each file with a thread at work (by inode), and what waits for that.
+/// Each file or folder with a thread at work (by inode), and what waits for that.
 #[derive(Default)]
 struct Busy {
     copying: HashMap<u64, VecDeque<Request>>,
@@ -386,9 +387,11 @@ impl FuseMount {
             self.queue(Lane::Reading, hdr.nodeid, Request { hdr, body: body.to_vec() });
             return true;
         }
-        let file = self
-            .waits_for(&hdr, body, None)
-            .or_else(|| copies_a_file(&lock(&self.state), &hdr, body).then_some(hdr.nodeid));
+        let file = self.waits_for(&hdr, body, None).or_else(|| {
+            let state = lock(&self.state);
+            let copies = copies_a_file(&state, &hdr, body).then_some(hdr.nodeid);
+            copies.or_else(|| removes_a_folder(&state, &hdr, body))
+        });
         match file {
             Some(file) => {
                 self.queue(Lane::Copying, file, Request { hdr, body: body.to_vec() });
@@ -413,6 +416,8 @@ impl FuseMount {
             FUSE_OPEN if read_struct::<FuseOpenIn>(body).is_some_and(|open| empties(&open)) => {
                 copying.into_iter().find(|file| *file == hdr.nodeid)
             }
+            // Something new in a folder that's being removed.
+            FUSE_CREATE | FUSE_MKNOD | FUSE_MKDIR => copying.into_iter().find(|file| *file == hdr.nodeid),
             FUSE_UNLINK | FUSE_RMDIR | FUSE_RENAME | FUSE_RENAME2 => {
                 let state = lock(&self.state);
                 let changed = paths_changed(&state, hdr, body);
