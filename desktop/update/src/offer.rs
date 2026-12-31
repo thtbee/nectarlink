@@ -131,7 +131,7 @@ pub fn latest_for(
 /// Where an update's notes are: the project's page on GitHub, and nowhere
 /// else, whatever the feed or the API says.
 pub fn notes_url(given: &str) -> String {
-    let safe = feed::on_github(given).is_some()
+    let safe = feed::on_github(given)
         && given.len() <= 512
         && given.chars().all(|c| c.is_ascii_graphic() && !matches!(c, '"' | '<' | '>' | '\\'));
     if safe { given.to_owned() } else { "https://github.com/thtbee/nectarlink/releases".to_owned() }

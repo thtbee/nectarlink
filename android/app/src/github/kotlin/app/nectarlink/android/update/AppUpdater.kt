@@ -1089,11 +1089,11 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
         private const val OWN_PLACE = "https://downloads.nectarlink.org/"
 
         /**
-         * The project's files and pages on GitHub, whoever it belongs to there: it may move, and
-         * GitHub sends the old address on. A feed may name nothing else.
+         * The project's files and pages on GitHub: a feed may name nothing else. When the
+         * repository moves, GitHub sends this address on.
          */
-        private val PROJECT = Regex("https://github\\.com/[A-Za-z0-9-]+/nectarlink/(.*)")
         private const val NOTES = "https://github.com/thtbee/nectarlink/"
+        private const val RELEASE_DOWNLOADS = "${NOTES}releases/download/"
         private const val FEED_SCHEMA = 1
         /** The highest `seq` taken per channel: `feedSeq.<channel>`. */
         private const val FEED_SEQ = "feedSeq."
@@ -1247,7 +1247,7 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
             if (version.length > 64 || compareVersions(version, "0.0.0") == null || channelOf(version) != channel) {
                 throw IOException("not a ${channel.key} build: $version")
             }
-            if (!PROJECT.matches(feed.optString("notes"))) feed.put("notes", "${NOTES}releases")
+            if (!feed.optString("notes").startsWith(NOTES)) feed.put("notes", "${NOTES}releases")
             val files = feed.getJSONArray("files")
             val kept = org.json.JSONArray()
             for (i in 0 until files.length()) {
@@ -1262,10 +1262,8 @@ class AppUpdater internal constructor(context: Context, private val system: Upda
             return feed.put("files", kept)
         }
 
-        private fun isReleaseDownload(url: String): Boolean {
-            val file = PROJECT.matchEntire(url)?.groupValues?.get(1) ?: return false
-            return file.startsWith("releases/download/") && ".." !in file
-        }
+        private fun isReleaseDownload(url: String): Boolean =
+            url.startsWith(RELEASE_DOWNLOADS) && ".." !in url.removePrefix(RELEASE_DOWNLOADS)
 
         /** The stamp in a feed: whole, non-negative seconds only, anything else counts as missing. */
         internal fun stampOf(feed: JSONObject): Stamp {

@@ -94,15 +94,15 @@ class AppUpdaterTest {
     }
 
     @Test
-    fun theProjectMayBelongToSomebodyElseOnGithub() {
+    fun aFeedNamesOnlyThisProjectsReleases() {
         fun checked(url: String) = AppUpdater.checkedFeed(feed("stable", "0.1.5", apk("0.1.5", url)), AppUpdater.Channel.Stable)
-        val moved = "https://github.com/an-owner/nectarlink/releases/download/v0.1.5/Nectarlink-0.1.5-android.apk"
-        assertEquals(moved, AppUpdater.feedUpdate(checked(moved), "0.1.4")?.apkUrl)
+        val ours = "https://github.com/thtbee/nectarlink/releases/download/v0.1.5/Nectarlink-0.1.5-android.apk"
+        assertEquals(ours, AppUpdater.feedUpdate(checked(ours), "0.1.4")?.apkUrl)
         for (bad in listOf(
-            "http://github.com/an-owner/nectarlink/releases/download/v0.1.5/x.apk",
-            "https://github.com.evil.example/an-owner/nectarlink/releases/download/v0.1.5/x.apk",
-            "https://github.com/an-owner/other/releases/download/v0.1.5/x.apk",
-            "https://github.com/an-owner/nectarlink/raw/main/x.apk",
+            "http://github.com/thtbee/nectarlink/releases/download/v0.1.5/x.apk",
+            "https://github.com.evil.example/thtbee/nectarlink/releases/download/v0.1.5/x.apk",
+            "https://github.com/an-owner/nectarlink/releases/download/v0.1.5/x.apk",
+            "https://github.com/thtbee/nectarlink/raw/main/x.apk",
         )) {
             assertEquals(bad, 0, checked(bad).getJSONArray("files").length())
         }
