@@ -211,6 +211,7 @@ fn round_trips_and_defaults() {
         media_player_custom_order: vec!["Spotify.exe".into(), "AIMP".into()],
         sync_dnd: true,
         notification_media: "pause".into(),
+        own_popup_seconds: 60,
         enter_sends: true,
         enter_sends_asked: true,
         right_click_long_press: true,
@@ -807,6 +808,19 @@ fn window_geometry_sanitization_and_persistence() {
     assert_eq!(partial.window_screen.as_deref(), Some("DP-2"));
     assert_eq!(partial.window_x, None);
     assert_eq!(partial.window_y, None);
+}
+
+#[test]
+fn own_pop_ups_stay_until_closed_unless_a_time_was_chosen() {
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(Settings::default().own_popup_seconds, 0);
+    fs::write(dir.path().join(FILE_NAME), r#"{ "theme": "bloom" }"#).unwrap();
+    assert_eq!(Settings::load(dir.path()).own_popup_seconds, 0, "files from before the setting");
+    fs::write(dir.path().join(FILE_NAME), r#"{ "ownPopupSeconds": 300 }"#).unwrap();
+    assert_eq!(Settings::load(dir.path()).own_popup_seconds, 0, "a time from a newer build");
+    let minute = Settings { own_popup_seconds: 60, ..Settings::default() };
+    minute.save(dir.path()).unwrap();
+    assert_eq!(Settings::load(dir.path()).own_popup_seconds, 60);
 }
 
 #[test]

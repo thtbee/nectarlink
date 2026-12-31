@@ -45,6 +45,7 @@ pub mod pc_camera;
 pub mod pen;
 pub mod phone_unlock;
 pub mod programs;
+pub mod quiet;
 pub mod radios;
 pub(crate) mod screen_portal;
 pub mod share;

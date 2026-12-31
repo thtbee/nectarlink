@@ -713,6 +713,11 @@ impl qobject::ClipboardOverlays {
         if super::app::layer_shell_supported() {
             super::native::ffi::linux_attach_layer_shell_overlays();
         }
+        #[cfg(target_os = "linux")]
+        platform::tray::apply_no_activate_style_by_title(&crate::i18n::translate(
+            "OwnPopupsWindow",
+            "NectarLink pop-ups",
+        ));
         // The Shelf stays an activating panel on macOS: there's no full-screen
         // check there, and click-away needs it to take focus.
         #[cfg(target_os = "macos")]

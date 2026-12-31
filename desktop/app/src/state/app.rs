@@ -64,6 +64,8 @@ pub struct AppState {
     pub app_names: BTreeMap<String, String>,
     pub app_rules: BTreeMap<String, AppRule>,
     pub newer_app_rules: BTreeMap<String, serde_json::Value>,
+    /// Apps whose notifications pop up as NectarLink's own (`crate::own_popups`).
+    pub own_popup_apps: BTreeSet<String>,
     /// Of the apps with [`AppRule::NotWhenOpen`], those whose version for
     /// this PC was open when their last notification came.
     pub open_here: BTreeSet<String>,

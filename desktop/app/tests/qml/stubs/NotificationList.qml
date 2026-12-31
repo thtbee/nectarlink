@@ -67,6 +67,7 @@ QtObject {
         appRules = ({})
         pcApps = []
         removeAppCalls = []
+        setOwnPopupsCalls = []
         markSeenCalls = []
         opensInApp = false
         openInAppCalls = []
@@ -95,6 +96,8 @@ QtObject {
         next[app] = rule
         appRules = next
     }
+    property var setOwnPopupsCalls: []
+    function setOwnPopups(app, on) { setOwnPopupsCalls = setOwnPopupsCalls.concat([{ app: app, on: on }]) }
     function runsOnPc(app) { return pcApps.indexOf(app) >= 0 }
     // The pictures there are, by imageId, and which were opened outside the app.
     property var pictures: ({})

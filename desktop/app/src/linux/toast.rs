@@ -331,7 +331,7 @@ fn start_server_on(conn: &super::dbus::Connection) -> bool {
             .is_ok()
 }
 
-fn with_session_connection<T, F>(mut op: F) -> Option<T>
+pub(super) fn with_session_connection<T, F>(mut op: F) -> Option<T>
 where
     T: Send,
     F: FnMut(&super::dbus::Connection) -> zbus::Result<T> + Send,
@@ -383,6 +383,15 @@ pub fn refresh_enabled(report: impl FnOnce(bool) + Send + 'static) {
     }
 }
 
+/// Whether KDE's Do Not Disturb is on, or GNOME's.
+pub(super) fn banners_off() -> bool {
+    if super::desktop_is(&["gnome"]) {
+        // As it is now, not as it was some seconds ago.
+        super::forget_gsettings();
+    }
+    !query_enabled()
+}
+
 fn query_enabled() -> bool {
     if let Some(inhibited) = with_session_connection(|conn| {
         let msg = conn.call_method(
@@ -423,6 +432,33 @@ pub fn set_process_id() {}
 /// Whether notifications that pop up play a sound. A call rings either way.
 pub fn set_sound(on: bool) {
     SOUND.store(on, Ordering::Relaxed);
+}
+
+/// Plays the desktop's sound for a message, for a pop-up of the app's own.
+pub fn play_sound() {
+    if cfg!(test) || !SOUND.load(Ordering::Relaxed) {
+        return;
+    }
+    // Another program plays it, one of those that are there.
+    let _ = std::thread::Builder::new().name("popup-sound".into()).spawn(|| {
+        const FILE: &str = "/usr/share/sounds/freedesktop/stereo/message-new-instant.oga";
+        let ways: [(&str, &[&str]); 3] = [
+            ("canberra-gtk-play", &["-i", "message-new-instant"]),
+            ("pw-play", &[FILE]),
+            ("paplay", &[FILE]),
+        ];
+        for (program, args) in ways {
+            let played = std::process::Command::new(program)
+                .args(args)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status();
+            if played.is_ok_and(|status| status.success()) {
+                return;
+            }
+        }
+    });
 }
 
 pub fn start<F>(icon: PathBuf, on_event: F)

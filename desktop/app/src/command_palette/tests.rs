@@ -499,6 +499,7 @@ mod built {
             handoff: None,
             notifications_paused: false,
             island_hidden: false,
+            own_popups: false,
             typing_active: false,
             webcam_streaming: false,
             device_lists: vec![pixel, tab],
@@ -703,6 +704,7 @@ mod built {
             handoff: None,
             notifications_paused: false,
             island_hidden: false,
+            own_popups: false,
             typing_active: false,
             webcam_streaming: false,
             device_lists: Vec::new(),
@@ -786,6 +788,15 @@ mod built {
         let hidden_on = candidates(inputs);
         let item = hidden_on.iter().find(|c| c.id == "action:show_island").expect("show island action");
         assert_eq!(item.title, "Show Nectar Island");
+    }
+
+    #[test]
+    fn the_pop_ups_can_be_gone_to_while_there_are_any() {
+        let files = Files::new("own-popups");
+        assert!(candidates(representative(&files)).iter().all(|c| c.id != "action:own_popups"));
+        let mut inputs = representative(&files);
+        inputs.own_popups = true;
+        assert!(candidates(inputs).iter().any(|c| c.id == "action:own_popups"));
     }
 
     #[test]

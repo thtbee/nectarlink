@@ -173,6 +173,8 @@ pub mod qobject {
         #[qproperty(bool, settings_layout_offer, cxx_name = "settingsLayoutOffer")]
         /// Quiet phone notification pop-ups on the PC while the phone is in Do Not Disturb.
         #[qproperty(QString, notification_media, cxx_name = "notificationMedia")]
+        /// How long NectarLink's own pop-ups stay: 15 or 60 seconds, or 0 until closed.
+        #[qproperty(i32, own_popup_seconds, cxx_name = "ownPopupSeconds")]
         #[qproperty(bool, sync_dnd)]
         /// Wherever this PC types on the phone, Enter sends and Shift+Enter or
         /// Ctrl+Enter makes a new line.
@@ -1040,6 +1042,7 @@ pub struct PreferencesRust {
     settings_layout_offer_done: bool,
     sync_dnd: bool,
     notification_media: QString,
+    own_popup_seconds: i32,
     enter_sends: bool,
     enter_sends_asked: bool,
     right_click_long_press: bool,
@@ -2715,6 +2718,7 @@ impl qobject::Preferences {
             notification_media: crate::settings::normalize_notification_media(&String::from(
                 &p.notification_media,
             )),
+            own_popup_seconds: crate::settings::normalize_own_popup_seconds(p.own_popup_seconds),
             enter_sends: p.enter_sends,
             enter_sends_asked: p.enter_sends_asked,
             right_click_long_press: p.right_click_long_press,
