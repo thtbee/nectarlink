@@ -639,3 +639,18 @@ async fn pc_audio_that_waited_too_long_is_not_sent() {
     assert!(oldest >= FRAMES - 80, "sound from {} ms before the end was sent", (FRAMES - oldest) * 5);
     assert!(got.iter().any(|n| *n >= FRAMES - 20), "the newest sound arrives: {got:?}");
 }
+
+/// The phone's Elevated helper may take its time to say which apps are in a voice chat:
+/// everything else goes on meanwhile.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_slow_list_of_voice_chats_holds_nothing_up() {
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::CALLS_AUDIO_APP]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (node, phone_id) = (pc.node.clone(), phone.node.device_id());
+    let ask = async move { node.call_audio_apps(phone_id).await };
+    let (answers, chats) =
+        with_timeout("the voice chats", answers_during(&pc, &phone, "call_audio_apps", ask)).await;
+    assert!(answers, "the phone answered nothing while it looked for voice chats");
+    assert_eq!(chats.unwrap().apps[0].package, "com.example.party");
+}

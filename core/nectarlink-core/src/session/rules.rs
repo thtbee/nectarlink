@@ -205,8 +205,9 @@ pub(crate) fn rules_of(t: &str) -> Option<Rules> {
         types::CALL_AUDIO_START => rules(InOrder, Heavy, PhoneFromPc),
         types::CALL_AUDIO_STOP => rules(InOrder, Heavy, PhoneFromPc),
         types::CALL_AUDIO_APP_START => rules(InOrder, Heavy, PhoneFromPc),
-        // An app's voice chat can't move over Bluetooth, so no list of them.
-        types::CALL_AUDIO_APPS => rules(InOrder, Heavy, PhoneFromPc),
+        // An app's voice chat can't move over Bluetooth, so no list of them. The phone asks its
+        // Elevated helper, which may take 6 s.
+        types::CALL_AUDIO_APPS => rules(Beside, Heavy, PhoneFromPc),
         // The call sound check plays sound both ways.
         types::CALL_AUDIO_TEST_START => rules(InOrder, Heavy, PhoneFromPc),
         types::CALL_AUDIO_TEST_STOP => rules(InOrder, Heavy, PhoneFromPc),

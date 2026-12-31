@@ -152,6 +152,9 @@ pub(super) struct RecordingPlatform {
     pub(super) pointer_leave_delay_ms: std::sync::atomic::AtomicU64,
     /// Optional barrier `pointer_where` waits on twice to simulate a slow probe.
     pub(super) pointer_where_barrier: Mutex<Option<Arc<std::sync::Barrier>>>,
+    /// The call of this platform that takes long, by name: it waits here once when it's
+    /// reached and once more before it goes on ([`answers_during`]).
+    pub(super) held: Mutex<Option<(&'static str, Arc<std::sync::Barrier>)>>,
     /// A stand-in for the phone's Keystore (ADR 0009): what it was asked, how
     /// it answers, and what it was told to forget.
     pub(super) unlock_asks: Mutex<Vec<nectarlink_core::unlock::Ask>>,
@@ -217,6 +220,18 @@ pub(super) struct RecordingPlatform {
     pub(super) screen_ask_fails: Mutex<Option<nectarlink_core::PhoneScreenAsk>>,
     pub(super) screen_overs: Mutex<Vec<(u64, nectarlink_core::PhoneScreenEnd)>>,
     pub(super) screen_inputs: Mutex<Vec<nectarlink_core::MirrorInput>>,
+}
+
+impl RecordingPlatform {
+    fn hold(&self, call: &str) {
+        let held = self.held.lock().unwrap().clone();
+        if let Some((name, barrier)) = held
+            && name == call
+        {
+            barrier.wait();
+            barrier.wait();
+        }
+    }
 }
 
 impl Platform for RecordingPlatform {
@@ -512,6 +527,11 @@ impl Platform for RecordingPlatform {
     ) -> Result<(), String> {
         self.call_audio_asks.lock().unwrap().push(format!("app {}", package.unwrap_or_default()));
         Ok(())
+    }
+    fn call_audio_apps(&self, _peer: &nectarlink_core::DeviceId) -> nectarlink_core::CallAudioApps {
+        self.hold("call_audio_apps");
+        let app = nectarlink_core::CallAudioApp { package: "com.example.party".into(), name: "Party".into() };
+        nectarlink_core::CallAudioApps { apps: vec![app] }
     }
     fn call_audio_stop_requested(&self, _peer: &nectarlink_core::DeviceId) {
         self.call_audio_asks.lock().unwrap().push("stop".into());
@@ -2029,4 +2049,26 @@ pub(super) async fn pc_hears_proximity(
         _ => None,
     })
     .await
+}
+
+/// Starts `ask`, a request from `pc` that ends in `call` of `phone`'s platform, and keeps it
+/// there. Says whether the phone answers something else meanwhile, then what came of `ask`.
+pub(super) async fn answers_during<T: Send + 'static>(
+    pc: &TestDevice,
+    phone: &TestDevice,
+    call: &'static str,
+    ask: impl Future<Output = T> + Send + 'static,
+) -> (bool, T) {
+    let barrier = Arc::new(std::sync::Barrier::new(2));
+    *phone.platform.held.lock().unwrap() = Some((call, barrier.clone()));
+    let asked = tokio::spawn(ask);
+    let reached = barrier.clone();
+    tokio::task::spawn_blocking(move || reached.wait()).await.unwrap();
+    // Refused as unknown, so the answer needs nothing but the control stream.
+    let other = nectarlink_protocol::Envelope::empty("not.a.message");
+    let answer = pc.node.request_for_test(phone.node.device_id(), other).await;
+    // Let go before anything is asserted, so its thread never hangs.
+    *phone.platform.held.lock().unwrap() = None;
+    tokio::task::spawn_blocking(move || barrier.wait()).await.unwrap();
+    (matches!(answer, Err(Error::Unsupported)), asked.await.unwrap())
 }
