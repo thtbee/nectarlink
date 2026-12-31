@@ -29,6 +29,15 @@
 ; Elsewhere updates ask for permission instead. Every other folder, also one
 ; below Program Files, is locked like Program Files.
 ;
+; With /S /ONLYME it installs for the account that runs it and nobody else, without
+; administrator rights (#901): into %LOCALAPPDATA%\Programs\Nectarlink, with
+; everything it notes under HKEY_CURRENT_USER (desktop/update/src/win/scope.rs).
+; There's no task, firewall rule, thumbnail provider or shared folder then: the app
+; starts the updater itself, and what needs an administrator says so in the app. A
+; silent setup without any switch updates such a copy too, when the PC has no other.
+; Both kinds can be on one PC, and neither touches the other's files, notes or running
+; copies. /EVERYONE, without /S, has the window offer the other kind first.
+;
 ; Installing for everyone lets it allow the app through Windows Firewall:
 ; otherwise Windows asks on first use, and people often say no.
 ;
@@ -69,6 +78,13 @@ SetCompressorDictSize 32
 ; person's own answers with it (#782).
 ; Setups before 0.1.6 named it Nectarlink.
 !define FIREWALL_RULE "NectarLink phone connections"
+; What it notes about a copy for one account, under HKEY_CURRENT_USER. The app keeps other
+; things in the key above.
+!define MINE_KEY "Software\${APP}\Installed"
+!define RUN_ONCE_KEY "Software\Microsoft\Windows\CurrentVersion\RunOnce"
+!define RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
+; Finishes an update that was cut off, and watches a new version, at the next sign-in.
+!define SIGN_IN "${DISPLAY} Update"
 !define CAPABILITIES_KEY "Software\${APP}\Capabilities"
 !define TEL_PROGID "NectarLink.Tel"
 !define THUMBPROV_CLSID "{256B36F7-F365-48E4-BF7D-070585F2E415}"
@@ -105,6 +121,10 @@ VIAddVersionKey "ProductVersion" "${DISPLAY_VERSION}"
 
 ; 1: show NectarLink's own setup window. 0: install now (/S).
 Var Interactive
+; 1: for this account only (/ONLYME).
+Var OnlyMe
+; 1 when an account that's signed in has a copy of its own.
+Var OwnCopies
 ; Where each step is written, for the setup window (/PROGRESS=<file>): the
 ; path, and the open file.
 Var ProgressFile
@@ -293,6 +313,46 @@ Function CheckSpace
   Call CheckDriveSpace
 FunctionEnd
 
+; For this account only: no administrator, and always the same folder.
+Function InitOnlyMe
+  SetShellVarContext current
+  StrCpy $INSTDIR "$LOCALAPPDATA\Programs\${APP}"
+  !insertmacro FullInstallPath "${INSTALL_FOLDER_ERROR}"
+  ; Somebody chose that folder for everyone (#102): that copy stays what it is.
+  ReadRegStr $0 HKLM "Software\${APP}" "InstallDir"
+  ${If} $0 == $INSTDIR
+    !insertmacro Progress "error ${INSTALL_FOLDER_ERROR}"
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
+  !insertmacro PlainEnvironment
+FunctionEnd
+
+; Whether this is a silent setup for this account only: it says so, or it's run without any
+; choice (winget) where this account's own copy is the only one. $OnlyMe: 1 when it is.
+Function FindOnlyMe
+  StrCpy $OnlyMe 0
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/ONLYME" $R1
+  ${IfNot} ${Errors}
+    StrCpy $OnlyMe 1
+    Return
+  ${EndIf}
+  ReadRegStr $0 HKLM "Software\${APP}" "InstallDir"
+  ReadRegStr $1 HKCU "${MINE_KEY}" "InstallDir"
+  UserInfo::GetAccountType
+  Pop $2
+  ${If} $0 == ""
+  ${AndIf} $1 != ""
+  ${AndIf} ${FileExists} "$1\${EXE}"
+  ${AndIf} $2 != "Admin"
+  ${AndIf} $INSTDIR == "$PROGRAMFILES64\${APP}"
+    StrCpy $OnlyMe 1
+  ${EndIf}
+  ClearErrors
+FunctionEnd
+
 Function .onInit
   !insertmacro ArchCheck
   SetRegView 64
@@ -307,6 +367,12 @@ Function .onInit
 
   ${If} ${Silent}
     StrCpy $Interactive 0
+    Call FindOnlyMe
+    ${If} $OnlyMe == 1
+      Call InitOnlyMe
+      Return
+    ${EndIf}
+    ${GetParameters} $R0
     ; Without /D (an update): where the last install went. InstallDirRegKey
     ; can't say, as it reads the 32-bit registry before SetRegView.
     ${If} $INSTDIR == "$PROGRAMFILES64\${APP}"
@@ -361,6 +427,17 @@ Function un.onInit
   !insertmacro OpenProgress
   ; _?= sets $INSTDIR as it's given.
   !insertmacro FullInstallPath "${UNINSTALL_FOLDER_ERROR}"
+  ; This account's own copy, and never one that's for everyone, whatever the account noted.
+  StrCpy $OnlyMe 0
+  ReadRegStr $0 HKLM "Software\${APP}" "InstallDir"
+  ReadRegStr $1 HKCU "${MINE_KEY}" "InstallDir"
+  ${If} $INSTDIR == $1
+  ${AndIf} $INSTDIR != $0
+  ${AndIf} $INSTDIR != "$PROGRAMFILES64\${APP}"
+    StrCpy $OnlyMe 1
+    SetShellVarContext current
+    Return
+  ${EndIf}
   StrCpy $AdminOnly 0
   ${If} $INSTDIR == "$PROGRAMFILES64\${APP}"
     StrCpy $AdminOnly 1
@@ -404,10 +481,17 @@ FunctionEnd
   !insertmacro WaitForApp
 !macroend
 
-; Sets $R1 to 0 when a copy of the app runs, by image name.
+; Sets $R1 to 0 when a copy of the app runs, by image name: one that has to make way, when an
+; account that's signed in has its own (OwnCopiesFunctions).
 !macro LookForApp
-  nsExec::Exec '"$SYSDIR\cmd.exe" /d /s /c ""$SYSDIR\tasklist.exe" /FI "IMAGENAME eq ${EXE}" /NH | "$SYSDIR\find.exe" /I "${EXE}""'
-  Pop $R1
+  !insertmacro CallHere FindOwnCopies
+  ${If} $OwnCopies == 1
+    StrCpy $R1 ""
+    !insertmacro CallHere CopiesLeft
+  ${Else}
+    nsExec::Exec '"$SYSDIR\cmd.exe" /d /s /c ""$SYSDIR\tasklist.exe" /FI "IMAGENAME eq ${EXE}" /NH | "$SYSDIR\find.exe" /I "${EXE}""'
+    Pop $R1
+  ${EndIf}
 !macroend
 
 ; After SignalCopies, with the new version unpacked: a copy from before 0.1.8
@@ -436,6 +520,147 @@ FunctionEnd
   !insertmacro WaitForAppUpTo $R2
 !macroend
 
+; Copies that accounts installed for themselves have the same name and aren't in the way. Only
+; when one of those accounts is signed in are the running copies looked at one by one:
+; FindOwnCopies says so in $OwnCopies, and CopiesLeft leaves 0 in $R1 while a copy runs that has
+; to make way, or 1, as the search by name does. With $R1 at "end" it ends them.
+; What HKEY_USERS says is each account's own: it only decides which copies are left alone, and
+; never one that runs from $INSTDIR.
+!macro OwnCopiesFunctions UN
+Function ${UN}FindOwnCopies
+  Push $0
+  Push $1
+  Push $2
+  StrCpy $OwnCopies 0
+  StrCpy $0 0
+  ${Do}
+    ClearErrors
+    EnumRegKey $1 HKU "" $0
+    ${If} ${Errors}
+    ${OrIf} $1 == ""
+      ${Break}
+    ${EndIf}
+    ReadRegStr $2 HKU "$1\${MINE_KEY}" "InstallDir"
+    ${If} $2 != ""
+      StrCpy $OwnCopies 1
+      ${Break}
+    ${EndIf}
+    IntOp $0 $0 + 1
+  ${Loop}
+  ClearErrors
+  Pop $2
+  Pop $1
+  Pop $0
+FunctionEnd
+
+; $7: the program a process runs. $8: 1 when that's an account's own copy.
+Function ${UN}IsOwnCopy
+  Push $0
+  Push $1
+  Push $2
+  Push $3
+  Push $4
+  StrCpy $8 0
+  StrLen $3 "$INSTDIR\"
+  StrCpy $4 $7 $3
+  ${If} $4 != "$INSTDIR\"
+    StrCpy $0 0
+    ${Do}
+      ClearErrors
+      EnumRegKey $1 HKU "" $0
+      ${If} ${Errors}
+      ${OrIf} $1 == ""
+        ${Break}
+      ${EndIf}
+      ReadRegStr $2 HKU "$1\${MINE_KEY}" "InstallDir"
+      ${If} $2 != ""
+        StrLen $3 "$2\"
+        StrCpy $4 $7 $3
+        ${If} $4 == "$2\"
+          StrCpy $8 1
+          ${Break}
+        ${EndIf}
+      ${EndIf}
+      IntOp $0 $0 + 1
+    ${Loop}
+    ClearErrors
+  ${EndIf}
+  Pop $4
+  Pop $3
+  Pop $2
+  Pop $1
+  Pop $0
+FunctionEnd
+
+Function ${UN}CopiesLeft
+  Push $0
+  Push $1
+  Push $2
+  Push $3
+  Push $4
+  Push $5
+  Push $6
+  Push $7
+  Push $8
+  StrCpy $6 $R1
+  StrCpy $R1 1
+  ; TH32CS_SNAPPROCESS.
+  System::Call 'kernel32::CreateToolhelp32Snapshot(i 2, i 0) p .r0'
+  ${If} $0 != -1
+    ; PROCESSENTRY32W as a 32-bit program has it: its size first, the process ID third, and the
+    ; program's name last.
+    System::Call '*(i 556, i 0, i 0, p 0, i 0, i 0, i 0, i 0, i 0, &w260 "") p .r1'
+    System::Call 'kernel32::Process32FirstW(p r0, p r1) i .r2'
+    ${DoWhile} $2 != 0
+      System::Call '*$1(i, i, i .r3, p, i, i, i, i, i, &w260 .r4)'
+      ${If} $4 == "${EXE}"
+        StrCpy $7 ""
+        ; PROCESS_QUERY_LIMITED_INFORMATION.
+        System::Call 'kernel32::OpenProcess(i 0x1000, i 0, i r3) p .r5'
+        ${If} $5 != 0
+          System::Call 'kernel32::QueryFullProcessImageNameW(p r5, i 0, w .r7, *i ${NSIS_MAX_STRLEN})'
+          System::Call 'kernel32::CloseHandle(p r5)'
+        ${EndIf}
+        Call ${UN}IsOwnCopy
+        ${If} $8 != 1
+          StrCpy $R1 0
+          ${If} $6 == "end"
+            ; PROCESS_TERMINATE.
+            System::Call 'kernel32::OpenProcess(i 1, i 0, i r3) p .r5'
+            ${If} $5 != 0
+              System::Call 'kernel32::TerminateProcess(p r5, i 1)'
+              System::Call 'kernel32::CloseHandle(p r5)'
+            ${EndIf}
+          ${EndIf}
+        ${EndIf}
+      ${EndIf}
+      System::Call 'kernel32::Process32NextW(p r0, p r1) i .r2'
+    ${Loop}
+    System::Free $1
+    System::Call 'kernel32::CloseHandle(p r0)'
+  ${EndIf}
+  Pop $8
+  Pop $7
+  Pop $6
+  Pop $5
+  Pop $4
+  Pop $3
+  Pop $2
+  Pop $1
+  Pop $0
+FunctionEnd
+!macroend
+!insertmacro OwnCopiesFunctions ""
+!insertmacro OwnCopiesFunctions "un."
+
+!macro CallHere FUNCTION
+  !ifdef __UNINSTALL__
+  Call un.${FUNCTION}
+  !else
+  Call ${FUNCTION}
+  !endif
+!macroend
+
 ; The same for so many turns, of about a quarter of a second each.
 !macro WaitForAppUpTo TURNS
   StrCpy $R2 ${TURNS}
@@ -447,7 +672,12 @@ FunctionEnd
     ${EndIf}
     ${If} $R0 >= $R2
       ; Copies from before 0.1.8, or one that's stuck.
-      nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM ${EXE}'
+      ${If} $OwnCopies == 1
+        StrCpy $R1 "end"
+        !insertmacro CallHere CopiesLeft
+      ${Else}
+        nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM ${EXE}'
+      ${EndIf}
       Sleep 500
       ${Break}
     ${EndIf}
@@ -903,6 +1133,10 @@ FunctionEnd
 !define AUTO_FILE "$APPDATA\${APP}\update-auto"
 !define HELD_OFF "off$\r$\n"
 Function HoldAutoUpdates
+  ; An account's own copy was never one of those, and that file is for the others.
+  ${If} $OnlyMe == 1
+    Return
+  ${EndIf}
   Call UpdatesOldVersion
   ${If} $1 != 1
     Return
@@ -936,6 +1170,9 @@ FunctionEnd
 ; time. FailedUpdates goes once an update is in its place. A setup for another
 ; folder than the installed one is no update.
 Function CountFailedUpdate
+  ${If} $OnlyMe == 1
+    Return
+  ${EndIf}
   ${If} $INSTDIR != $PreviousDir
     Return
   ${EndIf}
@@ -953,6 +1190,9 @@ FunctionEnd
 
 ; There was room this time.
 Function ReleaseAutoUpdates
+  ${If} $OnlyMe == 1
+    Return
+  ${EndIf}
   ReadRegDWORD $0 HKLM "Software\${APP}" "AutoUpdatesHeld"
   ${If} $0 == 1
     ClearErrors
@@ -1057,6 +1297,169 @@ Function RegisterTasks
   ${EndIf}
 FunctionEnd
 
+; Has this account's own copy quit, for WHY (Update or Quit), and waits for that. The updater does
+; it: the app only listens to its own account then, and nobody else's copy is asked or ended.
+!macro QuitOwnCopy WHY
+  !insertmacro RunUpdater '--only-me --make-way --dir "$INSTDIR" --for ${WHY}'
+!macroend
+
+; An install for this account only, up to where the files are unpacked: what the section does for
+; everyone, without anything that's the PC's.
+Function PrepareOnlyMe
+  ; ES_CONTINUOUS | ES_SYSTEM_REQUIRED.
+  System::Call 'kernel32::SetThreadExecutionState(i 0x80000001)'
+  Call OnlySetup
+  ReadRegStr $PreviousDir HKCU "${MINE_KEY}" "InstallDir"
+  ReadRegStr $FromVersion HKCU "${UNINSTALL_KEY}" "DisplayVersion"
+  ReadRegDWORD $R7 HKCU "${MINE_KEY}" "Updating"
+  ${If} $PreviousDir != ""
+  ${AndIf} $R7 == ""
+  ${AndIfNot} ${FileExists} "$PreviousDir\${EXE}"
+    StrCpy $PreviousDir ""
+  ${EndIf}
+  ; Nobody else can put anything here.
+  StrCpy $DirChecked 1
+  ; The app starts the updater, so updates don't ask.
+  StrCpy $AdminOnly 1
+  ${GetParameters} $R0
+  StrCpy $UnpackOnly 0
+  ClearErrors
+  ${GetOptions} $R0 "/UNPACK" $R1
+  ${IfNot} ${Errors}
+    StrCpy $UnpackOnly 1
+  ${EndIf}
+  Call FindUnpacked
+  ${If} $Unpacked == 1
+  ${OrIf} $R7 != ""
+    ClearErrors
+  ${Else}
+    ClearErrors
+    Call CheckSpace
+    ${If} ${Errors} ; Which clears the flag.
+      ${If} ${FileExists} "$INSTDIR\previous\*.*"
+        RMDir /r "$INSTDIR\previous"
+        ClearErrors
+        Call CheckSpace
+      ${Else}
+        SetErrors
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
+  ${If} ${Errors}
+    !insertmacro StopSetup "${SPACE_ERROR}" "not enough free space" "no_space"
+  ${EndIf}
+  ReadRegDWORD $R7 HKCU "${MINE_KEY}" "Updating"
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/DISCARD" $R1
+  ${IfNot} ${Errors}
+    Delete "$INSTDIR\new.version"
+    ${If} $R7 == ""
+      RMDir /r "$INSTDIR\new"
+    ${EndIf}
+    SetErrorLevel 0
+    Quit
+  ${EndIf}
+  ${If} $UnpackOnly == 1
+    ${If} $R7 != ""
+      ; An update that was cut off has to be finished first, without the app.
+      SetErrorLevel 4
+      Quit
+    ${EndIf}
+  ${Else}
+    !insertmacro Progress "step closing"
+    !insertmacro QuitOwnCopy "Update"
+  ${EndIf}
+  !insertmacro Progress "step files"
+  Delete "$INSTDIR\new.version"
+  ${If} $R7 != ""
+    !insertmacro RunUpdater '--only-me --finish --dir "$INSTDIR"'
+    !insertmacro StopUnlessInPlace
+    StrCpy $Unpacked 0
+    RMDir /r "$INSTDIR\new"
+    ClearErrors
+    Call CheckSpace
+    ${If} ${Errors}
+      !insertmacro StopSetup "${SPACE_ERROR}" "not enough free space" "no_space"
+    ${EndIf}
+  ${EndIf}
+  ${If} $Unpacked != 1
+    RMDir /r "$INSTDIR\new"
+  ${EndIf}
+  !insertmacro DeleteSetAside ""
+  StrCpy $AppDir "$INSTDIR\new"
+FunctionEnd
+
+; Before the first file moves: whose folder it is, and what goes on with it at the next sign-in
+; should setup be cut off. The tasks do that for a copy for everyone.
+Function NoteOnlyMe
+  WriteRegStr HKCU "${MINE_KEY}" "InstallDir" "$INSTDIR"
+  WriteRegStr HKCU "${RUN_ONCE_KEY}" "${SIGN_IN}" '"$INSTDIR\updater\nectarlink-updater.exe" --sign-in'
+FunctionEnd
+
+; The old files are all back.
+Function ForgetOnlyMe
+  DeleteRegValue HKCU "${RUN_ONCE_KEY}" "${SIGN_IN}"
+  ${If} $PreviousDir == ""
+    Delete "$INSTDIR\updater\nectarlink-updater.exe"
+    DeleteRegKey HKCU "${MINE_KEY}"
+  ${EndIf}
+FunctionEnd
+
+; The shortcuts in the Start menu and on the desktop, for everyone or this account
+; (SetShellVarContext).
+; The desktop shortcut is a choice in the setup window (/DESKTOP=1 or 0).
+; Without one (the app's updater), a first install adds it and an update
+; keeps it only if it's still there, so a deleted one stays deleted (#102).
+Function AddShortcuts
+  CreateShortCut "$SMPROGRAMS\${DISPLAY}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0 "" "" "Your phone, on your PC"
+  ${GetParameters} $R0
+  ClearErrors
+  ${GetOptions} $R0 "/DESKTOP=" $R1
+  ${If} ${Errors}
+    StrCpy $R1 1
+    ${If} $PreviousDir != ""
+    ${AndIfNot} ${FileExists} "$DESKTOP\${DISPLAY}.lnk"
+      StrCpy $R1 0
+    ${EndIf}
+  ${EndIf}
+  ${If} $R1 == 1
+    CreateShortCut "$DESKTOP\${DISPLAY}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0 "" "" "Your phone, on your PC"
+  ${Else}
+    Delete "$DESKTOP\${DISPLAY}.lnk"
+  ${EndIf}
+FunctionEnd
+
+; The rest of an install for this account only, with the files in their place. The app adds itself
+; to the Share sheet when it starts, as after every update.
+Function FinishOnlyMe
+  !insertmacro Progress "step updates"
+  !insertmacro RunUpdater '--only-me --register --dir "$INSTDIR" --admin-only 1'
+  !insertmacro Progress "step shortcuts"
+  Call AddShortcuts
+  ; Offer NectarLink in the Windows tel: picker without selecting a default.
+  WriteRegStr HKCU "Software\Classes\${TEL_PROGID}" "" "${DISPLAY}"
+  WriteRegStr HKCU "Software\Classes\${TEL_PROGID}" "URL Protocol" ""
+  WriteRegStr HKCU "Software\Classes\${TEL_PROGID}\DefaultIcon" "" '"$INSTDIR\${EXE}",0'
+  WriteRegStr HKCU "Software\Classes\${TEL_PROGID}\shell\open\command" "" '"$INSTDIR\${EXE}" --tel "%1"'
+  WriteRegStr HKCU "${CAPABILITIES_KEY}" "ApplicationName" "${DISPLAY}"
+  WriteRegStr HKCU "${CAPABILITIES_KEY}" "ApplicationDescription" "Open telephone links in the NectarLink dialer."
+  WriteRegStr HKCU "${CAPABILITIES_KEY}\UrlAssociations" "tel" "${TEL_PROGID}"
+  WriteRegStr HKCU "Software\RegisteredApplications" "${DISPLAY}" "${CAPABILITIES_KEY}"
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "${DISPLAY}"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "The NectarLink Authors"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\${EXE}"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "URLInfoAbout" "https://github.com/thtbee/nectarlink"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\${EXE}" --remove'
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "QuietUninstallString" '"$INSTDIR\uninstall.exe" /S'
+  WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
+  WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
+  ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
+  WriteRegDWORD HKCU "${UNINSTALL_KEY}" "EstimatedSize" $0
+FunctionEnd
+
 Function OpenApp
   ; Through Explorer, so the app runs as the user and not elevated.
   Exec '"$WINDIR\explorer.exe" "$INSTDIR\${EXE}"'
@@ -1102,11 +1505,19 @@ FunctionEnd
 ; while the first one fills it. That's before setup.busy can be there, as it's only made
 ; in a folder that nobody else can change. So this file is where only administrators can
 ; make one. It goes with this setup, however that ends.
+; Setup for one account can't write there, and needn't: it only ever changes that account's own
+; folder, always the same one, so its lock is setup.busy in that. The two kinds don't wait for
+; each other.
 Function OnlySetup
+  StrCpy $3 "$PROGRAMFILES64\nectarlink-setup.busy"
+  ${If} $OnlyMe == 1
+    CreateDirectory "$INSTDIR"
+    StrCpy $3 "$INSTDIR\setup.busy"
+  ${EndIf}
   StrCpy $2 0
   ${Do}
     ; GENERIC_WRITE, shared with nobody, CREATE_ALWAYS, FILE_FLAG_DELETE_ON_CLOSE and hidden.
-    System::Call 'kernel32::CreateFileW(w "$PROGRAMFILES64\nectarlink-setup.busy", i 0x40000000, i 0, p 0, i 2, i 0x04000002, p 0) p .r1 ?e'
+    System::Call 'kernel32::CreateFileW(w r3, i 0x40000000, i 0, p 0, i 2, i 0x04000002, p 0) p .r1 ?e'
     Pop $0
     ; 32: ERROR_SHARING_VIOLATION. For a moment a virus scanner may have it, or a setup
     ; that's just ending (5: ERROR_ACCESS_DENIED).
@@ -1257,6 +1668,8 @@ Section "Install"
   ${If} $Interactive == 1
     InitPluginsDir
     StrCpy $AppDir "$PLUGINSDIR\app"
+  ${ElseIf} $OnlyMe == 1
+    Call PrepareOnlyMe
   ${Else}
     ; Updates come when nobody uses the PC, which is also when it goes to sleep:
     ; not before setup ends. ES_CONTINUOUS | ES_SYSTEM_REQUIRED.
@@ -1468,7 +1881,14 @@ Section "Install"
 
   ${If} $Interactive == 1
     Rename "$AppDir\${EXE}" "$AppDir\${SETUP_EXE}"
-    ExecWait '"$AppDir\${SETUP_EXE}" --setup --installer "$EXEPATH"' $0
+    StrCpy $R9 ""
+    ${GetParameters} $R0
+    ClearErrors
+    ${GetOptions} $R0 "/EVERYONE" $R1
+    ${IfNot} ${Errors}
+      StrCpy $R9 " --everyone"
+    ${EndIf}
+    ExecWait '"$AppDir\${SETUP_EXE}" --setup --installer "$EXEPATH"$R9' $0
     ; Out of the temporary folder, so it can be deleted.
     SetOutPath "$TEMP"
     SetErrorLevel $0
@@ -1494,9 +1914,13 @@ Section "Install"
   ; Before the swap: cut off in there, no setup may come for a while.
   Call ReleaseAutoUpdates
   ; Unpacking takes a while: somebody may have opened the app again meanwhile.
-  !insertmacro SignalCopies "Update"
-  !insertmacro AskOlderCopies
-  !insertmacro WaitForApp
+  ${If} $OnlyMe == 1
+    !insertmacro QuitOwnCopy "Update"
+  ${Else}
+    !insertmacro SignalCopies "Update"
+    !insertmacro AskOlderCopies
+    !insertmacro WaitForApp
+  ${EndIf}
   ; Beside the one that's in use, which may be running this setup.
   CreateDirectory "$INSTDIR\updater"
   StrCpy $FirstUpdater 0
@@ -1525,21 +1949,32 @@ Section "Install"
   ; MOVEFILE_REPLACE_EXISTING and MOVEFILE_WRITE_THROUGH.
   System::Call 'kernel32::MoveFileExW(w "$INSTDIR\updater\${UPDATER_NAME}.part", w "$INSTDIR\updater\${UPDATER_NAME}", i 9)'
   Delete "$INSTDIR\updater\${UPDATER_NAME}.part"
-  Call RegisterFinishTask
+  StrCpy $R9 ""
+  ${If} $OnlyMe == 1
+    StrCpy $R9 "--only-me "
+    Call NoteOnlyMe
+  ${Else}
+    Call RegisterFinishTask
+  ${EndIf}
   ; Puts "new" in place by renaming. Cut off, the task goes on with it.
   ; It stays noted as cut off until --register below.
-  !insertmacro RunUpdater '--swap --dir "$INSTDIR" --to ${DISPLAY_VERSION} --oldest-ok ${OLDEST_OK} --admin-only $AdminOnly'
+  !insertmacro RunUpdater '$R9--swap --dir "$INSTDIR" --to ${DISPLAY_VERSION} --oldest-ok ${OLDEST_OK} --admin-only $AdminOnly'
   ${If} $0 != 0
     StrCpy $R7 $0
     ; Still under way: not even the old files could all be put back, or something
     ; ended the updater. It goes on later, and needs what's in "new".
     ReadRegDWORD $R0 HKLM "Software\${APP}" "Updating"
+    ${If} $OnlyMe == 1
+      ReadRegDWORD $R0 HKCU "${MINE_KEY}" "Updating"
+    ${EndIf}
     ${If} $R0 == ""
       RMDir /r "$INSTDIR\new"
       ${If} $NewUpdater == 1
         Delete "$INSTDIR\updater\${UPDATER_NAME}"
       ${EndIf}
-      ${If} $FirstUpdater == 1
+      ${If} $OnlyMe == 1
+        Call ForgetOnlyMe
+      ${ElseIf} $FirstUpdater == 1
         Call DropFirstUpdater
       ${EndIf}
       ; Only when it's empty.
@@ -1556,7 +1991,10 @@ Section "Install"
   ; Windows' camera service and LogonUI may still have the old webcam and
   ; sign-in DLLs loaded.
   !insertmacro DeleteSetAside ""
-  Call LetCameraServiceGo
+  ${If} $OnlyMe != 1
+    ; It never has one's own copy of them.
+    Call LetCameraServiceGo
+  ${EndIf}
   !insertmacro DeleteSetAside "/REBOOTOK"
 
   ; The one from before goes back with its version.
@@ -1564,6 +2002,10 @@ Section "Install"
     Rename "$INSTDIR\uninstall.exe" "$INSTDIR\previous\uninstall.exe"
   ${EndIf}
   WriteUninstaller "$INSTDIR\uninstall.exe"
+  ${If} $OnlyMe == 1
+    Call FinishOnlyMe
+    Goto finished
+  ${EndIf}
   ${If} $CustomFolder == 1
     ; Include newly extracted directories and the uninstaller itself.
     nsExec::Exec '"$SYSDIR\icacls.exe" "$INSTDIR" /L /setowner *S-1-5-32-544 /T'
@@ -1626,25 +2068,7 @@ Section "Install"
   ClearErrors
 
   !insertmacro Progress "step shortcuts"
-  CreateShortCut "$SMPROGRAMS\${DISPLAY}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0 "" "" "Your phone, on your PC"
-  ; The desktop shortcut is a choice in the setup window (/DESKTOP=1 or 0).
-  ; Without one (the app's updater), a first install adds it and an update
-  ; keeps it only if it's still there, so a deleted one stays deleted (#102).
-  ${GetParameters} $R0
-  ClearErrors
-  ${GetOptions} $R0 "/DESKTOP=" $R1
-  ${If} ${Errors}
-    StrCpy $R1 1
-    ${If} $PreviousDir != ""
-    ${AndIfNot} ${FileExists} "$DESKTOP\${DISPLAY}.lnk"
-      StrCpy $R1 0
-    ${EndIf}
-  ${EndIf}
-  ${If} $R1 == 1
-    CreateShortCut "$DESKTOP\${DISPLAY}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0 "" "" "Your phone, on your PC"
-  ${Else}
-    Delete "$DESKTOP\${DISPLAY}.lnk"
-  ${EndIf}
+  Call AddShortcuts
 
   ; The Windows Share sheet needs the app's sparse package registered, which
   ; Windows allows for an unsigned one only with Developer Mode on. Why it
@@ -1721,6 +2145,7 @@ Section "Install"
   ${GetSize} "$INSTDIR" "/S=0K" $0 $1 $2
   WriteRegDWORD HKLM "${UNINSTALL_KEY}" "EstimatedSize" $0
 
+finished:
   !insertmacro Progress "done"
   !insertmacro UpdateResult "worked"
   !insertmacro UpdateLog "setup finished"
@@ -1734,7 +2159,82 @@ Section "Install"
   ${EndIf}
 SectionEnd
 
+; A file Explorer still has loaded goes to the temporary folder: only an administrator can have
+; Windows delete it at the next restart.
+!macro MoveOutInUse FILE
+  Delete "$INSTDIR\${FILE}"
+  ${If} ${FileExists} "$INSTDIR\${FILE}"
+    GetTempFileName $R2
+    Delete "$R2"
+    Rename "$INSTDIR\${FILE}" "$R2"
+  ${EndIf}
+!macroend
+
+; Removes this account's own copy. Its data goes with the uninstall window, never here. /MOVED:
+; another copy takes its place.
+Function un.OnlyMe
+  !insertmacro Progress "step closing"
+  nsExec::Exec '"$INSTDIR\updater\nectarlink-updater.exe" --only-me --make-way --dir "$INSTDIR" --for Quit'
+  Pop $0
+  !insertmacro Progress "step cleanup"
+  ${un.GetParameters} $R0
+  ClearErrors
+  ${un.GetOptions} $R0 "/MOVED" $R1
+  StrCpy $R5 1
+  ${If} ${Errors}
+    StrCpy $R5 0
+  ${EndIf}
+  ReadRegStr $R6 HKLM "Software\${APP}" "InstallDir"
+  ${If} $R6 != ""
+  ${AndIf} ${FileExists} "$R6\${EXE}"
+    StrCpy $R5 1
+    ; It starts with Windows instead, if this one did.
+    ReadRegStr $R7 HKCU "${RUN_KEY}" "${APP}"
+    StrLen $0 '"$INSTDIR\'
+    StrCpy $1 $R7 $0
+    ${If} $1 == '"$INSTDIR\'
+      WriteRegStr HKCU "${RUN_KEY}" "${APP}" '"$R6\${EXE}" --minimized'
+    ${EndIf}
+  ${EndIf}
+  ${If} $R5 == 0
+    ; What the app set up in Windows for this account.
+    ExecWait '"$INSTDIR\${EXE}" --remove-user-entries'
+  ${EndIf}
+  ; Only the package of this very folder: another copy may have registered its own by now.
+  System::Call 'kernel32::SetEnvironmentVariableW(w "NECTARLINK_INSTDIR", w "$INSTDIR")'
+  nsExec::Exec /TIMEOUT=60000 '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "$$env:PSModulePath = \"$$PSHOME\Modules\"; Get-AppxPackage -Name \"Nectarlink.Desktop\" | Where-Object { $$_.InstallLocation -eq $$env:NECTARLINK_INSTDIR } | Remove-AppxPackage"'
+  Pop $0
+  DeleteRegValue HKCU "${RUN_ONCE_KEY}" "${SIGN_IN}"
+  Delete "$SMPROGRAMS\${DISPLAY}.lnk"
+  Delete "$DESKTOP\${DISPLAY}.lnk"
+  ; Downloads and what the app and the updater told each other.
+  RMDir /r "$LOCALAPPDATA\${APP}\update"
+  SetOutPath "$TEMP"
+  !insertmacro MoveOutInUse "nectarlink_shellmenu.dll"
+  !insertmacro MoveOutInUse "nectarlink_thumbprov.dll"
+  !insertmacro MoveOutInUse "nectarlink-agent.exe"
+  !insertmacro MoveOutInUse "updater\nectarlink-updater.exe"
+  !insertmacro MoveOutInUse "vcruntime140.dll"
+  !insertmacro MoveOutInUse "vcruntime140_1.dll"
+  !insertmacro MoveOutInUse "msvcp140.dll"
+  RMDir /r "$INSTDIR"
+  DeleteRegValue HKCU "Software\RegisteredApplications" "${DISPLAY}"
+  DeleteRegKey HKCU "${CAPABILITIES_KEY}"
+  DeleteRegKey HKCU "Software\Classes\${TEL_PROGID}"
+  DeleteRegKey HKCU "${UNINSTALL_KEY}"
+  DeleteRegKey HKCU "${MINE_KEY}"
+  ${If} $R5 == 0
+    DeleteRegKey HKCU "Software\${APP}"
+  ${EndIf}
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+  !insertmacro Progress "done"
+FunctionEnd
+
 Section "Uninstall"
+  ${If} $OnlyMe == 1
+    Call un.OnlyMe
+    Return
+  ${EndIf}
   ${If} $CustomFolder == 1
     ${If} $INSTDIR != $PreviousDir
       !insertmacro Progress "error Couldn't uninstall NectarLink. This isn't the registered installation folder."
