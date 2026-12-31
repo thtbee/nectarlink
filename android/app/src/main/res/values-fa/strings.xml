@@ -1547,9 +1547,9 @@
     <string name="update_done_title">‏NectarLink به %1$s به‌روز شد</string>
     <string name="update_done_text">برای باز کردن بزنید. کامپیوترهایتان خودشان دوباره وصل می‌شوند.</string>
     <string name="update_auto_title">نصب خودکار به‌روزرسانی‌ها</string>
-    <string name="update_auto_text">از GitHub، در پس‌زمینه و با وای‌فای. با اینترنت موبایل، یک اعلان خبرتان می‌کند.</string>
+    <string name="update_auto_text">در پس‌زمینه و با وای‌فای. با اینترنت موبایل، یک اعلان خبرتان می‌کند.</string>
     <string name="update_check_auto_title">بررسی خودکار به‌روزرسانی</string>
-    <string name="update_check_auto_text">در GitHub، روزی یک بار، یا در Nightly هر ساعت.</string>
+    <string name="update_check_auto_text">روزی یک بار، یا در Nightly هر ساعت.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">کانال به‌روزرسانی</string>

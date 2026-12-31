@@ -1717,9 +1717,9 @@
     <string name="update_done_title">NectarLink is updated to %1$s</string>
     <string name="update_done_text">Tap to open it. Your PCs reconnect on their own.</string>
     <string name="update_auto_title">Install updates automatically</string>
-    <string name="update_auto_text">From GitHub, in the background over Wi-Fi. On mobile data a notification tells you.</string>
+    <string name="update_auto_text">In the background over Wi-Fi. On mobile data a notification tells you.</string>
     <string name="update_check_auto_title">Check for updates automatically</string>
-    <string name="update_check_auto_text">On GitHub, once a day, or every hour on Nightly.</string>
+    <string name="update_check_auto_text">Once a day, or every hour on Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Update channel</string>

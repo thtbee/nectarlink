@@ -344,8 +344,8 @@ Column {
                     muted: true
                     wrapMode: Text.WordWrap
                     text: pane.s.latest
-                        ? qsTr("NectarLink %1 comes from its own releases on GitHub and is checked before it's sent to the phone.").arg(pane.s.latest)
-                        : qsTr("NectarLink comes from its own releases on GitHub and is checked before it's sent to the phone.")
+                        ? qsTr("NectarLink %1 comes from its own releases and is checked before it's sent to the phone.").arg(pane.s.latest)
+                        : qsTr("NectarLink comes from its own releases and is checked before it's sent to the phone.")
                 }
 
                 Repeater {
