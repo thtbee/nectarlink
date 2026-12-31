@@ -887,6 +887,60 @@ async fn a_pc_looks_after_the_phones_apps() {
     assert_eq!(manage_asks(), before);
 }
 
+/// What a PC saw until the connection was lost comes back without a question
+/// (#1877), and only a phone that knows what that means is asked for it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pc_that_comes_back_by_itself_asks_only_a_phone_that_asks_nobody() {
+    use nectarlink_core::{MIRROR_CAPTURE, MIRROR_RESUME, MIRROR_VIRTUAL_DISPLAY, MirrorStart};
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::MIRROR_VIEW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[MIRROR_CAPTURE, MIRROR_VIRTUAL_DISPLAY]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    let screen = MirrorStart {
+        max_size: 1920,
+        fps: 60,
+        bitrate: 8_000_000,
+        audio: false,
+        session: 0,
+        app: None,
+        stay_awake: false,
+        screen_off: false,
+        watch: None,
+        sound_only: false,
+        display: None,
+        app_user: None,
+        window: None,
+        no_prompt: true,
+        notification_key: None,
+        camera: false,
+        monitor: None,
+        continue_open: false,
+    };
+    let app = MirrorStart { session: 4, app: Some("com.example.chat".into()), ..screen.clone() };
+
+    // A phone from before it would ask its user: it never hears of it.
+    for options in [&screen, &app] {
+        let answer = pc.node.mirror_start(phone_id, options.clone()).await;
+        assert!(matches!(answer, Err(Error::Unsupported)), "{answer:?}");
+    }
+    assert!(phone.platform.mirror_asks.lock().unwrap().is_empty());
+
+    let caps = [MIRROR_CAPTURE, MIRROR_VIRTUAL_DISPLAY, MIRROR_RESUME].map(String::from).to_vec();
+    phone.node.update_power(PowerLevel::Elevated, caps).await;
+    eventually("phone never offered to resume", || pc.node.peer_offers(phone_id, MIRROR_RESUME)).await;
+    for options in [&screen, &app] {
+        with_timeout("start", pc.node.mirror_start(phone_id, options.clone())).await.unwrap();
+    }
+    assert_eq!(
+        *phone.platform.mirror_asks.lock().unwrap(),
+        ["start 1920 by itself", "start 1920 com.example.chat as 4 by itself"]
+    );
+
+    // The phone's no is one, with nothing shown to its user.
+    phone.platform.mirror_reject.store(true, std::sync::atomic::Ordering::SeqCst);
+    assert!(with_timeout("refused", pc.node.mirror_start(phone_id, screen)).await.is_err());
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn phone_apps_open_in_windows_of_their_own() {
     use nectarlink_core::{MirrorInput, MirrorSend, PacketKind};
