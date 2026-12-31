@@ -26,7 +26,9 @@ NativeWindow {
     readonly property color ink: dark ? "#EDE6DD" : "#1F1B16"
     readonly property color muted: dark ? "#ABA195" : "#6B5E52"
     readonly property color honey: dark ? "#FFB95F" : "#8A5100"
-    readonly property color onHoney: dark ? "#2C1600" : "#FFFFFF"
+    // Not "onHoney": beside a property called honey, QML takes that for a
+    // signal's handler, and the color stays black.
+    readonly property color honeyInk: dark ? "#2C1600" : "#FFFFFF"
     readonly property color track: dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0.12, 0.10, 0.08, 0.08)
     readonly property color danger: dark ? "#F0A39C" : "#9E2B25"
     readonly property color panel: dark ? "#1C1B1D" : "#FFFFFF"
@@ -66,7 +68,26 @@ NativeWindow {
         minimumHeight = needed
         height = needed
     }
-    visible: true
+    // In the middle of the screen, also once it's taller. Not after the user moved it.
+    property bool placed: false
+    property int placedX: 0
+    property int placedY: 0
+    function center() {
+        if (placed && (Math.abs(x - placedX) > 2 || Math.abs(y - placedY) > 2))
+            return
+        // desktopAvailable* is all the screens together, so never more than this one.
+        const high = Math.min(Screen.height, Screen.desktopAvailableHeight)
+        placedX = Screen.virtualX + Math.max(0, Math.round((Screen.width - width) / 2))
+        placedY = Screen.virtualY + Math.max(0, Math.round((high - height) / 2))
+        x = placedX
+        y = placedY
+        placed = true
+    }
+    onHeightChanged: if (placed) center()
+    Component.onCompleted: {
+        center()
+        visible = true
+    }
     title: removing ? qsTr("Uninstall NectarLink") : qsTr("NectarLink Setup")
     color: bg
     backdrop: false
@@ -280,6 +301,7 @@ NativeWindow {
             Text {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
                 font.family: "Figtree"
                 font.pixelSize: 28
                 font.weight: Font.DemiBold
@@ -363,7 +385,7 @@ NativeWindow {
                         : qsTr("Install")
                     // It deletes this PC's settings and pairings for good.
                     fill: window.removing ? window.danger : window.honey
-                    ink: window.removing ? window.bg : window.onHoney
+                    ink: window.removing ? window.bg : window.honeyInk
                     focusColor: window.honey
                     onClicked: window.primary()
                 }
@@ -415,7 +437,7 @@ NativeWindow {
                             visible: Setup.desktopShortcut
                             preferredRendererType: Shape.CurveRenderer
                             ShapePath {
-                                strokeColor: window.onHoney
+                                strokeColor: window.honeyInk
                                 strokeWidth: 2
                                 fillColor: "transparent"
                                 capStyle: ShapePath.RoundCap
@@ -512,6 +534,7 @@ NativeWindow {
             Text {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
                 font.family: "Figtree"
                 font.pixelSize: 28
                 font.weight: Font.DemiBold
@@ -570,7 +593,7 @@ NativeWindow {
                 SetupButton {
                     text: window.removing ? qsTr("Close") : qsTr("Open NectarLink")
                     fill: window.removing ? window.ink : window.honey
-                    ink: window.removing ? window.bg : window.onHoney
+                    ink: window.removing ? window.bg : window.honeyInk
                     focusColor: window.honey
                     onClicked: window.primary()
                 }
