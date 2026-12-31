@@ -13,6 +13,8 @@ use crate::node::wait_until_notified;
 pub(super) enum Stopped {
     /// By the user, or because this device shuts down.
     Cancelled,
+    /// This device couldn't write it.
+    NotWritten(std::io::ErrorKind),
     Failed(TransferFailure),
 }
 
@@ -26,6 +28,7 @@ impl From<Stopped> for Error {
     fn from(stopped: Stopped) -> Self {
         match stopped {
             Stopped::Cancelled => Error::Cancelled,
+            Stopped::NotWritten(why) => Error::Io(why.into()),
             Stopped::Failed(TransferFailure::Denied) => Error::Denied,
             Stopped::Failed(TransferFailure::NoSpace) => Error::NoSpace,
             Stopped::Failed(TransferFailure::Unreachable) => Error::Offline,
@@ -68,19 +71,21 @@ enum Read {
     /// All it promised is here.
     Whole,
     Paused,
-    /// Broken off, or nothing came for a while.
     Lost,
+    /// Nothing came for [`STREAM_TIMEOUT`].
+    Stalled,
 }
 
 impl<F: Fn() -> bool> Fetch<'_, F> {
     /// Writes the file to `writer`, which is flushed and closed at the end, and what it
     /// holds to `hasher`. `first` is a stream of it from its start that's open already.
+    /// `doing` also hears how big the file is, or 0 while that isn't known.
     pub(super) async fn run(
         &mut self,
         writer: &mut PartWriter,
         hasher: Option<&mut blake3::Hasher>,
         mut first: Option<(StorageReadMeta, RecvStream)>,
-        mut doing: impl FnMut(Doing),
+        mut doing: impl FnMut(Doing, u64),
     ) -> std::result::Result<StorageVersion, Stopped> {
         let mut own = blake3::Hasher::new();
         let mut hasher = Some(hasher.unwrap_or(&mut own));
@@ -88,6 +93,7 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
         let mut done = 0u64;
         let (mut tries, mut give_up_at) = (0u32, None);
         loop {
+            let size = file.map_or(0, |file| file.size);
             if self.is_cancelled() {
                 stop(first.take());
                 return Err(Stopped::Cancelled);
@@ -98,9 +104,9 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
                     file.get_or_insert(version(&meta));
                     stop(Some((meta, recv)));
                 }
-                doing(Doing::Paused(done));
+                doing(Doing::Paused(done), size);
                 self.resumed().await?;
-                doing(Doing::Running(done));
+                doing(Doing::Running(done), size);
                 (tries, give_up_at) = (0, None);
                 continue;
             }
@@ -110,7 +116,7 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
                 if self.is_cancelled() {
                     return Err(Stopped::Cancelled);
                 }
-                writer.flush_and_close().await.map_err(|e| cant_write("flush", &e))?;
+                writer.flush_and_close().await.map_err(|e| cant_write(&e))?;
                 return Ok(file);
             }
 
@@ -121,7 +127,7 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
                         *give_up_at.get_or_insert_with(|| tokio::time::Instant::now() + self.wait_for);
                     let mut paused = self.pause.clone();
                     let Some(session) = self.session() else {
-                        doing(Doing::Waiting(done));
+                        doing(Doing::Waiting(done), size);
                         let back = tokio::select! {
                             biased;
                             () = wait_paused(&mut paused) => continue,
@@ -131,17 +137,18 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
                             return Err(TransferFailure::Unreachable.into());
                         }
                         tries = 0;
-                        doing(Doing::Running(done));
+                        doing(Doing::Running(done), size);
                         // What it runs over shows a moment later, and `may_go_on` goes by that.
                         tokio::time::sleep(TRY_AGAIN_AFTER).await;
                         continue;
                     };
                     let left = file.map(|file| file.size.saturating_sub(done));
+                    let opening = open_read_stream(self.shared, &session, self.path.clone(), done, left);
                     tokio::select! {
                         biased;
                         () = self.cancelled() => continue,
                         () = wait_paused(&mut paused) => continue,
-                        opened = open_read_stream(self.shared, &session, self.path.clone(), done, left) => opened,
+                        opened = tokio::time::timeout_at(until, opening) => opened.unwrap_or(Err(Error::Timeout)),
                     }
                 }
             };
@@ -167,9 +174,11 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
                 Err(Error::Offline | Error::Timeout | Error::Network(_)) => Read::Lost,
                 Err(e) => return Err(TransferFailure::Other(e.to_string()).into()),
             };
-            if matches!(read, Read::Lost) {
+            if matches!(read, Read::Lost | Read::Stalled) {
                 tries += 1;
-                let late = give_up_at.is_some_and(|until| tokio::time::Instant::now() >= until);
+                // One that stalled was waited for already.
+                let waited = matches!(read, Read::Stalled) && self.wait_for < STREAM_TIMEOUT;
+                let late = waited || give_up_at.is_some_and(|until| tokio::time::Instant::now() >= until);
                 if tries > TRIES || late {
                     return Err(TransferFailure::Unreachable.into());
                 }
@@ -191,7 +200,7 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
         writer: &mut PartWriter,
         hasher: &mut Option<&mut blake3::Hasher>,
         done: &mut u64,
-        doing: &mut impl FnMut(Doing),
+        doing: &mut impl FnMut(Doing, u64),
     ) -> std::result::Result<Read, Stopped> {
         let Some(end) = (*done).checked_add(meta.length) else {
             let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
@@ -224,7 +233,7 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
                 Ok(Ok(None) | Err(_)) => return Ok(Read::Lost),
                 Err(_) => {
                     let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
-                    return Ok(Read::Lost);
+                    return Ok(Read::Stalled);
                 }
             };
             if chunk.len() as u64 > end.saturating_sub(*done) {
@@ -233,7 +242,7 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
             }
             if let Err(e) = writer.write_all(&chunk).await {
                 let _ = recv.stop(iroh::endpoint::VarInt::from_u32(0));
-                return Err(cant_write("write", &e));
+                return Err(cant_write(&e));
             }
             if let Some(hasher) = hasher {
                 hasher.update(&chunk);
@@ -243,7 +252,7 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
             #[cfg(feature = "test-support")]
             self.shared.holds.pass("fetch.read").await;
             if last_told.elapsed() >= SAVE_PROGRESS_EVERY {
-                doing(Doing::Running(*done));
+                doing(Doing::Running(*done), meta.size);
                 last_told = Instant::now();
             }
         }
@@ -386,12 +395,8 @@ fn stop(stream: Option<(StorageReadMeta, RecvStream)>) {
     }
 }
 
-fn cant_write(what: &str, e: &std::io::Error) -> Stopped {
-    if crate::transfer::is_full(e) {
-        TransferFailure::NoSpace.into()
-    } else {
-        TransferFailure::Other(format!("can't {what}: {}", e.kind())).into()
-    }
+fn cant_write(e: &std::io::Error) -> Stopped {
+    if crate::transfer::is_full(e) { TransferFailure::NoSpace.into() } else { Stopped::NotWritten(e.kind()) }
 }
 
 /// Whether the drive of `part` can take `size` bytes. When it can't tell, it's tried.
@@ -409,24 +414,127 @@ pub struct StorageFetched {
     pub hash: blake3::Hash,
 }
 
+/// How far [`crate::Node::storage_fetch`] is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StorageFetchProgress {
+    /// Bytes that are here.
+    pub done: u64,
+    /// Bytes of the whole file, or 0 until the other device said.
+    pub size: u64,
+    /// For the other device to come back.
+    pub waiting: bool,
+}
+
+/// What [`crate::Node::storage_fetch`] goes by.
+pub struct StorageFetchOptions<G = fn() -> bool, P = fn(StorageFetchProgress)> {
+    wait_for: Duration,
+    wait_at_start: bool,
+    max_size: u64,
+    cancel: CancellationToken,
+    may_go_on: G,
+    progress: P,
+}
+
+impl<G, P> std::fmt::Debug for StorageFetchOptions<G, P> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StorageFetchOptions")
+            .field("wait_for", &self.wait_for)
+            .field("wait_at_start", &self.wait_at_start)
+            .field("max_size", &self.max_size)
+            .finish_non_exhaustive()
+    }
+}
+
+impl StorageFetchOptions {
+    /// Waits up to `wait_for` for the other device to come back when the connection drops,
+    /// counted anew each time more of the file came.
+    pub fn new(wait_for: Duration) -> Self {
+        Self {
+            wait_for,
+            wait_at_start: false,
+            max_size: u64::MAX,
+            cancel: CancellationToken::new(),
+            may_go_on: || true,
+            progress: |_| {},
+        }
+    }
+}
+
+impl<G, P> StorageFetchOptions<G, P> {
+    /// Waits as long for a device that isn't there when it starts: one of many files, say.
+    pub fn wait_at_start(mut self) -> Self {
+        self.wait_at_start = true;
+        self
+    }
+
+    /// A larger file is [`Error::TooLarge`].
+    pub fn max_size(mut self, max_size: u64) -> Self {
+        self.max_size = max_size;
+        self
+    }
+
+    /// Ends it with [`Error::Cancelled`], also while it waits.
+    pub fn cancel(mut self, cancel: CancellationToken) -> Self {
+        self.cancel = cancel;
+        self
+    }
+
+    /// Whether it may go on over the connection that came back.
+    pub fn may_go_on<F: Fn() -> bool>(self, may_go_on: F) -> StorageFetchOptions<F, P> {
+        let Self { wait_for, wait_at_start, max_size, cancel, progress, .. } = self;
+        StorageFetchOptions { wait_for, wait_at_start, max_size, cancel, may_go_on, progress }
+    }
+
+    /// Hears how far it is: once it's begun, a few times a second, and when all of it is here.
+    pub fn progress<F: FnMut(StorageFetchProgress)>(self, progress: F) -> StorageFetchOptions<G, F> {
+        let Self { wait_for, wait_at_start, max_size, cancel, may_go_on, .. } = self;
+        StorageFetchOptions { wait_for, wait_at_start, max_size, cancel, may_go_on, progress }
+    }
+}
+
 /// [`crate::Node::storage_fetch`].
 pub(crate) async fn fetch_to(
     shared: &Arc<Shared>,
     peer: DeviceId,
     path: String,
     (file, part): (tokio::fs::File, PathBuf),
-    wait_for: Duration,
-    may_go_on: impl Fn() -> bool,
+    options: StorageFetchOptions<impl Fn() -> bool, impl FnMut(StorageFetchProgress)>,
 ) -> Result<StorageFetched> {
+    let StorageFetchOptions { wait_for, wait_at_start, max_size, cancel, may_go_on, mut progress } = options;
     let mut hasher = blake3::Hasher::new();
     // The caller's: it goes or stays as they like.
     let mut writer = PartWriter::new(file, PartFile::kept(part));
     let (_never, pause) = watch::channel(false);
-    let cancel = CancellationToken::new();
-    let mut fetch = Fetch { shared, peer, path, max_size: u64::MAX, wait_for, may_go_on, cancel, pause };
-    // One that isn't there now isn't waited for.
-    let session = shared.session(&peer).ok_or(Error::Offline)?;
-    let first = open_read_stream(shared, &session, fetch.path.clone(), 0, None).await?;
-    let version = fetch.run(&mut writer, Some(&mut hasher), Some(first), |_| {}).await?;
+    let mut fetch = Fetch { shared, peer, path, max_size, wait_for, may_go_on, cancel, pause };
+    let session = if wait_at_start { fetch.session() } else { shared.session(&peer) };
+    let opened = match session {
+        Some(session) => tokio::select! {
+            biased;
+            () = fetch.cancelled() => return Err(Error::Cancelled),
+            opened = open_read_stream(shared, &session, fetch.path.clone(), 0, None) => opened,
+        },
+        None => Err(Error::Offline),
+    };
+    let first = match opened {
+        Ok((meta, recv)) if meta.size > max_size => {
+            stop(Some((meta, recv)));
+            return Err(Error::TooLarge);
+        }
+        Ok((meta, recv)) => {
+            progress(StorageFetchProgress { done: 0, size: meta.size, waiting: false });
+            Some((meta, recv))
+        }
+        Err(Error::Offline | Error::Timeout | Error::Network(_)) if wait_at_start => None,
+        Err(e) => return Err(e),
+    };
+    let doing = |doing: Doing, size: u64| {
+        let (done, waiting) = match doing {
+            Doing::Running(done) | Doing::Paused(done) => (done, false),
+            Doing::Waiting(done) => (done, true),
+        };
+        progress(StorageFetchProgress { done, size, waiting });
+    };
+    let version = fetch.run(&mut writer, Some(&mut hasher), first, doing).await?;
+    progress(StorageFetchProgress { done: version.size, size: version.size, waiting: false });
     Ok(StorageFetched { version, hash: hasher.finalize() })
 }

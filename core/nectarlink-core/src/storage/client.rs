@@ -466,7 +466,7 @@ async fn run_save(
         cancel: cancel.clone(),
         pause: pause_rx,
     };
-    let fetched = fetch.run(&mut writer, None, Some((initial_meta, initial_recv)), |doing| {
+    let fetched = fetch.run(&mut writer, None, Some((initial_meta, initial_recv)), |doing, _| {
         (transfer.state, transfer.done) = match doing {
             Doing::Running(done) => (TransferState::Running, done),
             Doing::Paused(done) => (TransferState::Paused, done),
@@ -480,6 +480,9 @@ async fn run_save(
             Ok(())
         }
         Err(Stopped::Cancelled) => Err(TransferState::Cancelled),
+        Err(Stopped::NotWritten(why)) => {
+            Err(TransferState::Failed(TransferFailure::Other(format!("can't write: {why}"))))
+        }
         Err(Stopped::Failed(failure)) => Err(TransferState::Failed(failure)),
     };
 

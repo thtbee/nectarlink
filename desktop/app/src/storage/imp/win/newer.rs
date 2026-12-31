@@ -60,9 +60,10 @@ pub(super) async fn bring(root: &Arc<ActiveRoot>, rel: &str, version: PhoneVersi
         }
         let file = tokio::fs::File::create(&part).await?;
         let going = root.clone();
-        let may_go_on = move || space::may_download(&going);
         const WAIT: Duration = Duration::from_secs(60);
-        let fetched = node.storage_fetch(root.device, rel, file, part.clone(), WAIT, may_go_on).await?;
+        let options =
+            nectarlink_core::StorageFetchOptions::new(WAIT).may_go_on(move || space::may_download(&going));
+        let fetched = node.storage_fetch(root.device, rel, file, part.clone(), options).await?;
         let came = PhoneVersion { size: fetched.version.size, modified: fetched.version.modified.max(0) };
         if came == version {
             tokio::fs::rename(&part, &to).await?;

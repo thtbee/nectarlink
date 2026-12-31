@@ -89,21 +89,22 @@ impl Node {
     }
 
     /// Copies the file `path` on a connected device into `file`, a new one at `part`, and
-    /// goes on where it was when the connection drops: it waits up to `wait_for` for the
-    /// device to come back, and uses that connection only if `may_go_on` says so. `part`
-    /// stays, also when this fails. A file that changes there meanwhile is an error,
-    /// unless it only got longer: then it arrives as it was.
+    /// goes on where it was when the connection drops, as `options` say. `part` stays, also
+    /// when this fails. One this device has no room for is [`Error::NoSpace`] before any of
+    /// it came. A file that changes there meanwhile is an error, unless it only got longer:
+    /// then it arrives as it was.
     pub async fn storage_fetch(
         &self,
         peer: DeviceId,
         path: impl Into<String>,
         file: tokio::fs::File,
         part: std::path::PathBuf,
-        wait_for: Duration,
-        may_go_on: impl Fn() -> bool,
+        options: crate::StorageFetchOptions<impl Fn() -> bool, impl FnMut(crate::StorageFetchProgress)>,
     ) -> Result<crate::StorageFetched> {
-        self.connected(&peer)?;
-        crate::storage::fetch_to(&self.shared, peer, path.into(), (file, part), wait_for, may_go_on).await
+        if !self.shared.store.is_paired(&peer)? {
+            return Err(Error::NotPaired);
+        }
+        crate::storage::fetch_to(&self.shared, peer, path.into(), (file, part), options).await
     }
 
     /// Copies the file `path` on a connected device into the local file `dest`,

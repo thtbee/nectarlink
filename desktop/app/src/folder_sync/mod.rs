@@ -17,7 +17,9 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use nectarlink_core::{ConnectionPath, DeviceId, LinkState, Node, NodeEvent, StorageVersion, state_file};
+use nectarlink_core::{
+    ConnectionPath, DeviceId, LinkState, Node, NodeEvent, StorageFetchOptions, StorageVersion, state_file,
+};
 use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 

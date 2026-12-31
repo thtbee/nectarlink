@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
+use nectarlink_core::{CancellationToken, StorageFetchOptions, StorageFetchProgress};
+
 use super::*;
 
 /// A phone the PC allows browses its shared folders: the toggles named
@@ -915,7 +917,8 @@ async fn it_shows_when_part_of_a_file_last_went_across() {
         hold.release();
         moved
     };
-    let fetch = pc.node.storage_fetch(phone_id, "film.mp4", file, part.clone(), WAIT, || true);
+    let options = StorageFetchOptions::new(WAIT);
+    let fetch = pc.node.storage_fetch(phone_id, "film.mp4", file, part.clone(), options);
     let (fetched, first) = with_timeout("fetch", async { tokio::join!(fetch, looks) }).await;
     assert_eq!(fetched.unwrap().version.size, 512 * 1024);
     let fetched_at = pc.node.storage_moved_at();
@@ -948,7 +951,8 @@ async fn a_fetch_ends_when_the_file_changed_or_nobody_comes_back() {
     let fetch = async |name: &str, wait_for: Duration, may: bool| {
         let part = into.path().join(name);
         let file = tokio::fs::File::create(&part).await.unwrap();
-        pc.node.storage_fetch(phone_id, "film.mp4", file, part, wait_for, || may).await
+        let options = StorageFetchOptions::new(wait_for).may_go_on(|| may);
+        pc.node.storage_fetch(phone_id, "film.mp4", file, part, options).await
     };
     // Whole, with its version and what it holds.
     let size = write_big(&film, 1);
@@ -1037,4 +1041,135 @@ async fn a_fetch_ends_when_the_file_changed_or_nobody_comes_back() {
     };
     let (ended, ()) = tokio::join!(fetch("refused", Duration::from_secs(3), false), refused);
     assert!(matches!(ended, Err(Error::Offline)), "{ended:?}");
+}
+
+/// What a fetch says while it's cut off, and that it can be stopped at any point.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_fetch_says_how_far_it_is_and_stops_when_told() {
+    use nectarlink_core::{FolderStorage, STORAGE_READ};
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ]).await;
+    let (root, into) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let film = root.path().join("film.mp4");
+    let size = write_big(&film, 1);
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(root.path()));
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+
+    let heard = Mutex::new(Vec::<StorageFetchProgress>::new());
+    let fetch = async |name: &str, cancel: &CancellationToken| {
+        heard.lock().unwrap().clear();
+        let part = into.path().join(name);
+        let file = tokio::fs::File::create(&part).await.unwrap();
+        let options = StorageFetchOptions::new(Duration::from_secs(600))
+            .wait_at_start()
+            .cancel(cancel.clone())
+            .progress(|at| heard.lock().unwrap().push(at));
+        let fetch = pc.node.storage_fetch(phone_id, "film.mp4", file, part, options);
+        tokio::time::timeout(3 * WAIT, fetch).await.expect("it ends")
+    };
+    let waits = || heard.lock().unwrap().last().is_some_and(|at| at.waiting);
+
+    // Cut off halfway, it says that it waits, and never goes back.
+    let cancel = CancellationToken::new();
+    let mut hold = pc.node.hold_at("fetch.read");
+    let cut = async {
+        with_timeout("some of it is here", hold.reached()).await;
+        phone.node.set_reconnect(pc_id, false).unwrap();
+        eventually("offline", || pc.node.session_epoch(&phone_id).is_none()).await;
+        hold.release();
+        eventually("it waits", waits).await;
+        phone.node.set_reconnect(pc_id, true).unwrap();
+    };
+    let (whole, ()) = tokio::join!(fetch("whole", &cancel), cut);
+    assert_eq!(whole.unwrap().version.size, size);
+    assert!(same_files(&film, &into.path().join("whole")));
+    let told = std::mem::take(&mut *heard.lock().unwrap());
+    assert_eq!(told.first(), Some(&StorageFetchProgress { done: 0, size, waiting: false }));
+    assert_eq!(told.last(), Some(&StorageFetchProgress { done: size, size, waiting: false }));
+    assert!(told.is_sorted_by_key(|at| at.done), "{told:?}");
+    assert!(told.iter().all(|at| at.size == size), "{told:?}");
+
+    // Stopped while the phone hasn't answered yet.
+    eventually("back", || pc.node.session_epoch(&phone_id).is_some()).await;
+    let (let_go, hang) = std::sync::mpsc::channel::<()>();
+    let (hangs, is_hanging) = tokio::sync::oneshot::channel();
+    let platform = phone.platform.clone();
+    let hanging = std::thread::spawn(move || {
+        let _storage = platform.storage.lock().unwrap();
+        hangs.send(()).unwrap();
+        let _ = hang.recv();
+    });
+    is_hanging.await.unwrap();
+    let stop = async {
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        cancel.cancel();
+    };
+    let (ended, ()) = tokio::join!(fetch("opening", &cancel), stop);
+    assert!(matches!(ended, Err(Error::Cancelled)), "{ended:?}");
+    assert!(heard.lock().unwrap().is_empty(), "it hadn't begun");
+    drop(let_go);
+    hanging.join().unwrap();
+
+    // Not there when it starts: it waits, comes whole once the phone is back, and can be
+    // stopped meanwhile.
+    for stopped in [true, false] {
+        phone.node.set_reconnect(pc_id, false).unwrap();
+        eventually("offline", || pc.node.session_epoch(&phone_id).is_none()).await;
+        let cancel = CancellationToken::new();
+        let then = async {
+            eventually("it waits", waits).await;
+            if stopped {
+                cancel.cancel();
+            } else {
+                phone.node.set_reconnect(pc_id, true).unwrap();
+            }
+        };
+        let (ended, ()) = tokio::join!(fetch("later", &cancel), then);
+        match ended {
+            Err(Error::Cancelled) => assert!(stopped),
+            ended => {
+                assert!(!stopped);
+                assert_eq!(ended.unwrap().version.size, size);
+            }
+        }
+        phone.node.set_reconnect(pc_id, true).unwrap();
+        eventually("back", || pc.node.session_epoch(&phone_id).is_some()).await;
+    }
+}
+
+/// One that doesn't fit, or is larger than wanted, says so before any of it comes.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_fetch_that_cant_end_well_doesnt_begin() {
+    use nectarlink_core::{FolderStorage, STORAGE_READ};
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ]).await;
+    let (root, into) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    std::fs::write(root.path().join("note.txt"), b"hello").unwrap();
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(root.path()));
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+
+    let part = into.path().join("part");
+    let fetch = async |name: &str, options: StorageFetchOptions| {
+        let file = tokio::fs::File::create(&part).await.unwrap();
+        with_timeout("fetch", pc.node.storage_fetch(phone_id, name, file, part.clone(), options)).await
+    };
+    let options = || StorageFetchOptions::new(WAIT).wait_at_start();
+
+    let missing = fetch("missing.txt", options()).await;
+    assert!(matches!(missing, Err(Error::NotFound)), "{missing:?}");
+    let larger = fetch("note.txt", options().max_size(4)).await;
+    assert!(matches!(larger, Err(Error::TooLarge)), "{larger:?}");
+    assert_eq!(fetch("note.txt", options().max_size(5)).await.unwrap().version.size, 5);
+
+    // More than any drive has.
+    phone.platform.storage_missing.store(1 << 60, std::sync::atomic::Ordering::Relaxed);
+    let huge = fetch("note.txt", options()).await;
+    assert!(matches!(huge, Err(Error::NoSpace)), "{huge:?}");
+    assert_eq!(std::fs::metadata(&part).unwrap().len(), 0);
 }

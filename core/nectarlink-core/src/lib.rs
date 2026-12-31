@@ -85,6 +85,8 @@ pub mod whats_new;
 mod wifi_share;
 
 pub use actions::{PC_WAKE, PowerAction};
+/// What stops a fetch ([`StorageFetchOptions::cancel`]).
+pub use tokio_util::sync::CancellationToken;
 /// Text or bytes wiped from memory once they go: a Wi-Fi password, on its way through an app.
 pub use zeroize::Zeroizing;
 /// Offered by PCs that can hibernate right now.
@@ -294,8 +296,9 @@ pub use secure_desktop::{
 };
 pub use session::is_lan_ip;
 pub use storage::{
-    FolderStorage, MAX_LISTED as MAX_STORAGE_LISTED, PC_FOLDERS_TOGGLE, StorageError, StorageFetched,
-    StorageFolder, StorageReadFile, StorageSaveStarted, TOGGLE as STORAGE_TOGGLE,
+    FolderStorage, MAX_LISTED as MAX_STORAGE_LISTED, PC_FOLDERS_TOGGLE, StorageError, StorageFetchOptions,
+    StorageFetchProgress, StorageFetched, StorageFolder, StorageReadFile, StorageSaveStarted,
+    TOGGLE as STORAGE_TOGGLE,
 };
 #[cfg(feature = "perf-tests")]
 pub use store::lock_timing;
