@@ -295,7 +295,7 @@ It's for your own devices, so it's never quiet or automatic:
 - **One device looks at a time**, and never both ways.
 - After **Not now**, the next question from that device waits a minute, then five, then half an hour. **Stop** counts as a no: a minute's wait. To stop its questions altogether, turn off **Can ask to see this screen** on its page in **Settings › Your devices** on the shown device.
 
-What you can do in the picture depends on the shown device when it asked, and stays that way until the end: with `Elevated`, several fingers, live; with `Assist`, a tap or a swipe plays once your finger lifts; with neither, you only see it. Apps that hide their screen, such as banking apps, are black. Sound stays on the shown device, and there are no screenshots or recordings.
+What you can do in the picture depends on the shown device when it asked, and stays that way until the end: with `Elevated`, several fingers, live; with `Assist`, a tap or a swipe plays once your finger lifts; with neither, you only see it. Apps that hide their screen, such as banking apps, are black. Sound stays on the shown device, and there are no screenshots or recordings. Without `Elevated`, Android captures for one device at a time: if a PC plays the shown device's sound, that stops when someone taps **Allow**, and a PC can't start it until you're done looking.
 
 If **See screen** says the other device can't ask, turn on NectarLink's notifications there, and don't set **Your screen on another phone** to silent or turn **Who saw your screen** off: without them it couldn't say who sees the screen.
 
