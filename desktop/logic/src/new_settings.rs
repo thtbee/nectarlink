@@ -31,6 +31,8 @@ pub const NEW: &[(&str, &str)] = &[
     ("clipboard-excluded-apps", "clipboard"),
     #[cfg(windows)]
     ("webcam-auto-start", "camera"),
+    #[cfg(any(windows, target_os = "linux"))]
+    ("mic-auto-start", "sound"),
     ("media-time", "sound"),
     ("tray-media", "general"),
     ("hide-tray-icon", "general"),

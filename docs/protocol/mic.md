@@ -46,6 +46,11 @@ it has asked (not when the user agrees): the stream follows if the user
 taps Start. Errors: `DENIED` when the microphone is off for the PC,
 `UNSUPPORTED` without `mic.stream`.
 
+A PC can also send `mic.start` by itself, when its user turned that on and an
+app opens the microphone the sound plays into (and `mic.stop` when the last one
+closes it). To the phone it's the same request: it asks its user, unless they
+chose to let this PC start the microphone without asking.
+
 **`mic.stop`** ends it: from the PC, the phone stops recording; from the
 phone (its user tapped Stop), the PC stops listening. Ending the stream
 itself (either side) means the same. A phone whose user declines the
