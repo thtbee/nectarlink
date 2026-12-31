@@ -10,6 +10,8 @@ Column {
     required property string clientId
     // The devices it may use, by ID; null for all of them.
     property var allowed: null
+    // The local automation API has no devices of its own to choose.
+    property bool choosesDevices: true
     // The actions the user always allows it.
     property var remembered: []
     readonly property var paired: { try { return JSON.parse(Agents.devices) } catch (e) { return [] } }
@@ -21,6 +23,7 @@ Column {
     AgentWords { id: words }
 
     Item {
+        visible: limits.choosesDevices
         width: parent.width
         height: Math.max(devicesText.implicitHeight, devicesToggle.height)
         Column {
@@ -50,7 +53,7 @@ Column {
         }
     }
     Repeater {
-        model: limits.limited ? limits.paired : []
+        model: limits.choosesDevices && limits.limited ? limits.paired : []
         Item {
             required property var modelData
             width: limits.width
