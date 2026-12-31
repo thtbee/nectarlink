@@ -896,6 +896,8 @@
     <string name="webcam_zoom_label">줌 %1$.1f×</string>
     <string name="webcam_resolution_label">해상도</string>
     <string name="webcam_denied_text">%1$s에서 이 휴대폰의 웹캠이 꺼져 있습니다.</string>
+    <string name="webcam_other_phone">%1$s에서 다른 휴대폰이 웹캠으로 쓰이고 있습니다. 그곳에서 전환할 수 있습니다.</string>
+    <string name="mic_other_phone">%1$s에서 다른 휴대폰이 마이크로 쓰이고 있습니다. 그곳에서 전환할 수 있습니다.</string>
     <string name="webcam_offline_hint">스트리밍하려면 %1$s을(를) 같은 네트워크에 연결하세요.</string>
 
     <!-- Timeline -->

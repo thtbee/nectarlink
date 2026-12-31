@@ -875,6 +875,8 @@
     <string name="webcam_zoom_label">縮放 %1$.1f×</string>
     <string name="webcam_resolution_label">解析度</string>
     <string name="webcam_denied_text">%1$s 上已關閉此手機的攝影機。</string>
+    <string name="webcam_other_phone">%1$s 上的攝影機是另一支手機。可以在那裡切換。</string>
+    <string name="mic_other_phone">%1$s 上的麥克風是另一支手機。可以在那裡切換。</string>
     <string name="webcam_offline_hint">將 %1$s 連上同一網路即可傳輸畫面。</string>
     <string name="timeline_title">Timeline</string>
     <string name="timeline_search">搜尋 Timeline</string>

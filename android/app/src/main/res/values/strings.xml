@@ -934,6 +934,8 @@
     <string name="webcam_zoom_label">Zoom %1$.1f×</string>
     <string name="webcam_resolution_label">Resolution</string>
     <string name="webcam_denied_text">Webcam is turned off for this phone on %1$s.</string>
+    <string name="webcam_other_phone">Another phone is the webcam on %1$s. You can switch there.</string>
+    <string name="mic_other_phone">Another phone is the microphone on %1$s. You can switch there.</string>
     <string name="webcam_offline_hint">Connect %1$s to the same network to stream.</string>
 
     <!-- Timeline -->
