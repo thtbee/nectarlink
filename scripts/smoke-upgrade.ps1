@@ -387,7 +387,17 @@ Start-Process $exe -ArgumentList '--quit', '--data-dir', $data -Wait
 Check 'the old version quits' ($running.WaitForExit(15000))
 
 Write-Host "Updating to $newVersion with what's unpacked"
+# As after the administrator prompt, which leaves it to setup to close the app. A version from
+# before 0.1.8 is asked by the new one, as the user whose desktop this is.
+$asked = $null
+if ($keepsNoNote -and (Get-Process explorer -ErrorAction SilentlyContinue)) {
+    $asked = Start-Process $exe -ArgumentList '--minimized' -PassThru
+    $null = $asked.Handle
+    Start-Sleep 8
+    Check "$oldVersion runs in its usual folder" (-not $asked.HasExited)
+}
 $update = Start-Process $Setup -ArgumentList '/S' -Wait -PassThru
+if ($asked) { Check "$oldVersion was asked to quit, not ended" ($asked.HasExited -and $asked.ExitCode -eq 0) }
 Check 'setup finished' ($update.ExitCode -eq 0)
 Check "$newVersion replaced it" ((DisplayVersion) -eq $newVersion -and (Get-FileHash $exe).Hash -ne $oldAppHash)
 $scheduler = New-Object -ComObject Schedule.Service

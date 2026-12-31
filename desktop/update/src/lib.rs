@@ -18,6 +18,8 @@ pub mod http;
 pub mod installed;
 pub mod offer;
 #[cfg(windows)]
+pub mod older;
+#[cfg(windows)]
 pub mod open;
 pub mod own_place;
 pub mod previous;
