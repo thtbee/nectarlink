@@ -30,7 +30,7 @@ class GiveBackTest {
             commands,
         )
         // WRITE_SECURE_SETTINGS goes last, after everything else the helper set.
-        assertEquals(InputServer.SECURE_SETTINGS_REVOKE, commands.last())
+        assertEquals(HelperAllowedCommands.SECURE_SETTINGS_REVOKE, commands.last())
         // The sensitive-notification access by the name the Play build already resets it with.
         assertTrue(InputServer.SENSITIVE_RESET.joinToString(" ") in commands)
         assertTrue(InputServer.PROJECT_MEDIA_RESET.joinToString(" ") in commands)
@@ -68,15 +68,15 @@ class GiveBackTest {
         for (op in listOf("MANAGE_ONGOING_CALLS", "READ_CLIPBOARD_IN_BACKGROUND", "PROJECT_MEDIA")) {
             assertTrue(op, "appops set $pkg $op default" in commands)
         }
-        assertTrue(InputServer.SECURE_SETTINGS_REVOKE in commands)
+        assertTrue(HelperAllowedCommands.SECURE_SETTINGS_REVOKE in commands)
     }
 
     @Test
     fun usbDebuggingGoesOffApartFromTheRest() {
         // #1791: Android may end the helper with it, so it's never among the others.
         assertFalse(GiveBack.USB_DEBUGGING_OFF in GiveBack.commands(pkg, sdk = 35, given = all))
-        assertTrue(InputServer.isGiveBackCommand(GiveBack.USB_DEBUGGING_OFF))
-        assertFalse(InputServer.isGiveBackCommand("settings put global adb_enabled 1"))
+        assertTrue(HelperAllowedCommands.isGiveBackCommand(GiveBack.USB_DEBUGGING_OFF))
+        assertFalse(HelperAllowedCommands.isGiveBackCommand("settings put global adb_enabled 1"))
     }
 
     @Test
@@ -91,7 +91,7 @@ class GiveBackTest {
 
     @Test
     fun theHelperRunsOnlyWhatTurningElevatedOffGivesBack() {
-        for (cmd in GiveBack.commands(pkg, sdk = 35, given = all)) assertTrue(cmd, InputServer.isGiveBackCommand(cmd))
+        for (cmd in GiveBack.commands(pkg, sdk = 35, given = all)) assertTrue(cmd, HelperAllowedCommands.isGiveBackCommand(cmd))
         for (cmd in listOf(
             "appops set $pkg PROJECT_MEDIA allow",
             "pm grant $pkg android.permission.WRITE_SECURE_SETTINGS",
@@ -101,12 +101,12 @@ class GiveBackTest {
             "svc wifi enable",
             "",
         )) {
-            assertFalse(cmd, InputServer.isGiveBackCommand(cmd))
+            assertFalse(cmd, HelperAllowedCommands.isGiveBackCommand(cmd))
         }
         // `CW` lines carry their number like the other writes the app waits on.
-        assertEquals(Pair(3L, "pm revoke $pkg android.permission.WRITE_SECURE_SETTINGS"), InputServer.parseAckedCommand("3 pm revoke $pkg android.permission.WRITE_SECURE_SETTINGS"))
+        assertEquals(Pair(3L, "pm revoke $pkg android.permission.WRITE_SECURE_SETTINGS"), HelperAllowedCommands.parseAckedCommand("3 pm revoke $pkg android.permission.WRITE_SECURE_SETTINGS"))
         for (bad in listOf("", "3", "3 ", "x svc wifi enable", "-3 svc wifi enable")) {
-            assertNull(bad, InputServer.parseAckedCommand(bad))
+            assertNull(bad, HelperAllowedCommands.parseAckedCommand(bad))
         }
     }
 }

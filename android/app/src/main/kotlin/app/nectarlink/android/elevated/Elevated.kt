@@ -1320,7 +1320,7 @@ object Elevated {
         val granted = { context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED }
         if (granted()) return onGranted()
         if (!running) return
-        runCommand(InputServer.SECURE_SETTINGS_GRANT)
+        runCommand(HelperAllowedCommands.SECURE_SETTINGS_GRANT)
         // The helper runs `pm grant` after the line goes out: what needs the permission
         // waits for it, rather than finding it missing straight away.
         scope.launch {
@@ -1337,7 +1337,7 @@ object Elevated {
     private fun giveBackSecureSettingsIfUnneeded() {
         val granted = context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
         if (SecureSettingsGrant.givesBack(BuildConfig.PLAY, needsSecureSettings(), granted)) {
-            runCommand(InputServer.SECURE_SETTINGS_REVOKE)
+            runCommand(HelperAllowedCommands.SECURE_SETTINGS_REVOKE)
         }
     }
 
@@ -2617,7 +2617,7 @@ object Elevated {
     fun reconnectNotificationListener(): Boolean {
         val writer = input ?: return false
         val user = android.os.Process.myUid() / PER_USER_RANGE
-        return send(writer, "C ${InputServer.listenerReconnectCommand(user)}")
+        return send(writer, "C ${HelperAllowedCommands.listenerReconnectCommand(user)}")
     }
 
     /** Runs an allowed shell command through the Elevated helper or system service. */

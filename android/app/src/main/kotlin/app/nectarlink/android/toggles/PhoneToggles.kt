@@ -393,7 +393,7 @@ class PhoneToggles(
         // A volume Do Not Disturb holds quiet reads 0 whatever it's set to.
         if (readDnd()) return true
         return Elevated.helperRunning &&
-            Elevated.runCommand(app.nectarlink.android.elevated.InputServer.volumeCommand(stream, wanted))
+            Elevated.runCommand(app.nectarlink.android.elevated.HelperAllowedCommands.volumeCommand(stream, wanted))
     }
 
     /** Whether brightness follows the light around the phone; null on a phone that can't. */
@@ -415,7 +415,7 @@ class PhoneToggles(
             )
         }
         return Elevated.helperRunning &&
-            Elevated.runCommand(app.nectarlink.android.elevated.InputServer.autoBrightnessCommand(on))
+            Elevated.runCommand(app.nectarlink.android.elevated.HelperAllowedCommands.autoBrightnessCommand(on))
     }
 
     /** What Android's own settings go by, or a light sensor where a phone maker doesn't say. */
@@ -465,7 +465,7 @@ class PhoneToggles(
 
     /** Location on or off through the helper: the location service's command where there is one (Android 11+). */
     private fun setLocation(on: Boolean): Boolean {
-        val (service, setting) = app.nectarlink.android.elevated.InputServer.locationCommands(on)
+        val (service, setting) = app.nectarlink.android.elevated.HelperAllowedCommands.locationCommands(on)
         return Elevated.runCommand(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) service else setting)
     }
 

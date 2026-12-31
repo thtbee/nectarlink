@@ -153,7 +153,7 @@ internal class HelperCommands(private val maxEntries: Int = MAX_ENTRIES) {
         /** What [line] sets, when a later value makes it pointless. */
         private fun settingOf(line: String): String? = when {
             line.startsWith("P ") -> "P"
-            line.startsWith("C ${InputServer.BRIGHTNESS_PREFIX}") -> InputServer.BRIGHTNESS_PREFIX
+            line.startsWith("C ${HelperAllowedCommands.BRIGHTNESS_PREFIX}") -> HelperAllowedCommands.BRIGHTNESS_PREFIX
             else -> null
         }
     }
