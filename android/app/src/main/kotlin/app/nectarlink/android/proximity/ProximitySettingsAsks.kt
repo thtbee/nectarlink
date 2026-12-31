@@ -16,6 +16,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import app.nectarlink.android.R
+import app.nectarlink.android.notifications.ownGroup
 import app.nectarlink.android.notifications.questionUri
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -82,6 +83,7 @@ object ProximitySettingsAsks {
             .setContentIntent(open)
             .setAutoCancel(true)
             .setTimeoutAfter(TIMEOUT_MS)
+            .setGroup(ownGroup(TAG, pcId))
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(TAG, pcId.hashCode(), notification) }
     }

@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import app.nectarlink.android.R
+import app.nectarlink.android.notifications.ownGroup
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -124,6 +125,7 @@ object ProximityPrompts {
             .setTimeoutAfter(WAIT_MS)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setGroup(ownGroup(TAG, ask.id.toString()))
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(TAG, ask.id, notification) }
     }
