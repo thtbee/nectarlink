@@ -58,12 +58,13 @@ find_zones() {
     ZONES="${ZONES:-$default_zone}"
 }
 
-# Writes the note: the ports in $1 are open, and those in $2 may be.
+# Writes the note: the ports in $1 are open, and those in $2 may be. Called in the
+# middle of a round over $port, which is the same variable here.
 write_note() {
     new_note="$(numbers "$1")"
-    for port in $(numbers "$2"); do
-        printf '%s\n' "$new_note" | grep -qx "$port" || new_note="${new_note:+$new_note
-}earlier $port"
+    for maybe in $(numbers "$2"); do
+        printf '%s\n' "$new_note" | grep -qx "$maybe" || new_note="${new_note:+$new_note
+}earlier $maybe"
     done
     # shellcheck disable=SC2016
     as_user 'printf "%s\n" "$NL_NOTE" > "$NL_DATA/firewall_verified"'
