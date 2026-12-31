@@ -1092,6 +1092,8 @@ struct Inner {
     /// Live, confirmed sessions.
     sessions: HashMap<DeviceId, Live>,
     enrolls: HashMap<DeviceId, Enrolling>,
+    /// Kept when a device is unpaired: it can end the pairing by itself, and paired again the
+    /// wait would start over.
     cooldowns: HashMap<DeviceId, Cooldown>,
 }
 
@@ -1159,11 +1161,6 @@ impl State {
         if !shared.is_phone() {
             shared.platform.secure_desktop_peer_gone(peer);
         }
-    }
-
-    /// Unpaired: its back-off goes too.
-    pub(crate) fn on_peer_forgotten(&self, peer: &DeviceId) {
-        lock(self).cooldowns.remove(peer);
     }
 }
 
