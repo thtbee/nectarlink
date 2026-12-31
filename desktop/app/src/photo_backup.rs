@@ -671,15 +671,9 @@ fn on_transfer(t: &Transfer) {
 
 /// Files a finished download (off the event thread: it may copy a large file).
 fn finish(device: DeviceId, transfer: String, outcome: TransferState) {
-    {
-        let mut s = state();
-        if !s.filing.insert(transfer.clone()) {
-            return;
-        }
-    }
-    std::thread::Builder::new()
-        .name("photo-backup-file".into())
-        .spawn(move || {
+    let id = transfer.clone();
+    start_filing(&id, move || {
+        std::thread::Builder::new().name("photo-backup-file".into()).spawn(move || {
             let filed = file_download(device, &transfer, &outcome);
             let tell = {
                 let mut s = state();
@@ -728,7 +722,20 @@ fn finish(device: DeviceId, transfer: String, outcome: TransferState) {
                 wake().notify_one();
             }
         })
-        .ok();
+    });
+}
+
+/// Starts filing `transfer` with `start`, unless that's under way already. Where the system
+/// refuses the thread it isn't under way: the item is given up on as one that stopped, and
+/// asked for again ([`give_up_stalled`]).
+fn start_filing<T>(transfer: &str, start: impl FnOnce() -> std::io::Result<T>) {
+    if !state().filing.insert(transfer.to_owned()) {
+        return;
+    }
+    if let Err(e) = start() {
+        state().filing.remove(transfer);
+        tracing::warn!(error = %e, "can't start filing a backed-up item");
+    }
 }
 
 /// How long an item waits after its `failures`th failure in a row.
@@ -1221,6 +1228,26 @@ mod tests {
             duration: video.then_some(1_000),
             album: None,
         }
+    }
+
+    #[test]
+    fn an_item_the_system_refused_a_thread_for_can_be_filed_later() {
+        const TRANSFER: &str = "refused-a-thread";
+        let starts = std::cell::Cell::new(0);
+        let start = |refuse: bool| {
+            start_filing(TRANSFER, || {
+                starts.set(starts.get() + 1);
+                if refuse { Err(std::io::Error::from(std::io::ErrorKind::OutOfMemory)) } else { Ok(()) }
+            });
+        };
+        start(true);
+        assert!(!state().filing.contains(TRANSFER), "it isn't under way");
+        start(false);
+        assert_eq!(starts.get(), 2);
+        assert!(state().filing.contains(TRANSFER));
+        start(false);
+        assert_eq!(starts.get(), 2, "only once while it's under way");
+        state().filing.remove(TRANSFER);
     }
 
     #[test]
