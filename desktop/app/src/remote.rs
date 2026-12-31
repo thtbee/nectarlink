@@ -622,15 +622,42 @@ pub fn clear_held_ownership() {
 /// What `nectarlink_core::input_drops` calls a phone's touchpad, keys and remote.
 pub(crate) const DROP_KIND: &str = "control";
 
+/// Starts the helper that shows `peer` the administrator prompt that's up, if
+/// that phone was let in for it. Cheap when it wasn't: it's called for every input.
+/// `true` while that helper's relay runs.
+#[cfg(windows)]
+pub fn show_prompt_on(peer: &DeviceId) -> bool {
+    core_host::node().is_some_and(|node| {
+        platform::secure_desktop_service::relay::start_if_allowed(
+            *peer,
+            node,
+            core_host::host().runtime.handle().clone(),
+        )
+    })
+}
+
+/// An allowed phone opened its touchpad (`remote.check`), maybe with an
+/// administrator prompt already up.
+#[cfg(windows)]
+pub fn on_checked(peer: &DeviceId) {
+    if !platform::input::desktop_ready() {
+        let _ = show_prompt_on(peer);
+    }
+}
+
 pub fn handle_input(peer: &DeviceId, input: RemoteInput) -> Result<(), String> {
     // Nothing from here reaches Windows' secure desktop (a UAC prompt, the
     // lock screen, #1110): input waits, and carries on once it's gone.
     #[cfg(windows)]
     if !matches!(input, RemoteInput::Laser { on: false, .. } | RemoteInput::Pad { .. } | RemoteInput::PadOff)
-        && !platform::input::desktop_ready()
     {
-        nectarlink_core::input_drops::dropped(peer, DROP_KIND, "secure_desktop");
-        return Ok(());
+        if !platform::input::desktop_ready() {
+            // A phone let in to answer administrator prompts sees this one instead.
+            let _ = show_prompt_on(peer);
+            nectarlink_core::input_drops::dropped(peer, DROP_KIND, "secure_desktop");
+            return Ok(());
+        }
+        platform::secure_desktop_service::relay::desktop_is_back();
     }
     #[cfg(target_os = "macos")]
     if needs_input_permission(&input) && !input_permission_ready() {
@@ -972,6 +999,8 @@ pub fn stop_all(peer: DeviceId) {
     forget_pointer_peer(peer);
     crate::gamepad::off(peer);
     hide_laser_for(peer);
+    #[cfg(windows)]
+    platform::secure_desktop_service::relay::on_peer_gone(&peer);
 }
 
 pub fn on_event(event: &NodeEvent) {

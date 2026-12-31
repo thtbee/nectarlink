@@ -1886,6 +1886,11 @@ Item {
                     onToggled: (on) => Preferences.hideCursorOnPhone = on
                 }
             }
+            SecureDesktopControlRow {
+                deviceId: deviceCard.deviceId
+                isPc: deviceCard.isPc
+                width: parent.width
+            }
         }
     }
 
@@ -3093,6 +3098,10 @@ Item {
             id: sheet
         property string deviceId
         property string deviceName
+        // This phone answers this PC's administrator prompts: that goes too.
+        readonly property bool answersPrompts: Qt.platform.os === "windows" && deviceId.length > 0
+                                               && AppController.togglesRevision >= 0
+                                               && AppController.secureDesktopEnabled(deviceId)
         cardWidth: 400
         Column {
             width: parent.width
@@ -3105,6 +3114,15 @@ Item {
                 muted: true
                 text: qsTr("Both devices forget each other. You can pair them again any time.")
             }
+            Txt {
+                objectName: "unpairPromptsNote"
+                width: parent.width
+                visible: sheet.answersPrompts
+                wrapMode: Text.WordWrap
+                role: "body"
+                muted: true
+                text: qsTr("This phone can also answer this PC's administrator prompts. That ends too, and Windows asks for permission.")
+            }
             Row {
                 anchors.right: parent.right
                 spacing: 10
@@ -3113,6 +3131,8 @@ Item {
                     variant: "danger"
                     text: qsTr("Unpair")
                     onClicked: {
+                            if (sheet.answersPrompts)
+                                AppController.setSecureDesktopEnabled(sheet.deviceId, false)
                             AppController.unpair(sheet.deviceId)
                             sheet.close()
                         }

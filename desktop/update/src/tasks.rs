@@ -20,9 +20,16 @@ pub const FINISH: &str = "Nectarlink Finish Update";
 /// ([`crate::watch`]).
 pub const WATCH: &str = "Nectarlink Watch Update";
 
+/// The task that shows an administrator prompt on a phone ([`crate::prompts`]). Only where a phone
+/// was let in: the app's own setup step for that registers it, and setup makes it again.
+pub const PROMPTS: &str = "Nectarlink Secure Desktop";
+
 /// SYSTEM and administrators may change it, signed-in users may read and start it.
 #[cfg(any(windows, test))]
 const USERS_MAY_START: &str = "D:(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;AU)";
+/// The same, only for who's signed in at the PC or over Remote Desktop.
+#[cfg(any(windows, test))]
+const INTERACTIVE_MAY_START: &str = "D:(A;;FA;;;SY)(A;;FA;;;BA)(A;;GRGX;;;IU)";
 #[cfg(any(windows, test))]
 const ADMINS_ONLY: &str = "D:(A;;FA;;;SY)(A;;FA;;;BA)";
 
@@ -53,6 +60,14 @@ fn definition(name: &str, updater: &Path, argument: &str) -> String {
             "PT1H",
             EACH_USER,
             "Parallel",
+        ),
+        PROMPTS => (
+            "Lets a phone you chose answer Windows' administrator prompts.",
+            INTERACTIVE_MAY_START,
+            "",
+            "PT1M",
+            SYSTEM,
+            "IgnoreNew",
         ),
         _ => (
             "Finishes an update of NectarLink that was cut off.",
@@ -129,6 +144,13 @@ pub fn write_files(install: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// The definition of [`PROMPTS`] for the installation in `install`, as a file for schtasks.
+#[cfg(windows)]
+pub fn prompts_file(install: &Path) -> Vec<u8> {
+    let updater = install.join("updater").join(crate::installed::IN_USE);
+    as_utf16(&definition(PROMPTS, &updater, crate::prompts::PROMPTS_ARG))
+}
+
 #[cfg(windows)]
 pub fn remove(name: &str) -> bool {
     schtasks(&["/Delete".as_ref(), "/TN".as_ref(), name.as_ref(), "/F".as_ref()])
@@ -174,7 +196,14 @@ mod tests {
         let watch = definition(WATCH, updater, "--watch");
         assert!(watch.contains("<LogonTrigger/>") && !watch.contains("BootTrigger"));
         assert!(watch.contains("LeastPrivilege") && !watch.contains("S-1-5-18"));
-        for task in [update, finish] {
+        // Never the app itself, which may be another version by then.
+        let prompts = definition(PROMPTS, updater, crate::prompts::PROMPTS_ARG);
+        assert!(prompts.contains(INTERACTIVE_MAY_START) && !prompts.contains(";AU)"));
+        assert!(
+            prompts.contains(r"updater\nectarlink-updater-1.exe") && !prompts.contains("nectarlink-desktop")
+        );
+        assert!(!prompts.contains("Trigger") && prompts.contains("PT1M") && prompts.contains("IgnoreNew"));
+        for task in [update, finish, prompts] {
             assert!(task.contains("<UserId>S-1-5-18</UserId>") && task.ends_with("</Task>\r\n"));
             assert_eq!(as_utf16(&task)[..4], [0xFF, 0xFE, b'<', 0]);
         }

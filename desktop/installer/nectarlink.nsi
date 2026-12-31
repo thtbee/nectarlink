@@ -183,6 +183,8 @@ Var FirstUpdater
 !define UPDATE_TASK "Nectarlink Update"
 !define FINISH_TASK "Nectarlink Finish Update"
 !define WATCH_TASK "Nectarlink Watch Update"
+; Only where a phone may answer administrator prompts (desktop/update/src/prompts.rs).
+!define PROMPTS_TASK "Nectarlink Secure Desktop"
 !define UNINSTALL_FOLDER_ERROR "Couldn't uninstall NectarLink. Check the installation folder and its permissions."
 
 ; Makes $INSTDIR the full path Windows itself opens (GetFullPathNameW), so
@@ -1543,6 +1545,21 @@ Section "Install"
   ; this folder. Without the task updates ask for permission.
   !insertmacro RunUpdater '--register --dir "$INSTDIR" --admin-only $AdminOnly'
   Call RegisterTasks
+  ; Administrator prompts on a phone (off by default): only where a phone was let in.
+  ; The task runs updater\nectarlink-updater.exe too, so an update has nothing to change
+  ; in it; it's made again in case its definition changed. Not as administrator from a
+  ; folder others can change: there the task goes.
+  ClearErrors
+  EnumRegKey $0 HKLM "Software\${APP}\SecureDesktop\Users" 0
+  ${If} $0 != ""
+    ${If} $AdminOnly == 1
+      nsExec::Exec /TIMEOUT=120000 '"$INSTDIR\${EXE}" --secure-desktop-repair-task'
+    ${Else}
+      nsExec::Exec '"$SYSDIR\schtasks.exe" /Delete /TN "${PROMPTS_TASK}" /F'
+    ${EndIf}
+    Pop $0
+  ${EndIf}
+  ClearErrors
 
   !insertmacro Progress "step shortcuts"
   CreateShortCut "$SMPROGRAMS\${DISPLAY}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0 "" "" "Your phone, on your PC"
@@ -1699,6 +1716,7 @@ Section "Uninstall"
   nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name=all dir=in program="$INSTDIR\${EXE}"'
   nsExec::Exec '"$SYSDIR\schtasks.exe" /Delete /TN "${UPDATE_TASK}" /F'
   nsExec::Exec '"$SYSDIR\schtasks.exe" /Delete /TN "${WATCH_TASK}" /F'
+  nsExec::Exec '"$SYSDIR\schtasks.exe" /Delete /TN "${PROMPTS_TASK}" /F'
   nsExec::Exec '"$SYSDIR\schtasks.exe" /Delete /TN "${FINISH_TASK}" /F'
   ; Users can write here, so only our own files go, and the folders only
   ; when empty: a recursive delete as administrator could follow a junction.

@@ -32,6 +32,7 @@ use crate::{
 
 use super::{appearance, parse_device};
 
+mod admin_prompts;
 mod device_maps;
 mod device_switches;
 mod errors;
@@ -370,6 +371,31 @@ pub mod qobject {
         fn set_hotspot_network(self: &AppController, device: &QString, network: &QString);
         #[qinvokable]
         fn set_device_toggle(self: Pin<&mut AppController>, device: &QString, name: &QString, on: bool);
+        /// Whether `device` is enrolled to answer Windows admin prompts for
+        /// the signed-in account. Windows only.
+        #[qinvokable]
+        #[cxx_name = "secureDesktopEnabled"]
+        fn secure_desktop_enabled(self: &AppController, device: &QString) -> bool;
+        /// Whether this copy of NectarLink is outside an administrator-only
+        /// folder, so phone control of admin prompts can't be turned on. Windows only.
+        #[qinvokable]
+        #[cxx_name = "secureDesktopNeedsProtectedFolder"]
+        fn secure_desktop_needs_protected_folder(self: &AppController) -> bool;
+        /// Turns phone control of admin prompts on (Windows' prompt, then the
+        /// code the phone shows) or off for `device`. Emits `secureDesktopResult`.
+        #[qinvokable]
+        #[cxx_name = "setSecureDesktopEnabled"]
+        fn set_secure_desktop_enabled(self: Pin<&mut AppController>, device: &QString, on: bool);
+        /// How many phones that aren't paired any more can still answer
+        /// Windows admin prompts for the signed-in account. Windows only.
+        #[qinvokable]
+        #[cxx_name = "secureDesktopOrphans"]
+        fn secure_desktop_orphans(self: &AppController) -> i32;
+        /// Removes those phones' access (one Windows prompt). Emits
+        /// `secureDesktopResult` with the device "orphans".
+        #[qinvokable]
+        #[cxx_name = "removeSecureDesktopOrphans"]
+        fn remove_secure_desktop_orphans(self: Pin<&mut AppController>);
         /// Unlock with phone: whether the signed-in Windows user is set up to
         /// unlock this PC with `device`.
         #[qinvokable]
@@ -543,6 +569,12 @@ pub mod qobject {
         #[qsignal]
         #[cxx_name = "customizeHomeRequested"]
         fn customize_home_requested(self: Pin<&mut AppController>);
+        /// Outcome of `setSecureDesktopEnabled`: `ok`, `declined`,
+        /// `needs_protected_folder`, `needs_admin_account`, `code_mismatch`,
+        /// `phone_unavailable`, `phone_cant`, `interrupted` or `failed`.
+        #[qsignal]
+        #[cxx_name = "secureDesktopResult"]
+        fn secure_desktop_result(self: Pin<&mut AppController>, device: QString, result: QString);
         /// Tray menu asked to bring a hidden Nectar Island back.
         #[qsignal]
         #[cxx_name = "islandShowRequested"]

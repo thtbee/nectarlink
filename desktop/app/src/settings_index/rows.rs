@@ -246,6 +246,10 @@ pub(super) const SETTINGS: &[Setting] = &[
         .words(noop!("SettingsSearch", "touchpad, remote control")),
     row("control", "Run Deck shell commands").on(PC).with_device().english("terminal, script"),
     row("control", "Phone controls").with_device(),
+    row("control", "Answer administrator prompts from the phone")
+        .on(WINDOWS)
+        .with_device()
+        .english("UAC, admin"),
     row("control", "Beside this PC").on(WINDOWS | MAC).with_device().words(noop!(
         "SettingsSearch",
         "share mouse, second screen, Universal Control, monitors, crossing zone"

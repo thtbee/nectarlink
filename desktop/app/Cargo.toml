@@ -89,6 +89,8 @@ windows = { workspace = true, features = [
     "Win32_Devices_DeviceAndDriverInstallation",
     "Win32_Devices_Display",
     "Win32_Foundation",
+    # The Windows language for the elevated code screen (`win/secure_desktop_code.rs`).
+    "Win32_Globalization",
     "Win32_UI_Input_XboxController",
     "Win32_Graphics_Direct3D",
     "Win32_Graphics_Direct3D11",
@@ -182,6 +184,8 @@ embed-resource.workspace = true
 [dev-dependencies]
 tempfile.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
+# A phone's key in the secure-desktop enrollment tests (already built for the core).
+iroh.workspace = true
 
 [lints]
 workspace = true
