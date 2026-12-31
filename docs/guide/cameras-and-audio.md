@@ -38,7 +38,7 @@ On a Mac, the add-on is the **NectarLink Webcam** camera extension inside Nectar
 #### Starting and Controlling the Webcam Stream
 
 1. Start the webcam from either side:
-   - **From your phone**: Tap **Webcam** on the Android Home screen and tap **Start webcam**.
+   - **From your phone**: Tap **Webcam** on the Android Home screen and tap **Start webcam**. While another phone is the webcam, it stays that, both the PC and the phone you started say so, and **Switch** on the PC's notification changes over. A phone the PC only asked by itself, for an app, gives way.
    - **From your PC**: Click **Phone as webcam** in the quick actions on the phone's Home, or open **Settings › Camera** and click **Start webcam**. The tile starts the source you chose last; its corner button (**Webcam source**) picks another and starts it, from the phone's camera or screen, a window on this PC, or a video file (see [Switching the source from Home](#switching-the-source-from-home)). For your privacy, **starting the webcam from the PC posts a confirmation request on your phone** (`<PC> wants to use your camera`) so your phone's camera never opens without your consent on the phone. To skip the tap for a PC you trust, turn on **Start the camera and microphone without asking** on that PC's page in the phone's **Settings › Your devices** (`Elevated`; off by default). Its webcam and microphone requests then start right away, even with the phone locked, and the **Stop** notification and Android's camera dot still show.
 2. While streaming, you can adjust the webcam from either your phone or your PC:
    - **Source** (`Settings › Camera` on PC): Choose what feeds **NectarLink Webcam**:
