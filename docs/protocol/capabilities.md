@@ -68,6 +68,7 @@ rest on a server.
 | `notify.sensitive` | Forwards notifications Android hides as sensitive (e.g. one-time codes) | Elevated |
 | `notify.show` | Shows a paired phone's or tablet's notifications ([notifications service](notifications.md)) | app update |
 | `unlock.key` | Holds a wrapped unlock key for a paired Windows PC and releases it after a strong biometric ([unlock](unlock.md)) | app update (Android 11+ with a strong biometric) |
+| `input.secure_desktop` | Can answer a Windows PC's administrator prompts: it has a strong biometric to ask who is holding it ([administrator prompts](administrator-prompt.md)) | app update (Android 11+ with a strong biometric) |
 | `unlock.linux.key` | Authorizes a paired Linux PC's session-unlock challenge with a biometric-backed signing key ([Linux session unlock](linux-unlock.md)) | Android 11 or newer with a strong biometric |
 | `sms.read` | Lists conversations and messages ([messages](sms.md)) | SMS permission |
 | `sms.send` | Sends texts when a PC asks ([messages](sms.md)) | SMS permission |
@@ -190,6 +191,7 @@ rest on a server.
 | `input.hold` | Keeps keys and mouse buttons down for a phone, and takes Insert, Print Screen, the volume and media keys and signs ([remote input](remote.md) §3.5) | app update; offered with `input.inject`, on Linux where key codes can be sent |
 | `input.magnifier` | Zooms its screen with its magnifier from the phone ([remote input](remote.md) §3.3) | app update |
 | `input.positions` | Types a key by where it is on the keyboard, so another PC's typing follows this one's own keyboard language ([remote input](remote.md) §3.4) | app update; Windows, Linux; offered with `input.inject` |
+| `input.secure_desktop` | A phone was let in, with the code, to answer this PC's administrator prompts, and may control it ([administrator prompts](administrator-prompt.md)) | Windows; the switch in Settings › Control |
 | `mirror.pen` | Takes the stylus of a phone viewing its screen as its pen tablet ([mirroring](mirror.md) §4.2); Windows, Linux | app update; offered with `input.inject` (and uinput on Linux) |
 | `recorder` | Saves and converts voice recordings from a phone ([recorder](recorder.md)) | app update |
 | `deck.actions` | Shares its Deck layout and live tile state and runs Deck actions ([deck](deck.md)) | app update |

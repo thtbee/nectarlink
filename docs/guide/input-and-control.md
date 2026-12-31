@@ -78,7 +78,24 @@ With **Share PC screen to phone** and **Remote mouse, keyboard and Deck** on for
 - The quality button sets the resolution (480p, 720p, 1080p or 1440p) and frame rate (15, 30 or 60 fps, plus 90 fps on compatible displays). Change the defaults under **Settings › Screen and control** on the phone. The PC can override either setting under **Settings › Screen › This PC's screen on your phones**.
 - 1440p and 90 fps are experimental limits. A smaller source stays at its own size. The PC, network and phone can all limit the frame rate. If playback stutters, try 1080p at 60 fps.
 - On a Windows PC with more than one screen, **Screen** goes to the next one. You can also swipe sideways on the picture with three fingers: left for the next screen, right for the one before. Let go before a quarter of the way to stay where you are. A small bar at the top of the picture shows one shape per screen, with the one on show lit.
-- On Windows, User Account Control prompts, the Ctrl+Alt+Del screen and the lock screen run on Windows' secure desktop, which an app running as your user cannot view or control. While one is up, the phone holds the last picture and says why; once you answer or unlock it on the PC, the picture and control come back on their own. Windows also blocks a normal app from clicking or typing into an elevated (administrator) window until focus moves to a normal window. A program running as administrator can also hold the focus without showing a window, often once every other window is closed. NectarLink takes the focus back from it within a second or two. If the pointer still doesn't move, open any window on the PC.
+- On Windows, User Account Control prompts, the Ctrl+Alt+Del screen and the lock screen run on Windows' secure desktop, which an app running as your user cannot view or control. While one is up, the phone holds the last picture and says why; once you answer or unlock it on the PC, the picture and control come back on their own. You can let a phone [answer administrator prompts](#administrator-prompts) itself. Windows also blocks a normal app from clicking or typing into an elevated (administrator) window until focus moves to a normal window. A program running as administrator can also hold the focus without showing a window, often once every other window is closed. NectarLink takes the focus back from it within a second or two. If the pointer still doesn't move, open any window on the PC.
+
+#### <a id="administrator-prompts"></a>Answering administrator prompts from the phone
+
+Windows' "Do you want to allow this app to make changes?" can show on your phone, so you can answer it while you're away from the PC. It's off until you turn it on.
+
+**To turn it on**, at the PC:
+
+1. Open **Settings › Control** and turn on **Remote mouse, keyboard and Deck** for the phone, then **Answer administrator prompts from the phone**.
+2. Windows asks for permission. Then the PC shows a six-digit code on a screen of its own.
+3. Type the code on the phone. If USB debugging or Wireless debugging is on there, turn it off first. You can turn it back on afterwards.
+
+**To answer a prompt**: while you control the PC or watch its screen and Windows asks, the prompt opens on the phone. Look at what's asking. Tap **Allow control**, confirm with your fingerprint or face, then tap **Yes** or **No** in the picture. Two fingers zoom it. **Stop** leaves the prompt to the PC.
+
+- It needs Android 11 or later with a fingerprint or face that Android counts as strong, and NectarLink on the PC in Program Files.
+- It's only for prompts with **Yes** and **No**. One that wants a password, a PIN or Windows Hello still has to be answered at the PC, and so do the lock screen and Ctrl+Alt+Del.
+- It doesn't work over Bluetooth alone.
+- When you unpair the phone, Windows asks for permission to take this away too. If you say no, **Settings › Control** keeps offering to remove it.
 
 #### Making Control PC your own
 
