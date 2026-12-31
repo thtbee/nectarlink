@@ -139,7 +139,7 @@ nightly.
 `nightly.yml` runs only when started by hand (Actions, or
 `gh workflow run Nightly`, with `-f summary="..."` for the paragraph that
 opens its notes; without one it's written from the commits). The iPhone app's commits stay out
-of the notes, and of a canary's, until `IPHONE_APP_IS_OUT` in `release-notes.py` is true. When `main` changed (more than docs) since
+of the notes, and of a canary's, until `IPHONE_APP_IS_OUT` in `release-notes.py` is true. When `main` changed (more than docs or the iPhone app) since
 the last nightly and CI passed on it, it builds `<next>-nightly.N` with
 `build.yml`, publishes it as a pre-release named for a flower
 (`nightly-name.py`, "Golden Lavender"), points the nightly feed at it and keeps
@@ -216,7 +216,7 @@ free.
 `canary.yml` builds `main` as it is, for people who want to try what landed
 before a nightly. It runs twice a day (03:17 and 15:17 UTC) and builds the
 newest commit CI has built and tested, when the apps changed since the last
-canary (not for docs, `.github/` or `tools/report-worker/` alone). Start one by
+canary (not for docs, `.github/`, the iPhone app or `tools/report-worker/` alone). Start one by
 hand with `gh workflow run Canary` (`-f force=true` builds even when nothing
 changed). The new files are uploaded as a draft before the old canary goes, so
 its links keep working in the meantime.

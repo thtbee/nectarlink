@@ -56,13 +56,8 @@ jobs:
         run: |
           set -euo pipefail
           no() { echo "::notice::no canary: $1"; echo "due=false" >> "$GITHUB_OUTPUT"; exit 0; }
-          # Paths that never change what the apps do: docs (docs-only.sh),
-          # CI itself and the report service, which runs on a server.
-          apps_unchanged() {
-            local paths
-            paths=$(grep -v -E '^(\.github/|tools/report-worker/)' || true)
-            [ -z "$paths" ] || printf '%s\n' "$paths" | bash .github/scripts/docs-only.sh
-          }
+          # Nothing that changes what the apps do (apps-unchanged.sh), and not only CI itself.
+          apps_unchanged() { { grep -v '^\.github/' || true; } | bash .github/scripts/apps-unchanged.sh; }
 
           # The newest commit CI has built and tested. Main may be ahead of it,
           # with CI still busy: what it's testing goes into the next canary.
@@ -84,7 +79,7 @@ jobs:
           if [ -n "$since" ] && [ "$FORCE" != "true" ]; then
             [ "$since" = "$commit" ] && no "nothing newer has passed CI since the last canary"
             if git diff --name-only --no-renames "$since" "$commit" | apps_unchanged; then
-              no "only docs, CI or the report service changed since the last canary"
+              no "only docs, CI, the iPhone app or the report service changed since the last canary"
             fi
           fi
 
