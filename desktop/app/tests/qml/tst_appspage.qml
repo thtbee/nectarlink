@@ -618,10 +618,10 @@ Item {
 
         // The phone's whole screen gets a shortcut where apps do (#1829).
         function test_thePhonesScreenGetsAShortcutToo() {
-            compare(page.viewEntries().length, 4, "not where apps get none")
+            const entry = () => page.viewEntries().find(e => e.key === "screen")
+            verify(!entry(), "not where apps get none")
             Mirror.appShortcuts = true
-            const entry = () => page.viewEntries()[4]
-            compare(entry().key, "screen")
+            verify(entry())
             compare(entry().checked, false)
             page.pickView("screen")
             compare(Mirror.shortcuts, ["dev-1/#screen"])
@@ -629,6 +629,78 @@ Item {
             page.pickView("screen")
             compare(Mirror.shortcuts, [])
             Mirror.appShortcuts = false
+        }
+
+        // A group of apps that open with one click (#1085).
+        function test_aGroupIsMadeOpenedAndDeleted() {
+            offer(true, true)
+            showApps([chat, workChat, services, radio])
+            Preferences.groups = []
+            Preferences.pinsRevision++
+            verify(!findChild(page, "appGroupsRow").visible, "nothing until there is one")
+            page.pickView("newGroup")
+            const sheet = findChild(page, "appGroupSheet")
+            verify(sheet.opened)
+            const save = findChild(sheet, "groupSave")
+            verify(!save.enabled)
+            compare(sheet.apps.map(a => a.key), [chat.key, workChat.key, services.key], "not one that's off")
+            sheet.toggle(services.key)
+            verify(!save.enabled, "it needs a name")
+            findChild(sheet, "groupName").forceActiveFocus()
+            for (const letter of "Work")
+                keyClick(letter)
+            compare(sheet.name, "Work")
+            sheet.toggle(chat.key)
+            sheet.toggle(workChat.key)
+            sheet.toggle(chat.key)
+            verify(save.enabled)
+            save.clicked()
+            verify(!sheet.opened)
+            compare(Preferences.groups, [{ id: "g1", device: "dev-1", name: "Work", apps: [services.key, workChat.key] }])
+
+            const card = findChild(page, "appGroup_g1")
+            verify(card && card.visible)
+            Mirror.openedGroups = []
+            tryCompare(sheet, "visible", false)
+            mouseClick(card, 20, card.height / 2)
+            compare(Mirror.openedGroups, ["g1"])
+            card.forceActiveFocus()
+            keyClick(Qt.Key_Return)
+            compare(Mirror.openedGroups, ["g1", "g1"])
+            compare(Mirror.startedApps, [], "the group opens them, not the page")
+
+            // Each phone has its own.
+            page.deviceId = "dev-2"
+            compare(page.appGroups, [])
+            page.deviceId = "dev-1"
+
+            findChild(page, "editAppGroup_g1").clicked()
+            verify(sheet.opened)
+            compare(sheet.chosen, [services.key, workChat.key])
+            const remove = findChild(sheet, "groupDelete")
+            remove.clicked()
+            compare(Preferences.groups.length, 1, "asked first")
+            remove.clicked()
+            compare(Preferences.groups, [])
+            verify(!sheet.opened)
+        }
+
+        function test_aGroupHoldsNoMoreThanThePhoneOpens() {
+            offer(true, true)
+            const many = []
+            for (let i = 0; i < 12; i++)
+                many.push({ key: "com.example.a" + i, pkg: "com.example.a" + i, label: "App " + i, icon: "" })
+            showApps(many)
+            const sheet = findChild(page, "appGroupSheet")
+            // One the phone hasn't any more is there to take out.
+            sheet.openFor({ id: "g9", device: "dev-1", name: "Old", apps: ["com.gone"] })
+            compare(sheet.apps[0].key, "com.gone")
+            for (const app of many)
+                sheet.toggle(app.key)
+            compare(sheet.chosen.length, sheet.most)
+            sheet.toggle("com.gone")
+            compare(sheet.chosen.length, sheet.most - 1)
+            sheet.close()
         }
 
         // The More menu's other switch shares the pins and their order with

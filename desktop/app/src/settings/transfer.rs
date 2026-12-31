@@ -209,6 +209,7 @@ pub const EXPORTED_KEYS: &[&str] = &[
 pub const EXCLUDED_KEYS: &[(&str, &str)] = &[
     // This PC's phones and other devices, by their device IDs, which another
     // PC or a new pairing doesn't share.
+    ("appGroups", "devices"),
     ("appsHideOff", "devices"),
     ("besideOptions", "devices"),
     ("besidePlaces", "devices"),
@@ -343,13 +344,13 @@ pub const CHECKED_KEYS: &[&str] = &[
     "language",
     "lockPhoneHotkey",
     "mediaTime",
-    "mirrorFps",
     "mirrorBackHotkey",
-    "mirrorQuality",
+    "mirrorFps",
     "mirrorHomeHotkey",
     "mirrorNotificationsHotkey",
-    "nectarIslandLook",
+    "mirrorQuality",
     "mirrorRecentsHotkey",
+    "nectarIslandLook",
     "nectarIslandPosition",
     "notificationHistoryDays",
     "obsPort",
@@ -380,11 +381,11 @@ fn app_takes(key: &str, settings: &Settings) -> bool {
         "continuityScanHotkey" => hotkey_works(&s.continuity_scan_hotkey),
         "language" => crate::i18n::is_known(&s.language),
         "lockPhoneHotkey" => hotkey_works(&s.lock_phone_hotkey),
-        "mediaTime" => super::MEDIA_TIMES.contains(&s.media_time.as_str()),
         "mirrorBackHotkey" => hotkey_works(&s.mirror_back_hotkey),
         "mirrorHomeHotkey" => hotkey_works(&s.mirror_home_hotkey),
         "mirrorRecentsHotkey" => hotkey_works(&s.mirror_recents_hotkey),
         "mirrorNotificationsHotkey" => hotkey_works(&s.mirror_notifications_hotkey),
+        "mediaTime" => super::MEDIA_TIMES.contains(&s.media_time.as_str()),
         "mirrorFps" => super::sane_mirror_fps(s.mirror_fps) == s.mirror_fps,
         "mirrorQuality" => {
             s.mirror_quality.is_empty()

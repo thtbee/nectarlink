@@ -229,6 +229,18 @@ Each phone has its own pinned apps, and their order stays across restarts.
 
 To have the same ones everywhere, open the **More** menu (`...`) beside the search box and turn on **Pin the same apps on all phones** (off by default). The phones' pins are joined, and from then on pinning, unpinning and moving an app counts for every phone paired with this PC, one you pair later included. A phone that doesn't have an app leaves it out; install it there and it's pinned. When you turn it off, each phone keeps the pins it has now.
 
+### Opening a Group of Apps at Once
+
+To open the same few apps together, such as your app stores when you look for updates, make a group:
+
+1. On the **Apps** page, open the **More** menu (`...`) beside the search box and choose **New app group…**.
+2. Give it a name and click its apps, up to 10. The numbers show the order they open in.
+3. Click **Save**. The group is at the top of the page, under **Groups**. One click opens its apps, each in a window of its own, one after another.
+
+The pencil on a group, a right-click or the Menu key changes or deletes it. Each phone has its own groups. An app that's gone from the phone or turned off there is left out. If the first app can't open, the others aren't tried, and its window says why.
+
+A `Deck` tile can open a group too, from the PC or from a phone: add a tile, choose **App group (phone apps)** and pick the group. The apps open on the PC.
+
 ### Hiding Apps from the Apps Page
 
 To keep **Apps** short, right-click an app (or long-press it, or press the Menu key) and choose **Hide from this page**. The app stays on the phone, turned on and working; it just leaves the page, **Pinned** and **Recent** included. To get it back, open the **More** menu (`...`) beside the search box, choose **Show hidden apps**, and pick **Show on this page** from the app's menu. While they're shown, hidden apps are faded, marked **Hidden**, and in a group of their own, **Hidden**, after **All apps**. Showing them lasts until you leave the page.

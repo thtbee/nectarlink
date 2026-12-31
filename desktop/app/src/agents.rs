@@ -1083,6 +1083,7 @@ fn tile_details(tile: &DeckTile) -> Vec<(String, String)> {
             Does::RunsCommand => crate::i18n::tr!("Agents", "Runs a command"),
             Does::RunsSteps => crate::i18n::tr!("Agents", "Runs steps that include a command"),
             Does::TypesText => crate::i18n::tr!("Agents", "Types text"),
+            Does::OpensPhoneApps => crate::i18n::tr!("Agents", "Opens apps from the phone"),
             Does::Opens(what) => crate::i18n::tr!("Agents", "Opens %1", what),
             Does::Presses(keys) => crate::i18n::tr!("Agents", "Presses %1", keys),
         };
