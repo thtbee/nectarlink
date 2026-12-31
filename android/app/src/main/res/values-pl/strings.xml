@@ -270,6 +270,7 @@
     </plurals>
     <string name="app_windows_text">Wyświetlane na: %1$s. Działają na tym telefonie.</string>
     <string name="app_window_ask_title">%1$s chce otworzyć %2$s</string>
+    <string name="app_window_ask_desktop">pulpit tego telefonu</string>
     <string name="app_window_no_answer">Telefon najpierw pyta. Dotknij Zezwól w jego powiadomieniu, a potem ponownie otwórz aplikację.</string>
     <string name="app_window_cant_ask">Telefon nie mógł zapytać. Włącz na nim powiadomienia NectarLink albo otwórz na nim NectarLink, a potem ponownie otwórz aplikację.</string>
     <string name="app_window_allowed_late">Zezwolono. Otwórz aplikację ponownie na %1$s.</string>

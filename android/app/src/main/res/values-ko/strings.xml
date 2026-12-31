@@ -271,6 +271,7 @@
     </plurals>
     <string name="app_windows_text">%1$s에 표시됩니다. 앱은 이 휴대폰에서 실행됩니다.</string>
     <string name="app_window_ask_title">%1$s에서 %2$s을(를) 열려고 합니다</string>
+    <string name="app_window_ask_desktop">이 휴대폰의 데스크톱</string>
     <string name="app_window_no_answer">휴대폰에서 먼저 확인합니다. 휴대폰 알림에서 허용을 탭한 다음 앱을 다시 여세요.</string>
     <string name="app_window_cant_ask">휴대폰에서 물어볼 수 없었습니다. 휴대폰에서 NectarLink 알림을 켜거나 NectarLink를 연 다음 앱을 다시 여세요.</string>
     <string name="app_window_allowed_late">허용했습니다. %1$s에서 앱을 다시 여세요.</string>

@@ -271,6 +271,7 @@
     </plurals>
     <string name="app_windows_text">Se muestran en %1$s. Se ejecutan en este teléfono.</string>
     <string name="app_window_ask_title">%1$s quiere abrir %2$s</string>
+    <string name="app_window_ask_desktop">el escritorio de este teléfono</string>
     <string name="app_window_no_answer">El teléfono pregunta primero. Toca Permitir en su notificación y vuelve a abrir la aplicación.</string>
     <string name="app_window_cant_ask">El teléfono no pudo preguntar. Activa allí las notificaciones de NectarLink o abre NectarLink en él, y vuelve a abrir la aplicación.</string>
     <string name="app_window_allowed_late">Permitido. Vuelve a abrir la aplicación en %1$s.</string>
