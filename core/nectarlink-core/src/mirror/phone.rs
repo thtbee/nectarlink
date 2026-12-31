@@ -88,7 +88,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             options.run = options.run.filter(|_| shared.numbers_runs(&peer));
             // Which one it is, by the other side's number. It allows nothing.
             let run = options.run;
-            if run.is_some_and(|run| shared.mirror_runs().is_past(&peer, options.session, run)) {
+            let seen = Seen::of(&options);
+            if run.is_some_and(|run| shared.mirror_runs().is_past(&peer, options.session, run, seen)) {
                 // Its stop was quicker, or the next one: there's nothing to start any more.
                 session.send(Envelope::empty(types::OK).reply_to(env.id)).await?;
                 return Ok(true);
@@ -180,7 +181,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 // It comes back by itself, with nobody there who asked for anything.
                 Envelope::error(ErrorCode::Denied, "this PC would have to ask its user")
             } else if !allowed {
-                let give = |run| shared.mirror_runs().give(&peer, options.session, run, Seen::of(&options));
+                let give = |run| shared.mirror_runs().give(&peer, options.session, run, seen);
                 // Its user is asked about this one: a stop takes the question away.
                 if desktop && options.app.is_none() && options.watch.is_none() && run.is_none_or(give) {
                     shared.emit(NodeEvent::PcMirrorRequested { device: peer, options: options.clone() });
@@ -217,7 +218,6 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else {
                 let requested_session = options.session;
                 let camera = options.camera;
-                let seen = Seen::of(&options);
                 let app = platform.clone();
                 let taken = tokio::task::spawn_blocking(move || platform.mirror_requested(&peer, &options))
                     .await
@@ -238,8 +238,9 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                         let replaces = shared.has_outgoing_mirror_session(&peer, requested_session);
                         shared.record_outgoing_mirror_session(peer, requested_session);
                         if desktop && requested_session == mirror::SCREEN {
-                            // With a number there's no need to guess what this replaces.
-                            shared.pc_view_is(peer, camera, replaces && run.is_none());
+                            // Between two with numbers there's no need to guess what this replaces.
+                            let guesses = shared.mirror_runs().guesses(&peer, run.is_some());
+                            shared.pc_view_is(peer, camera, replaces && guesses);
                             if let Some(run) = run {
                                 shared.run_begins(&peer, run);
                             }

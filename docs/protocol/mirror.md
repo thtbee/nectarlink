@@ -315,6 +315,8 @@ every one it asked that device for before, also before its app was started again
   waited for as that session, in both directions, as with a device from before
   this. A stop by a person at either device, for all that goes on between the
   two, is sent like that.
+- **A number stands for one mirroring.** A `mirror.start` for something else under a
+  number that's known already begins nothing.
 - **It never allows anything.** Who may see what is decided as if it weren't
   there. "Allow once" for a PC's screen or webcam ends with the view it was given
   for: when that one's number is stopped, or when the other of the two or Play on
