@@ -181,6 +181,51 @@ pub fn exists(name: &str) -> bool {
 mod tests {
     use super::*;
 
+    /// Every source file below `dir`.
+    fn sources(dir: &Path, found: &mut Vec<std::path::PathBuf>) {
+        for file in std::fs::read_dir(dir).unwrap().flatten() {
+            let path = file.path();
+            if path.is_dir() {
+                sources(&path, found);
+            } else if path.extension().is_some_and(|kind| kind == "rs" || kind == "cpp" || kind == "h") {
+                found.push(path);
+            }
+        }
+    }
+
+    /// A program that registers tasks for itself looks like malware to a virus scanner, and Defender
+    /// said so of a nightly's updater. `test-updater.ps1` sees that an update leaves them alone.
+    #[test]
+    fn only_setup_registers_tasks_and_each_in_one_place() {
+        let desktop = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let mut files = Vec::new();
+        for part in ["app/src", "app/cpp", "update/src", "logic/src"] {
+            sources(&desktop.join(part), &mut files);
+        }
+        assert!(files.len() > 100, "{}", files.len());
+        for file in files.iter().filter(|file| !file.ends_with("update/src/tasks.rs")) {
+            let text = String::from_utf8_lossy(&std::fs::read(file).unwrap()).to_lowercase();
+            for way in ["schtasks", "/create\"", "register-scheduledtask", "itaskservice", "taskscheduler"] {
+                assert!(!text.contains(way), "{} has {way}", file.display());
+            }
+        }
+        let own = include_str!("tasks.rs").split("#[cfg(test)]\nmod tests").next().unwrap();
+        assert!(!own.contains("/Create"));
+
+        let setup = include_str!("../../installer/nectarlink.nsi");
+        assert_eq!(setup.matches("/Create /TN").count(), 1, "in RegisterTask alone");
+        let body = |function: &str| {
+            let (_, rest) = setup.split_once(&format!("Function {function}\n")).unwrap();
+            rest.split_once("FunctionEnd").unwrap().0
+        };
+        // Both only where they aren't yet: the second is asked once, by the first.
+        let (_, first) = body("RegisterFinishTask").split_once("${If} $TasksThere != 1").unwrap();
+        let (_, others) = body("RegisterTasks").split_once("${ElseIf} $TasksThere != 1").unwrap();
+        assert_eq!(first.matches("!insertmacro RegisterTask ").count(), 1);
+        assert_eq!(others.matches("!insertmacro RegisterTask ").count(), 3);
+        assert_eq!(setup.matches("!insertmacro RegisterTask ").count(), 4);
+    }
+
     #[test]
     fn only_the_update_task_can_be_started_by_users_and_only_the_other_starts_itself() {
         let updater = Path::new(r"D:\Apps & <more>\Nectarlink\updater\nectarlink-updater-1.exe");
