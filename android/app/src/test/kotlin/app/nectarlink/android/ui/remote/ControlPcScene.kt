@@ -64,6 +64,7 @@ internal class ControlPcScene(context: Context) {
         }
         override suspend fun remotePadOff(id: String) { unplugged++ }
         override suspend fun mirrorStop(pcId: String, session: UInt) = Unit
+        override suspend fun stopPcMirror(pcId: String) = Unit
         override suspend fun deckPress(id: String, tile: String) { got += "deck $tile" }
     }
 

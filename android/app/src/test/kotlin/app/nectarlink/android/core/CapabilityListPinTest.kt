@@ -185,6 +185,7 @@ class CapabilityListPinTest {
                 "media.watch",
                 "mirror.capture.phone",
                 "mirror.view.phone",
+                "mirror.run",
                 "notify.show",
                 "input.rumble",
                 "wallpaper.send",
@@ -237,6 +238,7 @@ class CapabilityListPinTest {
                 "media.watch",
                 "mirror.capture.phone",
                 "mirror.view.phone",
+                "mirror.run",
                 "notify.show",
                 "input.rumble",
                 "wallpaper.send",
@@ -401,7 +403,7 @@ class CapabilityListPinTest {
         // S-CAP-AND the same IDs, in the same order, come from CapabilityIds.
         assertEquals(
             listOf(
-                "wifi.join", "media.watch", "mirror.capture.phone", "mirror.view.phone", "notify.show", "input.rumble", "mic.stream", "notify.sensitive", "photos.place", "photos.trash",
+                "wifi.join", "media.watch", "mirror.capture.phone", "mirror.view.phone", "mirror.run", "notify.show", "input.rumble", "mic.stream", "notify.sensitive", "photos.place", "photos.trash",
                 "photos.delete.ask", "call.state", "call.control", "call.incall", "call.audio",
                 "call.audio.app", "call.audio.test", "call.log", "call.dial", "call.sims", "contacts.read",
                 "sms.read", "sms.history", "sms.send", "sms.sims", "sms.group", "sms.mark_read",

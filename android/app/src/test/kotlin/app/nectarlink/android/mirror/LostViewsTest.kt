@@ -151,25 +151,27 @@ class LostViewsTest {
     }
 
     private val toPc = ToPc()
+    private val opened = java.util.Collections.synchronizedList(mutableListOf<Pair<UInt, ULong?>>())
     private val told = java.util.Collections.synchronizedList(mutableListOf<String>())
     @Volatile private var inFront = false
     private val windows by lazy {
         AppWindows(
             app,
             CoroutineScope(Dispatchers.Unconfined),
-            open = { toPc },
-            ended = { _, session, why -> told += "$session:$why" },
+            open = { _, session, run -> toPc.also { opened += session to run } },
+            ended = { _, session, _, why -> told += "$session:$why" },
             nameOf = { "Studio" },
         ).apply {
             launch = { _, _, _, _, unlessShown -> FromHelper(shows = !(inFront && unlessShown)) }
         }
     }
 
-    private fun openMaps(byItself: Boolean) = windows.open(
+    private fun openMaps(byItself: Boolean, run: ULong? = null) = windows.open(
         pc,
         MirrorOptions(
             maxSize = 1920u, fps = 60u, bitrate = 8_000_000u, audio = false, session = 1u, app = "maps", stayAwake = false,
             screenOff = false, soundOnly = false, appUser = null, noPrompt = byItself, notificationKey = null, continueOpen = false,
+            run = run,
         ),
         stops(maps),
         unlessInFront = byItself,
@@ -205,6 +207,26 @@ class LostViewsTest {
         AppWindows.CloseReceiver().onReceive(app, Intent())
         assertFalse(windows.shows(pc, maps))
         assertFalse(comesBack(maps))
+    }
+
+    @Test
+    fun `a window that started over outlives the stop of the one before, and comes back under a new number`() {
+        assertTrue(openMaps(byItself = false, run = 5u))
+        until("a picture") { toPc.pictures.get() == 1 }
+        until("it counts as seen") { windows.shows(pc, maps) }
+        windows.close(pc, 1u, 4u)
+        assertTrue("that was for an earlier one", windows.shows(pc, maps))
+        windows.close(pc, 1u, 5u)
+        assertFalse(windows.shows(pc, maps))
+        // The same window and app: the number says nothing about what the PC may see again.
+        assertTrue(comesBack(maps))
+        assertTrue(openMaps(byItself = true, run = 6u))
+        until("its app is back") { toPc.pictures.get() == 2 }
+        assertEquals(listOf(1u to 5uL, 1u to 6uL), opened.toList())
+        // A lost connection has no number: it ends whatever is on.
+        until("it counts as seen again") { windows.shows(pc, maps) }
+        windows.close(pc, 1u)
+        assertFalse(windows.shows(pc, maps))
     }
 
     @Test

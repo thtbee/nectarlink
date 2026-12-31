@@ -36,19 +36,23 @@ struct MirrorRequest: Equatable, Sendable {
     var fps: Int
     var bitrate: Int
     var sound: Bool
+    /// Which of the PC's mirrorings it is, by its number. It allows nothing.
+    var run: UInt64?
 
-    init(pc: String, maxSize: Int = 1920, fps: Int = 60, bitrate: Int = 8_000_000, sound: Bool = false) {
+    init(pc: String, maxSize: Int = 1920, fps: Int = 60, bitrate: Int = 8_000_000, sound: Bool = false, run: UInt64? = nil) {
         self.pc = pc
         // A newer PC can ask for more than any iPhone has, and a broken one for nothing.
         self.maxSize = min(max(maxSize, 320), 4096)
         self.fps = min(max(fps, 5), 60)
         self.bitrate = min(max(bitrate, 500_000), 60_000_000)
         self.sound = sound
+        self.run = run
     }
 
     init(pc: String, _ options: MirrorOptions) {
         self.init(
-            pc: pc, maxSize: Int(options.maxSize), fps: Int(options.fps), bitrate: Int(options.bitrate), sound: options.audio
+            pc: pc, maxSize: Int(options.maxSize), fps: Int(options.fps), bitrate: Int(options.bitrate), sound: options.audio,
+            run: options.run
         )
     }
 

@@ -240,7 +240,7 @@ internal class CoreMirror(
         if (secureScreen.value?.pcId == id) secureScreen.value = null
         clearVideo(id)
         enqueue { node ->
-            node.mirrorStop(id, 0u)
+            node.stopPcMirror(id)
         }
     }
 

@@ -315,7 +315,9 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
     override func askPcToShowScreen(id: String) async throws {
         await MainActor.run { MirrorCenter.shared.requested(MirrorRequest(pc: id)) }
     }
-    override func mirrorOpen(pcId: String) async throws -> MirrorStream { MirrorPreview.stream() }
+    override func mirrorOpenRun(pcId: String, session: UInt32, audio: Bool, run: UInt64?) async throws -> MirrorStream {
+        MirrorPreview.stream()
+    }
 
     override func listRemoteStorage(peer: String, path: String) throws -> [RemoteStorageEntry] {
         try note("folder")
@@ -479,7 +481,7 @@ final class PreviewNode: NectarlinkNode, @unchecked Sendable {
         stream?(PreviewPicture.events(pc: pcId, display: display, isWindow: window != nil))
         if screens.withLock({ $0.isCovered }) { stream?([.pcMirrorSecureScreen(id: pcId, on: true, locked: true)]) }
     }
-    override func mirrorStop(pcId: String, session: UInt32) async throws { try note("screen stop") }
+    override func stopPcMirror(pcId: String) async throws { try note("screen stop") }
     override func micOpen(pcId: String) async throws -> MirrorStream { MirrorPreview.stream() }
     override func micStop(pcId: String) async throws { try note("mic stop") }
     override func sendRecording(id: String, file: FileToSend, markers: [RecordingMarker]) async throws -> String { "recording" }

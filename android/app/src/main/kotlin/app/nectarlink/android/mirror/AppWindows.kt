@@ -76,10 +76,10 @@ internal object WindowLimit {
 class AppWindows(
     context: Context,
     private val scope: CoroutineScope,
-    /** Opens a video stream to a PC. */
-    private val open: suspend (String) -> MirrorStream,
-    /** Tells a PC why its window (`pc`, `session`) ended (`mirror.stop` with a reason). */
-    private val ended: suspend (String, UInt, String) -> Unit,
+    /** Opens a video stream to a PC for its window (`pc`, `session`, and its number, [endedBy]). */
+    private val open: suspend (String, UInt, ULong?) -> MirrorStream,
+    /** Tells a PC why its window (`pc`, `session`, number) ended (`mirror.stop` with a reason). */
+    private val ended: suspend (String, UInt, ULong?, String) -> Unit,
     /** A PC's name. */
     private val nameOf: (String) -> String,
 ) {
@@ -249,7 +249,7 @@ class AppWindows(
         updateNotification()
         if (locked()) watchLockedStart(window)
         scope.launch(Dispatchers.IO) {
-            val stream = runCatching { open(pc) }.getOrElse {
+            val stream = runCatching { open(pc, options.session, options.run) }.getOrElse {
                 Log.w(TAG, "can't stream an app window", it)
                 close(window)
                 return@launch
@@ -286,7 +286,7 @@ class AppWindows(
             val why = reason ?: window.endReason
             // One that came back by itself and has nothing to show ends at once: its PC would wait for a picture.
             val nothing = window.options?.noPrompt == true && !window.shown && windows[window.pc to window.session] === window
-            if (why != null || nothing) sayBriefly { ended(window.pc, window.session, why.orEmpty()) }
+            if (why != null || nothing) sayBriefly { ended(window.pc, window.session, window.options?.run, why.orEmpty()) }
             stream.end()
             close(window)
         }
@@ -447,9 +447,9 @@ class AppWindows(
         windows[pc to session]?.notifications?.trySend(key)
     }
 
-    /** The PC closed a window. */
-    fun close(pc: String, session: UInt) {
-        windows[pc to session]?.let {
+    /** The PC closed a window: the one with number [run], if it said that, or an earlier one ([endedBy]). */
+    fun close(pc: String, session: UInt, run: ULong? = null) {
+        windows[pc to session]?.takeIf { endedBy(it.options?.run, run) }?.let {
             lost(it)
             close(it)
         }

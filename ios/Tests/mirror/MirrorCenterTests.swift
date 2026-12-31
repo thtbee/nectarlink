@@ -72,9 +72,13 @@ final class MirrorNode: NectarlinkNode, @unchecked Sendable {
         if let refusal = refusal.withLock({ $0 }) { throw refusal }
     }
 
-    override func mirrorOpen(pcId: String) async throws -> MirrorStream { note("open"); return video }
-    override func mirrorOpenAudio(pcId: String) async throws -> MirrorStream { note("sound"); return sound }
-    override func mirrorStop(pcId: String, session: UInt32) async throws { note("stop \(pcId)") }
+    let numbers = Mutex<[UInt64?]>([])
+    override func mirrorOpenRun(pcId: String, session: UInt32, audio: Bool, run: UInt64?) async throws -> MirrorStream {
+        numbers.withLock { $0.append(run) }
+        note(audio ? "sound" : "open")
+        return audio ? sound : video
+    }
+    override func mirrorRefused(pcId: String) async throws { note("stop \(pcId)") }
     override func peerOffers(id: String, capability: String) throws -> Bool { true }
 }
 
@@ -170,6 +174,15 @@ struct MirrorCenterTests {
         try await share(sound: true)
         #expect(node.noted == ["ask", "open", "sound"])
         #expect(screen.started.map(\.sound) == [true])
+    }
+
+    /// The PC takes only the stream of what it asked for last.
+    @Test func itAnswersWhatThePCAskedForLast() async throws {
+        center.requested(MirrorRequest(pc: pc, sound: true, run: 5))
+        center.requested(MirrorRequest(pc: pc, sound: true, run: 6))
+        await center.accept()
+        #expect(isShowing)
+        #expect(node.numbers.withLock { $0 } == [6, 6])
     }
 
     @Test func stoppedHereEndsEverythingOnce() async throws {

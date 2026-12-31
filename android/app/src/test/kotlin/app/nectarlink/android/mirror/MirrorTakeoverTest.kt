@@ -41,6 +41,19 @@ class MirrorTakeoverTest {
     }
 
     @Test
+    fun aStopWithANumberEndsThatOneAndThoseBeforeIt() {
+        assertTrue(endedBy(own = 7u, stop = 7u))
+        assertTrue("older than what was stopped", endedBy(own = 6u, stop = 7u))
+        assertFalse("begun since", endedBy(own = 8u, stop = 7u))
+        // From a PC without numbers, or for one that had none: whatever is on.
+        assertTrue(endedBy(own = 8u, stop = null))
+        assertTrue(endedBy(own = null, stop = 7u))
+        // Numbers go up to the last bit, where a signed one would turn over.
+        assertTrue(endedBy(own = 1u, stop = ULong.MAX_VALUE))
+        assertFalse(endedBy(own = ULong.MAX_VALUE, stop = 1u))
+    }
+
+    @Test
     fun thePhonesSoundAloneDoesNotCountAsItsScreen() {
         // A PC's typing ends with the screen, and goes on when only the sound stops.
         val screen = MirrorSession(active = true, pcId = "pc")

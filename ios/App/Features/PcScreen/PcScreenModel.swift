@@ -270,7 +270,7 @@ final class PcScreenModel {
         guard isNear else { return }
         isNear = false
         let id = pcID
-        enqueue { try? await node.mirrorStop(pcId: id, session: 0) }
+        enqueue { try? await node.stopPcMirror(pcId: id) }
     }
 
     /// One request after the other, so a view that comes back can't overtake its stop.
