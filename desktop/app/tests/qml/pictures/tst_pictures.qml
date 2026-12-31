@@ -72,7 +72,7 @@ Rectangle {
             MediaList.append({
                 deviceId: "phone-1", playerId: "player", app: "Music", title: "A song with a rather long title",
                 artist: "Artist", art: "", playing: false, canPlay: true, canPause: true, canNext: true,
-                canPrevious: true, canSeek: true, duration: 196000, position: 60000, positionAt: 0
+                canPrevious: true, canSeek: true, volumeSteps: false, duration: 196000, position: 60000, positionAt: 0
             })
             MediaList.revision += 1
         }
