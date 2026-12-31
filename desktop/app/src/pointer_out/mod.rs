@@ -70,7 +70,6 @@ pub(crate) enum Event {
     #[cfg_attr(windows, allow(dead_code))]
     Typed(String),
     /// The hooks let go of the mouse and keyboard by themselves, for this reason.
-    #[cfg_attr(windows, allow(dead_code))]
     LetGo(&'static str),
     /// The phone's answer to the handoff with this number.
     Entered(u32, DeviceId, Result<PointerScreen, String>),
@@ -124,7 +123,7 @@ fn clock() -> u32 {
 }
 
 /// How long the flow has been at the same event: it hangs when that's long.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 pub(crate) fn stuck_for() -> Duration {
     match AT_IT_SINCE.load(Ordering::Acquire) {
         0 => Duration::ZERO,
@@ -134,6 +133,13 @@ pub(crate) fn stuck_for() -> Duration {
 
 /// Tells the flow, if there is one.
 pub(crate) fn queue(event: Event) {
+/// As if the flow had been at the same event for `ago`, or were waiting for one.
+#[cfg(all(test, windows))]
+pub(crate) fn stuck_since(ago: Option<Duration>) {
+    let since = ago.map_or(0, |ago| clock().wrapping_sub(ago.as_millis() as u32).max(1));
+    AT_IT_SINCE.store(since, Ordering::Release);
+}
+
     if let Some(tx) = lock(&EVENTS).as_ref() {
         let _ = tx.send(event);
     }
