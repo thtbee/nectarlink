@@ -151,7 +151,8 @@ pub fn parse_event(line: &str) -> Option<Event> {
         return Some(Event::Done);
     }
     if let Some(reason) = line.strip_prefix("error ") {
-        return Some(Event::Failed(reason.trim().to_owned()));
+        let reason = reason.trim();
+        return Some(Event::Failed(space_reason(reason).unwrap_or_else(|| reason.to_owned())));
     }
     let step = match line.strip_prefix("step ")?.trim() {
         "closing" => Step::Closing,
@@ -163,6 +164,30 @@ pub fn parse_event(line: &str) -> Option<Event> {
         _ => return None,
     };
     Some(Event::Step(step))
+}
+
+/// `SPACE_ERROR` of `nectarlink.nsi`, which is always English, in the app's language.
+fn space_reason(reason: &str) -> Option<String> {
+    let (needs, rest) =
+        reason.strip_prefix("NectarLink needs ")?.split_once(" MB of free space on drive ")?;
+    let (drive, rest) = rest.split_once(", which has ")?;
+    let (has, _) = rest.split_once(" MB. ")?;
+    Some(tr!(
+        "Setup",
+        "NectarLink needs %1 MB of free space on drive %2, which has %3 MB. Free up some space and try again.",
+        needs,
+        drive,
+        has
+    ))
+}
+
+/// The language and direction chosen in the app on this PC, "" for the system's: the
+/// uninstaller and an update speak it too.
+pub fn chosen_language() -> (String, String) {
+    user_data_dir()
+        .map(|data| crate::settings::Settings::load(&data))
+        .map(|settings| (settings.language, settings.layout_direction))
+        .unwrap_or_default()
 }
 
 /// Where setup puts the app, when the user picks a folder (Windows, #102).
@@ -646,6 +671,15 @@ mod tests {
         assert_eq!(parse_event("step firewall\r"), Some(Event::Step(Step::Firewall)));
         assert_eq!(parse_event("done"), Some(Event::Done));
         assert_eq!(parse_event("error Not enough space"), Some(Event::Failed("Not enough space".into())));
+        // As SPACE_ERROR in nectarlink.nsi has it, taken apart and put together again.
+        let short = "NectarLink needs 378 MB of free space on drive C:, which has 194 MB. \
+                     Free up some space and try again.";
+        assert!(space_reason(short).is_some());
+        assert_eq!(parse_event(&format!("error {short}")), Some(Event::Failed(short.into())));
+        let installer = include_str!("../../installer/nectarlink.nsi");
+        let line = installer.lines().find_map(|l| l.strip_prefix("!define SPACE_ERROR ")).unwrap();
+        assert!(space_reason(line.trim_matches('"')).is_some(), "{line}");
+        assert_eq!(space_reason("Setup is already running. Wait until it's done."), None);
         assert_eq!(parse_event("step something-new"), None);
         assert_eq!(parse_event(""), None);
     }
