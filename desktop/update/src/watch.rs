@@ -263,7 +263,8 @@ mod windows_side {
     pub const SIGN_IN_ARG: &str = "--sign-in";
 
     pub fn sign_in() -> ExitCode {
-        installed::finish_here();
+        // However it ended, the installed version is looked at next.
+        let _ = installed::finish_here();
         run_at_sign_in()
     }
 
