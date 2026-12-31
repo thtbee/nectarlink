@@ -989,16 +989,29 @@ class MirrorService : Service() {
         }
 
         /**
-         * Whether another PC has the phone's screen or sound now, which it keeps. The phone then
-         * says who, and the PC of [request] stops waiting.
+         * Whether another PC has the phone's screen or sound now, or another phone its screen, which
+         * it keeps. The phone then says who, and the PC of [request] stops waiting.
          */
         internal fun busyForAnother(context: Context, request: MirrorRequest): Boolean {
-            val running = current ?: return false
-            val other = running.pcId?.takeIf { it != request.pcId } ?: return false
-            val name = (context.applicationContext as? NectarlinkApplication)?.core?.state?.value?.nameOf(other)
-            val taken = context.getString(R.string.mirror_already_shared, name.orEmpty().ifEmpty { context.getString(R.string.your_pc) })
+            val phone = seenByPhone(request)
+            val taken = if (phone != null) {
+                context.getString(R.string.mirror_already_shared, phone)
+            } else {
+                val other = current?.pcId?.takeIf { it != request.pcId } ?: return false
+                alreadyShared(context, other)
+            }
             startFailed(context, request.pcId, request.soundOnly, taken)
             return true
+        }
+
+        /** The phone or tablet that sees the screen [request] is for: one device sees it at a time. */
+        private fun seenByPhone(request: MirrorRequest): String? =
+            PhoneScreenShare.state.value.shown?.name.takeIf { !request.soundOnly }
+
+        /** Says that [pcId] has the screen. */
+        internal fun alreadyShared(context: Context, pcId: String): String {
+            val name = (context.applicationContext as? NectarlinkApplication)?.core?.state?.value?.nameOf(pcId)
+            return context.getString(R.string.mirror_already_shared, name.orEmpty().ifEmpty { context.getString(R.string.your_pc) })
         }
 
         /**
@@ -1041,6 +1054,7 @@ class MirrorService : Service() {
             stops: Int = ShareStops.count(request.pcId, ScreenYes.Sight.SCREEN),
         ): Boolean {
             if (ShareStops.count(request.pcId, ScreenYes.Sight.SCREEN) != stops) return false
+            if (seenByPhone(request) != null) return false
             if (!app.nectarlink.android.elevated.Elevated.hasCapability(NectarlinkServiceContract.CAP_SCREEN_MIRROR)) {
                 return false
             }

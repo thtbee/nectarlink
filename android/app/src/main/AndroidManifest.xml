@@ -17,7 +17,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <!-- Reconnecting after the phone restarts. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Sharing the screen with a PC (each time, after Android's prompt). -->
+    <!-- Sharing the screen with a PC, or another phone or tablet (each time, after Android's prompt). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!-- Keeping the phone awake while mirroring its screen to a PC. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -437,6 +437,15 @@
             android:taskAffinity=""
             android:theme="@style/Theme.Nectarlink.Overlay" />
 
+        <!-- Another phone or tablet asks for this one's screen: Allow, then Android's prompt. -->
+        <activity
+            android:name=".mirror.PhoneScreenAskActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Nectarlink.Overlay" />
+
         <!-- Pause for banking apps: "Open with banking pause" shortcuts, and
              the paused notification's Turn back on. -->
         <activity
@@ -518,6 +527,15 @@
             android:name=".mirror.MirrorService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection|connectedDevice" />
+
+        <!-- This phone's screen on another phone or tablet, while its user allows it. -->
+        <service
+            android:name=".mirror.PhoneScreenService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection|connectedDevice" />
+        <receiver
+            android:name=".mirror.PhoneScreenShare$Receiver"
+            android:exported="false" />
 
         <receiver
             android:name=".mirror.AppWindows$CloseReceiver"
@@ -621,6 +639,14 @@
         <!-- Play on phone: a PC player's picture and sound, full screen. -->
         <activity
             android:name=".ui.watch.WatchActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Nectarlink" />
+
+        <!-- See screen: another phone's or tablet's screen, once it's allowed there. -->
+        <activity
+            android:name=".ui.phonescreen.PhoneScreenActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
             android:exported="false"
             android:launchMode="singleTop"

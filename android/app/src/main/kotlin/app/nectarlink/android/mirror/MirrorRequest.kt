@@ -97,7 +97,7 @@ object MirrorRequests {
     internal const val PC_WAITS_MS = 135_000L
 
     /** How long the yeses of a question that came up take no tap: it may have been meant for what was there. */
-    private const val YES_AFTER_MS = 500L
+    internal const val YES_AFTER_MS = 500L
 
     private val main by lazy { Handler(Looper.getMainLooper()) }
 

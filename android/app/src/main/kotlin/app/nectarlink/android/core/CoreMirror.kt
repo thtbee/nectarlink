@@ -194,7 +194,12 @@ internal class CoreMirror(
     }
 
     /** Sends a normalized touch, scroll, key, or text event to a paired PC during reverse mirroring. */
-    fun sendPcMirrorInput(id: String, input: MirrorInputEvent) {
+    fun sendPcMirrorInput(id: String, input: MirrorInputEvent) = send(id, input) { it.sendPcMirrorInput(id, input) }
+
+    /** The same for a phone or tablet whose screen shows here. */
+    fun sendPhoneScreenInput(id: String, input: MirrorInputEvent) = send(id, input) { it.phoneScreenInput(id, input) }
+
+    private fun send(id: String, input: MirrorInputEvent, op: suspend (NectarlinkNode) -> Unit) {
         val stamp = backlog.stamp()
         val typing = input is MirrorInputEvent.Key || input is MirrorInputEvent.Text
         // A finger's lift always goes, or the PC would keep its button down.
@@ -204,7 +209,7 @@ internal class CoreMirror(
                 InputDrops.note(id, InputDrops.SCREEN, "late")
                 if (typing) typingLost(id)
             } else {
-                runCatching { node.sendPcMirrorInput(id, input) }
+                runCatching { op(node) }
                     .onFailure {
                         InputDrops.failed(id, InputDrops.SCREEN, it)
                         if (typing) typingLost(id)

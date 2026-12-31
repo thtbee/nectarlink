@@ -1598,6 +1598,11 @@ object Elevated {
                         onScreenLitHere()
                         return@forEach
                     }
+                    if (app.nectarlink.android.mirror.ViewerTouches.helperSaid(line)) return@forEach
+                    if (line == InputServer.VIEWER_REFUSED) {
+                        app.nectarlink.android.mirror.PcInput.sayHere(context)
+                        return@forEach
+                    }
                     if (line == "BLOCKED") {
                         inputRefusal.blocked()
                         onInputBlocked()
@@ -1637,6 +1642,7 @@ object Elevated {
                 input = null
                 helper = null
                 pickupSocket = null
+                app.nectarlink.android.mirror.ViewerTouches.helperGone()
                 shizukuActive = false
                 rootActive = false
                 clipReads.values.forEach { it.complete(ClipboardRead.Unavailable) }
@@ -1793,6 +1799,7 @@ object Elevated {
         val writer = input
         input = null
         helper = null
+        app.nectarlink.android.mirror.ViewerTouches.helperGone()
         callAudioSupported = false
         // A helper that stays when its connection closes (#1246) is told to stop. One that hangs
         // may not take even that: its connection closes all the same, and never holds this up.
@@ -1931,8 +1938,11 @@ object Elevated {
 
     // ---- Input ----
 
-    /** The PC's input as real events; false if Elevated isn't running. */
-    fun handle(event: MirrorInputEvent): Boolean {
+    /**
+     * The PC's input as real events; false if Elevated isn't running. From a phone or tablet that
+     * sees this screen ([viewer]) the helper looks at what's in front first ([InputServer.VIEWER]).
+     */
+    fun handle(event: MirrorInputEvent, viewer: Boolean = false): Boolean {
         val client = activeService(NectarlinkServiceContract.CAP_INPUT_INJECTION)
         if (client != null) {
             if (Thread.currentThread() === offMain.sender) {
@@ -1947,11 +1957,11 @@ object Elevated {
         if (input == null) return false
         if (Thread.currentThread() === offMain.sender) {
             val (w, h) = screen()
-            return handleOn(null, w, h, event, screenFinger())
+            return handleOn(null, w, h, event, screenFinger(), viewer)
         }
-        return offMain.post(HelperInput("screen", event) {
+        return offMain.post(HelperInput(if (viewer) "viewer" else "screen", event) {
             val (w, h) = screen()
-            handleOn(null, w, h, it, screenFinger())
+            handleOn(null, w, h, it, screenFinger(), viewer)
         })
     }
 
@@ -1965,7 +1975,14 @@ object Elevated {
      * slider ([WheelOverSlider]); not through the system service, which
      * can't take a finger away without lifting it.
      */
-    fun handleOn(display: Int?, w: Float, h: Float, event: MirrorInputEvent, finger: Float? = null): Boolean {
+    fun handleOn(
+        display: Int?,
+        w: Float,
+        h: Float,
+        event: MirrorInputEvent,
+        finger: Float? = null,
+        viewer: Boolean = false,
+    ): Boolean {
         val client = activeService(NectarlinkServiceContract.CAP_INPUT_INJECTION)
         if (client != null) {
             if (Thread.currentThread() === offMain.sender) {
@@ -1974,7 +1991,7 @@ object Elevated {
             return offMain.post(HelperInput("service $display", event) { handleOnWithService(client, display, w, h, it) })
         }
         val writer = input ?: return false
-        val to = display?.let { "@$it " }.orEmpty()
+        val to = if (viewer) "${InputServer.VIEWER} " else display?.let { "@$it " }.orEmpty()
         val line = to + when (event) {
             is MirrorInputEvent.Touch -> {
                 val action = when (event.action) {
@@ -2746,6 +2763,12 @@ object Elevated {
     fun liftFingers(display: Int?) {
         val writer = input ?: return
         send(writer, display?.let { "@$it MX" } ?: "MX")
+    }
+
+    /** The phone or tablet that saw this screen is gone: the helper stops looking for fingers here. */
+    fun viewerGone() {
+        val writer = input ?: return
+        send(writer, InputServer.VIEWER_GONE)
     }
 
     /** True when the shell helper is running and can list/open owned secondary app profiles. */

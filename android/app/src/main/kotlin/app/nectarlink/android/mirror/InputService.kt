@@ -12,6 +12,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Path
+import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
@@ -22,8 +23,12 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.Display
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.clipboard.PhoneClipboard
@@ -83,7 +88,8 @@ class InputService : AccessibilityService() {
     }
 
     private fun restWhenIdle() {
-        val left = rest.restIn(SystemClock.uptimeMillis(), secret.holding)
+        // What's in front matters for as long as another phone sees this screen.
+        val left = rest.restIn(SystemClock.uptimeMillis(), secret.holding || ViewerTouches.viewed)
         if (left == null) listenToWindows(false) else main.postDelayed(restCheck, left)
     }
 
@@ -106,6 +112,7 @@ class InputService : AccessibilityService() {
         main.removeCallbacks(restCheck)
         if (rest.awake) main.postDelayed(restCheck, AssistRest.AFTER_MS)
         restoreSoftKeyboard()
+        if (ViewerTouches.viewed) feel(true)
         listenForScreenOff()
         SoftKeyboardHider.onServiceConnected()
         (application as NectarlinkApplication).core.refreshNotificationAccess()
@@ -116,6 +123,7 @@ class InputService : AccessibilityService() {
         gestureInFlight = false
         stopListeningForScreenOff()
         forgetFields()
+        feel(false)
         restoreSoftKeyboard()
         if (instance === this) instance = null
         SoftKeyboardHider.onServiceDisconnected()
@@ -128,6 +136,7 @@ class InputService : AccessibilityService() {
         gestureInFlight = false
         stopListeningForScreenOff()
         forgetFields()
+        feel(false)
         restoreSoftKeyboard()
         if (instance === this) {
             instance = null
@@ -160,11 +169,58 @@ class InputService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         lookAgainAt = 0L
+        notePage(event.packageName?.toString(), event.className?.toString())
         if (!secret.holding) return
         // Another window or screen came up: a password field it left keeps
         // nothing (the keyboard coming up keeps the focus where it was).
         val focus = runCatching { findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }.getOrNull()
         if (focus == null || !secret.isFor(focus)) forgetSecret()
+    }
+
+    /** The app in front and its screen's class, as the last window change said. */
+    @Volatile private var page: Pair<String?, String?> = null to null
+
+    private fun notePage(pkg: String?, name: String?) {
+        // A dialog or a list of the same app isn't another screen.
+        val part = name == null || name.startsWith("android.")
+        if (!(part && pkg == page.first)) page = pkg to name
+    }
+
+    /** Whether one of Android's [GuardedScreens] is on the phone's screen now, asked of the windows themselves. */
+    private fun guardedNow(): Boolean {
+        val apps = runCatching { windows }.getOrNull().orEmpty()
+            .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+            .mapNotNull { it.root?.packageName?.toString() }
+        val (pkg, name) = page
+        return (apps + listOfNotNull(rootInActiveWindow?.packageName?.toString(), pkg.takeIf { apps.isEmpty() }))
+            .any { app -> GuardedScreens.guards(app, if (app == pkg) name else null) }
+    }
+
+    /** A window of one pixel that nobody sees, told of touches anywhere, never where. */
+    private var feeler: View? = null
+
+    /** Feels touches on the phone while another phone sees its screen ([ViewerTouches.felt]). Main thread only. */
+    private fun feel(on: Boolean) {
+        val windows = getSystemService(WindowManager::class.java) ?: return
+        if (!on) {
+            feeler?.let { view -> runCatching { windows.removeViewImmediate(view) } }
+            feeler = null
+            return
+        }
+        // The app in front is known from here on.
+        wake()
+        if (feeler != null) return
+        val view = View(this).apply { setOnTouchListener(TouchFeeler) }
+        val params = WindowManager.LayoutParams(
+            1,
+            1,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            TouchFeeler.FLAGS,
+            PixelFormat.TRANSLUCENT,
+        ).apply { gravity = Gravity.TOP or Gravity.START }
+        runCatching { windows.addView(view, params) }
+            .onSuccess { feeler = view }
+            .onFailure { Log.w(TAG, "can't feel touches", it) }
     }
 
     /**
@@ -324,7 +380,8 @@ class InputService : AccessibilityService() {
     }
 
     private fun gesture(path: Path, durationMs: Long) {
-        if (!PcInput.mayPlay()) return
+        if (!PcInput.mayPlayGesture()) return
+        ViewerTouches.played()
         val clampedDuration = durationMs.coerceAtLeast(1L)
         val description = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0, clampedDuration))
@@ -823,6 +880,15 @@ class InputService : AccessibilityService() {
                 { if (instance === service && runCatching { service.textBySend(display) }.getOrDefault(false)) found() },
                 AFTER_ENTER_MS,
             )
+        }
+
+        /** Whether one of Android's [GuardedScreens] is in front, as far as Assist sees. */
+        fun guardedInFront(): Boolean = instance?.guardedNow() == true
+
+        /** A view of this phone's screen began or ended. */
+        fun feelTouches() {
+            val service = instance ?: return
+            service.main.post { service.feel(ViewerTouches.viewed) }
         }
 
         /** One of NectarLink's screens came to the front: a gesture begun before isn't finished on it. */

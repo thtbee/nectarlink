@@ -275,6 +275,7 @@ object Crashes {
         "MirrorService",
         "CallAudioService",
         "MicService",
+        "PhoneScreenService",
         "RecorderService",
         "WebcamService",
     )

@@ -9,6 +9,7 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.mirror.PcInput
 import app.nectarlink.android.ui.Preferences
 
 /** The "USB only" Quick Settings tile: on, PCs are reached only through a cable. */
@@ -31,6 +32,8 @@ class UsbOnlyTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
+        // Only for whoever holds the phone, as NectarLink's screens are.
+        if (PcInput.answeredByPc(this)) return
         // It cuts the phone off from PCs that aren't on a cable.
         if (isLocked) unlockAndRun(::switch) else switch()
     }

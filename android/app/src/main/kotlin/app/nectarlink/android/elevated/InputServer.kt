@@ -8,6 +8,7 @@ import android.view.InputEvent
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.MotionEvent
+import app.nectarlink.android.mirror.GuardedScreens
 import java.io.File
 import java.lang.reflect.Method
 import java.net.ServerSocket
@@ -107,6 +108,26 @@ object InputServer {
      * build's code has no trace of it (android/scripts/check-store-build.py).
      */
     internal inline fun <T> pickupDevicesFor(play: Boolean, read: () -> List<T>): List<T> = if (play) emptyList() else read()
+
+    /**
+     * `VW <line>`: [line] comes from a phone or tablet that sees this screen (#1775). It isn't
+     * played on Android's [GuardedScreens], and meanwhile the helper tells the app of fingers on
+     * the phone's own glass, which the viewer's touches aren't.
+     */
+    internal const val VIEWER = "VW"
+    /** Nobody sees this screen any more. */
+    internal const val VIEWER_GONE = "VX"
+    /** Told to the app: someone touched the phone itself, at most once a second. Never where. */
+    internal const val TOUCHED_HERE = "VT"
+    /** Told to the app: the helper reads the phone's touchscreen now, and says [TOUCHED_HERE]. */
+    internal const val WATCHING = "VO"
+    /** Told to the app where the helper can't: a viewer's touch, key or text is played now. */
+    internal const val VIEWER_PLAYS = "VP"
+    /** Told to the app: a [VIEWER] line wasn't played. */
+    internal const val VIEWER_REFUSED = "VR"
+    private const val TOUCHED_EVERY_MS = 1_000L
+    private const val FRONT_TASKS = 16
+    private val VIEWER_LINES = setOf("D", "M", "U", "MT", "K", "T", "B")
 
     /** Told to the app: picking the phone up lights its screen, dark for the PC ([PhysicalInput]). */
     internal const val PICKUP = "PICKUP"
@@ -1705,6 +1726,7 @@ object InputServer {
             } finally {
                 // No finger stays down on the phone once the app can't lift it (#739).
                 runCatching { injector.liftFingers(null) }
+                stopWatchingForHands()
                 if (controlOut === writer) {
                     controlOut = null
                     if (displayTurnedOff || screenOffAsked) runCatching { askScreenPower(true) }
@@ -2188,6 +2210,59 @@ object InputServer {
         }
         pickupWatch = watch
     }
+
+    /** Reading the phone's touchscreen while another phone uses its screen; under [panelLock]. */
+    @Volatile private var viewerWatch: PhysicalInput.Watch? = null
+    /** Tried since the last viewer came; the input thread's. */
+    @Volatile private var viewerWatched = false
+    @Volatile private var touchedToldAt = 0L
+
+    /** Tells the app when someone touches the phone itself, from a viewer's first touch until it's gone. */
+    private fun watchForHands() {
+        if (app.nectarlink.android.BuildConfig.PLAY || viewerWatched) return
+        viewerWatched = true
+        val watch = PhysicalInput.Watch(pickupDevices, PhysicalInput.eventSize(android.os.Process.is64Bit())) {
+            val now = SystemClock.uptimeMillis()
+            if (now - touchedToldAt >= TOUCHED_EVERY_MS) {
+                touchedToldAt = now
+                tellApp(TOUCHED_HERE)
+            }
+            // Goes on reading.
+            false
+        }
+        if (watch.start() == 0) {
+            watch.stop()
+            return
+        }
+        synchronized(panelLock) { viewerWatch = watch }
+        tellApp(WATCHING)
+    }
+
+    private fun stopWatchingForHands() {
+        synchronized(panelLock) {
+            viewerWatch?.stop()
+            viewerWatch = null
+        }
+        viewerWatched = false
+    }
+
+    /** Whether one of Android's [GuardedScreens] is in front. Yes when that can't be known. */
+    private fun guardedInFront(): Boolean = runCatching {
+        val manager = ShellContext.get().getSystemService(android.app.ActivityManager::class.java)
+        @Suppress("DEPRECATION") // The shell still sees every app's.
+        val tasks = manager.getRunningTasks(FRONT_TASKS).filter(::onOwnDisplay)
+        tasks.isEmpty() || tasks.filterIndexed { i, task -> i == 0 || shows(task) }
+            .any { GuardedScreens.guards(it.topActivity?.packageName, it.topActivity?.className) }
+    }.onFailure { System.err.println("can't tell what's in front: $it") }.getOrDefault(true)
+
+    /** Whether [task] is on the phone's own display, not in an app window on a PC, where Android says. */
+    private fun onOwnDisplay(task: Any): Boolean =
+        runCatching { task.javaClass.getField("displayId").getInt(task) }.getOrDefault(android.view.Display.DEFAULT_DISPLAY) in
+            setOf(android.view.Display.DEFAULT_DISPLAY, android.view.Display.INVALID_DISPLAY)
+
+    /** Whether [task] is on the screen too, beside the first (split screen), where Android says. */
+    private fun shows(task: Any): Boolean =
+        runCatching { task.javaClass.getField("isVisible").getBoolean(task) }.getOrDefault(false)
 
     /** Stops reading the phone's input. Under [panelLock]. */
     private fun stopPickupWatch() {
@@ -3422,6 +3497,8 @@ object InputServer {
                 // The first finger, as ever; `MT` names another (#739).
                 "D", "M", "U" -> MultiTouch.parseFirst(parts[0], rest)?.let { finger(display, it) }
                 "MT" -> MultiTouch.parse(rest)?.let { finger(display, it) }
+                VIEWER -> if (display < 0) fromViewer(rest)
+                VIEWER_GONE -> if (display < 0) stopWatchingForHands()
                 // The mirroring on this line's display ended: its fingers lift.
                 "MX" -> liftFingers(display)
                 "S" -> {
@@ -3502,6 +3579,23 @@ object InputServer {
                 WATCHDOG -> if (display < 0) setWatchdogArmed(rest.trim() != "0")
                 STAY_AWAKE -> if (display < 0) keepUnfrozen.want(parseStayAwake(rest))
             }
+        }
+
+        /** [line] from a phone or tablet that sees this screen. */
+        private fun fromViewer(line: String) {
+            // Only what a viewer sends: fingers, keys and text, on the phone's own screen.
+            if (line.substringBefore(' ') !in VIEWER_LINES) return
+            watchForHands()
+            if (GuardedScreens.matters(line)) {
+                if (guardedInFront()) {
+                    liftFingers(-1)
+                    reply(VIEWER_REFUSED)
+                    return
+                }
+                // Lines can wait here: the app's windows feel the touch when it's played.
+                if (viewerWatch == null) reply(VIEWER_PLAYS)
+            }
+            handle(line)
         }
 
         /** A line back to the app, on the connection that asked. */

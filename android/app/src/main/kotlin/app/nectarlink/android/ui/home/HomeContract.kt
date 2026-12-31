@@ -285,6 +285,8 @@ class HomeLiveState internal constructor(
 @Immutable
 data class HomeSessions(
     val mirror: MirrorSession = MirrorSession(),
+    /** The phone or tablet that sees this screen, if one does (#1775). */
+    val shownTo: app.nectarlink.android.mirror.PhoneScreenShare.Question? = null,
     val webcam: WebcamSession = WebcamSession(),
     /** Whether the recorder is on: its banner is there. */
     val recorderActive: Boolean = false,
@@ -381,6 +383,7 @@ data class HomeTransferActions(
 @Immutable
 data class HomeSessionActions(
     val onStopMirror: () -> Unit = {},
+    val onStopShowing: () -> Unit = {},
     val onOpenWebcam: (pcId: String) -> Unit = {},
     val onStopWebcam: () -> Unit = {},
     val onOpenRecorder: (pcId: String) -> Unit = {},
