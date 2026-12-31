@@ -673,6 +673,13 @@ object CapabilityIds {
     const val PC_AUDIO_OUTPUTS = "pc.audio.outputs"
 
     /**
+     * Lists its screens with each one's brightness while a phone looks (`pc.backlights`), and
+     * changes it (`pc.backlight.set`). Sent by pc/windows, pc/linux. Needed by
+     * device.pc_brightness: desktop.
+     */
+    const val PC_BRIGHTNESS = "pc.brightness"
+
+    /**
      * Locks or sleeps on request. Sent by pc/windows, pc/linux, pc/macos. Needed by
      * device.pc_actions: desktop.
      */
@@ -1070,6 +1077,7 @@ object CapabilityIds {
         OS_HARMONY,
         PC_AUDIO,
         PC_AUDIO_OUTPUTS,
+        PC_BRIGHTNESS,
         PC_POWER,
         PC_POWER_HIBERNATE,
         PC_POWER_RESTART,

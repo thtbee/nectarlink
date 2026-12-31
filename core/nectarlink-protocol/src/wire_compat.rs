@@ -912,7 +912,7 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         PhoneToggleValue => toggle_values,
         PhoneToggleSet => toggle_sets,
         DeckTile, DeckPage, DeckLayout, AudioOutputDevice, DeckState,
-        DeckImageGet, DeckImage, DeckPress, PcAudioSet, PcOutput, PcOutputs, PcOutputsWatch, PcOutputSet, PcRadioSet, StorageList, StorageEntry, StorageSpace, StorageEntries,
+        DeckImageGet, DeckImage, DeckPress, PcAudioSet, PcOutput, PcOutputs, PcOutputsWatch, PcOutputSet, PcBacklight, PcBacklights, PcBacklightsWatch, PcBacklightSet, PcRadioSet, StorageList, StorageEntry, StorageSpace, StorageEntries,
         StorageRead, StorageReadMeta, StorageVersion, StorageWriteOffer, StorageWriteAccept, StorageWriteDone, StorageMkdir,
         StorageRename, StorageDelete, StorageChanged, StorageThumb, StorageThumbData, DiagAsk, DiagFacts, DiagDay, DiagCrash, DiagLogState,
         DiagPart, DiagLog, UnlockEnroll, UnlockWrapped, UnlockRequest, UnlockRelease, UnlockForget,

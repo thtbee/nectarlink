@@ -438,6 +438,28 @@ impl Node {
         crate::deck::outputs::changed(&self.shared);
     }
 
+    /// Phone: asks a paired PC that offers `pc.brightness` for its screens, each
+    /// with its brightness, now and after every change (`on`), or to stop. What
+    /// comes is [`NodeEvent::PcBacklights`]. The PC forgets it when the session ends.
+    pub async fn watch_pc_backlights(&self, peer: DeviceId, on: bool) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::deck::backlights::watch(&self.shared, &session, on).await
+    }
+
+    /// Asks a paired PC to set the brightness (`0..=100`) of one of its screens
+    /// (by its `id` in [`NodeEvent::PcBacklights`]), and of no other one
+    /// (`pc.backlight.set`).
+    pub async fn set_pc_backlight(&self, peer: DeviceId, display: String, brightness: u8) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::deck::backlights::set(&self.shared, &session, display, brightness).await
+    }
+
+    /// PC: its screens changed, or the brightness of one. The phones that look at
+    /// them get the new list; with none, nothing happens.
+    pub fn pc_backlights_changed(&self) {
+        crate::deck::backlights::changed(&self.shared);
+    }
+
     /// Asks a paired PC to turn its Wi-Fi and/or Bluetooth on or off
     /// (`pc.radio.set`, #636).
     pub async fn set_pc_radio(

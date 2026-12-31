@@ -310,6 +310,7 @@ impl AppState {
             | NodeEvent::PcOutputs { .. }
             // Only a phone gets it.
             | NodeEvent::PadRumble { .. }
+            | NodeEvent::PcBacklights { .. }
             | NodeEvent::StorageRequested { .. }
             | NodeEvent::StorageChanged { .. }
             | NodeEvent::Webcam { .. }

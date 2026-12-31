@@ -69,7 +69,7 @@ class SavedNamesTest {
             listOf(
                 "remote", "deck", "desk", "webcam",
                 "sendFiles", "sendFolder", "sendClipboard", "browsePcFiles", "chat",
-                "radios", "record", "ring", "unlock", "lock", "sleep", "hibernate", "shutdown", "restart",
+                "radios", "brightness", "record", "ring", "unlock", "lock", "sleep", "hibernate", "shutdown", "restart",
                 "ring", "sendFiles", "sendClipboard", "chat", "control", "seeScreen",
             ),
             listOf(
@@ -83,6 +83,7 @@ class SavedNamesTest {
                 HomeCardItemIds.BROWSE_PC_FILES,
                 HomeCardItemIds.CHAT,
                 HomeCardItemIds.RADIOS,
+                HomeCardItemIds.BRIGHTNESS,
                 HomeCardItemIds.RECORD,
                 HomeCardItemIds.RING,
                 HomeCardItemIds.UNLOCK,

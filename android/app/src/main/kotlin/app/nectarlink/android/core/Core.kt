@@ -1059,6 +1059,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     waitingScrolls.settle()
                     waitingLaser.settle()
                     waitingOutputVolumes.settle()
+                    waitingBrightness.settle()
+                    backlights.forgetAll()
                     triedOutputs.clear()
                     triedMutes.clear()
                 }
@@ -1512,6 +1514,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.PadRumble -> _padRumble.tryEmit(
                 app.nectarlink.android.ui.remote.PadRumble(event.id, event.strong.toInt(), event.weak.toInt()),
             )
+            is Event.PcBacklights -> backlights.came(event.id, event.backlights)
             is Event.PhoneScreenOver -> _phoneScreenOver.tryEmit(event.id to event.why)
             is Event.PhoneScreenTouchBlocked -> _phoneScreenTouchBlocked.value = event.id
             is Event.PcMirrorSecureScreen -> {
@@ -1532,6 +1535,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             // sends what plays when it's back.
             is Event.LinkChanged -> {
                 if (event.link is Link.Offline) {
+                    backlights.forget(event.id)
                     app.nectarlink.android.banking.AssistOnDemand.typing(context, event.id, false)
                     app.nectarlink.android.banking.AssistOnDemand.pointer(context, event.id, false)
                     app.nectarlink.android.mirror.SoftKeyboardHider.onSessionEnded(event.id)
@@ -1578,6 +1582,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     wakeTimers.remove(event.id)?.cancel()
                     taskTimers.remove(event.id)?.cancel()
                     followPcOutputsAgain(event.id)
+                    followPcBacklightsAgain(event.id)
                     // Maybe updated while away: it may take notes now.
                     timeline.chatMayWork(event.id)
                     transfers.retryWaitingRecordings(event.id)
@@ -1618,6 +1623,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.UpdateHint -> (context.applicationContext as? app.nectarlink.android.NectarlinkApplication)
                 ?.updater?.onHint(event.channel, event.version)
             is Event.DeviceRemoved -> {
+                backlights.forget(event.id)
                 app.nectarlink.android.banking.AssistOnDemand.typing(context, event.id, false)
                 app.nectarlink.android.banking.AssistOnDemand.pointer(context, event.id, false)
                 app.nectarlink.android.mirror.SoftKeyboardHider.onSessionEnded(event.id)
@@ -4238,6 +4244,54 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             _messages.tryEmit(describe(e))
         }
         false
+    }
+
+    private val backlights = PcBacklightLists()
+
+    /**
+     * The screens whose brightness a PC can set, by PC: as it last said while [watchPcBacklights]
+     * was on, until it goes. No list yet is another thing than an empty one.
+     */
+    val pcBacklights: StateFlow<Map<String, List<app.nectarlink.core.PcBacklight>>> = backlights.lists
+
+    /** Of the levels of a screen that wait, only the last is sent. */
+    private val waitingBrightness = WaitingUpdates<Int>()
+
+    /**
+     * One place here shows PC [id]'s screens ([on]), or doesn't any more: the PC looks for changes
+     * and tells them only while one does. Each call with true is followed by one with false.
+     */
+    fun watchPcBacklights(id: String, on: Boolean) {
+        val changed = if (on) backlights.open(id) else backlights.close(id)
+        if (changed) enqueueRemoteOp { node -> askForPcBacklights(node, id, on) }
+    }
+
+    /** PC [id] has a new connection, and knows nothing of what was asked over the one before. */
+    private fun followPcBacklightsAgain(id: String) {
+        if (!backlights.isOpen(id)) return
+        // It can be closed before this has its turn.
+        enqueueRemoteOp { node -> if (backlights.isOpen(id)) askForPcBacklights(node, id, true) }
+    }
+
+    private suspend fun askForPcBacklights(node: NectarlinkNode, id: String, on: Boolean) {
+        try {
+            node.watchPcBacklights(id, on)
+        } catch (e: NectarlinkException) {
+            Log.d(TAG, "a PC's brightness isn't followed: ${e.javaClass.simpleName}")
+            // It won't tell of changes, so what it said before can be wrong.
+            if (on) backlights.forget(id)
+        }
+    }
+
+    /** Sets the brightness (`0..=100`) of [display], one of PC [id]'s [pcBacklights] (`pc.backlight.set`). */
+    fun setPcBrightness(id: String, display: String, brightness: Int) {
+        val key = "$id $display"
+        val place = waitingBrightness.add(key, brightness.coerceIn(0, 100)) ?: return
+        val queued = enqueueRemoteOp { node ->
+            val level = place.take()
+            sendPcOutput(id) { node.setPcBacklight(id, display, level.toUByte()) }
+        }
+        if (!queued) waitingBrightness.settle(key)
     }
 
     // ---- Phone storage (File Explorer on PC) ----

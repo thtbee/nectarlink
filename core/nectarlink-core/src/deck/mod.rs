@@ -287,10 +287,13 @@ impl DeckAction {
     }
 }
 
+pub(crate) mod backlights;
 mod layout;
 pub(crate) mod outputs;
 mod validate;
+pub(crate) mod watched;
 
+pub use backlights::{PC_BRIGHTNESS, PcBacklight};
 pub use layout::*;
 pub use outputs::{PC_AUDIO_OUTPUTS, PcOutput};
 pub use validate::*;
@@ -313,7 +316,9 @@ pub(crate) struct Current {
     /// fetch each, which takes on what a newer layout names.
     fetching: Mutex<HashMap<DeviceId, u64>>,
     /// This PC's audio outputs with their volumes, for the phones that look (#1731).
-    pub(crate) outputs: Arc<outputs::State>,
+    pub(crate) outputs: Arc<watched::State<outputs::Outputs>>,
+    /// This PC's screens with their brightness, for the phones that look.
+    pub(crate) backlights: Arc<watched::State<backlights::Backlights>>,
 }
 
 impl Default for Current {
@@ -327,6 +332,7 @@ impl Default for Current {
             peer_images: Mutex::new(HashMap::new()),
             fetching: Mutex::new(HashMap::new()),
             outputs: Arc::default(),
+            backlights: Arc::default(),
         }
     }
 }
@@ -448,6 +454,7 @@ impl Current {
         self.peer_layouts.lock().unwrap_or_else(|e| e.into_inner()).remove(peer);
         self.peer_states.lock().unwrap_or_else(|e| e.into_inner()).remove(peer);
         self.outputs.remove_peer(peer);
+        self.backlights.remove_peer(peer);
     }
 
     /// `peer` isn't paired any more: its tile pictures go too, which are kept for the next
@@ -717,7 +724,10 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             };
             session.send(reply.reply_to(env.id)).await?;
         }
-        _ => return outputs::handle(shared, session, env).await,
+        _ => {
+            return Ok(outputs::handle(shared, session, env).await?
+                || backlights::handle(shared, session, env).await?);
+        }
     }
     Ok(true)
 }
