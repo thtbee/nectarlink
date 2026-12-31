@@ -169,6 +169,8 @@ anyhow.workspace = true
 ring = "0.17"
 zbus.workspace = true
 wayland-client = "0.31"
+# The clipboard on GNOME, through XWayland (linux/x11_clipboard.rs).
+x11rb = { version = "0.14", default-features = false, features = ["xfixes"] }
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }
 
 [target.'cfg(windows)'.build-dependencies]
