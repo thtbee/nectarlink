@@ -40,6 +40,7 @@ mod localsend;
 mod media;
 mod mirror;
 mod mirror_iphone;
+mod mirror_pairs;
 mod notifications;
 #[cfg(unix)]
 mod open_files;
