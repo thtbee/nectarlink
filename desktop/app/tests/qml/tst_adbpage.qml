@@ -55,6 +55,9 @@ Item {
             mouseClick(at(name))
         }
 
+        // Long enough after a command began or ended for a click not to be the second of two.
+        function settle() { page.turnedAt = 0 }
+
         function init() {
             AdbCommands.reset()
             AdbCommands.enabled = true
@@ -96,10 +99,141 @@ Item {
             at("adbCommand").text = "logcat"
             click("adbRun")
             compare(AdbCommands.ran.length, 1)
+            settle()
             click("adbRun")
             compare(AdbCommands.stopped, ["phone-1"])
             compare(at("adbProgress").text, "Stopped")
             compare(at("adbRun").text, "Run")
+        }
+
+        function test_a_double_click_on_run_runs_once() {
+            at("adbCommand").text = "logcat"
+            click("adbRun")
+            click("adbRun")
+            compare(AdbCommands.ran.length, 1)
+            compare(AdbCommands.stopped, [], "the second click doesn't stop it")
+            // Nor on Stop, whose command has ended by the second click.
+            settle()
+            click("adbRun")
+            click("adbRun")
+            compare(AdbCommands.stopped, ["phone-1"])
+            compare(AdbCommands.ran.length, 1)
+            // A saved one that ends at once.
+            AdbCommands.saved = JSON.stringify([{ id: "adb-1", name: "Model", command: "shell getprop" }])
+            settle()
+            click("adbSavedRun:adb-1")
+            AdbCommands.show({ ended: { kind: "exit", code: 0 } })
+            click("adbSavedRun:adb-1")
+            compare(AdbCommands.ran.length, 2)
+        }
+
+        function test_a_list_is_made_run_and_changed() {
+            click("adbNewList")
+            tryVerify(() => sheetPart("adbListName") !== null)
+            tryCompare(sheetPart("adbListName"), "activeFocus", true)
+            verify(!sheetPart("adbListSave").enabled, "nothing in it")
+            sheetPart("adbListName").text = "Get in"
+            sheetPart("adbListLines").text = "root\n\nremount\nshell id"
+            AdbCommands.refusal = "Line 3: no."
+            sheetPart("adbListSave").clicked()
+            compare(sheetPart("adbListProblem").text, "Line 3: no.")
+            verify(sheet().opened)
+            AdbCommands.refusal = ""
+            sheetPart("adbListSave").clicked()
+            verify(!sheet().opened)
+            const list = { id: "adb-1", name: "Get in", command: "", commands: ["root", "remount", "shell id"] }
+            compare(JSON.parse(AdbCommands.saved), [list])
+
+            tryVerify(() => !sheet().visible)
+            click("adbSavedRun:adb-1")
+            compare(AdbCommands.ran, [["phone-1", list.commands]])
+            compare(at("adbProgress").text, "Command 1 of 3 · Running…")
+            AdbCommands.show({ at: 2, of: 3, ended: { kind: "exit", code: 1 } })
+            compare(at("adbProgress").text, "Command 2 of 3 · Ended with exit code 1")
+            compare(at("adbProgress").color, Theme.error)
+
+            at("adbSavedEdit:adb-1").clicked()
+            compare(sheetPart("adbListLines").text, "root\nremount\nshell id")
+            compare(sheetPart("adbListName").text, "Get in")
+            sheetPart("adbListLines").text = "shell id"
+            sheetPart("adbListSave").clicked()
+            compare(JSON.parse(AdbCommands.saved), [{ id: "adb-1", name: "Get in", command: "shell id" }])
+        }
+        // The sheet moves up to the window's own layer when that has one.
+        function sheet() { return findChild(page, "adbListSheet") || root.find(root.Window.window.contentItem, "adbListSheet") }
+        function sheetPart(name) { return sheet() ? findChild(sheet(), name) : null }
+
+        function test_names_the_phone_wont_take_are_asked_about_first() {
+            const names = at("adbNames")
+            verify(!names.visible)
+            AdbCommands.show({ ended: { kind: "names", names: ["a:b.mkv", "why?.txt"], count: 7 } })
+            verify(names.visible)
+            compare(at("adbNamesList").text, "a:b.mkv\nwhy?.txt\nand 5 more")
+            compare(at("adbProgress").text, "Nothing was copied yet.")
+            compare(at("adbProgress").color, Theme.surfaceContentVariant)
+            click("adbNamesAnyway")
+            compare(AdbCommands.anyways, 0, "not by the second click on Run")
+            tryCompare(at("adbNamesAnyway"), "arming", false)
+            click("adbNamesAnyway")
+            compare(AdbCommands.anyways, 1)
+            verify(!names.visible)
+            AdbCommands.show({ ended: { kind: "names", names: ["a:b.mkv"], count: 1 } })
+            compare(at("adbNamesList").text, "a:b.mkv")
+            click("adbNamesCancel")
+            verify(!names.visible)
+        }
+
+        function test_what_isnt_connected_is_named_and_can_be_connected() {
+            const parts = at("adbParts")
+            verify(!parts.visible && !at("adbConnectPanel").visible)
+            const status = { kind: "todo", text: "In Pixel's Developer options…", action: "connect" }
+            const reach = (more) => Object.assign({ linked: true, wireless: false, both: false, connecting: false, problem: "" }, more)
+            AdbCommands.show({ status: status, reach: reach({}) })
+            compare(parts.text, "NectarLink: connected · adb: not connected")
+            verify(!at("adbLinkAction").visible)
+            AdbCommands.show({ status: status, reach: reach({ linked: false }) })
+            compare(parts.text, "NectarLink: not connected · adb: not connected")
+            const before = AppController.syncNowCalls
+            click("adbLinkAction")
+            compare(AppController.syncNowCalls, before + 1)
+
+            // One click tries, and shows what else there is.
+            click("adbStatusAction")
+            compare(AdbCommands.connects, [["phone-1", ""]])
+            verify(at("adbConnectPanel").visible && !at("adbStatusAction").visible)
+            tryCompare(at("adbPairingCode"), "activeFocus", true)
+            AdbCommands.show({ status: status, reach: reach({ connecting: true }) })
+            verify(at("adbConnect").busy)
+            keyClick("1")
+            keyClick(Qt.Key_Return)
+            compare(AdbCommands.pairs, [], "one at a time")
+            AdbCommands.show({ status: status, reach: reach({ problem: "adb still doesn't reach Pixel." }) })
+            compare(at("adbConnectProblem").text, "adb still doesn't reach Pixel.")
+
+            at("adbPairingCode").text = "123456"
+            at("adbAddress").text = "192.168.1.20:41001"
+            click("adbPair")
+            compare(AdbCommands.pairs, [["phone-1", "123456", "192.168.1.20:41001"]])
+            compare(at("adbPairingCode").text + at("adbAddress").text, "", "a code works once")
+            AdbCommands.refusal = "The pairing code has 6 digits."
+            at("adbPairingCode").text = "12"
+            click("adbPair")
+            compare(at("adbConnectProblem").text, "The pairing code has 6 digits.")
+            compare(at("adbPairingCode").text, "12")
+            AdbCommands.refusal = ""
+
+            AdbCommands.show({})
+            verify(!at("adbConnectPanel").visible, "it's there")
+            verify(!parts.visible)
+        }
+
+        function test_a_cable_and_wifi_at_once_can_be_picked_from() {
+            verify(!at("adbWay").visible)
+            AdbCommands.show({ reach: { linked: true, wireless: false, both: true, connecting: false, problem: "" } })
+            verify(at("adbWay").visible)
+            compare(at("adbWay").value, "usb")
+            at("adbWay").picked("wifi")
+            compare(AdbCommands.ways, [["phone-1", true]])
         }
 
         function test_a_refused_command_says_why_until_its_changed() {
@@ -472,7 +606,11 @@ Item {
             const command = at("adbCommand").mapToItem(root, 0, 0)
             const run = at("adbRun").mapToItem(root, 0, 0)
             verify(run.y > command.y + 20, "the buttons go under the box")
-            for (const name of ["adbCommand", "adbRun", "adbSave", "adbFilter", "adbClear", "adbProgress", "adbOutputView", "adbSavedCard", "adbSavedRemove:adb-1"]) {
+            AdbCommands.show({ status: { kind: "todo", text: "In Pixel's Developer options…", action: "connect" },
+                reach: { linked: false, wireless: false, both: false, connecting: false, problem: "" } })
+            page.linking = true
+            verify(waitForPolish(root.Window.window))
+            for (const name of ["adbStatus", "adbLinkAction", "adbPairingCode", "adbAddress", "adbPair", "adbConnect", "adbNewList", "adbCommand", "adbRun", "adbSave", "adbFilter", "adbClear", "adbProgress", "adbOutputView", "adbSavedCard", "adbSavedRemove:adb-1"]) {
                 const item = at(name)
                 const x = item.mapToItem(root, 0, 0).x
                 verify(item.width > 0 && x >= 0 && x + item.width <= root.width + 0.5, name + " " + x + " " + item.width)
