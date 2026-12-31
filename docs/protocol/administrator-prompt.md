@@ -115,8 +115,10 @@ with USB or wireless debugging on.
 - No other app's window may lie over the prompt or the code box.
 - While a prompt or the open code box is up, the phone takes no taps, keys or
   pointer from any other device (`mirror.input`, `pointer.*`, `remote.input` are
-  answered with `DENIED`). Lifting a finger or a mouse button that was down still
-  goes through. A PC that only asks for the code changes nothing.
+  answered with `DENIED`). What only lets go of a finger or a button that was down
+  still goes through. `pointer.motion` and `pointer.act` are counted and not done, so
+  the mouse goes on right after the prompt. A PC that only asks for the code changes
+  nothing.
 - After 1.5 seconds without a record the picture counts as old, and no answer is
   sent until it's live again.
 - One prompt at a time: a second PC's is answered with `busy`.

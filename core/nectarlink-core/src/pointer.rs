@@ -162,7 +162,32 @@ pub(crate) struct Incoming {
     /// Held while moves are taken from the player and done, so they're done in
     /// order.
     doing: tokio::sync::Mutex<()>,
+    buttons: Mutex<Buttons>,
     over: CancellationToken,
+}
+
+/// What a mouse may hold here around an administrator prompt or its code box, while nothing
+/// from elsewhere drives this device ([`crate::secure_desktop`]).
+#[derive(Debug, Default)]
+struct Buttons {
+    /// Down on this device.
+    down: bool,
+    /// Pressed or held during a prompt: it's no press here, not even after it, until they're let go.
+    ignored: bool,
+}
+
+impl Buttons {
+    /// `moved` as it's done here: during a prompt (`held_back`) only what lets go.
+    fn pass(&mut self, moved: PointerMove, held_back: bool) -> Option<PointerMove> {
+        self.ignored = moved.buttons != 0 && (self.ignored || held_back);
+        let was_down = self.down;
+        let buttons = if self.ignored { 0 } else { moved.buttons };
+        self.down = buttons != 0;
+        if held_back {
+            return was_down.then_some(PointerMove { dx: 0, dy: 0, buttons: 0, wheel: 0 });
+        }
+        Some(PointerMove { buttons, ..moved })
+    }
 }
 
 fn incoming(session: &Session) -> Option<Arc<Incoming>> {
@@ -209,6 +234,7 @@ pub(crate) fn begin(shared: &Arc<Shared>, session: &Arc<Session>, visit: Option<
             limit: Mutex::new(TokenBucket::new(DATAGRAM_BURST, DATAGRAM_RATE_PER_SEC, Instant::now())),
             news: tokio::sync::Notify::new(),
             doing: Default::default(),
+            buttons: Default::default(),
             over: session.cancel.child_token(),
         })
     });
@@ -306,6 +332,17 @@ impl Incoming {
         {
             return;
         }
+        let held_back = shared.secure_desktop.holds_input();
+        if held_back {
+            crate::input_drops::dropped(&peer, "screen", "secure_desktop");
+        }
+        let moves: Vec<PointerMove> = {
+            let mut buttons = lock(&self.buttons);
+            moves.into_iter().filter_map(|moved| buttons.pass(moved, held_back)).collect()
+        };
+        if moves.is_empty() {
+            return;
+        }
         let platform = shared.platform.clone();
         let _ = tokio::task::spawn_blocking(move || {
             for moved in moves {
@@ -313,5 +350,27 @@ impl Incoming {
             }
         })
         .await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn during_a_prompt_a_mouse_only_lets_go() {
+        let go = |dx, buttons, wheel| PointerMove { dx, dy: 0, buttons, wheel };
+        let let_go = Some(go(0, 0, 0));
+        let mut buttons = Buttons::default();
+        assert_eq!(buttons.pass(go(3, 1, 0), false), Some(go(3, 1, 0)));
+        // What was down goes up, once, and nothing moves.
+        assert_eq!(buttons.pass(go(3, 1, 0), true), let_go);
+        assert_eq!(buttons.pass(go(3, 1, 0), true), None);
+        assert_eq!(buttons.pass(go(3, 0, 1), true), None);
+        assert_eq!(buttons.pass(go(0, 2, 0), true), None);
+        // Pressed meanwhile and still held: it presses nothing afterwards either.
+        assert_eq!(buttons.pass(go(5, 2, 0), false), Some(go(5, 0, 0)));
+        assert_eq!(buttons.pass(go(0, 0, 0), false), Some(go(0, 0, 0)));
+        assert_eq!(buttons.pass(go(0, 2, 0), false), Some(go(0, 2, 0)));
     }
 }
