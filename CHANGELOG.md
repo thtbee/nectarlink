@@ -40,6 +40,11 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   controller attached to it. Turn **Rumble** off in the Gamepad's options if you don't want it. Windows and Linux,
   with this version on both. Thanks to [@unamed666](https://github.com/unamed666) for the idea
   ([#741](https://github.com/thtbee/nectarlink/discussions/741)).
+- **Set your PC's brightness from the phone.** **System and power** on the phone's Home has a slider for a laptop's
+  own screen, and on Windows for each external monitor that takes DDC/CI. It starts where the screen is and follows
+  changes made on the PC. For Windows and Linux PCs; on Linux, external monitors need the `ddcci` kernel driver. Both
+  apps need this version. Thanks to [@isaiahscape](https://github.com/isaiahscape)
+  ([#1884](https://github.com/thtbee/nectarlink/pull/1884)).
 - **Answer administrator prompts from the phone.** When Windows asks whether an app may make changes, the prompt can
   show on your phone, where you answer **Yes** or **No**. Each Yes needs your fingerprint. It's off until you turn on
   **Answer administrator prompts from the phone** for a phone in **Settings › Control** and type a code on it. It
@@ -96,6 +101,11 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   With this version on the phone, it shows no more than the phone's lock screen would. **Clear notifications** there
   adds a button that clears them all, and asks first. Thanks to [@Jan-Jaap-blip](https://github.com/Jan-Jaap-blip)
   for the idea ([#1540](https://github.com/thtbee/nectarlink/issues/1540)).
+- **Set up your phone as a microphone for Windows apps.** In **Settings › Sound and media**, NectarLink can install
+  VB-CABLE by VB-Audio, or use the one you have. Then pick **NectarLink Microphone** in your call or recording app.
+  NectarLink has to be installed for everyone to set it up. On a PC with an ARM processor you install VB-CABLE
+  yourself. Thanks to [@w-rakeeb](https://github.com/w-rakeeb)
+  ([#1848](https://github.com/thtbee/nectarlink/pull/1848)).
 - **The phone's microphone starts when an app opens it,** and stops when the last one closes it. Turn on **Start when
   an app opens the microphone** in **Settings › Sound and media**, on Windows with a virtual audio cable such as
   VB-CABLE, and on Linux. The phone asks first, unless you let this PC start its microphone without asking. Thanks to
@@ -246,6 +256,8 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   with display scaling. The desktop asks there first. If you don't allow it, the mouse stays on its own PC and you
   aren't asked again for a while.
 - **NectarLink no longer holds up everything else on Linux** while the desktop asks whether it may be controlled.
+- **The phone's microphone waits when VB-CABLE goes away during a call,** stays off your speakers, and is heard again
+  once the cable is back ([#1848](https://github.com/thtbee/nectarlink/pull/1848)).
 - **An update puts the new webcam in place without restarting the PC,** unless an app has a camera open
   ([#1665](https://github.com/thtbee/nectarlink/issues/1665)).
 - **A phone you start as the webcam by hand takes over** from one that was only asked because an app opened the
