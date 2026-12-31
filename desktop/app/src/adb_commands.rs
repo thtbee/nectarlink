@@ -1839,6 +1839,7 @@ mod tests {
             name: "My secret".into(),
             command: "shell settings put secure token 1234".into(),
             commands: vec!["shell input text 1234".into()],
+            keys: String::new(),
         };
         let shown = format!("{saved:?}");
         assert!(shown.contains("adb-1"));
