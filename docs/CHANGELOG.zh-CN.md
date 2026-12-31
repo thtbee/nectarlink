@@ -749,8 +749,8 @@ missing.
   在没有显示环境的 Linux 上启动时，会给出明确提示
 - The press highlight on the phone's Home cards has room around the title
   手机首页卡片按下时的高亮不再紧贴标题
-- Files in a phone's folder that Windows calls corrupt are made again
-  手机文件夹中被 Windows 判为损坏的文件会重新生成
+- Files in a phone's folder that Windows calls corrupt are made again if none of their data is on the PC
+  手机文件夹中被 Windows 判为损坏的文件，若电脑上没有其数据，会重新生成
 - With Flex mode off, app windows use the phone's own size and density
   关闭“灵活模式”后，应用窗口会使用手机自身的尺寸和密度
 - USB only takes hold at once when it's on only on the phone

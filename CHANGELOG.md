@@ -1150,8 +1150,9 @@ with **+**.
   ([#1595](https://github.com/thtbee/nectarlink/issues/1595)).
 - **The press highlight on the phone's Home cards has room around the title**
   ([#1553](https://github.com/thtbee/nectarlink/issues/1553)).
-- **Files in a phone's folder that Windows calls corrupt are made again** (error 0x8007016B,
-  [#1598](https://github.com/thtbee/nectarlink/issues/1598)).
+- **Files in a phone's folder that Windows calls corrupt are made again if none of their data is on the PC**
+  (error 0x8007016B). Others stay as they are, so nothing of yours is lost. Open those on NectarLink's **Files** page
+  ([#1598](https://github.com/thtbee/nectarlink/issues/1598)).
 - **With Flex mode off, app windows use the phone's own size and density,** so taps land right in games
   that need it ([#1535](https://github.com/thtbee/nectarlink/issues/1535)). A zoom you chose with Flex
   mode on isn't used with it off.
