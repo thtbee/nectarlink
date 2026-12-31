@@ -13,11 +13,13 @@ use windows::{
     core::HSTRING,
 };
 
-pub const NAME: &str = r"Global\NectarLink.UpdateWaits";
+pub fn name() -> String {
+    format!("{}.UpdateWaits", super::scope::events())
+}
 
 /// Whether some copy has the update task wait.
 pub fn update_held() -> bool {
-    is_there(NAME)
+    is_there(&name())
 }
 
 /// Whether there's an event by this name that this account may open.

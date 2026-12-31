@@ -87,7 +87,7 @@ impl Drop for Process {
 }
 
 /// Starts `program` with this process's own rights, `params` passed as written.
-fn start_directly(program: &Path, params: &str) -> Result<Process, Error> {
+pub fn start_directly(program: &Path, params: &str) -> Result<Process, Error> {
     use std::os::windows::{io::IntoRawHandle, process::CommandExt};
     std::process::Command::new(program)
         .raw_arg(params)

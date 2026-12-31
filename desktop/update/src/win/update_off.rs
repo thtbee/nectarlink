@@ -173,9 +173,9 @@ pub fn set_mine(off: bool) -> std::io::Result<()> {
 }
 
 /// Whether [`KEY`] is there at all (the installer sets it up only where the
-/// update task is).
+/// update task is). An account's own copy has no choice to share.
 pub fn is_set_up() -> bool {
-    Key::open(HKEY_LOCAL_MACHINE, KEY, KEY_READ.0).is_some()
+    !super::scope::only_me() && Key::open(HKEY_LOCAL_MACHINE, KEY, KEY_READ.0).is_some()
 }
 
 /// The installer's step ([`SET_UP_ARG`], with administrator rights): makes
@@ -198,6 +198,9 @@ pub(super) fn set_up_key(path: &str) -> Result<(), String> {
 /// Whether an account other than this one keeps updates from installing by
 /// themselves here.
 pub fn another_account_off() -> bool {
+    if super::scope::only_me() {
+        return false;
+    }
     let Some(me) = super::current_user_sid() else { return false };
     Key::open(HKEY_LOCAL_MACHINE, KEY, KEY_READ.0).is_some_and(|key| has_others(&read_markers(&key), &me))
 }

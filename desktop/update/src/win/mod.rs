@@ -22,6 +22,7 @@ pub mod http;
 pub mod permissions;
 pub mod process;
 pub mod registry;
+pub mod scope;
 pub mod unlock_users;
 pub mod update_off;
 

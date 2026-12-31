@@ -34,6 +34,8 @@ use windows::{
     core::{HSTRING, PWSTR},
 };
 
+use super::scope;
+
 /// How many copies of the app can be asked to quit (its `win/setup_asks.rs`, and `nectarlink.nsi`).
 const COPIES: u32 = 32;
 /// Quitting takes up to 10 seconds.
@@ -162,11 +164,22 @@ pub fn setup_runs() -> bool {
     !named(|name| name.starts_with("nectarlink-") && name.ends_with("-setup.exe")).is_empty()
 }
 
-/// Has every copy of the app quit, in every account, as setup does: it's asked to save and come
-/// back after the update, and ended when it doesn't quit in time.
-pub fn make_way(app: &str) {
+/// What copies are asked for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum For {
+    /// To come back after it.
+    Update,
+    /// To stay closed.
+    Quit,
+}
+
+/// Has every copy of the app quit that's in the way of new files in `dir`, as setup does: in every
+/// account, or only this one's own ([`scope`]). It's asked to save, and ended when it doesn't quit
+/// in time.
+pub fn make_way(dir: &Path, app: &str, why: For) {
+    let events = scope::events();
     for n in 0..COPIES {
-        let name = HSTRING::from(format!(r"Global\NectarLink.Update.{n}"));
+        let name = HSTRING::from(format!("{events}.{why:?}.{n}"));
         // SAFETY: a valid name; the event is closed by `Process`.
         if let Ok(event) = unsafe { OpenEventW(EVENT_MODIFY_STATE, false, &name) } {
             let event = Process(event);
@@ -174,11 +187,17 @@ pub fn make_way(app: &str) {
             let _ = unsafe { SetEvent(event.0) };
         }
     }
+    let (only_me, own) = (scope::only_me(), scope::everybodys_own());
+    let in_the_way = |pid: &u32| {
+        let path = Process::open(*pid, PROCESS_QUERY_LIMITED_INFORMATION).and_then(|copy| copy.path());
+        scope::makes_way(path.as_deref(), dir, only_me, &own)
+    };
+    let left = || with_name(app).into_iter().filter(in_the_way).collect::<Vec<u32>>();
     let since = Instant::now();
-    while !with_name(app).is_empty() && since.elapsed() < QUITS_WITHIN {
+    while !left().is_empty() && since.elapsed() < QUITS_WITHIN {
         std::thread::sleep(Duration::from_millis(200));
     }
-    for pid in with_name(app) {
+    for pid in left() {
         if let Some(process) = Process::open(pid, PROCESS_TERMINATE | PROCESS_SYNCHRONIZE) {
             process.end();
         }
