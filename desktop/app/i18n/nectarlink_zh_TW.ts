@@ -9742,7 +9742,7 @@
     </message>
     <message>
         <source>Elevated (Wireless debugging) required only for Wi-Fi and Bluetooth toggles</source>
-        <translation type="vanished">僅 Wi-Fi 和藍牙開關需要 Elevated（無線除錯）</translation>
+        <translation type="vanished">僅 Wi-Fi 和藍牙開關需要 Elevated（無線偵錯）</translation>
     </message>
     <message>
         <source>Drop shelf</source>
@@ -10336,7 +10336,7 @@ Assist mode (Android Accessibility Service)
 - NectarLink never reads screen text or logs keystrokes through the Accessibility service.</source>
         <translation type="vanished">NectarLink 的大多數功能在標準模式下使用一般 Android 權限即可執行。兩個可選模式可解鎖更深的系統整合：
 
-Elevated 模式（無線除錯或 root）
+Elevated 模式（無線偵錯或 root）
 - 擷取手機螢幕時無需每次顯示 Android 的鏡射確認提示。
 - 將單一手機應用程式分別顯示在獨立的桌面視窗中（虛擬螢幕）。
 - 控制更多系統快速開關。
@@ -10371,7 +10371,7 @@ Capability tiers on Android
 
 Android 上的功能層級
 - 標準模式：安裝後即可使用標準 Android 權限執行。
-- Elevated 模式（可選）：使用無線除錯（在手機應用程式中設定一次）或 root，讓手機應用程式擁有自己的視窗、鏡射時無需螢幕擷取提示，並提供更多手機控制。
+- Elevated 模式（可選）：使用無線偵錯（在手機應用程式中設定一次）或 root，讓手機應用程式擁有自己的視窗、鏡射時無需螢幕擷取提示，並提供更多手機控制。
 - Assist 模式（可選）：僅在你開啟「遠端輸入」時使用 Android 無障礙服務，讓電腦的滑鼠和鍵盤能夠控制手機。</translation>
     </message>
     <message>
@@ -15747,11 +15747,11 @@ What it needs
     </message>
     <message>
         <source>Needs Elevated: set up Wireless debugging in NectarLink › Settings › Control from your PC, or connect the phone over USB with USB debugging allowed.</source>
-        <translation type="vanished">需要 Elevated：請在 NectarLink › 設定 › 從電腦控制 中設定無線除錯，或透過 USB 連線手機並啟用 USB 除錯。</translation>
+        <translation type="vanished">需要 Elevated：請在 NectarLink › 設定 › 從電腦控制 中設定無線偵錯，或透過 USB 連線手機並啟用 USB 除錯。</translation>
     </message>
     <message>
         <source>Needs Elevated: set up Wireless debugging or connect over USB.</source>
-        <translation type="vanished">需要 Elevated：請設定無線除錯或透過 USB 連線。</translation>
+        <translation type="vanished">需要 Elevated：請設定無線偵錯或透過 USB 連線。</translation>
     </message>
     <message>
         <source>On your phone, set NectarLink as the default SMS/Caller ID app when prompted.</source>
