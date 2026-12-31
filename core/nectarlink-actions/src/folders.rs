@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
-//! The folders the user lets agents send files from ([`Store::send_folders`]).
+//! The folders the user lets agents, and tools that use the local automation API, send
+//! files from ([`Store::send_folders`]).
 //! A file in one of them goes without a question; for any other the user is
 //! asked each time, and may add its folder from there.
 //!
@@ -10,6 +11,7 @@
 
 use std::path::{Component, Path, PathBuf, Prefix};
 
+use nectarlink_core::{FileSource, OutgoingFile};
 use serde_json::Value;
 
 use crate::{
@@ -83,6 +85,26 @@ pub(crate) fn once(paths: Vec<PathBuf>) -> Vec<PathBuf> {
         }
     }
     kept
+}
+
+/// The files behind `paths`, resolved before and let through by the gateway, ready to send.
+/// Walks folders file by file: not on the runtime's own threads.
+pub fn outgoing(paths: &[PathBuf]) -> Result<Vec<OutgoingFile>, ActionError> {
+    let files = nectarlink_core::outgoing_paths(paths)?;
+    paths::check_contents(&files)?;
+    if files.is_empty() {
+        return Err(ActionError::invalid("Nothing to send there."));
+    }
+    // They may wait long for the device: only these files go then, not what a link leads to.
+    Ok(files
+        .into_iter()
+        .map(|f| match f.source {
+            FileSource::Path(path) => {
+                OutgoingFile { source: FileSource::Resolved(path), name: f.name, folder: f.folder }
+            }
+            source => OutgoingFile { source, name: f.name, folder: f.folder },
+        })
+        .collect())
 }
 
 /// The most whole folders the window names in the part that's always in view.
