@@ -1026,7 +1026,7 @@ enum EnrollPhase {
     /// The code box is up on the phone.
     Asked,
     /// The phone sent its share and waits for the PC.
-    Sent(EnrollPhone),
+    Sent(Box<EnrollPhone>),
     /// The PC said the code didn't match; waiting for its fresh code.
     AwaitingRetry,
 }
@@ -1629,7 +1629,7 @@ pub(crate) async fn submit_code(
         }
         let (enroll, reply) = EnrollPhone::start(shared.secret_key(), &enrolling.start, typed, answer_key)
             .map_err(|_| Error::Denied)?;
-        enrolling.phase = EnrollPhase::Sent(enroll);
+        enrolling.phase = EnrollPhase::Sent(Box::new(enroll));
         reply
     };
     session.send(Envelope::new(types::SD_ENROLL_PHONE, &reply)?).await
@@ -1646,7 +1646,7 @@ async fn on_enroll_host(
         match inner.enrolls.get_mut(&peer) {
             Some(e) if e.start.session == host.session && matches!(e.phase, EnrollPhase::Sent(_)) => {
                 match std::mem::replace(&mut e.phase, EnrollPhase::after_mismatch()) {
-                    EnrollPhase::Sent(enroll) => Some(enroll),
+                    EnrollPhase::Sent(enroll) => Some(*enroll),
                     EnrollPhase::Asked | EnrollPhase::AwaitingRetry => None,
                 }
             }
