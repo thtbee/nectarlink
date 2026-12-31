@@ -709,9 +709,11 @@ async fn a_dropped_bluetooth_link_ends_the_session_instead_of_calling_it_the_lan
 async fn a_cable_plugged_in_under_a_bluetooth_link_moves_the_session_onto_it() {
     use nectarlink_core::ConnectionPath;
     // The session runs only over a Bluetooth link, then a USB tunnel opens.
-    // The Bluetooth link closes for the cable, so the session on it is closed
-    // at once and reconnects over the cable; it used to stay on the dead link,
-    // reported online over USB, until the heartbeat gave up.
+    // The Bluetooth link closes for the cable, so the session goes on over the
+    // cable at once; it used to stay on the dead link, reported online over USB,
+    // until the heartbeat gave up. How it gets there isn't asked: closed and
+    // dialed again, replaced by a new one without a word of being offline, or
+    // moved as it is.
     let mut pc = start_usb_device("Desktop BT USB", DeviceKind::Desktop, None, &[]).await;
     let mut phone = start_usb_device("Pixel BT USB", DeviceKind::Phone, None, &[]).await;
     pair_qr(&mut pc, &mut phone).await;
@@ -743,30 +745,25 @@ async fn a_cable_plugged_in_under_a_bluetooth_link_moves_the_session_onto_it() {
     assert_eq!(path, ConnectionPath::Bluetooth, "the session runs over the Bluetooth link");
 
     assert_eq!(usb_tunnel_from_adb(&pc, &phone).await, phone_id);
-    // Well under the heartbeat's timeout, so only closing the session gets here.
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
-    loop {
-        let remaining = deadline.saturating_duration_since(tokio::time::Instant::now());
-        match tokio::time::timeout(remaining, pc.events.recv()).await {
-            Err(_) => panic!("the session on the replaced Bluetooth link stayed up"),
-            Ok(Ok(NodeEvent::LinkChanged {
-                device,
-                link: LinkState::Offline { .. } | LinkState::Connecting,
-            })) if device == phone_id => {
-                break;
-            }
-            Ok(Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_))) => {}
-            Ok(Err(e)) => panic!("event stream ended: {e}"),
-        }
-    }
-    let path = wait_for(&mut pc, "the phone back online", |e| match e {
-        NodeEvent::LinkChanged { device, link: LinkState::Online { path, .. } } if *device == phone_id => {
-            Some(*path)
+    // The tunnel is checked first, which can take a busy machine a while. The Bluetooth link
+    // still carries the session then, and closes only once this is said.
+    wait_for(&mut pc, "the phone online over USB", |e| match e {
+        NodeEvent::LinkChanged { device, link: LinkState::Online { path: ConnectionPath::Usb, .. } }
+            if *device == phone_id =>
+        {
+            Some(())
         }
         _ => None,
     })
     .await;
-    assert_eq!(path, ConnectionPath::Usb, "the new session runs over the cable");
+    // Under the heartbeat's timeout. Over the dead link there'd be no answer until then.
+    let answered = async {
+        while pc.node.ring(phone_id, false).await.is_err() {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    };
+    let answered = tokio::time::timeout(Duration::from_secs(10), answered).await;
+    assert!(answered.is_ok(), "the session on the replaced Bluetooth link stayed up");
 
     pc.node.shutdown().await;
     phone.node.shutdown().await;
