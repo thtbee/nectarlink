@@ -230,7 +230,7 @@ What the JSON holds and the buttons it takes are in [`docs/api.md`](../api.md#wi
 
 ##### On KDE Plasma
 
-NectarLink has its own widget for Plasma 6, for a panel or the desktop. The `.deb`, `.rpm` and `.tar.gz` bring it along. Its texts are in English for now.
+NectarLink has its own widget for Plasma 6, for a panel or the desktop. The `.deb`, `.rpm` and `.tar.gz` bring it along. It speaks your desktop's language where NectarLink does.
 
 <p align="center">
   <img src="images/plasma-widget.png" alt="The NectarLink widget opened from a KDE Plasma panel, with four devices, their batteries and buttons" width="412">
@@ -249,7 +249,7 @@ For a newer one, use `--upgrade` in place of `--install`.
 
 The panel shows a phone that fills up with its battery, and the percentage. The phone is faint while it isn't connected. Click it for every paired device, with its connection and battery, or when it was last seen, and **Ring**, **Send clipboard** and **Send files…**.
 
-Drop files or folders on the icon to send them to the device it shows. Keep them over it for a moment and it opens: drop them on another device there. Files for a device that isn't connected go when it's back. Sending files needs NectarLink 0.1.8.
+Drop files or folders on the icon to send them to the device it shows. Keep them over it for a moment and it opens: drop them on another device there. Or copy files, click the widget and press **Ctrl+V**. With several devices, keep the pointer on the one they're for: they go to the device under it, or to the one whose button you reached with **Tab**. Otherwise they go to the device you picked in the widget's settings, and with none picked nothing is sent. Files for a device that isn't connected go when it's back. Sending files needs NectarLink 0.1.8.
 
 Right-click it and pick **Configure NectarLink…** to choose what the panel shows (icon, percentage or both), which device it's about, whether it says how the device is connected, and which buttons it has. On the desktop the widget is always open, so the first two count only once you make it as small as an icon. **What's playing** is off, because Plasma's own media widget shows it already. For two phones, add the widget twice and pick one in each.
 

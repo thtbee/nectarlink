@@ -389,10 +389,12 @@ jobs:
           done
       - name: Check the widget for KDE Plasma in each package
         run: |
-          widget=share/plasma/plasmoids/org.nectarlink.phone/metadata.json
-          grep -F "./usr/$widget" /tmp/nectarlink-deb-files
-          grep -Fx "/usr/$widget" /tmp/nectarlink-rpm-files
-          grep -E "^Nectarlink-[^/]+/$widget\$" /tmp/nectarlink-tar-files
+          for file in metadata.json contents/locale/de/LC_MESSAGES/plasma_applet_org.nectarlink.phone.mo; do
+            widget=share/plasma/plasmoids/org.nectarlink.phone/$file
+            grep -F "./usr/$widget" /tmp/nectarlink-deb-files
+            grep -Fx "/usr/$widget" /tmp/nectarlink-rpm-files
+            grep -E "^Nectarlink-[^/]+/$widget\$" /tmp/nectarlink-tar-files
+          done
       - name: Check the license and notices in each package
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"

@@ -22,6 +22,9 @@ tools or Git needed.
   `desktop/app/i18n/template/nectarlink.ts` (every string, none translated),
   then fill in the `<translation>` elements with Qt Linguist or a text editor.
   Placeholders are `%1`, `%2` and so on.
+- The widget for KDE Plasma: `desktop/plasma/po/<language>.po`, for example `de.po`, with
+  Poedit, Lokalize or a text editor. Its description in Plasma's list of widgets is
+  `Description[de]` in `desktop/plasma/package/metadata.json`.
 
 A few things that keep translations consistent:
 
@@ -87,6 +90,7 @@ When a language is complete:
    language has every string.
 2. PC app: add it to `i18n::LANGUAGES` with its name in its own language. A
    test checks that every offered catalogue has no unfinished strings.
+   The widget for KDE Plasma has the same languages: `desktop/plasma/pack.py --check`.
 3. Add a line to `CHANGELOG.md` crediting the translators.
 
 ## For developers: keeping catalogues current

@@ -1,0 +1,305 @@
+# NectarLink's widget for KDE Plasma.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+msgid ""
+msgstr ""
+"Project-Id-Version: NectarLink\n"
+"Report-Msgid-Bugs-To: https://github.com/thtbee/nectarlink/issues\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: package/contents/config/config.qml:7
+msgid "General"
+msgstr "全般"
+
+#: package/contents/ui/ConfigGeneral.qml:39
+msgctxt "@item:inlistbox"
+msgid "Whichever is connected"
+msgstr "接続中のデバイス"
+
+#: package/contents/ui/ConfigGeneral.qml:49
+msgctxt "@label:listbox what the widget shows"
+msgid "When small:"
+msgstr "小さいとき:"
+
+#: package/contents/ui/ConfigGeneral.qml:50
+msgctxt "@label:listbox"
+msgid "In the panel:"
+msgstr "パネル内:"
+
+#: package/contents/ui/ConfigGeneral.qml:54
+msgctxt "@item:inlistbox"
+msgid "Icon and percentage"
+msgstr "アイコンとパーセント"
+
+#: package/contents/ui/ConfigGeneral.qml:55
+msgctxt "@item:inlistbox"
+msgid "Icon"
+msgstr "アイコン"
+
+#: package/contents/ui/ConfigGeneral.qml:56
+msgctxt "@item:inlistbox"
+msgid "Percentage"
+msgstr "パーセント"
+
+#: package/contents/ui/ConfigGeneral.qml:64
+msgctxt "@label:listbox"
+msgid "Device when small:"
+msgstr "小さいときのデバイス:"
+
+#: package/contents/ui/ConfigGeneral.qml:65
+msgctxt "@label:listbox"
+msgid "Device in the panel:"
+msgstr "パネルのデバイス:"
+
+#: package/contents/ui/ConfigGeneral.qml:98
+msgctxt "@title:group"
+msgid "When opened, show:"
+msgstr "開いたときの表示:"
+
+#: package/contents/ui/ConfigGeneral.qml:99
+msgctxt "@option:check whether it's over Wi-Fi, USB and so on"
+msgid "Connection"
+msgstr "接続"
+
+#: package/contents/ui/ConfigGeneral.qml:103
+msgctxt "@option:check"
+msgid "Ring"
+msgstr "鳴らす"
+
+#: package/contents/ui/ConfigGeneral.qml:107
+msgctxt "@option:check"
+msgid "Send clipboard"
+msgstr "クリップボードを送信"
+
+#: package/contents/ui/ConfigGeneral.qml:111
+msgctxt "@option:check"
+msgid "Send files"
+msgstr "ファイルを送信"
+
+#: package/contents/ui/ConfigGeneral.qml:115
+msgctxt "@option:check"
+msgid "What's playing"
+msgstr "再生中の曲"
+
+#: package/contents/ui/DeviceItem.qml:75
+msgctxt "@info while files are dragged over a device"
+msgid "Drop to send here"
+msgstr "ここにドロップして送信"
+
+#: package/contents/ui/DeviceItem.qml:104
+msgctxt "@action:button"
+msgid "Stop ringing"
+msgstr "鳴り止ませる"
+
+#: package/contents/ui/DeviceItem.qml:104
+msgctxt "@action:button makes the phone ring"
+msgid "Ring"
+msgstr "鳴らす"
+
+#: package/contents/ui/DeviceItem.qml:113
+msgctxt "@action:button"
+msgid "Send clipboard"
+msgstr "クリップボードを送信"
+
+#: package/contents/ui/DeviceItem.qml:121
+msgctxt "@action:button"
+msgid "Send files…"
+msgstr "ファイルを送信…"
+
+#: package/contents/ui/FullView.qml:68 package/contents/ui/main.qml:263
+msgctxt "@action:button"
+msgid "Open NectarLink"
+msgstr "NectarLinkを開く"
+
+#: package/contents/ui/MediaItem.qml:55
+msgctxt "@action:button"
+msgid "Previous track"
+msgstr "前の曲"
+
+#: package/contents/ui/MediaItem.qml:60
+msgctxt "@action:button"
+msgid "Pause"
+msgstr "一時停止"
+
+#: package/contents/ui/MediaItem.qml:60
+msgctxt "@action:button"
+msgid "Play"
+msgstr "再生"
+
+#: package/contents/ui/MediaItem.qml:65
+msgctxt "@action:button"
+msgid "Next track"
+msgstr "次の曲"
+
+#: package/contents/ui/main.qml:51
+msgctxt "@action:inmenu"
+msgid "Open NectarLink"
+msgstr "NectarLinkを開く"
+
+#: package/contents/ui/main.qml:59
+msgctxt "battery charge"
+msgid "%1%"
+msgstr "%1%"
+
+#: package/contents/ui/main.qml:64
+msgid "Connecting…"
+msgstr "接続中…"
+
+#: package/contents/ui/main.qml:67
+msgid "Not connected"
+msgstr "未接続"
+
+#: package/contents/ui/main.qml:70
+msgctxt "%1 is a time, or a date and time"
+msgid "Last seen %1"
+msgstr "最終確認時刻 %1"
+
+#: package/contents/ui/main.qml:74
+msgid "Connected over Wi-Fi"
+msgstr "Wi-Fi で接続済み"
+
+#: package/contents/ui/main.qml:75 package/contents/ui/main.qml:76
+msgid "Connected over USB"
+msgstr "USB で接続済み"
+
+#: package/contents/ui/main.qml:77
+msgid "Connected over Bluetooth"
+msgstr "Bluetooth で接続済み"
+
+#: package/contents/ui/main.qml:78
+msgid "Connected over the internet"
+msgstr "インターネット経由で接続済み"
+
+#. Turned off, only what's out of the ordinary is left: charging, or away.
+#: package/contents/ui/main.qml:81
+msgid "Connected"
+msgstr "接続済み"
+
+#: package/contents/ui/main.qml:85
+msgid "charging"
+msgstr "充電中"
+
+#: package/contents/ui/main.qml:86
+msgid "full in %1 minute"
+msgid_plural "full in %1 minutes"
+msgstr[0] "あと %1 分で満充電"
+
+#: package/contents/ui/main.qml:87
+msgctxt "%1 hours, %2 minutes"
+msgid "full in %1 h %2 min"
+msgstr "あと %1 時間 %2 分で満充電"
+
+#: package/contents/ui/main.qml:89
+msgctxt "%1 is the connection, %2 the charging"
+msgid "%1, %2"
+msgstr "%1、%2"
+
+#: package/contents/ui/main.qml:96
+msgctxt "%1 is the charge, %2 the connection"
+msgid "%1 · %2"
+msgstr "%1 · %2"
+
+#: package/contents/ui/main.qml:105
+msgid "NectarLink is starting"
+msgstr "NectarLink を起動しています"
+
+#: package/contents/ui/main.qml:107
+msgid "No device paired"
+msgstr "ペアリング済みのデバイスはありません"
+
+#: package/contents/ui/main.qml:108
+msgid "Pair your phone in NectarLink, and it shows here."
+msgstr "NectarLink でスマートフォンをペアリングすると、ここに表示されます。"
+
+#: package/contents/ui/main.qml:116
+msgid "NectarLink isn't installed"
+msgstr "NectarLink がインストールされていません"
+
+#: package/contents/ui/main.qml:117
+msgid ""
+"This widget shows what the NectarLink app knows about your phone. If you "
+"have it as an AppImage, open it once."
+msgstr "このウィジェットは、NectarLink アプリが把握しているスマートフォンの状態を表示します。AppImage をお使いの場合は、一度開いてください。"
+
+#: package/contents/ui/main.qml:121
+msgid "NectarLink is closed"
+msgstr "NectarLink は終了しています"
+
+#: package/contents/ui/main.qml:124
+msgid "Local automation API is off"
+msgstr "ローカル自動化APIがオフです"
+
+#: package/contents/ui/main.qml:125
+msgid ""
+"The widget gets everything through it. Turn it on in NectarLink's Settings, "
+"under Connection."
+msgstr "ウィジェットはすべての情報をこれで受け取ります。NectarLink の設定の「接続」でオンにしてください。"
+
+#: package/contents/ui/main.qml:129
+msgid "Update NectarLink"
+msgstr "NectarLink を更新してください"
+
+#: package/contents/ui/main.qml:130
+msgid "This widget needs NectarLink 0.1.8 or newer."
+msgstr "このウィジェットには NectarLink 0.1.8 以降が必要です。"
+
+#: package/contents/ui/main.qml:133
+msgid "NectarLink doesn't answer"
+msgstr "NectarLink が応答しません"
+
+#: package/contents/ui/main.qml:133
+msgid "Trying again…"
+msgstr "再試行中…"
+
+#: package/contents/ui/main.qml:158
+msgctxt "@info under each of several devices"
+msgid "Point here and paste again to send"
+msgstr "ここにポインターを合わせて、もう一度貼り付けると送信します"
+
+#: package/contents/ui/main.qml:190
+msgid "That didn't work. Look in NectarLink."
+msgstr "うまくいきませんでした。NectarLink を確認してください。"
+
+#: package/contents/ui/main.qml:207
+msgid "Only files on this PC can be sent."
+msgstr "送信できるのはこの PC にあるファイルだけです。"
+
+#: package/contents/ui/main.qml:212
+msgid "Sending %1 item"
+msgid_plural "Sending %1 items"
+msgstr[0] "%1 個の項目を送信中"
+
+#: package/contents/ui/main.qml:213
+msgid "%1 item goes when it's connected again"
+msgid_plural "%1 items go when it's connected again"
+msgstr[0] "%1 個の項目は再接続したときに送信します"
+
+#: package/contents/ui/main.qml:215
+msgid "Update NectarLink to send files from here."
+msgstr "ここからファイルを送信するには NectarLink を更新してください。"
+
+#: package/contents/ui/main.qml:217
+msgid "That's too much at once."
+msgstr "一度に送るには多すぎます。"
+
+#: package/contents/ui/main.qml:219
+msgid "NectarLink couldn't send that."
+msgstr "NectarLink は送信できませんでした。"
+
+#: package/contents/ui/main.qml:222
+msgid "Too many files at once. Send their folder instead."
+msgstr "一度に送るにはファイルが多すぎます。代わりにフォルダーを送信してください。"
+
+#: package/contents/ui/main.qml:253
+msgctxt "@title:window %1 is a device"
+msgid "Send to %1"
+msgstr "%1 に送信"
+
+#: package/contents/ui/main.qml:269
+msgctxt "@action:button"
+msgid "Open nectarlink.org"
+msgstr "nectarlink.org を開く"

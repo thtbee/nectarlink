@@ -44,6 +44,10 @@ MouseArea {
         if ([Qt.Key_Space, Qt.Key_Enter, Qt.Key_Return, Qt.Key_Select].indexOf(event.key) >= 0) {
             widget.expanded = !widget.expanded
             event.accepted = true
+        } else if (widget.paste(event, widget.shown)) {
+            // As after a drop: it says what came of it, and closes.
+            widget.openForDrag()
+            widget.dragLeft(true)
         }
     }
 

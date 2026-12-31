@@ -18,6 +18,9 @@ Item {
 
     readonly property int level: Widget.level(device)
     readonly property bool dropping: (area.containsDrag && area.target === device.id) || widget.dropTarget === device.id
+    // Whether the pointer is on it, and whether the keyboard is on a button of it.
+    readonly property alias pointed: pointer.hovered
+    readonly property bool reached: ring.visualFocus || clipboard.visualFocus || files.visualFocus
     readonly property string note: widget.notes[device.id] || ""
 
     implicitWidth: Kirigami.Units.gridUnit * 16
@@ -26,6 +29,8 @@ Item {
     Accessible.role: Accessible.Grouping
     Accessible.name: device.name
     Accessible.description: widget.describe(device)
+
+    HoverHandler { id: pointer }
 
     // How Plasma shows what's under the pointer.
     PlasmaExtras.Highlight {
@@ -92,6 +97,7 @@ Item {
             visible: Plasmoid.configuration.showRing || Plasmoid.configuration.showClipboard || Plasmoid.configuration.showFiles
 
             PlasmaComponents.ToolButton {
+                id: ring
                 visible: Plasmoid.configuration.showRing
                 enabled: item.device.online
                 icon.name: item.device.ringing ? "notifications-disabled-symbolic" : "notifications-symbolic"
@@ -100,6 +106,7 @@ Item {
                 onClicked: item.widget.press(item.device.ringing ? "stop_ring" : "ring", item.device)
             }
             PlasmaComponents.ToolButton {
+                id: clipboard
                 visible: Plasmoid.configuration.showClipboard
                 enabled: item.device.online
                 icon.name: "edit-copy-symbolic"
@@ -108,6 +115,7 @@ Item {
                 onClicked: item.widget.press("send_clipboard", item.device)
             }
             PlasmaComponents.ToolButton {
+                id: files
                 visible: Plasmoid.configuration.showFiles
                 icon.name: "document-send-symbolic"
                 text: i18nc("@action:button", "Send files…")

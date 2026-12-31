@@ -1,0 +1,305 @@
+# NectarLink's widget for KDE Plasma.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+msgid ""
+msgstr ""
+"Project-Id-Version: NectarLink\n"
+"Report-Msgid-Bugs-To: https://github.com/thtbee/nectarlink/issues\n"
+"Language: ko\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: package/contents/config/config.qml:7
+msgid "General"
+msgstr "일반"
+
+#: package/contents/ui/ConfigGeneral.qml:39
+msgctxt "@item:inlistbox"
+msgid "Whichever is connected"
+msgstr "연결된 기기"
+
+#: package/contents/ui/ConfigGeneral.qml:49
+msgctxt "@label:listbox what the widget shows"
+msgid "When small:"
+msgstr "작을 때:"
+
+#: package/contents/ui/ConfigGeneral.qml:50
+msgctxt "@label:listbox"
+msgid "In the panel:"
+msgstr "패널에:"
+
+#: package/contents/ui/ConfigGeneral.qml:54
+msgctxt "@item:inlistbox"
+msgid "Icon and percentage"
+msgstr "아이콘과 퍼센트"
+
+#: package/contents/ui/ConfigGeneral.qml:55
+msgctxt "@item:inlistbox"
+msgid "Icon"
+msgstr "아이콘"
+
+#: package/contents/ui/ConfigGeneral.qml:56
+msgctxt "@item:inlistbox"
+msgid "Percentage"
+msgstr "퍼센트"
+
+#: package/contents/ui/ConfigGeneral.qml:64
+msgctxt "@label:listbox"
+msgid "Device when small:"
+msgstr "작을 때의 기기:"
+
+#: package/contents/ui/ConfigGeneral.qml:65
+msgctxt "@label:listbox"
+msgid "Device in the panel:"
+msgstr "패널의 기기:"
+
+#: package/contents/ui/ConfigGeneral.qml:98
+msgctxt "@title:group"
+msgid "When opened, show:"
+msgstr "열었을 때 표시:"
+
+#: package/contents/ui/ConfigGeneral.qml:99
+msgctxt "@option:check whether it's over Wi-Fi, USB and so on"
+msgid "Connection"
+msgstr "연결"
+
+#: package/contents/ui/ConfigGeneral.qml:103
+msgctxt "@option:check"
+msgid "Ring"
+msgstr "벨 울리기"
+
+#: package/contents/ui/ConfigGeneral.qml:107
+msgctxt "@option:check"
+msgid "Send clipboard"
+msgstr "클립보드 보내기"
+
+#: package/contents/ui/ConfigGeneral.qml:111
+msgctxt "@option:check"
+msgid "Send files"
+msgstr "파일 보내기"
+
+#: package/contents/ui/ConfigGeneral.qml:115
+msgctxt "@option:check"
+msgid "What's playing"
+msgstr "재생 중인 항목"
+
+#: package/contents/ui/DeviceItem.qml:75
+msgctxt "@info while files are dragged over a device"
+msgid "Drop to send here"
+msgstr "여기에 놓아서 보내기"
+
+#: package/contents/ui/DeviceItem.qml:104
+msgctxt "@action:button"
+msgid "Stop ringing"
+msgstr "벨소리 중지"
+
+#: package/contents/ui/DeviceItem.qml:104
+msgctxt "@action:button makes the phone ring"
+msgid "Ring"
+msgstr "벨 울리기"
+
+#: package/contents/ui/DeviceItem.qml:113
+msgctxt "@action:button"
+msgid "Send clipboard"
+msgstr "클립보드 보내기"
+
+#: package/contents/ui/DeviceItem.qml:121
+msgctxt "@action:button"
+msgid "Send files…"
+msgstr "파일 보내기…"
+
+#: package/contents/ui/FullView.qml:68 package/contents/ui/main.qml:263
+msgctxt "@action:button"
+msgid "Open NectarLink"
+msgstr "NectarLink 열기"
+
+#: package/contents/ui/MediaItem.qml:55
+msgctxt "@action:button"
+msgid "Previous track"
+msgstr "이전 곡"
+
+#: package/contents/ui/MediaItem.qml:60
+msgctxt "@action:button"
+msgid "Pause"
+msgstr "일시 중지"
+
+#: package/contents/ui/MediaItem.qml:60
+msgctxt "@action:button"
+msgid "Play"
+msgstr "재생"
+
+#: package/contents/ui/MediaItem.qml:65
+msgctxt "@action:button"
+msgid "Next track"
+msgstr "다음 곡"
+
+#: package/contents/ui/main.qml:51
+msgctxt "@action:inmenu"
+msgid "Open NectarLink"
+msgstr "NectarLink 열기"
+
+#: package/contents/ui/main.qml:59
+msgctxt "battery charge"
+msgid "%1%"
+msgstr "%1%"
+
+#: package/contents/ui/main.qml:64
+msgid "Connecting…"
+msgstr "연결 중…"
+
+#: package/contents/ui/main.qml:67
+msgid "Not connected"
+msgstr "연결 안 됨"
+
+#: package/contents/ui/main.qml:70
+msgctxt "%1 is a time, or a date and time"
+msgid "Last seen %1"
+msgstr "마지막 확인: %1"
+
+#: package/contents/ui/main.qml:74
+msgid "Connected over Wi-Fi"
+msgstr "Wi-Fi로 연결됨"
+
+#: package/contents/ui/main.qml:75 package/contents/ui/main.qml:76
+msgid "Connected over USB"
+msgstr "USB로 연결됨"
+
+#: package/contents/ui/main.qml:77
+msgid "Connected over Bluetooth"
+msgstr "Bluetooth로 연결됨"
+
+#: package/contents/ui/main.qml:78
+msgid "Connected over the internet"
+msgstr "인터넷으로 연결됨"
+
+#. Turned off, only what's out of the ordinary is left: charging, or away.
+#: package/contents/ui/main.qml:81
+msgid "Connected"
+msgstr "연결됨"
+
+#: package/contents/ui/main.qml:85
+msgid "charging"
+msgstr "충전 중"
+
+#: package/contents/ui/main.qml:86
+msgid "full in %1 minute"
+msgid_plural "full in %1 minutes"
+msgstr[0] "%1분 후 완전 충전"
+
+#: package/contents/ui/main.qml:87
+msgctxt "%1 hours, %2 minutes"
+msgid "full in %1 h %2 min"
+msgstr "%1시간 %2분 후 완전 충전"
+
+#: package/contents/ui/main.qml:89
+msgctxt "%1 is the connection, %2 the charging"
+msgid "%1, %2"
+msgstr "%1, %2"
+
+#: package/contents/ui/main.qml:96
+msgctxt "%1 is the charge, %2 the connection"
+msgid "%1 · %2"
+msgstr "%1 · %2"
+
+#: package/contents/ui/main.qml:105
+msgid "NectarLink is starting"
+msgstr "NectarLink를 시작하는 중"
+
+#: package/contents/ui/main.qml:107
+msgid "No device paired"
+msgstr "페어링된 기기 없음"
+
+#: package/contents/ui/main.qml:108
+msgid "Pair your phone in NectarLink, and it shows here."
+msgstr "NectarLink에서 휴대폰을 페어링하면 여기에 표시됩니다."
+
+#: package/contents/ui/main.qml:116
+msgid "NectarLink isn't installed"
+msgstr "NectarLink가 설치되어 있지 않습니다"
+
+#: package/contents/ui/main.qml:117
+msgid ""
+"This widget shows what the NectarLink app knows about your phone. If you "
+"have it as an AppImage, open it once."
+msgstr "이 위젯은 NectarLink 앱이 알고 있는 휴대폰 정보를 보여 줍니다. AppImage를 사용한다면 한 번 여세요."
+
+#: package/contents/ui/main.qml:121
+msgid "NectarLink is closed"
+msgstr "NectarLink가 닫혀 있습니다"
+
+#: package/contents/ui/main.qml:124
+msgid "Local automation API is off"
+msgstr "로컬 자동화 API가 꺼져 있습니다"
+
+#: package/contents/ui/main.qml:125
+msgid ""
+"The widget gets everything through it. Turn it on in NectarLink's Settings, "
+"under Connection."
+msgstr "위젯은 모든 정보를 이를 통해 받습니다. NectarLink 설정의 연결에서 켜세요."
+
+#: package/contents/ui/main.qml:129
+msgid "Update NectarLink"
+msgstr "NectarLink를 업데이트하세요"
+
+#: package/contents/ui/main.qml:130
+msgid "This widget needs NectarLink 0.1.8 or newer."
+msgstr "이 위젯에는 NectarLink 0.1.8 이상이 필요합니다."
+
+#: package/contents/ui/main.qml:133
+msgid "NectarLink doesn't answer"
+msgstr "NectarLink가 응답하지 않습니다"
+
+#: package/contents/ui/main.qml:133
+msgid "Trying again…"
+msgstr "다시 시도하는 중…"
+
+#: package/contents/ui/main.qml:158
+msgctxt "@info under each of several devices"
+msgid "Point here and paste again to send"
+msgstr "여기를 가리키고 다시 붙여넣으면 전송됩니다"
+
+#: package/contents/ui/main.qml:190
+msgid "That didn't work. Look in NectarLink."
+msgstr "실패했습니다. NectarLink에서 확인하세요."
+
+#: package/contents/ui/main.qml:207
+msgid "Only files on this PC can be sent."
+msgstr "이 PC에 있는 파일만 보낼 수 있습니다."
+
+#: package/contents/ui/main.qml:212
+msgid "Sending %1 item"
+msgid_plural "Sending %1 items"
+msgstr[0] "항목 %1개 보내는 중"
+
+#: package/contents/ui/main.qml:213
+msgid "%1 item goes when it's connected again"
+msgid_plural "%1 items go when it's connected again"
+msgstr[0] "항목 %1개는 다시 연결되면 전송됩니다"
+
+#: package/contents/ui/main.qml:215
+msgid "Update NectarLink to send files from here."
+msgstr "여기서 파일을 보내려면 NectarLink를 업데이트하세요."
+
+#: package/contents/ui/main.qml:217
+msgid "That's too much at once."
+msgstr "한 번에 보내기에는 너무 많습니다."
+
+#: package/contents/ui/main.qml:219
+msgid "NectarLink couldn't send that."
+msgstr "NectarLink가 보낼 수 없었습니다."
+
+#: package/contents/ui/main.qml:222
+msgid "Too many files at once. Send their folder instead."
+msgstr "한 번에 보내기에는 파일이 너무 많습니다. 대신 폴더를 보내세요."
+
+#: package/contents/ui/main.qml:253
+msgctxt "@title:window %1 is a device"
+msgid "Send to %1"
+msgstr "%1에 보내기"
+
+#: package/contents/ui/main.qml:269
+msgctxt "@action:button"
+msgid "Open nectarlink.org"
+msgstr "nectarlink.org 열기"

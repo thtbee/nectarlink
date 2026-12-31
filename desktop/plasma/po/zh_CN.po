@@ -1,0 +1,305 @@
+# NectarLink's widget for KDE Plasma.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission: LICENSES/APP-STORE-EXCEPTION.md
+msgid ""
+msgstr ""
+"Project-Id-Version: NectarLink\n"
+"Report-Msgid-Bugs-To: https://github.com/thtbee/nectarlink/issues\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: package/contents/config/config.qml:7
+msgid "General"
+msgstr "通用"
+
+#: package/contents/ui/ConfigGeneral.qml:39
+msgctxt "@item:inlistbox"
+msgid "Whichever is connected"
+msgstr "当前已连接的设备"
+
+#: package/contents/ui/ConfigGeneral.qml:49
+msgctxt "@label:listbox what the widget shows"
+msgid "When small:"
+msgstr "缩小时："
+
+#: package/contents/ui/ConfigGeneral.qml:50
+msgctxt "@label:listbox"
+msgid "In the panel:"
+msgstr "面板中："
+
+#: package/contents/ui/ConfigGeneral.qml:54
+msgctxt "@item:inlistbox"
+msgid "Icon and percentage"
+msgstr "图标和百分比"
+
+#: package/contents/ui/ConfigGeneral.qml:55
+msgctxt "@item:inlistbox"
+msgid "Icon"
+msgstr "图标"
+
+#: package/contents/ui/ConfigGeneral.qml:56
+msgctxt "@item:inlistbox"
+msgid "Percentage"
+msgstr "百分比"
+
+#: package/contents/ui/ConfigGeneral.qml:64
+msgctxt "@label:listbox"
+msgid "Device when small:"
+msgstr "缩小时显示的设备："
+
+#: package/contents/ui/ConfigGeneral.qml:65
+msgctxt "@label:listbox"
+msgid "Device in the panel:"
+msgstr "面板中的设备："
+
+#: package/contents/ui/ConfigGeneral.qml:98
+msgctxt "@title:group"
+msgid "When opened, show:"
+msgstr "打开时显示："
+
+#: package/contents/ui/ConfigGeneral.qml:99
+msgctxt "@option:check whether it's over Wi-Fi, USB and so on"
+msgid "Connection"
+msgstr "连接"
+
+#: package/contents/ui/ConfigGeneral.qml:103
+msgctxt "@option:check"
+msgid "Ring"
+msgstr "响铃"
+
+#: package/contents/ui/ConfigGeneral.qml:107
+msgctxt "@option:check"
+msgid "Send clipboard"
+msgstr "发送剪贴板"
+
+#: package/contents/ui/ConfigGeneral.qml:111
+msgctxt "@option:check"
+msgid "Send files"
+msgstr "发送文件"
+
+#: package/contents/ui/ConfigGeneral.qml:115
+msgctxt "@option:check"
+msgid "What's playing"
+msgstr "正在播放"
+
+#: package/contents/ui/DeviceItem.qml:75
+msgctxt "@info while files are dragged over a device"
+msgid "Drop to send here"
+msgstr "拖放到此处发送"
+
+#: package/contents/ui/DeviceItem.qml:104
+msgctxt "@action:button"
+msgid "Stop ringing"
+msgstr "停止响铃"
+
+#: package/contents/ui/DeviceItem.qml:104
+msgctxt "@action:button makes the phone ring"
+msgid "Ring"
+msgstr "响铃"
+
+#: package/contents/ui/DeviceItem.qml:113
+msgctxt "@action:button"
+msgid "Send clipboard"
+msgstr "发送剪贴板"
+
+#: package/contents/ui/DeviceItem.qml:121
+msgctxt "@action:button"
+msgid "Send files…"
+msgstr "发送文件…"
+
+#: package/contents/ui/FullView.qml:68 package/contents/ui/main.qml:263
+msgctxt "@action:button"
+msgid "Open NectarLink"
+msgstr "打开 NectarLink"
+
+#: package/contents/ui/MediaItem.qml:55
+msgctxt "@action:button"
+msgid "Previous track"
+msgstr "上一曲"
+
+#: package/contents/ui/MediaItem.qml:60
+msgctxt "@action:button"
+msgid "Pause"
+msgstr "暂停"
+
+#: package/contents/ui/MediaItem.qml:60
+msgctxt "@action:button"
+msgid "Play"
+msgstr "播放"
+
+#: package/contents/ui/MediaItem.qml:65
+msgctxt "@action:button"
+msgid "Next track"
+msgstr "下一曲"
+
+#: package/contents/ui/main.qml:51
+msgctxt "@action:inmenu"
+msgid "Open NectarLink"
+msgstr "打开 NectarLink"
+
+#: package/contents/ui/main.qml:59
+msgctxt "battery charge"
+msgid "%1%"
+msgstr "%1%"
+
+#: package/contents/ui/main.qml:64
+msgid "Connecting…"
+msgstr "正在连接…"
+
+#: package/contents/ui/main.qml:67
+msgid "Not connected"
+msgstr "未连接"
+
+#: package/contents/ui/main.qml:70
+msgctxt "%1 is a time, or a date and time"
+msgid "Last seen %1"
+msgstr "上次在线：%1"
+
+#: package/contents/ui/main.qml:74
+msgid "Connected over Wi-Fi"
+msgstr "已通过 Wi-Fi 连接"
+
+#: package/contents/ui/main.qml:75 package/contents/ui/main.qml:76
+msgid "Connected over USB"
+msgstr "已通过 USB 连接"
+
+#: package/contents/ui/main.qml:77
+msgid "Connected over Bluetooth"
+msgstr "已通过蓝牙连接"
+
+#: package/contents/ui/main.qml:78
+msgid "Connected over the internet"
+msgstr "已通过互联网连接"
+
+#. Turned off, only what's out of the ordinary is left: charging, or away.
+#: package/contents/ui/main.qml:81
+msgid "Connected"
+msgstr "已连接"
+
+#: package/contents/ui/main.qml:85
+msgid "charging"
+msgstr "正在充电"
+
+#: package/contents/ui/main.qml:86
+msgid "full in %1 minute"
+msgid_plural "full in %1 minutes"
+msgstr[0] "%1 分钟后充满"
+
+#: package/contents/ui/main.qml:87
+msgctxt "%1 hours, %2 minutes"
+msgid "full in %1 h %2 min"
+msgstr "%1 小时 %2 分钟后充满"
+
+#: package/contents/ui/main.qml:89
+msgctxt "%1 is the connection, %2 the charging"
+msgid "%1, %2"
+msgstr "%1，%2"
+
+#: package/contents/ui/main.qml:96
+msgctxt "%1 is the charge, %2 the connection"
+msgid "%1 · %2"
+msgstr "%1 · %2"
+
+#: package/contents/ui/main.qml:105
+msgid "NectarLink is starting"
+msgstr "NectarLink 正在启动"
+
+#: package/contents/ui/main.qml:107
+msgid "No device paired"
+msgstr "未配对设备"
+
+#: package/contents/ui/main.qml:108
+msgid "Pair your phone in NectarLink, and it shows here."
+msgstr "在 NectarLink 中配对手机后，会显示在这里。"
+
+#: package/contents/ui/main.qml:116
+msgid "NectarLink isn't installed"
+msgstr "未安装 NectarLink"
+
+#: package/contents/ui/main.qml:117
+msgid ""
+"This widget shows what the NectarLink app knows about your phone. If you "
+"have it as an AppImage, open it once."
+msgstr "此小部件显示 NectarLink 应用所知的手机状态。如果你使用的是 AppImage，请先打开一次。"
+
+#: package/contents/ui/main.qml:121
+msgid "NectarLink is closed"
+msgstr "NectarLink 已关闭"
+
+#: package/contents/ui/main.qml:124
+msgid "Local automation API is off"
+msgstr "本地自动化 API 已关闭"
+
+#: package/contents/ui/main.qml:125
+msgid ""
+"The widget gets everything through it. Turn it on in NectarLink's Settings, "
+"under Connection."
+msgstr "小部件的所有内容都通过它获取。请在 NectarLink 的“设置 › 连接”中开启。"
+
+#: package/contents/ui/main.qml:129
+msgid "Update NectarLink"
+msgstr "更新 NectarLink"
+
+#: package/contents/ui/main.qml:130
+msgid "This widget needs NectarLink 0.1.8 or newer."
+msgstr "此小部件需要 NectarLink 0.1.8 或更高版本。"
+
+#: package/contents/ui/main.qml:133
+msgid "NectarLink doesn't answer"
+msgstr "NectarLink 没有响应"
+
+#: package/contents/ui/main.qml:133
+msgid "Trying again…"
+msgstr "正在重试…"
+
+#: package/contents/ui/main.qml:158
+msgctxt "@info under each of several devices"
+msgid "Point here and paste again to send"
+msgstr "指向此处并再次粘贴即可发送"
+
+#: package/contents/ui/main.qml:190
+msgid "That didn't work. Look in NectarLink."
+msgstr "没有成功。请在 NectarLink 中查看。"
+
+#: package/contents/ui/main.qml:207
+msgid "Only files on this PC can be sent."
+msgstr "只能发送这台电脑上的文件。"
+
+#: package/contents/ui/main.qml:212
+msgid "Sending %1 item"
+msgid_plural "Sending %1 items"
+msgstr[0] "正在发送 %1 项"
+
+#: package/contents/ui/main.qml:213
+msgid "%1 item goes when it's connected again"
+msgid_plural "%1 items go when it's connected again"
+msgstr[0] "%1 项将在重新连接后发送"
+
+#: package/contents/ui/main.qml:215
+msgid "Update NectarLink to send files from here."
+msgstr "请更新 NectarLink，才能从这里发送文件。"
+
+#: package/contents/ui/main.qml:217
+msgid "That's too much at once."
+msgstr "一次发送的内容太多。"
+
+#: package/contents/ui/main.qml:219
+msgid "NectarLink couldn't send that."
+msgstr "NectarLink 无法发送。"
+
+#: package/contents/ui/main.qml:222
+msgid "Too many files at once. Send their folder instead."
+msgstr "一次发送的文件太多。请改为发送它们所在的文件夹。"
+
+#: package/contents/ui/main.qml:253
+msgctxt "@title:window %1 is a device"
+msgid "Send to %1"
+msgstr "发送到 %1"
+
+#: package/contents/ui/main.qml:269
+msgctxt "@action:button"
+msgid "Open nectarlink.org"
+msgstr "打开 nectarlink.org"

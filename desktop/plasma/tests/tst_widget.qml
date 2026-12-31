@@ -56,6 +56,19 @@ TestCase {
         compare(Widget.withId([a, b], ""), null)
     }
 
+    function test_pasted_files_go_where_the_person_is() {
+        const a = phone("a")
+        const b = phone("b")
+        compare(Widget.pasteTarget([a, b], "b", "a", "a").id, "b", "the keyboard's button")
+        compare(Widget.pasteTarget([a, b], "", "b", "a").id, "b", "under the pointer")
+        compare(Widget.pasteTarget([a, b], "", "", "b").id, "b", "chosen in the settings")
+        compare(Widget.pasteTarget([a], "", "", "").id, "a", "the only one")
+        compare(Widget.pasteTarget([a], "", "", "unpaired").id, "a")
+        compare(Widget.pasteTarget([a, b], "", "", ""), null, "nobody can tell")
+        compare(Widget.pasteTarget([a, b], "", "", "unpaired"), null)
+        compare(Widget.pasteTarget([], "", "", ""), null)
+    }
+
     function test_the_charge_is_only_known_while_connected() {
         compare(Widget.level(phone("a")), 50)
         compare(Widget.level(phone("a", { online: false })), -1)
