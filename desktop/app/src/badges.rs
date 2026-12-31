@@ -21,17 +21,23 @@
 
 use std::{
     collections::HashMap,
-    path::PathBuf,
+    path::Path,
     sync::{
-        Mutex,
+        Arc, Mutex,
         atomic::{AtomicU64, Ordering},
     },
 };
 
-use nectarlink_core::{CapabilityMatrix, DeviceId, Error, FeatureState, LinkState, NodeEvent, state_file};
+use nectarlink_core::{CapabilityMatrix, DataKey, DeviceId, Error, FeatureState, LinkState, NodeEvent};
 use serde::{Deserialize, Serialize};
 
-use crate::core_host;
+use crate::{conversation_marks, core_host, notification_store::SealedList};
+
+/// What was looked at, by device: a map of [`Remembered`]. Sealed, because a
+/// notification's key can name a person ([`conversation_marks`]).
+pub(crate) const FILE: SealedList = SealedList { sealed: "badges.enc", plain: "badges.json" };
+/// How long after a file couldn't be read it's tried again.
+const TRY_AGAIN_AFTER: std::time::Duration = std::time::Duration::from_secs(5);
 
 /// Calls read to count from. As many conversations as the page lists.
 const CALLS: u32 = 25;
@@ -63,7 +69,8 @@ struct Remembered {
     /// texts up to there don't count. `None` until read.
     #[serde(default)]
     texts: Option<HashMap<String, i64>>,
-    /// The same for the chats read from notifications.
+    /// `Some` once the chats read from notifications count. Empty: which there were doesn't
+    /// matter, and a chat's ID has its name in it.
     #[serde(default)]
     chats: Option<HashMap<String, i64>>,
     /// Missed calls up to here were looked at. `None` until read.
@@ -73,6 +80,16 @@ struct Remembered {
     /// was on the Notifications page or opened here. `None` until listed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     notifications: Option<Vec<SeenNote>>,
+}
+
+impl Remembered {
+    /// Drops what was looked at, but for the notifications `shown` says are still there.
+    fn forget(&mut self, shown: impl Fn(&str) -> bool) {
+        self.texts = None;
+        if let Some(notifications) = &mut self.notifications {
+            notifications.retain(|n| shown(&n.key));
+        }
+    }
 }
 
 /// A conversation of a phone, as last read.
@@ -156,7 +173,9 @@ struct Badges {
     notifications_open: bool,
     remembered: HashMap<DeviceId, Remembered>,
     /// Whether what was kept has been read, so it can be saved.
-    kept: state_file::Gate,
+    read: bool,
+    /// When that was tried last.
+    tried: Option<std::time::Instant>,
     /// Every device has been read once.
     started: bool,
     /// What the rail shows: texts, missed calls and active notifications, plus
@@ -210,12 +229,37 @@ fn state<T>(f: impl FnOnce(&mut Badges) -> T) -> T {
     f(badges)
 }
 
-fn file() -> Option<PathBuf> {
-    core_host::try_data_dir().map(|d| d.join("badges.json"))
+/// What the file holds, or `None` while it can't be read; see [`SealedList::read`].
+fn read_file(dir: &Path, seal: &DataKey, wait: bool, give_up: bool) -> Option<HashMap<String, Remembered>> {
+    let join = |mut sealed: HashMap<String, Remembered>, plain: HashMap<String, Remembered>| {
+        // The plain one is an earlier version's, which was used last.
+        sealed.extend(plain);
+        for remembered in sealed.values_mut() {
+            remembered.chats = remembered.chats.take().map(|_| HashMap::new());
+        }
+        sealed
+    };
+    FILE.read(dir, seal, wait, give_up, join)
+}
+
+/// Reads the file now, if it wasn't yet: what opens it is known, or has just become so.
+pub fn read_now() {
+    state(|b| {
+        b.tried = None;
+        load(b);
+    });
 }
 
 fn load(b: &mut Badges) {
-    let Some(read) = file().and_then(|f| b.kept.read::<HashMap<String, Remembered>>(&f)) else { return };
+    if b.read || b.tried.is_some_and(|at| at.elapsed() < TRY_AGAIN_AFTER) {
+        return;
+    }
+    // Until the platform's key store is known, the file can't be opened.
+    let (Some(dir), Some(seal)) = (core_host::try_data_dir(), conversation_marks::seal()) else { return };
+    let first = b.tried.is_none();
+    b.tried = Some(std::time::Instant::now());
+    let Some(read) = read_file(dir, &seal, first, conversation_marks::give_up()) else { return };
+    b.read = true;
     for (id, kept) in read {
         // What was looked at since the app started is newer.
         if let Ok(id) = id.parse() {
@@ -231,20 +275,49 @@ static SAVES: crate::worker::Worker = crate::worker::Worker::new("badges-save");
 /// Saves away from here: opening the Notifications page asks for it, and waiting
 /// for the disk would hold the page up.
 fn save(b: &Badges) {
-    let Some(file) = file().filter(|_| b.kept.may_save()) else { return };
-    let kept: HashMap<_, _> = b.remembered.iter().map(|(id, r)| (id.to_string(), r)).collect();
-    match serde_json::to_vec(&kept) {
-        Ok(json) => write_later(file, json),
-        Err(e) => tracing::debug!(error = %e, "can't save what was looked at"),
-    }
+    let Some(dir) = core_host::try_data_dir().filter(|_| b.read) else { return };
+    let Some(seal) = conversation_marks::seal() else { return };
+    write_later(dir, seal, b.remembered.iter().map(|(id, r)| (id.to_string(), r.clone())).collect());
 }
 
-fn write_later(file: PathBuf, json: Vec<u8>) {
+fn write_later(dir: &Path, seal: Arc<DataKey>, kept: HashMap<String, Remembered>) {
+    let dir = dir.to_owned();
     SAVES.run(move || {
-        if let Err(e) = state_file::write(&file, &json) {
+        if let Err(e) = FILE.save(&dir, &seal, &kept) {
             tracing::debug!(error = %e, "can't save what was looked at");
         }
     });
+}
+
+/// Forgets what was looked at on every phone, but for the notifications still shown and the
+/// date of the missed calls: what's there now is read again, and is old.
+pub fn clear() {
+    let shown: std::collections::HashSet<(DeviceId, String)> = core_host::try_host()
+        .map(|host| {
+            host.hub
+                .read(|s| s.notifications.iter().map(|n| (n.device, n.notification.key.clone())).collect())
+        })
+        .unwrap_or_default();
+    let devices: Vec<DeviceId> = state(|b| {
+        // What the file had isn't wanted any more, whether it could be read or not.
+        b.read = true;
+        for (device, r) in &mut b.remembered {
+            r.forget(|key| shown.contains(&(*device, key.to_owned())));
+        }
+        if let Some(dir) = core_host::try_data_dir() {
+            SAVES.run(move || {
+                if let Err(e) = FILE.erase(dir) {
+                    tracing::warn!(error = %e, "can't remove what was looked at");
+                }
+            });
+        }
+        save(b);
+        b.remembered.keys().copied().collect()
+    });
+    for device in devices {
+        refresh(device);
+    }
+    publish();
 }
 
 /// Waits until what was asked to be saved is on the disk, for `within` at most.
@@ -515,8 +588,6 @@ fn read(device: DeviceId, parts: Parts, known: bool) {
             entries.into_iter().filter(|e| e.direction == "missed").map(|e| e.date).collect::<Vec<_>>()
         });
         // The first time, what's there is old.
-        let chats: HashMap<String, i64> =
-            node.chat_threads(device).into_iter().map(|t| (t.thread_id, t.updated_ms)).collect();
         state(|b| {
             b.note_read(device, parts, no_texts.as_ref(), no_calls.as_ref());
             let r = b.remembered.entry(device).or_default();
@@ -531,7 +602,7 @@ fn read(device: DeviceId, parts: Parts, known: bool) {
                 r.calls_seen = Some(missed.iter().copied().max().unwrap_or(0));
             }
             if r.chats.is_none() {
-                r.chats = Some(chats);
+                r.chats = Some(HashMap::new());
             }
             save(b);
         });
@@ -865,12 +936,54 @@ mod tests {
     #[test]
     fn saves_are_written_in_order_and_quitting_waits_for_them() {
         let dir = tempfile::tempdir().unwrap();
-        let file = dir.path().join("badges.json");
         for n in 0..20 {
-            write_later(file.clone(), format!("{{\"n\":{n}}}").into_bytes());
+            let kept = Remembered { calls_seen: Some(n), ..Default::default() };
+            write_later(dir.path(), seal(dir.path()), HashMap::from([("aa".to_owned(), kept)]));
         }
         assert!(flush(std::time::Duration::from_secs(20)));
-        assert_eq!(std::fs::read_to_string(&file).unwrap(), r#"{"n":19}"#);
+        let kept = read_file(dir.path(), &seal(dir.path()), false, false).unwrap();
+        assert_eq!(kept["aa"].calls_seen, Some(19));
+    }
+
+    /// The file's key as a start has it.
+    fn seal(dir: &Path) -> Arc<DataKey> {
+        let store = Arc::new(nectarlink_core::PlainKeyProtector);
+        Arc::new(DataKey::new(dir, conversation_marks::KEY_FILE, store))
+    }
+
+    #[test]
+    fn a_plain_file_is_sealed_without_the_names_of_chats_and_then_gone() {
+        let dir = tempfile::tempdir().unwrap();
+        let plain = dir.path().join(FILE.plain);
+        let kept = r#"{"aa":{"texts":{"1":5},"chats":{"chat:wa:maya":9},"calls_seen":7,
+            "notifications":[{"key":"0|wa|1|maya","when":3}]}}"#;
+        std::fs::write(&plain, kept).unwrap();
+        for start in 0..2 {
+            let kept = read_file(dir.path(), &seal(dir.path()), false, false).unwrap();
+            let aa = &kept["aa"];
+            assert_eq!((aa.texts.as_ref().map(|t| t["1"]), aa.calls_seen), (Some(5), Some(7)), "{start}");
+            assert_eq!(aa.chats, Some(HashMap::new()), "they count, and none is named");
+            assert_eq!(aa.notifications, Some(vec![seen("0|wa|1|maya", 3)]));
+            assert!(!plain.exists());
+            for file in std::fs::read_dir(dir.path()).unwrap().flatten() {
+                let bytes = std::fs::read(file.path()).unwrap();
+                assert!(!bytes.windows(4).any(|w| w == b"maya"), "{:?}", file.file_name());
+            }
+        }
+    }
+
+    #[test]
+    fn clearing_forgets_all_but_what_is_still_shown() {
+        let mut r = Remembered {
+            texts: Some(HashMap::from([("1".into(), 5)])),
+            chats: Some(HashMap::new()),
+            calls_seen: Some(7),
+            notifications: Some(vec![seen("shown", 1), seen("gone", 2)]),
+        };
+        r.forget(|key| key == "shown");
+        assert_eq!(r.texts, None, "read again, all of them are old");
+        assert_eq!(r.notifications, Some(vec![seen("shown", 1)]));
+        assert_eq!((r.chats, r.calls_seen), (Some(HashMap::new()), Some(7)));
     }
 
     /// A connection's first read is still at it when a text or a missed call comes and is read.

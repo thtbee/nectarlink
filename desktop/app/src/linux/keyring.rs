@@ -423,7 +423,11 @@ fn remove_entry(dir: &Path, keyring: &impl Keyring, wish: &Wish) {
 /// the same. Each on its own, so it can be cut off anywhere and done again.
 fn reseal_rest(dir: &Path, protector: &SecretServiceProtector, sealed: bool) -> io::Result<()> {
     let step = if sealed { "in" } else { "out" };
-    for name in nectarlink_core::KEY_STORE_FILES.into_iter().chain([crate::notification_store::KEY_FILE]) {
+    let own = [
+        crate::notification_store::KEY_FILE,
+        crate::conversation_marks::KEY_FILE,
+    ];
+    for name in nectarlink_core::KEY_STORE_FILES.into_iter().chain(own) {
         nectarlink_core::reseal_file(&dir.join(name), protector, sealed)?;
         kill_here(&format!("{step}-{name}"));
     }

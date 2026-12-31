@@ -943,7 +943,11 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         config
     };
     let (dir, store) = (data_dir.clone(), protector.clone());
-    let _ = tokio::task::spawn_blocking(move || crate::notification_store::open(&dir, store)).await;
+    let _ = tokio::task::spawn_blocking(move || {
+        crate::notification_store::open(&dir, store.clone());
+        crate::conversation_marks::open(&dir, store, start_empty.chats);
+    })
+    .await;
     let _ = tokio::task::spawn_blocking(crate::photo_backup::read_files).await;
     let first = config();
     let initial_caps = first.capabilities.clone();
@@ -985,7 +989,10 @@ async fn run(data_dir: PathBuf, platform: Arc<dyn Platform>) {
         }
     };
     let dir = data_dir.clone();
-    host.runtime.spawn_blocking(move || crate::notification_store::key_store_opens(&dir));
+    host.runtime.spawn_blocking(move || {
+        crate::notification_store::key_store_opens(&dir);
+        crate::conversation_marks::key_store_opens();
+    });
     crate::stored_data::tell_about_database(node.clone());
     if node.take_start_empty_failed() || crate::notification_store::history_left() {
         crate::stored_data::tell_about_start_empty();

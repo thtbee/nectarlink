@@ -42,6 +42,7 @@ mod clipboard;
 mod command_palette;
 mod contacts_backup;
 mod continuity_camera;
+mod conversation_marks;
 mod core_host;
 mod core_stop;
 mod crash_events;

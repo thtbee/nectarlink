@@ -267,7 +267,7 @@ Then:
 4. Rename `nectarlink.db.v18` to `nectarlink.db` for 0.1.8, or `nectarlink.db.v12` for 0.1.7.
 5. Install the older version, and turn off automatic updates there.
 
-Devices you paired after the update have to be paired again.
+Devices you paired after the update have to be paired again. Conversations you archived, marked unread or deleted only on the PC show as if you hadn't, and the numbers of new texts and notifications start over. All of that is there again once you update.
 
 Back on 0.1.8 or 0.1.7, what's new in 0.1.9 is gone, also after you update again: app groups, the commands in lists of adb commands, which apps have **Pop-ups that stay**, and what you chose in settings that are new. On Linux, the phones' folders are in `~/Nectarlink` again. Files that were still being sent can end as **Cancelled**: before you go back, let them finish, or send them again afterwards.
 

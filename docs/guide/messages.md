@@ -79,7 +79,7 @@ What NectarLink keeps on this PC:
 - A conversation you delete from the PC is hidden up to its latest message. **A text that arrives later brings it back**, with only the messages that are newer, in the list even if it was archived. A message you delete stays hidden when the list is read again.
 - Deleted conversations don't count in the badge on **Messages** or on Home, and neither does one you marked unread: it's only shown bold, like on the phone. Archived conversations do count.
 - A conversation from a chat app (a **Unified Conversation**) is also removed from the PC's own copy of it, when deleted. If the app sends the same messages again in a later notification, they stay hidden.
-- Marks are kept per phone, in `messages-local.json` in NectarLink's data folder, and are dropped when you unpair the phone. **Clear** next to **Cached messages** doesn't remove them. While another program holds the file, NectarLink leaves it as it is and saves once it can read it again. A damaged file is moved aside to `messages-local.json.bad`.
+- Marks are kept per phone, encrypted in `messages-local.enc` in NectarLink's data folder, and are dropped when you unpair the phone. **Clear** next to **Cached messages** doesn't remove them. **Clear everything…** does: text conversations you deleted only on this PC then show again, and archived ones are back in the list. While another program holds the file, NectarLink leaves it as it is and saves once it can read it again.
 
 ### Looking at a Picture
 
