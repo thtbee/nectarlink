@@ -90,13 +90,14 @@ enum Command {
         #[arg(requires = "action")]
         files: Vec<PathBuf>,
         /// The device, by ID or name. For a player, the one it's on (none for this PC's).
-        #[arg(long, requires = "action")]
+        #[arg(long, requires = "action", allow_hyphen_values = true)]
         device: Option<String>,
         /// The player, for play, pause, next and previous.
-        #[arg(long, requires = "action")]
+        #[arg(long, requires = "action", allow_hyphen_values = true)]
         player: Option<String>,
         /// The notification's key, for dismiss and reply.
-        #[arg(long, requires = "action")]
+        // A key can start with a dash: Android's `-1|...` is for all users. So can a name.
+        #[arg(long, requires = "action", allow_hyphen_values = true)]
         key: Option<String>,
     },
 }
@@ -142,4 +143,22 @@ fn main() -> anyhow::Result<()> {
         }
     })?;
     std::process::exit(code);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_notification_for_all_users_can_be_dismissed() {
+        let key = "-1|com.android.systemui|3|low_battery|10088";
+        let words = ["nectarlink-agent", "widget", "dismiss", "--device", "-Pixel", "--key", key];
+        let Command::Widget { action, device, key: named, player, files, .. } =
+            Cli::try_parse_from(words).expect("a key like any other").command
+        else {
+            panic!("a widget's button");
+        };
+        assert_eq!((action.as_deref(), device.as_deref()), (Some("dismiss"), Some("-Pixel")));
+        assert_eq!((named.as_deref(), player, files), (Some(key), None, Vec::new()));
+    }
 }
