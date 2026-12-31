@@ -227,7 +227,7 @@ internal enum class SettingRow(
     AUTO_WIRELESS("power.autoWd", sec(SettingsSection.POWER), R.string.elevated_turn_on_wireless, R.string.elevated_turn_on_wireless_hint, "ADB", RowGate.ELEVATED_SETUP, listOf(R.string.elevated_title)),
     STAY_WITHOUT_WIFI("power.withoutWifi", sec(SettingsSection.POWER), R.string.elevated_without_wifi, R.string.elevated_without_wifi_hint, "ADB", RowGate.ELEVATED_SETUP),
     WATCHDOG("power.watchdog", sec(SettingsSection.POWER), R.string.elevated_watchdog_title, R.string.elevated_watchdog_hint, "watchdog background kill", RowGate.ELEVATED_SETUP),
-    PERM_OVERLAY("perm.overlay", sec(SettingsSection.POWER), R.string.settings_perm_overlay, R.string.unlock_prompt_directly_hint, gate = RowGate.NOT_PLAY),
+    PERM_OVERLAY("perm.overlay", sec(SettingsSection.POWER), R.string.settings_perm_overlay, R.string.unlock_prompt_directly_hint, gate = RowGate.NOT_PLAY, also = listOf(R.string.settings_notifications)),
     PERM_APPS("perm.apps", sec(SettingsSection.POWER), R.string.disclosure_apps_title, gate = RowGate.PLAY),
 
     // Notifications
@@ -268,21 +268,21 @@ internal enum class SettingRow(
     ),
     STYLUS("screen.stylus", sec(SettingsSection.SCREEN), R.string.settings_stylus, R.string.settings_stylus_use_as_pen_hint, "S Pen", RowGate.STYLUS),
     HIDE_KEYBOARD("screen.kb", sec(SettingsSection.SCREEN), R.string.settings_hide_phone_keyboard, R.string.settings_hide_phone_keyboard_hint, "IME", also = listOf(R.string.walkthrough_power_assist_title)),
-    WHEEL_FINGER("screen.wheel", sec(SettingsSection.SCREEN), R.string.settings_wheel_finger, R.string.settings_wheel_finger_hint, "mouse touchpad"),
+    WHEEL_FINGER("screen.wheel", sec(SettingsSection.SCREEN), R.string.settings_wheel_finger, R.string.settings_wheel_finger_hint, "mouse touchpad wheel"),
     PERM_DND("perm.dnd", sec(SettingsSection.SCREEN), R.string.dnd_access_title, words = "DND"),
     PERM_BRIGHTNESS("perm.brightness", sec(SettingsSection.SCREEN), R.string.write_settings_title),
 
     // Sound and media
     PC_MEDIA("sound.media", sec(SettingsSection.SOUND), R.string.settings_pc_media_notification, R.string.settings_pc_media_notification_hint, "media controls"),
     VOLUME_KEYS("sound.vol", sec(SettingsSection.SOUND), R.string.settings_volume_keys_control_pc, R.string.settings_volume_keys_control_pc_hint),
-    PAUSE_ON_PC_SOUND_STOP("sound.pauseOnStop", sec(SettingsSection.SOUND), R.string.settings_pause_media_on_pc_sound_stop, R.string.settings_pause_media_on_pc_sound_stop_hint),
+    PAUSE_ON_PC_SOUND_STOP("sound.pauseOnStop", sec(SettingsSection.SOUND), R.string.settings_pause_media_on_pc_sound_stop, R.string.settings_pause_media_on_pc_sound_stop_hint, also = listOf(R.string.media_where_phone_speaker)),
     SOUND_BUFFER("sound.buffer", sec(SettingsSection.SOUND), R.string.settings_pc_sound_buffer, R.string.settings_pc_sound_buffer_hint),
     RING_SOUND("sound.ring", sec(SettingsSection.SOUND), R.string.settings_ring_sound, R.string.settings_ring_sound_picker),
 
     // Connection
     MOBILE_DATA("conn.mobile", sec(SettingsSection.CONNECTION), R.string.guide_away_title, R.string.settings_mobile_data_body, "LTE 5G Wi-Fi"),
     RELAY("conn.relay", sec(SettingsSection.CONNECTION), R.string.settings_relay_servers, R.string.settings_relay_hint, "Iroh relay"),
-    USB_ONLY("conn.usb", sec(SettingsSection.CONNECTION), R.string.settings_usb_only_title, R.string.settings_usb_only_body, "USB"),
+    USB_ONLY("conn.usb", sec(SettingsSection.CONNECTION), R.string.settings_usb_only_title, R.string.settings_usb_only_body, "USB Wi-Fi", also = listOf(R.string.guide_away_title)),
     BLUETOOTH("conn.bt", sec(SettingsSection.CONNECTION), R.string.settings_bluetooth_link_title, R.string.settings_bluetooth_link_body, "Bluetooth"),
     KNOWN_NETWORKS("conn.known", sec(SettingsSection.CONNECTION), R.string.reconnect_known_only_title, R.string.reconnect_known_only_body, "Wi-Fi"),
     GIVE_UP("conn.giveup", sec(SettingsSection.CONNECTION), R.string.reconnect_give_up_title, R.string.reconnect_give_up_body),

@@ -105,6 +105,12 @@ class SettingsSearchTest {
             "elevated" to SettingRow.DEV_MANAGE_APPS,
             "elevated" to SettingRow.DEV_AUTO_START,
             "assist" to SettingRow.HIDE_KEYBOARD,
+            "notification" to SettingRow.PERM_OVERLAY,
+            "mouse wheel" to SettingRow.WHEEL_FINGER,
+            "touchpad" to SettingRow.WHEEL_FINGER,
+            "speaker" to SettingRow.PAUSE_ON_PC_SOUND_STOP,
+            "wi-fi" to SettingRow.USB_ONLY,
+            "mobile data" to SettingRow.USB_ONLY,
         )
         for ((word, row) in words) assertTrue("$word finds ${row.key}", search(word).any { it.row == row })
     }
