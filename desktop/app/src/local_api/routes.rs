@@ -160,7 +160,11 @@ async fn handle_post_send(body: &[u8]) -> Reply {
         match gateway.api(action, args).await {
             Ok(permit) => permits.push((action, permit)),
             Err(e) => {
-                permits.into_iter().for_each(|(_, permit)| permit.done(false));
+                // The tool sends all of it again: what was allowed isn't asked about anew.
+                let waits = e.code == nectarlink_actions::Code::ConfirmationPending;
+                for (_, permit) in permits {
+                    if waits { permit.waits() } else { permit.done(false) }
+                }
                 return leave::refused(&e, invalid);
             }
         }
