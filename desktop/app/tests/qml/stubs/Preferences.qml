@@ -570,6 +570,7 @@ QtObject {
     property int batteryLowThreshold: 20
     property bool bluetoothLink: false
     function chooseReceivedFolder(url) {}
+    function choosePhonesFolder(url) {}
     function chooseRecordingsFolder(url) {}
     function chooseRingSound(url) {}
     property bool clearCopiedOtp: false
@@ -672,6 +673,9 @@ QtObject {
     property string receivedFolder: ""
     property bool receivedFolderIsDefault: true
     property bool receivedFolderUnavailable: false
+    property string phonesFolder: ""
+    property bool phonesFolderIsDefault: true
+    property bool phonesFolderUnavailable: false
     property string recordingsFolder: ""
     property bool recordingsFolderIsDefault: true
     property string recordingsFormat: "m4a"
@@ -684,6 +688,7 @@ QtObject {
     function removeFolderSyncRule(ruleId) {}
     function resetAllHomeLayouts() { return false }
     function resetReceivedFolder() {}
+    function resetPhonesFolder() {}
     function resetRecordingsFolder() {}
     function resetRingSound() {}
     function restartWalkthrough() {}

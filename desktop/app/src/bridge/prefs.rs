@@ -270,6 +270,12 @@ pub mod qobject {
         /// The folder chosen for received files can't take files, so they
         /// go to `Downloads\Nectarlink` for now.
         #[qproperty(bool, received_folder_unavailable)]
+        /// The folder the phones' folders are mounted in (Linux; empty elsewhere).
+        #[qproperty(QString, phones_folder)]
+        /// Whether that's `~/Nectarlink`, with no other chosen.
+        #[qproperty(bool, phones_folder_is_default)]
+        /// The folder chosen for them can't be used, so they're in `~/Nectarlink` for now.
+        #[qproperty(bool, phones_folder_unavailable)]
         /// Timeline retention in days (`0` means keep up to 5,000 entries regardless of age).
         #[qproperty(i32, timeline_retention_days)]
         /// Chat notes on this PC are deleted after this many days (`0`: off,
@@ -580,6 +586,12 @@ pub mod qobject {
         /// Saves received files in `Downloads\Nectarlink` again.
         #[qinvokable]
         fn reset_received_folder(self: Pin<&mut Preferences>);
+        /// Sets the folder the phones' folders are mounted in (Linux).
+        #[qinvokable]
+        fn choose_phones_folder(self: Pin<&mut Preferences>, url: &QString);
+        /// Mounts them in `~/Nectarlink` again.
+        #[qinvokable]
+        fn reset_phones_folder(self: Pin<&mut Preferences>);
         /// Adds a folder sync rule between a phone folder and a PC folder.
         #[qinvokable]
         fn add_folder_sync_rule(
@@ -1072,6 +1084,10 @@ pub struct PreferencesRust {
     recordings_pick: u64,
     received_folder_is_default: bool,
     received_folder_unavailable: bool,
+    phones_folder: QString,
+    phones_pick: u64,
+    phones_folder_is_default: bool,
+    phones_folder_unavailable: bool,
     timeline_retention_days: i32,
     chat_retention_days: i32,
     start_empty: QString,
@@ -1389,6 +1405,7 @@ impl qobject::Preferences {
         self.as_mut().refresh_local_api_state();
         // The folder for received files may have gone away or come back.
         self.as_mut().show_received_folder();
+        self.as_mut().show_phones_folder();
         self.as_mut().refresh_desktop_shortcuts();
         let taken = QString::from(&crate::hotkey_keys::taken().join("\n"));
         if *self.taken_hotkeys() != taken {
@@ -2097,6 +2114,57 @@ impl qobject::Preferences {
         self.as_mut().set_received_folder_unavailable(core_host::downloads_dir_passed_over());
     }
 
+    pub fn choose_phones_folder(mut self: Pin<&mut Self>, url: &QString) {
+        let pick = self.phones_pick.wrapping_add(1);
+        self.as_mut().rust_mut().phones_pick = pick;
+        let Some(path) = local_folder(url, "phones' folders") else {
+            return;
+        };
+        let qt = self.qt_thread();
+        // The folder's drive may take a moment to answer.
+        nectarlink_core::threads::spawn("phones-folder", move || {
+            // As the system lists what's mounted there.
+            let dir = std::fs::canonicalize(&path).ok().filter(|dir| takes_phones(dir));
+            let _ = qt.queue(move |p| {
+                if p.phones_pick != pick {
+                    return;
+                }
+                match dir {
+                    Some(dir) => p.use_phones_folder(Some(dir)),
+                    None => folder_unwritable("phones' folders"),
+                }
+            });
+        });
+    }
+
+    pub fn reset_phones_folder(mut self: Pin<&mut Self>) {
+        let pick = self.phones_pick.wrapping_add(1);
+        self.as_mut().rust_mut().phones_pick = pick;
+        self.use_phones_folder(None);
+    }
+
+    fn use_phones_folder(mut self: Pin<&mut Self>, folder: Option<PathBuf>) {
+        crate::settings::set_phones_folder(folder);
+        #[cfg(target_os = "linux")]
+        crate::platform::storage::phones_folder_chosen();
+        self.as_mut().show_phones_folder();
+        self.save();
+    }
+
+    /// Shows where the phones' folders are now.
+    fn show_phones_folder(mut self: Pin<&mut Self>) {
+        #[cfg(target_os = "linux")]
+        let (dir, unavailable) = (
+            crate::platform::storage::phones_folder().unwrap_or_default(),
+            crate::platform::storage::phones_folder_passed_over(),
+        );
+        #[cfg(not(target_os = "linux"))]
+        let (dir, unavailable) = (PathBuf::new(), false);
+        self.as_mut().set_phones_folder(QString::from(&dir.to_string_lossy().into_owned()));
+        self.as_mut().set_phones_folder_is_default(crate::settings::phones_folder().is_none());
+        self.as_mut().set_phones_folder_unavailable(unavailable);
+    }
+
     pub fn reset_recordings_folder(mut self: Pin<&mut Self>) {
         let default = crate::recordings::default_folder();
         let pick = self.recordings_pick.wrapping_add(1);
@@ -2713,6 +2781,7 @@ impl qobject::Preferences {
             clipboard_auto_copy_received_files: p.clipboard_auto_copy_received_files,
             open_shared_files: p.open_shared_files,
             received_folder: crate::settings::received_folder(),
+            phones_folder: crate::settings::phones_folder(),
             screen_edge_drop: p.screen_edge_drop,
             screen_edge_drop_side: match String::from(&p.screen_edge_drop_side).as_str() {
                 side if side.eq_ignore_ascii_case("left") => "left".to_owned(),

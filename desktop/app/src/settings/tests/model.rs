@@ -332,6 +332,7 @@ fn round_trips_and_defaults() {
         clipboard_auto_copy_received_files: false,
         open_shared_files: true,
         received_folder: Some(PathBuf::from(r"D:\Phone")),
+        phones_folder: Some(PathBuf::from("/mnt/phones")),
         screen_edge_drop: true,
         screen_edge_drop_side: "left".into(),
         sync_wifi_only: true,

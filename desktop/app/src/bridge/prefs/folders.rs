@@ -48,6 +48,19 @@ pub(super) fn local_folder(url: &QString, what: &str) -> Option<PathBuf> {
     Some(path)
 }
 
+/// Whether the phones' folders can be mounted in `dir`, which only Linux does.
+pub(super) fn takes_phones(dir: &std::path::Path) -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        crate::platform::storage::takes_phones(dir)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = dir;
+        false
+    }
+}
+
 pub(super) fn folder_unwritable(what: &str) {
     tracing::warn!(what, "the folder picked can't take files");
     crate::bridge::app::show_message(tr!(

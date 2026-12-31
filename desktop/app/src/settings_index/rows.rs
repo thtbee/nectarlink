@@ -145,6 +145,9 @@ pub(super) const SETTINGS: &[Setting] = &[
     row("files", "Screen-edge file drop").english("drag and drop"),
     row("files", "Drop edge").on(WINDOWS),
     row("files", "Save received files in").words(noop!("SettingsSearch", "download folder, save location")),
+    row("files", "Show the phones' folders in")
+        .on(LINUX)
+        .words(noop!("SettingsSearch", "drive, browse phone storage")),
     row("files", "Open files shared from the phone"),
     row("files", "Copy received files"),
     row("files", "LocalSend on local network").english("AirDrop, nearby share"),
