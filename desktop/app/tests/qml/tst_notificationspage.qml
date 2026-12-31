@@ -111,6 +111,8 @@ Item {
             page.deviceName = ""
             page.deviceFilter = ""
             page.confirmClearAll = false
+            page.active = true
+            AppController.clearNotificationsAsked = false
             const search = findChild(page, "searchInput")
             if (search)
                 search.text = ""
@@ -292,6 +294,51 @@ Item {
             tryVerify(() => !confirmBar.visible, 1000)
             compare(NotificationList.dismissAllCalls.length, 1)
             compare(NotificationList.dismissAllCalls[0], "")
+        }
+
+        // Clear phone notifications in the tray's menu: asked here, about every phone.
+        function test_the_tray_menu_asks_about_every_phone() {
+            setDevices([
+                { deviceId: "dev-1", name: "Pixel 9", kind: "phone" },
+                { deviceId: "dev-2", name: "Galaxy", kind: "phone" }
+            ])
+            setRows([
+                { deviceId: "dev-1", deviceName: "Pixel 9", key: "k1", title: "One", text: "First" },
+                { deviceId: "dev-2", deviceName: "Galaxy", key: "k2", title: "Two", text: "Second" }
+            ])
+            const confirmBar = findChild(page, "confirmClearBar")
+            page.deviceFilter = "dev-1"
+            findChild(page, "searchInput").text = "One"
+
+            // Another page is on show: it waits for this one.
+            page.active = false
+            AppController.clearNotificationsAsked = true
+            wait(50)
+            compare(AppController.clearNotificationsAsked, true)
+            page.active = true
+            tryVerify(() => confirmBar.visible, 1000)
+            compare(AppController.clearNotificationsAsked, false)
+            compare(page.deviceFilter, "")
+            compare(NotificationList.dismissAllCalls.length, 0, "nothing goes before a yes")
+            tryVerify(() => findChild(page, "cancelClearButton").activeFocus, 1000)
+
+            const confirmBtn = findChild(page, "confirmClearButton")
+            waitForRendering(confirmBtn, 500)
+            mouseClick(confirmBtn)
+            compare(NotificationList.dismissAllCalls, [""])
+            verify(!page.confirmClearAll)
+
+            // It was only about then: the page doesn't ask again by itself.
+            page.active = false
+            page.active = true
+            wait(50)
+            verify(!page.confirmClearAll)
+
+            // Gone meanwhile: nothing to ask about.
+            setRows([])
+            AppController.clearNotificationsAsked = true
+            tryCompare(AppController, "clearNotificationsAsked", false)
+            verify(!page.confirmClearAll)
         }
 
         function test_empty_state_and_notification_access_guidance() {

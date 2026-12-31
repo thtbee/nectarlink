@@ -673,18 +673,6 @@ fn latest(s: &AppState) -> (String, String, String, String, String) {
         .unwrap_or_default()
 }
 
-fn dismissible_for(s: &AppState, device: Option<DeviceId>) -> Vec<NotificationView> {
-    s.notifications
-        .iter()
-        .filter(|n| {
-            device.is_none_or(|id| n.device == id)
-                && !n.notification.ongoing
-                && s.app_rule(&n.notification.app) != AppRule::Hidden
-        })
-        .cloned()
-        .collect()
-}
-
 fn key_of(row: &Row) -> (DeviceId, String) {
     (row.view.device, row.view.notification.key.clone())
 }
@@ -940,22 +928,7 @@ impl qobject::NotificationModel {
             let Ok(dev_id) = dev_str.parse::<DeviceId>() else { return };
             Some(dev_id)
         };
-        let views = core_host::host().hub.read(|s| dismissible_for(s, filter_dev));
-        if views.is_empty() {
-            return;
-        }
-        let count = views.len();
-        let label = if count == 1 {
-            tr!("Notifications", "Notification dismissed")
-        } else {
-            tr!("Notifications", "Dismissed %1 notifications", count)
-        };
-        let targets: Vec<(String, String)> =
-            views.iter().map(|v| (v.device.to_string(), v.notification.key.clone())).collect();
-        core_host::host().hub.update(|s| s.record_dismissed(views, label));
-        for (target_dev, key) in targets {
-            crate::notifications::dismiss(&target_dev, key);
-        }
+        crate::notifications::dismiss_all(filter_dev);
     }
 
     pub fn toggle_group(&self, app: &QString) {
@@ -1282,7 +1255,7 @@ mod tests {
     }
 
     #[test]
-    fn dismissible_for_filters_by_device_or_clears_all() {
+    fn clear_all_takes_one_device_or_every_one() {
         let phone_a = DeviceId([1; 32]);
         let phone_b = DeviceId([2; 32]);
         let mut s = AppState::default();
@@ -1321,11 +1294,10 @@ mod tests {
         });
         s.set_app_rule("com.hidden", AppRule::Hidden);
 
-        let only_a: Vec<String> =
-            dismissible_for(&s, Some(phone_a)).into_iter().map(|v| v.notification.key).collect();
+        let only_a: Vec<String> = s.dismissible(Some(phone_a)).map(|v| v.notification.key.clone()).collect();
         assert_eq!(only_a, ["a1"]);
 
-        let all: Vec<String> = dismissible_for(&s, None).into_iter().map(|v| v.notification.key).collect();
+        let all: Vec<String> = s.dismissible(None).map(|v| v.notification.key.clone()).collect();
         assert_eq!(all.len(), 2);
         assert!(all.iter().any(|k| k == "a1"));
         assert!(all.iter().any(|k| k == "b1"));

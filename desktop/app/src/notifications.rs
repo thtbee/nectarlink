@@ -1382,6 +1382,27 @@ pub fn dismiss(device: &str, key: String) {
     });
 }
 
+/// Clear all, for `device` or every phone: here and on the phone, with Undo in the feed for
+/// a moment.
+pub fn dismiss_all(device: Option<DeviceId>) {
+    let views: Vec<_> = core_host::host().hub.read(|s| s.dismissible(device).cloned().collect());
+    let count = views.len();
+    if count == 0 {
+        return;
+    }
+    let label = if count == 1 {
+        tr!("Notifications", "Notification dismissed")
+    } else {
+        tr!("Notifications", "Dismissed %1 notifications", count)
+    };
+    let targets: Vec<(String, String)> =
+        views.iter().map(|v| (v.device.to_string(), v.notification.key.clone())).collect();
+    core_host::host().hub.update(|s| s.record_dismissed(views, label));
+    for (device, key) in targets {
+        dismiss(&device, key);
+    }
+}
+
 /// Runs an action of a pop-up on the phone, for the chat the pop-up shows: refused when the
 /// notification shows another one by now.
 fn run_popup_action(device: &str, key: String, action: String, reply: Option<String>) {
