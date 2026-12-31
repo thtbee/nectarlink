@@ -122,21 +122,48 @@ impl Platform for DesktopPlatform {
         platform::browser::use_physical_pixels();
         let displays = platform::displays::list();
         let labels = platform::displays::labels(&displays);
-        displays
+        // One that nobody looked at is off the desktop, and comes back when it's asked for.
+        let away = platform::extra_monitor::away(&displays);
+        // Numbers for all or for none, as for those that are there.
+        let last = labels.iter().map(|label| label.number).max().flatten();
+        let place = |primary: bool, left: i32, top: i32| (!primary, left, top);
+        let mut all: Vec<_> = displays
             .into_iter()
             .zip(labels)
-            .take(nectarlink_protocol::messages::mirror::MAX_DISPLAYS)
-            .map(|(d, label)| nectarlink_core::MirrorDisplay {
-                id: d.id(),
-                width: d.width(),
-                height: d.height(),
-                primary: d.primary,
-                preview: if capture.is_some() { pc_mirror::display_thumbnail(d) } else { Vec::new() },
-                number: label.number,
-                name: label.name,
-                is_virtual: label.is_virtual,
+            .map(|(d, label)| {
+                let display = nectarlink_core::MirrorDisplay {
+                    id: platform::extra_monitor::id_of(d),
+                    width: d.width(),
+                    height: d.height(),
+                    primary: d.primary,
+                    preview: if capture.is_some() { pc_mirror::display_thumbnail(d) } else { Vec::new() },
+                    number: label.number,
+                    name: label.name,
+                    is_virtual: label.is_virtual,
+                };
+                (place(d.primary, d.rect.left, d.rect.top), display)
             })
-            .collect()
+            .collect();
+        all.extend(away.into_iter().zip(1..).filter_map(|(extra, further)| {
+            let area = extra.away?.area;
+            let display = nectarlink_core::MirrorDisplay {
+                id: extra.id,
+                width: area.width,
+                height: area.height,
+                primary: false,
+                preview: Vec::new(),
+                number: last
+                    .map(|last| last + further)
+                    .filter(|number| *number <= nectarlink_core::MirrorDisplay::MAX_NUMBER),
+                name: extra.name,
+                is_virtual: Some(true),
+            };
+            Some((place(false, area.left, area.top), display))
+        }));
+        // Each where it was before: of two alike, a viewer goes by that.
+        all.sort_by_key(|(place, _)| *place);
+        let most = nectarlink_protocol::messages::mirror::MAX_DISPLAYS;
+        all.into_iter().take(most).map(|(_, display)| display).collect()
     }
     /// Only the monitors this phone's Wayland portal session was granted, and
     /// without previews: the portal offers no way to look at them first.

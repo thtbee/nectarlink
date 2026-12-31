@@ -518,6 +518,7 @@ fn set_runtime_values(s: &Settings) {
     set_notification_badge_all(s.notification_badge_all);
     set_mirror_quality(&s.mirror_quality);
     set_pc_screen_quality(s.pc_screen_resolution, s.pc_screen_fps);
+    set_extra_monitor_follows(s.extra_monitor_follows);
     set_obs_settings(s.obs_port, s.obs_password.clone());
     set_nectar_island(s.nectar_island);
     set_nectar_island_calls(s.nectar_island_calls);
@@ -585,6 +586,7 @@ fn assert_runtime_values(s: &Settings) {
     assert_eq!(mirror_quality(), crate::mirror::Quality::parse(&s.mirror_quality));
     #[cfg(any(windows, target_os = "linux"))]
     assert_eq!(pc_screen_quality(), (s.pc_screen_resolution, s.pc_screen_fps));
+    assert_eq!(extra_monitor_follows(), s.extra_monitor_follows);
     assert_eq!(obs_settings(), (s.obs_port, s.obs_password.clone()));
     assert_eq!(nectar_island(), s.nectar_island);
     assert_eq!(nectar_island_calls(), s.nectar_island_calls);
@@ -656,6 +658,7 @@ fn every_runtime_value_starts_at_the_default_and_reads_back_what_was_set() {
         mirror_quality: "sharper".into(),
         pc_screen_resolution: 1080,
         pc_screen_fps: 60,
+        extra_monitor_follows: false,
         obs_port: 4460,
         obs_password: Some("sealed".into()),
         nectar_island: true,

@@ -613,6 +613,7 @@ QtObject {
     property bool openSharedFiles: false
     property string ownName: ""
     property int pcScreenFps: 30
+    property bool extraMonitorFollows: true
     property int pcScreenResolution: 1080
     property string besidePlaces: "[]"
     // Three monitors as in the design: 2 is the main one, 1 to its left, 3 above it.
