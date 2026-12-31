@@ -202,7 +202,7 @@ class SettingsFileTest {
             "a button, page or link, not a setting" to listOf(
                 SettingRow.STYLUS, SettingRow.RESET_HOME, SettingRow.EXPORT_SETTINGS, SettingRow.IMPORT_SETTINGS, SettingRow.PRIVACY_POLICY,
                 SettingRow.REPORT, SettingRow.YOUR_REPORTS, SettingRow.GUIDE, SettingRow.WALKTHROUGH, SettingRow.UPDATE_CHECK,
-                SettingRow.LICENSES, SettingRow.DEV_WIFI_SHARE,
+                SettingRow.LICENSES, SettingRow.DEV_WIFI_SHARE, SettingRow.WIDGETS,
                 SettingRow.DISCORD, SettingRow.X, SettingRow.GITHUB, SettingRow.SUPPORT, SettingRow.QUIT,
             ),
         ).flatMap { it.second }

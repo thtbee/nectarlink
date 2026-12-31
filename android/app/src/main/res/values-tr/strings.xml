@@ -1153,6 +1153,11 @@
     <string name="widget_unlock_pc_named">%1$s kilidini aç</string>
     <string name="widget_unlock_asking">%1$s kilidi açılıyor… İstendiğinde parmak izinizle onaylayın.</string>
     <string name="widget_unlock_offline">%1$s bağlı değil, bu yüzden şu an kilidi açılamıyor.</string>
+    <string name="widget_settings_title">Ana ekran widget\'ları</string>
+    <string name="widget_settings_hint">Her widget\'ın renklerini ve işlemlerini seçin.</string>
+    <string name="widget_look_app">Uygulamayla aynı</string>
+    <string name="widget_actions_order">Bu sırayla, widget\'a sığdığı kadar.</string>
+    <string name="widget_settings_empty">Henüz NectarLink widget\'ı yok. Ana ekranda boş bir yere basılı tutun, ardından Widget\'lar\'ı seçin.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Bilgisayar yakındayken uyandır</string>

@@ -1113,6 +1113,11 @@
     <string name="widget_unlock_pc_named">باز کردن قفل %1$s</string>
     <string name="widget_unlock_asking">در حال باز کردن قفل %1$s… وقتی خواسته شد با اثر انگشت تأیید کنید.</string>
     <string name="widget_unlock_offline">‏%1$s وصل نیست، پس الان نمی‌شود قفلش را باز کرد.</string>
+    <string name="widget_settings_title">ویجت‌های صفحه اصلی</string>
+    <string name="widget_settings_hint">رنگ‌ها و کارهای هر ویجت را انتخاب کنید.</string>
+    <string name="widget_look_app">مثل برنامه</string>
+    <string name="widget_actions_order">به همین ترتیب، تا جایی که در اندازه ویجت جا شود.</string>
+    <string name="widget_settings_empty">هنوز ویجتی از NectarLink ندارید. جای خالی صفحه اصلی را لمس کنید و نگه دارید، سپس ویجت‌ها را انتخاب کنید.</string>
     <string name="companion_wake_title">بیدار شدن وقتی کامپیوتر نزدیک است</string>
     <string name="companion_wake_on">روشن</string>
     <string name="companion_wake_off">در اندروید ۱۲ به بالا، وقتی کامپیوتر در محدوده بلوتوث باشد گوشی NectarLink را بیدار می‌کند.</string>

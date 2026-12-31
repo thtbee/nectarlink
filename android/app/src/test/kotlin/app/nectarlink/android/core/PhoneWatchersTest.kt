@@ -58,6 +58,8 @@ class PhoneWatchersTest {
         val renamed = paired.copy(devices = paired.devices.map { it.copy(name = "Study") })
         assertNotEquals("a new name", before, widgetInputs(renamed))
         assertNotEquals("a PC on the phone's own hotspot", before, widgetInputs(paired.copy(onOwnHotspot = true)))
+        val unlocks = paired.copy(devices = paired.devices.map { it.copy(unlockEnabled = true) })
+        assertNotEquals("an action picked for a widget that works now", before, widgetInputs(unlocks))
     }
 
     @Test

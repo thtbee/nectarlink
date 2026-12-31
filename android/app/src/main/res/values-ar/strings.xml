@@ -1129,6 +1129,11 @@
     <string name="widget_unlock_pc_named">فتح قفل %1$s</string>
     <string name="widget_unlock_asking">جارٍ فتح قفل %1$s… أكّد ببصمة إصبعك عند الطلب.</string>
     <string name="widget_unlock_offline">%1$s غير متصل، لذا لا يمكن فتح قفله الآن.</string>
+    <string name="widget_settings_title">أدوات الشاشة الرئيسية</string>
+    <string name="widget_settings_hint">اختر ألوان كل أداة وإجراءاتها.</string>
+    <string name="widget_look_app">مثل التطبيق</string>
+    <string name="widget_actions_order">بهذا الترتيب، وبقدر ما يتسع له حجم الأداة.</string>
+    <string name="widget_settings_empty">لا توجد أدوات NectarLink بعد. المس مكانًا فارغًا في الشاشة الرئيسية مع الاستمرار، ثم اختر الأدوات.</string>
     <string name="companion_wake_title">الإيقاظ عندما يكون الكمبيوتر قريبًا</string>
     <string name="companion_wake_on">يعمل</string>
     <string name="companion_wake_off">على Android 12 والإصدارات الأحدث، يوقظ هاتفك NectarLink عندما يكون الكمبيوتر في نطاق Bluetooth.</string>

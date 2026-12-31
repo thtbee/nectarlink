@@ -8,6 +8,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.service.notification.NotificationListenerService
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
@@ -74,6 +76,9 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
         Preferences.forgetOldPhone(this)
         // Before anything reads whether NectarLink is quit: Android's Stop button counts as that.
         val lastExit = app.nectarlink.android.service.AndroidStop.noteAtStart(this)
+        lastConfig = Configuration(resources.configuration)
+        // The widgets already on the home screen keep their look (#1442).
+        scope.launch(Dispatchers.IO) { app.nectarlink.android.widget.WidgetConfigs.rememberPlaced(this@NectarlinkApplication) }
         // Before the core starts: its network code reads the phone's DNS servers.
         app.nectarlink.android.core.AndroidContext.install(this)
         // Before anything reads a setting: an import of another phone's, if the app stopped during it.
@@ -151,6 +156,17 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
                 startInBackground()
             }
         }
+    }
+
+    private var lastConfig: Configuration? = null
+
+    /** Widgets show the phone's language and text size, and before Android 12 its night mode is drawn into them. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super<Application>.onConfigurationChanged(newConfig)
+        val changed = lastConfig?.diff(newConfig) ?: 0
+        lastConfig = Configuration(newConfig)
+        if (changed and WIDGET_CONFIG == 0) return
+        scope.launch(Dispatchers.IO) { app.nectarlink.android.widget.Widgets.redraw(this@NectarlinkApplication) }
     }
 
     override fun onStart(owner: LifecycleOwner) {
@@ -263,6 +279,14 @@ class NectarlinkApplication : Application(), DefaultLifecycleObserver {
     companion object {
         const val STOP_DELAY_MS = 5_000L
         private const val REMINDERS_DELAY_MS = 5_000L
+
+        /** Android's CONFIG_ASSETS_PATHS, which its SDK keeps to itself: new Material You colours come with it. */
+        private const val CONFIG_ASSETS_PATHS = Int.MIN_VALUE
+
+        /** What of the phone's configuration the widgets are drawn from, not how it's turned. */
+        private const val WIDGET_CONFIG = ActivityInfo.CONFIG_UI_MODE or ActivityInfo.CONFIG_LOCALE or
+            ActivityInfo.CONFIG_LAYOUT_DIRECTION or ActivityInfo.CONFIG_FONT_SCALE or ActivityInfo.CONFIG_DENSITY or
+            CONFIG_ASSETS_PATHS
         const val STOP_IDLE_DEBOUNCE_MS = 2_000L
     }
 }

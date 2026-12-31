@@ -1162,6 +1162,11 @@
     <string name="widget_unlock_pc_named">Desbloquear %1$s</string>
     <string name="widget_unlock_asking">Desbloqueando %1$s… Confirma con tu huella cuando se te pida.</string>
     <string name="widget_unlock_offline">%1$s no está conectado, así que no se puede desbloquear ahora.</string>
+    <string name="widget_settings_title">Widgets de la pantalla de inicio</string>
+    <string name="widget_settings_hint">Elige los colores y las acciones de cada widget.</string>
+    <string name="widget_look_app">Igual que la app</string>
+    <string name="widget_actions_order">En este orden, tantas como quepan en el widget.</string>
+    <string name="widget_settings_empty">Aún no hay widgets de NectarLink. Mantén pulsado un espacio vacío de la pantalla de inicio y elige Widgets.</string>
 
     <!-- Companion Device Manager proximity wake -->
     <string name="companion_wake_title">Activar cuando el PC esté cerca</string>

@@ -65,6 +65,7 @@ import app.nectarlink.android.ui.theme.glassModalContainerColor
 import app.nectarlink.android.ui.theme.normalizeHomeCardHex
 import app.nectarlink.android.update.UpdateRows
 import app.nectarlink.android.update.UpdateCheckRow
+import app.nectarlink.android.widget.WidgetSetupActivity
 
 /** Which side the app starts from in Arabic and Persian (#1696); the screen turns at once. */
 @Composable
@@ -86,7 +87,7 @@ private fun SettingsCardScope.DirectionRow(env: SettingsEnv) {
 /**
  * Appearance: the app's language first (with its direction in Arabic and Persian), then the
  * theme (four looks as tiles, the mode, and the colour choices the look has), then what Home
- * shows.
+ * shows, and the widgets on the phone's own home screen.
  */
 @Composable
 internal fun AppearancePage(env: SettingsEnv) {
@@ -205,6 +206,15 @@ internal fun AppearancePage(env: SettingsEnv) {
             button = stringResource(R.string.home_reset),
             outlined = true,
             onClick = env.onResetHomeAll,
+        )
+    }
+
+    SettingsGroup(null) {
+        NavRow(
+            key = SettingRow.WIDGETS.key,
+            title = stringResource(R.string.widget_settings_title),
+            hint = stringResource(R.string.widget_settings_hint),
+            onClick = { context.startActivity(WidgetSetupActivity.listIntent(context)) },
         )
     }
 }

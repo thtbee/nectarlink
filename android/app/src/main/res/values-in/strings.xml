@@ -1900,6 +1900,11 @@
     <string name="widget_unlock_pc_named">Buka kunci %1$s</string>
     <string name="widget_unlock_asking">Membuka kunci %1$s… Konfirmasi dengan sidik jari Anda saat diminta.</string>
     <string name="widget_unlock_offline">%1$s tidak terhubung, jadi tidak bisa dibuka kuncinya sekarang.</string>
+    <string name="widget_settings_title">Widget layar utama</string>
+    <string name="widget_settings_hint">Pilih warna dan aksi untuk setiap widget.</string>
+    <string name="widget_look_app">Sama seperti aplikasi</string>
+    <string name="widget_actions_order">Dengan urutan ini, sebanyak yang muat di widget.</string>
+    <string name="widget_settings_empty">Belum ada widget NectarLink. Sentuh lama area kosong di layar utama, lalu pilih Widget.</string>
 
     <!-- Send queue -->
     <string name="send_queue_title_count">Menunggu dikirim · %1$d</string>
