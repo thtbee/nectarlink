@@ -3522,6 +3522,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         clearVideo = { id -> clearPcMirrorVideo(id) },
         backlog = inputBacklog,
         typingLost = { id -> _typingLost.tryEmit(id) },
+        isPictured = { id -> _pcMirrorConfig.value?.pcId == id },
     )
 
     /** Windows' administrator prompts of paired PCs, answered here ([AdminPrompts]). */

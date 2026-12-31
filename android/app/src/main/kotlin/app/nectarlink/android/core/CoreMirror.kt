@@ -51,6 +51,10 @@ internal class CoreMirror(
     private val typingLost: (String) -> Unit = {},
     /** How long a PC's question may go without an answer ([Why.ASKING]). */
     private val answerMs: Long = ANSWER_MS,
+    /** Core's: whether something of that PC shows here now. */
+    private val isPictured: (String) -> Boolean = { false },
+    /** How long a view that goes while its PC asks may take to come back ([stopPcMirror]). */
+    private val turnMs: Long = TURN_MS,
 ) {
     // Guarded by lock and cleared when the current core run stops.
     private var lastRequest: Job? = null
@@ -73,6 +77,9 @@ internal class CoreMirror(
 
     /** Ends [Why.ASKING] with a PC that doesn't say how it ended. */
     @Volatile private var answerTimer: Job? = null
+
+    /** Takes the question on a PC back, once the view that waits for its answer stays away. */
+    private val leaving = java.util.concurrent.ConcurrentHashMap<String, Job>()
 
     private val _held = MutableStateFlow<Held?>(null)
 
@@ -146,6 +153,7 @@ internal class CoreMirror(
         camera: Boolean,
         byPerson: Boolean,
     ): Job? {
+        leaving.remove(id)?.cancel()
         if (byPerson) letGo(id)
         viewing = id.takeIf { watch == null }
         if (isHeld(id)) {
@@ -233,15 +241,32 @@ internal class CoreMirror(
     /** The screen of [id] comes: allowed there after a refusal, say. */
     fun shows(id: String) = letGo(id)
 
-    /** Stops an active PC-to-phone screen mirror session (`mirror.stop`, session 0). */
+    /**
+     * Stops an active PC-to-phone screen mirror session (`mirror.stop`, session 0). While the PC
+     * asks its user, that takes the question away there. A view that only turns with the phone is
+     * back at once and waits on for the answer, so this waits for it.
+     */
     fun stopPcMirror(id: String) {
+        val asks = isAsking(id) && !isPictured(id)
         if (viewing == id) viewing = null
         captureFailed.compareAndSet(id, null)
         if (secureScreen.value?.pcId == id) secureScreen.value = null
         clearVideo(id)
-        enqueue { node ->
-            node.stopPcMirror(id)
+        if (!asks) {
+            tellStopped(id)
+            return
         }
+        val away = host.runScope?.launch {
+            delay(turnMs)
+            // Asked anew after this, it's another question.
+            stopAsking(id)
+            tellStopped(id)
+        } ?: return
+        leaving.put(id, away)?.cancel()
+    }
+
+    private fun tellStopped(id: String) {
+        enqueue { node -> node.stopPcMirror(id) }
     }
 
     /** Requests an immediate IDR keyframe from a paired PC streaming its screen. */
@@ -299,6 +324,9 @@ internal class CoreMirror(
 
         /** A PC's question stays open for a minute; one from before 0.1.9 doesn't say when it's over. */
         const val ANSWER_MS = 65_000L
+
+        /** A view that turns with the phone is gone for less. */
+        const val TURN_MS = 3_000L
     }
 }
 
