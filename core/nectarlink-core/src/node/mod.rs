@@ -465,6 +465,8 @@ pub(crate) struct Shared {
     pub(crate) link_tests: Mutex<std::collections::HashSet<DeviceId>>,
     /// Per-peer rate limiters and prompt state for remote input.
     pub(crate) remote: Mutex<crate::remote::RemoteState>,
+    /// What the requests being handled hold, over all sessions.
+    pub(crate) message_memory: crate::session::MessageMemory,
     /// Pens going to PCs and coming in from phones (`crate::pen`).
     pub(crate) pens: Mutex<crate::pen::Pens>,
     /// Phone side: administrator prompts of PCs shown here (`crate::secure_desktop`).
