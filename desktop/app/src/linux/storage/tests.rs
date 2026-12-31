@@ -128,6 +128,29 @@ fn a_chosen_folder_is_used_while_it_can_be() {
     assert!(in_a_phones_folder(&phone.join("DCIM")) && !in_a_phones_folder(dir.path()));
 }
 
+/// Without fuse3, or on a busy PC, the folder the user chose isn't to blame.
+#[test]
+fn a_chosen_folder_is_given_up_only_when_it_doesnt_take_phones() {
+    let (base, other) = (Path::new("/mnt/phones"), Path::new("/mnt/others"));
+    let pixel = base.join("Pixel");
+    assert!(says_something(&pixel, base, true, &[other.join("Galaxy")]));
+    assert!(!says_something(&pixel, base, false, &[]), "fuse3 isn't installed");
+    assert!(!says_something(&pixel, base, true, &[base.join("Galaxy")]), "another phone is in there");
+
+    let mut refusals = Refusals::default();
+    refusals.add(base);
+    assert!(!refusals.given_up(base), "once can be a busy PC");
+    refusals.worked(other);
+    refusals.add(base);
+    assert!(refusals.given_up(base) && !refusals.given_up(other));
+    refusals.worked(base);
+    assert!(!refusals.given_up(base));
+    refusals.add(base);
+    refusals.add(other);
+    refusals.add(base);
+    assert!(!refusals.given_up(base), "not in a row");
+}
+
 /// Somebody may have a folder of their own called like the phone.
 #[test]
 fn a_phone_is_never_mounted_over_the_users_files() {
