@@ -69,6 +69,10 @@ pub mod qobject {
         fn start(self: &PhoneMic, device: &QString);
         #[qinvokable]
         fn stop(self: &PhoneMic);
+        /// Uses this phone's microphone from now on.
+        #[qinvokable]
+        #[cxx_name = "choosePhone"]
+        fn choose_phone(self: &PhoneMic, device: &QString);
         #[qinvokable]
         #[cxx_name = "chooseOutput"]
         fn choose_output(self: &PhoneMic, id: &QString);
@@ -232,6 +236,12 @@ impl qobject::PhoneMic {
 
     pub fn stop(&self) {
         phone_mic::stop();
+    }
+
+    pub fn choose_phone(&self, device: &QString) {
+        if let Some(id) = super::parse_device(device) {
+            phone_mic::choose_phone(id);
+        }
     }
 
     pub fn choose_output(&self, id: &QString) {

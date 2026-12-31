@@ -5,6 +5,7 @@ import app.nectarlink
 
 // Settings, Sound and media: media controls, phone sound and the microphone.
 SettingsSection {
+    id: section
     required property Item page
     required property SettingsLogic settingsLogic
     required property OnDemand micOutputSheet
@@ -12,6 +13,17 @@ SettingsSection {
     required property Timer ringPreview
     required property OnDemand ringSoundPicker
 
+    // The paired phones and tablets (`[{ id, name }]`): another PC has no microphone to lend.
+    readonly property var phones: {
+        const out = []
+        if (DeviceList.revision < 0)
+            return out
+        for (let i = 0; i < DeviceList.count; i++) {
+            if (settingsLogic.roleOf(DeviceList.roleAt(i, "kind"), DeviceList.roleAt(i, "os")) !== "pc")
+                out.push({ id: DeviceList.deviceIdAt(i), name: DeviceList.deviceNameAt(i) })
+        }
+        return out
+    }
     settingsSection: "sound"
     iconPath: page.category("sound").icon
     title: page.sectionTitle("sound")
@@ -260,6 +272,34 @@ SettingsSection {
                             enabled: PhoneMic.phase !== "off" || (!PhoneMic.setupBusy && PhoneMic.device !== "" && !PhoneMic.cableMissing)
                             text: PhoneMic.phase === "off" ? qsTranslate("SettingsPage", "Start") : qsTranslate("SettingsPage", "Stop")
                             onClicked: PhoneMic.phase === "off" ? PhoneMic.start(PhoneMic.device) : PhoneMic.stop()
+                        }
+                    }
+                }
+
+                ListRow {
+                    id: micPhoneRow
+                    objectName: "micPhoneRow"
+                    width: parent.width
+                    visible: section.phones.length > 1
+                    subRow: true
+                    stackBelow: true
+                    title: qsTranslate("SettingsPage", "Phone")
+                    Flow {
+                        width: micPhoneRow.trailingRoom
+                        spacing: 8
+                        Repeater {
+                            objectName: "micPhoneRepeater"
+                            model: section.phones
+                            delegate: Chip {
+                                required property var modelData
+                                interactive: true
+                                // The one it's on stays until it's stopped.
+                                enabled: PhoneMic.phase === "off"
+                                text: modelData.name
+                                verbatim: true
+                                selected: PhoneMic.device === modelData.id
+                                onClicked: PhoneMic.choosePhone(modelData.id)
+                            }
                         }
                     }
                 }

@@ -179,7 +179,7 @@ On Windows and Linux, the phone's microphone can start by itself when an app ope
 - **The phone still decides.** It shows the same request as **Start**, and the microphone starts when you tap it, or right away with **Start the camera and microphone without asking** on for that PC (`Elevated`). The **Stop** notification and Android's microphone dot show as always.
 - When the phone loses its connection for a moment, its microphone starts again as soon as it's back, as long as the app still records. If the phone asks first, it asks again.
 - A microphone you started yourself isn't stopped. One you stop, on the PC or the phone, or a request you decline, isn't started again until the app closes the microphone and opens it anew.
-- It uses the first connected phone that allows its microphone, the same one **Start** in Settings asks. Bluetooth alone isn't enough.
+- It uses the phone chosen under **Phone** in **Settings › Sound and media**, or the one whose microphone you started last, and no other: while that phone is away, nothing starts. Until there is one, it's the first connected phone that allows its microphone. Bluetooth alone isn't enough.
 - An app that listens all the time, such as voice control, keeps the phone's microphone on while it's set to this one. Pick another microphone in that app, or as the system's default. Windows' own sound settings can count as an app too while they show the microphone's level.
 
 ### 5. Voice Recorder: Record on Phone, Save on PC

@@ -2791,6 +2791,7 @@ impl qobject::Preferences {
             webcam_source: crate::webcam::source().as_str().to_owned(),
             webcam_file: crate::webcam::video_file(),
             phone_mic_output: crate::phone_mic::chosen_output(),
+            phone_mic_phone: crate::phone_mic::chosen_phone().map(|phone| phone.to_string()),
             phone_mic_gain: crate::phone_mic::gain(),
             phone_mic_auto_start: crate::phone_mic::auto_start(),
             call_mic: crate::call_audio::chosen_mic(),

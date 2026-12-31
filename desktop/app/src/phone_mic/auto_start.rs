@@ -205,17 +205,26 @@ fn phone_to_start() -> Result<DeviceId, WhyNot> {
     if !auto_start() {
         return Err(WhyNot::SwitchOff);
     }
+    let chosen = chosen_phone();
     core_host::host().hub.read(|app| {
-        phone_for_apps(&app.devices, |id| {
+        phone_for_apps(&app.devices, chosen, |id| {
             app.matrices.get(id).and_then(|m| m.state("media.phone_mic")) == Some(FeatureState::Available)
         })
     })
 }
 
-/// The first connected phone that allows its microphone, the one **Start** in
-/// Settings asks. Bluetooth alone can't carry the sound.
-fn phone_for_apps(devices: &[DeviceView], allows: impl Fn(&DeviceId) -> bool) -> Result<DeviceId, WhyNot> {
-    let near = || devices.iter().filter(|d| !d.is_pc() && d.is_online());
+/// The `chosen` phone if it's connected and allows its microphone, and no other: nobody pressed
+/// anything here, so another phone's doesn't turn on. With none chosen yet, the first connected
+/// one that allows it, which **Start** in Settings asks. Bluetooth alone can't carry the sound.
+fn phone_for_apps(
+    devices: &[DeviceView],
+    chosen: Option<DeviceId>,
+    allows: impl Fn(&DeviceId) -> bool,
+) -> Result<DeviceId, WhyNot> {
+    let chosen = chosen.filter(|id| devices.iter().any(|d| d.id == *id && !d.is_pc()));
+    let near = || {
+        devices.iter().filter(|d| !d.is_pc() && d.is_online() && chosen.is_none_or(|chosen| chosen == d.id))
+    };
     let on_network =
         |d: &&DeviceView| !matches!(d.link, LinkState::Online { path: ConnectionPath::Bluetooth, .. });
     if let Some(phone) = near().filter(on_network).find(|d| allows(&d.id)) {
@@ -225,6 +234,8 @@ fn phone_for_apps(devices: &[DeviceView], allows: impl Fn(&DeviceId) -> bool) ->
         WhyNot::NotAllowed
     } else if near().next().is_some() {
         WhyNot::BluetoothOnly
+    } else if chosen.is_some() {
+        WhyNot::ChosenPhoneAway
     } else {
         WhyNot::NoPhone
     })
@@ -281,11 +292,27 @@ mod tests {
         let other = device(5, DeviceKind::Phone, Some(ConnectionPath::Lan));
         let all = [pc.clone(), away.clone(), bluetooth.clone(), near.clone(), other.clone()];
 
-        assert_eq!(phone_for_apps(&all, |_| true), Ok(near.id));
-        assert_eq!(phone_for_apps(&all, |id| *id == other.id), Ok(other.id));
-        assert_eq!(phone_for_apps(&all, |_| false), Err(WhyNot::NotAllowed));
-        assert_eq!(phone_for_apps(&[pc.clone(), bluetooth], |_| true), Err(WhyNot::BluetoothOnly));
-        assert_eq!(phone_for_apps(&[pc, away], |_| true), Err(WhyNot::NoPhone));
+        assert_eq!(phone_for_apps(&all, None, |_| true), Ok(near.id));
+        assert_eq!(phone_for_apps(&all, None, |id| *id == other.id), Ok(other.id));
+        assert_eq!(phone_for_apps(&all, None, |_| false), Err(WhyNot::NotAllowed));
+        assert_eq!(phone_for_apps(&[pc.clone(), bluetooth], None, |_| true), Err(WhyNot::BluetoothOnly));
+        assert_eq!(phone_for_apps(&[pc, away], None, |_| true), Err(WhyNot::NoPhone));
+    }
+
+    #[test]
+    fn only_the_chosen_phones_microphone_starts_by_itself() {
+        let first = device(1, DeviceKind::Phone, Some(ConnectionPath::Lan));
+        let chosen = device(2, DeviceKind::Phone, Some(ConnectionPath::Lan));
+        let away = device(3, DeviceKind::Phone, None);
+        let bluetooth = device(4, DeviceKind::Phone, Some(ConnectionPath::Bluetooth));
+        let all = [first.clone(), chosen.clone(), away.clone(), bluetooth.clone()];
+
+        assert_eq!(phone_for_apps(&all, Some(chosen.id), |_| true), Ok(chosen.id));
+        assert_eq!(phone_for_apps(&all, Some(chosen.id), |id| *id == first.id), Err(WhyNot::NotAllowed));
+        assert_eq!(phone_for_apps(&all, Some(away.id), |_| true), Err(WhyNot::ChosenPhoneAway));
+        assert_eq!(phone_for_apps(&all, Some(bluetooth.id), |_| true), Err(WhyNot::BluetoothOnly));
+        // One that's unpaired since is no choice.
+        assert_eq!(phone_for_apps(&all, Some(DeviceId([9; 32])), |_| true), Ok(first.id));
     }
 
     #[test]

@@ -791,6 +791,9 @@ pub struct Settings {
     /// virtual audio cable if there is one, else the default output).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub phone_mic_output: Option<String>,
+    /// The phone whose microphone to use (`None`: the first connected one that lends it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub phone_mic_phone: Option<String>,
     /// How loud a phone's microphone plays, in percent (50 to 400).
     pub phone_mic_gain: u32,
     /// Start the phone's microphone when an app opens the one it plays into, and
@@ -1357,6 +1360,7 @@ impl Default for Settings {
             webcam_source: default_webcam_source(),
             webcam_file: None,
             phone_mic_output: None,
+            phone_mic_phone: None,
             phone_mic_gain: crate::phone_mic::DEFAULT_GAIN,
             phone_mic_auto_start: false,
             call_mic: None,

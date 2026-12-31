@@ -69,6 +69,8 @@ fn peak(pcm: &[u8]) -> u32 {
 
 /// Counts asks, so a timeout only ends the ask it was set for.
 static ASKS: AtomicU64 = AtomicU64::new(0);
+/// The phone chosen in Settings, or started last.
+static CHOSEN: Mutex<Option<DeviceId>> = Mutex::new(None);
 /// Start the phone's microphone when an app opens the one it plays into (#1665).
 static AUTO_START: AtomicBool = AtomicBool::new(false);
 /// How long the phone's request stays up (its notification times out then too).
@@ -92,6 +94,7 @@ pub fn phase() -> Phase {
 /// Reads the chosen output from the settings.
 pub fn init(settings: &crate::settings::Settings) {
     *OUTPUT.lock().unwrap_or_else(|e| e.into_inner()) = settings.phone_mic_output.clone();
+    *chosen() = settings.phone_mic_phone.as_deref().and_then(|phone| phone.parse().ok());
     GAIN.store(settings.phone_mic_gain.clamp(MIN_GAIN, MAX_GAIN), Ordering::Relaxed);
     AUTO_START.store(settings.phone_mic_auto_start, Ordering::Relaxed);
     #[cfg(windows)]
@@ -376,14 +379,42 @@ fn change_output(id: Option<String>) {
     core_host::host().hub.changed(Changes::MIC);
 }
 
+fn chosen() -> std::sync::MutexGuard<'static, Option<DeviceId>> {
+    CHOSEN.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+pub fn chosen_phone() -> Option<DeviceId> {
+    *chosen()
+}
+
+/// Uses `phone`'s microphone from now on (and the next time).
+pub fn choose_phone(phone: DeviceId) {
+    if chosen().replace(phone) == Some(phone) {
+        return;
+    }
+    save(|s| s.phone_mic_phone = Some(phone.to_string()));
+    core_host::host().hub.changed(Changes::MIC);
+    // An app may be waiting for this one.
+    sync_auto_start();
+}
+
+/// Goes on with the chosen phone `old`, paired again as `new`.
+pub fn move_device(old: DeviceId, new: DeviceId) {
+    let mut chosen = chosen();
+    if *chosen == Some(old) {
+        *chosen = Some(new);
+    }
+}
+
 /// The phone whose microphone to use: the one asked or listened to, else
-/// the first online one that can lend it, else the first online one (which
-/// says so if it can't).
+/// the chosen one while it's online, else the first online one that can lend
+/// it, else the first online one (which says so if it can't).
 pub fn phone() -> Option<(DeviceId, String)> {
     let current = match phase() {
         Phase::Asking(id) | Phase::Live(id) => Some(id),
         Phase::Off => None,
     };
+    let chosen = chosen_phone();
     core_host::host().hub.read(|s| {
         let can = |id: &DeviceId| {
             s.matrices.get(id).and_then(|m| m.state("media.phone_mic"))
@@ -392,6 +423,9 @@ pub fn phone() -> Option<(DeviceId, String)> {
         s.devices
             .iter()
             .find(|d| Some(d.id) == current)
+            .or_else(|| {
+                s.devices.iter().find(|d| Some(d.id) == chosen && matches!(d.link, LinkState::Online { .. }))
+            })
             .or_else(|| s.devices.iter().find(|d| matches!(d.link, LinkState::Online { .. }) && can(&d.id)))
             .or_else(|| s.devices.iter().find(|d| matches!(d.link, LinkState::Online { .. })))
             .map(|d| (d.id, s.name_of(&d.id).unwrap_or_else(|| d.info.name.clone())))
@@ -401,6 +435,7 @@ pub fn phone() -> Option<(DeviceId, String)> {
 /// Asks `phone` for its microphone; its user taps Start there.
 pub fn start(phone: DeviceId) {
     by_hand();
+    choose_phone(phone);
     ask(phone);
 }
 
@@ -466,6 +501,12 @@ fn another_phone_is_on(phase: Phase, device: &DeviceId) -> bool {
 
 pub fn on_event(event: &NodeEvent) {
     let before = phase();
+    if let NodeEvent::DeviceRemoved(device) = event {
+        let mut chosen = chosen();
+        if *chosen == Some(*device) {
+            *chosen = None;
+        }
+    }
     // It started at the same moment as the other one, or before it was picked.
     if let NodeEvent::Mic { device, on: true, .. } = event
         && another_phone_is_on(before, device)
