@@ -24,13 +24,10 @@ import app.nectarlink.android.R
 import app.nectarlink.core.PcBacklight
 import kotlin.math.roundToInt
 
-@Composable
-internal fun pcBacklights(pcId: String): List<PcBacklight>? {
-    val core = (LocalContext.current.applicationContext as? NectarlinkApplication)?.core ?: return null
-    val all by core.pcBacklights.collectAsStateWithLifecycle()
-    return all[pcId]
-}
-
+/**
+ * Follows the screens of PC [pcId] for as long as this is on show. Null until the PC has said
+ * which ones it can set, empty when it can set none.
+ */
 @Composable
 internal fun rememberPcBacklights(pcId: String): List<PcBacklight>? {
     val core = (LocalContext.current.applicationContext as? NectarlinkApplication)?.core ?: return null
@@ -38,9 +35,11 @@ internal fun rememberPcBacklights(pcId: String): List<PcBacklight>? {
         core.watchPcBacklights(pcId, true)
         onStopOrDispose { core.watchPcBacklights(pcId, false) }
     }
-    return pcBacklights(pcId)
+    val all by core.pcBacklights.collectAsStateWithLifecycle()
+    return all[pcId]
 }
 
+/** A slider for each of the PC's screens, with its name when there are several. */
 @Composable
 internal fun PcBrightnessSliders(
     displays: List<PcBacklight>,
