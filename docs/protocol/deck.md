@@ -358,11 +358,15 @@ before, leaving out those that a newer one has overtaken.
 - Windows sets a laptop's own screen through WMI (`WmiSetBrightness`) and
   external monitors through DDC/CI. Two external monitors that show the same
   picture aren't listed: Windows doesn't say which answers for which.
-- Linux sets the kernel's backlights through logind. External monitors are
+- Linux sets the kernel's backlights through logind. 0 % is the lowest level,
+  and for a backlight of the type `raw` 1 % of its highest: lower ones are often black. External monitors are
   among them only with the ddcci kernel driver.
 - macOS doesn't offer it.
 
-Permission: that of `pc.outputs.watch` and `pc.output.set`.
+Permission: that of `pc.outputs.watch` and `pc.output.set`, so `pc_actions` or
+`remote_input`. NectarLink on a phone asks for more: it shows the sliders only
+with `pc_actions` on (`device.pc_brightness`), where the other items of its
+**System and power** card are too.
 
 Errors:
 - `BAD_MESSAGE` when `brightness` is over 100, or `id` is invalid.
