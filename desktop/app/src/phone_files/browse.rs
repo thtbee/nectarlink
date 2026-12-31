@@ -92,7 +92,7 @@ fn begin_listing(path: &str, quiet: bool) -> Option<(DeviceId, u64, u64)> {
     let (result, cancelled) = state(|s| {
         let Some(device) = s.device else { return (None, Vec::new()) };
         s.path_problem.clear();
-        s.folder.visit += 1;
+        s.folder.ask(Instant::now());
         s.navigated(path, quiet);
         let mut cancelled = Vec::new();
         if quiet && s.folder.path == path {
@@ -110,6 +110,7 @@ fn begin_listing(path: &str, quiet: bool) -> Option<(DeviceId, u64, u64)> {
                 status: Status::Loading,
                 path: path.to_owned(),
                 visit: s.folder.visit,
+                asked: s.folder.asked,
                 ..Folder::default()
             };
             s.relist();
@@ -184,9 +185,9 @@ pub fn clear_path_problem() {
 
 pub(super) fn listed(generation: u64, visit: u64, path: &str, result: Result<Vec<StorageEntry>, Error>) {
     let mut gone = false;
-    let applied = state(|s| {
+    let rest = state(|s| {
         if s.generation != generation || s.folder.visit != visit {
-            return false;
+            return None;
         }
         let quiet = s.folder.refreshing;
         s.folder.refreshing = false;
@@ -223,16 +224,22 @@ pub(super) fn listed(generation: u64, visit: u64, path: &str, result: Result<Vec
             }
         }
         s.relist();
-        true
+        Some(s.folder.rest(Instant::now()))
     });
-    if !applied {
-        return;
-    }
+    let Some(rest) = rest else { return };
     changed();
     if gone {
         let above = path.rsplit_once('/').map(|(above, _)| above.to_owned()).unwrap_or_default();
         list(above, false);
+        return;
     }
+    core_host::spawn(async move {
+        tokio::time::sleep(rest).await;
+        // Not in view any more: it's listed again when it comes back.
+        if state(|s| s.generation == generation && s.folder.rested(visit) && s.shown) {
+            reload();
+        }
+    });
 }
 
 /// Sorts by `key` ("name", "date", "size" or "kind"); the same key again
@@ -323,7 +330,7 @@ pub fn on_event(event: &NodeEvent) {
             }
         }
         NodeEvent::StorageChanged { device: d, path } if Some(*d) == device => {
-            let refresh = state(|s| s.shown && s.folder.path == *path && s.folder.status == Status::Ready);
+            let refresh = state(|s| s.shown && s.folder.path == *path && s.folder.note_change());
             if refresh {
                 reload();
             }

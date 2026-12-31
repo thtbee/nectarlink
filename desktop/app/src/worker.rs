@@ -66,6 +66,13 @@ pub fn guard(name: &'static str, job: impl FnOnce()) -> bool {
     ended
 }
 
+/// How long a folder of the phone's that keeps changing is left alone once it was read, which
+/// took `took`: reading it again and again mustn't take more of the phone than what's changing it.
+pub fn rest_after(took: Duration) -> Duration {
+    const LONGEST: Duration = Duration::from_secs(10);
+    took.saturating_mul(4).min(LONGEST)
+}
+
 /// What a page shows, worked out on a thread of its own from what's on disk or
 /// in the database. Answers come in the order they were asked for, and an ask
 /// that a newer one has overtaken isn't worked out at all.

@@ -15,6 +15,45 @@ pub(super) struct Folder {
     pub(super) visit: u64,
     /// Listed again while what's there stays shown.
     pub(super) refreshing: bool,
+    /// When the phone was last asked for it.
+    pub(super) asked: Option<Instant>,
+    /// It was just listed, and is left alone for a moment ([`crate::worker::rest_after`]).
+    pub(super) resting: bool,
+    /// The phone said it changed while it was being listed, or right after.
+    pub(super) changed: bool,
+}
+
+impl Folder {
+    /// The phone is asked for it now: the answer has every change before this.
+    pub(super) fn ask(&mut self, now: Instant) {
+        self.visit += 1;
+        self.asked = Some(now);
+        self.resting = false;
+        self.changed = false;
+    }
+
+    /// The phone said it changed. Whether to list it now; while it's being listed, and for a
+    /// moment after, once more is enough for all that changes ([`Self::rested`]).
+    pub(super) fn note_change(&mut self) -> bool {
+        self.changed = self.refreshing || self.resting || self.status == Status::Loading;
+        !self.changed && self.status == Status::Ready
+    }
+
+    /// The phone answered: how long the folder is left alone now.
+    pub(super) fn rest(&mut self, now: Instant) -> Duration {
+        self.resting = true;
+        let took = self.asked.map_or(Duration::ZERO, |asked| now.saturating_duration_since(asked));
+        crate::worker::rest_after(took)
+    }
+
+    /// The rest after the listing `visit` is over. Whether to list it once more.
+    pub(super) fn rested(&mut self, visit: u64) -> bool {
+        if self.visit != visit {
+            return false;
+        }
+        self.resting = false;
+        std::mem::take(&mut self.changed) && self.status == Status::Ready
+    }
 }
 
 /// What a job does.
