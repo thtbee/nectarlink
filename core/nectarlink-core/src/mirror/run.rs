@@ -109,10 +109,13 @@ impl MirrorRuns {
         true
     }
 
-    /// Whether `run`, which `peer` asked for, was stopped or replaced before it began.
-    pub(super) fn is_past(&self, peer: &DeviceId, session: u32, run: u64) -> bool {
+    /// Whether `run`, which `peer` asked for as `seen`, was stopped or replaced before it began.
+    /// So is a number that already stands for something else: it couldn't say what a stop is for.
+    pub(super) fn is_past(&self, peer: &DeviceId, session: u32, run: u64, seen: Seen) -> bool {
         self.is_over(peer, session, run)
             || self.given.get(&(*peer, session)).is_some_and(|given| *given > run)
+            || (session == mirror::SCREEN
+                && self.kinds.iter().any(|((of, its), number)| of == peer && *its != seen && *number == run))
     }
 
     pub(crate) fn given(&self, peer: &DeviceId, session: u32) -> Option<u64> {
@@ -125,7 +128,7 @@ impl MirrorRuns {
 
     /// This device takes `run`, or asks its user about it. False when it's past already.
     pub(super) fn give(&mut self, peer: &DeviceId, session: u32, run: u64, seen: Seen) -> bool {
-        if self.is_past(peer, session, run) {
+        if self.is_past(peer, session, run, seen) {
             return false;
         }
         self.given.insert((*peer, session), run);
@@ -140,6 +143,15 @@ impl MirrorRuns {
     pub(super) fn begins(&mut self, peer: &DeviceId, run: u64) -> Option<Seen> {
         let seen = self.kinds.iter().find(|((of, _), number)| of == peer && **number == run)?.0.1;
         self.seen.insert(*peer, seen).filter(|before| *before != seen)
+    }
+
+    /// `peer` begins a mirroring of this PC with or without a number (`numbered`). True when what
+    /// it replaces isn't known by its number, so the older guess has to do.
+    pub(super) fn guesses(&mut self, peer: &DeviceId, numbered: bool) -> bool {
+        if !numbered {
+            self.seen.remove(peer);
+        }
+        !self.seen.contains_key(peer)
     }
 
     /// What `peer` asked for is over, up to `run`. False when something newer isn't.
@@ -361,7 +373,7 @@ mod tests {
             let mut runs = MirrorRuns::default();
             // The stop got ahead of its own start.
             assert!(runs.stop_given(&PEER, session, 10));
-            assert!(runs.is_past(&PEER, session, 10) && runs.is_over(&PEER, session, 10));
+            assert!(runs.is_past(&PEER, session, 10, Seen::Screen) && runs.is_over(&PEER, session, 10));
             assert!(!runs.give(&PEER, session, 10, Seen::Screen));
             // One of 12 ends 11, which is on: what's older went with it.
             assert!(runs.give(&PEER, session, 11, Seen::Screen));
@@ -372,7 +384,10 @@ mod tests {
             assert!(!runs.stop_given(&PEER, session, 12));
             assert!(!runs.is_over(&PEER, session, 13));
             // Two starts that changed places: the older one doesn't take the newer one's.
-            assert!(runs.is_past(&PEER, session, 12) && !runs.give(&PEER, session, 12, Seen::Screen));
+            assert!(
+                runs.is_past(&PEER, session, 12, Seen::Screen)
+                    && !runs.give(&PEER, session, 12, Seen::Screen)
+            );
             // Everything ends, whatever its number.
             runs.stop_all(&PEER, session);
             assert!(!runs.give(&PEER, session, 13, Seen::Screen));
@@ -413,6 +428,43 @@ mod tests {
         assert_eq!(runs.yes_over(&PEER, 2), [Seen::Screen]);
         assert!(runs.stop_given(&PEER, SCREEN, 3));
         assert_eq!(runs.yes_over(&PEER, 3), [Seen::Camera]);
+    }
+
+    #[test]
+    fn a_number_stands_for_one_thing_only() {
+        for (first, second) in [
+            (Seen::Screen, Seen::Camera),
+            (Seen::Screen, Seen::Player),
+            (Seen::Camera, Seen::Screen),
+            (Seen::Camera, Seen::Player),
+        ] {
+            let mut runs = MirrorRuns::default();
+            assert!(runs.give(&PEER, SCREEN, 5, first));
+            assert_eq!(runs.begins(&PEER, 5), None);
+            assert!(runs.give(&PEER, SCREEN, 5, first), "the same once more is nothing new");
+            assert!(!runs.give(&PEER, SCREEN, 5, second), "{second:?} under {first:?}'s number");
+            // Also once the first isn't on any more, as its yes may still be there.
+            runs.given_ended(&PEER);
+            assert!(!runs.give(&PEER, SCREEN, 5, second));
+            assert_eq!(runs.yes_over(&PEER, 5), [first]);
+        }
+    }
+
+    #[test]
+    fn what_a_numbered_view_replaces_is_guessed_only_when_its_number_isnt_known() {
+        let mut runs = MirrorRuns::default();
+        assert!(runs.guesses(&PEER, true), "nothing known yet: a view without a number, or none");
+        assert!(runs.give(&PEER, SCREEN, 5, Seen::Screen));
+        runs.begins(&PEER, 5);
+        assert!(!runs.guesses(&PEER, true));
+        // The switch for the screen went off while the webcam goes on.
+        runs.given_ended(&PEER);
+        assert!(runs.guesses(&PEER, true));
+        // One without a number took its place: the number before says nothing any more.
+        assert!(runs.give(&PEER, SCREEN, 6, Seen::Screen));
+        runs.begins(&PEER, 6);
+        assert!(runs.guesses(&PEER, false));
+        assert!(runs.guesses(&PEER, true));
     }
 
     #[test]
