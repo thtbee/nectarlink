@@ -579,6 +579,7 @@ fn start_app_with_notification(
     let pkg = raw_pkg.to_owned();
     let key = nectarlink_core::app_key(&pkg, app_user);
     let from_notification = notification_key.is_some();
+    let paired = core_host::host().hub.read(|s| s.device(&device).is_some());
     let opened = state(|s| {
         s.asked_by_hand(&device, &key);
         if let Some(open) = open_app_window(&mut s.windows, &device, &key, notification_key.clone()) {
@@ -588,7 +589,10 @@ fn start_app_with_notification(
             }
             return Err(open);
         }
-        record_recent(s, &device, &key);
+        // A shortcut can name one that isn't paired any more: nothing is kept about that.
+        if paired {
+            record_recent(s, &device, &key);
+        }
         let ended = s
             .windows
             .iter()
@@ -767,7 +771,8 @@ fn request(window: Window, mut options: MirrorStart) {
                 Error::Unsupported => {
                     tr!("Mirror", "Update NectarLink on the phone to see its screen.")
                 }
-                Error::Offline | Error::NotPaired => tr!("Mirror", "The phone isn't connected."),
+                Error::Offline => tr!("Mirror", "The phone isn't connected."),
+                Error::NotPaired => describe(&Error::NotPaired),
                 e if !app => screen_problem(&e, &phone_name(window.device)),
                 // It has as many app windows open as it can run, or its helper couldn't open the app.
                 e if crate::phone_sound::could_not_ask(&e) => didnt_open(desktop),
