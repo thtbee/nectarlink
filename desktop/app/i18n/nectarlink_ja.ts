@@ -1772,12 +1772,12 @@
         <translation>アップデートを確認できませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="96"/>
+        <location filename="rust_strings.h" line="97"/>
         <source>Downloading the update · %1 of %2</source>
         <translation>アップデートをダウンロード中 · %1 / %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="97"/>
+        <location filename="rust_strings.h" line="98"/>
         <source>Downloading the update…</source>
         <translation>アップデートをダウンロードしています…</translation>
     </message>
@@ -1786,139 +1786,139 @@
         <translation type="vanished">スマートフォンを探す</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="105"/>
+        <location filename="rust_strings.h" line="106"/>
         <source>My phone&apos;s colors</source>
         <translation>スマートフォンの色</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="106"/>
+        <location filename="rust_strings.h" line="107"/>
         <source>My phone&apos;s colors (%1)</source>
         <translation>スマートフォンの色 (%1)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="107"/>
+        <location filename="rust_strings.h" line="108"/>
         <source>NectarLink · %1</source>
         <translation>NectarLink · %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="108"/>
+        <location filename="rust_strings.h" line="109"/>
         <source>NectarLink · %1 devices connected</source>
         <translation>NectarLink · %1台のデバイスが接続済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="109"/>
+        <location filename="rust_strings.h" line="110"/>
         <source>NectarLink · 1 device connected</source>
         <translation>NectarLink · 1台接続済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="110"/>
+        <location filename="rust_strings.h" line="111"/>
         <source>NectarLink · no devices paired</source>
         <translation>NectarLink · ペアリング済みデバイスなし</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="111"/>
+        <location filename="rust_strings.h" line="112"/>
         <source>NectarLink · not connected</source>
         <translation>NectarLink · 未接続</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="112"/>
+        <location filename="rust_strings.h" line="113"/>
         <source>NectarLink · sharing the screen with %1</source>
         <translation>NectarLink · %1と画面を共有中</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="113"/>
+        <location filename="rust_strings.h" line="114"/>
         <source>NectarLink · sharing the webcam with %1</source>
         <translation>NectarLink · %1とウェブカメラを共有中</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="115"/>
+        <location filename="rust_strings.h" line="116"/>
         <source>No phone is paired yet.</source>
         <translation>まだペアリングされているスマートフォンはありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="117"/>
+        <location filename="rust_strings.h" line="118"/>
         <source>Open NectarLink</source>
         <translation>NectarLinkを開く</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="118"/>
+        <location filename="rust_strings.h" line="119"/>
         <source>Open copied link on phone</source>
         <translation>コピーしたリンクをスマートフォンで開く</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="119"/>
+        <location filename="rust_strings.h" line="120"/>
         <source>Pause phone notifications</source>
         <translation>スマートフォンの通知を一時停止する</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="120"/>
+        <location filename="rust_strings.h" line="121"/>
         <source>Phone</source>
         <translation>スマートフォン</translation>
     </message>
     <message>
         <location filename="../qml/IslandWindow.qml" line="1091"/>
-        <location filename="rust_strings.h" line="121"/>
+        <location filename="rust_strings.h" line="122"/>
         <source>Quit NectarLink</source>
         <translation>NectarLinkを終了</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="122"/>
+        <location filename="rust_strings.h" line="123"/>
         <source>Resume phone notifications</source>
         <translation>スマートフォンの通知を再開する</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="123"/>
+        <location filename="rust_strings.h" line="124"/>
         <source>Scan document with phone</source>
         <translation>スマートフォンでドキュメントをスキャンする</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="124"/>
+        <location filename="rust_strings.h" line="125"/>
         <source>Send cancelled</source>
         <translation>送信キャンセル済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="125"/>
+        <location filename="rust_strings.h" line="126"/>
         <source>Sending to %1…</source>
         <translation>%1へ送信中…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="126"/>
+        <location filename="rust_strings.h" line="127"/>
         <source>Sent text to %1.</source>
         <translation>%1 にテキストを送信しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="127"/>
+        <location filename="rust_strings.h" line="129"/>
         <source>Show Nectar Island</source>
         <translation>Nectar Island を表示</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="129"/>
+        <location filename="rust_strings.h" line="131"/>
         <source>Some history couldn&apos;t be cleared. Try again.</source>
         <translation>履歴の一部をクリアできませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="130"/>
+        <location filename="rust_strings.h" line="132"/>
         <source>Some messages couldn&apos;t be cleared. Try again.</source>
         <translation>一部のメッセージをクリアできませんでした。もう一度お試しください。</translation>
     </message>
     <message>
         <location filename="../qml/components/PcScreenStatus.qml" line="108"/>
-        <location filename="rust_strings.h" line="131"/>
+        <location filename="rust_strings.h" line="133"/>
         <source>Stop sharing</source>
         <translation>共有を停止</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="132"/>
+        <location filename="rust_strings.h" line="134"/>
         <source>Stop sharing the screen</source>
         <translation>画面の共有を停止</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="133"/>
+        <location filename="rust_strings.h" line="135"/>
         <source>Stop sharing the webcam</source>
         <translation>ウェブカメラの共有を停止</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="135"/>
+        <location filename="rust_strings.h" line="137"/>
         <source>Take photo with phone</source>
         <translation>スマートフォンで写真を撮る</translation>
     </message>
@@ -1927,47 +1927,47 @@
         <translation type="vanished">そのファイルはもう保存先にありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="137"/>
+        <location filename="rust_strings.h" line="139"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>写真をクリップボードにコピーできませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="138"/>
+        <location filename="rust_strings.h" line="140"/>
         <source>The received file history couldn&apos;t be cleared. Try again.</source>
         <translation>受信ファイルの履歴をクリアできませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="139"/>
+        <location filename="rust_strings.h" line="141"/>
         <source>The update couldn&apos;t be installed. Try again.</source>
         <translation>アップデートをインストールできませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="141"/>
+        <location filename="rust_strings.h" line="143"/>
         <source>Toggle Shelf</source>
         <translation>Shelf の表示切替</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="144"/>
+        <location filename="rust_strings.h" line="146"/>
         <source>Wi-Fi %1/4</source>
         <translation>Wi-Fi %1/4</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="145"/>
+        <location filename="rust_strings.h" line="147"/>
         <source>Your phone</source>
         <translation>お使いのスマートフォン</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="116"/>
+        <location filename="rust_strings.h" line="117"/>
         <source>Now playing</source>
         <translation>再生中</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="143"/>
+        <location filename="rust_strings.h" line="145"/>
         <source>Undo</source>
         <translation>元に戻す</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="146"/>
+        <location filename="rust_strings.h" line="148"/>
         <source>your phone</source>
         <translation>お使いのスマートフォン</translation>
     </message>
@@ -2026,42 +2026,52 @@
         <translation>クリップボードにコピーできませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="98"/>
+        <location filename="rust_strings.h" line="96"/>
+        <source>Downloading setup…</source>
+        <translation>セットアップをダウンロードしています…</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="99"/>
         <source>File</source>
         <translation>ファイル</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="99"/>
+        <location filename="rust_strings.h" line="100"/>
         <source>Find phone</source>
         <translation>スマートフォンを探す</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="102"/>
+        <location filename="rust_strings.h" line="103"/>
         <source>Installing. NectarLink reopens by itself.</source>
         <translation>インストールしています。NectarLink は自動的に再起動します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="104"/>
+        <location filename="rust_strings.h" line="105"/>
         <source>Mobile signal %1/4</source>
         <translation>モバイル通信の電波 %1/4</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="114"/>
+        <location filename="rust_strings.h" line="115"/>
         <source>No paired phone is connected.</source>
         <translation>ペアリング済みのスマートフォンが接続されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="134"/>
+        <location filename="rust_strings.h" line="128"/>
+        <source>Setup couldn&apos;t be opened. Try again.</source>
+        <translation>セットアップを開けませんでした。もう一度お試しください。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="136"/>
         <source>Switch</source>
         <translation>切り替える</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="136"/>
+        <location filename="rust_strings.h" line="138"/>
         <source>That file isn&apos;t there any more.</source>
         <translation>そのファイルはもうありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="140"/>
+        <location filename="rust_strings.h" line="142"/>
         <source>This PC</source>
         <translation>このPC</translation>
     </message>
@@ -2075,23 +2085,23 @@
         <translation>転送をキャンセル</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="101"/>
+        <location filename="rust_strings.h" line="102"/>
         <source>Hide from Island</source>
         <translation>Island から非表示</translation>
     </message>
     <message>
         <location filename="../qml/components/MainPcMirrorPromptSheet.qml" line="52"/>
-        <location filename="rust_strings.h" line="103"/>
+        <location filename="rust_strings.h" line="104"/>
         <source>It can use the mouse and keyboard too.</source>
         <translation>マウスとキーボードも使用できます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="142"/>
+        <location filename="rust_strings.h" line="144"/>
         <source>Trying the new version…</source>
         <translation>新しいバージョンを試しています…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="100"/>
+        <location filename="rust_strings.h" line="101"/>
         <source>Going back. NectarLink reopens by itself.</source>
         <translation>前のバージョンに戻しています。NectarLink は自動的に再起動します。</translation>
     </message>
@@ -2101,7 +2111,7 @@
         <translation>スマートフォンの通知をクリア…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="128"/>
+        <location filename="rust_strings.h" line="130"/>
         <source>Some files keep their copy here for now: the phone isn&apos;t connected, or a program has them open.</source>
         <translation>一部のファイルのコピーは当面ここに残ります。スマートフォンが接続されていないか、プログラムがファイルを開いています。</translation>
     </message>
@@ -2142,157 +2152,157 @@
 <context>
     <name>Apps</name>
     <message>
-        <location filename="rust_strings.h" line="147"/>
+        <location filename="rust_strings.h" line="149"/>
         <source>Added %1 to your app menu.</source>
         <translation>%1 をアプリメニューに追加しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="148"/>
+        <location filename="rust_strings.h" line="150"/>
         <source>Added %1 to your desktop.</source>
         <translation>%1 をデスクトップに追加しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="149"/>
+        <location filename="rust_strings.h" line="151"/>
         <source>Cleared %1&apos;s storage.</source>
         <translation>%1 のストレージを消去しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="150"/>
+        <location filename="rust_strings.h" line="152"/>
         <source>Confirm on your phone to uninstall %1.</source>
         <translation>%1 をアンインストールするには、スマートフォンで確認してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="151"/>
+        <location filename="rust_strings.h" line="153"/>
         <source>Couldn&apos;t add a shortcut for %1.</source>
         <translation>%1 のショートカットを追加できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="152"/>
+        <location filename="rust_strings.h" line="154"/>
         <source>Couldn&apos;t clear %1&apos;s storage.</source>
         <translation>%1 のストレージを消去できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="153"/>
+        <location filename="rust_strings.h" line="155"/>
         <source>Couldn&apos;t open %1&apos;s info.</source>
         <translation>%1 のアプリ情報を開けませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="154"/>
+        <location filename="rust_strings.h" line="156"/>
         <source>Couldn&apos;t remove %1.</source>
         <translation>%1 を削除できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="155"/>
+        <location filename="rust_strings.h" line="157"/>
         <source>Couldn&apos;t remove the shortcut for %1.</source>
         <translation>%1 のショートカットを削除できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="156"/>
+        <location filename="rust_strings.h" line="158"/>
         <source>Couldn&apos;t restore %1.</source>
         <translation>%1 を復元できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="157"/>
+        <location filename="rust_strings.h" line="159"/>
         <source>Couldn&apos;t stop %1.</source>
         <translation>%1 を停止できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="158"/>
+        <location filename="rust_strings.h" line="160"/>
         <source>Couldn&apos;t turn off %1.</source>
         <translation>%1 をオフにできませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="159"/>
+        <location filename="rust_strings.h" line="161"/>
         <source>Couldn&apos;t turn on %1.</source>
         <translation>%1 をオンにできませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="160"/>
+        <location filename="rust_strings.h" line="162"/>
         <source>Couldn&apos;t uninstall %1.</source>
         <translation>%1 をアンインストールできませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="161"/>
+        <location filename="rust_strings.h" line="163"/>
         <source>Not uninstalled yet. If you confirm on the phone, %1 goes.</source>
         <translation>まだアンインストールされていません。スマートフォンで確認すると %1 は削除されます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="162"/>
+        <location filename="rust_strings.h" line="164"/>
         <source>Only .apk files install on a phone.</source>
         <translation>スマートフォンにインストールできるのは .apk ファイルだけです。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="163"/>
+        <location filename="rust_strings.h" line="165"/>
         <source>Opened %1&apos;s info on %2.</source>
         <translation>%2 で %1 のアプリ情報を開きました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="164"/>
+        <location filename="rust_strings.h" line="166"/>
         <source>Removed %1 from %2.</source>
         <translation>%2 から %1 を削除しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="165"/>
+        <location filename="rust_strings.h" line="167"/>
         <source>Removed %1 from your app menu.</source>
         <translation>%1 をアプリメニューから削除しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="166"/>
+        <location filename="rust_strings.h" line="168"/>
         <source>Removed %1 from your desktop.</source>
         <translation>%1 をデスクトップから削除しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="167"/>
+        <location filename="rust_strings.h" line="169"/>
         <source>Restored %1.</source>
         <translation>%1 を復元しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="168"/>
+        <location filename="rust_strings.h" line="170"/>
         <source>Sent %1 apps to %2. Confirm each install on the phone.</source>
         <translation>%1 個のアプリを %2 に送りました。スマートフォンでそれぞれのインストールを確認してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="169"/>
+        <location filename="rust_strings.h" line="171"/>
         <source>Sent %1 to %2. Confirm the install on the phone.</source>
         <translation>%1 を %2 に送りました。スマートフォンでインストールを確認してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="170"/>
+        <location filename="rust_strings.h" line="172"/>
         <source>Stopped %1.</source>
         <translation>%1 を停止しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="171"/>
+        <location filename="rust_strings.h" line="173"/>
         <source>The phone needs %1.</source>
         <translation>スマートフォンには %1 が必要です。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="172"/>
+        <location filename="rust_strings.h" line="174"/>
         <source>To see all apps here, update NectarLink on the phone and start Elevated.</source>
         <translation>すべてのアプリを表示するには、スマートフォンの NectarLink を更新し、Elevated を開始してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="173"/>
+        <location filename="rust_strings.h" line="175"/>
         <source>Turn on Manage apps from this PC on the phone first.</source>
         <translation>先にスマートフォンで「この PC からアプリを管理」をオンにしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="174"/>
+        <location filename="rust_strings.h" line="176"/>
         <source>Turned off %1.</source>
         <translation>%1 をオフにしました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="175"/>
+        <location filename="rust_strings.h" line="177"/>
         <source>Turned on %1.</source>
         <translation>%1 をオンにしました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="176"/>
+        <location filename="rust_strings.h" line="178"/>
         <source>Uninstalled %1.</source>
         <translation>%1 をアンインストールしました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="177"/>
+        <location filename="rust_strings.h" line="179"/>
         <source>Uninstalled %1. Its data stays on %2.</source>
         <translation>%1 をアンインストールしました。データは %2 に残ります。</translation>
     </message>
@@ -2999,7 +3009,7 @@
         <translation type="vanished">%1 をトリガーとして</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="178"/>
+        <location filename="rust_strings.h" line="180"/>
         <source>The rule &quot;%1&quot; ran a moment ago, so it didn&apos;t run again.</source>
         <translation>ルール「%1」は少し前に実行されたため、もう一度は実行されませんでした。</translation>
     </message>
@@ -3007,7 +3017,7 @@
 <context>
     <name>Badge</name>
     <message>
-        <location filename="rust_strings.h" line="179"/>
+        <location filename="rust_strings.h" line="181"/>
         <source>Texts and missed calls waiting: %1</source>
         <translation>未読のメッセージと不在着信: %1</translation>
     </message>
@@ -3015,52 +3025,52 @@
 <context>
     <name>Battery</name>
     <message>
-        <location filename="rust_strings.h" line="182"/>
+        <location filename="rust_strings.h" line="184"/>
         <source>%1 is fully charged</source>
         <translation>%1はフル充電です</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="183"/>
+        <location filename="rust_strings.h" line="185"/>
         <source>%1 reached %2%</source>
         <translation>%1 が %2% になりました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="186"/>
+        <location filename="rust_strings.h" line="188"/>
         <source>Plug it in soon.</source>
         <translation>そろそろ充電してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="187"/>
+        <location filename="rust_strings.h" line="189"/>
         <source>Unplug it to protect the battery.</source>
         <translation>バッテリー保護のため充電を止めてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="188"/>
+        <location filename="rust_strings.h" line="190"/>
         <source>You can unplug it.</source>
         <translation>取り外しても構いません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="189"/>
+        <location filename="rust_strings.h" line="191"/>
         <source>Your phone</source>
         <translation>お使いのスマートフォン</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="180"/>
+        <location filename="rust_strings.h" line="182"/>
         <source>%1 has reached %2% charge</source>
         <translation>%1 の充電量が %2% になりました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="181"/>
+        <location filename="rust_strings.h" line="183"/>
         <source>%1 is at %2%</source>
         <translation>%1 の残量は %2% です</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="185"/>
+        <location filename="rust_strings.h" line="187"/>
         <source>%1&apos;s battery is low</source>
         <translation>%1のバッテリー残量が少なくなっています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="184"/>
+        <location filename="rust_strings.h" line="186"/>
         <source>%1% left. Charge it soon.</source>
         <translation>残り %1%。早めに充電してください。</translation>
     </message>
@@ -3576,47 +3586,47 @@
 <context>
     <name>Calls</name>
     <message>
-        <location filename="rust_strings.h" line="190"/>
+        <location filename="rust_strings.h" line="192"/>
         <source>%1 call on %2</source>
         <translation>%2 の %1 通話</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="194"/>
+        <location filename="rust_strings.h" line="196"/>
         <source>Calling %1</source>
         <translation>%1に発信中</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="199"/>
+        <location filename="rust_strings.h" line="201"/>
         <source>Missed call from %1</source>
         <translation>%1からの不在着信</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="201"/>
+        <location filename="rust_strings.h" line="203"/>
         <source>No microphone on this PC to talk with.</source>
         <translation>通話に使えるマイクがこのPCに見つかりません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="203"/>
+        <location filename="rust_strings.h" line="205"/>
         <source>On a call with %1</source>
         <translation>%1との通話中</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="206"/>
+        <location filename="rust_strings.h" line="208"/>
         <source>That call is over.</source>
         <translation>その通話は終了しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="209"/>
+        <location filename="rust_strings.h" line="211"/>
         <source>The call&apos;s sound went back to the phone. Some phones don&apos;t let apps keep it.</source>
         <translation>通話の音声がスマートフォンに戻りました。アプリが音声を保持できない機種もあります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="210"/>
+        <location filename="rust_strings.h" line="212"/>
         <source>The phone couldn&apos;t hang up. End the call on the phone.</source>
         <translation>スマートフォンで通話を切れませんでした。スマートフォンで通話を終了してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="211"/>
+        <location filename="rust_strings.h" line="213"/>
         <source>The phone couldn&apos;t move that app&apos;s sound here.</source>
         <translation>スマートフォンがこのアプリの音声をこちらに移せませんでした。</translation>
     </message>
@@ -3625,102 +3635,102 @@
         <translation type="vanished">ボイスチャットの音声はスマートフォンに戻りました。アプリがチャットを抜けたか、スマートフォンが送信をやめました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="215"/>
+        <location filename="rust_strings.h" line="217"/>
         <source>This phone doesn&apos;t let NectarLink reach its calls&apos; sound.</source>
         <translation>このスマートフォンではNectarLinkによる通話音声の取得が許可されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="216"/>
+        <location filename="rust_strings.h" line="218"/>
         <source>Unknown caller</source>
         <translation>不明な発信者</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="218"/>
+        <location filename="rust_strings.h" line="220"/>
         <source>Windows keeps NectarLink off the microphone. Turn on Settings › Privacy &amp; security › Microphone › Let desktop apps access your microphone, then try again.</source>
         <translation>Windows が NectarLink のマイク使用をブロックしています。設定 › プライバシーとセキュリティ › マイク › デスクトップ アプリがマイクにアクセスできるようにする をオンにして、もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="221"/>
+        <location filename="rust_strings.h" line="223"/>
         <source>macOS keeps NectarLink off the microphone. Turn on System Settings › Privacy &amp; Security › Microphone › NectarLink, then try again.</source>
         <translation>macOS が NectarLink のマイク使用をブロックしています。システム設定 › プライバシーとセキュリティ › マイク › NectarLink をオンにして、もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="207"/>
+        <location filename="rust_strings.h" line="209"/>
         <source>The PC&apos;s microphone couldn&apos;t be started. Try another in Settings › Calls › Microphone for calls.</source>
         <translation>PC のマイクを開始できませんでした。設定 › 通話 › 通話用マイク で別のマイクをお試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="208"/>
+        <location filename="rust_strings.h" line="210"/>
         <source>The PC&apos;s speakers couldn&apos;t be started.</source>
         <translation>PCのスピーカーを起動できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="191"/>
+        <location filename="rust_strings.h" line="193"/>
         <source>%1 · on %2</source>
         <translation>%1 · %2 で</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="192"/>
+        <location filename="rust_strings.h" line="194"/>
         <source>Allow calls for this PC in NectarLink on the phone.</source>
         <translation>スマートフォンの NectarLink で、この PC の通話を許可してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="193"/>
+        <location filename="rust_strings.h" line="195"/>
         <source>Answer</source>
         <translation>応答</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="196"/>
+        <location filename="rust_strings.h" line="198"/>
         <source>Decline</source>
         <translation>拒否</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="197"/>
+        <location filename="rust_strings.h" line="199"/>
         <source>Earpiece</source>
         <translation>受話口</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="198"/>
+        <location filename="rust_strings.h" line="200"/>
         <source>End</source>
         <translation>通話終了</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="200"/>
+        <location filename="rust_strings.h" line="202"/>
         <source>Mute</source>
         <translation>ミュート</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="202"/>
+        <location filename="rust_strings.h" line="204"/>
         <source>On %1</source>
         <translation>%1 で</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="204"/>
+        <location filename="rust_strings.h" line="206"/>
         <source>Silence</source>
         <translation>消音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="205"/>
+        <location filename="rust_strings.h" line="207"/>
         <source>Speaker</source>
         <translation>スピーカー</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="214"/>
+        <location filename="rust_strings.h" line="216"/>
         <source>The voice chat&apos;s sound went back to the phone.</source>
         <translation>ボイスチャットの音声がスマートフォンに戻りました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="217"/>
+        <location filename="rust_strings.h" line="219"/>
         <source>Unmute</source>
         <translation>ミュート解除</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="195"/>
+        <location filename="rust_strings.h" line="197"/>
         <source>Calls are turned off for this phone.</source>
         <translation>このスマートフォンでは通話がオフになっています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="212"/>
+        <location filename="rust_strings.h" line="214"/>
         <source>The phone couldn&apos;t place that call.</source>
         <translation>スマートフォンで発信できませんでした。</translation>
     </message>
@@ -3729,7 +3739,7 @@
         <translation type="vanished">スマートフォンはこの PC からの発信を許可していません。スマートフォンの NectarLink アプリで許可してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="213"/>
+        <location filename="rust_strings.h" line="215"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>スマートフォンが接続されていません。</translation>
     </message>
@@ -3737,7 +3747,7 @@
         <location filename="../qml/components/CallCard.qml" line="438"/>
         <location filename="../qml/components/VoiceChatCard.qml" line="33"/>
         <location filename="../qml/IslandWindow.qml" line="1914"/>
-        <location filename="rust_strings.h" line="220"/>
+        <location filename="rust_strings.h" line="222"/>
         <source>Your headset isn&apos;t there. The sound is on the phone.</source>
         <translation>ヘッドセットが見つかりません。音声はスマートフォンから流れます。</translation>
     </message>
@@ -3750,7 +3760,7 @@
     </message>
     <message>
         <location filename="../qml/components/SettingsCallsSection.qml" line="93"/>
-        <location filename="rust_strings.h" line="219"/>
+        <location filename="rust_strings.h" line="221"/>
         <source>Your headset isn&apos;t there. Plug it in, or choose another speaker for calls.</source>
         <translation>ヘッドセットが見つかりません。接続するか、別の通話用スピーカーを選んでください。</translation>
     </message>
@@ -4078,32 +4088,32 @@
         <translation type="vanished">他 %1 件</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="222"/>
+        <location filename="rust_strings.h" line="224"/>
         <source>%1 is connected over Bluetooth, but this PC can&apos;t play its call audio.</source>
         <translation>%1 は Bluetooth で接続されていますが、この PC では通話の音声を再生できません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="223"/>
+        <location filename="rust_strings.h" line="225"/>
         <source>Bluetooth connected (%1).</source>
         <translation>Bluetooth 接続済み（%1）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="224"/>
+        <location filename="rust_strings.h" line="226"/>
         <source>Bluetooth paired with %1 (not currently connected).</source>
         <translation>%1 と Bluetooth でペアリング済み（現在は未接続）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="225"/>
+        <location filename="rust_strings.h" line="227"/>
         <source>Call sound connected over Bluetooth (%1).</source>
         <translation>通話の音声を Bluetooth で接続済み（%1）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="226"/>
+        <location filename="rust_strings.h" line="228"/>
         <source>No phone is paired with this PC over Bluetooth.</source>
         <translation>この PC と Bluetooth でペアリングされたスマートフォンはありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="227"/>
+        <location filename="rust_strings.h" line="229"/>
         <source>Pair your phone in this PC&apos;s Bluetooth settings to hear calls on this PC.</source>
         <translation>この PC で通話を聞くには、PC の Bluetooth 設定でスマートフォンをペアリングしてください。</translation>
     </message>
@@ -4230,47 +4240,47 @@
 <context>
     <name>Chat</name>
     <message>
-        <location filename="rust_strings.h" line="228"/>
+        <location filename="rust_strings.h" line="230"/>
         <source>A note can have up to 8192 characters.</source>
         <translation>メモは最大 8192 文字までです。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="229"/>
+        <location filename="rust_strings.h" line="231"/>
         <source>Copy text</source>
         <translation>テキストをコピー</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="230"/>
+        <location filename="rust_strings.h" line="232"/>
         <source>Couldn&apos;t clear chat.</source>
         <translation>チャットを消去できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="231"/>
+        <location filename="rust_strings.h" line="233"/>
         <source>New note</source>
         <translation>新しいメモ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="234"/>
+        <location filename="rust_strings.h" line="236"/>
         <source>That note was deleted.</source>
         <translation>そのメモは削除されました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="236"/>
+        <location filename="rust_strings.h" line="238"/>
         <source>Update NectarLink on the device to chat.</source>
         <translation>チャットするにはデバイスの NectarLink を更新してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="232"/>
+        <location filename="rust_strings.h" line="234"/>
         <source>Saved %1.</source>
         <translation>%1 を保存しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="233"/>
+        <location filename="rust_strings.h" line="235"/>
         <source>That file was moved or deleted.</source>
         <translation>そのファイルは移動または削除されています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="235"/>
+        <location filename="rust_strings.h" line="237"/>
         <source>The file couldn&apos;t be saved there. Choose another folder.</source>
         <translation>そこにはファイルを保存できませんでした。別のフォルダーを選んでください。</translation>
     </message>
@@ -4376,13 +4386,13 @@
     <message>
         <location filename="../qml/components/ChatNote.qml" line="51"/>
         <location filename="../qml/components/ChatNote.qml" line="149"/>
-        <location filename="rust_strings.h" line="237"/>
+        <location filename="rust_strings.h" line="239"/>
         <source>Not sent</source>
         <translation>未送信</translation>
     </message>
     <message>
         <location filename="../qml/components/ChatNote.qml" line="51"/>
-        <location filename="rust_strings.h" line="238"/>
+        <location filename="rust_strings.h" line="240"/>
         <source>Waiting to send</source>
         <translation>送信待ち</translation>
     </message>
@@ -4615,72 +4625,72 @@
 <context>
     <name>Clipboard</name>
     <message>
-        <location filename="rust_strings.h" line="239"/>
+        <location filename="rust_strings.h" line="241"/>
         <source>Copied from %1</source>
         <translation>%1からコピーしました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="240"/>
+        <location filename="rust_strings.h" line="242"/>
         <source>Copied from %1.</source>
         <translation>%1からコピーしました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="241"/>
+        <location filename="rust_strings.h" line="243"/>
         <source>Copied to clipboard</source>
         <translation>クリップボードにコピーしました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="242"/>
+        <location filename="rust_strings.h" line="244"/>
         <source>Not sent. It came from an excluded app.</source>
         <translation>送信していません。除外したアプリからのコピーです。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="243"/>
+        <location filename="rust_strings.h" line="245"/>
         <source>Not sent. Its app marked it private.</source>
         <translation>送信していません。コピー元のアプリが非公開に指定しています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="244"/>
+        <location filename="rust_strings.h" line="246"/>
         <source>Nothing on the clipboard to send.</source>
         <translation>クリップボードに送るものがありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="245"/>
+        <location filename="rust_strings.h" line="247"/>
         <source>Sending copied files to %1…</source>
         <translation>コピーしたファイルを%1に送信…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="246"/>
+        <location filename="rust_strings.h" line="248"/>
         <source>Sent to %1.</source>
         <translation>%1 に送信しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="247"/>
+        <location filename="rust_strings.h" line="249"/>
         <source>That clip couldn&apos;t be deleted. Try again.</source>
         <translation>この項目を削除できませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="248"/>
+        <location filename="rust_strings.h" line="250"/>
         <source>That clip is no longer in clipboard history.</source>
         <translation>そのクリップはクリップボードの履歴から消えました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="249"/>
+        <location filename="rust_strings.h" line="251"/>
         <source>That image can&apos;t be read.</source>
         <translation>その画像は読み取れません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="250"/>
+        <location filename="rust_strings.h" line="252"/>
         <source>That image is too large to send.</source>
         <translation>その画像は大きすぎて送信できません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="251"/>
+        <location filename="rust_strings.h" line="253"/>
         <source>That&apos;s too much text to send at once.</source>
         <translation>一度に送信するにはテキストが多すぎます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="252"/>
+        <location filename="rust_strings.h" line="254"/>
         <source>The clipboard is turned off for %1.</source>
         <translation>%1 のクリップボードがオフになっています。</translation>
     </message>
@@ -4689,7 +4699,7 @@
         <translation type="vanished">クリップボードにテキスト、画像、ファイルはありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="253"/>
+        <location filename="rust_strings.h" line="255"/>
         <source>Update NectarLink on %1 to send it images.</source>
         <translation>画像を送信するには、%1でNectarLinkを更新してください。</translation>
     </message>
@@ -4974,32 +4984,32 @@
         <translation type="vanished">全28種類の機能、リアルタイムの動作状況、および各機能の場所を確認できます</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="264"/>
+        <location filename="rust_strings.h" line="266"/>
         <source>Browse phone storage in File Explorer</source>
         <translation>エクスプローラーでスマートフォンのストレージを参照する</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="265"/>
+        <location filename="rust_strings.h" line="267"/>
         <source>Browse phone storage in Finder</source>
         <translation>Finder でスマートフォンのストレージを参照する</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="266"/>
+        <location filename="rust_strings.h" line="268"/>
         <source>Browse phone storage in your file manager</source>
         <translation>ファイルマネージャーでスマートフォンのストレージを参照する</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="267"/>
+        <location filename="rust_strings.h" line="269"/>
         <source>Call %1</source>
         <translation>%1 に発信</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="269"/>
+        <location filename="rust_strings.h" line="271"/>
         <source>Calling %1 on %2…</source>
         <translation>%2 で %1 に発信中…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="271"/>
+        <location filename="rust_strings.h" line="273"/>
         <source>Camera</source>
         <translation>カメラ</translation>
     </message>
@@ -5008,62 +5018,62 @@
         <translation type="vanished">スマートフォンで写真を撮影し、アクティブなウィンドウに貼り付ける</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="274"/>
+        <location filename="rust_strings.h" line="276"/>
         <source>Check Wake-on-LAN status in Settings</source>
         <translation>設定でWake-on-LANの状態を確認する</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="277"/>
+        <location filename="rust_strings.h" line="279"/>
         <source>Connection Doctor</source>
         <translation>接続診断</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="278"/>
+        <location filename="rust_strings.h" line="280"/>
         <source>Continue copied video on phone</source>
         <translation>スマートフォンでコピーした動画の続きを再生</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="279"/>
+        <location filename="rust_strings.h" line="281"/>
         <source>Copied image</source>
         <translation>コピーした画像</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="280"/>
+        <location filename="rust_strings.h" line="282"/>
         <source>Copied number</source>
         <translation>コピー済みの番号</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="281"/>
+        <location filename="rust_strings.h" line="283"/>
         <source>Copy: %1</source>
         <translation>コピー: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="283"/>
+        <location filename="rust_strings.h" line="285"/>
         <source>Customize Home</source>
         <translation>ホームをカスタマイズ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="286"/>
+        <location filename="rust_strings.h" line="288"/>
         <source>Diagnose and fix firewall, discovery, or network issues</source>
         <translation>ファイアウォール、検出、またはネットワークの問題を診断して解決する</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="290"/>
+        <location filename="rust_strings.h" line="292"/>
         <source>Features guide</source>
         <translation>機能ガイド</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="292"/>
+        <location filename="rust_strings.h" line="294"/>
         <source>Files and text, to any browser nearby</source>
         <translation>近くのどのブラウザーにも、ファイルとテキストを送れます</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="293"/>
+        <location filename="rust_strings.h" line="295"/>
         <source>Files, photos, clips, links and recordings that went between your devices</source>
         <translation>デバイス間でやり取りしたファイル、写真、クリップ、リンク、録音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="294"/>
+        <location filename="rust_strings.h" line="296"/>
         <source>Find %1</source>
         <translation>%1を検索</translation>
     </message>
@@ -5072,52 +5082,52 @@
         <translation type="vanished">スマートフォンを探す</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="298"/>
+        <location filename="rust_strings.h" line="300"/>
         <source>From %1</source>
         <translation>%1から</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="299"/>
+        <location filename="rust_strings.h" line="301"/>
         <source>Give %1 a network this PC knows</source>
         <translation>このPCが知っているネットワークを %1 に渡す</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="300"/>
+        <location filename="rust_strings.h" line="302"/>
         <source>Go to Apps and Mirroring</source>
         <translation>アプリとミラーリングへ移動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="302"/>
+        <location filename="rust_strings.h" line="304"/>
         <source>Go to Chat</source>
         <translation>チャットへ移動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="303"/>
+        <location filename="rust_strings.h" line="305"/>
         <source>Go to Deck</source>
         <translation>Deck へ移動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="314"/>
+        <location filename="rust_strings.h" line="316"/>
         <source>Hand off document to phone</source>
         <translation>ドキュメントをスマートフォンに転送</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="316"/>
+        <location filename="rust_strings.h" line="318"/>
         <source>Handoff · Doc</source>
         <translation>ハンドオフ · ドキュメント</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="317"/>
+        <location filename="rust_strings.h" line="319"/>
         <source>Handoff · Map</source>
         <translation>ハンドオフ · マップ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="318"/>
+        <location filename="rust_strings.h" line="320"/>
         <source>Handoff · Video</source>
         <translation>ハンドオフ · ビデオ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="319"/>
+        <location filename="rust_strings.h" line="321"/>
         <source>Hide Shelf</source>
         <translation>Shelf を非表示にする</translation>
     </message>
@@ -5130,22 +5140,22 @@
         <translation type="vanished">スマートフォンを最大音量で鳴らす</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="321"/>
+        <location filename="rust_strings.h" line="323"/>
         <source>Mirror %1</source>
         <translation>%1 をミラーリング</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="322"/>
+        <location filename="rust_strings.h" line="324"/>
         <source>Mirror Apps</source>
         <translation>アプリのミラーリング</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="323"/>
+        <location filename="rust_strings.h" line="325"/>
         <source>Mirror phone screen</source>
         <translation>スマートフォンの画面をミラーリング</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="325"/>
+        <location filename="rust_strings.h" line="327"/>
         <source>Move, resize, hide or add the cards on Home</source>
         <translation>ホームのカードを移動、サイズ変更、非表示、追加します</translation>
     </message>
@@ -5154,17 +5164,17 @@
         <translation type="vanished">%1の着信音をミュートする</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="328"/>
+        <location filename="rust_strings.h" line="330"/>
         <source>No physical network adapter found for Wake-on-LAN.</source>
         <translation>Wake-on-LAN用の物理ネットワーク アダプターが見つかりませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="329"/>
+        <location filename="rust_strings.h" line="331"/>
         <source>Notes and files between your devices</source>
         <translation>デバイス間のメモとファイル</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="333"/>
+        <location filename="rust_strings.h" line="335"/>
         <source>Open %1</source>
         <translation>%1を開く</translation>
     </message>
@@ -5177,7 +5187,7 @@
         <translation type="vanished">%1のCloud Filesフォルダーをエクスプローラーで開く</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="334"/>
+        <location filename="rust_strings.h" line="336"/>
         <source>Open Shelf</source>
         <translation>Shelf を開く</translation>
     </message>
@@ -5186,22 +5196,22 @@
         <translation type="vanished">%1で会話を開く</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="335"/>
+        <location filename="rust_strings.h" line="337"/>
         <source>Open copied link on phone</source>
         <translation>コピーしたリンクをスマートフォンで開く</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="336"/>
+        <location filename="rust_strings.h" line="338"/>
         <source>Open copied location in Maps on phone</source>
         <translation>コピーした場所をスマートフォンのマップで開く</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="337"/>
+        <location filename="rust_strings.h" line="339"/>
         <source>Open last photo</source>
         <translation>直前の写真を開く</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="338"/>
+        <location filename="rust_strings.h" line="340"/>
         <source>Open last photo from %1</source>
         <translation>%1 から最後の写真を開く</translation>
     </message>
@@ -5222,12 +5232,12 @@
         <translation type="vanished">録音フォルダーを開きました。%1 の NectarLink でボイスメモを開始して、ここに送信します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="341"/>
+        <location filename="rust_strings.h" line="343"/>
         <source>Pair a new phone</source>
         <translation>新しいスマートフォンをペアリングする</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="343"/>
+        <location filename="rust_strings.h" line="345"/>
         <source>Pause phone notifications</source>
         <translation>スマートフォンの通知を一時停止する</translation>
     </message>
@@ -5240,7 +5250,7 @@
         <translation type="vanished">%1に電話をかける</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="347"/>
+        <location filename="rust_strings.h" line="349"/>
         <source>Quick Toggles</source>
         <translation>クイック切り替え</translation>
     </message>
@@ -5249,12 +5259,12 @@
         <translation type="vanished">ステップバイステップのセットアップ手順を再表示する</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="349"/>
+        <location filename="rust_strings.h" line="351"/>
         <source>Ready on %1</source>
         <translation>%1で準備完了</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="350"/>
+        <location filename="rust_strings.h" line="352"/>
         <source>Recent Activity</source>
         <translation>最近のアクティビティ</translation>
     </message>
@@ -5267,27 +5277,27 @@
         <translation type="vanished">音声を録音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="354"/>
+        <location filename="rust_strings.h" line="356"/>
         <source>Resume phone notifications</source>
         <translation>スマートフォンの通知を再開する</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="358"/>
+        <location filename="rust_strings.h" line="360"/>
         <source>Ringer: Silent</source>
         <translation>着信音：サイレント</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="359"/>
+        <location filename="rust_strings.h" line="361"/>
         <source>Ringer: Sound</source>
         <translation>着信音：サウンド</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="360"/>
+        <location filename="rust_strings.h" line="362"/>
         <source>Ringer: Vibrate</source>
         <translation>着信音：バイブレーション</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="361"/>
+        <location filename="rust_strings.h" line="363"/>
         <source>Ringing %1…</source>
         <translation>%1が鳴っています…</translation>
     </message>
@@ -5300,7 +5310,7 @@
         <translation type="vanished">スマートフォンでドキュメントをスキャンし、アクティブなウィンドウに貼り付ける</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="364"/>
+        <location filename="rust_strings.h" line="366"/>
         <source>Scan document with phone</source>
         <translation>スマートフォンでドキュメントをスキャンする</translation>
     </message>
@@ -5309,12 +5319,12 @@
         <translation type="vanished">%1 にドキュメントを送信し、到着時に自動的に開く</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="366"/>
+        <location filename="rust_strings.h" line="368"/>
         <source>Send clipboard</source>
         <translation>クリップボードを送信</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="367"/>
+        <location filename="rust_strings.h" line="369"/>
         <source>Send clipboard to %1</source>
         <translation>クリップボードを%1に送信</translation>
     </message>
@@ -5339,17 +5349,17 @@
         <translation type="vanished">%1の着信音モードをバイブレーションに設定する</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="369"/>
+        <location filename="rust_strings.h" line="371"/>
         <source>Setup walkthrough</source>
         <translation>セットアップ手順</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="370"/>
+        <location filename="rust_strings.h" line="372"/>
         <source>Share a Wi-Fi network</source>
         <translation>Wi-Fi ネットワークを共有</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="371"/>
+        <location filename="rust_strings.h" line="373"/>
         <source>Share by QR code</source>
         <translation>QR コードで共有</translation>
     </message>
@@ -5358,12 +5368,12 @@
         <translation type="vanished">近くのスマートフォンやパソコンとブラウザー経由でファイルを共有</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="373"/>
+        <location filename="rust_strings.h" line="375"/>
         <source>Show Nectar Island</source>
         <translation>Nectar Island を表示</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="374"/>
+        <location filename="rust_strings.h" line="376"/>
         <source>Show QR code and pairing code to link another phone</source>
         <translation>別のスマートフォンを連携するためのQRコードとペアリングコードを表示する</translation>
     </message>
@@ -5372,7 +5382,7 @@
         <translation type="vanished">ポップアップを再び表示します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="375"/>
+        <location filename="rust_strings.h" line="377"/>
         <source>Slide-out edge panel with latest photo, screenshot, clipboard, and recent files</source>
         <translation>最新の写真、スクリーンショット、クリップボード、最近使用したファイルを表示するスライドアウト式エッジパネル</translation>
     </message>
@@ -5381,12 +5391,12 @@
         <translation type="vanished">新しいメッセージのやり取りを開始する</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="376"/>
+        <location filename="rust_strings.h" line="378"/>
         <source>Starting phone webcam…</source>
         <translation>スマートフォンのウェブカメラを起動しています…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="377"/>
+        <location filename="rust_strings.h" line="379"/>
         <source>Stop phone webcam</source>
         <translation>スマートフォンのウェブカメラを停止</translation>
     </message>
@@ -5395,27 +5405,27 @@
         <translation type="vanished">しばらくポップアップを停止します。通知は引き続きホームに表示されます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="378"/>
+        <location filename="rust_strings.h" line="380"/>
         <source>Stop typing on phone</source>
         <translation>スマートフォンでの入力を停止</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="379"/>
+        <location filename="rust_strings.h" line="381"/>
         <source>Stopped phone webcam.</source>
         <translation>スマートフォンのウェブカメラを停止しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="385"/>
+        <location filename="rust_strings.h" line="387"/>
         <source>That file isn&apos;t there any more.</source>
         <translation>そのファイルはもうありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="386"/>
+        <location filename="rust_strings.h" line="388"/>
         <source>They still collect on Home.</source>
         <translation>通知は引き続きホームに表示されます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="400"/>
+        <location filename="rust_strings.h" line="402"/>
         <source>Your tiles</source>
         <translation>あなたのタイル</translation>
     </message>
@@ -5440,7 +5450,7 @@
         <translation type="vanished">%1 のWi-Fiをオンにする</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="380"/>
+        <location filename="rust_strings.h" line="382"/>
         <source>Switch to %1</source>
         <translation>%1に切り替える</translation>
     </message>
@@ -5449,22 +5459,22 @@
         <translation type="vanished">%1 のライトをオンにする</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="381"/>
+        <location filename="rust_strings.h" line="383"/>
         <source>Sync now</source>
         <translation>今すぐ同期</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="382"/>
+        <location filename="rust_strings.h" line="384"/>
         <source>Syncing devices…</source>
         <translation>デバイスを同期中…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="383"/>
+        <location filename="rust_strings.h" line="385"/>
         <source>Take photo with phone</source>
         <translation>スマートフォンで写真を撮る</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="384"/>
+        <location filename="rust_strings.h" line="386"/>
         <source>Text %1</source>
         <translation>%1 にメッセージ</translation>
     </message>
@@ -5473,27 +5483,27 @@
         <translation type="vanished">そのファイルはもう保存先にありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="387"/>
+        <location filename="rust_strings.h" line="389"/>
         <source>To record, start a voice note in NectarLink on %1.</source>
         <translation>録音するには、%1 の NectarLink でボイスメモを開始してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="388"/>
+        <location filename="rust_strings.h" line="390"/>
         <source>Toggle Bluetooth</source>
         <translation>Bluetoothの切り替え</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="389"/>
+        <location filename="rust_strings.h" line="391"/>
         <source>Toggle Do Not Disturb</source>
         <translation>サイレント モードの切り替え</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="390"/>
+        <location filename="rust_strings.h" line="392"/>
         <source>Toggle Flashlight</source>
         <translation>ライトの切り替え</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="391"/>
+        <location filename="rust_strings.h" line="393"/>
         <source>Toggle Wi-Fi</source>
         <translation>Wi-Fiの切り替え</translation>
     </message>
@@ -5502,7 +5512,7 @@
         <translation type="vanished">%1 のライトをオンまたはオフにする</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="392"/>
+        <location filename="rust_strings.h" line="394"/>
         <source>Type on phone with PC keyboard</source>
         <translation>PC用キーボードでスマートフォンに入力する</translation>
     </message>
@@ -5511,7 +5521,7 @@
         <translation type="vanished">%1 のカメラを NectarLink Webcam として使用する</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="393"/>
+        <location filename="rust_strings.h" line="395"/>
         <source>Use phone as webcam</source>
         <translation>スマートフォンをウェブカメラとして使用する</translation>
     </message>
@@ -5520,47 +5530,47 @@
         <translation type="vanished">%1 で Wake-on-LAN が利用可能です（スマートフォンでこの PC を起動できます）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="255"/>
+        <location filename="rust_strings.h" line="257"/>
         <source>%1 · Clone</source>
         <translation>%1 · クローン</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="256"/>
+        <location filename="rust_strings.h" line="258"/>
         <source>%1 · Work</source>
         <translation>%1 · 仕事</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="254"/>
+        <location filename="rust_strings.h" line="256"/>
         <source>%1 (offline)</source>
         <translation>%1（オフライン）</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="257"/>
+        <location filename="rust_strings.h" line="259"/>
         <source>A link, video or place you copied</source>
         <translation>コピーしたリンク、動画、場所</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="258"/>
+        <location filename="rust_strings.h" line="260"/>
         <source>Actions</source>
         <translation>操作</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="259"/>
+        <location filename="rust_strings.h" line="261"/>
         <source>Also stops it in the background</source>
         <translation>バックグラウンドの動作も止めます</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="260"/>
+        <location filename="rust_strings.h" line="262"/>
         <source>Appearance, hotkeys, webcam, recordings, and permissions</source>
         <translation>外観、ショートカットキー、ウェブカメラ、録音、権限</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="261"/>
+        <location filename="rust_strings.h" line="263"/>
         <source>Bluetooth turned off</source>
         <translation>Bluetooth をオフにしました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="262"/>
+        <location filename="rust_strings.h" line="264"/>
         <source>Bluetooth turned on</source>
         <translation>Bluetooth をオンにしました</translation>
     </message>
@@ -5569,37 +5579,37 @@
         <translation type="vanished">非表示にした Island を再表示します</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="263"/>
+        <location filename="rust_strings.h" line="265"/>
         <source>Browse every feature, live capability status, and where to find them</source>
         <translation>すべての機能、リアルタイムの動作状況、および各機能の場所を確認できます</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="268"/>
+        <location filename="rust_strings.h" line="270"/>
         <source>Call history, contacts, and dialpad</source>
         <translation>通話履歴、連絡先、ダイヤルパッド</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="270"/>
+        <location filename="rust_strings.h" line="272"/>
         <source>Calls</source>
         <translation>通話</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="272"/>
+        <location filename="rust_strings.h" line="274"/>
         <source>Can&apos;t tell whether Wake-on-LAN is on for %1</source>
         <translation>%1 の Wake-on-LAN がオンかどうか確認できません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="273"/>
+        <location filename="rust_strings.h" line="275"/>
         <source>Can&apos;t tell whether Wake-on-LAN is on for %1. Check Settings.</source>
         <translation>%1 の Wake-on-LAN がオンかどうか確認できません。設定を確認してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="275"/>
+        <location filename="rust_strings.h" line="277"/>
         <source>Clipboard</source>
         <translation>クリップボード</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="276"/>
+        <location filename="rust_strings.h" line="278"/>
         <source>Connected</source>
         <translation>接続済み</translation>
     </message>
@@ -5608,52 +5618,52 @@
         <translation type="vanished">連係</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="282"/>
+        <location filename="rust_strings.h" line="284"/>
         <source>Current phone notifications, inline replies, and actions</source>
         <translation>スマートフォンの現在の通知、その場での返信、アクション</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="284"/>
+        <location filename="rust_strings.h" line="286"/>
         <source>Device</source>
         <translation>デバイス</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="285"/>
+        <location filename="rust_strings.h" line="287"/>
         <source>Device status, quick toggles, transfers, and notifications</source>
         <translation>デバイスの状態、クイック設定、転送、通知</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="287"/>
+        <location filename="rust_strings.h" line="289"/>
         <source>Dial</source>
         <translation>発信</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="288"/>
+        <location filename="rust_strings.h" line="290"/>
         <source>Do Not Disturb turned off</source>
         <translation>サイレント モードをオフにしました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="289"/>
+        <location filename="rust_strings.h" line="291"/>
         <source>Do Not Disturb turned on</source>
         <translation>サイレント モードをオンにしました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="291"/>
+        <location filename="rust_strings.h" line="293"/>
         <source>File</source>
         <translation>ファイル</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="295"/>
+        <location filename="rust_strings.h" line="297"/>
         <source>Find phone</source>
         <translation>スマートフォンを探す</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="296"/>
+        <location filename="rust_strings.h" line="298"/>
         <source>Flashlight turned off</source>
         <translation>ライトをオフにしました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="297"/>
+        <location filename="rust_strings.h" line="299"/>
         <source>Flashlight turned on</source>
         <translation>ライトをオンにしました</translation>
     </message>
@@ -5662,17 +5672,17 @@
         <translation type="vanished">アプリとミラーリングへ移動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="301"/>
+        <location filename="rust_strings.h" line="303"/>
         <source>Go to Calls</source>
         <translation>通話へ移動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="304"/>
+        <location filename="rust_strings.h" line="306"/>
         <source>Go to Features guide</source>
         <translation>機能ガイドへ移動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="305"/>
+        <location filename="rust_strings.h" line="307"/>
         <source>Go to Home</source>
         <translation>ホームへ移動</translation>
     </message>
@@ -5681,67 +5691,67 @@
         <translation type="vanished">メディアと Deck へ移動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="306"/>
+        <location filename="rust_strings.h" line="308"/>
         <source>Go to Messages</source>
         <translation>メッセージへ移動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="307"/>
+        <location filename="rust_strings.h" line="309"/>
         <source>Go to Notifications</source>
         <translation>通知へ移動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="308"/>
+        <location filename="rust_strings.h" line="310"/>
         <source>Go to Photos</source>
         <translation>写真へ移動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="309"/>
+        <location filename="rust_strings.h" line="311"/>
         <source>Go to Settings</source>
         <translation>設定へ移動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="310"/>
+        <location filename="rust_strings.h" line="312"/>
         <source>Go to Timeline</source>
         <translation>Timeline へ移動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="311"/>
+        <location filename="rust_strings.h" line="313"/>
         <source>Go to adb commands</source>
         <translation>adb コマンドへ移動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="312"/>
+        <location filename="rust_strings.h" line="314"/>
         <source>Go to the pop-ups</source>
         <translation>ポップアップに移動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="313"/>
+        <location filename="rust_strings.h" line="315"/>
         <source>Guide</source>
         <translation>ガイド</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="315"/>
+        <location filename="rust_strings.h" line="317"/>
         <source>Handoff</source>
         <translation>ハンドオフ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="320"/>
+        <location filename="rust_strings.h" line="322"/>
         <source>Messages</source>
         <translation>メッセージ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="324"/>
+        <location filename="rust_strings.h" line="326"/>
         <source>Mirror your phone screen or open individual apps</source>
         <translation>スマートフォンの画面をミラーリング、またはアプリを個別に開く</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="326"/>
+        <location filename="rust_strings.h" line="328"/>
         <source>Navigation</source>
         <translation>移動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="327"/>
+        <location filename="rust_strings.h" line="329"/>
         <source>New</source>
         <translation>新規</translation>
     </message>
@@ -5750,92 +5760,92 @@
         <translation type="vanished">再生中のコントロールと音声出力の切り替え</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="330"/>
+        <location filename="rust_strings.h" line="332"/>
         <source>Off</source>
         <translation>オフ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="331"/>
+        <location filename="rust_strings.h" line="333"/>
         <source>Offline</source>
         <translation>オフライン</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="332"/>
+        <location filename="rust_strings.h" line="334"/>
         <source>On</source>
         <translation>オン</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="339"/>
+        <location filename="rust_strings.h" line="341"/>
         <source>Open voice recordings</source>
         <translation>音声録音を開く</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="340"/>
+        <location filename="rust_strings.h" line="342"/>
         <source>Page</source>
         <translation>ページ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="342"/>
+        <location filename="rust_strings.h" line="344"/>
         <source>Pastes into the window you&apos;re in</source>
         <translation>使っているウィンドウに貼り付けます</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="344"/>
+        <location filename="rust_strings.h" line="346"/>
         <source>Phones can wake this PC through %1.</source>
         <translation>スマートフォンから %1 経由でこの PC を起動できます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="345"/>
+        <location filename="rust_strings.h" line="347"/>
         <source>Photo</source>
         <translation>写真</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="346"/>
+        <location filename="rust_strings.h" line="348"/>
         <source>Pinned</source>
         <translation>ピン留め</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="351"/>
+        <location filename="rust_strings.h" line="353"/>
         <source>Recent photos, screenshots, and videos from your phone</source>
         <translation>スマートフォンの最近の写真、スクリーンショット、動画</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="352"/>
+        <location filename="rust_strings.h" line="354"/>
         <source>Reconnect and refresh</source>
         <translation>再接続して更新します</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="353"/>
+        <location filename="rust_strings.h" line="355"/>
         <source>Recording</source>
         <translation>録音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="355"/>
+        <location filename="rust_strings.h" line="357"/>
         <source>Ringer set to silent</source>
         <translation>着信音をサイレントにしました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="356"/>
+        <location filename="rust_strings.h" line="358"/>
         <source>Ringer set to sound</source>
         <translation>着信音をサウンドにしました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="357"/>
+        <location filename="rust_strings.h" line="359"/>
         <source>Ringer set to vibrate</source>
         <translation>着信音をバイブレーションにしました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="362"/>
+        <location filename="rust_strings.h" line="364"/>
         <source>Rings at full volume</source>
         <translation>最大音量で鳴らします</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="363"/>
+        <location filename="rust_strings.h" line="365"/>
         <source>SMS, MMS, RCS, and chat conversations</source>
         <translation>SMS、MMS、RCS、チャットの会話</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="365"/>
+        <location filename="rust_strings.h" line="367"/>
         <source>Searchable guide to every feature, status badge, and shortcut</source>
         <translation>すべての機能、ステータス表示、ショートカットを検索できるガイド</translation>
     </message>
@@ -5844,12 +5854,12 @@
         <translation type="vanished">クリップボードの Web の URL、タイムスタンプ付きの動画、地図の場所をスマートフォンに送信します</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="368"/>
+        <location filename="rust_strings.h" line="370"/>
         <source>Setup</source>
         <translation>セットアップ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="372"/>
+        <location filename="rust_strings.h" line="374"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
@@ -5858,37 +5868,37 @@
         <translation type="vanished">ファイル、写真、クリップ、通話をまとめた履歴</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="394"/>
+        <location filename="rust_strings.h" line="396"/>
         <source>Wake PC</source>
         <translation>PCを起動</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="395"/>
+        <location filename="rust_strings.h" line="397"/>
         <source>Wake-on-LAN</source>
         <translation>Wake-on-LAN</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="396"/>
+        <location filename="rust_strings.h" line="398"/>
         <source>Wake-on-LAN is off on %1</source>
         <translation>%1 の Wake-on-LAN はオフです</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="397"/>
+        <location filename="rust_strings.h" line="399"/>
         <source>Wake-on-LAN is off on %1. Check Settings.</source>
         <translation>%1 の Wake-on-LAN はオフです。設定を確認してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="398"/>
+        <location filename="rust_strings.h" line="400"/>
         <source>Wi-Fi turned off</source>
         <translation>Wi-Fi をオフにしました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="399"/>
+        <location filename="rust_strings.h" line="401"/>
         <source>Wi-Fi turned on</source>
         <translation>Wi-Fi をオンにしました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="348"/>
+        <location filename="rust_strings.h" line="350"/>
         <source>Quit NectarLink</source>
         <translation>NectarLinkを終了</translation>
     </message>
@@ -5900,52 +5910,52 @@
 <context>
     <name>ContactsBackup</name>
     <message>
-        <location filename="rust_strings.h" line="401"/>
+        <location filename="rust_strings.h" line="403"/>
         <source>Contacts that couldn&apos;t be read: %1. The next backup tries them again.</source>
         <translation>読み取れなかった連絡先: %1 件。次回のバックアップでもう一度試します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="402"/>
+        <location filename="rust_strings.h" line="404"/>
         <source>Contacts: %1</source>
         <translation>連絡先: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="403"/>
+        <location filename="rust_strings.h" line="405"/>
         <source>Couldn&apos;t save the file in Documents. It tries again later.</source>
         <translation>「ドキュメント」にファイルを保存できませんでした。後でもう一度試します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="404"/>
+        <location filename="rust_strings.h" line="406"/>
         <source>Not backed up yet</source>
         <translation>まだバックアップされていません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="405"/>
+        <location filename="rust_strings.h" line="407"/>
         <source>Off. Turn on Back up contacts for %1 above.</source>
         <translation>オフです。上の「連絡先をバックアップ」を %1 でオンにしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="406"/>
+        <location filename="rust_strings.h" line="408"/>
         <source>Reading contacts, %1 so far</source>
         <translation>連絡先を読み取り中、現在 %1 件</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="407"/>
+        <location filename="rust_strings.h" line="409"/>
         <source>The last backup didn&apos;t finish. It tries again later.</source>
         <translation>前回のバックアップが完了しませんでした。後でもう一度試します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="408"/>
+        <location filename="rust_strings.h" line="410"/>
         <source>The phone doesn&apos;t let NectarLink read its contacts.</source>
         <translation>スマートフォンが NectarLink に連絡先の読み取りを許可していません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="409"/>
+        <location filename="rust_strings.h" line="411"/>
         <source>There are no contacts on %1</source>
         <translation>%1 に連絡先はありません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="410"/>
+        <location filename="rust_strings.h" line="412"/>
         <source>Waiting for %1</source>
         <translation>%1 を待機中</translation>
     </message>
@@ -5961,22 +5971,22 @@
 <context>
     <name>ContinuityCamera</name>
     <message>
-        <location filename="rust_strings.h" line="412"/>
+        <location filename="rust_strings.h" line="414"/>
         <source>Allow Photos access for %1 in Settings first.</source>
         <translation>まず「設定」で%1への写真アクセスを許可してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="413"/>
+        <location filename="rust_strings.h" line="415"/>
         <source>Camera capture cancelled on %1.</source>
         <translation>%1でカメラ撮影がキャンセルされました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="414"/>
+        <location filename="rust_strings.h" line="416"/>
         <source>Camera is busy on %1.</source>
         <translation>%1でカメラが使用中です。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="415"/>
+        <location filename="rust_strings.h" line="417"/>
         <source>Camera permission was denied on %1.</source>
         <translation>%1 でカメラの権限が拒否されました。</translation>
     </message>
@@ -5993,32 +6003,32 @@
         <translation type="vanished">画像がクリップボードにコピーされました。対象アプリで Ctrl+V を押してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="418"/>
+        <location filename="rust_strings.h" line="420"/>
         <source>Opening camera on %1…</source>
         <translation>%1でカメラを起動しています…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="419"/>
+        <location filename="rust_strings.h" line="421"/>
         <source>Opening document scanner on %1…</source>
         <translation>%1 でドキュメントスキャナーを開いています…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="420"/>
+        <location filename="rust_strings.h" line="422"/>
         <source>Pair your phone first to take a photo or scan a document.</source>
         <translation>写真を撮影したり書類をスキャンしたりするには、まずスマートフォンをペアリングしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="421"/>
+        <location filename="rust_strings.h" line="423"/>
         <source>Pasted into %1</source>
         <translation>%1に貼り付けました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="426"/>
+        <location filename="rust_strings.h" line="428"/>
         <source>Scan a document on %1…</source>
         <translation>%1 でドキュメントをスキャン…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="430"/>
+        <location filename="rust_strings.h" line="432"/>
         <source>Take a photo on %1…</source>
         <translation>%1で写真を撮る…</translation>
     </message>
@@ -6043,12 +6053,12 @@
         <translation type="vanished">%1 ではまだこのPC用に写真を撮れません。そのデバイスの NectarLink を更新してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="411"/>
+        <location filename="rust_strings.h" line="413"/>
         <source>%1 isn&apos;t connected.</source>
         <translation>%1 は接続されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="416"/>
+        <location filename="rust_strings.h" line="418"/>
         <source>Couldn&apos;t open the camera on %1.</source>
         <translation>%1でカメラを開けませんでした。</translation>
     </message>
@@ -6057,62 +6067,62 @@
         <translation type="vanished">画像がクリップボードにコピーされました。対象アプリで %1 を押してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="417"/>
+        <location filename="rust_strings.h" line="419"/>
         <source>On your clipboard. Press %1 where you want it.</source>
         <translation>クリップボードに入っています。使いたい場所で %1 を押してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="422"/>
+        <location filename="rust_strings.h" line="424"/>
         <source>Pasted into the active window</source>
         <translation>アクティブなウィンドウに貼り付けました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="423"/>
+        <location filename="rust_strings.h" line="425"/>
         <source>Photo from %1 copied to clipboard</source>
         <translation>%1 の写真をクリップボードにコピーしました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="424"/>
+        <location filename="rust_strings.h" line="426"/>
         <source>Photo from %1 pasted into %2</source>
         <translation>%1 の写真を %2 に貼り付けました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="425"/>
+        <location filename="rust_strings.h" line="427"/>
         <source>Photo ready on clipboard</source>
         <translation>クリップボードに写真の準備完了</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="427"/>
+        <location filename="rust_strings.h" line="429"/>
         <source>Scanned document from %1 copied to clipboard</source>
         <translation>%1 でスキャンしたドキュメントをクリップボードにコピーしました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="428"/>
+        <location filename="rust_strings.h" line="430"/>
         <source>Scanned document from %1 pasted into %2</source>
         <translation>%1 でスキャンしたドキュメントを %2 に貼り付けました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="429"/>
+        <location filename="rust_strings.h" line="431"/>
         <source>Scanned document ready on clipboard</source>
         <translation>スキャンしたドキュメントをクリップボードに用意しました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="431"/>
+        <location filename="rust_strings.h" line="433"/>
         <source>The picture couldn&apos;t be copied to the clipboard.</source>
         <translation>画像をクリップボードにコピーできませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="432"/>
+        <location filename="rust_strings.h" line="434"/>
         <source>Update NectarLink on %1 to take photos for this PC.</source>
         <translation>この PC 用に写真を撮るには、%1 の NectarLink を更新してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="433"/>
+        <location filename="rust_strings.h" line="435"/>
         <source>your previous window</source>
         <translation>前のウィンドウ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="434"/>
+        <location filename="rust_strings.h" line="436"/>
         <source>“%1” was closed. Open the window you want it in, then press %2.</source>
         <translation>「%1」は閉じられました。貼り付け先のウィンドウを開き、%2 を押してください。</translation>
     </message>
@@ -6132,12 +6142,12 @@
         <translation type="vanished">%2 宛てのキュー済みアイテム %1 件を破棄しました（デバイスのペアリングが解除されました）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="435"/>
+        <location filename="rust_strings.h" line="437"/>
         <source>%2 is unpaired. Removed from what was waiting to send: %1.</source>
         <translation>%2 のペアリングを解除しました。送信待ちから削除したもの: %1。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="436"/>
+        <location filename="rust_strings.h" line="438"/>
         <source>This PC has a new key. Pair your phones again.</source>
         <translation>このPCのキーが新しくなりました。スマートフォンをもう一度ペアリングしてください。</translation>
     </message>
@@ -6149,37 +6159,37 @@
         <translation type="vanished">停止していました。スマートフォンは自動的に再接続されます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="437"/>
+        <location filename="rust_strings.h" line="439"/>
         <source>NectarLink couldn&apos;t reopen. Quit it, then open it again.</source>
         <translation>NectarLink を開き直せませんでした。いったん終了してから、もう一度開いてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="438"/>
+        <location filename="rust_strings.h" line="440"/>
         <source>NectarLink reopened itself</source>
         <translation>NectarLink が自動的に開き直しました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="439"/>
+        <location filename="rust_strings.h" line="441"/>
         <source>NectarLink stopped</source>
         <translation>NectarLink が停止しました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="440"/>
+        <location filename="rust_strings.h" line="442"/>
         <source>Reopen</source>
         <translation>開き直す</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="441"/>
+        <location filename="rust_strings.h" line="443"/>
         <source>Windows ran out of system resources. If it happens again, restart the PC.</source>
         <translation>Windows のシステムリソースが不足しました。また起きたら PC を再起動してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="442"/>
+        <location filename="rust_strings.h" line="444"/>
         <source>Windows ran out of system resources. Your phones can&apos;t connect until you reopen it.</source>
         <translation>Windows のシステムリソースが不足しました。NectarLink を開き直すまで、スマートフォンは接続できません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="444"/>
+        <location filename="rust_strings.h" line="446"/>
         <source>Your phones reconnect on their own.</source>
         <translation>スマートフォンは自動で再接続します。</translation>
     </message>
@@ -6188,7 +6198,7 @@
         <translation type="vanished">Windows のシステムリソースが不足しました。スマートフォンは自動的に再接続されます。繰り返し起こる場合は、PCを再起動してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="443"/>
+        <location filename="rust_strings.h" line="445"/>
         <source>Your phones can&apos;t connect until you reopen it.</source>
         <translation>NectarLink を開き直すまで、スマートフォンは接続できません。</translation>
     </message>
@@ -6323,87 +6333,87 @@
 <context>
     <name>Deck</name>
     <message>
-        <location filename="rust_strings.h" line="452"/>
+        <location filename="rust_strings.h" line="454"/>
         <source>Alt + Tab</source>
         <translation>Alt + Tab</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="453"/>
+        <location filename="rust_strings.h" line="455"/>
         <source>Application path must end with .exe or .lnk.</source>
         <translation>アプリケーションのパスは .exe または .lnk で終わる必要があります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="458"/>
+        <location filename="rust_strings.h" line="460"/>
         <source>Choose a key for the shortcut.</source>
         <translation>ショートカット用のキーを選択してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="454"/>
+        <location filename="rust_strings.h" line="456"/>
         <source>Asks on the phone first</source>
         <translation>先にスマートフォンで確認します</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="448"/>
+        <location filename="rust_strings.h" line="450"/>
         <source>1 step</source>
         <translation>1 手順</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="445"/>
+        <location filename="rust_strings.h" line="447"/>
         <source>%1 steps</source>
         <translation>%1 手順</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="451"/>
+        <location filename="rust_strings.h" line="453"/>
         <source>Add the macro&apos;s steps.</source>
         <translation>マクロの手順を追加してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="449"/>
+        <location filename="rust_strings.h" line="451"/>
         <source>A macro can have up to %1 steps.</source>
         <translation>マクロの手順は最大 %1 個です。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="462"/>
+        <location filename="rust_strings.h" line="464"/>
         <source>Choose what turning it on and off does.</source>
         <translation>オンとオフのときの動作を選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="463"/>
+        <location filename="rust_strings.h" line="465"/>
         <source>Couldn&apos;t run the tile: %1</source>
         <translation>タイルを実行できませんでした: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="464"/>
+        <location filename="rust_strings.h" line="466"/>
         <source>Deck isn&apos;t ready yet.</source>
         <translation>Deck の準備がまだできていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="469"/>
+        <location filename="rust_strings.h" line="471"/>
         <source>Enter the text to type.</source>
         <translation>入力するテキストを指定してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="487"/>
+        <location filename="rust_strings.h" line="489"/>
         <source>Step %1: %2</source>
         <translation>手順 %1: %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="488"/>
+        <location filename="rust_strings.h" line="490"/>
         <source>Step %1: restart, shut down and macros can&apos;t be steps.</source>
         <translation>手順 %1: 再起動、シャットダウン、マクロは手順にできません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="489"/>
+        <location filename="rust_strings.h" line="491"/>
         <source>Step %1: wait at most 10 seconds.</source>
         <translation>手順 %1: 待ち時間は 10 秒までです。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="450"/>
+        <location filename="rust_strings.h" line="452"/>
         <source>A macro can wait 30 seconds in all.</source>
         <translation>マクロの待ち時間は合計 30 秒までです。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="461"/>
+        <location filename="rust_strings.h" line="463"/>
         <source>Choose an application (.exe or .lnk) on this PC.</source>
         <translation>このPC上のアプリケーション（.exeまたは.lnk）を選択してください。</translation>
     </message>
@@ -6416,17 +6426,17 @@
         <translation type="vanished">Deck の準備ができていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="466"/>
+        <location filename="rust_strings.h" line="468"/>
         <source>Enter a command to run on this PC.</source>
         <translation>このPCで実行するコマンドを入力してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="467"/>
+        <location filename="rust_strings.h" line="469"/>
         <source>Enter an application path (/usr/bin/..., .desktop, or .AppImage).</source>
         <translation>アプリケーションのパス（/usr/bin/...、.desktop、または .AppImage）を入力してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="468"/>
+        <location filename="rust_strings.h" line="470"/>
         <source>Enter an http:// or https:// web address.</source>
         <translation>http:// または https:// のウェブアドレスを入力してください。</translation>
     </message>
@@ -6435,82 +6445,82 @@
         <translation type="vanished">入力するテキストスニペットを入力してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="470"/>
+        <location filename="rust_strings.h" line="472"/>
         <source>Invalid action configuration.</source>
         <translation>無効なアクション設定です。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="471"/>
+        <location filename="rust_strings.h" line="473"/>
         <source>Invalid tile properties.</source>
         <translation>タイルのプロパティが無効です。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="472"/>
+        <location filename="rust_strings.h" line="474"/>
         <source>Live</source>
         <translation>ライブ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="473"/>
+        <location filename="rust_strings.h" line="475"/>
         <source>Media key</source>
         <translation>メディアキー</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="474"/>
+        <location filename="rust_strings.h" line="476"/>
         <source>Microphone</source>
         <translation>マイク</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="475"/>
+        <location filename="rust_strings.h" line="477"/>
         <source>Muted</source>
         <translation>ミュート</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="476"/>
+        <location filename="rust_strings.h" line="478"/>
         <source>No mic</source>
         <translation>マイクなし</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="480"/>
+        <location filename="rust_strings.h" line="482"/>
         <source>Opens on the phone</source>
         <translation>スマートフォンで開きます</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="481"/>
+        <location filename="rust_strings.h" line="483"/>
         <source>Page not found.</source>
         <translation>ページが見つかりません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="482"/>
+        <location filename="rust_strings.h" line="484"/>
         <source>Paused</source>
         <translation>一時停止中</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="483"/>
+        <location filename="rust_strings.h" line="485"/>
         <source>Playing</source>
         <translation>再生中</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="484"/>
+        <location filename="rust_strings.h" line="486"/>
         <source>Run the toggle from its tile.</source>
         <translation>トグルは対応するタイルから操作してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="485"/>
+        <location filename="rust_strings.h" line="487"/>
         <source>Screen magnifier</source>
         <translation>画面拡大鏡</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="486"/>
+        <location filename="rust_strings.h" line="488"/>
         <source>Speaker</source>
         <translation>スピーカー</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="490"/>
+        <location filename="rust_strings.h" line="492"/>
         <source>That picture has too much detail. Try a simpler one.</source>
         <translation>その画像は細かすぎます。もっとシンプルな画像をお試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="493"/>
+        <location filename="rust_strings.h" line="495"/>
         <source>The touchpad opens on the phone.</source>
         <translation>タッチパッドはスマートフォンで開きます。</translation>
     </message>
@@ -6519,27 +6529,27 @@
         <translation type="vanished">このページにはすでに最大数のタイル（24枚）が配置されています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="496"/>
+        <location filename="rust_strings.h" line="498"/>
         <source>Tile not found.</source>
         <translation>タイルが見つかりません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="499"/>
+        <location filename="rust_strings.h" line="501"/>
         <source>Turning the screens off isn&apos;t available on this PC.</source>
         <translation>この PC では画面をオフにできません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="500"/>
+        <location filename="rust_strings.h" line="502"/>
         <source>Unknown action type: %1</source>
         <translation>不明なアクションの種類: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="501"/>
+        <location filename="rust_strings.h" line="503"/>
         <source>Use a single key (a-z, 0-9, f1-f12, enter, tab, space, escape, arrows, etc.).</source>
         <translation>単一のキー（a-z、0-9、f1-f12、enter、tab、space、escape、矢印など）を使用します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="502"/>
+        <location filename="rust_strings.h" line="504"/>
         <source>Web address must start with http:// or https://.</source>
         <translation>ウェブアドレスは http:// または https:// で始まる必要があります。</translation>
     </message>
@@ -6548,57 +6558,57 @@
         <translation type="vanished">オンにしたときとオフにしたときの動作を選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="446"/>
+        <location filename="rust_strings.h" line="448"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="447"/>
+        <location filename="rust_strings.h" line="449"/>
         <source>%1: restart, shut down, macros and toggles can&apos;t be used here.</source>
         <translation>%1: 再起動、シャットダウン、マクロ、オン/オフはここでは使えません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="495"/>
+        <location filename="rust_strings.h" line="497"/>
         <source>This page is full (24 tiles).</source>
         <translation>このページはいっぱいです (24 タイル)。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="498"/>
+        <location filename="rust_strings.h" line="500"/>
         <source>Turning on</source>
         <translation>オンにする</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="497"/>
+        <location filename="rust_strings.h" line="499"/>
         <source>Turning off</source>
         <translation>オフにする</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="479"/>
+        <location filename="rust_strings.h" line="481"/>
         <source>On / off</source>
         <translation>オン / オフ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="478"/>
+        <location filename="rust_strings.h" line="480"/>
         <source>On</source>
         <translation>オン</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="477"/>
+        <location filename="rust_strings.h" line="479"/>
         <source>Off</source>
         <translation>オフ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="455"/>
+        <location filename="rust_strings.h" line="457"/>
         <source>Can&apos;t open that picture.</source>
         <translation>その画像を開けません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="491"/>
+        <location filename="rust_strings.h" line="493"/>
         <source>That picture is over 20 MB. Choose a smaller one.</source>
         <translation>その画像は20 MBを超えています。小さい画像を選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="456"/>
+        <location filename="rust_strings.h" line="458"/>
         <source>Can&apos;t read that picture. Try a PNG or JPEG.</source>
         <translation>その画像を読み込めません。PNGかJPEGをお試しください。</translation>
     </message>
@@ -6607,32 +6617,32 @@
         <translation type="vanished">その画像は細かすぎてスマートフォンに送れません。シンプルな画像をお試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="457"/>
+        <location filename="rust_strings.h" line="459"/>
         <source>Can&apos;t save the picture.</source>
         <translation>画像を保存できません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="492"/>
+        <location filename="rust_strings.h" line="494"/>
         <source>The picture is missing. Choose it again.</source>
         <translation>画像が見つかりません。もう一度選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="460"/>
+        <location filename="rust_strings.h" line="462"/>
         <source>Choose an app on this Mac.</source>
         <translation>このMac上のアプリを選択してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="465"/>
+        <location filename="rust_strings.h" line="467"/>
         <source>Enter a command to run on this Mac.</source>
         <translation>このMacで実行するコマンドを入力してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="459"/>
+        <location filename="rust_strings.h" line="461"/>
         <source>Choose an app group.</source>
         <translation>アプリグループを選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="494"/>
+        <location filename="rust_strings.h" line="496"/>
         <source>This app group was deleted</source>
         <translation>このアプリグループは削除されました</translation>
     </message>
@@ -7616,17 +7626,17 @@
 <context>
     <name>DisconnectAlerts</name>
     <message>
-        <location filename="rust_strings.h" line="503"/>
+        <location filename="rust_strings.h" line="505"/>
         <source>%1 disconnected</source>
         <translation>%1 が切断されました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="504"/>
+        <location filename="rust_strings.h" line="506"/>
         <source>Lost connection to this PC.</source>
         <translation>このPCとの接続が切れました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="505"/>
+        <location filename="rust_strings.h" line="507"/>
         <source>Your phone</source>
         <translation>お使いのスマートフォン</translation>
     </message>
@@ -7634,7 +7644,7 @@
 <context>
     <name>DiscordPresence</name>
     <message>
-        <location filename="rust_strings.h" line="506"/>
+        <location filename="rust_strings.h" line="508"/>
         <source>via NectarLink</source>
         <translation>NectarLink 経由</translation>
     </message>
@@ -7705,7 +7715,7 @@
         <translation type="vanished">%1 は %2 で自身を通知しますが、このアドレスは 192.168.x.x のようなプライベート範囲ではありません。両方のアプリが最新の状態になれば、NectarLink はこのようなネットワーク上でも接続できるようになります。それまでは、双方で「モバイルデータ通信で接続」を有効にするか、USBケーブルで接続してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="509"/>
+        <location filename="rust_strings.h" line="511"/>
         <source>%1 days ago</source>
         <translation>%1日前</translation>
     </message>
@@ -7714,17 +7724,17 @@
         <translation type="vanished">%1 のデバイス一覧にこのPCがなくなったため、このPCは接続を停止しました。もう一度ペアリングするか、このPCでも %1 を削除してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="510"/>
+        <location filename="rust_strings.h" line="512"/>
         <source>%1 hours ago</source>
         <translation>%1時間前</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="511"/>
+        <location filename="rust_strings.h" line="513"/>
         <source>%1 is connected</source>
         <translation>%1 が接続されています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="512"/>
+        <location filename="rust_strings.h" line="514"/>
         <source>%1 is connected over the internet, not directly</source>
         <translation>%1は直接ではなく、インターネット経由で接続されています</translation>
     </message>
@@ -7737,7 +7747,7 @@
         <translation type="vanished">%1はこのWi-Fiに接続されていますが、ルーターが直接接続をブロックしています（AP分離）</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="514"/>
+        <location filename="rust_strings.h" line="516"/>
         <source>%1 is on this network but stopped answering</source>
         <translation>%1はこのネットワーク上にありますが、応答しなくなりました</translation>
     </message>
@@ -7746,7 +7756,7 @@
         <translation type="vanished">%1はこのネットワーク上にありますが、互いにインターネット経由でしか通信できず、速度が落ちます。どちらかのVPN、またはデバイス同士を分離するルーター（ゲスト用Wi-Fiなど）が原因です。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="515"/>
+        <location filename="rust_strings.h" line="517"/>
         <source>%1 is set as a public network</source>
         <translation>%1はパブリック ネットワークとして設定されています</translation>
     </message>
@@ -7755,32 +7765,32 @@
         <translation type="vanished">%1 はこの PC のルーターなので、ルーターの設定が両者を隔てているわけではありません。この PC が共有するホットスポットなど、PC の別のネットワークが妨げになることがあります。それをオフにするか、USB ケーブルで接続してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="516"/>
+        <location filename="rust_strings.h" line="518"/>
         <source>%1 is turning this PC away</source>
         <translation>%1 がこの PC を拒否しています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="517"/>
+        <location filename="rust_strings.h" line="519"/>
         <source>%1 isn&apos;t connected</source>
         <translation>%1 は接続されていません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="518"/>
+        <location filename="rust_strings.h" line="520"/>
         <source>%1 minutes ago</source>
         <translation>%1分前</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="519"/>
+        <location filename="rust_strings.h" line="521"/>
         <source>%1 of %2 pings lost</source>
         <translation>%2 回中 %1 回の ping が失われました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="520"/>
+        <location filename="rust_strings.h" line="522"/>
         <source>%1 · %2 ms</source>
         <translation>%1 · %2 ms</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="521"/>
+        <location filename="rust_strings.h" line="523"/>
         <source>%1 · round trip %2 ms</source>
         <translation>%1 · 往復 %2 ms</translation>
     </message>
@@ -7793,172 +7803,172 @@
         <translation type="vanished">ファイアウォールのルールがNectarLinkからの接続をブロックしています。これを許可すると、スマートフォンが接続できるようになります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="523"/>
+        <location filename="rust_strings.h" line="525"/>
         <source>Allow NectarLink here again: it opens LocalSend&apos;s port (53317) too.</source>
         <translation>ここで NectarLink をもう一度許可してください。LocalSend のポート (53317) も開きます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="524"/>
+        <location filename="rust_strings.h" line="526"/>
         <source>Allow it, and your phone can connect.</source>
         <translation>許可すると、スマートフォンが接続できます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="525"/>
+        <location filename="rust_strings.h" line="527"/>
         <source>Android&apos;s USB tools aren&apos;t installed</source>
         <translation>Android の USB ツールがインストールされていません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="526"/>
+        <location filename="rust_strings.h" line="528"/>
         <source>Another network on this PC may be in the way, such as its own hotspot. Turn that off, or use a USB cable.</source>
         <translation>この PC の別のネットワーク (PC 自身のホットスポットなど) が妨げているかもしれません。オフにするか、USB ケーブルを使ってください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="527"/>
+        <location filename="rust_strings.h" line="529"/>
         <source>Calls and alerts can&apos;t play sound yet</source>
         <translation>通話や通知の音はまだ出ません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="528"/>
+        <location filename="rust_strings.h" line="530"/>
         <source>Connect it to the same Wi-Fi or wired network as your phone.</source>
         <translation>スマートフォンと同じWi-Fiまたは有線ネットワークに接続してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="529"/>
+        <location filename="rust_strings.h" line="531"/>
         <source>Connect your phone, then test again.</source>
         <translation>スマートフォンを接続してから、もう一度テストしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="530"/>
+        <location filename="rust_strings.h" line="532"/>
         <source>Connected to %1</source>
         <translation>%1に接続済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="531"/>
+        <location filename="rust_strings.h" line="533"/>
         <source>Connected to a network</source>
         <translation>ネットワークに接続済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="532"/>
+        <location filename="rust_strings.h" line="534"/>
         <source>Connecting to %1…</source>
         <translation>%1に接続中…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="533"/>
+        <location filename="rust_strings.h" line="535"/>
         <source>If your phone can&apos;t connect, try turning the VPN off.</source>
         <translation>スマートフォンが接続できない場合は、VPN をオフにしてみてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="538"/>
+        <location filename="rust_strings.h" line="540"/>
         <source>Install pulseaudio-utils or pipewire-bin.</source>
         <translation>pulseaudio-utils または pipewire-bin をインストールしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="539"/>
+        <location filename="rust_strings.h" line="541"/>
         <source>Install the AppIndicator extension (gnome-shell-extension-appindicator), then turn it on in Extensions.</source>
         <translation>AppIndicator 拡張機能 (gnome-shell-extension-appindicator) をインストールし、「拡張機能」でオンにしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="542"/>
+        <location filename="rust_strings.h" line="544"/>
         <source>It was disconnected on this PC. Select Reconnect on Home.</source>
         <translation>この PC で切断されています。ホームで「再接続」を選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="543"/>
+        <location filename="rust_strings.h" line="545"/>
         <source>It works, but slower. A VPN or a guest Wi-Fi often causes this.</source>
         <translation>使えますが、遅くなります。VPN やゲスト Wi-Fi が原因のことが多いです。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="544"/>
+        <location filename="rust_strings.h" line="546"/>
         <source>Its driver didn&apos;t work, so everything draws slower. Restart your PC to try again.</source>
         <translation>ドライバーが動作しなかったため、表示が遅くなります。もう一度試すには、PCを再起動してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="547"/>
+        <location filename="rust_strings.h" line="549"/>
         <source>Leave the guest Wi-Fi if you&apos;re on one, turn off AP isolation in the router, or use a USB cable.</source>
         <translation>ゲスト Wi-Fi に接続中なら抜けるか、ルーターの AP 分離をオフにするか、USB ケーブルを使ってください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="552"/>
+        <location filename="rust_strings.h" line="554"/>
         <source>NectarLink only opens the firewall to home networks, and this PC&apos;s address, %1, isn&apos;t on one. If you trust this network, open %2 port %3 for it in the firewall&apos;s settings.</source>
         <translation>NectarLink がファイアウォールを開くのは家庭用ネットワークに対してだけで、この PC のアドレス %1 はそれに含まれません。このネットワークを信頼できるなら、ファイアウォールの設定で %2 ポート %3 を開いてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="553"/>
+        <location filename="rust_strings.h" line="555"/>
         <source>NectarLink runs without your graphics card</source>
         <translation>NectarLinkはグラフィックカードを使わずに動作しています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="554"/>
+        <location filename="rust_strings.h" line="556"/>
         <source>Needed to connect by USB cable.</source>
         <translation>USB ケーブルでの接続に必要です。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="555"/>
+        <location filename="rust_strings.h" line="557"/>
         <source>Needs the desktop portal (xdg-desktop-portal) or access to /dev/uinput.</source>
         <translation>デスクトップポータル (xdg-desktop-portal) か /dev/uinput へのアクセスが必要です。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="559"/>
+        <location filename="rust_strings.h" line="561"/>
         <source>Normal while it&apos;s away. If it&apos;s here, this is slower than it needs to be: put both on the same Wi-Fi, not a guest network, and turn off any VPN.</source>
         <translation>離れているときは正常です。近くにある場合は、本来より遅くなっています。両方を同じ Wi-Fi (ゲスト以外) に接続し、VPN をオフにしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="565"/>
+        <location filename="rust_strings.h" line="567"/>
         <source>On public networks, other devices can&apos;t find this PC. If it&apos;s your home or work network, set its firewall zone to Home or Trusted.</source>
         <translation>パブリックネットワークでは、ほかのデバイスからこの PC が見つかりません。自宅や職場のネットワークなら、ファイアウォールのゾーンを Home か Trusted にしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="566"/>
+        <location filename="rust_strings.h" line="568"/>
         <source>On the phone, open NectarLink and tap Reconnect for this PC.</source>
         <translation>スマートフォンで NectarLink を開き、この PC の「再接続」をタップしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="568"/>
+        <location filename="rust_strings.h" line="570"/>
         <source>Open NectarLink on the phone. If that helps, allow it to run in the background in the phone&apos;s battery settings.</source>
         <translation>スマートフォンで NectarLink を開いてください。それで直る場合は、スマートフォンのバッテリー設定でバックグラウンド動作を許可してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="569"/>
+        <location filename="rust_strings.h" line="571"/>
         <source>Open Settings → Apps → App management → NectarLink → Battery usage and turn on Allow background activity and Allow auto-launch.</source>
         <translation>設定 → アプリ → アプリ管理 → NectarLink → バッテリー使用量を開き、「バックグラウンド動作を許可」と「自動起動を許可」をオンにします。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="570"/>
+        <location filename="rust_strings.h" line="572"/>
         <source>Open Settings → Apps → Manage apps → NectarLink, turn on Autostart, and set Battery saver to No restrictions.</source>
         <translation>設定 → アプリ → アプリの管理 → NectarLinkを開き、自動起動をオンにし、バッテリー セーバーを「制限なし」に設定してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="571"/>
+        <location filename="rust_strings.h" line="573"/>
         <source>Open Settings → Apps → NectarLink → Battery and choose Unrestricted, then in Device care → Battery → Background usage limits make sure NectarLink is never put to sleep.</source>
         <translation>「設定」→「アプリ」→「NectarLink」→「バッテリー」の順に開き、「制限なし」を選択してください。次に、「デバイスケア」→「バッテリー」→「バックグラウンドでの使用を制限」で、NectarLinkがスリープ状態にならないように設定してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="578"/>
+        <location filename="rust_strings.h" line="580"/>
         <source>Pair them again, or remove %1 here too.</source>
         <translation>もう一度ペアリングするか、ここでも %1 を削除してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="590"/>
+        <location filename="rust_strings.h" line="592"/>
         <source>Start it if a phone on a cable doesn&apos;t show up.</source>
         <translation>ケーブルでつないだスマートフォンが表示されないときに開始してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="620"/>
+        <location filename="rust_strings.h" line="622"/>
         <source>Your phone may not connect until you allow it.</source>
         <translation>許可するまで、スマートフォンが接続できないことがあります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="535"/>
+        <location filename="rust_strings.h" line="537"/>
         <source>Install fuse3 to browse your phone&apos;s files in your file manager.</source>
         <translation>ファイルマネージャーでスマートフォンのファイルを閲覧するには、fuse3をインストールしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="536"/>
+        <location filename="rust_strings.h" line="538"/>
         <source>Install gstreamer1.0-pipewire and gstreamer1.0-tools, and the desktop portal (xdg-desktop-portal) if it&apos;s missing.</source>
         <translation>gstreamer1.0-pipewire と gstreamer1.0-tools、および（未導入の場合は）デスクトップポータル (xdg-desktop-portal) をインストールしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="537"/>
+        <location filename="rust_strings.h" line="539"/>
         <source>Install pipewire-pulse (or pulseaudio-utils) for call audio and Find my PC.</source>
         <translation>通話音声と「PCを探す」を利用するには、pipewire-pulse（またはpulseaudio-utils）をインストールしてください。</translation>
     </message>
@@ -7971,57 +7981,57 @@
         <translation type="vanished">v4l2loopback-dkmsをインストールして再起動すると、アプリでスマートフォンをカメラとして利用できるようになります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="541"/>
+        <location filename="rust_strings.h" line="543"/>
         <source>It hasn&apos;t connected yet.</source>
         <translation>まだ接続されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="545"/>
+        <location filename="rust_strings.h" line="547"/>
         <source>Keep %1 reachable in the background (%2)</source>
         <translation>%1 をバックグラウンドで接続可能な状態に保つ (%2)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="546"/>
+        <location filename="rust_strings.h" line="548"/>
         <source>Last seen %1.</source>
         <translation>最終確認時刻 %1。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="548"/>
+        <location filename="rust_strings.h" line="550"/>
         <source>NectarLink can&apos;t show its icon in the top bar</source>
         <translation>NectarLinkのアイコンが上部バーに表示されません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="549"/>
+        <location filename="rust_strings.h" line="551"/>
         <source>NectarLink is in the top bar</source>
         <translation>NectarLinkは上部バーにあります</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="550"/>
+        <location filename="rust_strings.h" line="552"/>
         <source>NectarLink isn&apos;t allowed through Windows Firewall</source>
         <translation>NectarLinkはWindows ファイアウォールで許可されていません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="551"/>
+        <location filename="rust_strings.h" line="553"/>
         <source>NectarLink isn&apos;t allowed through the firewall</source>
         <translation>NectarLinkはファイアウォールで許可されていません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="556"/>
+        <location filename="rust_strings.h" line="558"/>
         <source>No answer. The connection may have just dropped.</source>
         <translation>応答がありません。接続が切れたばかりかもしれません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="557"/>
+        <location filename="rust_strings.h" line="559"/>
         <source>No phone is connected</source>
         <translation>スマートフォンが接続されていません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="560"/>
+        <location filename="rust_strings.h" line="562"/>
         <source>Not connected right now.</source>
         <translation>現在接続されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="561"/>
+        <location filename="rust_strings.h" line="563"/>
         <source>Not reconnecting to %1</source>
         <translation>%1 に再接続しない</translation>
     </message>
@@ -8050,7 +8060,7 @@
         <translation type="vanished">Samsung端末の場合：「設定」→「アプリ」→「NectarLink」→「バッテリー」の順に開き、「制限なし」を選択してください。次に、「デバイスケア」→「バッテリー」→「バックグラウンドでの使用を制限」で、NectarLinkがスリープ状態にならないように設定してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="562"/>
+        <location filename="rust_strings.h" line="564"/>
         <source>On USB</source>
         <translation>USB接続時</translation>
     </message>
@@ -8063,7 +8073,7 @@
         <translation type="vanished">Xiaomi / HyperOS / MIUIの場合：設定 → アプリ → アプリの管理 → NectarLinkを開き、自動起動をオンにし、バッテリー セーバーを「制限なし」に設定してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="563"/>
+        <location filename="rust_strings.h" line="565"/>
         <source>On a USB network</source>
         <translation>USBネットワーク接続時</translation>
     </message>
@@ -8072,7 +8082,7 @@
         <translation type="vanished">パブリック ネットワークでは、Windows は他のデバイスからこの PC を検出できないようにします。自宅や職場のネットワークの場合は、「プライベート」に設定してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="567"/>
+        <location filename="rust_strings.h" line="569"/>
         <source>On this network</source>
         <translation>このネットワーク上</translation>
     </message>
@@ -8081,22 +8091,22 @@
         <translation type="vanished">「スマートフォンをスピーカーとして使用」は、parec または pw-record でこのPCの音を録音します。pulseaudio-utils または pipewire-bin をインストールしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="579"/>
+        <location filename="rust_strings.h" line="581"/>
         <source>Phone as webcam is ready</source>
         <translation>ウェブカメラとしてスマートフォンを利用可能です</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="580"/>
+        <location filename="rust_strings.h" line="582"/>
         <source>Phone as webcam needs one more step</source>
         <translation>スマートフォンをウェブカメラとして使うには、もう一手間必要です</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="581"/>
+        <location filename="rust_strings.h" line="583"/>
         <source>Phone storage can open in your file manager</source>
         <translation>スマートフォンのストレージは、ファイルマネージャーで開くことができます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="582"/>
+        <location filename="rust_strings.h" line="584"/>
         <source>Phone storage needs one more step</source>
         <translation>スマートフォンのストレージにはあと一手間必要です</translation>
     </message>
@@ -8105,12 +8115,12 @@
         <translation type="vanished">USBケーブル接続のスマートフォンはadb経由で接続されます。NectarLinkは約1分ごとにこれを起動します。ケーブル接続のスマートフォンが表示されない場合は、今すぐ起動してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="583"/>
+        <location filename="rust_strings.h" line="585"/>
         <source>Ready for a USB cable</source>
         <translation>USBケーブルの準備完了</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="584"/>
+        <location filename="rust_strings.h" line="586"/>
         <source>Showing this PC&apos;s screen needs one more step</source>
         <translation>このPCの画面を表示するには、もう一手間必要です</translation>
     </message>
@@ -8119,27 +8129,27 @@
         <translation type="vanished">Windowsが許可を求めてきた際、拒否した人がいます。許可すれば、スマートフォンを接続できます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="585"/>
+        <location filename="rust_strings.h" line="587"/>
         <source>Sound is ready</source>
         <translation>サウンドの準備ができました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="586"/>
+        <location filename="rust_strings.h" line="588"/>
         <source>Speed not tested over Bluetooth</source>
         <translation>Bluetooth 経由では速度をテストしません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="587"/>
+        <location filename="rust_strings.h" line="589"/>
         <source>Speed not tested over the internet, to save mobile data</source>
         <translation>モバイルデータ節約のため、インターネット経由の速度は測っていません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="588"/>
+        <location filename="rust_strings.h" line="590"/>
         <source>Speed not tested through a relay, to save mobile data</source>
         <translation>モバイルデータ節約のため、リレー経由の速度は測っていません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="589"/>
+        <location filename="rust_strings.h" line="591"/>
         <source>Speed not tested: a test is already running</source>
         <translation>速度はテストしていません: すでにテストを実行中です</translation>
     </message>
@@ -8152,7 +8162,7 @@
         <translation type="vanished">速度はテストしていません: 接続はリレー経由で、モバイルデータを使う場合があります</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="591"/>
+        <location filename="rust_strings.h" line="593"/>
         <source>Testing the speed needs a newer NectarLink on %1</source>
         <translation>速度をテストするには、%1 に新しいバージョンの NectarLink が必要です</translation>
     </message>
@@ -8161,42 +8171,42 @@
         <translation type="vanished">外出中であれば正常です。手元にある場合は、本来より遅くなっています。ゲスト用ネットワークではなく、このPCと同じWi-Fiに接続し、両方のVPNをオフにしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="592"/>
+        <location filename="rust_strings.h" line="594"/>
         <source>The firewall blocks NectarLink</source>
         <translation>ファイアウォールがNectarLinkをブロックしています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="593"/>
+        <location filename="rust_strings.h" line="595"/>
         <source>The firewall blocks files from LocalSend devices</source>
         <translation>ファイアウォールが LocalSend デバイスからのファイルをブロックしています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="594"/>
+        <location filename="rust_strings.h" line="596"/>
         <source>The firewall is off for this network</source>
         <translation>このネットワークのファイアウォールはオフになっています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="595"/>
+        <location filename="rust_strings.h" line="597"/>
         <source>The firewall lets LocalSend devices send to this PC</source>
         <translation>ファイアウォールは LocalSend デバイスからこのPCへの送信を許可しています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="596"/>
+        <location filename="rust_strings.h" line="598"/>
         <source>The firewall lets your phone connect</source>
         <translation>ファイアウォールでスマートフォンが接続できます</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="598"/>
+        <location filename="rust_strings.h" line="600"/>
         <source>The router keeps %1 and this PC apart</source>
         <translation>ルーターが %1 とこの PC の通信を遮っています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="599"/>
+        <location filename="rust_strings.h" line="601"/>
         <source>The speed test broke off. Try again.</source>
         <translation>速度テストが中断されました。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="600"/>
+        <location filename="rust_strings.h" line="602"/>
         <source>The test couldn&apos;t run. Try again.</source>
         <translation>テストを実行できませんでした。もう一度お試しください。</translation>
     </message>
@@ -8205,7 +8215,7 @@
         <translation type="vanished">スマートフォンのタッチパッドとキーボードには、デスクトップポータル（xdg-desktop-portal）または /dev/uinput へのアクセスが必要です。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="601"/>
+        <location filename="rust_strings.h" line="603"/>
         <source>They need access to /dev/uinput, which the .deb, the .rpm and the one-command install set up. Restart your PC after installing one.</source>
         <translation>/dev/uinput へのアクセスが必要です。.deb、.rpm、または1コマンドのインストールで設定されます。インストール後にPCを再起動してください。</translation>
     </message>
@@ -8218,12 +8228,12 @@
         <translation type="vanished">このPCは以前このネットワークで%1に接続したことがあるため、スマートフォンがNectarLinkをスリープさせた可能性が高いです。スマートフォンでNectarLinkを開いてください。それで接続が戻る場合は、スマートフォンのバッテリー設定でNectarLinkのバックグラウンド実行を許可してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="602"/>
+        <location filename="rust_strings.h" line="604"/>
         <source>This PC is on %1&apos;s hotspot but can&apos;t reach it</source>
         <translation>この PC は %1 のテザリングにつながっていますが、%1 に届きません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="603"/>
+        <location filename="rust_strings.h" line="605"/>
         <source>This PC isn&apos;t on a network</source>
         <translation>このPCはネットワークに接続されていません</translation>
     </message>
@@ -8232,12 +8242,12 @@
         <translation type="vanished">この PC から %1 には届いていますが、%1 側でこの PC への再接続がオフになっています。スマートフォンで NectarLink を開き、この PC の「再接続」をタップしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="604"/>
+        <location filename="rust_strings.h" line="606"/>
         <source>This PC was removed on %1</source>
         <translation>%1 でこのPCが削除されました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="605"/>
+        <location filename="rust_strings.h" line="607"/>
         <source>This network</source>
         <translation>このネットワーク</translation>
     </message>
@@ -8246,17 +8256,17 @@
         <translation type="vanished">通常、数秒かかります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="606"/>
+        <location filename="rust_strings.h" line="608"/>
         <source>Turn it on in Settings › Connection, then restart NectarLink.</source>
         <translation>「設定 › 接続」でオンにしてから、NectarLink を再起動してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="609"/>
+        <location filename="rust_strings.h" line="611"/>
         <source>Update NectarLink on both. Until then, turn on Connect over mobile data on both, or use a USB cable.</source>
         <translation>両方の NectarLink を更新してください。それまでは、両方で「モバイルデータ通信で接続」をオンにするか、USB ケーブルを使ってください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="610"/>
+        <location filename="rust_strings.h" line="612"/>
         <source>Use USB debugging is off</source>
         <translation>「USB デバッグを使用」がオフになっています</translation>
     </message>
@@ -8269,47 +8279,47 @@
         <translation type="vanished">VPNでは、ネットワーク上のデバイスからこのPCへのアクセスが制限されることがよくあります。スマートフォンで接続できない場合は、VPNをオフにしてみてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="611"/>
+        <location filename="rust_strings.h" line="613"/>
         <source>While away</source>
         <translation>外出先</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="612"/>
+        <location filename="rust_strings.h" line="614"/>
         <source>Windows Firewall blocks NectarLink</source>
         <translation>Windows ファイアウォールがNectarLinkをブロックしています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="613"/>
+        <location filename="rust_strings.h" line="615"/>
         <source>Windows Firewall is off for this network</source>
         <translation>このネットワークの Windows ファイアウォールはオフになっています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="614"/>
+        <location filename="rust_strings.h" line="616"/>
         <source>Windows Firewall lets your phone connect</source>
         <translation>Windows ファイアウォールでスマートフォンを接続できます</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="615"/>
+        <location filename="rust_strings.h" line="617"/>
         <source>Your phone can control this PC</source>
         <translation>お使いのスマートフォンでこのPCを操作できます</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="616"/>
+        <location filename="rust_strings.h" line="618"/>
         <source>Your phone can play this PC&apos;s sound</source>
         <translation>お使いのスマートフォンでこのPCの音を再生できます</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="617"/>
+        <location filename="rust_strings.h" line="619"/>
         <source>Your phone can show this PC&apos;s screen</source>
         <translation>お使いのスマートフォンでこのPCの画面を表示できます</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="618"/>
+        <location filename="rust_strings.h" line="620"/>
         <source>Your phone can&apos;t control this PC yet</source>
         <translation>お使いのスマートフォンはまだこのPCを操作できません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="619"/>
+        <location filename="rust_strings.h" line="621"/>
         <source>Your phone can&apos;t play this PC&apos;s sound yet</source>
         <translation>お使いのスマートフォンではまだこのPCの音を再生できません</translation>
     </message>
@@ -8318,17 +8328,17 @@
         <translation type="vanished">お使いのスマートフォンが接続できない場合があります。ここで一度許可してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="621"/>
+        <location filename="rust_strings.h" line="623"/>
         <source>Your phone&apos;s gamepad and pen don&apos;t work here yet</source>
         <translation>スマートフォンのゲームパッドとペンはここではまだ使えません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="622"/>
+        <location filename="rust_strings.h" line="624"/>
         <source>Your phone&apos;s gamepad and pen work here</source>
         <translation>スマートフォンのゲームパッドとペンをここで使えます</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="623"/>
+        <location filename="rust_strings.h" line="625"/>
         <source>a minute ago</source>
         <translation>1分前</translation>
     </message>
@@ -8337,113 +8347,113 @@
         <translation type="vanished">adbが動作しているため、USB デバッグを有効にしたスマートフォンがケーブルで接続されます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="624"/>
+        <location filename="rust_strings.h" line="626"/>
         <source>adb isn&apos;t running</source>
         <translation>adbが動作していません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="625"/>
+        <location filename="rust_strings.h" line="627"/>
         <source>an hour ago</source>
         <translation>1時間前</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="627"/>
+        <location filename="rust_strings.h" line="629"/>
         <source>just now</source>
         <translation>たった今</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="577"/>
+        <location filename="rust_strings.h" line="579"/>
         <source>Over Bluetooth</source>
         <translation>Bluetooth 経由</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="507"/>
+        <location filename="rust_strings.h" line="509"/>
         <source>%1 Mbit/s up, %2 Mbit/s down</source>
         <translation>上り %1 Mbit/s、下り %2 Mbit/s</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="508"/>
+        <location filename="rust_strings.h" line="510"/>
         <source>%1 Open NectarLink on the phone, with both on the same network.</source>
         <translation>%1 両方を同じネットワークにつなぎ、スマートフォンで NectarLink を開いてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="513"/>
+        <location filename="rust_strings.h" line="515"/>
         <source>%1 is on this Wi-Fi, at an unusual address: %2</source>
         <translation>%1 はこの Wi-Fi にいますが、アドレスが特殊です: %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="522"/>
+        <location filename="rust_strings.h" line="524"/>
         <source>A VPN is on: %1</source>
         <translation>VPNがオンになっています：%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="534"/>
+        <location filename="rust_strings.h" line="536"/>
         <source>Install %1 with your package manager for background clipboard sync and opening files or links.</source>
         <translation>バックグラウンドでのクリップボード同期と、ファイルやリンクを開くために、パッケージマネージャーで %1 をインストールしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="540"/>
+        <location filename="rust_strings.h" line="542"/>
         <source>Install v4l2loopback-dkms, then set up the virtual camera add-on in Settings › Camera.</source>
         <translation>v4l2loopback-dkmsをインストールしてから、設定 › カメラで仮想カメラアドオンを設定してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="572"/>
+        <location filename="rust_strings.h" line="574"/>
         <source>Open Settings → Apps → NectarLink → Battery and choose Unrestricted, then open Settings → Battery → Power Consumption Ranking → NectarLink and choose No Restrictions under Power Consumption Behavior Control.</source>
         <translation>設定 → アプリ → NectarLink → バッテリーを開いて「制限なし」を選び、次に設定 → バッテリー → Power Consumption Ranking → NectarLink を開いて Power Consumption Behavior Control で「No Restrictions」を選びます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="573"/>
+        <location filename="rust_strings.h" line="575"/>
         <source>Open Settings → Apps → See all apps → NectarLink → App battery usage, tap Allow background usage, and choose Unrestricted.</source>
         <translation>「設定」→「アプリ」→「アプリをすべて表示」→「NectarLink」→「アプリのバッテリー使用量」を開き、「バックグラウンドでの使用を許可」をタップして、「制限なし」を選択してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="574"/>
+        <location filename="rust_strings.h" line="576"/>
         <source>Open Settings → Battery → App launch, turn off Manage automatically for NectarLink, and keep Auto-launch, Secondary launch, and Run in background on.</source>
         <translation>設定 → バッテリー → アプリ起動を開き、NectarLinkの「自動的に管理」をオフにし、「自動起動」「他のアプリによる起動」「バックグラウンドで実行」はオンのままにします。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="575"/>
+        <location filename="rust_strings.h" line="577"/>
         <source>Open Settings → Battery → Background power consumption management → NectarLink and choose Unrestricted, and allow Autostart.</source>
         <translation>「設定」→「バッテリー」→「バックグラウンド消費電力管理」→「NectarLink」の順に開き、「制限なし」を選択して「自動起動」を許可してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="576"/>
+        <location filename="rust_strings.h" line="578"/>
         <source>Optional helper tools not found: %1</source>
         <translation>オプションの補助ツールが見つかりません: %1</translation>
     </message>
     <message>
         <location filename="../qml/pages/PairingPanel.qml" line="278"/>
-        <location filename="rust_strings.h" line="564"/>
+        <location filename="rust_strings.h" line="566"/>
         <source>On public networks, other devices can&apos;t find this PC. If it&apos;s your home or work network, set it to Private.</source>
         <translation>パブリックネットワークでは、ほかのデバイスからこの PC が見つかりません。自宅や職場のネットワークなら「プライベート」にしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="558"/>
+        <location filename="rust_strings.h" line="560"/>
         <source>No phone on a cable right now. If one is plugged in, turn on USB debugging on it, or try another cable.</source>
         <translation>現在、ケーブルで接続されたスマートフォンはありません。接続している場合は、そのスマートフォンで USB デバッグをオンにするか、別のケーブルを試してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="597"/>
+        <location filename="rust_strings.h" line="599"/>
         <source>The phone on the USB cable isn&apos;t ready yet</source>
         <translation>USB ケーブルのスマートフォンはまだ使えません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="608"/>
+        <location filename="rust_strings.h" line="610"/>
         <source>Unlock it and tap Allow when it asks about USB debugging. If it doesn&apos;t ask, unplug it and plug it in again.</source>
         <translation>ロックを解除し、USB デバッグの確認が出たら「許可」をタップしてください。確認が出ない場合は、一度抜いて差し直してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="626"/>
+        <location filename="rust_strings.h" line="628"/>
         <source>fuse3 is installed, but Linux didn&apos;t let it open your phone&apos;s folder. That&apos;s usual in a container.</source>
         <translation>fuse3 はインストールされていますが、Linux がスマホのフォルダーを開くことを許可しませんでした。コンテナー内ではよくあることです。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="628"/>
+        <location filename="rust_strings.h" line="630"/>
         <source>macOS doesn&apos;t let NectarLink find devices on your network</source>
         <translation>macOS が NectarLink によるネットワーク上のデバイスの検出を許可していません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="607"/>
+        <location filename="rust_strings.h" line="609"/>
         <source>Turn on System Settings › Privacy &amp; Security › Local Network › NectarLink.</source>
         <translation>システム設定 › プライバシーとセキュリティ › ローカルネットワーク › NectarLink をオンにしてください。</translation>
     </message>
@@ -8611,12 +8621,12 @@
         <translation type="vanished">すでに %1 件が送信を待っています（上限 %2 件）。完了を待つか、一部をキャンセルしてから送信してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="630"/>
+        <location filename="rust_strings.h" line="632"/>
         <source>Another mouse is there right now.</source>
         <translation>現在、別のマウスがそこにあります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="631"/>
+        <location filename="rust_strings.h" line="633"/>
         <source>Something went wrong: %1</source>
         <translation>問題が発生しました: %1</translation>
     </message>
@@ -8625,7 +8635,7 @@
         <translation type="vanished">そのデバイスは送信内容を暗号化しません。それでも送信するには、ホームの LocalSend カードを使ってください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="633"/>
+        <location filename="rust_strings.h" line="635"/>
         <source>That device isn&apos;t paired anymore.</source>
         <translation>そのデバイスはもうペアリングされていません。</translation>
     </message>
@@ -8634,62 +8644,62 @@
         <translation type="vanished">Wi-Fi かケーブルが必要です。Bluetooth で使えるのは、通知、メッセージ、通話、クリップボードのテキスト、クイック設定です。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="629"/>
+        <location filename="rust_strings.h" line="631"/>
         <source>%1 items are already waiting, and %2 is the most. Cancel some, or wait.</source>
         <translation>すでに %1 件が待っていて、上限は %2 件です。いくつかキャンセルするか、お待ちください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="632"/>
+        <location filename="rust_strings.h" line="634"/>
         <source>That device doesn&apos;t encrypt what you send. To send anyway, use the LocalSend card on Home.</source>
         <translation>そのデバイスは送信内容を暗号化しません。それでも送るには、ホームの LocalSend カードを使ってください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="635"/>
+        <location filename="rust_strings.h" line="637"/>
         <source>That&apos;s too much to keep until the device is back. %1 is the most, and %2 is already waiting.</source>
         <translation>デバイスが戻るまで取っておくには大きすぎます。上限は %1 で、すでに %2 が待っています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="636"/>
+        <location filename="rust_strings.h" line="638"/>
         <source>That&apos;s too much to keep until the device is back. %1 is the most.</source>
         <translation>デバイスが戻るまで取っておくには大きすぎます。上限は %1 です。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="637"/>
+        <location filename="rust_strings.h" line="639"/>
         <source>The device declined.</source>
         <translation>デバイスが拒否しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="638"/>
+        <location filename="rust_strings.h" line="640"/>
         <source>The device didn&apos;t answer in time.</source>
         <translation>デバイスが時間内に応答しませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="639"/>
+        <location filename="rust_strings.h" line="641"/>
         <source>The device isn&apos;t connected right now.</source>
         <translation>現在、デバイスは接続されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="640"/>
+        <location filename="rust_strings.h" line="642"/>
         <source>The device&apos;s app doesn&apos;t support that yet.</source>
         <translation>デバイスのアプリはまだそれに対応していません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="641"/>
+        <location filename="rust_strings.h" line="643"/>
         <source>The phone asks first. On it, turn off Ask before sharing my screen for this PC, or mirror its screen, then try again.</source>
         <translation>スマートフォンが先に確認します。スマートフォンでこの PC の「画面を共有する前に確認する」をオフにするか、画面をミラーリングしてから、もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="642"/>
+        <location filename="rust_strings.h" line="644"/>
         <source>The phone is away from this PC. Bring it closer and try again.</source>
         <translation>スマートフォンがこのPCから離れています。近づけてもう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="643"/>
+        <location filename="rust_strings.h" line="645"/>
         <source>There isn&apos;t enough free space on the device.</source>
         <translation>デバイスの空き容量が足りません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="644"/>
+        <location filename="rust_strings.h" line="646"/>
         <source>This picture is %1. Only pictures up to %2 can wait for an offline device.</source>
         <translation>この画像は %1 です。オフラインのデバイスを待てるのは %2 までの画像だけです。</translation>
     </message>
@@ -8719,7 +8729,7 @@
     </message>
     <message>
         <location filename="../qml/components/PhotosVideo.qml" line="167"/>
-        <location filename="rust_strings.h" line="634"/>
+        <location filename="rust_strings.h" line="636"/>
         <source>That needs Wi-Fi or a cable, not just Bluetooth.</source>
         <translation>これには Wi-Fi かケーブルが必要です。Bluetooth だけでは使えません。</translation>
     </message>
@@ -9926,7 +9936,7 @@
 <context>
     <name>FolderSync</name>
     <message>
-        <location filename="rust_strings.h" line="647"/>
+        <location filename="rust_strings.h" line="649"/>
         <source>%1 of %2 files</source>
         <translation>%2 個中 %1 個のファイル</translation>
     </message>
@@ -9939,72 +9949,72 @@
         <translation type="vanished">%1 と %2 がこのPCで同じフォルダーを使うことになり、ファイルが混ざってしまいます。それぞれに別のフォルダーを指定するか、両方で「スマートフォンからPCへ」を使ってください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="645"/>
+        <location filename="rust_strings.h" line="647"/>
         <source>%1 and %2 would share a folder on this PC. Give each its own, or use Phone to PC for both.</source>
         <translation>%1 と %2 がこの PC の同じフォルダーを使うことになります。別々のフォルダーにするか、両方を「スマートフォンからPCへ」にしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="646"/>
+        <location filename="rust_strings.h" line="648"/>
         <source>%1 files went missing at once, so none were deleted on the other side.</source>
         <translation>%1 個のファイルが一度になくなったため、もう一方では何も削除していません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="648"/>
+        <location filename="rust_strings.h" line="650"/>
         <source>Couldn&apos;t open the synced folder on this PC. Check that its drive is connected.</source>
         <translation>このPCの同期フォルダーを開けませんでした。ドライブが接続されているか確認してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="649"/>
+        <location filename="rust_strings.h" line="651"/>
         <source>Couldn&apos;t read the folder on the phone. Check that it&apos;s connected.</source>
         <translation>スマートフォンでフォルダーを読み込めませんでした。接続されているか確認してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="650"/>
+        <location filename="rust_strings.h" line="652"/>
         <source>Files changed on both sides: %1. The other version is beside each, with “conflict” in its name.</source>
         <translation>%1 個のファイルが両方で変更されました。もう一方のバージョンは、名前に「conflict」が付いて各ファイルの隣にあります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="651"/>
+        <location filename="rust_strings.h" line="653"/>
         <source>Files deleted on the phone that stay on this PC, as the Recycle Bin can&apos;t take them: %1.</source>
         <translation>スマートフォンで削除した %1 個のファイルは、ごみ箱に入れられないためこのPCに残ります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="652"/>
+        <location filename="rust_strings.h" line="654"/>
         <source>Files synced: %1.</source>
         <translation>%1 個のファイルを同期しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="653"/>
+        <location filename="rust_strings.h" line="655"/>
         <source>Files synced: %1. Changed on both sides, both kept: %2.</source>
         <translation>同期したファイル: %1。両側で変更され、両方を残したファイル: %2。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="661"/>
+        <location filename="rust_strings.h" line="663"/>
         <source>Its phone isn&apos;t paired any more. Edit it to choose another phone.</source>
         <translation>このフォルダーのスマートフォンはペアリングされていません。編集して別のスマートフォンを選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="662"/>
+        <location filename="rust_strings.h" line="664"/>
         <source>Not synced, more than 3 folders deep: %1.</source>
         <translation>同期しないフォルダー (3 階層より深い): %1。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="663"/>
+        <location filename="rust_strings.h" line="665"/>
         <source>Paused: it shares a folder on the phone with %1. Use Phone to PC for both, or turn one off.</source>
         <translation>一時停止中: スマートフォンの同じフォルダーを %1 も使っています。両方を「スマートフォンからPCへ」にするか、片方をオフにしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="664"/>
+        <location filename="rust_strings.h" line="666"/>
         <source>Paused: it shares a folder on this PC with %1. Give each its own, or use Phone to PC for both.</source>
         <translation>一時停止中: この PC の同じフォルダーを %1 も使っています。別々のフォルダーにするか、両方を「スマートフォンからPCへ」にしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="670"/>
+        <location filename="rust_strings.h" line="672"/>
         <source>Two folders on this PC would sync with %1 on the phone. Use Phone to PC for both, or keep one.</source>
         <translation>この PC の 2 つのフォルダーが、スマートフォンの %1 と同期することになります。両方を「スマートフォンからPCへ」にするか、1 つだけにしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="671"/>
+        <location filename="rust_strings.h" line="673"/>
         <source>Waiting for Wi-Fi, because Sync on Wi-Fi only is on.</source>
         <translation>「Wi-Fi接続時のみ同期」がオンのため、Wi-Fi を待っています。</translation>
     </message>
@@ -10013,22 +10023,22 @@
         <translation type="vanished">%1 個のファイルを同期しました。%2 個は両方で変更されていたため、どちらのバージョンも保持しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="654"/>
+        <location filename="rust_strings.h" line="656"/>
         <source>Files synced: %1. Folders that couldn&apos;t be synced: %2. Settings › Files says why.</source>
         <translation>%1 個のファイルを同期しましたが、%2 個のフォルダーを同期できませんでした。理由は 設定 › ファイル で確認できます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="655"/>
+        <location filename="rust_strings.h" line="657"/>
         <source>Files that couldn&apos;t be copied: %1 of %2.</source>
         <translation>%2 個中 %1 個のファイルをコピーできませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="656"/>
+        <location filename="rust_strings.h" line="658"/>
         <source>Files waiting for room on this PC: %1.</source>
         <translation>この PC の空き容量を待っているファイル: %1。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="657"/>
+        <location filename="rust_strings.h" line="659"/>
         <source>Folders are up to date.</source>
         <translation>フォルダーは最新の状態です。</translation>
     </message>
@@ -10037,17 +10047,17 @@
         <translation type="vanished">%1 個のフォルダーは、3 階層より深いため同期されません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="658"/>
+        <location filename="rust_strings.h" line="660"/>
         <source>Folders that couldn&apos;t be read: %1. Their files are left alone, and deletions wait.</source>
         <translation>%1 個のフォルダーを読み込めませんでした。中のファイルはそのまま残し、削除は保留します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="659"/>
+        <location filename="rust_strings.h" line="661"/>
         <source>Invalid ignore pattern on line %1.</source>
         <translation>%1 行目の除外パターンが無効です。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="660"/>
+        <location filename="rust_strings.h" line="662"/>
         <source>Items on the phone with a name this PC can&apos;t store: %1.</source>
         <translation>スマートフォンの %1 個の項目は、このPCでは保存できない名前です。</translation>
     </message>
@@ -10060,12 +10070,12 @@
         <translation type="vanished">一時停止中: このPCのフォルダーが %1 と重なっていて、ファイルが混ざってしまいます。それぞれに別のフォルダーを指定するか、両方で「スマートフォンからPCへ」を使ってください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="665"/>
+        <location filename="rust_strings.h" line="667"/>
         <source>Paused: these folders are synced twice. Remove one of the two.</source>
         <translation>一時停止中: これらのフォルダーは二重に同期されています。どちらか一方を削除してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="666"/>
+        <location filename="rust_strings.h" line="668"/>
         <source>Synced folders that are paused: %1. Settings › Files says why.</source>
         <translation>%1 個の同期フォルダーが一時停止中です。理由は 設定 › ファイル で確認できます。</translation>
     </message>
@@ -10074,12 +10084,12 @@
         <translation type="vanished">%1 個のファイルを同期しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="667"/>
+        <location filename="rust_strings.h" line="669"/>
         <source>Syncing with %1</source>
         <translation>%1 と同期中</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="668"/>
+        <location filename="rust_strings.h" line="670"/>
         <source>The phone hasn&apos;t let this PC into its files yet. Allow it on the phone.</source>
         <translation>スマートフォンがまだこのPCのファイルへのアクセスを許可していません。スマートフォンで許可してください。</translation>
     </message>
@@ -10092,7 +10102,7 @@
         <translation type="vanished">このPCにはスマートフォンからのファイルを保存する空きがありません: %1。空きができると届きます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="669"/>
+        <location filename="rust_strings.h" line="671"/>
         <source>These folders are synced already.</source>
         <translation>これらのフォルダーはすでに同期されています。</translation>
     </message>
@@ -10171,32 +10181,32 @@
 5. そのスマートフォンで共有する機能を選択し、使用したいAndroidの権限のみを許可します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="675"/>
+        <location filename="rust_strings.h" line="677"/>
         <source>Android permissions and why each is optional</source>
         <translation>Androidの権限と、それぞれが任意である理由</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="676"/>
+        <location filename="rust_strings.h" line="678"/>
         <source>Automations</source>
         <translation>自動化</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="677"/>
+        <location filename="rust_strings.h" line="679"/>
         <source>Calls</source>
         <translation>通話</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="680"/>
+        <location filename="rust_strings.h" line="682"/>
         <source>Clipboard</source>
         <translation>クリップボード</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="682"/>
+        <location filename="rust_strings.h" line="684"/>
         <source>Command palette</source>
         <translation>コマンドパレット</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="683"/>
+        <location filename="rust_strings.h" line="685"/>
         <source>Connection Doctor</source>
         <translation>接続診断</translation>
     </message>
@@ -10205,7 +10215,7 @@
         <translation type="vanished">連係カメラ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="684"/>
+        <location filename="rust_strings.h" line="686"/>
         <source>Deck</source>
         <translation>Deck</translation>
     </message>
@@ -10218,17 +10228,17 @@
         <translation type="vanished">Elevated モードと Assist モード</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="688"/>
+        <location filename="rust_strings.h" line="690"/>
         <source>Features guide</source>
         <translation>機能ガイド</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="689"/>
+        <location filename="rust_strings.h" line="691"/>
         <source>Features reference</source>
         <translation>機能リファレンス</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="691"/>
+        <location filename="rust_strings.h" line="693"/>
         <source>Handoff</source>
         <translation>ハンドオフ</translation>
     </message>
@@ -10261,12 +10271,12 @@
 4. USB デバッグを有効にした状態でUSBケーブル経由で接続することも可能です。この場合、NectarLinkが自動的にローカルトンネルを構築します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="693"/>
+        <location filename="rust_strings.h" line="695"/>
         <source>Install and first-time setup</source>
         <translation>インストールと初回設定</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="696"/>
+        <location filename="rust_strings.h" line="698"/>
         <source>Local HTTP API</source>
         <translation>ローカルHTTP API</translation>
     </message>
@@ -10289,12 +10299,12 @@ Sensitive capabilities such as Share PC folders, Remote input, and Reverse PC sc
 「PCのフォルダーを共有」、「リモート入力」、「PC画面をスマートフォンに表示」などの機密性の高い機能は、オンにするまで、ペアリングされた各デバイスでデフォルトではオフになっています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="698"/>
+        <location filename="rust_strings.h" line="700"/>
         <source>LocalSend</source>
         <translation>LocalSend</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="701"/>
+        <location filename="rust_strings.h" line="703"/>
         <source>Messages</source>
         <translation>メッセージ</translation>
     </message>
@@ -10321,7 +10331,7 @@ Assist モード（Androidユーザー補助サービス）
 - NectarLinkがユーザー補助サービスを通じて画面テキストを読み取ったり、キー入力を記録したりすることはありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="703"/>
+        <location filename="rust_strings.h" line="705"/>
         <source>Nectar Island</source>
         <translation>Nectar Island</translation>
     </message>
@@ -10366,7 +10376,7 @@ Androidでの機能ティア
 - カメラおよびマイク：スマートフォンをウェブカメラとしてストリーミングする場合、連係カメラで撮影する場合、または音声メモを録音する場合にのみ必要です。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="685"/>
+        <location filename="rust_strings.h" line="687"/>
         <source>Elevated and Assist</source>
         <translation>Elevated と Assist</translation>
     </message>
@@ -10451,52 +10461,52 @@ Androidでの機能レベル
 - カメラおよびマイク：スマートフォンをウェブカメラとしてストリーミングする場合、連係カメラで撮影する場合、または音声メモを録音する場合にのみ必要です。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="705"/>
+        <location filename="rust_strings.h" line="707"/>
         <source>NectarLink overview</source>
         <translation>NectarLinkの概要</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="706"/>
+        <location filename="rust_strings.h" line="708"/>
         <source>Notifications</source>
         <translation>通知</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="709"/>
+        <location filename="rust_strings.h" line="711"/>
         <source>Phone as speaker</source>
         <translation>スマートフォンをスピーカーとして使用</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="710"/>
+        <location filename="rust_strings.h" line="712"/>
         <source>Phone as webcam</source>
         <translation>スマートフォンをウェブカメラとして使用</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="711"/>
+        <location filename="rust_strings.h" line="713"/>
         <source>Phone controls</source>
         <translation>スマートフォンの操作</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="712"/>
+        <location filename="rust_strings.h" line="714"/>
         <source>Photos</source>
         <translation>写真</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="714"/>
+        <location filename="rust_strings.h" line="716"/>
         <source>Privacy and security</source>
         <translation>プライバシーとセキュリティ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="716"/>
+        <location filename="rust_strings.h" line="718"/>
         <source>Remote input</source>
         <translation>リモート入力</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="719"/>
+        <location filename="rust_strings.h" line="721"/>
         <source>Screen mirroring</source>
         <translation>画面ミラーリング</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="736"/>
+        <location filename="rust_strings.h" line="738"/>
         <source>Turns your phone into a grid of tiles that do things on this PC: shortcuts, apps, media keys, text and macros. You can also change its volume and sound output there.
 
 Where to find it
@@ -10513,12 +10523,12 @@ What it needs
 - 接続中のスマートフォン。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="720"/>
+        <location filename="rust_strings.h" line="722"/>
         <source>Send files</source>
         <translation>ファイルを送信</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="672"/>
+        <location filename="rust_strings.h" line="674"/>
         <source>1. Install NectarLink on your PC (Windows, Mac or Linux) and your Android phone (Android 8.0 or newer).
 2. Connect both to the same Wi-Fi, or plug the phone into the PC with a USB cable.
 3. On the PC, click + (Pair a new device) at the bottom of the left rail.
@@ -10531,7 +10541,7 @@ What it needs
 5. そのスマートフォンと共有するものを選び、使いたい Android の権限だけを許可します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="673"/>
+        <location filename="rust_strings.h" line="675"/>
         <source>A local HTTP/JSON API on 127.0.0.1 (port 53320 by default), so scripts, command-line tools and Stream Deck plugins can use NectarLink. It asks for a bearer token.
 
 Where to find it
@@ -10548,7 +10558,7 @@ What it needs
 - 「ローカル自動化API」をオンにし、api-token.json のトークンを使うこと。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="674"/>
+        <location filename="rust_strings.h" line="676"/>
         <source>Allow only what you want to use:
 
 - Notification access: phone notifications, replies, and chats from notifications on your PC.
@@ -10565,7 +10575,7 @@ What it needs
 - カメラおよびマイク：スマートフォンをウェブカメラにしているとき、PC 用に写真を撮るとき、ボイスメモを録音するときだけ。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="678"/>
+        <location filename="rust_strings.h" line="680"/>
         <source>Changes the phone&apos;s Do Not Disturb, ringer, flashlight, volume, brightness, Wi-Fi and Bluetooth, and makes it ring.
 
 Where to find it
@@ -10586,7 +10596,7 @@ What it needs
 - 新しい Android では、Wi-Fi と Bluetooth に Elevated が必要です。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="679"/>
+        <location filename="rust_strings.h" line="681"/>
         <source>Checks the firewall, the network and whether your phone can be reached, and fixes what it can.
 
 Where to find it
@@ -10599,7 +10609,7 @@ Where to find it
 - コマンドパレット › 接続診断。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="681"/>
+        <location filename="rust_strings.h" line="683"/>
         <source>Clipboard history, photos and files. On Windows, it opens from the left or right screen edge.
 
 Where to find it
@@ -10618,12 +10628,12 @@ What it needs
 - 最新の写真とスクリーンショットには、スマートフォンの写真の権限。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="686"/>
+        <location filename="rust_strings.h" line="688"/>
         <source>Every feature has a card in the Features guide. It shows whether the feature is ready, and Show me opens its control.</source>
         <translation>機能ガイドには、機能ごとにカードがあります。使える状態かどうかがわかり、「表示する」でその操作を開けます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="687"/>
+        <location filename="rust_strings.h" line="689"/>
         <source>Exchanges files with nearby devices that run LocalSend v2, without pairing.
 
 Where to find it
@@ -10642,7 +10652,7 @@ What it needs
 - ローカルネットワーク上のLocalSendがオンで、両方のデバイスが同じネットワークにあること。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="690"/>
+        <location filename="rust_strings.h" line="692"/>
         <source>Finds actions, settings, contacts, conversations, phone apps, phone controls, clips and pages from the keyboard.
 
 Where to find it
@@ -10655,7 +10665,7 @@ Where to find it
 - 上部バーのコマンド。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="692"/>
+        <location filename="rust_strings.h" line="694"/>
         <source>If your phone and PC don&apos;t see each other:
 
 1. Open Connection Doctor from Settings › Connection or the command palette, and click Allow if the firewall blocks NectarLink.
@@ -10670,7 +10680,7 @@ Where to find it
 4. または、USB デバッグをオンにして USB ケーブルで接続します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="694"/>
+        <location filename="rust_strings.h" line="696"/>
         <source>Keeps folders on your phone and your PC the same, one way or both ways, and lets your phone open PC folders you share.
 
 Where to find it
@@ -10689,7 +10699,7 @@ What it needs
 - スマートフォンのファイルとメディアへのアクセスと、同期するフォルダーが 1 つ以上。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="695"/>
+        <location filename="rust_strings.h" line="697"/>
         <source>Lets your phone wake this PC from sleep, or when it&apos;s off, over your network with Wake-on-LAN.
 
 Where to find it
@@ -10708,7 +10718,7 @@ What it needs
 - Windows のデバイス マネージャーと BIOS/UEFI で Wake-on-LAN がオンになっているネットワークアダプター。LAN ケーブルが最も確実です。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="697"/>
+        <location filename="rust_strings.h" line="699"/>
         <source>Local by default
 Your phone and PC talk directly over your network or a USB cable. With Connect over mobile data on, encrypted traffic can go through a relay when you&apos;re away. Update checks contact GitHub Releases. Turn them off in Settings › Updates › Check for updates.
 
@@ -10735,7 +10745,7 @@ NectarLink が送信するもの
 「このPCのフォルダーを見る」「リモートマウス、キーボード＆Deck」「PC画面をスマートフォンに共有」は、オンにするまで各デバイスでオフです。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="699"/>
+        <location filename="rust_strings.h" line="701"/>
         <source>Makes your phone a touchpad, keyboard, presentation clicker and laser pointer for your PC.
 
 Where to find it
@@ -10754,7 +10764,7 @@ What it needs
 - そのスマートフォンの「リモートマウス、キーボード＆Deck」がオン、または PC の確認で許可すること。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="700"/>
+        <location filename="rust_strings.h" line="702"/>
         <source>Makes your phone&apos;s front or rear camera a webcam for Zoom, Teams, Meet, Discord and OBS, at up to 4K.
 
 Where to find it
@@ -10775,7 +10785,7 @@ What it needs
 - 他のアプリで認識させるには：設定 › カメラの仮想カメラアドオン。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="702"/>
+        <location filename="rust_strings.h" line="704"/>
         <source>Most features work with regular Android permissions. Two optional extras do more:
 
 Elevated (Wireless debugging or root)
@@ -10798,7 +10808,7 @@ Assist（Android のユーザー補助サービス）
 - 入力するために、入力中のテキスト欄を読み取り、送信ボタンを探します。PCでの操作に応じてのみ動作し、画面の内容を収集したり共有したりすることはありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="704"/>
+        <location filename="rust_strings.h" line="706"/>
         <source>NectarLink links your Android phone and your PC directly, over your network or a USB cable.
 
 How it works
@@ -10823,7 +10833,7 @@ Androidでの機能レベル
 - Assist (任意)：オンにすると Android のユーザー補助サービスを使い、PC のマウスとキーボードでスマートフォンを操作できます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="707"/>
+        <location filename="rust_strings.h" line="709"/>
         <source>One searchable list of the files, photos, clips, links, chat notes and voice recordings that went between your devices.
 
 Where to find it
@@ -10842,7 +10852,7 @@ What it needs
 - なし。保存期間は 設定 › ストレージとプライバシー で選べます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="708"/>
+        <location filename="rust_strings.h" line="710"/>
         <source>Opens web links, videos at the same moment, places and documents from this PC on your phone.
 
 Where to find it
@@ -10859,7 +10869,7 @@ What it needs
 - ペアリングしたスマートフォン。オフラインのときに送ったものは待機します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="713"/>
+        <location filename="rust_strings.h" line="715"/>
         <source>Plays this PC&apos;s sound on your phone, through its speaker or headphones.
 
 Where to find it
@@ -10878,7 +10888,7 @@ What it needs
 - Wi-Fi か USB でつながったスマートフォン。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="715"/>
+        <location filename="rust_strings.h" line="717"/>
         <source>Reads and sends SMS and MMS, and replies to chats from apps such as WhatsApp, Signal and Telegram.
 
 Where to find it
@@ -10899,7 +10909,7 @@ What it needs
 - ほかのアプリのチャットには、スマートフォンの通知へのアクセス。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="717"/>
+        <location filename="rust_strings.h" line="719"/>
         <source>Runs rules, such as locking your PC when your phone disconnects or moves away, or pausing media when a call comes in.
 
 Where to find it
@@ -10916,7 +10926,7 @@ What it needs
 - オンになっているルールが 1 つ以上。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="718"/>
+        <location filename="rust_strings.h" line="720"/>
         <source>Saves voice notes you record on your phone on this PC, as M4A, MP3, WAV or FLAC.
 
 Where to find it
@@ -10935,7 +10945,7 @@ What it needs
 - スマートフォンのマイクの権限。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="721"/>
+        <location filename="rust_strings.h" line="723"/>
         <source>Sends files, folders, links and text between your phone and PC. What you send while the phone is away goes when it&apos;s back.
 
 Where to find it
@@ -10954,17 +10964,17 @@ What it needs
 - そのスマートフォンの「ファイル」がオンになっていること。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="722"/>
+        <location filename="rust_strings.h" line="724"/>
         <source>Share PC folders</source>
         <translation>PCのフォルダーを共有</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="723"/>
+        <location filename="rust_strings.h" line="725"/>
         <source>Share PC screen</source>
         <translation>PC画面を共有</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="724"/>
+        <location filename="rust_strings.h" line="726"/>
         <source>Shares copied text, images and small files between your PC and phone. Keeps an encrypted history for as long as you choose in Settings › Clipboard. You can pin clips, and links, phone numbers, addresses and tracking codes get buttons.
 
 Where to find it
@@ -10985,12 +10995,12 @@ What it needs
 - スマートフォンから PC へのバックグラウンド同期には、Android 10 以降で Elevated が必要です。ない場合は、「クリップボードを送信」タイルか、アプリの「クリップボードを送信」をタップしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="725"/>
+        <location filename="rust_strings.h" line="727"/>
         <source>Shelf</source>
         <translation>Shelf</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="726"/>
+        <location filename="rust_strings.h" line="728"/>
         <source>Shows calls on your PC with Answer, Silence and Decline, plus call history, contacts and a dialpad.
 
 Where to find it
@@ -11011,7 +11021,7 @@ What it needs
 - ミュート、スピーカー、保留、キーパッドには Elevated と Android 12 以降。対応機種では、Android 13 以降で通話の音声をこの PC に移せます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="727"/>
+        <location filename="rust_strings.h" line="729"/>
         <source>Shows calls, transfers, media and, if you like, notifications in a small pill on your screen.
 
 Where to find it
@@ -11028,7 +11038,7 @@ What it needs
 - 設定 › 全般 で Nectar Island をオンにすること。表示する内容もそこで選べます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="728"/>
+        <location filename="rust_strings.h" line="730"/>
         <source>Shows this PC&apos;s screen on your phone, which can also be a touchpad or laser pointer.
 
 Where to find it
@@ -11047,7 +11057,7 @@ What it needs
 - そのスマートフォンの「PC画面をスマートフォンに共有」がオン、または PC の確認で許可すること。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="729"/>
+        <location filename="rust_strings.h" line="731"/>
         <source>Shows your phone&apos;s notifications on Home and as pop-ups on your PC. Reply, use their buttons, dismiss one or many, and undo that.
 
 Where to find it
@@ -11070,7 +11080,7 @@ What it needs
 - PC でそのスマートフォンの「通知」がオンになっていること。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="730"/>
+        <location filename="rust_strings.h" line="732"/>
         <source>Shows your phone&apos;s recent photos and screenshots without copying them all first. Open them in full size, copy or save them, or drag them into other apps.
 
 Where to find it
@@ -11089,7 +11099,7 @@ What it needs
 - スマートフォンの写真とメディアの権限。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="731"/>
+        <location filename="rust_strings.h" line="733"/>
         <source>Shows your phone&apos;s screen in a window on this PC, or opens single phone apps in their own windows.
 
 Where to find it
@@ -11114,12 +11124,12 @@ What it needs
 - ウィンドウ内でのクリック、スクロール、入力には Assist か Elevated。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="732"/>
+        <location filename="rust_strings.h" line="734"/>
         <source>Take photo with phone</source>
         <translation>スマートフォンで写真を撮る</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="733"/>
+        <location filename="rust_strings.h" line="735"/>
         <source>Takes a photo or scans a document with your phone, copies it to this PC&apos;s clipboard and pastes it into the window you&apos;re in.
 
 Where to find it
@@ -11136,22 +11146,22 @@ What it needs
 - スマートフォンのカメラの権限。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="734"/>
+        <location filename="rust_strings.h" line="736"/>
         <source>Timeline</source>
         <translation>Timeline</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="735"/>
+        <location filename="rust_strings.h" line="737"/>
         <source>Troubleshooting and Connection Doctor</source>
         <translation>トラブルシューティングと接続診断</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="737"/>
+        <location filename="rust_strings.h" line="739"/>
         <source>Type on phone</source>
         <translation>スマートフォンで入力</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="738"/>
+        <location filename="rust_strings.h" line="740"/>
         <source>Types on your phone with your PC&apos;s keyboard, without mirroring the screen.
 
 Where to find it
@@ -11170,12 +11180,12 @@ What it needs
 - スマートフォンの Assist か Elevated。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="739"/>
+        <location filename="rust_strings.h" line="741"/>
         <source>Voice recorder</source>
         <translation>ボイスレコーダー</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="740"/>
+        <location filename="rust_strings.h" line="742"/>
         <source>Wake PC</source>
         <translation>PCを起動</translation>
     </message>
@@ -12053,52 +12063,52 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Hdc</name>
     <message>
-        <location filename="rust_strings.h" line="741"/>
+        <location filename="rust_strings.h" line="743"/>
         <source>Choose the phone first.</source>
         <translation>先にスマートフォンを選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="742"/>
+        <location filename="rust_strings.h" line="744"/>
         <source>Couldn&apos;t find that program. Pick the hdc program again.</source>
         <translation>そのプログラムが見つかりません。hdc プログラムをもう一度選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="743"/>
+        <location filename="rust_strings.h" line="745"/>
         <source>Couldn&apos;t run the hdc program.</source>
         <translation>hdc プログラムを実行できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="744"/>
+        <location filename="rust_strings.h" line="746"/>
         <source>HDC couldn&apos;t reach the phone.</source>
         <translation>HDC がスマートフォンに接続できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="745"/>
+        <location filename="rust_strings.h" line="747"/>
         <source>HDC didn&apos;t answer in time.</source>
         <translation>HDC から時間内に応答がありませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="746"/>
+        <location filename="rust_strings.h" line="748"/>
         <source>Pick an hdc program on this PC, not on a network share.</source>
         <translation>ネットワーク共有ではなく、このPC上の hdc プログラムを選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="747"/>
+        <location filename="rust_strings.h" line="749"/>
         <source>Pick the hdc program first.</source>
         <translation>先に hdc プログラムを選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="748"/>
+        <location filename="rust_strings.h" line="750"/>
         <source>That isn&apos;t the hdc program. Pick hdc from Huawei&apos;s command-line tools.</source>
         <translation>それは hdc プログラムではありません。Huawei のコマンドラインツールから hdc を選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="749"/>
+        <location filename="rust_strings.h" line="751"/>
         <source>Type the address as the phone shows it, like 192.168.1.20:5555.</source>
         <translation>スマートフォンに表示されているとおりにアドレスを入力してください (例: 192.168.1.20:5555)。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="750"/>
+        <location filename="rust_strings.h" line="752"/>
         <source>Worked</source>
         <translation>成功しました</translation>
     </message>
@@ -14594,32 +14604,32 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Hotspot</name>
     <message>
-        <location filename="rust_strings.h" line="751"/>
+        <location filename="rust_strings.h" line="753"/>
         <source>%1&apos;s hotspot didn&apos;t show up. Check that it&apos;s on, then pick %2 in Windows&apos; Wi-Fi list.</source>
         <translation>%1のテザリングが表示されませんでした。オンになっているか確認し、WindowsのWi-Fiリストから%2を選択してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="752"/>
+        <location filename="rust_strings.h" line="754"/>
         <source>%1&apos;s hotspot didn&apos;t show up. Check that it&apos;s on, then pick %2 in this PC&apos;s Wi-Fi list.</source>
         <translation>%1のテザリングが表示されませんでした。オンになっているか確認し、このPCのWi-Fiリストから%2を選択してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="753"/>
+        <location filename="rust_strings.h" line="755"/>
         <source>Connected to %1&apos;s hotspot.</source>
         <translation>%1のテザリングに接続しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="754"/>
+        <location filename="rust_strings.h" line="756"/>
         <source>Couldn&apos;t join %1&apos;s hotspot. Pick %2 in Windows&apos; Wi-Fi list.</source>
         <translation>%1のテザリングに接続できませんでした。WindowsのWi-Fiリストから%2を選択してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="755"/>
+        <location filename="rust_strings.h" line="757"/>
         <source>Couldn&apos;t join %1&apos;s hotspot. Pick %2 in this PC&apos;s Wi-Fi list.</source>
         <translation>%1のテザリングに接続できませんでした。このPCのWi-Fiリストから%2を選択してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="756"/>
+        <location filename="rust_strings.h" line="758"/>
         <source>Couldn&apos;t join %1&apos;s hotspot. To see Wi-Fi networks, NectarLink needs Windows&apos; location permission. Allow it, or pick %2 in Windows&apos; Wi-Fi list.</source>
         <translation>%1 のホットスポットに接続できませんでした。Wi-Fi ネットワークを見つけるには、NectarLink に Windows の位置情報の許可が必要です。許可するか、Windows の Wi-Fi 一覧で %2 を選んでください。</translation>
     </message>
@@ -14628,7 +14638,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">%1のテザリングに接続できませんでした。アプリが位置情報を使用できるときだけ、Windows は周囲の Wi-Fi ネットワークを NectarLink に表示します。許可するか、WindowsのWi-Fiリストから%2を選択してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="757"/>
+        <location filename="rust_strings.h" line="759"/>
         <source>Location settings</source>
         <translation>位置情報の設定</translation>
     </message>
@@ -15002,17 +15012,17 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">スマートフォンを探す</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="758"/>
+        <location filename="rust_strings.h" line="760"/>
         <source>Connect your Android phone and Linux PC</source>
         <translation>Android スマートフォンと Linux PC をつなぐ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="759"/>
+        <location filename="rust_strings.h" line="761"/>
         <source>Connect your phone and PC</source>
         <translation>スマートフォンとPCをつなぐ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="760"/>
+        <location filename="rust_strings.h" line="762"/>
         <source>Find phone</source>
         <translation>スマートフォンを探す</translation>
     </message>
@@ -15021,12 +15031,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">ペアリング済みのスマートフォンを鳴らします</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="761"/>
+        <location filename="rust_strings.h" line="763"/>
         <source>Make your phone ring, even on silent</source>
         <translation>マナーモード中でもスマートフォンを鳴らします</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="762"/>
+        <location filename="rust_strings.h" line="764"/>
         <source>Open Timeline</source>
         <translation>Timeline を開く</translation>
     </message>
@@ -15043,22 +15053,22 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">デバイスをまたいだ Timeline を開きます</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="763"/>
+        <location filename="rust_strings.h" line="765"/>
         <source>Send clipboard</source>
         <translation>クリップボードを送信</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="764"/>
+        <location filename="rust_strings.h" line="766"/>
         <source>Send clipboard to phone</source>
         <translation>クリップボードをスマートフォンに送信</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="765"/>
+        <location filename="rust_strings.h" line="767"/>
         <source>Send files</source>
         <translation>ファイルを送信</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="766"/>
+        <location filename="rust_strings.h" line="768"/>
         <source>Send files to phone</source>
         <translation>ファイルをスマートフォンに送信</translation>
     </message>
@@ -15075,7 +15085,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">スマートフォンのカメラで写真を撮ってここに貼り付けます</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="767"/>
+        <location filename="rust_strings.h" line="769"/>
         <source>Take photo with phone</source>
         <translation>スマートフォンで写真を撮る</translation>
     </message>
@@ -15124,187 +15134,187 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Keymap</name>
     <message>
-        <location filename="rust_strings.h" line="768"/>
+        <location filename="rust_strings.h" line="770"/>
         <source>Back button</source>
         <translation>戻るボタン</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="769"/>
+        <location filename="rust_strings.h" line="771"/>
         <source>Backspace</source>
         <translation>Backspace</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="770"/>
+        <location filename="rust_strings.h" line="772"/>
         <source>Caps Lock</source>
         <translation>Caps Lock</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="771"/>
+        <location filename="rust_strings.h" line="773"/>
         <source>Couldn&apos;t make a new key mapping.</source>
         <translation>新しいキー割り当てを作成できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="772"/>
+        <location filename="rust_strings.h" line="774"/>
         <source>Couldn&apos;t save the key mapping.</source>
         <translation>キー割り当てを保存できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="773"/>
+        <location filename="rust_strings.h" line="775"/>
         <source>Delete</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="774"/>
+        <location filename="rust_strings.h" line="776"/>
         <source>Down</source>
         <translation>↓ キー</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="775"/>
+        <location filename="rust_strings.h" line="777"/>
         <source>End</source>
         <translation>End</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="776"/>
+        <location filename="rust_strings.h" line="778"/>
         <source>Enter</source>
         <translation>Enter</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="777"/>
+        <location filename="rust_strings.h" line="779"/>
         <source>Esc</source>
         <translation>Esc</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="778"/>
+        <location filename="rust_strings.h" line="780"/>
         <source>Forward button</source>
         <translation>進むボタン</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="779"/>
+        <location filename="rust_strings.h" line="781"/>
         <source>Home</source>
         <translation>Home</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="780"/>
+        <location filename="rust_strings.h" line="782"/>
         <source>Insert</source>
         <translation>Insert</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="781"/>
+        <location filename="rust_strings.h" line="783"/>
         <source>Key mapping saved.</source>
         <translation>キー割り当てを保存しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="782"/>
+        <location filename="rust_strings.h" line="784"/>
         <source>Left</source>
         <translation>← キー</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="783"/>
+        <location filename="rust_strings.h" line="785"/>
         <source>Left Alt</source>
         <translation>左 Alt</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="784"/>
+        <location filename="rust_strings.h" line="786"/>
         <source>Left Cmd</source>
         <translation>左 Cmd</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="785"/>
+        <location filename="rust_strings.h" line="787"/>
         <source>Left Ctrl</source>
         <translation>左 Ctrl</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="786"/>
+        <location filename="rust_strings.h" line="788"/>
         <source>Left Shift</source>
         <translation>左 Shift</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="787"/>
+        <location filename="rust_strings.h" line="789"/>
         <source>Left Win</source>
         <translation>左 Win</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="788"/>
+        <location filename="rust_strings.h" line="790"/>
         <source>Left click</source>
         <translation>左クリック</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="789"/>
+        <location filename="rust_strings.h" line="791"/>
         <source>Middle click</source>
         <translation>中クリック</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="790"/>
+        <location filename="rust_strings.h" line="792"/>
         <source>Num %1</source>
         <translation>テンキー %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="791"/>
+        <location filename="rust_strings.h" line="793"/>
         <source>Num Enter</source>
         <translation>テンキー Enter</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="792"/>
+        <location filename="rust_strings.h" line="794"/>
         <source>Page Down</source>
         <translation>Page Down</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="793"/>
+        <location filename="rust_strings.h" line="795"/>
         <source>Page Up</source>
         <translation>Page Up</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="794"/>
+        <location filename="rust_strings.h" line="796"/>
         <source>Right</source>
         <translation>→ キー</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="795"/>
+        <location filename="rust_strings.h" line="797"/>
         <source>Right Alt</source>
         <translation>右 Alt</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="796"/>
+        <location filename="rust_strings.h" line="798"/>
         <source>Right Cmd</source>
         <translation>右 Cmd</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="797"/>
+        <location filename="rust_strings.h" line="799"/>
         <source>Right Ctrl</source>
         <translation>右 Ctrl</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="798"/>
+        <location filename="rust_strings.h" line="800"/>
         <source>Right Shift</source>
         <translation>右 Shift</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="799"/>
+        <location filename="rust_strings.h" line="801"/>
         <source>Right Win</source>
         <translation>右 Win</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="800"/>
+        <location filename="rust_strings.h" line="802"/>
         <source>Right click</source>
         <translation>右クリック</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="801"/>
+        <location filename="rust_strings.h" line="803"/>
         <source>Space</source>
         <translation>Space</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="802"/>
+        <location filename="rust_strings.h" line="804"/>
         <source>Tab</source>
         <translation>Tab</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="803"/>
+        <location filename="rust_strings.h" line="805"/>
         <source>This isn&apos;t a key mapping NectarLink can read.</source>
         <translation>NectarLink が読み込めるキー割り当てではありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="804"/>
+        <location filename="rust_strings.h" line="806"/>
         <source>Up</source>
         <translation>↑ キー</translation>
     </message>
@@ -15429,12 +15439,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Keyring</name>
     <message>
-        <location filename="rust_strings.h" line="805"/>
+        <location filename="rust_strings.h" line="807"/>
         <source>NectarLink can&apos;t read this PC&apos;s key at the moment. It keeps trying.</source>
         <translation>NectarLinkは現在、このPCのキーを読み取れません。引き続き試します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="806"/>
+        <location filename="rust_strings.h" line="808"/>
         <source>NectarLink is waiting for your keyring</source>
         <translation>NectarLinkはキーリングを待っています</translation>
     </message>
@@ -15447,37 +15457,37 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">このPCのNectarLinkのキーはキーリングにありますが、キーリングが動作していません。起動してから、もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="807"/>
+        <location filename="rust_strings.h" line="809"/>
         <source>This couldn&apos;t be turned off. Try again.</source>
         <translation>オフにできませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="808"/>
+        <location filename="rust_strings.h" line="810"/>
         <source>Unlock your keyring to go on. This PC&apos;s NectarLink key is in it.</source>
         <translation>続けるにはキーリングのロックを解除してください。この PC の NectarLink の鍵が入っています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="809"/>
+        <location filename="rust_strings.h" line="811"/>
         <source>You have no wallet or keyring yet. Make one in KWalletManager or Passwords and Keys, then turn this on again.</source>
         <translation>ウォレットまたはキーリングがまだありません。KWalletManager または「パスワードと鍵」で作成してから、もう一度オンにしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="810"/>
+        <location filename="rust_strings.h" line="812"/>
         <source>Your keyring didn&apos;t keep the key, so nothing changed.</source>
         <translation>キーリングにキーが保存されなかったため、何も変更されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="811"/>
+        <location filename="rust_strings.h" line="813"/>
         <source>Your keyring doesn&apos;t have this PC&apos;s NectarLink key. If you use another keyring app too, open it and try again.</source>
         <translation>キーリングにこのPCのNectarLinkのキーがありません。ほかのキーリングアプリも使っている場合は、それを開いてからもう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="812"/>
+        <location filename="rust_strings.h" line="814"/>
         <source>Your keyring is still locked, so nothing changed.</source>
         <translation>キーリングがまだロックされているため、何も変更されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="813"/>
+        <location filename="rust_strings.h" line="815"/>
         <source>Your keyring isn&apos;t running. Start it, then try again.</source>
         <translation>キーリングが動いていません。起動して、もう一度お試しください。</translation>
     </message>
@@ -15485,17 +15495,17 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Links</name>
     <message>
-        <location filename="rust_strings.h" line="814"/>
+        <location filename="rust_strings.h" line="816"/>
         <source>%1: tap the notification on your phone to continue watching.</source>
         <translation>%1: スマートフォンで通知をタップして、視聴を続けてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="815"/>
+        <location filename="rust_strings.h" line="817"/>
         <source>%1: tap the notification on your phone to open in Maps.</source>
         <translation>%1: スマートフォンで通知をタップすると、マップで開きます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="816"/>
+        <location filename="rust_strings.h" line="818"/>
         <source>Copy a link or address first</source>
         <translation>まずリンクまたはアドレスをコピーしてください</translation>
     </message>
@@ -15508,27 +15518,27 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">ウェブリンク、動画URL、または住所をコピーし、再度これを選択してスマートフォンで開いてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="817"/>
+        <location filename="rust_strings.h" line="819"/>
         <source>Copy a web link or street address, then choose this again.</source>
         <translation>ウェブリンクか住所をコピーして、もう一度これを選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="818"/>
+        <location filename="rust_strings.h" line="820"/>
         <source>Couldn&apos;t send it</source>
         <translation>送信できませんでした</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="819"/>
+        <location filename="rust_strings.h" line="821"/>
         <source>It opened in the browser there.</source>
         <translation>向こうのブラウザで開きました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="820"/>
+        <location filename="rust_strings.h" line="822"/>
         <source>No phone to open it on</source>
         <translation>開くためのスマートフォンがない</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="821"/>
+        <location filename="rust_strings.h" line="823"/>
         <source>Pair a phone first, or turn on opening links on your phone.</source>
         <translation>先にスマートフォンをペアリングするか、スマートフォンでリンクを開く設定をオンにしてください。</translation>
     </message>
@@ -15537,27 +15547,27 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">先にスマートフォンをペアリングするか、スマートフォンでリンクを開く設定を有効にしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="822"/>
+        <location filename="rust_strings.h" line="824"/>
         <source>Sent to %1</source>
         <translation>%1 に送信済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="823"/>
+        <location filename="rust_strings.h" line="825"/>
         <source>Tap the notification on your phone to open it.</source>
         <translation>スマートフォンの通知をタップして開きます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="824"/>
+        <location filename="rust_strings.h" line="826"/>
         <source>That&apos;s not a link or address</source>
         <translation>それはリンクやアドレスではありません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="825"/>
+        <location filename="rust_strings.h" line="827"/>
         <source>Then choose this again.</source>
         <translation>その後、もう一度これを選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="826"/>
+        <location filename="rust_strings.h" line="828"/>
         <source>Update NectarLink on %1.</source>
         <translation>%1 で NectarLink を更新します。</translation>
     </message>
@@ -16086,22 +16096,22 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Media</name>
     <message>
-        <location filename="rust_strings.h" line="827"/>
+        <location filename="rust_strings.h" line="829"/>
         <source>%1 on %2</source>
         <translation>%2 の %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="828"/>
+        <location filename="rust_strings.h" line="830"/>
         <source>Media is turned off for that device.</source>
         <translation>そのデバイスのメディアはオフになっています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="829"/>
+        <location filename="rust_strings.h" line="831"/>
         <source>That player can&apos;t do that.</source>
         <translation>そのプレイヤーにはそれはできません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="830"/>
+        <location filename="rust_strings.h" line="832"/>
         <source>That player isn&apos;t playing anymore.</source>
         <translation>そのプレーヤーはもう再生していません。</translation>
     </message>
@@ -16230,62 +16240,62 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>MediaTray</name>
     <message>
-        <location filename="rust_strings.h" line="831"/>
+        <location filename="rust_strings.h" line="833"/>
         <source>%1 on %2</source>
         <translation>%2 の %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="832"/>
+        <location filename="rust_strings.h" line="834"/>
         <source>%1 on this PC</source>
         <translation>このPCの %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="833"/>
+        <location filename="rust_strings.h" line="835"/>
         <source>%1 on your phone</source>
         <translation>スマートフォンの %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="834"/>
+        <location filename="rust_strings.h" line="836"/>
         <source>A player</source>
         <translation>プレーヤー</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="835"/>
+        <location filename="rust_strings.h" line="837"/>
         <source>NectarLink media</source>
         <translation>NectarLink メディア</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="836"/>
+        <location filename="rust_strings.h" line="838"/>
         <source>Next</source>
         <translation>次の曲</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="837"/>
+        <location filename="rust_strings.h" line="839"/>
         <source>Nothing playing</source>
         <translation>再生なし</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="838"/>
+        <location filename="rust_strings.h" line="840"/>
         <source>Open Now playing</source>
         <translation>「再生中」を開く</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="839"/>
+        <location filename="rust_strings.h" line="841"/>
         <source>Pause</source>
         <translation>一時停止</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="840"/>
+        <location filename="rust_strings.h" line="842"/>
         <source>Paused</source>
         <translation>一時停止中</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="841"/>
+        <location filename="rust_strings.h" line="843"/>
         <source>Play</source>
         <translation>再生</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="842"/>
+        <location filename="rust_strings.h" line="844"/>
         <source>Previous</source>
         <translation>前の曲</translation>
     </message>
@@ -16393,7 +16403,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Messages</name>
     <message>
-        <location filename="rust_strings.h" line="845"/>
+        <location filename="rust_strings.h" line="847"/>
         <source>Attachment is %1 (MMS supports up to 900 KB)</source>
         <translation>添付ファイルは %1 です（MMSは最大900 KBまで対応しています）</translation>
     </message>
@@ -16402,7 +16412,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">グループメッセージはまだPCから送信できません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="856"/>
+        <location filename="rust_strings.h" line="858"/>
         <source>Only image or voice-note audio files can be attached.</source>
         <translation>添付できるのは画像またはボイスメモの音声ファイルのみです。</translation>
     </message>
@@ -16411,62 +16421,62 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">テキストが送信されませんでした：この会話はまだ読み込まれていません。しばらくしてからもう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="857"/>
+        <location filename="rust_strings.h" line="859"/>
         <source>Picture saved.</source>
         <translation>画像を保存しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="843"/>
+        <location filename="rust_strings.h" line="845"/>
         <source>All</source>
         <translation>すべて</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="844"/>
+        <location filename="rust_strings.h" line="846"/>
         <source>Allow texts for this PC in NectarLink on the phone.</source>
         <translation>スマートフォンの NectarLink で、この PC の SMS を許可してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="847"/>
+        <location filename="rust_strings.h" line="849"/>
         <source>Deleted on this PC only. Messages are off for this PC on the phone.</source>
         <translation>この PC だけで削除しました。スマートフォンで、この PC のメッセージがオフになっています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="848"/>
+        <location filename="rust_strings.h" line="850"/>
         <source>Deleted on this PC only. The phone doesn&apos;t allow it.</source>
         <translation>この PC だけで削除しました。スマートフォンでは許可されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="849"/>
+        <location filename="rust_strings.h" line="851"/>
         <source>Deleted on this PC only. The phone isn&apos;t connected.</source>
         <translation>この PC だけで削除しました。スマートフォンが接続されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="850"/>
+        <location filename="rust_strings.h" line="852"/>
         <source>Deleted on this PC only. The phone refused.</source>
         <translation>この PC だけで削除しました。スマートフォンに拒否されました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="853"/>
+        <location filename="rust_strings.h" line="855"/>
         <source>Not sent. The SIM this was for isn&apos;t in the phone any more. Send again to use another.</source>
         <translation>送信していません。このメッセージに使うはずだった SIM は、もうスマートフォンにありません。別の SIM を使うには、もう一度送信してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="854"/>
+        <location filename="rust_strings.h" line="856"/>
         <source>Not sent. The conversation is still loading. Try again in a moment.</source>
         <translation>送信していません。会話を読み込み中です。少し待ってからもう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="861"/>
+        <location filename="rust_strings.h" line="863"/>
         <source>The picture couldn&apos;t be saved.</source>
         <translation>画像を保存できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="862"/>
+        <location filename="rust_strings.h" line="864"/>
         <source>The share sheet couldn&apos;t be opened.</source>
         <translation>共有メニューを開けませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="865"/>
+        <location filename="rust_strings.h" line="867"/>
         <source>Too large to send. The limit is 900 KB.</source>
         <translation>大きすぎて送れません。上限は 900 KB です。</translation>
     </message>
@@ -16491,22 +16501,22 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">スマートフォン側で削除できませんでした。そのスマートフォンでこのPCのメッセージ機能がオフになっています。このPCからのみ削除しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="846"/>
+        <location filename="rust_strings.h" line="848"/>
         <source>Couldn&apos;t send that reply. The notification is gone from your phone, or shows another chat now.</source>
         <translation>返信を送信できませんでした。通知がスマートフォンから消えたか、別のチャットを表示しています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="851"/>
+        <location filename="rust_strings.h" line="853"/>
         <source>Messages are turned off for this phone.</source>
         <translation>このスマートフォンではメッセージがオフになっています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="852"/>
+        <location filename="rust_strings.h" line="854"/>
         <source>No phone can send texts from this PC right now.</source>
         <translation>現在、この PC から SMS を送信できるスマートフォンがありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="855"/>
+        <location filename="rust_strings.h" line="857"/>
         <source>Notifications are turned off for this phone.</source>
         <translation>このスマートフォンでは通知がオフになっています。</translation>
     </message>
@@ -16515,12 +16525,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">添付ファイルまたはメッセージが大きすぎます（MMS は 900 KB まで）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="858"/>
+        <location filename="rust_strings.h" line="860"/>
         <source>The phone couldn&apos;t send it.</source>
         <translation>スマートフォンで送信できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="859"/>
+        <location filename="rust_strings.h" line="861"/>
         <source>The phone didn&apos;t answer. Check there if your text went out before you send it again.</source>
         <translation>スマートフォンから応答がありませんでした。もう一度送る前に、メッセージが送信されたかスマートフォンで確認してください。</translation>
     </message>
@@ -16529,17 +16539,17 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">スマートフォンはこの PC からの SMS 送信を許可していません。スマートフォンの NectarLink アプリで許可してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="860"/>
+        <location filename="rust_strings.h" line="862"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>スマートフォンが接続されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="863"/>
+        <location filename="rust_strings.h" line="865"/>
         <source>To reply to a group, update NectarLink on the phone.</source>
         <translation>グループに返信するには、スマートフォンの NectarLink をアップデートしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="864"/>
+        <location filename="rust_strings.h" line="866"/>
         <source>To text a group, update NectarLink on the phone.</source>
         <translation>グループにメッセージを送るには、スマートフォンの NectarLink をアップデートしてください。</translation>
     </message>
@@ -17275,67 +17285,67 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Mirror</name>
     <message>
-        <location filename="rust_strings.h" line="875"/>
+        <location filename="rust_strings.h" line="877"/>
         <source>Couldn&apos;t start recording.</source>
         <translation>録画を開始できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="876"/>
+        <location filename="rust_strings.h" line="878"/>
         <source>Desktop</source>
         <translation>デスクトップ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="877"/>
+        <location filename="rust_strings.h" line="879"/>
         <source>Enter can&apos;t press Send while Assist is off. On your phone, open NectarLink › Settings › Power and permissions and tap Allow under Assist.</source>
         <translation>Assist がオフの間は、Enter で送信ボタンを押せません。スマートフォンで NectarLink › 設定 › 機能と権限 を開き、「Assist」の下にある「許可」をタップしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="878"/>
+        <location filename="rust_strings.h" line="880"/>
         <source>HDC can&apos;t see %1. Check the cable or the wireless address in Settings.</source>
         <translation>HDC が %1 を検出できません。設定でケーブルかワイヤレスのアドレスを確認してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="879"/>
+        <location filename="rust_strings.h" line="881"/>
         <source>HDC didn&apos;t take that: %1</source>
         <translation>HDC が受け付けませんでした: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="880"/>
+        <location filename="rust_strings.h" line="882"/>
         <source>If %1 asks, choose a new virtual screen there.</source>
         <translation>%1 で確認が表示されたら、そこで新しい仮想画面を選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="882"/>
+        <location filename="rust_strings.h" line="884"/>
         <source>Lowering the picture so this PC keeps up</source>
         <translation>この PC が追いつけるよう画質を下げています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="883"/>
+        <location filename="rust_strings.h" line="885"/>
         <source>Mirror recording</source>
         <translation>ミラー録画</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="884"/>
+        <location filename="rust_strings.h" line="886"/>
         <source>Mirror screenshot</source>
         <translation>ミラーのスクリーンショット</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="885"/>
+        <location filename="rust_strings.h" line="887"/>
         <source>Mirroring is turned off for this phone.</source>
         <translation>このスマートフォンではミラーリングがオフになっています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="887"/>
+        <location filename="rust_strings.h" line="889"/>
         <source>No answer from %1. Click Try again, then tap Allow in the notification on the phone.</source>
         <translation>%1 から応答がありません。もう一度試してから、スマートフォンの通知で［許可］をタップしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="889"/>
+        <location filename="rust_strings.h" line="891"/>
         <source>Nothing was recorded, because no video arrived.</source>
         <translation>映像が届かなかったため、何も録画されませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="890"/>
+        <location filename="rust_strings.h" line="892"/>
         <source>On your phone, turn on Assist in NectarLink&apos;s settings</source>
         <translation>スマートフォンの NectarLink の設定で Assist をオンにしてください</translation>
     </message>
@@ -17352,92 +17362,92 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">このスマートフォンの設定どおり、画面はオフです。スマートフォンに触れるか音量ボタンを押すと点灯します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="895"/>
+        <location filename="rust_strings.h" line="897"/>
         <source>Phone screen on for a call or an alarm.</source>
         <translation>電話またはアラームのため、スマートフォンの画面がオンになりました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="896"/>
+        <location filename="rust_strings.h" line="898"/>
         <source>Phone screen on: it was picked up.</source>
         <translation>スマートフォンの画面がオンになりました：手に取られました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="900"/>
+        <location filename="rust_strings.h" line="902"/>
         <source>Recording from %1 in %2 files, saved in Downloads/Nectarlink</source>
         <translation>%1から録画、%2 個のファイルとしてDownloads/Nectarlinkに保存済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="901"/>
+        <location filename="rust_strings.h" line="903"/>
         <source>Recording from %1 in %2 files, saved in Downloads\Nectarlink</source>
         <translation>%1から録画、%2 個のファイルとしてDownloads\Nectarlinkに保存済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="902"/>
+        <location filename="rust_strings.h" line="904"/>
         <source>Recording from %1, saved in Downloads/Nectarlink</source>
         <translation>%1から録画、Downloads/Nectarlinkに保存済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="903"/>
+        <location filename="rust_strings.h" line="905"/>
         <source>Recording from %1, saved in Downloads\Nectarlink</source>
         <translation>%1から録画、Downloads\Nectarlinkに保存済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="905"/>
+        <location filename="rust_strings.h" line="907"/>
         <source>Saved %1</source>
         <translation>保存済み %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="906"/>
+        <location filename="rust_strings.h" line="908"/>
         <source>Saved %1 to Downloads/Nectarlink.</source>
         <translation>%1をDownloads/Nectarlinkに保存しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="907"/>
+        <location filename="rust_strings.h" line="909"/>
         <source>Saved %1 to Downloads\Nectarlink.</source>
         <translation>%1をDownloads\Nectarlinkに保存しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="908"/>
+        <location filename="rust_strings.h" line="910"/>
         <source>Saved the recording in %1 files to Downloads/Nectarlink.</source>
         <translation>録画を %1 個のファイルとしてDownloads/Nectarlinkに保存しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="909"/>
+        <location filename="rust_strings.h" line="911"/>
         <source>Saved the recording in %1 files to Downloads\Nectarlink.</source>
         <translation>録画を %1 個のファイルとしてDownloads\Nectarlinkに保存しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="911"/>
+        <location filename="rust_strings.h" line="913"/>
         <source>Screenshot copied to clipboard.</source>
         <translation>スクリーンショットをクリップボードにコピーしました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="912"/>
+        <location filename="rust_strings.h" line="914"/>
         <source>Screenshot from %1, saved in Downloads/Nectarlink</source>
         <translation>%1のスクリーンショット、Downloads/Nectarlinkに保存済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="913"/>
+        <location filename="rust_strings.h" line="915"/>
         <source>Screenshot from %1, saved in Downloads\Nectarlink</source>
         <translation>%1のスクリーンショット、Downloads\Nectarlinkに保存済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="914"/>
+        <location filename="rust_strings.h" line="916"/>
         <source>Sending %1 files…</source>
         <translation>%1 個のファイルを送信中…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="915"/>
+        <location filename="rust_strings.h" line="917"/>
         <source>Sending %1…</source>
         <translation>%1を送信中…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="916"/>
+        <location filename="rust_strings.h" line="918"/>
         <source>Set up Wireless debugging in NectarLink on the phone to open its apps here.</source>
         <translation>スマートフォンのNectarLinkでワイヤレス デバッグを設定すると、ここでアプリを開けます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="917"/>
+        <location filename="rust_strings.h" line="919"/>
         <source>Show in folder</source>
         <translation>フォルダーで表示</translation>
     </message>
@@ -17447,22 +17457,22 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/MirrorStatusOverlay.qml" line="66"/>
-        <location filename="rust_strings.h" line="920"/>
+        <location filename="rust_strings.h" line="922"/>
         <source>The connection to %1 was lost.</source>
         <translation>%1 との接続が切れました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="922"/>
+        <location filename="rust_strings.h" line="924"/>
         <source>The drive is almost full, so the recording stopped.</source>
         <translation>ドライブの空きがほとんどないため、録画を停止しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="926"/>
+        <location filename="rust_strings.h" line="928"/>
         <source>The phone ignores taps from this PC. In its Developer options, turn on USB debugging (Security settings).</source>
         <translation>スマートフォンがこのPCからのタップを認識しません。開発者向けオプションの「セキュリティ設定」でUSB デバッグを有効にしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="928"/>
+        <location filename="rust_strings.h" line="930"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>スマートフォンが接続されていません。</translation>
     </message>
@@ -17471,42 +17481,42 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">録画を完了できなかったため、再生できない可能性があります。録画された分は %1 にあります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="930"/>
+        <location filename="rust_strings.h" line="932"/>
         <source>The recording couldn&apos;t be saved.</source>
         <translation>録画を保存できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="931"/>
+        <location filename="rust_strings.h" line="933"/>
         <source>The recording stopped, because its file can&apos;t be written.</source>
         <translation>ファイルに書き込めないため、録画を停止しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="933"/>
+        <location filename="rust_strings.h" line="935"/>
         <source>The screenshot couldn&apos;t be copied to the clipboard.</source>
         <translation>スクリーンショットをクリップボードにコピーできませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="934"/>
+        <location filename="rust_strings.h" line="936"/>
         <source>The screenshot couldn&apos;t be saved.</source>
         <translation>スクリーンショットを保存できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="935"/>
+        <location filename="rust_strings.h" line="937"/>
         <source>The sound couldn&apos;t be put in the recording. It&apos;s in %1.</source>
         <translation>音声を録画に入れられませんでした。音声は %1 にあります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="936"/>
+        <location filename="rust_strings.h" line="938"/>
         <source>This PC can&apos;t decode %1 video.</source>
         <translation>このPCでは %1 の動画をデコードできません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="937"/>
+        <location filename="rust_strings.h" line="939"/>
         <source>This PC can&apos;t decode the phone&apos;s video.</source>
         <translation>このPCではスマートフォンの動画をデコードできません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="918"/>
+        <location filename="rust_strings.h" line="920"/>
         <source>Showing the phone&apos;s video needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>スマートフォンの動画を表示するには、Windows の Media Feature Pack が必要です。[設定] › [システム] › [オプション機能] から追加してください。</translation>
     </message>
@@ -17515,32 +17525,32 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">%1 は画面の共有をリクエストできませんでした。スマートフォンで NectarLink が通知を表示できるか確認するか、そこで NectarLink を開いてから、もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="867"/>
+        <location filename="rust_strings.h" line="869"/>
         <source>%1 couldn&apos;t show its screen.</source>
         <translation>%1 は画面を表示できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="869"/>
+        <location filename="rust_strings.h" line="871"/>
         <source>%1&apos;s screen</source>
         <translation>%1 の画面</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="892"/>
+        <location filename="rust_strings.h" line="894"/>
         <source>Phone screen off until you close the mirror.</source>
         <translation>ミラーリングを閉じるまで、スマートフォンの画面はオフです。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="893"/>
+        <location filename="rust_strings.h" line="895"/>
         <source>Phone screen off. The toolbar turns it back on.</source>
         <translation>スマートフォンの画面はオフです。ツールバーでオンに戻せます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="894"/>
+        <location filename="rust_strings.h" line="896"/>
         <source>Phone screen off. Touch the phone to light it.</source>
         <translation>スマートフォンの画面はオフです。スマートフォンに触れると点灯します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="938"/>
+        <location filename="rust_strings.h" line="940"/>
         <source>This PC keeps up again: sharper picture</source>
         <translation>この PC が追いつけるようになりました：画質を上げます</translation>
     </message>
@@ -17549,67 +17559,67 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">このスマートフォンのアプリはまだ画面共有に対応していません。スマートフォンでNectarLinkをアップデートしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="942"/>
+        <location filename="rust_strings.h" line="944"/>
         <source>Turning the phone to landscape</source>
         <translation>スマートフォンを横向きにしています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="943"/>
+        <location filename="rust_strings.h" line="945"/>
         <source>Turning the phone to portrait</source>
         <translation>スマートフォンを縦向きにしています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="944"/>
+        <location filename="rust_strings.h" line="946"/>
         <source>Update NectarLink on %1 to see its screen.</source>
         <translation>画面を見るには、%1 で NectarLink をアップデートしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="947"/>
+        <location filename="rust_strings.h" line="949"/>
         <source>Wait for the screen to appear first.</source>
         <translation>まず画面が表示されるまでお待ちください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="891"/>
+        <location filename="rust_strings.h" line="893"/>
         <source>Open</source>
         <translation>開く</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="924"/>
+        <location filename="rust_strings.h" line="926"/>
         <source>The phone couldn&apos;t start the app: %1</source>
         <translation>スマートフォンでアプリを起動できませんでした: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="871"/>
+        <location filename="rust_strings.h" line="873"/>
         <source>Couldn&apos;t copy screenshot</source>
         <translation>スクリーンショットをコピーできませんでした</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="866"/>
+        <location filename="rust_strings.h" line="868"/>
         <source>%1 couldn&apos;t ask to share its screen. Allow NectarLink&apos;s notifications on the phone, or open NectarLink there, then try again.</source>
         <translation>%1 で画面共有の確認を表示できませんでした。スマートフォンで NectarLink の通知を許可するか、NectarLink を開いてから、もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="870"/>
+        <location filename="rust_strings.h" line="872"/>
         <source>Controlling through HDC</source>
         <translation>HDC で操作中</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="872"/>
+        <location filename="rust_strings.h" line="874"/>
         <source>Couldn&apos;t read the phone&apos;s screen size through HDC.</source>
         <translation>HDC でスマートフォンの画面サイズを読み取れませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="873"/>
+        <location filename="rust_strings.h" line="875"/>
         <source>Couldn&apos;t save screenshot</source>
         <translation>スクリーンショットを保存できませんでした</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="874"/>
+        <location filename="rust_strings.h" line="876"/>
         <source>Couldn&apos;t start recording</source>
         <translation>録画を開始できませんでした</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="881"/>
+        <location filename="rust_strings.h" line="883"/>
         <source>Keeping phone awake while mirroring</source>
         <translation>ミラーリング中はスマートフォンの画面を点灯したままにします</translation>
     </message>
@@ -17618,102 +17628,102 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">スマートフォンで「許可」をタップするか、NectarLink の「PCからの操作」をオンにしてください</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="897"/>
+        <location filename="rust_strings.h" line="899"/>
         <source>Phone screen turned back on</source>
         <translation>スマートフォンの画面を再びオンにしました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="898"/>
+        <location filename="rust_strings.h" line="900"/>
         <source>Phone screen turned off</source>
         <translation>スマートフォンの画面をオフにしました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="899"/>
+        <location filename="rust_strings.h" line="901"/>
         <source>Phone sleep timeout restored</source>
         <translation>スマートフォンのスリープ時間を元に戻しました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="904"/>
+        <location filename="rust_strings.h" line="906"/>
         <source>Recording started</source>
         <translation>録画を開始しました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="910"/>
+        <location filename="rust_strings.h" line="912"/>
         <source>Screenshot copied to clipboard</source>
         <translation>スクリーンショットをクリップボードにコピーしました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="919"/>
+        <location filename="rust_strings.h" line="921"/>
         <source>The app didn&apos;t open on the phone. Try again, or check Wireless debugging in NectarLink there.</source>
         <translation>スマートフォンでアプリが開きませんでした。もう一度試すか、スマートフォンの NectarLink でワイヤレス デバッグを確認してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="921"/>
+        <location filename="rust_strings.h" line="923"/>
         <source>The desktop didn&apos;t open on the phone. Try again, or check Wireless debugging in NectarLink there.</source>
         <translation>スマートフォンでデスクトップが開きませんでした。もう一度試すか、スマートフォンの NectarLink でワイヤレス デバッグを確認してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="923"/>
+        <location filename="rust_strings.h" line="925"/>
         <source>The phone asks first. Tap Allow in its notification there, then open the app again.</source>
         <translation>スマートフォンが先に確認します。スマートフォンの通知で［許可］をタップしてから、もう一度アプリを開いてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="925"/>
+        <location filename="rust_strings.h" line="927"/>
         <source>The phone didn&apos;t allow a desktop in a window. Nothing on the phone was changed.</source>
         <translation>スマートフォンがウィンドウでのデスクトップを許可しませんでした。スマートフォンは何も変更されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="927"/>
+        <location filename="rust_strings.h" line="929"/>
         <source>The phone is locked. Unlock it, then open its desktop again.</source>
         <translation>スマートフォンがロックされています。ロックを解除してから、もう一度デスクトップを開いてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="929"/>
+        <location filename="rust_strings.h" line="931"/>
         <source>The phone showed no desktop in this window. Nothing on the phone was changed.</source>
         <translation>スマートフォンはこのウィンドウにデスクトップを表示しませんでした。スマートフォンは何も変更されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="932"/>
+        <location filename="rust_strings.h" line="934"/>
         <source>The recording wasn&apos;t finished and may not play. It&apos;s in %1.</source>
         <translation>録画は完了しておらず、再生できない場合があります。保存先は %1 です。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="940"/>
+        <location filename="rust_strings.h" line="942"/>
         <source>This phone can&apos;t mirror at that quality, so it&apos;s using Balanced</source>
         <translation>このスマートフォンはその画質でミラーリングできないため、「バランス」を使用しています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="941"/>
+        <location filename="rust_strings.h" line="943"/>
         <source>This phone doesn&apos;t open apps as windows on a desktop here. Nothing on the phone was changed.</source>
         <translation>このスマートフォンは、ここではアプリをデスクトップのウィンドウとして開きません。スマートフォンは何も変更されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="945"/>
+        <location filename="rust_strings.h" line="947"/>
         <source>Update NectarLink on the phone to see its screen.</source>
         <translation>画面を見るには、スマートフォンの NectarLink を更新してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="946"/>
+        <location filename="rust_strings.h" line="948"/>
         <source>Wait for the screen to appear first</source>
         <translation>画面が表示されるまでお待ちください</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="886"/>
+        <location filename="rust_strings.h" line="888"/>
         <source>Mirroring stopped because %1 moved away.</source>
         <translation>%1 が離れたため、ミラーリングを停止しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="868"/>
+        <location filename="rust_strings.h" line="870"/>
         <source>%1 is away from this PC. Bring it closer to mirror its screen.</source>
         <translation>%1 がこのPCから離れています。画面をミラーリングするには近づけてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="939"/>
+        <location filename="rust_strings.h" line="941"/>
         <source>This app group isn&apos;t there any more.</source>
         <translation>このアプリグループはもうありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="888"/>
+        <location filename="rust_strings.h" line="890"/>
         <source>None of this group&apos;s apps can open on the phone now.</source>
         <translation>このグループのアプリは、今はどれもスマートフォンで開けません。</translation>
     </message>
@@ -17721,32 +17731,32 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>MirrorDrag</name>
     <message>
-        <location filename="rust_strings.h" line="948"/>
+        <location filename="rust_strings.h" line="950"/>
         <source>That file couldn&apos;t be kept on this PC.</source>
         <translation>そのファイルをこのPCに保存できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="949"/>
+        <location filename="rust_strings.h" line="951"/>
         <source>That file is gone from the phone.</source>
         <translation>そのファイルはスマートフォンにもうありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="950"/>
+        <location filename="rust_strings.h" line="952"/>
         <source>The phone couldn&apos;t send that file.</source>
         <translation>スマートフォンがそのファイルを送信できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="951"/>
+        <location filename="rust_strings.h" line="953"/>
         <source>The phone doesn&apos;t share that with this PC. Allow it in NectarLink on the phone.</source>
         <translation>スマートフォンはこれをこのPCと共有していません。スマートフォンの NectarLink で許可してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="952"/>
+        <location filename="rust_strings.h" line="954"/>
         <source>The phone is away from this PC.</source>
         <translation>スマートフォンがこのPCから離れています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="953"/>
+        <location filename="rust_strings.h" line="955"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>スマートフォンが接続されていません。</translation>
     </message>
@@ -18344,7 +18354,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Mp4</name>
     <message>
-        <location filename="rust_strings.h" line="954"/>
+        <location filename="rust_strings.h" line="956"/>
         <source>No video frames were recorded yet.</source>
         <translation>まだビデオフレームは記録されていません。</translation>
     </message>
@@ -18641,72 +18651,72 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Notifications</name>
     <message>
-        <location filename="rust_strings.h" line="955"/>
+        <location filename="rust_strings.h" line="957"/>
         <source>Code copied</source>
         <translation>コードをコピーしました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="956"/>
+        <location filename="rust_strings.h" line="958"/>
         <source>Copied</source>
         <translation>コピー済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="957"/>
+        <location filename="rust_strings.h" line="959"/>
         <source>Copy code</source>
         <translation>コードをコピー</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="958"/>
+        <location filename="rust_strings.h" line="960"/>
         <source>Dismiss</source>
         <translation>閉じる</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="959"/>
+        <location filename="rust_strings.h" line="961"/>
         <source>Dismissed %1 from %2</source>
         <translation>%2 から %1 を消去しました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="960"/>
+        <location filename="rust_strings.h" line="962"/>
         <source>Dismissed %1 notifications</source>
         <translation>%1件の通知を消去しました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="961"/>
+        <location filename="rust_strings.h" line="963"/>
         <source>Dismissed from %1</source>
         <translation>%1 から消去しました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="964"/>
+        <location filename="rust_strings.h" line="966"/>
         <source>Notification dismissed</source>
         <translation>通知を消去しました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="965"/>
+        <location filename="rust_strings.h" line="967"/>
         <source>Open</source>
         <translation>開く</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="966"/>
+        <location filename="rust_strings.h" line="968"/>
         <source>Reply</source>
         <translation>返信</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="968"/>
+        <location filename="rust_strings.h" line="970"/>
         <source>That notification is gone from the phone.</source>
         <translation>その通知がスマートフォンから消えました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="967"/>
+        <location filename="rust_strings.h" line="969"/>
         <source>Send</source>
         <translation>送信</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="963"/>
+        <location filename="rust_strings.h" line="965"/>
         <source>No code from the last 2 minutes.</source>
         <translation>直近2分以内のコードはありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="962"/>
+        <location filename="rust_strings.h" line="964"/>
         <source>Let go of the shortcut&apos;s keys to type the code.</source>
         <translation>コードを入力するには、ショートカットのキーを離してください。</translation>
     </message>
@@ -19141,72 +19151,72 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Obs</name>
     <message>
-        <location filename="rust_strings.h" line="969"/>
+        <location filename="rust_strings.h" line="971"/>
         <source>OBS asks for a password. Add it in Settings › Control › OBS Studio.</source>
         <translation>OBS がパスワードを要求しています。「設定 › 操作 › OBS Studio」で追加してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="970"/>
+        <location filename="rust_strings.h" line="972"/>
         <source>OBS closed the connection.</source>
         <translation>OBS が接続を閉じました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="971"/>
+        <location filename="rust_strings.h" line="973"/>
         <source>OBS didn&apos;t accept the connection.</source>
         <translation>OBS が接続を受け付けませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="972"/>
+        <location filename="rust_strings.h" line="974"/>
         <source>OBS didn&apos;t answer in time.</source>
         <translation>OBS が時間内に応答しませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="973"/>
+        <location filename="rust_strings.h" line="975"/>
         <source>OBS isn&apos;t reachable on port %1. Turn on its WebSocket server.</source>
         <translation>OBSがポート%1で接続できません。WebSocketサーバーを起動してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="974"/>
+        <location filename="rust_strings.h" line="976"/>
         <source>OBS refused the connection.</source>
         <translation>OBS が接続を拒否しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="975"/>
+        <location filename="rust_strings.h" line="977"/>
         <source>OBS rejected the password. Check it in Settings › Control › OBS Studio.</source>
         <translation>OBS がパスワードを拒否しました。「設定 › 操作 › OBS Studio」で確認してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="976"/>
+        <location filename="rust_strings.h" line="978"/>
         <source>OBS sent an oversized message.</source>
         <translation>OBS からのメッセージが大きすぎます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="977"/>
+        <location filename="rust_strings.h" line="979"/>
         <source>OBS sent an unexpected greeting.</source>
         <translation>OBS から予期しない初期メッセージが届きました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="978"/>
+        <location filename="rust_strings.h" line="980"/>
         <source>OBS sent an unreadable login challenge.</source>
         <translation>OBS からの認証チャレンジを読み取れませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="979"/>
+        <location filename="rust_strings.h" line="981"/>
         <source>OBS sent unreadable data.</source>
         <translation>OBS からのデータを読み取れませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="980"/>
+        <location filename="rust_strings.h" line="982"/>
         <source>OBS: %1</source>
         <translation>OBS: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="981"/>
+        <location filename="rust_strings.h" line="983"/>
         <source>The service on that port isn&apos;t OBS.</source>
         <translation>そのポートのサービスはOBSではありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="982"/>
+        <location filename="rust_strings.h" line="984"/>
         <source>the request failed</source>
         <translation>リクエストに失敗しました</translation>
     </message>
@@ -19556,17 +19566,17 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">「スマートフォンをスピーカーとして使用」をオフにしました：このPCの音を録音できませんでした。PipeWire または PulseAudio が動作していることを確認してから、もう一度オンにしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="983"/>
+        <location filename="rust_strings.h" line="985"/>
         <source>Media is off for %1. Turn it on in Settings, then try again.</source>
         <translation>%1 のメディアがオフです。設定でオンにして、もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="984"/>
+        <location filename="rust_strings.h" line="986"/>
         <source>Phone as speaker turned off. Check that PipeWire or PulseAudio is running, then turn it on again.</source>
         <translation>「スマートフォンをスピーカーとして使用」がオフになりました。PipeWire か PulseAudio が動いているか確認し、もう一度オンにしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="985"/>
+        <location filename="rust_strings.h" line="987"/>
         <source>Phone as speaker turned off. Install pulseaudio-utils or pipewire-bin, then turn it on again.</source>
         <translation>「スマートフォンをスピーカーとして使用」がオフになりました。pulseaudio-utils か pipewire-bin をインストールし、もう一度オンにしてください。</translation>
     </message>
@@ -19574,7 +19584,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>PcMirror</name>
     <message>
-        <location filename="rust_strings.h" line="986"/>
+        <location filename="rust_strings.h" line="988"/>
         <source>Can&apos;t find the player&apos;s window. Play the video on this PC again, then turn on Play on phone.</source>
         <translation>プレーヤーのウィンドウが見つかりません。このPCで動画を再生し直してから、「スマートフォンで再生」をオンにしてください。</translation>
     </message>
@@ -19721,12 +19731,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>Esc で全画面表示を終了</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="987"/>
+        <location filename="rust_strings.h" line="989"/>
         <source>%1 is looking at this PC. The monitor comes back once that&apos;s over.</source>
         <translation>%1 がこの PC を見ています。終わるとモニターが戻ります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="988"/>
+        <location filename="rust_strings.h" line="990"/>
         <source>The monitor on %1 is off for now</source>
         <translation>%1 のモニターは今オフです</translation>
     </message>
@@ -19734,7 +19744,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>PcStorage</name>
     <message>
-        <location filename="rust_strings.h" line="989"/>
+        <location filename="rust_strings.h" line="991"/>
         <source>%1 can&apos;t see this PC&apos;s folders yet. Turn on “See this PC&apos;s folders” for it in Settings › Files.</source>
         <translation>%1 はまだこのPCのフォルダーを見られません。設定 › ファイル で、このデバイスの「このPCのフォルダーを見る」をオンにしてください。</translation>
     </message>
@@ -19958,17 +19968,17 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">Zoom、Teams、Meet用の初回設定（管理者権限が必要）。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PermissionsSection.qml" line="297"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="308"/>
         <source>Set up</source>
         <translation>セットアップ</translation>
     </message>
     <message>
-        <location filename="../qml/components/PermissionsSection.qml" line="305"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="316"/>
         <source>Ready</source>
         <translation>準備完了</translation>
     </message>
     <message>
-        <location filename="../qml/components/PermissionsSection.qml" line="317"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="328"/>
         <source>Unlock this PC with the phone</source>
         <translation>スマートフォンでこの PC のロックを解除</translation>
     </message>
@@ -19989,18 +19999,18 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>Zoom、Teams、Meetに登録済み。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PermissionsSection.qml" line="283"/>
-        <location filename="../qml/components/PermissionsSection.qml" line="318"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="285"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="331"/>
         <source>Needs NectarLink in Program Files, its default folder. Reinstall it there; your settings and pairings stay.</source>
         <translation>NectarLink が既定のフォルダー Program Files にある必要があります。そこに再インストールしてください。設定とペアリングはそのまま残ります。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PermissionsSection.qml" line="284"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="286"/>
         <source>One-time setup (admin required) for Zoom, Teams and Meet.</source>
         <translation>Zoom、Teams、Meet用の初回設定（管理者権限が必要）。</translation>
     </message>
     <message>
-        <location filename="../qml/components/PermissionsSection.qml" line="349"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="370"/>
         <source>Nothing to set up on this PC.</source>
         <translation>この PC で設定することはありません。</translation>
     </message>
@@ -20008,37 +20018,37 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>PhoneFiles</name>
     <message>
-        <location filename="rust_strings.h" line="990"/>
+        <location filename="rust_strings.h" line="992"/>
         <source>%1 could run a program on this PC, so it doesn&apos;t open from here. Save it to the PC first if you trust it.</source>
         <translation>%1 はこのPCでプログラムを実行できるため、ここからは開けません。信頼できる場合は、先にPCに保存してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="991"/>
+        <location filename="rust_strings.h" line="993"/>
         <source>%1 couldn&apos;t be brought over.</source>
         <translation>%1 件をPCに取り込めませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="992"/>
+        <location filename="rust_strings.h" line="994"/>
         <source>%1 couldn&apos;t be deleted.</source>
         <translation>%1 件を削除できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="993"/>
+        <location filename="rust_strings.h" line="995"/>
         <source>%1 couldn&apos;t be moved.</source>
         <translation>%1 件を移動できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="994"/>
+        <location filename="rust_strings.h" line="996"/>
         <source>%1 couldn&apos;t be sent.</source>
         <translation>%1 件を送信できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="995"/>
+        <location filename="rust_strings.h" line="997"/>
         <source>%1 doesn&apos;t open from here. If you trust it, save it to the PC first.</source>
         <translation>%1 はここからは開けません。信頼できるファイルなら、先に PC に保存してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="996"/>
+        <location filename="rust_strings.h" line="998"/>
         <source>%1 is too large to open from here. Save it to the PC instead.</source>
         <translation>%1 は大きすぎるため、ここからは開けません。代わりにPCに保存してください。</translation>
     </message>
@@ -20047,172 +20057,172 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">%1 は、ここから開ける種類のファイルではありません。信頼できる場合は、先にPCに保存してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="997"/>
+        <location filename="rust_strings.h" line="999"/>
         <source>A name can&apos;t have / or \ in it, or be . or ..</source>
         <translation>名前に / や \ は使えません。また、. や .. という名前にはできません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="998"/>
+        <location filename="rust_strings.h" line="1000"/>
         <source>Deleted %1 items.</source>
         <translation>%1 個の項目を削除しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="999"/>
+        <location filename="rust_strings.h" line="1001"/>
         <source>Deleted %1.</source>
         <translation>%1 を削除しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1000"/>
+        <location filename="rust_strings.h" line="1002"/>
         <source>Deleted 1 item.</source>
         <translation>1 個の項目を削除しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1001"/>
+        <location filename="rust_strings.h" line="1003"/>
         <source>Moved %1 items to %2.</source>
         <translation>%1 件を %2 に移動しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1002"/>
+        <location filename="rust_strings.h" line="1004"/>
         <source>Moved %1 items to the phone&apos;s trash and deleted %2.</source>
         <translation>%1 個の項目をスマートフォンのゴミ箱に移動し、%2 個を削除しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1003"/>
+        <location filename="rust_strings.h" line="1005"/>
         <source>Moved %1 items to the phone&apos;s trash.</source>
         <translation>%1 個の項目をスマートフォンのゴミ箱に移動しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1004"/>
+        <location filename="rust_strings.h" line="1006"/>
         <source>Moved %1 to %2.</source>
         <translation>%1 を %2 に移動しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1005"/>
+        <location filename="rust_strings.h" line="1007"/>
         <source>Moved %1 to the phone&apos;s trash.</source>
         <translation>%1 をスマートフォンのゴミ箱に移動しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1006"/>
+        <location filename="rust_strings.h" line="1008"/>
         <source>Moved 1 item to %1.</source>
         <translation>1 件を %1 に移動しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1007"/>
+        <location filename="rust_strings.h" line="1009"/>
         <source>Moved 1 item to the phone&apos;s trash.</source>
         <translation>1 個の項目をスマートフォンのゴミ箱に移動しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1008"/>
+        <location filename="rust_strings.h" line="1010"/>
         <source>New folder</source>
         <translation>新しいフォルダー</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1009"/>
+        <location filename="rust_strings.h" line="1011"/>
         <source>Not enough room on this PC. They need %1. Free up some space, then drag again.</source>
         <translation>この PC の空き容量が足りません。%1 必要です。空きを増やしてから、もう一度ドラッグしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1011"/>
+        <location filename="rust_strings.h" line="1013"/>
         <source>Nothing was saved.</source>
         <translation>何も保存されませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1012"/>
+        <location filename="rust_strings.h" line="1014"/>
         <source>Nothing was sent.</source>
         <translation>何も送信されませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1013"/>
+        <location filename="rust_strings.h" line="1015"/>
         <source>Saved %1 files to %2.</source>
         <translation>%1 個のファイルを %2 に保存しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1014"/>
+        <location filename="rust_strings.h" line="1016"/>
         <source>Saved %1 to %2.</source>
         <translation>%1を%2に保存しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1015"/>
+        <location filename="rust_strings.h" line="1017"/>
         <source>Saved 1 file to %1.</source>
         <translation>1 個のファイルを %1 に保存しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1016"/>
+        <location filename="rust_strings.h" line="1018"/>
         <source>Sent %1 files to the phone.</source>
         <translation>%1 個のファイルをスマートフォンに送信しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1017"/>
+        <location filename="rust_strings.h" line="1019"/>
         <source>Sent %1 to the phone.</source>
         <translation>%1 をスマートフォンに送信しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1018"/>
+        <location filename="rust_strings.h" line="1020"/>
         <source>Sent 1 file to the phone.</source>
         <translation>1 個のファイルをスマートフォンに送信しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1019"/>
+        <location filename="rust_strings.h" line="1021"/>
         <source>Some were left out: one Save takes up to %1 files, %2 folders deep.</source>
         <translation>一部は含まれていません。1 回の保存で扱えるのは最大 %1 個のファイル、%2 階層のフォルダーまでです。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1021"/>
+        <location filename="rust_strings.h" line="1023"/>
         <source>That isn&apos;t a path on the phone. Try one like /DCIM/Camera.</source>
         <translation>スマートフォン上のパスではありません。/DCIM/Camera のようなパスを入力してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1022"/>
+        <location filename="rust_strings.h" line="1024"/>
         <source>That&apos;s gone from the phone.</source>
         <translation>その項目はスマートフォンにもうありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1023"/>
+        <location filename="rust_strings.h" line="1025"/>
         <source>The phone couldn&apos;t do that.</source>
         <translation>スマートフォンでその操作を実行できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1024"/>
+        <location filename="rust_strings.h" line="1026"/>
         <source>The phone doesn&apos;t let this PC change its files.</source>
         <translation>スマートフォンがこのPCにファイルの変更を許可していません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1025"/>
+        <location filename="rust_strings.h" line="1027"/>
         <source>The phone doesn&apos;t share its files with this PC.</source>
         <translation>スマートフォンがこのPCとファイルを共有していません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1026"/>
+        <location filename="rust_strings.h" line="1028"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>スマートフォンが接続されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1027"/>
+        <location filename="rust_strings.h" line="1029"/>
         <source>There&apos;s already something called %1 here.</source>
         <translation>ここにはすでに %1 という名前の項目があります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1028"/>
+        <location filename="rust_strings.h" line="1030"/>
         <source>There&apos;s no folder at %1 on the phone.</source>
         <translation>スマートフォンの %1 にフォルダーがありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1029"/>
+        <location filename="rust_strings.h" line="1031"/>
         <source>This PC couldn&apos;t write the file.</source>
         <translation>このPCでファイルを書き込めませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1030"/>
+        <location filename="rust_strings.h" line="1032"/>
         <source>Type a name.</source>
         <translation>名前を入力してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1010"/>
+        <location filename="rust_strings.h" line="1012"/>
         <source>Nothing could be brought over to drag.</source>
         <translation>ドラッグするものを取り込めませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1020"/>
+        <location filename="rust_strings.h" line="1022"/>
         <source>Some were left out: one drag takes up to %1 files, %2 folders deep.</source>
         <translation>一部は含まれていません。1 回のドラッグで扱えるのは最大 %1 個のファイル、%2 階層のフォルダーまでです。</translation>
     </message>
@@ -20921,32 +20931,32 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>PhoneInstall</name>
     <message>
-        <location filename="rust_strings.h" line="1031"/>
+        <location filename="rust_strings.h" line="1033"/>
         <source>Android said: %1</source>
         <translation>Android が表示：%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1032"/>
+        <location filename="rust_strings.h" line="1034"/>
         <source>Another build of NectarLink is on this phone</source>
         <translation>このスマートフォンには別のバージョンのNectarLinkが搭載されています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1033"/>
+        <location filename="rust_strings.h" line="1035"/>
         <source>Check this PC&apos;s internet connection and try again. (%1)</source>
         <translation>このPCのインターネット接続を確認して、もう一度お試しください。(%1)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1034"/>
+        <location filename="rust_strings.h" line="1036"/>
         <source>Couldn&apos;t download the phone app</source>
         <translation>スマートフォン用アプリをダウンロードできませんでした</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1035"/>
+        <location filename="rust_strings.h" line="1037"/>
         <source>Free up some storage on the phone, then try again.</source>
         <translation>スマートフォンのストレージを空けてから、もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1036"/>
+        <location filename="rust_strings.h" line="1038"/>
         <source>In Developer options, turn on Install via USB, then try again. On Xiaomi, Redmi and POCO phones it may ask you to sign in to a Xiaomi account first.</source>
         <translation>「開発者向けオプション」で「USB経由でインストール」を有効にしてから、再度お試しください。Xiaomi、Redmi、POCO製のスマートフォンでは、最初にXiaomiアカウントへのサインインを求められる場合があります。</translation>
     </message>
@@ -20959,67 +20969,67 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">署名が異なっていたため（テストビルドか、別のストアのもの）、Androidではアップデートできません。置き換えると、ペアリング済みのPCを含むデータごと削除され、その後こちらがインストールされます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1037"/>
+        <location filename="rust_strings.h" line="1039"/>
         <source>It was signed differently (a test build, or one from another store), so Android can&apos;t update it. Replacing it deletes it with its data, including its paired PCs, then installs this one.</source>
         <translation>署名が異なるため (テスト用ビルドや別のストアの版)、Android は更新できません。置き換えると、ペアリングした PC も含めてデータごと削除され、その後この版がインストールされます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1038"/>
+        <location filename="rust_strings.h" line="1040"/>
         <source>Keep it plugged in and unlocked until the install is done, then try again.</source>
         <translation>インストールが完了するまで、接続したままロックを解除した状態でお待ちいただき、その後もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1039"/>
+        <location filename="rust_strings.h" line="1041"/>
         <source>NectarLink needs Android 8.0 or newer.</source>
         <translation>NectarLinkにはAndroid 8.0以降が必要です。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1040"/>
+        <location filename="rust_strings.h" line="1042"/>
         <source>Open NectarLink on the phone to pair it.</source>
         <translation>ペアリングするには、スマートフォンで NectarLink を開いてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1041"/>
+        <location filename="rust_strings.h" line="1043"/>
         <source>The download was damaged</source>
         <translation>ダウンロードファイルが破損していました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1042"/>
+        <location filename="rust_strings.h" line="1044"/>
         <source>The download was damaged, so it wasn&apos;t installed. Try again.</source>
         <translation>ダウンロードしたファイルが壊れていたため、インストールしませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1043"/>
+        <location filename="rust_strings.h" line="1045"/>
         <source>The install was stopped on the phone</source>
         <translation>スマートフォンでインストールが停止しました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1044"/>
+        <location filename="rust_strings.h" line="1046"/>
         <source>The phone already has a newer version</source>
         <translation>スマートフォンにはすでに新しいバージョンがインストールされています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1045"/>
+        <location filename="rust_strings.h" line="1047"/>
         <source>The phone asked whether to allow it and the answer was no, or Google Play Protect stopped it. Try again and allow it on the phone. If Play Protect stops it, turn off Verify apps over USB in Developer options for the install.</source>
         <translation>スマートフォンで許可を求められ、拒否したか、あるいはGoogle Play プロテクトによってブロックされました。もう一度試して、スマートフォンで許可してください。Play プロテクトがブロックする場合は、インストール時の「開発者向けオプション」で「USB 経由のアプリ検証」をオフにしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1046"/>
+        <location filename="rust_strings.h" line="1048"/>
         <source>The phone blocks installs over USB</source>
         <translation>スマートフォンはUSB経由でインストールをブロックします</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1047"/>
+        <location filename="rust_strings.h" line="1049"/>
         <source>The phone didn&apos;t install it</source>
         <translation>スマートフォンにインストールされなかった</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1048"/>
+        <location filename="rust_strings.h" line="1050"/>
         <source>The phone is out of space</source>
         <translation>スマートフォンの空き容量が不足しています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1049"/>
+        <location filename="rust_strings.h" line="1051"/>
         <source>The phone stopped answering</source>
         <translation>スマートフォンが応答しなくなった</translation>
     </message>
@@ -21028,7 +21038,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">インストールは不要です。スマートフォンでNectarLinkを開いてペアリングしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1050"/>
+        <location filename="rust_strings.h" line="1052"/>
         <source>This phone&apos;s Android is too old</source>
         <translation>このスマートフォンのAndroidは古すぎます</translation>
     </message>
@@ -21147,19 +21157,19 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="287"/>
-        <location filename="rust_strings.h" line="1052"/>
+        <location filename="rust_strings.h" line="1054"/>
         <source>Linux needs Android&apos;s USB rules to reach %1. Install your distribution&apos;s android-udev-rules package (on Debian and Ubuntu: android-sdk-platform-tools-common), then plug the phone in again.</source>
         <translation>Linuxが%1にアクセスするには、AndroidのUSBルールが必要です。ご利用のディストリビューションのandroid-udev-rulesパッケージ（DebianおよびUbuntuの場合はandroid-sdk-platform-tools-common）をインストールし、再度スマートフォンを接続してください。</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="288"/>
-        <location filename="rust_strings.h" line="1051"/>
+        <location filename="rust_strings.h" line="1053"/>
         <source>%1 isn&apos;t answering. Unplug it and plug it back in.</source>
         <translation>%1が応答していません。一度抜いて、差し直してください。</translation>
     </message>
     <message>
         <location filename="../qml/components/PhoneInstallPane.qml" line="301"/>
-        <location filename="rust_strings.h" line="1053"/>
+        <location filename="rust_strings.h" line="1055"/>
         <source>Windows sees the phone but has no driver for its USB debugging. Install your phone maker&apos;s USB driver, then plug the phone in again.</source>
         <translation>Windowsはスマートフォンを認識していますが、USB デバッグ用のドライバーがインストールされていません。スマートフォンメーカーのUSBドライバーをインストールしてから、再度スマートフォンを接続してください。</translation>
     </message>
@@ -21351,19 +21361,19 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>PhoneMic</name>
     <message>
-        <location filename="rust_strings.h" line="1054"/>
+        <location filename="rust_strings.h" line="1056"/>
         <source>Tap Start on %1 to use its microphone.</source>
         <translation>%1の「開始」をタップして、マイクを使用します。</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="44"/>
-        <location filename="rust_strings.h" line="1055"/>
+        <location filename="rust_strings.h" line="1057"/>
         <source>The microphone is turned off for this PC on %1.</source>
         <translation>このPCのマイクは、%1でオフになっています。</translation>
     </message>
     <message>
         <location filename="../qml/components/MediaHandoffToggles.qml" line="43"/>
-        <location filename="rust_strings.h" line="1056"/>
+        <location filename="rust_strings.h" line="1058"/>
         <source>Update NectarLink on %1 to use its microphone.</source>
         <translation>%1 のNectarLinkを更新すると、マイクを利用できます。</translation>
     </message>
@@ -21371,27 +21381,27 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>PhonePicker</name>
     <message>
-        <location filename="rust_strings.h" line="1057"/>
+        <location filename="rust_strings.h" line="1059"/>
         <source>That file can&apos;t be attached.</source>
         <translation>このファイルは添付できません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1058"/>
+        <location filename="rust_strings.h" line="1060"/>
         <source>That file is gone from the phone.</source>
         <translation>そのファイルはスマートフォンにもうありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1059"/>
+        <location filename="rust_strings.h" line="1061"/>
         <source>That file is too large to attach.</source>
         <translation>このファイルは大きすぎて添付できません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1060"/>
+        <location filename="rust_strings.h" line="1062"/>
         <source>The phone couldn&apos;t send that file.</source>
         <translation>スマートフォンがそのファイルを送信できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1061"/>
+        <location filename="rust_strings.h" line="1063"/>
         <source>The phone doesn&apos;t share that with this PC. Allow it in NectarLink on the phone.</source>
         <translation>スマートフォンはそれをこの PC と共有していません。スマートフォンの NectarLink で許可してください。</translation>
     </message>
@@ -21400,7 +21410,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">スマートフォンはこれをこのPCと共有していません。スマートフォンの NectarLink アプリで許可してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1062"/>
+        <location filename="rust_strings.h" line="1064"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>スマートフォンが接続されていません。</translation>
     </message>
@@ -21736,27 +21746,27 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">%1 はサウンドの共有をリクエストできませんでした。スマートフォンで Elevated が実行中なら再起動するか、NectarLink がそこで通知を表示できるか確認してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1063"/>
+        <location filename="rust_strings.h" line="1065"/>
         <source>%1 couldn&apos;t ask to share its sound. Restart Elevated there, or allow NectarLink&apos;s notifications.</source>
         <translation>%1 で音声共有の確認を表示できませんでした。スマートフォンで Elevated を再起動するか、NectarLink の通知を許可してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1064"/>
+        <location filename="rust_strings.h" line="1066"/>
         <source>%1 didn&apos;t start sharing its sound. Try again.</source>
         <translation>%1 はサウンドの共有を開始しませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1065"/>
+        <location filename="rust_strings.h" line="1067"/>
         <source>Install pulseaudio-utils or pipewire-bin to hear the phone here, then try again.</source>
         <translation>スマートフォンの音をここで聞くには、pulseaudio-utils か pipewire-bin をインストールし、もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1066"/>
+        <location filename="rust_strings.h" line="1068"/>
         <source>Mirroring is turned off for this phone.</source>
         <translation>このスマートフォンではミラーリングがオフになっています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1067"/>
+        <location filename="rust_strings.h" line="1069"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>スマートフォンが接続されていません。</translation>
     </message>
@@ -21765,12 +21775,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">スマートフォンの音をこのPCで再生できません：pacat、pw-play、aplay のいずれかが必要です。pulseaudio-utils または pipewire-bin をインストールしてから、もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1068"/>
+        <location filename="rust_strings.h" line="1070"/>
         <source>The phone&apos;s sound can&apos;t play on this PC: its speakers couldn&apos;t be started.</source>
         <translation>スマートフォンの音をこのPCで再生できません：スピーカーを起動できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1069"/>
+        <location filename="rust_strings.h" line="1071"/>
         <source>Update NectarLink on %1 to play its sound here.</source>
         <translation>%1でNectarLinkを更新して、ここで音を再生してください。</translation>
     </message>
@@ -21778,72 +21788,72 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>PhotoBackup</name>
     <message>
-        <location filename="rust_strings.h" line="1070"/>
+        <location filename="rust_strings.h" line="1072"/>
         <source>Can&apos;t write to the backup folder.</source>
         <translation>バックアップフォルダーに書き込めません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1071"/>
+        <location filename="rust_strings.h" line="1073"/>
         <source>Copying, %1 left</source>
         <translation>コピー中、残り%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1072"/>
+        <location filename="rust_strings.h" line="1074"/>
         <source>Looking for new photos…</source>
         <translation>新しい写真を検索中…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1073"/>
+        <location filename="rust_strings.h" line="1075"/>
         <source>Off</source>
         <translation>オフ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1074"/>
+        <location filename="rust_strings.h" line="1076"/>
         <source>Photo backup couldn&apos;t save some items</source>
         <translation>写真のバックアップで一部の項目を保存できませんでした</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1075"/>
+        <location filename="rust_strings.h" line="1077"/>
         <source>Photos are turned off for this PC on %1.</source>
         <translation>このPCの写真は%1でオフになっています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1076"/>
+        <location filename="rust_strings.h" line="1078"/>
         <source>The backup folder&apos;s drive is full.</source>
         <translation>バックアップフォルダーのドライブがいっぱいです。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1077"/>
+        <location filename="rust_strings.h" line="1079"/>
         <source>The backup stopped. It tries again in a few minutes.</source>
         <translation>バックアップが停止しました。数分後に再試行します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1078"/>
+        <location filename="rust_strings.h" line="1080"/>
         <source>They&apos;re still on %1. The backup tries them again later.</source>
         <translation>%1 にはまだ残っています。あとでもう一度バックアップします。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1079"/>
+        <location filename="rust_strings.h" line="1081"/>
         <source>Up to date</source>
         <translation>最新の状態</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1080"/>
+        <location filename="rust_strings.h" line="1082"/>
         <source>Up to date, %1 backed up</source>
         <translation>最新、%1件バックアップ済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1081"/>
+        <location filename="rust_strings.h" line="1083"/>
         <source>Update NectarLink on %1 to back up its photos.</source>
         <translation>%1 のNectarLinkを更新すると、写真をバックアップできます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1082"/>
+        <location filename="rust_strings.h" line="1084"/>
         <source>Waiting for %1</source>
         <translation>%1 を待機中</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1083"/>
+        <location filename="rust_strings.h" line="1085"/>
         <source>Waiting for Wi-Fi</source>
         <translation>Wi-Fiを待機中</translation>
     </message>
@@ -21851,22 +21861,22 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Photos</name>
     <message>
-        <location filename="rust_strings.h" line="1084"/>
+        <location filename="rust_strings.h" line="1086"/>
         <source>%1 saved · %2 failed to save · %3 not fetched</source>
         <translation>保存済み %1 件 · 保存失敗 %2 件 · 未取得 %3 件</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1085"/>
+        <location filename="rust_strings.h" line="1087"/>
         <source>Bringing the photo over. Drag it again in a moment.</source>
         <translation>写真を取り込んでいます。少し待ってからもう一度ドラッグしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1086"/>
+        <location filename="rust_strings.h" line="1088"/>
         <source>Confirm on your phone to move them to the trash.</source>
         <translation>ゴミ箱に移動するには、スマートフォンで確認してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1087"/>
+        <location filename="rust_strings.h" line="1089"/>
         <source>Copied to clipboard.</source>
         <translation>クリップボードにコピーしました。</translation>
     </message>
@@ -21875,7 +21885,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">すべての項目をダウンロードできませんでした。元のファイルはスマートフォンに残っています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1092"/>
+        <location filename="rust_strings.h" line="1094"/>
         <source>Couldn&apos;t open the share window. Try Save instead.</source>
         <translation>共有ウィンドウを開けませんでした。代わりに「保存」をお試しください。</translation>
     </message>
@@ -21888,57 +21898,57 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">クリップボードに書き込めませんでした。元のファイルはスマートフォンに残っています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1094"/>
+        <location filename="rust_strings.h" line="1096"/>
         <source>From %1</source>
         <translation>%1から</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1095"/>
+        <location filename="rust_strings.h" line="1097"/>
         <source>Move stopped after saving %1 of %2 items. The phone originals were kept.</source>
         <translation>%2 件中 %1 件を保存したところで移動を停止しました。元のファイルはスマートフォンに残っています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1096"/>
+        <location filename="rust_strings.h" line="1098"/>
         <source>Moved %1 items to %2.</source>
         <translation>%1 件を %2 に移動しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1097"/>
+        <location filename="rust_strings.h" line="1099"/>
         <source>Moved 1 item to %1.</source>
         <translation>1 件を %1 に移動しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1098"/>
+        <location filename="rust_strings.h" line="1100"/>
         <source>New photo</source>
         <translation>新しい写真</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1099"/>
+        <location filename="rust_strings.h" line="1101"/>
         <source>New screenshot</source>
         <translation>新しいスクリーンショット</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1100"/>
+        <location filename="rust_strings.h" line="1102"/>
         <source>No recent photos found on the phone.</source>
         <translation>スマートフォンに最近の写真が見つかりませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1101"/>
+        <location filename="rust_strings.h" line="1103"/>
         <source>Opening latest photo…</source>
         <translation>最新の写真を開いています…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1103"/>
+        <location filename="rust_strings.h" line="1105"/>
         <source>Saved %1 items to %2.</source>
         <translation>%1件のアイテムを%2に保存しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1106"/>
+        <location filename="rust_strings.h" line="1108"/>
         <source>Saved to %1. Confirm on your phone to move the originals to the trash.</source>
         <translation>%1 に保存しました。元のファイルをゴミ箱に移動するには、スマートフォンで確認してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1118"/>
+        <location filename="rust_strings.h" line="1120"/>
         <source>Update NectarLink on the phone to move originals. You can still save a copy.</source>
         <translation>元のファイルを移動するには、スマートフォンの NectarLink を更新してください。コピーは引き続き保存できます。</translation>
     </message>
@@ -21951,87 +21961,87 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">%1を%2に保存しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1115"/>
+        <location filename="rust_strings.h" line="1117"/>
         <source>The phone kept them: the copies would lose the place they were taken. Update NectarLink on the phone and open it. If Photos in its settings shows Allow, tap that.</source>
         <translation>スマートフォン側で保持されていました。コピーから撮影場所が失われるためです。スマートフォンのNectarLinkを更新して開いてください。その設定の写真の項目に「許可」と表示されていたら、タップしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1114"/>
+        <location filename="rust_strings.h" line="1116"/>
         <source>The phone kept them. Deleting from the PC needs All files access on the phone (Android 11 or later).</source>
         <translation>スマートフォン側で保持されていました。PCから削除するには、スマートフォン側のすべてのファイルへのアクセス権限が必要です（Android 11以降）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1093"/>
+        <location filename="rust_strings.h" line="1095"/>
         <source>Deleted %1 of %2.</source>
         <translation>%2 の %1 を削除しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1089"/>
+        <location filename="rust_strings.h" line="1091"/>
         <source>Couldn&apos;t copy them to the clipboard.</source>
         <translation>クリップボードにコピーできませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1090"/>
+        <location filename="rust_strings.h" line="1092"/>
         <source>Couldn&apos;t copy them. They&apos;re in Downloads.</source>
         <translation>コピーできませんでした。「ダウンロード」にあります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1091"/>
+        <location filename="rust_strings.h" line="1093"/>
         <source>Couldn&apos;t download all selected items.</source>
         <translation>選択した項目をすべてはダウンロードできませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1104"/>
+        <location filename="rust_strings.h" line="1106"/>
         <source>Saved 1 item to %1.</source>
         <translation>1 件を %1 に保存しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1105"/>
+        <location filename="rust_strings.h" line="1107"/>
         <source>Saved to %1. Check the phone&apos;s trash to confirm which originals were moved.</source>
         <translation>%1 に保存しました。移動した元のファイルはスマートフォンのゴミ箱で確認してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1107"/>
+        <location filename="rust_strings.h" line="1109"/>
         <source>Saved to %1. Moved %2 of %3 originals to the phone&apos;s trash.</source>
         <translation>%1 に保存しました。元のファイル %3 件のうち %2 件をスマートフォンのゴミ箱に移動しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1108"/>
+        <location filename="rust_strings.h" line="1110"/>
         <source>Select at most %1 items at once.</source>
         <translation>一度に選択できるのは %1 件までです。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1109"/>
+        <location filename="rust_strings.h" line="1111"/>
         <source>Select at most %1 items to share at once.</source>
         <translation>共有する項目は %1 件まで選択できます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1110"/>
+        <location filename="rust_strings.h" line="1112"/>
         <source>That isn&apos;t a photo or video, so it&apos;s shown in its folder.</source>
         <translation>写真や動画ではないため、フォルダー内で表示しています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1111"/>
+        <location filename="rust_strings.h" line="1113"/>
         <source>That photo isn&apos;t on the phone anymore.</source>
         <translation>その写真はもうスマートフォンにありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1112"/>
+        <location filename="rust_strings.h" line="1114"/>
         <source>The phone doesn&apos;t share photos or files with this PC.</source>
         <translation>スマートフォンはこのPCと写真やファイルを共有しません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1113"/>
+        <location filename="rust_strings.h" line="1115"/>
         <source>The phone isn&apos;t connected right now.</source>
         <translation>現在、スマートフォンは接続されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1116"/>
+        <location filename="rust_strings.h" line="1118"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>写真をクリップボードにコピーできませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1117"/>
+        <location filename="rust_strings.h" line="1119"/>
         <source>The photo couldn&apos;t be copied. It&apos;s in %1.</source>
         <translation>写真はコピーできませんでした。%1にあります。</translation>
     </message>
@@ -22044,12 +22054,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">写真はコピーできませんでした。Downloads\Nectarlinkにあります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1088"/>
+        <location filename="rust_strings.h" line="1090"/>
         <source>Copy</source>
         <translation>コピー</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1102"/>
+        <location filename="rust_strings.h" line="1104"/>
         <source>Save</source>
         <translation>保存</translation>
     </message>
@@ -22791,32 +22801,32 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>PlayOnPhone</name>
     <message>
-        <location filename="rust_strings.h" line="1119"/>
+        <location filename="rust_strings.h" line="1121"/>
         <source>Connect your phone to play on it.</source>
         <translation>スマートフォンを接続して再生してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1120"/>
+        <location filename="rust_strings.h" line="1122"/>
         <source>Media is turned off for %1.</source>
         <translation>%1のメディアがオフになっています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1121"/>
+        <location filename="rust_strings.h" line="1123"/>
         <source>Opening in %1 on %2. Tap the notification there.</source>
         <translation>%2 の %1 で開きます。そこにある通知をタップしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1122"/>
+        <location filename="rust_strings.h" line="1124"/>
         <source>Sent to %1. Tap the notification there.</source>
         <translation>%1に送信しました。そちらの通知をタップしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1123"/>
+        <location filename="rust_strings.h" line="1125"/>
         <source>Tap the notification on %1 to watch.</source>
         <translation>%1の通知をタップして視聴してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1124"/>
+        <location filename="rust_strings.h" line="1126"/>
         <source>Update NectarLink on %1 to play on it.</source>
         <translation>%1でNectarLinkを更新して、再生してください。</translation>
     </message>
@@ -22824,52 +22834,52 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Prefs</name>
     <message>
-        <location filename="rust_strings.h" line="1125"/>
+        <location filename="rust_strings.h" line="1127"/>
         <source>Choose a folder on one of this PC&apos;s drives.</source>
         <translation>この PC のドライブにあるフォルダーを選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1126"/>
+        <location filename="rust_strings.h" line="1128"/>
         <source>Connected to OBS.</source>
         <translation>OBSに接続済み。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1127"/>
+        <location filename="rust_strings.h" line="1129"/>
         <source>Couldn&apos;t change this. Your system didn&apos;t allow it.</source>
         <translation>変更できませんでした。システムで許可されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1128"/>
+        <location filename="rust_strings.h" line="1130"/>
         <source>Couldn&apos;t read this file.</source>
         <translation>このファイルを読み込めませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1129"/>
+        <location filename="rust_strings.h" line="1131"/>
         <source>Couldn&apos;t save the password.</source>
         <translation>パスワードを保存できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1130"/>
+        <location filename="rust_strings.h" line="1132"/>
         <source>Couldn&apos;t save the settings.</source>
         <translation>設定を保存できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1131"/>
+        <location filename="rust_strings.h" line="1133"/>
         <source>Files can&apos;t be saved in that folder. Choose another one.</source>
         <translation>そのフォルダーにはファイルを保存できません。別のフォルダーを選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1132"/>
+        <location filename="rust_strings.h" line="1134"/>
         <source>Move NectarLink to the Applications folder first.</source>
         <translation>先に NectarLink をアプリケーションフォルダーに移動してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1133"/>
+        <location filename="rust_strings.h" line="1135"/>
         <source>Settings imported.</source>
         <translation>設定を読み込みました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1134"/>
+        <location filename="rust_strings.h" line="1136"/>
         <source>Settings saved to a file.</source>
         <translation>設定をファイルに保存しました。</translation>
     </message>
@@ -22878,17 +22888,17 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">この PC 上のフォルダーではありません。いずれかのドライブにあるフォルダーを選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1135"/>
+        <location filename="rust_strings.h" line="1137"/>
         <source>These are a phone&apos;s settings. Export a file from a PC instead.</source>
         <translation>これはスマートフォンの設定です。代わりに PC で書き出したファイルを使ってください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1136"/>
+        <location filename="rust_strings.h" line="1138"/>
         <source>These settings are from a newer NectarLink. Update NectarLink to import them.</source>
         <translation>この設定は新しいバージョンの NectarLink のものです。読み込むには NectarLink を更新してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1137"/>
+        <location filename="rust_strings.h" line="1139"/>
         <source>This isn&apos;t a NectarLink settings file.</source>
         <translation>これは NectarLink の設定ファイルではありません。</translation>
     </message>
@@ -23296,37 +23306,37 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Recordings</name>
     <message>
-        <location filename="rust_strings.h" line="1143"/>
+        <location filename="rust_strings.h" line="1145"/>
         <source>Recording from %1 saved</source>
         <translation>%1からの録音を保存しました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1142"/>
+        <location filename="rust_strings.h" line="1144"/>
         <source>Open</source>
         <translation>開く</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1144"/>
+        <location filename="rust_strings.h" line="1146"/>
         <source>Show in folder</source>
         <translation>フォルダーで表示</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1139"/>
+        <location filename="rust_strings.h" line="1141"/>
         <source>%1 · %2 markers</source>
         <translation>%1 · マーカー %2 個</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1140"/>
+        <location filename="rust_strings.h" line="1142"/>
         <source>%1 · 1 marker</source>
         <translation>%1 · マーカー 1 個</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1138"/>
+        <location filename="rust_strings.h" line="1140"/>
         <source>%1 markers</source>
         <translation>マーカー %1 個</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1141"/>
+        <location filename="rust_strings.h" line="1143"/>
         <source>1 marker</source>
         <translation>マーカー 1 個</translation>
     </message>
@@ -23561,7 +23571,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Remote</name>
     <message>
-        <location filename="rust_strings.h" line="1145"/>
+        <location filename="rust_strings.h" line="1147"/>
         <source>Another device can&apos;t control this window</source>
         <translation>ほかのデバイスからこのウィンドウは操作できません</translation>
     </message>
@@ -23570,32 +23580,32 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">アクセシビリティで NectarLink を許可してください</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1146"/>
+        <location filename="rust_strings.h" line="1148"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. In System Settings › Privacy &amp; Security › System &amp; App Protection Override, add NectarLink with + and choose Override System Protections.</source>
         <translation>別のデバイスがこの Mac のマウスまたはキーボードを使おうとしました。システム設定 › プライバシーとセキュリティ › システムとアプリの保護を無視で、+ から NectarLink を追加し、「システムの保護を回避」を選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1147"/>
+        <location filename="rust_strings.h" line="1149"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. Turn on NectarLink in System Settings › Privacy &amp; Security › Accessibility.</source>
         <translation>別のデバイスがこの Mac のマウスまたはキーボードを使おうとしました。システム設定 › プライバシーとセキュリティ › アクセシビリティで NectarLink をオンにしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1148"/>
+        <location filename="rust_strings.h" line="1150"/>
         <source>Another device tried to use this Mac&apos;s mouse or keyboard. Turn on NectarLink in System Settings › Privacy &amp; Security › Device Control and Data Access.</source>
         <translation>別のデバイスがこの Mac のマウスまたはキーボードを使おうとしました。システム設定 › プライバシーとセキュリティ › Device Control and Data Access で NectarLink をオンにしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1149"/>
+        <location filename="rust_strings.h" line="1151"/>
         <source>Let NectarLink use this Mac&apos;s mouse and keyboard</source>
         <translation>NectarLink にこの Mac のマウスとキーボードの使用を許可してください</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1150"/>
+        <location filename="rust_strings.h" line="1152"/>
         <source>Open System Settings</source>
         <translation>システム設定を開く</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1151"/>
+        <location filename="rust_strings.h" line="1153"/>
         <source>The program in front runs as administrator, so Windows only takes this PC&apos;s own mouse and keyboard there.</source>
         <translation>前面のプログラムは管理者として実行されているため、Windows はこの PC 自身のマウスとキーボードしか受け付けません。</translation>
     </message>
@@ -23603,17 +23613,17 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>ReportRequests</name>
     <message>
-        <location filename="rust_strings.h" line="1152"/>
+        <location filename="rust_strings.h" line="1154"/>
         <source>%1 asks for this PC&apos;s log</source>
         <translation>%1 がこの PC のログを求めています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1154"/>
+        <location filename="rust_strings.h" line="1156"/>
         <source>Don&apos;t share</source>
         <translation>共有しない</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1155"/>
+        <location filename="rust_strings.h" line="1157"/>
         <source>For a problem report you&apos;re making. The log has no names, messages, files, numbers or addresses. You see the whole report before it&apos;s sent.</source>
         <translation>作成中の問題レポート用です。ログには名前、メッセージ、ファイル、番号、アドレスは含まれません。送信前にレポート全体を確認できます。</translation>
     </message>
@@ -23622,37 +23632,37 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">レポート #%1。開いて GitHub で読む。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1158"/>
+        <location filename="rust_strings.h" line="1160"/>
         <source>Share</source>
         <translation>共有</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1160"/>
+        <location filename="rust_strings.h" line="1162"/>
         <source>There&apos;s a reply to your report</source>
         <translation>レポートに返信があります</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1163"/>
+        <location filename="rust_strings.h" line="1165"/>
         <source>Your phone</source>
         <translation>お使いのスマートフォン</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1165"/>
+        <location filename="rust_strings.h" line="1167"/>
         <source>Your report was closed</source>
         <translation>レポートがクローズされました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1157"/>
+        <location filename="rust_strings.h" line="1159"/>
         <source>Report #%1. Open it to read it.</source>
         <translation>レポート #%1。開いて読んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1156"/>
+        <location filename="rust_strings.h" line="1158"/>
         <source>Reply</source>
         <translation>返信</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1162"/>
+        <location filename="rust_strings.h" line="1164"/>
         <source>You</source>
         <translation>あなた</translation>
     </message>
@@ -23661,22 +23671,22 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">同じ問題がある人</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1164"/>
+        <location filename="rust_strings.h" line="1166"/>
         <source>Your reply wasn&apos;t sent</source>
         <translation>返信は送信されませんでした</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1159"/>
+        <location filename="rust_strings.h" line="1161"/>
         <source>That&apos;s the most replies for today. Try again tomorrow.</source>
         <translation>今日の返信の上限に達しました。明日もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1161"/>
+        <location filename="rust_strings.h" line="1163"/>
         <source>This report can&apos;t take replies any more.</source>
         <translation>このレポートにはもう返信できません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1153"/>
+        <location filename="rust_strings.h" line="1155"/>
         <source>Check the connection, then send it again from Your reports.</source>
         <translation>接続を確認してから、「送信したレポート」からもう一度送信してください。</translation>
     </message>
@@ -23910,27 +23920,27 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>SendTo</name>
     <message>
-        <location filename="rust_strings.h" line="1173"/>
+        <location filename="rust_strings.h" line="1175"/>
         <source>Copied to your phone&apos;s clipboard.</source>
         <translation>スマートフォンのクリップボードにコピーされました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1174"/>
+        <location filename="rust_strings.h" line="1176"/>
         <source>Couldn&apos;t reach %1.</source>
         <translation>%1 に接続できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1176"/>
+        <location filename="rust_strings.h" line="1178"/>
         <source>Couldn&apos;t send %1</source>
         <translation>%1を送信できませんでした</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1177"/>
+        <location filename="rust_strings.h" line="1179"/>
         <source>Couldn&apos;t send to %1</source>
         <translation>%1 に送信できませんでした</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1178"/>
+        <location filename="rust_strings.h" line="1180"/>
         <source>Couldn&apos;t share with %1</source>
         <translation>%1 と共有できませんでした</translation>
     </message>
@@ -23939,122 +23949,122 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">ファイルの整合性チェックに失敗しました。再開のため、一部のファイルを保持しています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1184"/>
+        <location filename="rust_strings.h" line="1186"/>
         <source>Send to %1 with NectarLink</source>
         <translation>NectarLinkで%1に送信</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1185"/>
+        <location filename="rust_strings.h" line="1187"/>
         <source>Send with NectarLink</source>
         <translation>NectarLinkで送信</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1186"/>
+        <location filename="rust_strings.h" line="1188"/>
         <source>Sending to %1…</source>
         <translation>%1へ送信中…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1187"/>
+        <location filename="rust_strings.h" line="1189"/>
         <source>Sent to %1</source>
         <translation>%1 に送信済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1191"/>
+        <location filename="rust_strings.h" line="1193"/>
         <source>The transfer didn&apos;t go through.</source>
         <translation>転送がうまくいきませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1194"/>
+        <location filename="rust_strings.h" line="1196"/>
         <source>Waiting for %1…</source>
         <translation>%1を待機中…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1166"/>
+        <location filename="rust_strings.h" line="1168"/>
         <source>%1 doesn&apos;t accept files from this PC.</source>
         <translation>%1 はこの PC からのファイルを受け付けていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1168"/>
+        <location filename="rust_strings.h" line="1170"/>
         <source>%1 is offline. Will send when it&apos;s back.</source>
         <translation>%1 はオフラインです。戻ったら送信します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1169"/>
+        <location filename="rust_strings.h" line="1171"/>
         <source>%1 is out of space.</source>
         <translation>%1 の空き容量が不足しています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1171"/>
+        <location filename="rust_strings.h" line="1173"/>
         <source>Cancel</source>
         <translation>キャンセル</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1179"/>
+        <location filename="rust_strings.h" line="1181"/>
         <source>Files are turned off for this device. Turn them on in NectarLink.</source>
         <translation>このデバイスではファイルが無効になっています。NectarLink で有効にしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1182"/>
+        <location filename="rust_strings.h" line="1184"/>
         <source>Paused</source>
         <translation>一時停止中</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1170"/>
+        <location filename="rust_strings.h" line="1172"/>
         <source>%1 of %2</source>
         <translation>%1 / %2</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1167"/>
+        <location filename="rust_strings.h" line="1169"/>
         <source>%1 files</source>
         <translation>%1 個のファイル</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1172"/>
+        <location filename="rust_strings.h" line="1174"/>
         <source>Copied to the clipboard there.</source>
         <translation>向こうのクリップボードにコピーしました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1175"/>
+        <location filename="rust_strings.h" line="1177"/>
         <source>Couldn&apos;t send</source>
         <translation>送信できませんでした</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1180"/>
+        <location filename="rust_strings.h" line="1182"/>
         <source>No phone paired</source>
         <translation>ペアリング済みのスマートフォンがありません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1181"/>
+        <location filename="rust_strings.h" line="1183"/>
         <source>Pair your phone in NectarLink to share with it.</source>
         <translation>共有するには NectarLink でスマートフォンをペアリングしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1183"/>
+        <location filename="rust_strings.h" line="1185"/>
         <source>Preparing…</source>
         <translation>準備中…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1188"/>
+        <location filename="rust_strings.h" line="1190"/>
         <source>That device isn&apos;t paired with this PC anymore.</source>
         <translation>そのデバイスはこの PC とのペアリングが解除されています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1189"/>
+        <location filename="rust_strings.h" line="1191"/>
         <source>That&apos;s too many files to send at once.</source>
         <translation>一度に送信するにはファイル数が多すぎます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1190"/>
+        <location filename="rust_strings.h" line="1192"/>
         <source>The file arrived damaged. Send it again.</source>
         <translation>ファイルが破損した状態で届きました。もう一度送信してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1192"/>
+        <location filename="rust_strings.h" line="1194"/>
         <source>There&apos;s nothing to send in there.</source>
         <translation>そこに送信するものはありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1193"/>
+        <location filename="rust_strings.h" line="1195"/>
         <source>Those files can&apos;t be read.</source>
         <translation>それらのファイルを読み取れません。</translation>
     </message>
@@ -25262,7 +25272,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <location filename="../qml/components/SettingsHelpSection.qml" line="136"/>
         <location filename="../qml/components/SettingsPhotosSection.qml" line="81"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="282"/>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="115"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="134"/>
         <source>Open</source>
         <translation>開く</translation>
     </message>
@@ -25690,13 +25700,13 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">Zoom、Teams、Meet用の初回設定（管理者権限が必要）。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="127"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="129"/>
         <location filename="../qml/components/SettingsLockWakeSection.qml" line="68"/>
         <source>Ready</source>
         <translation>準備完了</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="144"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="158"/>
         <location filename="../qml/components/SettingsControlSection.qml" line="57"/>
         <location filename="../qml/components/SettingsFilesSection.qml" line="322"/>
         <location filename="../qml/components/SettingsShortcutsSection.qml" line="490"/>
@@ -25705,8 +25715,8 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/SettingsCameraSection.qml" line="74"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="144"/>
-        <location filename="../qml/components/UnlockExtra.qml" line="213"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="158"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="225"/>
         <source>Set up</source>
         <translation>セットアップ</translation>
     </message>
@@ -25736,7 +25746,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/UnlockExtra.qml" line="67"/>
-        <location filename="../qml/components/UnlockExtra.qml" line="92"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="104"/>
         <source>Unlock this PC with the phone</source>
         <translation>スマートフォンでこの PC のロックを解除</translation>
     </message>
@@ -26029,57 +26039,57 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>スマートフォンでのロック解除は Windows と Linux の PC で使えます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="147"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="159"/>
         <source>Done. On the lock screen, pick Unlock with phone, then confirm on the phone.</source>
         <translation>完了しました。ロック画面で「スマートフォンでロック解除」を選び、スマートフォンで確認してください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="148"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="160"/>
         <source>Windows didn&apos;t accept that. Use your account password, not your PIN.</source>
         <translation>Windows が入力内容を受け付けませんでした。PIN ではなく、アカウントのパスワードを入力してください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="149"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="161"/>
         <source>Not confirmed on the phone.</source>
         <translation>スマートフォンで確認されませんでした。</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="150"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="162"/>
         <source>The phone isn&apos;t connected on this network.</source>
         <translation>スマートフォンがこのネットワークに接続されていません。</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="151"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="163"/>
         <source>Turn on Unlock this PC with your fingerprint for this PC on the phone too.</source>
         <translation>スマートフォンでも、この PC の「指紋でこの PC のロックを解除」をオンにしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="152"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="164"/>
         <source>The phone can&apos;t do this: it needs Android 11 or later and a fingerprint that Android counts as strong.</source>
         <translation>このスマートフォンではできません。Android 11 以降と、Android が強力と判定する指紋が必要です。</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="153"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="165"/>
         <source>Couldn&apos;t set it up. Try again.</source>
         <translation>設定できませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="155"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="167"/>
         <source>Windows didn&apos;t allow it. Turn it off and on to try again.</source>
         <translation>Windows が許可しませんでした。オフにしてからオンにし直してください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="156"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="168"/>
         <source>Windows only loads this from Program Files. Reinstall NectarLink there, then turn this off and on.</source>
         <translation>Windows は Program Files からしか読み込みません。NectarLink をそこに再インストールし、これをオフにしてからオンにしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="172"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="184"/>
         <source>Set up for this Windows account. Type the password again here if you change it.</source>
         <translation>この Windows アカウントで設定済みです。パスワードを変更したら、ここでもう一度入力してください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="173"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="185"/>
         <source>Type the password of your Microsoft account or of this PC&apos;s Windows account, not your PIN. Accounts without a password can&apos;t use this. It&apos;s kept encrypted, and only your phone has the key.</source>
         <translation>Microsoft アカウント、またはこの PC の Windows アカウントのパスワードを入力してください。PIN ではありません。パスワードのないアカウントでは使えません。パスワードは暗号化して保存され、鍵はスマートフォンだけにあります。</translation>
     </message>
@@ -26088,18 +26098,18 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">Microsoft アカウントまたは Windows のローカル アカウントのパスワードを入力してください。Windows Hello の PIN とパスワードレス アカウントには対応していません。パスワードは暗号化して保存され、鍵はスマートフォンにのみ保管されます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="196"/>
-        <location filename="../qml/components/UnlockExtra.qml" line="205"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="208"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="217"/>
         <source>Account password</source>
         <translation>アカウントのパスワード</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="213"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="225"/>
         <source>Confirm on the phone…</source>
         <translation>スマートフォンで確認してください…</translation>
     </message>
     <message>
-        <location filename="../qml/components/UnlockExtra.qml" line="213"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="225"/>
         <source>Update</source>
         <translation>更新</translation>
     </message>
@@ -26195,13 +26205,13 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>高</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="180"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="194"/>
         <source>Phone</source>
         <translation>スマートフォン</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="160"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="205"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="174"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="219"/>
         <location filename="../qml/pages/SettingsPage.qml" line="88"/>
         <source>Camera</source>
         <translation>カメラ</translation>
@@ -26218,45 +26228,45 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/SecureDesktopControlRow.qml" line="36"/>
-        <location filename="../qml/components/SecureDesktopControlRow.qml" line="70"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="103"/>
-        <location filename="../qml/components/UnlockExtra.qml" line="73"/>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="72"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="105"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="75"/>
         <source>Needs NectarLink in Program Files, its default folder. Reinstall it there; your settings and pairings stay.</source>
         <translation>NectarLink が既定のフォルダー Program Files にある必要があります。そこに再インストールしてください。設定とペアリングはそのまま残ります。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="105"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="107"/>
         <source>Not in this preview yet. macOS only adds a camera from a signed app.</source>
         <translation>このプレビュー版ではまだ使えません。macOS は署名されたアプリのカメラだけを追加します。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="107"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="109"/>
         <source>One-time setup for Zoom, Teams and Meet. macOS asks you to approve it.</source>
         <translation>Zoom、Teams、Meet 用の一度だけのセットアップです。macOS で許可を求められます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="108"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="110"/>
         <source>One-time setup (admin required) for Zoom, Teams and Meet.</source>
         <translation>Zoom、Teams、Meet用の初回設定（管理者権限が必要）。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="208"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="222"/>
         <source>Back</source>
         <translation>背面</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="209"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="223"/>
         <source>Front</source>
         <translation>前面</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="327"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="329"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="341"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="343"/>
         <source>Mirror image</source>
         <translation>鏡像</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="338"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="352"/>
         <location filename="../qml/components/SettingsScreenSection.qml" line="225"/>
         <source>Resolution</source>
         <translation>解像度</translation>
@@ -26270,24 +26280,24 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">背面カメラでウェブカメラを開始すると、スマートフォンのライトを自動的にオンにします。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="403"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="407"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="410"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="417"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="421"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="424"/>
         <source>Preview · %1</source>
         <translation>プレビュー · %1</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="411"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="425"/>
         <source>Pair a phone to use its camera as a webcam</source>
         <translation>スマートフォンをペアリングして、カメラをウェブカメラとして使用する</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="423"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="437"/>
         <source>Stop webcam</source>
         <translation>ウェブカメラを停止</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="424"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="438"/>
         <source>Start webcam</source>
         <translation>ウェブカメラを起動</translation>
     </message>
@@ -26767,7 +26777,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/MonitorsSheet.qml" line="376"/>
-        <location filename="../qml/components/PermissionsSection.qml" line="329"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="350"/>
         <location filename="../qml/components/SettingsControlSection.qml" line="100"/>
         <source>Mouse and keyboard permission</source>
         <translation>マウスとキーボードの権限</translation>
@@ -26873,7 +26883,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/ConfirmSheet.qml" line="48"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="234"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="248"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="148"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="206"/>
         <location filename="../qml/components/SettingsStorageSection.qml" line="270"/>
@@ -27397,7 +27407,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="202"/>
         <location filename="../qml/components/SettingsConnectionSection.qml" line="250"/>
-        <location filename="rust_strings.h" line="1195"/>
+        <location filename="rust_strings.h" line="1197"/>
         <source>Local automation API</source>
         <translation>ローカル自動化API</translation>
     </message>
@@ -27450,18 +27460,28 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/SettingsUpdatesSection.qml" line="63"/>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="126"/>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="131"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="145"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="150"/>
         <source>Check for updates</source>
         <translation>アップデートを確認</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="142"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="77"/>
+        <source>Installed only for you</source>
+        <translation>自分専用にインストール済み</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="78"/>
+        <source>Unlock with phone, and the phone as a webcam in other apps, need NectarLink installed for everyone.</source>
+        <translation>スマートフォンでのロック解除と、ほかのアプリでのウェブカメラとしての利用には、すべてのユーザー向けにインストールされた NectarLink が必要です。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="161"/>
         <source>The newest fixes and features, sometimes with new bugs. If you go back to Stable, this PC waits for a newer release.</source>
         <translation>最新の修正と機能が届きますが、新しい不具合が入ることもあります。Stable に戻すと、この PC はより新しいリリースを待ちます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="164"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="183"/>
         <source>Another account on this PC turned this off.</source>
         <translation>この PC の別のアカウントがオフにしました。</translation>
     </message>
@@ -27475,7 +27495,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">このコピーは自動で更新されません。更新を受け取るには、インストーラー版を使ってください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="113"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="132"/>
         <source>What&apos;s new</source>
         <translation>新機能</translation>
     </message>
@@ -27488,13 +27508,13 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">不定期の新しいビルドです。最新の修正と機能が入り、新しい不具合が含まれることもあります。Stable に戻しても、次のリリースのほうが新しくなるまで、このPCは今のビルドのままです。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="145"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="164"/>
         <source>It&apos;s the same for everyone who uses NectarLink on this PC.</source>
         <translation>このPCでNectarLinkを使うすべての人に共通です。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="162"/>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="167"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="181"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="186"/>
         <source>Install updates automatically</source>
         <translation>アップデートを自動的にインストールする</translation>
     </message>
@@ -27526,7 +27546,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">このPCの別のアカウントが、全員に対してオフにしています。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="165"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="184"/>
         <source>When nobody is using the PC and nothing is in progress.</source>
         <translation>PCを使用しておらず、処理が実行されていないときに適用されます。</translation>
     </message>
@@ -27920,12 +27940,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">数時間おきに新しいビルドがないか確認し、スマートフォンに通知します。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="129"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="148"/>
         <source>Looks for a new release twice a day, and tells your phone.</source>
         <translation>1日2回、新しいリリースがないか確認し、スマートフォンに通知します。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="140"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="159"/>
         <source>Update channel</source>
         <translation>更新チャネル</translation>
     </message>
@@ -27934,17 +27954,17 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">2時間おきに更新される最新ビルドで、最新の修正や機能が追加されますが、時には新たなバグが含まれることもあります。「Stable」に戻した場合、このPCは次のリリースがより新しくなるまで、そのビルドを維持します。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="143"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="162"/>
         <source>Releases, tested and less often.</source>
         <translation>リリース版。テスト済みで、更新頻度は低めです。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="149"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="168"/>
         <source>Stable</source>
         <translation>Stable</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="150"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="169"/>
         <source>Nightly</source>
         <translation>Nightly</translation>
     </message>
@@ -29401,12 +29421,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">Zoom、Teams、Meet 用の一度だけのセットアップです。macOS で許可を求められます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="135"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="137"/>
         <source>Open System Settings</source>
         <translation>システム設定を開く</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="156"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="170"/>
         <source>Source</source>
         <translation>ソース</translation>
     </message>
@@ -29415,38 +29435,38 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">仮想カメラにストリーミングする内容です。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="161"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="175"/>
         <source>Phone screen</source>
         <translation>スマートフォンの画面</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="162"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="222"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="176"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="236"/>
         <source>Video file</source>
         <translation>動画ファイル</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="163"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="177"/>
         <source>PC window</source>
         <translation>PC のウィンドウ</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="225"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="239"/>
         <source>No video chosen</source>
         <translation>動画が選択されていません</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="243"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="257"/>
         <source>Change</source>
         <translation>変更</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="243"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="257"/>
         <source>Choose video</source>
         <translation>動画を選択</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="257"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="271"/>
         <source>Window</source>
         <translation>ウィンドウ</translation>
     </message>
@@ -29455,18 +29475,18 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">ストリーミングする開いているウィンドウを選択してください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="295"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="309"/>
         <source>Refresh</source>
         <translation>更新</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="318"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="332"/>
         <source>No open windows found</source>
         <translation>開いているウィンドウが見つかりません</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="356"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="358"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="370"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="372"/>
         <source>Flashlight on with the back camera</source>
         <translation>背面カメラ使用時にライトをオンにする</translation>
     </message>
@@ -29475,23 +29495,23 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">背面カメラでウェブカメラを開始すると、スマートフォンのライトを自動的にオンにします。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="372"/>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="376"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="386"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="390"/>
         <source>Start when an app opens the camera</source>
         <translation>アプリがカメラを開いたら開始</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="373"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="387"/>
         <source>Stops when the last app closes it. The phone asks first, unless you let this PC start its camera without asking.</source>
         <translation>最後のアプリがカメラを閉じると停止します。確認なしでカメラを開始することをこのPCに許可していない場合は、先にスマートフォンで確認が表示されます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="404"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="418"/>
         <source>Choose a video file to stream as a webcam</source>
         <translation>ウェブカメラとしてストリーミングする動画ファイルを選択</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="408"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="422"/>
         <source>Choose a window to stream as a webcam</source>
         <translation>ウェブカメラとしてストリーミングするウィンドウを選択</translation>
     </message>
@@ -29743,7 +29763,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>ローカル自動化APIのポート</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="128"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="147"/>
         <source>Looks for a new build every hour, and tells your phone.</source>
         <translation>1時間ごとに新しいビルドがないか確認し、スマートフォンに通知します。</translation>
     </message>
@@ -30108,7 +30128,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">仮想カメラアドオンを設定すると、アプリからウェブカメラが見えるようになります。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsCameraSection.qml" line="473"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="487"/>
         <source>Take photo and Scan document shortcuts are in</source>
         <translation>「写真を撮る」と「ドキュメントをスキャン」のショートカットの設定:</translation>
     </message>
@@ -30117,7 +30137,26 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">アクセシビリティ</translation>
     </message>
     <message>
-        <location filename="../qml/components/PermissionsSection.qml" line="331"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="283"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="330"/>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="70"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="103"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="74"/>
+        <source>Needs NectarLink installed for everyone on this PC. Your settings and pairings stay.</source>
+        <translation>この PC のすべてのユーザー向けにインストールされた NectarLink が必要です。設定とペアリングはそのまま残ります。</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PermissionsSection.qml" line="299"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="337"/>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="85"/>
+        <location filename="../qml/components/SettingsCameraSection.qml" line="147"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="81"/>
+        <location filename="../qml/components/UnlockExtra.qml" line="97"/>
+        <source>Install for everyone…</source>
+        <translation>すべてのユーザー向けにインストール…</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PermissionsSection.qml" line="352"/>
         <location filename="../qml/components/SettingsControlSection.qml" line="102"/>
         <source>Allowed. Other devices can move this Mac&apos;s pointer and type here.</source>
         <translation>許可済み。ほかのデバイスからこの Mac のポインタを動かしたり入力したりできます。</translation>
@@ -30145,7 +30184,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <message>
         <location filename="../qml/components/ClipboardAccessCard.qml" line="43"/>
         <location filename="../qml/components/MonitorsSheet.qml" line="382"/>
-        <location filename="../qml/components/PermissionsSection.qml" line="337"/>
+        <location filename="../qml/components/PermissionsSection.qml" line="358"/>
         <location filename="../qml/components/SettingsControlSection.qml" line="131"/>
         <source>Allow…</source>
         <translation>許可…</translation>
@@ -31084,28 +31123,28 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">スマートフォン本体のスピーカーで、このPCの音をより豊かに、少し大きくします。ヘッドホンではオフのままにしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="75"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="94"/>
         <source>Last update</source>
         <translation>前回のアップデート</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="85"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="104"/>
         <source>Download page</source>
         <translation>ダウンロードページ</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="97"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="116"/>
         <location filename="../qml/pages/WelcomePage.qml" line="120"/>
         <source>Go back to %1</source>
         <translation>%1に戻す</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="98"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="117"/>
         <source>If this version causes trouble. Until %1.</source>
         <translation>このバージョンに問題がある場合に使います。%1まで。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SettingsUpdatesSection.qml" line="102"/>
+        <location filename="../qml/components/SettingsUpdatesSection.qml" line="121"/>
         <source>Go back</source>
         <translation>戻す</translation>
     </message>
@@ -31283,7 +31322,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/components/SecureDesktopControlRow.qml" line="68"/>
-        <location filename="../qml/components/SecureDesktopControlRow.qml" line="77"/>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="92"/>
         <source>Answer administrator prompts from the phone</source>
         <translation>スマートフォンから管理者の確認に応答</translation>
     </message>
@@ -31292,7 +31331,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">Windows の管理者の確認をこのスマートフォンに表示し、［はい］か［いいえ］をタップできます。毎回、指紋か顔で確認します。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SecureDesktopControlRow.qml" line="72"/>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="74"/>
         <source>Turn on Remote mouse, keyboard and Deck first.</source>
         <translation>先に「リモートマウス、キーボード＆Deck」をオンにしてください。</translation>
     </message>
@@ -31347,7 +31386,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation>このスマートフォンは、この PC の管理者の確認にも応答できます。それも終了し、Windows が許可を求めます。</translation>
     </message>
     <message>
-        <location filename="../qml/components/SecureDesktopControlRow.qml" line="73"/>
+        <location filename="../qml/components/SecureDesktopControlRow.qml" line="75"/>
         <source>See Windows&apos; administrator prompts on this phone and answer Yes or No there. Each Yes needs your fingerprint. The phone also sees the PC&apos;s screen behind the prompt, even with screen sharing off.</source>
         <translation>Windows の管理者の確認をこのスマートフォンに表示し、［はい］か［いいえ］で応答できます。［はい］には毎回指紋が必要です。画面共有がオフでも、確認の後ろにある PC の画面がスマートフォンに表示されます。</translation>
     </message>
@@ -31364,237 +31403,237 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>SettingsSearch</name>
     <message>
-        <location filename="rust_strings.h" line="1196"/>
+        <location filename="rust_strings.h" line="1198"/>
         <source>DND, silent, focus</source>
         <translation>おやすみモード, サイレント, マナーモード, 応答不可, 集中モード</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1197"/>
+        <location filename="rust_strings.h" line="1199"/>
         <source>Wake-on-LAN, WoL, turn on PC</source>
         <translation>Wake-on-LAN, WoL, PCを起動, PCの電源を入れる</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1198"/>
+        <location filename="rust_strings.h" line="1200"/>
         <source>Wi-Fi, internet, firewall, can&apos;t connect</source>
         <translation>Wi-Fi, インターネット, ネットワーク, ファイアウォール, つながらない</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1199"/>
+        <location filename="rust_strings.h" line="1201"/>
         <source>accent color, wallpaper color</source>
         <translation>アクセントカラー, カラー, 壁紙の色</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1200"/>
+        <location filename="rust_strings.h" line="1202"/>
         <source>add phone, connect phone, QR code, new device</source>
         <translation>スマホを追加, スマホを接続, QRコード, 端末の追加</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1201"/>
+        <location filename="rust_strings.h" line="1203"/>
         <source>address book, phone book</source>
         <translation>アドレス帳, 電話帳</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1202"/>
+        <location filename="rust_strings.h" line="1204"/>
         <source>animations, effects</source>
         <translation>アニメーション, 視覚効果, エフェクト</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1203"/>
+        <location filename="rust_strings.h" line="1205"/>
         <source>audio delay, latency, stutter</source>
         <translation>音の遅延, 音ズレ, 途切れる</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1204"/>
+        <location filename="rust_strings.h" line="1206"/>
         <source>audio, music, speakers, volume</source>
         <translation>オーディオ, 音楽, スピーカー, 音量</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1205"/>
+        <location filename="rust_strings.h" line="1207"/>
         <source>automation, routines, when phone leaves</source>
         <translation>自動化, ルーティン, オートメーション</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1206"/>
+        <location filename="rust_strings.h" line="1208"/>
         <source>autostart, startup, boot</source>
         <translation>自動起動, スタートアップ, 起動時</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1207"/>
+        <location filename="rust_strings.h" line="1209"/>
         <source>bug, feedback, not working</source>
         <translation>不具合, バグ, フィードバック, 動かない</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1208"/>
+        <location filename="rust_strings.h" line="1210"/>
         <source>call audio, headset, speakerphone</source>
         <translation>通話の音声, ヘッドセット, ハンズフリー</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1209"/>
+        <location filename="rust_strings.h" line="1211"/>
         <source>camera upload, sync photos</source>
         <translation>写真のアップロード, 写真の同期, カメラのアップロード</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1210"/>
+        <location filename="rust_strings.h" line="1212"/>
         <source>cast, scrcpy, phone screen</source>
         <translation>スマホの画面, キャスト, 画面を映す, scrcpy</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1211"/>
+        <location filename="rust_strings.h" line="1213"/>
         <source>changelog, release notes</source>
         <translation>更新履歴, リリースノート, 変更点</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1212"/>
+        <location filename="rust_strings.h" line="1214"/>
         <source>charging, low battery, full battery</source>
         <translation>充電, 電池残量, バッテリー低下, 満充電</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1213"/>
+        <location filename="rust_strings.h" line="1215"/>
         <source>clear cache, delete everything, reset</source>
         <translation>キャッシュを削除, すべて削除, リセット, 初期化</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1214"/>
+        <location filename="rust_strings.h" line="1216"/>
         <source>clear cache, free up space</source>
         <translation>キャッシュを削除, 空き容量を増やす</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1215"/>
+        <location filename="rust_strings.h" line="1217"/>
         <source>copy and paste</source>
         <translation>コピーと貼り付け, コピペ, コピー</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1216"/>
+        <location filename="rust_strings.h" line="1218"/>
         <source>dark mode, light mode, dark theme, night mode</source>
         <translation>ダークモード, ライトモード, ダークテーマ, 夜間モード, ナイトモード</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1217"/>
+        <location filename="rust_strings.h" line="1219"/>
         <source>disk space, data, delete</source>
         <translation>ディスク容量, 空き容量, データ, 削除</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1218"/>
+        <location filename="rust_strings.h" line="1220"/>
         <source>donate, sponsor</source>
         <translation>寄付, 応援, スポンサー</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1219"/>
+        <location filename="rust_strings.h" line="1221"/>
         <source>download folder, save location</source>
         <translation>ダウンロードフォルダー, 保存場所, ダウンロード</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1220"/>
+        <location filename="rust_strings.h" line="1222"/>
         <source>drive, browse phone storage</source>
         <translation>ドライブ, スマホのストレージ, スマホのファイル</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1221"/>
+        <location filename="rust_strings.h" line="1223"/>
         <source>export, import, backup, restore, move to another PC</source>
         <translation>エクスポート, インポート, バックアップ, 復元, 別のPCに移行</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1222"/>
+        <location filename="rust_strings.h" line="1224"/>
         <source>fingerprint, sign in, password</source>
         <translation>指紋認証, サインイン, パスワード</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1223"/>
+        <location filename="rust_strings.h" line="1225"/>
         <source>fingerprint, sign in, sleep, Wake-on-LAN</source>
         <translation>指紋認証, サインイン, スリープ, Wake-on-LAN</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1224"/>
+        <location filename="rust_strings.h" line="1226"/>
         <source>font size, bigger text, larger</source>
         <translation>フォントサイズ, 文字を大きく, 大きい文字</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1225"/>
+        <location filename="rust_strings.h" line="1227"/>
         <source>hide page, reorder pages, menu</source>
         <translation>ページを非表示, 並べ替え, メニュー</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1226"/>
+        <location filename="rust_strings.h" line="1228"/>
         <source>hotkeys, keyboard shortcuts, key bindings, automation</source>
         <translation>ホットキー, ショートカットキー, キーボードショートカット, 自動化</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1227"/>
+        <location filename="rust_strings.h" line="1229"/>
         <source>louder, volume</source>
         <translation>音を大きく, 音量, 音量アップ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1228"/>
+        <location filename="rust_strings.h" line="1230"/>
         <source>mark as read, unread</source>
         <translation>既読にする, 未読</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1229"/>
+        <location filename="rust_strings.h" line="1231"/>
         <source>minimize to tray, run in background</source>
         <translation>トレイに格納, 最小化, バックグラウンドで実行, 常駐</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1230"/>
+        <location filename="rust_strings.h" line="1232"/>
         <source>mirroring, cast, screen share</source>
         <translation>ミラーリング, キャスト, 画面共有</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1231"/>
+        <location filename="rust_strings.h" line="1233"/>
         <source>mobile data, save data</source>
         <translation>モバイルデータ, データ節約, 通信量, ギガ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1232"/>
+        <location filename="rust_strings.h" line="1234"/>
         <source>mouse, keyboard, remote control, touchpad</source>
         <translation>マウス, キーボード, リモコン, タッチパッド, 遠隔操作</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1233"/>
+        <location filename="rust_strings.h" line="1235"/>
         <source>mute, silent, ringtone</source>
         <translation>ミュート, 消音, マナーモード, 着信音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1234"/>
+        <location filename="rust_strings.h" line="1236"/>
         <source>phone as speaker, headphones</source>
         <translation>スマホをスピーカーにする, ヘッドホン, イヤホン</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1235"/>
+        <location filename="rust_strings.h" line="1237"/>
         <source>pictures, gallery, camera roll</source>
         <translation>画像, ギャラリー, カメラロール</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1236"/>
+        <location filename="rust_strings.h" line="1238"/>
         <source>pop-ups, banners, alerts</source>
         <translation>ポップアップ, バナー, お知らせ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1237"/>
+        <location filename="rust_strings.h" line="1239"/>
         <source>remote, internet, LTE, 5G</source>
         <translation>外出先, リモート, インターネット, 4G, 5G</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1238"/>
+        <location filename="rust_strings.h" line="1240"/>
         <source>rename computer, device name</source>
         <translation>パソコンの名前を変更, コンピューター名, デバイス名</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1239"/>
+        <location filename="rust_strings.h" line="1241"/>
         <source>resolution, bitrate, blurry</source>
         <translation>解像度, ビットレート, ぼやける</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1240"/>
+        <location filename="rust_strings.h" line="1242"/>
         <source>right-click menu, context menu</source>
         <translation>右クリックメニュー, コンテキストメニュー</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1241"/>
+        <location filename="rust_strings.h" line="1243"/>
         <source>ringtone, find phone</source>
         <translation>着信音, スマホを探す, 端末を探す</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1242"/>
+        <location filename="rust_strings.h" line="1244"/>
         <source>share mouse, second screen, Universal Control, monitors, crossing zone</source>
         <translation>マウスの共有, セカンドスクリーン, ユニバーサルコントロール, Universal Control, モニター, 移動ゾーン</translation>
     </message>
@@ -31603,52 +31642,52 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">マウスの共有, セカンドスクリーン, ユニバーサルコントロール, Universal Control</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1243"/>
+        <location filename="rust_strings.h" line="1245"/>
         <source>skin, style, look</source>
         <translation>スキン, スタイル, 外観, 見た目</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1244"/>
+        <location filename="rust_strings.h" line="1246"/>
         <source>telemetry, analytics, tracking, usage data</source>
         <translation>テレメトリ, 使用状況データ, 分析, 追跡</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1245"/>
+        <location filename="rust_strings.h" line="1247"/>
         <source>tethering, mobile hotspot, share internet</source>
         <translation>モバイルホットスポット, インターネット共有, アクセスポイント</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1246"/>
+        <location filename="rust_strings.h" line="1248"/>
         <source>touchpad, remote control</source>
         <translation>タッチパッド, リモコン, 遠隔操作</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1247"/>
+        <location filename="rust_strings.h" line="1249"/>
         <source>transfers, share files, downloads</source>
         <translation>転送, ファイル共有, ダウンロード</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1248"/>
+        <location filename="rust_strings.h" line="1250"/>
         <source>translation, change language</source>
         <translation>翻訳, 言語の変更, 日本語</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1249"/>
+        <location filename="rust_strings.h" line="1251"/>
         <source>troubleshoot, firewall, can&apos;t connect, VPN</source>
         <translation>トラブルシューティング, ファイアウォール, つながらない, VPN</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1250"/>
+        <location filename="rust_strings.h" line="1252"/>
         <source>unpair, remove phone, forget device, disconnect</source>
         <translation>ペアリング解除, スマホを削除, 登録解除, 切断</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1251"/>
+        <location filename="rust_strings.h" line="1253"/>
         <source>webcam, video calls, Zoom, Teams</source>
         <translation>ウェブカメラ, Webカメラ, ビデオ通話, Zoom, Teams</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1252"/>
+        <location filename="rust_strings.h" line="1254"/>
         <source>zoom, scale, bigger, DPI</source>
         <translation>拡大, 拡大率, 表示倍率, DPI</translation>
     </message>
@@ -31656,17 +31695,17 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Setup</name>
     <message>
-        <location filename="rust_strings.h" line="1255"/>
+        <location filename="rust_strings.h" line="1257"/>
         <source>Choose a folder on a drive inside this PC, not a USB or network drive.</source>
         <translation>USBやネットワークドライブではなく、このPC内のドライブにあるフォルダーを選択してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1256"/>
+        <location filename="rust_strings.h" line="1258"/>
         <source>Choose a folder on one of this PC&apos;s drives.</source>
         <translation>このPCのドライブのいずれかでフォルダーを選択してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1259"/>
+        <location filename="rust_strings.h" line="1261"/>
         <source>Couldn&apos;t start setup: %1</source>
         <translation>セットアップを開始できませんでした: %1</translation>
     </message>
@@ -31675,42 +31714,42 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">NectarLinkをアンインストールできませんでした: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1264"/>
+        <location filename="rust_strings.h" line="1266"/>
         <source>Setup can&apos;t use that folder. Choose another one.</source>
         <translation>セットアップでそのフォルダーは使用できません。別のフォルダーを選択してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1265"/>
+        <location filename="rust_strings.h" line="1267"/>
         <source>Setup is taking too long. Try again after restarting the PC.</source>
         <translation>セットアップに時間がかかりすぎています。PCを再起動してからもう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1267"/>
+        <location filename="rust_strings.h" line="1269"/>
         <source>Setup stopped with code %1.</source>
         <translation>コード %1 でセットアップが停止しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1268"/>
+        <location filename="rust_strings.h" line="1270"/>
         <source>That drive can&apos;t keep the app&apos;s files safe (it isn&apos;t NTFS). Choose another drive.</source>
         <translation>そのドライブではアプリのファイルを安全に保存できません（NTFSではありません）。別のドライブを選択してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1269"/>
+        <location filename="rust_strings.h" line="1271"/>
         <source>That folder&apos;s path is too long. Choose one closer to the top of a drive.</source>
         <translation>そのフォルダーのパスが長すぎます。ドライブの上位に近いものを選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1270"/>
+        <location filename="rust_strings.h" line="1272"/>
         <source>The uninstaller is missing. Reinstall NectarLink, then uninstall it.</source>
         <translation>アンインストーラーがありません。NectarLinkを再インストールしてから、アンインストールしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1271"/>
+        <location filename="rust_strings.h" line="1273"/>
         <source>There&apos;s a file named %1 there. Choose another place.</source>
         <translation>そこに %1 という名前のファイルがあります。別の場所を選択してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1272"/>
+        <location filename="rust_strings.h" line="1274"/>
         <source>There&apos;s already a %1 folder there with files in it. Choose another place.</source>
         <translation>そこにはすでにファイルが入った %1 フォルダーがあります。別の場所を選択してください。</translation>
     </message>
@@ -31719,42 +31758,42 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">アンインストールがコード %1 で停止しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1274"/>
+        <location filename="rust_strings.h" line="1276"/>
         <source>Updates here will ask for your permission each time.</source>
         <translation>ここでの更新には、その都度許可が求められます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1253"/>
+        <location filename="rust_strings.h" line="1255"/>
         <source>Adding shortcuts</source>
         <translation>ショートカットを追加しています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1254"/>
+        <location filename="rust_strings.h" line="1256"/>
         <source>Allowing through Windows Firewall</source>
         <translation>Windows ファイアウォールで許可しています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1257"/>
+        <location filename="rust_strings.h" line="1259"/>
         <source>Closing NectarLink</source>
         <translation>NectarLink を終了しています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1258"/>
+        <location filename="rust_strings.h" line="1260"/>
         <source>Copying files</source>
         <translation>ファイルをコピーしています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1260"/>
+        <location filename="rust_strings.h" line="1262"/>
         <source>NectarLink needs %1 MB of free space on drive %2, which has %3 MB. Free up some space and try again.</source>
         <translation>NectarLink にはドライブ %2 に %1 MB の空き容量が必要ですが、残りは %3 MB です。空き容量を増やしてから、もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1261"/>
+        <location filename="rust_strings.h" line="1263"/>
         <source>Not enough space on the disk.</source>
         <translation>ディスクの空き容量が足りません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1262"/>
+        <location filename="rust_strings.h" line="1264"/>
         <source>Removing files</source>
         <translation>ファイルを削除しています</translation>
     </message>
@@ -31763,22 +31802,22 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">ファイアウォールを設定しています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1263"/>
+        <location filename="rust_strings.h" line="1265"/>
         <source>Setting up updates</source>
         <translation>アップデートを設定しています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1266"/>
+        <location filename="rust_strings.h" line="1268"/>
         <source>Setup needs your permission to install. Nothing was changed.</source>
         <translation>インストールには許可が必要です。何も変更されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1273"/>
+        <location filename="rust_strings.h" line="1275"/>
         <source>Uninstalling needs your permission. Nothing was changed.</source>
         <translation>アンインストールには許可が必要です。何も変更されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1275"/>
+        <location filename="rust_strings.h" line="1277"/>
         <source>Waiting for permission</source>
         <translation>許可を待っています</translation>
     </message>
@@ -31802,9 +31841,9 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
     <message>
         <location filename="../qml/setup/SetupWindow.qml" line="199"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="396"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="594"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="603"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="431"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="639"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="648"/>
         <source>Close</source>
         <translation>閉じる</translation>
     </message>
@@ -31852,12 +31891,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">%1から%2に更新します。設定とペアリングはそのまま維持されます。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="335"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="341"/>
         <source>Version %1 is already installed. Install it again to repair it.</source>
         <translation>バージョン %1 は既にインストールされています。修復するには再度インストールしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="337"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="343"/>
         <source>This PC has a newer version (%1). Installing %2 replaces it.</source>
         <translation>このPCにはより新しいバージョン（%1）がインストールされています。%2をインストールすると置き換えられます。</translation>
     </message>
@@ -31866,73 +31905,94 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">AndroidスマートフォンとPCが、ひとつに。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="381"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="416"/>
         <source>Try again</source>
         <translation>もう一度お試しください</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="382"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="417"/>
         <source>Uninstall</source>
         <translation>アンインストール</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="383"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="418"/>
         <source>Update</source>
         <translation>更新</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="384"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="419"/>
         <source>Reinstall</source>
         <translation>再インストール</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="385"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="420"/>
         <source>Install</source>
         <translation>インストール</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="396"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="431"/>
         <source>Keep NectarLink</source>
         <translation>NectarLinkを残す</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="455"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="490"/>
         <source>Add a desktop shortcut</source>
         <translation>デスクトップ ショートカットを追加</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="488"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="523"/>
         <source>Installs in %1</source>
         <translation>%1にインストールされます</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="493"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="528"/>
         <source>Change</source>
         <translation>変更</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="494"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="529"/>
         <source>Change the install folder</source>
         <translation>インストールフォルダーを変更する</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="515"/>
-        <location filename="../qml/setup/SetupWindow.qml" line="644"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="552"/>
+        <source>Install for everyone instead</source>
+        <translation>代わりにすべてのユーザー向けにインストール</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/SetupWindow.qml" line="552"/>
+        <source>Install only for me instead</source>
+        <translation>代わりに自分専用にインストール</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/SetupWindow.qml" line="560"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="689"/>
         <source>What this installs</source>
         <translation>インストール内容</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="542"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="587"/>
         <source>NectarLink is uninstalled</source>
         <translation>NectarLinkはアンインストール済みです</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="542"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="587"/>
         <source>NectarLink is ready</source>
         <translation>NectarLinkの準備が整いました</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="659"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="700"/>
+        <source>NectarLink goes into a folder of your own Windows account, only for you. Setup also:</source>
+        <translation>NectarLink は、自分の Windows アカウントのフォルダーに自分専用でインストールされます。セットアップでは次のことも行います：</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/SetupWindow.qml" line="703"/>
+        <source>Updates install without asking. Windows may ask whether your phone may connect: that needs an administrator once.</source>
+        <translation>アップデートは確認なしでインストールされます。スマートフォンの接続を許可するか Windows が尋ねることがあります。これには一度だけ管理者が必要です。</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/SetupWindow.qml" line="704"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="710"/>
         <source>It checks for updates and sends a small daily count. You can turn both off in Settings. Everything else is sent only to your own devices.</source>
         <translation>アップデートを確認し、1日1回の小さなカウントを送信します。どちらも設定でオフにできます。それ以外は自分のデバイスにだけ送信されます。</translation>
     </message>
@@ -31945,27 +32005,27 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">次に、Androidアプリを入手してください。このコードをスマートフォンのカメラでスキャンすると、ダウンロードページが開きます。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="576"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="621"/>
         <source>QR code for the Android app download page</source>
         <translation>Androidアプリのダウンロードページ用QRコード</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="585"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="630"/>
         <source>Open the Android app download page</source>
         <translation>Androidアプリのダウンロードページを開く</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="594"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="639"/>
         <source>Open NectarLink</source>
         <translation>NectarLinkを開く</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="654"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="705"/>
         <source>NectarLink goes into Program Files, or the folder you choose, for everyone on this PC. Setup also:</source>
         <translation>NectarLinkは、このPCを利用するすべてのユーザー向けに、Program Filesまたは指定したフォルダーにインストールされます。セットアップ手順は以下の通りです：</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="656"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="707"/>
         <source>adds a task that installs updates without an administrator prompt, where only administrators can change the folder</source>
         <translation>管理者の確認なしにアップデートをインストールするタスクを追加します。なお、フォルダーを変更できるのは管理者のみです。</translation>
     </message>
@@ -31974,42 +32034,69 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">GitHub でアップデートを確認し、1日1回の小さなカウントを送信します。どちらも設定でオフにできます。それ以外は自分のデバイスにだけ送信されます。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="655"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="706"/>
         <source>allows it through Windows Firewall on private networks, so your phone can connect</source>
         <translation>プライベート ネットワーク上のWindows ファイアウォールを通過できるため、スマートフォンが接続できます。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="330"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="332"/>
         <source>This uninstalls NectarLink and deletes its settings and pairings on this PC. Files you received stay in %1.</source>
         <translation>NectarLink をアンインストールし、この PC の設定とペアリングを削除します。受信したファイルは %1 に残ります。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="333"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="330"/>
+        <source>This PC has two copies of NectarLink. This uninstalls one of them. Your settings and pairings stay for the other.</source>
+        <translation>この PC には NectarLink が 2 つインストールされています。そのうちの 1 つをアンインストールします。設定とペアリングはもう 1 つのためにそのまま残ります。</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/SetupWindow.qml" line="335"/>
+        <source>Installs NectarLink only for you. Your settings and pairings stay. It&apos;s then removed for everyone else on this PC, so Windows asks for an administrator.</source>
+        <translation>NectarLink を自分専用にインストールします。設定とペアリングはそのまま残ります。その後、この PC のほかのユーザーからは削除されるため、Windows が管理者の許可を求めます。</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/SetupWindow.qml" line="337"/>
+        <source>Installs NectarLink for everyone on this PC, in place of your own copy. Your settings and pairings stay.</source>
+        <translation>自分専用のものに代えて、この PC のすべてのユーザー向けに NectarLink をインストールします。設定とペアリングはそのまま残ります。</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/SetupWindow.qml" line="339"/>
         <source>Update from %1 to %2. Your settings and pairings stay.</source>
         <translation>%1 から %2 に更新します。設定とペアリングはそのまま残ります。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="338"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="344"/>
         <source>Connects your Android phone and this PC.</source>
         <translation>Android スマートフォンとこの PC をつなぎます。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="554"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="406"/>
+        <source>Needs no administrator.</source>
+        <translation>管理者は必要ありません。</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/SetupWindow.qml" line="407"/>
+        <source>Unlock with phone, and the phone as a webcam in other apps, need NectarLink installed for everyone.</source>
+        <translation>スマートフォンでのロック解除と、ほかのアプリでのウェブカメラとしての利用には、すべてのユーザー向けにインストールされた NectarLink が必要です。</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/SetupWindow.qml" line="599"/>
         <source>Your received files are still in %1.</source>
         <translation>受信したファイルは %1 に残っています。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="555"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="600"/>
         <source>Next, get the Android app: scan this code with your phone&apos;s camera.</source>
         <translation>次は Android アプリです。このコードをスマートフォンのカメラでスキャンしてください。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="657"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="701"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="708"/>
         <source>adds a Start menu shortcut, and a desktop one if you leave that ticked, and starts it with Windows (turn this off in Settings)</source>
         <translation>スタート メニューのショートカットを追加し、チェックを入れた場合はデスクトップにも追加して、Windowsと共に起動します（設定でこの機能をオフにできます）。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="658"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="702"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="709"/>
         <source>adds it to the Windows Share sheet</source>
         <translation>Windowsの共有シートに追加します</translation>
     </message>
@@ -32018,12 +32105,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">1日1回GitHubで更新を確認しますが、この機能は設定でオフにできます。それ以外の場合は、スマートフォンとPC同士でのみ通信が行われます。</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="665"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="716"/>
         <source>Privacy details</source>
         <translation>プライバシーの詳細</translation>
     </message>
     <message>
-        <location filename="../qml/setup/SetupWindow.qml" line="331"/>
+        <location filename="../qml/setup/SetupWindow.qml" line="333"/>
         <source>The backup of your phone&apos;s texts and calls is deleted too. To keep it, open NectarLink first and choose Settings › Messages › Save as file.</source>
         <translation>スマートフォンの SMS と通話のバックアップも削除されます。残しておくには、先に NectarLink を開き、設定 › メッセージ › ファイルに保存 を選んでください。</translation>
     </message>
@@ -32507,7 +32594,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Shortcuts</name>
     <message>
-        <location filename="rust_strings.h" line="1277"/>
+        <location filename="rust_strings.h" line="1279"/>
         <source>A password field on this Mac has the keyboard. Leave it first, or turn off Secure Keyboard Entry in Terminal.</source>
         <translation>この Mac のパスワード欄がキーボードを使っています。先にその欄を離れるか、ターミナルの「キーボード入力のセキュリティを保護」をオフにしてください。</translation>
     </message>
@@ -32516,67 +32603,67 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">「このPCの横に配置」はオフです。設定 › 操作 でスマートフォンの位置を選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1276"/>
+        <location filename="rust_strings.h" line="1278"/>
         <source>%1 shows this PC&apos;s screen now, so the mouse can&apos;t go over to it.</source>
         <translation>%1 は今この PC の画面を表示しているため、マウスを移動できません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1278"/>
+        <location filename="rust_strings.h" line="1280"/>
         <source>Another PC&apos;s mouse is on this PC. Bring it back first.</source>
         <translation>別のPCのマウスがこのPCにあります。先にそのマウスを戻してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1279"/>
+        <location filename="rust_strings.h" line="1281"/>
         <source>Another mouse is there right now. Bring that one back first.</source>
         <translation>現在、別のマウスがそこにあります。先にそのマウスを戻してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1280"/>
+        <location filename="rust_strings.h" line="1282"/>
         <source>Lock phone</source>
         <translation>スマートフォンをロック</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1281"/>
+        <location filename="rust_strings.h" line="1283"/>
         <source>No device is beside this PC. Put one there in Settings › Control.</source>
         <translation>このPCの横にデバイスがありません。設定 › 操作 で配置してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1282"/>
+        <location filename="rust_strings.h" line="1284"/>
         <source>Open Command Palette</source>
         <translation>コマンドパレットを開く</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1283"/>
+        <location filename="rust_strings.h" line="1285"/>
         <source>Open File Shelf</source>
         <translation>Shelf を開く</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1284"/>
+        <location filename="rust_strings.h" line="1286"/>
         <source>Scan document with phone</source>
         <translation>スマートフォンでドキュメントをスキャンする</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1285"/>
+        <location filename="rust_strings.h" line="1287"/>
         <source>Take photo with phone</source>
         <translation>スマートフォンで写真を撮る</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1286"/>
+        <location filename="rust_strings.h" line="1288"/>
         <source>That device has no place at the monitors connected now. Put it at one in Settings › Control.</source>
         <translation>そのデバイスは、現在接続中のモニターに配置されていません。設定 › 操作 で配置してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1287"/>
+        <location filename="rust_strings.h" line="1289"/>
         <source>The mouse can go over again</source>
         <translation>マウスはまた移動できます</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1288"/>
+        <location filename="rust_strings.h" line="1290"/>
         <source>The mouse can&apos;t go over to %1 yet</source>
         <translation>マウスはまだ %1 に移動できません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1289"/>
+        <location filename="rust_strings.h" line="1291"/>
         <source>The mouse stays on this PC</source>
         <translation>マウスはこのPCにとどまります</translation>
     </message>
@@ -32585,27 +32672,27 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">スマートフォンは画面を共有する前に確認します。先に画面をミラーリングしてから、もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1290"/>
+        <location filename="rust_strings.h" line="1292"/>
         <source>The phone can&apos;t take the mouse right now. Check that Elevated is on.</source>
         <translation>今はスマートフォンにマウスを移せません。Elevated がオンになっているか確認してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1291"/>
+        <location filename="rust_strings.h" line="1293"/>
         <source>To let it go over again, press %1.</source>
         <translation>もう一度移動できるようにするには、%1 を押してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1292"/>
+        <location filename="rust_strings.h" line="1294"/>
         <source>To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it.</source>
         <translation>このPCからスマートフォンをロックするには、スマートフォンで Assist または Elevated をオンにし、このPCでのミラーリングを許可してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1293"/>
+        <location filename="rust_strings.h" line="1295"/>
         <source>Turn off Keep the mouse on this PC in Settings › Control to let it go over again.</source>
         <translation>もう一度移動できるようにするには、設定 › 操作 で「マウスをこのPCにとどめる」をオフにしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1294"/>
+        <location filename="rust_strings.h" line="1296"/>
         <source>Update NectarLink on the other device to use the mouse there from this edge.</source>
         <translation>この端からマウスを使うには、もう一方のデバイスの NectarLink をアップデートしてください。</translation>
     </message>
@@ -32614,7 +32701,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">上端からもう一方のデバイスでマウスを使うには、そのデバイスの NectarLink をアップデートしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1295"/>
+        <location filename="rust_strings.h" line="1297"/>
         <source>Update NectarLink on the phone to lock it from this PC.</source>
         <translation>このPCからロックするには、スマートフォンの NectarLink をアップデートしてください。</translation>
     </message>
@@ -32654,77 +32741,77 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Storage</name>
     <message>
-        <location filename="rust_strings.h" line="1296"/>
+        <location filename="rust_strings.h" line="1298"/>
         <source>%1 changed on both devices</source>
         <translation>%1 が両方のデバイスで変更されました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1297"/>
+        <location filename="rust_strings.h" line="1299"/>
         <source>%1 couldn&apos;t be saved on %2</source>
         <translation>%1 を %2 に保存できませんでした</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1298"/>
+        <location filename="rust_strings.h" line="1300"/>
         <source>%1 files are waiting for %2</source>
         <translation>%1 個のファイルが %2 への送信を待っています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1299"/>
+        <location filename="rust_strings.h" line="1301"/>
         <source>%1 files never reached %2</source>
         <translation>%1 個のファイルが %2 に届きませんでした</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1301"/>
+        <location filename="rust_strings.h" line="1303"/>
         <source>%1&apos;s files aren&apos;t shared with this PC</source>
         <translation>%1のファイルはこのPCと共有されていません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1302"/>
+        <location filename="rust_strings.h" line="1304"/>
         <source>%1&apos;s folders can&apos;t be changed from here</source>
         <translation>%1 のフォルダーはここから変更できません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1303"/>
+        <location filename="rust_strings.h" line="1305"/>
         <source>1 file is waiting for %1</source>
         <translation>1 個のファイルが %1 への送信を待っています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1304"/>
+        <location filename="rust_strings.h" line="1306"/>
         <source>1 file never reached %1</source>
         <translation>1 個のファイルが %1 に届きませんでした</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1306"/>
+        <location filename="rust_strings.h" line="1308"/>
         <source>Both versions are kept. The one from this PC is now “%1”.</source>
         <translation>どちらのバージョンも保持されています。このPCのバージョンは「%1」という名前になりました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1309"/>
+        <location filename="rust_strings.h" line="1311"/>
         <source>NectarLink sends what&apos;s waiting as soon as the phone can take it.</source>
         <translation>スマートフォンが受け取れるようになると、NectarLink が待機中のファイルを送信します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1311"/>
+        <location filename="rust_strings.h" line="1313"/>
         <source>On that PC, open Settings › Files. Turn on “Your PC in your pocket”, and “See this PC&apos;s folders” for this one.</source>
         <translation>相手のPCで 設定 › ファイル を開き、「ポケットの中のPC」と、こちらのPCの「このPCのフォルダーを見る」をオンにしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1312"/>
+        <location filename="rust_strings.h" line="1314"/>
         <source>On the phone, allow All files access for NectarLink.</source>
         <translation>スマートフォンで、NectarLinkに「すべてのファイルへのアクセス」を許可してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1313"/>
+        <location filename="rust_strings.h" line="1315"/>
         <source>On the phone, turn on Browse this phone&apos;s storage for this PC in NectarLink.</source>
         <translation>スマートフォン側で、NectarLinkのこのPCの「このスマートフォンのストレージを参照する」をオンにします。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1314"/>
+        <location filename="rust_strings.h" line="1316"/>
         <source>Some files weren&apos;t copied. Make room on the phone, then copy them again.</source>
         <translation>一部のファイルはコピーされませんでした。スマートフォンの空きを増やしてから、もう一度コピーしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1325"/>
+        <location filename="rust_strings.h" line="1327"/>
         <source>Your version is saved. The phone&apos;s is now “%1”.</source>
         <translation>このPCのバージョンを保存しました。スマートフォンのバージョンは「%1」という名前になりました。</translation>
     </message>
@@ -32733,32 +32820,32 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">スマートフォン側で、NectarLinkの「このスマートフォンのストレージを参照する」をオンにします。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1315"/>
+        <location filename="rust_strings.h" line="1317"/>
         <source>Still on this PC, in %1.</source>
         <translation>まだこのPCの %1 にあります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1318"/>
+        <location filename="rust_strings.h" line="1320"/>
         <source>The phone&apos;s folder isn&apos;t available</source>
         <translation>スマートフォンのフォルダーを利用できません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1319"/>
+        <location filename="rust_strings.h" line="1321"/>
         <source>There&apos;s no room left on %1</source>
         <translation>%1 に空きがありません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1320"/>
+        <location filename="rust_strings.h" line="1322"/>
         <source>Unsaved file</source>
         <translation>保存されていないファイル</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1323"/>
+        <location filename="rust_strings.h" line="1325"/>
         <source>What you wrote is in %1 on this PC.</source>
         <translation>書き込んだ内容は、このPCの %1 にあります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1324"/>
+        <location filename="rust_strings.h" line="1326"/>
         <source>You can open and copy its files. What you add or change stays on this PC.</source>
         <translation>ファイルを開いたりコピーしたりできます。追加や変更をした内容は、このPCにだけ残ります。</translation>
     </message>
@@ -32767,67 +32854,67 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">スマートフォンのストレージ フォルダーを利用できません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1327"/>
+        <location filename="rust_strings.h" line="1329"/>
         <source>“%1” is still on %2</source>
         <translation>「%1」はまだ%2にあります</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1305"/>
+        <location filename="rust_strings.h" line="1307"/>
         <source>Another program deleted the folder without looking inside. To delete it with everything in it, delete it again.</source>
         <translation>別のプログラムが中身を確認せずにフォルダーを削除しました。中身ごと削除するには、もう一度削除してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1307"/>
+        <location filename="rust_strings.h" line="1309"/>
         <source>Downloaded files from %1 stay</source>
         <translation>%1からダウンロードしたファイルは残ります</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1328"/>
+        <location filename="rust_strings.h" line="1330"/>
         <source>“%1” isn&apos;t on %2 any more</source>
         <translation>「%1」は%2からなくなりました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1321"/>
+        <location filename="rust_strings.h" line="1323"/>
         <source>What was downloaded from it stays on this PC. If you don&apos;t need it, delete the folder here.</source>
         <translation>そこからダウンロードしたものはこのPCに残ります。不要な場合は、ここでフォルダーを削除してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1310"/>
+        <location filename="rust_strings.h" line="1312"/>
         <source>No room to keep files from %1 on this PC</source>
         <translation>%1のファイルをこのPCに保存しておく空き領域がありません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1329"/>
+        <location filename="rust_strings.h" line="1331"/>
         <source>“Always keep on this device” leaves %1 GB free for Windows and goes on once there&apos;s more room. What&apos;s here stays.</source>
         <translation>「このデバイス上に常に保持する」はWindowsのために%1 GBを空けておき、空きが増えると再開します。ここにあるものは残ります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1308"/>
+        <location filename="rust_strings.h" line="1310"/>
         <source>Files in “%1” aren&apos;t on %2 any more</source>
         <translation>「%1」のファイルが%2からなくなりました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1322"/>
+        <location filename="rust_strings.h" line="1324"/>
         <source>What you downloaded stays on this PC. Delete it here if you don&apos;t need it.</source>
         <translation>ダウンロードしたものはこのPCに残ります。不要な場合は、ここで削除してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1326"/>
+        <location filename="rust_strings.h" line="1328"/>
         <source>“%1” is another file on %2 now</source>
         <translation>「%1」は%2で別のファイルになりました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1316"/>
+        <location filename="rust_strings.h" line="1318"/>
         <source>The one you downloaded before is in %1.</source>
         <translation>以前ダウンロードしたファイルは %1 にあります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1300"/>
+        <location filename="rust_strings.h" line="1302"/>
         <source>%1 files on %2 are different ones now</source>
         <translation>%2の%1個のファイルが別のファイルになりました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1317"/>
+        <location filename="rust_strings.h" line="1319"/>
         <source>The ones you downloaded before are in %1.</source>
         <translation>以前ダウンロードしたファイルは %1 にあります。</translation>
     </message>
@@ -32835,72 +32922,72 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>StoredData</name>
     <message>
-        <location filename="rust_strings.h" line="1332"/>
+        <location filename="rust_strings.h" line="1334"/>
         <source>Check your settings</source>
         <translation>設定を確認してください</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1335"/>
+        <location filename="rust_strings.h" line="1337"/>
         <source>NectarLink went back to its copy from the last update. Check your devices in Settings.</source>
         <translation>NectarLinkは前回のアップデート時のコピーに戻りました。設定でデバイスを確認してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1336"/>
+        <location filename="rust_strings.h" line="1338"/>
         <source>NectarLink&apos;s database was damaged</source>
         <translation>NectarLinkのデータベースが破損していました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1337"/>
+        <location filename="rust_strings.h" line="1339"/>
         <source>Please pair your devices again.</source>
         <translation>デバイスをもう一度ペアリングしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1338"/>
+        <location filename="rust_strings.h" line="1340"/>
         <source>Some history couldn&apos;t be cleared</source>
         <translation>一部の履歴を消去できませんでした</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1339"/>
+        <location filename="rust_strings.h" line="1341"/>
         <source>Some of them couldn&apos;t be read and were reset.</source>
         <translation>一部を読み取れなかったため、リセットしました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1340"/>
+        <location filename="rust_strings.h" line="1342"/>
         <source>The file was damaged, so NectarLink went back to its last copy.</source>
         <translation>ファイルが破損していたため、NectarLinkは最後のコピーに戻りました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1341"/>
+        <location filename="rust_strings.h" line="1343"/>
         <source>The file was damaged, so they were reset, with clipboard sharing off.</source>
         <translation>ファイルが破損していたため、設定をリセットしました。クリップボードの共有はオフです。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1342"/>
+        <location filename="rust_strings.h" line="1344"/>
         <source>You can clear it in Settings, under Storage and privacy.</source>
         <translation>設定の「ストレージとプライバシー」で消去できます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1343"/>
+        <location filename="rust_strings.h" line="1345"/>
         <source>Your devices are still paired, but some history may be gone.</source>
         <translation>デバイスはペアリングされたままですが、履歴の一部が失われた可能性があります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1330"/>
+        <location filename="rust_strings.h" line="1332"/>
         <source>A newer version changed your data, so this one can&apos;t read it. The next update brings it back.</source>
         <translation>新しいバージョンがデータを変更したため、このバージョンでは読み込めません。次の更新で元に戻ります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1333"/>
+        <location filename="rust_strings.h" line="1335"/>
         <source>NectarLink can&apos;t open your data</source>
         <translation>NectarLinkがデータを開けません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1334"/>
+        <location filename="rust_strings.h" line="1336"/>
         <source>NectarLink uses its copy from before the update</source>
         <translation>NectarLinkはアップデート前のコピーを使っています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1331"/>
+        <location filename="rust_strings.h" line="1333"/>
         <source>Changes since then are missing, and so are chats from your phone&apos;s apps. Unsent items are paused.</source>
         <translation>それ以降の変更とスマートフォンのアプリのチャットはありません。未送信の項目は一時停止中です。</translation>
     </message>
@@ -32908,102 +32995,102 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>TextsBackup</name>
     <message>
-        <location filename="rust_strings.h" line="1344"/>
+        <location filename="rust_strings.h" line="1346"/>
         <source>%1 picture messages couldn&apos;t be read this time. The next backup tries them again.</source>
         <translation>今回は MMS %1 件を読み取れませんでした。次回のバックアップでもう一度試します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1345"/>
+        <location filename="rust_strings.h" line="1347"/>
         <source>A phone no longer paired</source>
         <translation>ペアリングが解除されたスマートフォン</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1346"/>
+        <location filename="rust_strings.h" line="1348"/>
         <source>Backing up call history, %1 looked at</source>
         <translation>通話履歴をバックアップ中、%1 件を確認済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1347"/>
+        <location filename="rust_strings.h" line="1349"/>
         <source>Backing up picture messages, %1 looked at</source>
         <translation>MMS をバックアップ中、%1 件を確認済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1348"/>
+        <location filename="rust_strings.h" line="1350"/>
         <source>Backing up texts, %1 looked at</source>
         <translation>SMS をバックアップ中、%1 件を確認済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1349"/>
+        <location filename="rust_strings.h" line="1351"/>
         <source>Call history was left out: the phone doesn&apos;t let NectarLink read it, or Calls is off for it.</source>
         <translation>通話履歴は含まれていません: スマートフォンが NectarLink に読み取りを許可していないか、このスマートフォンで通話がオフです。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1350"/>
+        <location filename="rust_strings.h" line="1352"/>
         <source>Couldn&apos;t delete the backup. Try again.</source>
         <translation>バックアップを削除できませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1351"/>
+        <location filename="rust_strings.h" line="1353"/>
         <source>Couldn&apos;t save the file there. Try another folder.</source>
         <translation>そこにファイルを保存できませんでした。別のフォルダーをお試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1352"/>
+        <location filename="rust_strings.h" line="1354"/>
         <source>No longer paired. The backup stays on this PC until you delete it.</source>
         <translation>ペアリングが解除されています。バックアップは削除するまでこのPCに残ります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1353"/>
+        <location filename="rust_strings.h" line="1355"/>
         <source>Not backed up yet</source>
         <translation>まだバックアップされていません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1354"/>
+        <location filename="rust_strings.h" line="1356"/>
         <source>Off. Turn on Back up texts and calls for %1 above.</source>
         <translation>オフです。上の「SMS と通話をバックアップ」を %1 でオンにしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1355"/>
+        <location filename="rust_strings.h" line="1357"/>
         <source>Part of the backup couldn&apos;t be read, so the file wasn&apos;t saved.</source>
         <translation>バックアップの一部を読み取れなかったため、ファイルは保存されませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1356"/>
+        <location filename="rust_strings.h" line="1358"/>
         <source>Part of the last backup didn&apos;t finish. It tries again later.</source>
         <translation>前回のバックアップの一部が完了しませんでした。後でもう一度試します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1357"/>
+        <location filename="rust_strings.h" line="1359"/>
         <source>Saved to %1</source>
         <translation>%1 に保存しました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1358"/>
+        <location filename="rust_strings.h" line="1360"/>
         <source>Saving the file…</source>
         <translation>ファイルを保存中…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1359"/>
+        <location filename="rust_strings.h" line="1361"/>
         <source>Texts were left out: the phone doesn&apos;t let NectarLink read them, or Messages is off for it.</source>
         <translation>SMS は含まれていません: スマートフォンが NectarLink に読み取りを許可していないか、このスマートフォンでメッセージがオフです。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1360"/>
+        <location filename="rust_strings.h" line="1362"/>
         <source>Texts: %1 · Picture messages: %2 · Calls: %3</source>
         <translation>SMS: %1 · MMS: %2 · 通話: %3</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1361"/>
+        <location filename="rust_strings.h" line="1363"/>
         <source>The last backup didn&apos;t finish. It tries again later.</source>
         <translation>前回のバックアップが完了しませんでした。後でもう一度試します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1362"/>
+        <location filename="rust_strings.h" line="1364"/>
         <source>This backup was made under another account or before the system&apos;s keys were reset, so this PC can&apos;t open it. Delete it to start a new one.</source>
         <translation>このバックアップは別のアカウントで、またはシステムのキーがリセットされる前に作成されたため、このPCでは開けません。削除して新しく始めてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1363"/>
+        <location filename="rust_strings.h" line="1365"/>
         <source>Waiting for %1</source>
         <translation>%1 を待機中</translation>
     </message>
@@ -33011,202 +33098,202 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Timeline</name>
     <message>
-        <location filename="rust_strings.h" line="1364"/>
+        <location filename="rust_strings.h" line="1366"/>
         <source>%1h %2m</source>
         <translation>%1時間%2分</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1365"/>
+        <location filename="rust_strings.h" line="1367"/>
         <source>%1m %2s</source>
         <translation>%1分%2秒</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1366"/>
+        <location filename="rust_strings.h" line="1368"/>
         <source>%1s</source>
         <translation>%1s</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1367"/>
+        <location filename="rust_strings.h" line="1369"/>
         <source>App window #%1</source>
         <translation>アプリウィンドウ #%1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1368"/>
+        <location filename="rust_strings.h" line="1370"/>
         <source>Clip (removed from clipboard history)</source>
         <translation>クリップ（クリップボード履歴から削除）</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1369"/>
+        <location filename="rust_strings.h" line="1371"/>
         <source>Copied image</source>
         <translation>コピーした画像</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1370"/>
+        <location filename="rust_strings.h" line="1372"/>
         <source>Copied link to clipboard.</source>
         <translation>リンクをクリップボードにコピーしました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1371"/>
+        <location filename="rust_strings.h" line="1373"/>
         <source>Copied to clipboard.</source>
         <translation>クリップボードにコピーしました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1372"/>
+        <location filename="rust_strings.h" line="1374"/>
         <source>Document</source>
         <translation>ドキュメント</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1373"/>
+        <location filename="rust_strings.h" line="1375"/>
         <source>File</source>
         <translation>ファイル</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1374"/>
+        <location filename="rust_strings.h" line="1376"/>
         <source>Files: %1</source>
         <translation>ファイル: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1375"/>
+        <location filename="rust_strings.h" line="1377"/>
         <source>Folder</source>
         <translation>フォルダー</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1376"/>
+        <location filename="rust_strings.h" line="1378"/>
         <source>From %1</source>
         <translation>%1から</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1377"/>
+        <location filename="rust_strings.h" line="1379"/>
         <source>In progress</source>
         <translation>進行中</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1378"/>
+        <location filename="rust_strings.h" line="1380"/>
         <source>Markers: %1</source>
         <translation>マーカー: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1379"/>
+        <location filename="rust_strings.h" line="1381"/>
         <source>No phone is paired yet.</source>
         <translation>まだペアリングされているスマートフォンはありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1380"/>
+        <location filename="rust_strings.h" line="1382"/>
         <source>Only %1 of %2 files</source>
         <translation>%2 個中 %1 個のファイルのみ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1381"/>
+        <location filename="rust_strings.h" line="1383"/>
         <source>Opened from %1</source>
         <translation>%1から開きました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1382"/>
+        <location filename="rust_strings.h" line="1384"/>
         <source>Opened on %1</source>
         <translation>%1で開きました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1383"/>
+        <location filename="rust_strings.h" line="1385"/>
         <source>Phone microphone</source>
         <translation>スマートフォンのマイク</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1384"/>
+        <location filename="rust_strings.h" line="1386"/>
         <source>Phone webcam</source>
         <translation>スマートフォンのウェブカメラ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1385"/>
+        <location filename="rust_strings.h" line="1387"/>
         <source>Photo</source>
         <translation>写真</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1386"/>
+        <location filename="rust_strings.h" line="1388"/>
         <source>Recorded on %1</source>
         <translation>%1 で録音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1387"/>
+        <location filename="rust_strings.h" line="1389"/>
         <source>Saved from %1</source>
         <translation>%1から保存済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1388"/>
+        <location filename="rust_strings.h" line="1390"/>
         <source>Screen mirroring</source>
         <translation>画面ミラーリング</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1389"/>
+        <location filename="rust_strings.h" line="1391"/>
         <source>Sending to %1…</source>
         <translation>%1へ送信中…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1390"/>
+        <location filename="rust_strings.h" line="1392"/>
         <source>Sent clip to %1.</source>
         <translation>クリップを%1に送信しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1392"/>
+        <location filename="rust_strings.h" line="1394"/>
         <source>Sent to %1</source>
         <translation>%1 に送信済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1393"/>
+        <location filename="rust_strings.h" line="1395"/>
         <source>Session</source>
         <translation>セッション</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1394"/>
+        <location filename="rust_strings.h" line="1396"/>
         <source>That clip is no longer in clipboard history.</source>
         <translation>そのクリップはクリップボードの履歴から消えました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1395"/>
+        <location filename="rust_strings.h" line="1397"/>
         <source>That entry couldn&apos;t be removed. Try again.</source>
         <translation>その項目は削除できませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1396"/>
+        <location filename="rust_strings.h" line="1398"/>
         <source>That file was moved or deleted.</source>
         <translation>そのファイルは移動または削除されました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1397"/>
+        <location filename="rust_strings.h" line="1399"/>
         <source>That isn&apos;t a web link.</source>
         <translation>それはウェブリンクではありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1398"/>
+        <location filename="rust_strings.h" line="1400"/>
         <source>That photo was moved or deleted.</source>
         <translation>その写真は移動または削除されました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1399"/>
+        <location filename="rust_strings.h" line="1401"/>
         <source>The Timeline couldn&apos;t be cleared. Try again.</source>
         <translation>Timeline をクリアできませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1400"/>
+        <location filename="rust_strings.h" line="1402"/>
         <source>The photo couldn&apos;t be copied to the clipboard.</source>
         <translation>写真をクリップボードにコピーできませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1401"/>
+        <location filename="rust_strings.h" line="1403"/>
         <source>Voice recording</source>
         <translation>音声録音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1402"/>
+        <location filename="rust_strings.h" line="1404"/>
         <source>With %1</source>
         <translation>%1で</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1403"/>
+        <location filename="rust_strings.h" line="1405"/>
         <source>device</source>
         <translation>デバイス</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1391"/>
+        <location filename="rust_strings.h" line="1393"/>
         <source>Sent note to %1.</source>
         <translation>メモを%1に送信しました。</translation>
     </message>
@@ -33383,31 +33470,31 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     <name>TransferItem</name>
     <message>
         <location filename="../qml/Format.qml" line="69"/>
-        <location filename="rust_strings.h" line="1404"/>
+        <location filename="rust_strings.h" line="1406"/>
         <source>%1 B</source>
         <translation>%1 B</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="70"/>
-        <location filename="rust_strings.h" line="1406"/>
+        <location filename="rust_strings.h" line="1408"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="70"/>
-        <location filename="rust_strings.h" line="1407"/>
+        <location filename="rust_strings.h" line="1409"/>
         <source>%1 MB</source>
         <translation>%1 MB</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="71"/>
-        <location filename="rust_strings.h" line="1405"/>
+        <location filename="rust_strings.h" line="1407"/>
         <source>%1 GB</source>
         <translation>%1 GB</translation>
     </message>
     <message>
         <location filename="../qml/Format.qml" line="71"/>
-        <location filename="rust_strings.h" line="1408"/>
+        <location filename="rust_strings.h" line="1410"/>
         <source>%1 TB</source>
         <translation>%1 TB</translation>
     </message>
@@ -33588,7 +33675,7 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">BLAKE3 による整合性チェックに失敗しました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1416"/>
+        <location filename="rust_strings.h" line="1418"/>
         <source>Camera request</source>
         <translation>カメラのリクエスト</translation>
     </message>
@@ -33601,37 +33688,37 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">送信元ファイルを読み取れません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1417"/>
+        <location filename="rust_strings.h" line="1419"/>
         <source>Clipboard text</source>
         <translation>クリップボードのテキスト</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1418"/>
+        <location filename="rust_strings.h" line="1420"/>
         <source>Copied image</source>
         <translation>コピーした画像</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1419"/>
+        <location filename="rust_strings.h" line="1421"/>
         <source>Couldn&apos;t read the file: %1</source>
         <translation>ファイルを読み取れませんでした: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1420"/>
+        <location filename="rust_strings.h" line="1422"/>
         <source>Couldn&apos;t read the files</source>
         <translation>ファイルを読み取れませんでした</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1421"/>
+        <location filename="rust_strings.h" line="1423"/>
         <source>Couldn&apos;t send</source>
         <translation>送信できませんでした</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1423"/>
+        <location filename="rust_strings.h" line="1425"/>
         <source>Device unreachable</source>
         <translation>デバイスに接続できません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1424"/>
+        <location filename="rust_strings.h" line="1426"/>
         <source>Document handoff</source>
         <translation>ドキュメントのハンドオフ</translation>
     </message>
@@ -33640,12 +33727,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">期限切れ（カメラのリクエストは 2 分で期限切れになります）</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1426"/>
+        <location filename="rust_strings.h" line="1428"/>
         <source>Expired (waited more than 24 hours)</source>
         <translation>期限切れ（待ち時間が 24 時間を超えました）</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1427"/>
+        <location filename="rust_strings.h" line="1429"/>
         <source>Expired (waited more than 7 days)</source>
         <translation>期限切れ（待ち時間が 7 日を超えました）</translation>
     </message>
@@ -33654,52 +33741,52 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">送信に失敗しました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1428"/>
+        <location filename="rust_strings.h" line="1430"/>
         <source>File sharing is disabled for this device</source>
         <translation>このデバイスのファイル共有は無効です</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1429"/>
+        <location filename="rust_strings.h" line="1431"/>
         <source>File was deleted before sending: %1</source>
         <translation>送信前にファイルが削除されました: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1430"/>
+        <location filename="rust_strings.h" line="1432"/>
         <source>File was modified before sending: %1</source>
         <translation>送信前にファイルが変更されました: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1431"/>
+        <location filename="rust_strings.h" line="1433"/>
         <source>Files are turned off for that device.</source>
         <translation>そのデバイスではファイルが無効になっています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1432"/>
+        <location filename="rust_strings.h" line="1434"/>
         <source>Folder · %1 files</source>
         <translation>フォルダー · %1 個のファイル</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1433"/>
+        <location filename="rust_strings.h" line="1435"/>
         <source>Folder · 1 file</source>
         <translation>フォルダー · 1 個のファイル</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1434"/>
+        <location filename="rust_strings.h" line="1436"/>
         <source>From %1, opened from %2</source>
         <translation>%1 から、%2 経由で開きました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1435"/>
+        <location filename="rust_strings.h" line="1437"/>
         <source>From %1, saved in %2</source>
         <translation>%1から、%2に保存済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1436"/>
+        <location filename="rust_strings.h" line="1438"/>
         <source>Interrupted by shutdown</source>
         <translation>シャットダウンにより中断されました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1437"/>
+        <location filename="rust_strings.h" line="1439"/>
         <source>Nearby device</source>
         <translation>近くのデバイス</translation>
     </message>
@@ -33712,132 +33799,132 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">受信側のデバイスが拒否しました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1444"/>
+        <location filename="rust_strings.h" line="1446"/>
         <source>Scan document with phone</source>
         <translation>スマートフォンでドキュメントをスキャンする</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1446"/>
+        <location filename="rust_strings.h" line="1448"/>
         <source>Take photo with phone</source>
         <translation>スマートフォンで写真を撮る</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1447"/>
+        <location filename="rust_strings.h" line="1449"/>
         <source>Task finished</source>
         <translation>タスクが完了しました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1448"/>
+        <location filename="rust_strings.h" line="1450"/>
         <source>Task started</source>
         <translation>タスクを開始しました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1449"/>
+        <location filename="rust_strings.h" line="1451"/>
         <source>That&apos;s too many files to send at once.</source>
         <translation>一度に送信するにはファイル数が多すぎます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1450"/>
+        <location filename="rust_strings.h" line="1452"/>
         <source>The file arrived damaged. Send it again.</source>
         <translation>ファイルが破損した状態で届きました。もう一度送信してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1451"/>
+        <location filename="rust_strings.h" line="1453"/>
         <source>The file picker didn&apos;t open. You can drag files onto this window instead.</source>
         <translation>ファイル選択画面が開きませんでした。代わりにこのウィンドウにファイルをドラッグできます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1453"/>
+        <location filename="rust_strings.h" line="1455"/>
         <source>The other device refused it</source>
         <translation>相手のデバイスが拒否しました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1454"/>
+        <location filename="rust_strings.h" line="1456"/>
         <source>The transfer didn&apos;t go through.</source>
         <translation>転送できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1455"/>
+        <location filename="rust_strings.h" line="1457"/>
         <source>There&apos;s no space on this PC to keep a copy for later. Send it again.</source>
         <translation>後で送るためのコピーを保存する空きがこのPCにありません。もう一度送信してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1456"/>
+        <location filename="rust_strings.h" line="1458"/>
         <source>There&apos;s nothing to send in there.</source>
         <translation>そこに送信するものはありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1457"/>
+        <location filename="rust_strings.h" line="1459"/>
         <source>These files are already on their way. Cancel stops them all.</source>
         <translation>これらのファイルはすでに送信中です。キャンセルするとすべて止まります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1458"/>
+        <location filename="rust_strings.h" line="1460"/>
         <source>Voice recording</source>
         <translation>音声録音</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1459"/>
+        <location filename="rust_strings.h" line="1461"/>
         <source>Voice recording · %1 markers</source>
         <translation>音声録音 · マーカー %1 個</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1460"/>
+        <location filename="rust_strings.h" line="1462"/>
         <source>Voice recording · 1 marker</source>
         <translation>音声録音 · マーカー 1 個</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1442"/>
+        <location filename="rust_strings.h" line="1444"/>
         <source>Open</source>
         <translation>開く</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1409"/>
+        <location filename="rust_strings.h" line="1411"/>
         <source>%1 (+%2 more)</source>
         <translation>%1（ほか %2 件）</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1410"/>
+        <location filename="rust_strings.h" line="1412"/>
         <source>%1 and %2 more</source>
         <translation>%1 ほか %2 件</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1414"/>
+        <location filename="rust_strings.h" line="1416"/>
         <source>1 file</source>
         <translation>1 個のファイル</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1425"/>
+        <location filename="rust_strings.h" line="1427"/>
         <source>Expired (after 2 minutes)</source>
         <translation>期限切れ (2 分経過)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1438"/>
+        <location filename="rust_strings.h" line="1440"/>
         <source>NectarLink was closed before this was sent. Send it again.</source>
         <translation>送信される前にNectarLinkが閉じられました。もう一度送信してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1439"/>
+        <location filename="rust_strings.h" line="1441"/>
         <source>Not a paired device. Accept to save to %1.</source>
         <translation>ペアリング済みのデバイスではありません。承諾すると %1 に保存されます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1440"/>
+        <location filename="rust_strings.h" line="1442"/>
         <source>Not enough space on the other device</source>
         <translation>相手のデバイスの空き容量が足りません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1441"/>
+        <location filename="rust_strings.h" line="1443"/>
         <source>Not your paired %1: a device nearby uses the same name. Accept only if you expect this. It saves to %2.</source>
         <translation>ペアリング済みの %1 ではありません。近くのデバイスが同じ名前を使っています。心当たりがある場合にのみ承諾してください。%2 に保存されます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1445"/>
+        <location filename="rust_strings.h" line="1447"/>
         <source>Show in folder</source>
         <translation>フォルダーで表示</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1452"/>
+        <location filename="rust_strings.h" line="1454"/>
         <source>The folder chosen for received files isn&apos;t available, so they&apos;re saved in %1. Check Settings › Files.</source>
         <translation>受信したファイル用に選んだフォルダーが使えないため、%1 に保存されます。設定 › ファイル を確認してください。</translation>
     </message>
@@ -33854,32 +33941,32 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">%1から、Downloads\Nectarlinkに保存済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1411"/>
+        <location filename="rust_strings.h" line="1413"/>
         <source>%1 files</source>
         <translation>%1 個のファイル</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1412"/>
+        <location filename="rust_strings.h" line="1414"/>
         <source>%1 items</source>
         <translation>%1件</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1413"/>
+        <location filename="rust_strings.h" line="1415"/>
         <source>%1 wants to send %2</source>
         <translation>%1 が %2 を送信しようとしています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1415"/>
+        <location filename="rust_strings.h" line="1417"/>
         <source>Accept</source>
         <translation>承諾</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1422"/>
+        <location filename="rust_strings.h" line="1424"/>
         <source>Decline</source>
         <translation>拒否</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1443"/>
+        <location filename="rust_strings.h" line="1445"/>
         <source>Paused when NectarLink went back to an older version</source>
         <translation>NectarLinkが前のバージョンに戻ったため一時停止しました</translation>
     </message>
@@ -34089,12 +34176,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Unlock</name>
     <message>
-        <location filename="rust_strings.h" line="1461"/>
+        <location filename="rust_strings.h" line="1463"/>
         <source>Set up unlocking with %1 again</source>
         <translation>%1 でのロック解除をもう一度設定してください</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1462"/>
+        <location filename="rust_strings.h" line="1464"/>
         <source>Windows didn&apos;t accept the password saved for it, so it was probably changed. Set it up again under Unlock this PC with the phone.</source>
         <translation>保存されたパスワードを Windows が受け付けませんでした。変更された可能性があります。「スマートフォンでこの PC のロックを解除」からもう一度設定してください。</translation>
     </message>
@@ -34102,188 +34189,193 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Updater</name>
     <message>
-        <location filename="rust_strings.h" line="1466"/>
+        <location filename="rust_strings.h" line="1468"/>
         <source>Couldn&apos;t check for updates. Check your internet connection.</source>
         <translation>アップデートを確認できませんでした。インターネット接続を確認してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1472"/>
+        <location filename="rust_strings.h" line="1474"/>
         <source>NectarLink %1 is available</source>
         <translation>NectarLink %1 が利用可能です</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1473"/>
+        <location filename="rust_strings.h" line="1475"/>
         <source>NectarLink %1 is available.</source>
         <translation>NectarLink %1 が利用可能です。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1475"/>
+        <location filename="rust_strings.h" line="1477"/>
         <source>NectarLink can&apos;t install the update by itself here. Download it from the release page.</source>
         <translation>ここでは NectarLink がアップデートを自動でインストールできません。リリースページからダウンロードしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1477"/>
+        <location filename="rust_strings.h" line="1479"/>
         <source>NectarLink is still on the version you had. Try again from Settings.</source>
         <translation>NectarLinkはまだ以前のバージョンのままです。設定からもう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1478"/>
+        <location filename="rust_strings.h" line="1480"/>
         <source>NectarLink is up to date.</source>
         <translation>NectarLinkは最新の状態です。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1479"/>
+        <location filename="rust_strings.h" line="1481"/>
         <source>NectarLink is updated to %1</source>
         <translation>NectarLinkが%1に更新されました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1481"/>
+        <location filename="rust_strings.h" line="1483"/>
         <source>Nightly %1</source>
         <translation>Nightly %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1482"/>
+        <location filename="rust_strings.h" line="1484"/>
         <source>Nightly %1 (%2)</source>
         <translation>Nightly %1 (%2)</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1484"/>
+        <location filename="rust_strings.h" line="1485"/>
+        <source>Setup couldn&apos;t be opened. Download it from the release page.</source>
+        <translation>セットアップを開けませんでした。リリースページからダウンロードしてください。</translation>
+    </message>
+    <message>
+        <location filename="rust_strings.h" line="1487"/>
         <source>The download was damaged, so it wasn&apos;t installed. Try again.</source>
         <translation>ダウンロードファイルが破損していたため、インストールできませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1487"/>
+        <location filename="rust_strings.h" line="1490"/>
         <source>The update couldn&apos;t be downloaded. Check your internet connection and try again.</source>
         <translation>アップデートをダウンロードできませんでした。インターネット接続を確認して、もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1488"/>
+        <location filename="rust_strings.h" line="1491"/>
         <source>The update couldn&apos;t be saved. Check that there&apos;s free space and try again.</source>
         <translation>アップデートを保存できませんでした。空き容量を確認して、もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1489"/>
+        <location filename="rust_strings.h" line="1492"/>
         <source>The update couldn&apos;t be started. Try again.</source>
         <translation>アップデートを開始できませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1490"/>
+        <location filename="rust_strings.h" line="1493"/>
         <source>The update didn&apos;t install</source>
         <translation>アップデートがインストールされませんでした</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1491"/>
+        <location filename="rust_strings.h" line="1494"/>
         <source>The update is installed. Restart NectarLink to use it.</source>
         <translation>アップデートがインストールされました。NectarLinkを再起動してご利用ください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1492"/>
+        <location filename="rust_strings.h" line="1495"/>
         <source>There isn&apos;t enough free space on your drive. Free some up, then try again from Settings.</source>
         <translation>ドライブの空き容量が足りません。空きを増やしてから、設定からもう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1496"/>
+        <location filename="rust_strings.h" line="1499"/>
         <source>Update now, or later from Settings.</source>
         <translation>今すぐ更新するか、後で「設定」から更新してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1497"/>
+        <location filename="rust_strings.h" line="1500"/>
         <source>Updates for this copy come from your package manager.</source>
         <translation>このインストールの更新はパッケージマネージャーから提供されます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1499"/>
+        <location filename="rust_strings.h" line="1502"/>
         <source>Your phone reconnects on its own.</source>
         <translation>スマートフォンが自動的に再接続されます。</translation>
     </message>
     <message>
         <location filename="../qml/components/UpdateButton.qml" line="16"/>
-        <location filename="rust_strings.h" line="1495"/>
+        <location filename="rust_strings.h" line="1498"/>
         <source>Update</source>
         <translation>更新</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1465"/>
+        <location filename="rust_strings.h" line="1467"/>
         <source>Another program was using NectarLink&apos;s files. Restart your PC, then try again from Settings.</source>
         <translation>別のプログラムがNectarLinkのファイルを使用していました。PCを再起動してから、設定からもう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1494"/>
+        <location filename="rust_strings.h" line="1497"/>
         <source>There&apos;s no update to install.</source>
         <translation>インストールするアップデートはありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1467"/>
+        <location filename="rust_strings.h" line="1469"/>
         <source>It couldn&apos;t be downloaded.</source>
         <translation>ダウンロードできませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1468"/>
+        <location filename="rust_strings.h" line="1470"/>
         <source>It didn&apos;t run on this PC.</source>
         <translation>このPCで動作しませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1469"/>
+        <location filename="rust_strings.h" line="1471"/>
         <source>It didn&apos;t start, so the older version is back.</source>
         <translation>起動しなかったため、以前のバージョンに戻りました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1470"/>
+        <location filename="rust_strings.h" line="1472"/>
         <source>It waits for the next version after %1.</source>
         <translation>%1の次のバージョンを待ちます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1471"/>
+        <location filename="rust_strings.h" line="1473"/>
         <source>NectarLink %1 had trouble starting</source>
         <translation>NectarLink %1の起動に問題がありました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1474"/>
+        <location filename="rust_strings.h" line="1476"/>
         <source>NectarLink %1 is back</source>
         <translation>NectarLink %1に戻りました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1476"/>
+        <location filename="rust_strings.h" line="1478"/>
         <source>NectarLink couldn&apos;t go back. Try again.</source>
         <translation>NectarLinkを前のバージョンに戻せませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1480"/>
+        <location filename="rust_strings.h" line="1482"/>
         <source>NectarLink&apos;s updater is missing. Install the new version from the download page.</source>
         <translation>NectarLinkの更新プログラムが見つかりません。ダウンロードページから新しいバージョンをインストールしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1483"/>
+        <location filename="rust_strings.h" line="1486"/>
         <source>Setup couldn&apos;t finish.</source>
         <translation>インストールを完了できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1485"/>
+        <location filename="rust_strings.h" line="1488"/>
         <source>The new version doesn&apos;t run on this PC, so this one stays.</source>
         <translation>新しいバージョンはこのPCで動作しないため、このバージョンを引き続き使用します。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1486"/>
+        <location filename="rust_strings.h" line="1489"/>
         <source>The older version can&apos;t read your current data, so this one stays.</source>
         <translation>前のバージョンは今のデータを読み込めないため、このバージョンをそのまま使います。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1493"/>
+        <location filename="rust_strings.h" line="1496"/>
         <source>There wasn&apos;t enough free space on your drive.</source>
         <translation>ドライブの空き容量が足りませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1498"/>
+        <location filename="rust_strings.h" line="1501"/>
         <source>You went back to the older version.</source>
         <translation>前のバージョンに戻しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1463"/>
+        <location filename="rust_strings.h" line="1465"/>
         <source>%1 didn&apos;t start on this PC. NectarLink waits for the next version.</source>
         <translation>%1はこのPCで起動しませんでした。NectarLinkは次のバージョンを待ちます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1464"/>
+        <location filename="rust_strings.h" line="1466"/>
         <source>Another program was using NectarLink&apos;s files.</source>
         <translation>別のプログラムがNectarLinkのファイルを使用していました。</translation>
     </message>
@@ -35140,87 +35232,87 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>WebShare</name>
     <message>
-        <location filename="rust_strings.h" line="1500"/>
+        <location filename="rust_strings.h" line="1503"/>
         <source>Choose files</source>
         <translation>ファイルを選択</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1503"/>
+        <location filename="rust_strings.h" line="1506"/>
         <source>Didn&apos;t go through</source>
         <translation>送信できませんでした</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1504"/>
+        <location filename="rust_strings.h" line="1507"/>
         <source>Download</source>
         <translation>ダウンロード</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1505"/>
+        <location filename="rust_strings.h" line="1508"/>
         <source>Files</source>
         <translation>ファイル</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1506"/>
+        <location filename="rust_strings.h" line="1509"/>
         <source>Files from %1</source>
         <translation>%1 のファイル</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1507"/>
+        <location filename="rust_strings.h" line="1510"/>
         <source>Not enough room on %1</source>
         <translation>%1 の空き容量が足りません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1508"/>
+        <location filename="rust_strings.h" line="1511"/>
         <source>Nothing to download yet.</source>
         <translation>ダウンロードできるものはまだありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1509"/>
+        <location filename="rust_strings.h" line="1512"/>
         <source>Reconnecting…</source>
         <translation>再接続中…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1511"/>
+        <location filename="rust_strings.h" line="1514"/>
         <source>Send files to %1</source>
         <translation>%1 にファイルを送信</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1512"/>
+        <location filename="rust_strings.h" line="1515"/>
         <source>Sending…</source>
         <translation>送信中…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1513"/>
+        <location filename="rust_strings.h" line="1516"/>
         <source>Sent</source>
         <translation>送信済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1515"/>
+        <location filename="rust_strings.h" line="1518"/>
         <source>This share has ended. Ask for a new QR code.</source>
         <translation>この共有は終了しました。新しい QR コードを頼んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1516"/>
+        <location filename="rust_strings.h" line="1519"/>
         <source>or drop them here</source>
         <translation>またはここにドロップ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1501"/>
+        <location filename="rust_strings.h" line="1504"/>
         <source>Copied</source>
         <translation>コピーしました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1502"/>
+        <location filename="rust_strings.h" line="1505"/>
         <source>Copy</source>
         <translation>コピー</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1510"/>
+        <location filename="rust_strings.h" line="1513"/>
         <source>Selected. Copy it from your browser&apos;s menu.</source>
         <translation>選択しました。ブラウザーのメニューからコピーしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1514"/>
+        <location filename="rust_strings.h" line="1517"/>
         <source>Text</source>
         <translation>テキスト</translation>
     </message>
@@ -35543,222 +35635,222 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>Webcam</name>
     <message>
-        <location filename="rust_strings.h" line="1517"/>
+        <location filename="rust_strings.h" line="1520"/>
         <source>%1 is away from this PC. Bring it closer to use its screen.</source>
         <translation>%1 がこの PC から離れています。画面を使うには近づけてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1518"/>
+        <location filename="rust_strings.h" line="1521"/>
         <source>Allow NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions, then try again.</source>
         <translation>システム設定 › 一般 › ログイン項目と機能拡張 › カメラ拡張機能 で NectarLink Webcam を許可して、もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1521"/>
+        <location filename="rust_strings.h" line="1524"/>
         <source>Choose a video file before starting the webcam.</source>
         <translation>ウェブカメラを開始する前に動画ファイルを選択してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1522"/>
+        <location filename="rust_strings.h" line="1525"/>
         <source>Choose a window before starting the webcam.</source>
         <translation>ウェブカメラを開始する前にウィンドウを選択してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1524"/>
+        <location filename="rust_strings.h" line="1527"/>
         <source>Couldn&apos;t open that video file. Try an MP4, MOV, or WMV video.</source>
         <translation>その動画ファイルを開けませんでした。MP4、MOV、または WMV の動画をお試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1526"/>
+        <location filename="rust_strings.h" line="1529"/>
         <source>Couldn&apos;t start that webcam source.</source>
         <translation>そのウェブカメラのソースを開始できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1525"/>
+        <location filename="rust_strings.h" line="1528"/>
         <source>Couldn&apos;t start capturing that window.</source>
         <translation>そのウィンドウのキャプチャを開始できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1519"/>
+        <location filename="rust_strings.h" line="1522"/>
         <source>Another app&apos;s virtual camera is running. NectarLink&apos;s will be removed when you restart your PC.</source>
         <translation>別のアプリの仮想カメラが動作中です。NectarLink の仮想カメラは PC を再起動すると削除されます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1520"/>
+        <location filename="rust_strings.h" line="1523"/>
         <source>Another app&apos;s virtual camera is running. Restart your PC to add NectarLink&apos;s.</source>
         <translation>別のアプリの仮想カメラが動作中です。NectarLink の仮想カメラを追加するには PC を再起動してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1523"/>
+        <location filename="rust_strings.h" line="1526"/>
         <source>Couldn&apos;t get administrator rights for this.</source>
         <translation>この操作に必要な管理者権限を取得できませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1527"/>
+        <location filename="rust_strings.h" line="1530"/>
         <source>If other apps only show a still image after updating, restart your PC.</source>
         <translation>更新後に他のアプリで静止画しか表示されない場合は、PC を再起動してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1528"/>
+        <location filename="rust_strings.h" line="1531"/>
         <source>Looping %1 · %2 × %3 · %4 fps</source>
         <translation>%1 をループ再生中 · %2 × %3 · %4 fps</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1529"/>
+        <location filename="rust_strings.h" line="1532"/>
         <source>Move NectarLink.app to the Applications folder, then try again.</source>
         <translation>NectarLink.app をアプリケーションフォルダーに移動して、もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1530"/>
+        <location filename="rust_strings.h" line="1533"/>
         <source>Opening video file…</source>
         <translation>動画ファイルを開いています…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1531"/>
+        <location filename="rust_strings.h" line="1534"/>
         <source>PC window</source>
         <translation>PC のウィンドウ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1532"/>
+        <location filename="rust_strings.h" line="1535"/>
         <source>Phone camera</source>
         <translation>スマートフォンのカメラ</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1533"/>
+        <location filename="rust_strings.h" line="1536"/>
         <source>Phone screen</source>
         <translation>スマートフォンの画面</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1534"/>
+        <location filename="rust_strings.h" line="1537"/>
         <source>Playing a video file needs Windows&apos; Media Feature Pack. Add it in Settings › System › Optional features.</source>
         <translation>動画ファイルの再生には Windows の Media Feature Pack が必要です。設定 › システム › オプション機能 で追加してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1535"/>
+        <location filename="rust_strings.h" line="1538"/>
         <source>Screen mirroring is turned off for this phone.</source>
         <translation>このスマートフォンでは画面ミラーリングがオフになっています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1536"/>
+        <location filename="rust_strings.h" line="1539"/>
         <source>Starting camera on %1…</source>
         <translation>%1 でカメラを起動しています…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1537"/>
+        <location filename="rust_strings.h" line="1540"/>
         <source>Starting window capture…</source>
         <translation>ウィンドウのキャプチャを開始しています…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1538"/>
+        <location filename="rust_strings.h" line="1541"/>
         <source>Stopped reading the video file.</source>
         <translation>動画ファイルの読み込みを停止しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1539"/>
+        <location filename="rust_strings.h" line="1542"/>
         <source>Streaming %1 · %2 × %3 · %4 fps</source>
         <translation>%1 をストリーミング中 · %2 × %3 · %4 fps</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1540"/>
+        <location filename="rust_strings.h" line="1543"/>
         <source>Streaming %1 × %2 · %3 fps from %4</source>
         <translation>%4 から %1 × %2 · %3 fps でストリーミング中</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1541"/>
+        <location filename="rust_strings.h" line="1544"/>
         <source>Streaming %1&apos;s screen · %2 × %3 · %4 fps</source>
         <translation>%1 の画面をストリーミング中 · %2 × %3 · %4 fps</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1542"/>
+        <location filename="rust_strings.h" line="1545"/>
         <source>That file didn&apos;t produce any video frames.</source>
         <translation>そのファイルから動画フレームが得られませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1543"/>
+        <location filename="rust_strings.h" line="1546"/>
         <source>That file doesn&apos;t have a video track this PC can read.</source>
         <translation>そのファイルには、この PC で読み取れる動画トラックがありません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1544"/>
+        <location filename="rust_strings.h" line="1547"/>
         <source>That window is no longer open.</source>
         <translation>そのウィンドウはもう開いていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1545"/>
+        <location filename="rust_strings.h" line="1548"/>
         <source>The camera extension isn&apos;t inside this copy of NectarLink.app.</source>
         <translation>この NectarLink.app にはカメラ拡張機能が入っていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1546"/>
+        <location filename="rust_strings.h" line="1549"/>
         <source>The camera extension request failed (%1).</source>
         <translation>カメラ拡張機能のリクエストに失敗しました（%1）。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1547"/>
+        <location filename="rust_strings.h" line="1550"/>
         <source>The camera extension request failed: %1</source>
         <translation>カメラ拡張機能のリクエストに失敗しました: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1548"/>
+        <location filename="rust_strings.h" line="1551"/>
         <source>The camera extension request was canceled.</source>
         <translation>カメラ拡張機能のリクエストがキャンセルされました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1549"/>
+        <location filename="rust_strings.h" line="1552"/>
         <source>The camera extension wasn&apos;t approved in time. Click Set up again, then turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>カメラ拡張機能が時間内に許可されませんでした。もう一度「セットアップ」をクリックし、システム設定 › 一般 › ログイン項目と機能拡張 › カメラ拡張機能 で NectarLink Webcam をオンにしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1550"/>
+        <location filename="rust_strings.h" line="1553"/>
         <source>The camera extension will be ready after you restart your Mac.</source>
         <translation>カメラ拡張機能は Mac を再起動すると使えるようになります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1551"/>
+        <location filename="rust_strings.h" line="1554"/>
         <source>The phone isn&apos;t connected.</source>
         <translation>スマートフォンが接続されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1552"/>
+        <location filename="rust_strings.h" line="1555"/>
         <source>The selected video file couldn&apos;t be found.</source>
         <translation>選択した動画ファイルが見つかりませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1553"/>
+        <location filename="rust_strings.h" line="1556"/>
         <source>The selected window was closed.</source>
         <translation>選択したウィンドウが閉じられました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1554"/>
+        <location filename="rust_strings.h" line="1557"/>
         <source>The v4l2loopback module didn&apos;t load. Install it with your package manager, then try again.</source>
         <translation>v4l2loopback モジュールを読み込めませんでした。パッケージマネージャーでインストールしてから、もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1555"/>
+        <location filename="rust_strings.h" line="1558"/>
         <source>The virtual camera couldn&apos;t be removed. Try again.</source>
         <translation>仮想カメラを削除できませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1556"/>
+        <location filename="rust_strings.h" line="1559"/>
         <source>The virtual camera couldn&apos;t be set up. Try again.</source>
         <translation>仮想カメラをセットアップできませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1557"/>
+        <location filename="rust_strings.h" line="1560"/>
         <source>This PC can&apos;t decode that video file&apos;s format.</source>
         <translation>この PC はその動画ファイルの形式をデコードできません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1560"/>
+        <location filename="rust_strings.h" line="1563"/>
         <source>Turn on Screen mirroring and Webcam for this phone.</source>
         <translation>このスマートフォンの「画面ミラーリング」と「ウェブカメラ」をオンにしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1561"/>
+        <location filename="rust_strings.h" line="1564"/>
         <source>Update NectarLink on the phone to use it as a webcam.</source>
         <translation>ウェブカメラとして使うには、スマートフォンの NectarLink を更新してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1567"/>
+        <location filename="rust_strings.h" line="1570"/>
         <source>macOS doesn&apos;t let this copy of NectarLink add a camera. It isn&apos;t signed for that.</source>
         <translation>この NectarLink は、macOS でカメラを追加できません。そのための署名がありません。</translation>
     </message>
@@ -35767,12 +35859,12 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">この PC ではスマートフォンのカメラ映像をデコードできません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1558"/>
+        <location filename="rust_strings.h" line="1561"/>
         <source>This copy of NectarLink doesn&apos;t include the camera extension. Install NectarLink from its DMG into the Applications folder.</source>
         <translation>この NectarLink にはカメラ拡張機能が含まれていません。DMG からアプリケーションフォルダーに NectarLink をインストールしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1559"/>
+        <location filename="rust_strings.h" line="1562"/>
         <source>This phone can&apos;t share its screen. Update NectarLink on the phone.</source>
         <translation>このスマートフォンは画面を共有できません。スマートフォンの NectarLink を更新してください。</translation>
     </message>
@@ -35785,27 +35877,27 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">このスマートフォンの画面をウェブカメラとして使うには、画面ミラーリングとウェブカメラをオンにしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1562"/>
+        <location filename="rust_strings.h" line="1565"/>
         <source>Video file</source>
         <translation>動画ファイル</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1563"/>
+        <location filename="rust_strings.h" line="1566"/>
         <source>Waiting for %1 to share its screen…</source>
         <translation>%1 が画面を共有するのを待っています…</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1564"/>
+        <location filename="rust_strings.h" line="1567"/>
         <source>Waiting for your approval: turn on NectarLink Webcam in System Settings › General › Login Items &amp; Extensions › Camera Extensions.</source>
         <translation>許可を待っています: システム設定 › 一般 › ログイン項目と機能拡張 › カメラ拡張機能 で NectarLink Webcam をオンにしてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1565"/>
+        <location filename="rust_strings.h" line="1568"/>
         <source>Webcam is turned off for this phone.</source>
         <translation>このスマートフォンではウェブカメラがオフになっています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1566"/>
+        <location filename="rust_strings.h" line="1569"/>
         <source>Window capture isn&apos;t available on macOS yet.</source>
         <translation>ウィンドウのキャプチャは macOS ではまだ利用できません。</translation>
     </message>
@@ -35814,17 +35906,17 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
         <translation type="vanished">macOS がこの NectarLink にカメラ拡張機能のインストールを許可しませんでした: 署名またはプロビジョニングプロファイルがシステム拡張機能を許可していません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1568"/>
+        <location filename="rust_strings.h" line="1571"/>
         <source>macOS rejected the camera extension: %1</source>
         <translation>macOS がカメラ拡張機能を拒否しました: %1</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1569"/>
+        <location filename="rust_strings.h" line="1572"/>
         <source>video file</source>
         <translation>動画ファイル</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1570"/>
+        <location filename="rust_strings.h" line="1573"/>
         <source>window</source>
         <translation>ウィンドウ</translation>
     </message>
@@ -35920,6 +36012,24 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
     </message>
 </context>
 <context>
+    <name>WhoChoices</name>
+    <message>
+        <location filename="../qml/setup/WhoChoices.qml" line="22"/>
+        <source>Install NectarLink</source>
+        <translation>NectarLink をインストール</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/WhoChoices.qml" line="92"/>
+        <source>For everyone</source>
+        <translation>すべてのユーザー</translation>
+    </message>
+    <message>
+        <location filename="../qml/setup/WhoChoices.qml" line="99"/>
+        <source>Only for me</source>
+        <translation>自分のみ</translation>
+    </message>
+</context>
+<context>
     <name>WifiOfferSheet</name>
     <message>
         <location filename="../qml/components/WifiOfferSheet.qml" line="43"/>
@@ -35980,197 +36090,197 @@ Windows のあらゆるアプリからスマートフォンのカメラを起動
 <context>
     <name>WifiShare</name>
     <message>
-        <location filename="rust_strings.h" line="1571"/>
+        <location filename="rust_strings.h" line="1574"/>
         <source>%1 already has %2</source>
         <translation>%1 にはすでに %2 があります</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1572"/>
+        <location filename="rust_strings.h" line="1575"/>
         <source>%1 can&apos;t take a network now. Try again later.</source>
         <translation>%1 は今ネットワークを受け取れません。後でもう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1573"/>
+        <location filename="rust_strings.h" line="1576"/>
         <source>%1 couldn&apos;t save it</source>
         <translation>%1 では保存できませんでした</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1574"/>
+        <location filename="rust_strings.h" line="1577"/>
         <source>%1 didn&apos;t save it</source>
         <translation>%1 では保存されませんでした</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1575"/>
+        <location filename="rust_strings.h" line="1578"/>
         <source>%1 had already got the password.</source>
         <translation>%1 はすでにパスワードを受け取っていました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1576"/>
+        <location filename="rust_strings.h" line="1579"/>
         <source>%1 has %2 now</source>
         <translation>%1 に %2 が追加されました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1577"/>
+        <location filename="rust_strings.h" line="1580"/>
         <source>%1 is on this PC already.</source>
         <translation>%1 はすでにこのPCにあります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1578"/>
+        <location filename="rust_strings.h" line="1581"/>
         <source>%1 is saved.</source>
         <translation>%1 を保存しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1579"/>
+        <location filename="rust_strings.h" line="1582"/>
         <source>%1 is sharing a Wi-Fi network</source>
         <translation>%1 が Wi-Fi ネットワークを共有しています</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1580"/>
+        <location filename="rust_strings.h" line="1583"/>
         <source>%1 isn&apos;t connected any more</source>
         <translation>%1 との接続が切れました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1581"/>
+        <location filename="rust_strings.h" line="1584"/>
         <source>%1 isn&apos;t connected.</source>
         <translation>%1 は接続されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1582"/>
+        <location filename="rust_strings.h" line="1585"/>
         <source>A work or school network can&apos;t be shared.</source>
         <translation>職場や学校のネットワークは共有できません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1583"/>
+        <location filename="rust_strings.h" line="1586"/>
         <source>Can&apos;t be shared. Add it by hand.</source>
         <translation>共有できません。手動で追加してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1584"/>
+        <location filename="rust_strings.h" line="1587"/>
         <source>Connected</source>
         <translation>接続済み</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1585"/>
+        <location filename="rust_strings.h" line="1588"/>
         <source>Couldn&apos;t copy the password.</source>
         <translation>パスワードをコピーできませんでした。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1586"/>
+        <location filename="rust_strings.h" line="1589"/>
         <source>Couldn&apos;t reach %1. Try again.</source>
         <translation>%1 に接続できませんでした。もう一度お試しください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1587"/>
+        <location filename="rust_strings.h" line="1590"/>
         <source>Couldn&apos;t read the password. Type it instead.</source>
         <translation>パスワードを読み取れませんでした。代わりに入力してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1588"/>
+        <location filename="rust_strings.h" line="1591"/>
         <source>Enter the name, and a password of 8 to 63 letters, digits or signs.</source>
         <translation>名前と、8～63文字の半角英数字か記号のパスワードを入力してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1589"/>
+        <location filename="rust_strings.h" line="1592"/>
         <source>If NectarLink&apos;s notifications are off there, turn them on and share it again.</source>
         <translation>そのデバイスで NectarLink の通知がオフの場合は、オンにしてからもう一度共有してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1590"/>
+        <location filename="rust_strings.h" line="1593"/>
         <source>It got the password, but says it didn&apos;t save it.</source>
         <translation>パスワードは相手に渡りましたが、保存しなかったと報告しています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1591"/>
+        <location filename="rust_strings.h" line="1594"/>
         <source>It hasn&apos;t said whether it saved it.</source>
         <translation>保存されたかどうかは分かりません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1592"/>
+        <location filename="rust_strings.h" line="1595"/>
         <source>It stays there until someone removes it.</source>
         <translation>誰かが削除するまで残ります。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1593"/>
+        <location filename="rust_strings.h" line="1596"/>
         <source>Joined %1.</source>
         <translation>%1 に接続しました。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1594"/>
+        <location filename="rust_strings.h" line="1597"/>
         <source>No answer from %1</source>
         <translation>%1 から応答がありません</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1595"/>
+        <location filename="rust_strings.h" line="1598"/>
         <source>No password</source>
         <translation>パスワードなし</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1596"/>
+        <location filename="rust_strings.h" line="1599"/>
         <source>Nothing was changed.</source>
         <translation>何も変更していません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1597"/>
+        <location filename="rust_strings.h" line="1600"/>
         <source>Open NectarLink to answer.</source>
         <translation>NectarLink を開いて答えてください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1598"/>
+        <location filename="rust_strings.h" line="1601"/>
         <source>Password copied. It leaves the clipboard in a minute.</source>
         <translation>パスワードをコピーしました。1分後にクリップボードから消えます。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1599"/>
+        <location filename="rust_strings.h" line="1602"/>
         <source>Saved %1, but couldn&apos;t join it: it&apos;s out of reach, or the password is wrong.</source>
         <translation>%1 を保存しましたが、接続できませんでした。圏外か、パスワードが違います。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1600"/>
+        <location filename="rust_strings.h" line="1603"/>
         <source>Sent to %1</source>
         <translation>%1 に送信しました</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1601"/>
+        <location filename="rust_strings.h" line="1604"/>
         <source>That didn&apos;t work. Share it again from %1.</source>
         <translation>うまくいきませんでした。%1 からもう一度共有してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1602"/>
+        <location filename="rust_strings.h" line="1605"/>
         <source>The password wasn&apos;t sent.</source>
         <translation>パスワードは送信されていません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1603"/>
+        <location filename="rust_strings.h" line="1606"/>
         <source>This PC can&apos;t save it. Pick %1 in its Wi-Fi list.</source>
         <translation>このPCでは保存できません。Wi-Fi 一覧から %1 を選んでください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1604"/>
+        <location filename="rust_strings.h" line="1607"/>
         <source>This PC can&apos;t use WPA3, which %1 needs.</source>
         <translation>このPCは %1 に必要な WPA3 を使えません。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1605"/>
+        <location filename="rust_strings.h" line="1608"/>
         <source>This PC kept its own %1, which has other security. If the new one is right, remove the old one first.</source>
         <translation>このPCは、セキュリティの種類が違う元の %1 を残しました。新しい方が正しい場合は、先に古い方を削除してください。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1606"/>
+        <location filename="rust_strings.h" line="1609"/>
         <source>To share %1 with %2</source>
         <translation>%1 を %2 と共有するため</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1607"/>
+        <location filename="rust_strings.h" line="1610"/>
         <source>Turned off on %1.</source>
         <translation>%1 でオフになっています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1608"/>
+        <location filename="rust_strings.h" line="1611"/>
         <source>Turned off on this PC.</source>
         <translation>このPCでオフになっています。</translation>
     </message>
     <message>
-        <location filename="rust_strings.h" line="1609"/>
+        <location filename="rust_strings.h" line="1612"/>
         <source>Update NectarLink on %1.</source>
         <translation>%1 で NectarLink を更新してください。</translation>
     </message>
