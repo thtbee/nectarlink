@@ -2033,6 +2033,9 @@ object Elevated {
                     send(writer, "${to}B $clip") && send(writer, "${to}K ${KeyEvent.KEYCODE_PASTE}")
                 }
             }
+            is MirrorInputEvent.Mouse -> MouseEvents.line(
+                MouseEvents.Line(event.x * w, event.y * h, event.buttons.toInt(), event.dx, event.dy, event.away),
+            )
             is MirrorInputEvent.Gamepad ->
                 "G ${event.buttons} ${event.lx} ${event.ly} ${event.rx} ${event.ry} ${event.lt} ${event.rt}"
         }
@@ -2121,6 +2124,8 @@ object Elevated {
                     client.setClipboard(event.text, null, false) &&
                         client.injectKey(targetDisplay, KeyEvent.KEYCODE_PASTE, 0)
             }
+            // The system service has no mouse to inject, and this phone doesn't offer one then.
+            is MirrorInputEvent.Mouse -> true
             is MirrorInputEvent.Gamepad ->
                 client.injectGamepad(
                     targetDisplay,
@@ -2754,6 +2759,13 @@ object Elevated {
      */
     val supportsMultiTouch: Boolean
         get() = input != null && activeService(NectarlinkServiceContract.CAP_INPUT_INJECTION) == null
+
+    /**
+     * True when the PC's mouse can be a mouse here (#1856): the shell helper injects it. Not on a
+     * phone that refuses the helper's input, where Assist can play a finger's tap but no mouse.
+     */
+    val supportsMouse: Boolean
+        get() = supportsMultiTouch && !inputRefusal.refused
 
     /**
      * Lifts the PC's fingers still down on [display] (null: the phone's own

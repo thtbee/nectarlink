@@ -357,7 +357,8 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else {
                 shared.proximity_allows_now(&peer)
             };
-            let has_cap = shared.we_offer(needs);
+            let has_cap = shared.we_offer(needs)
+                && (!matches!(input, MirrorInput::Mouse { .. }) || shared.we_offer(mirror::INPUT_MOUSE));
             let allowed = mirror_on && remote_input_on && has_cap;
             if let Some(reason) =
                 input_refusal(desktop, mirror_on, remote_input_on, has_cap, input.is_valid())

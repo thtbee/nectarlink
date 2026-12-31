@@ -2841,6 +2841,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** Elevated's taps are refused: tells the PC that sent the last ones what to turn on. */
     fun onElevatedInputBlocked() {
+        // PCs whose mouse is a mouse here go back to a finger, which Assist can play ([Elevated.supportsMouse]).
+        refreshCapabilities()
         val (pcId, session) = PhonePlatform.lastMirrorInput ?: return
         val appWindow = session != PhonePlatform.SCREEN
         // Assist takes the PC's input on the phone's own screen (#1288), not in app windows (#1509).
@@ -3153,6 +3155,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             (if (runsAppWindows() || Elevated.supportsAppManage) listOf(CapabilityIds.MIRROR_APPS_ICONS) else emptyList()) +
             // Several of the PC's fingers at once, for key mapping in games (#739).
             (if (Elevated.supportsMultiTouch) listOf(CapabilityIds.MIRROR_TOUCH_MULTI) else emptyList()) +
+            // The PC's mouse as a mouse in its mirror and app windows (#1856).
+            (if (Elevated.supportsMouse) listOf(CapabilityIds.MIRROR_INPUT_MOUSE) else emptyList()) +
             // The PC's mouse over the edge of its screen, with a pointer of the phone's own (#107).
             (if (Elevated.hasCapability(NectarlinkServiceContract.CAP_POINTER_FLOW)) {
                 listOf(CapabilityIds.MIRROR_POINTER, CapabilityIds.MIRROR_POINTER_MOTION)

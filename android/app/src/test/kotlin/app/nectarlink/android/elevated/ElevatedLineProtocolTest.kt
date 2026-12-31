@@ -141,6 +141,17 @@ class ElevatedLineProtocolTest {
     }
 
     @Test
+    fun theMouseGoesWholeAndTheHelperTakesItBack() {
+        val drag = MirrorInputEvent.Mouse(0.5f, 0.25f, 3u, 0f, 1.5f, false)
+        assertTrue(Elevated.handleOn(3, 1000f, 2000f, drag, finger = 2.5f))
+        assertTrue(Elevated.handleOn(null, 1000f, 2000f, MirrorInputEvent.Mouse(0f, 0f, 0u, 0f, 0f, true)))
+        val line = helper.next()
+        assertEquals("@3 MB 500.0 500.0 3 0.0 1.5 0", line)
+        assertEquals(MouseEvents.Line(500f, 500f, 3, 0f, 1.5f, false), MouseEvents.parse(line.removePrefix("@3 MB ")))
+        assertEquals("MB 0.0 0.0 0 0.0 0.0 1", helper.next())
+    }
+
+    @Test
     fun anAppWindowsLinesNameItsDisplayFirst() {
         assertTrue(Elevated.handleOn(3, 800f, 600f, MirrorInputEvent.Touch(TouchPhase.DOWN, 0.5f, 0.5f, 0u)))
         assertTrue(Elevated.handleOn(3, 800f, 600f, MirrorInputEvent.Key("back")))
