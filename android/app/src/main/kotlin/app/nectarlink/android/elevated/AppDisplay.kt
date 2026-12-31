@@ -653,6 +653,10 @@ class AppDisplay(
          * activity's name ([resolveActivity] asks for it in a user): a package-only
          * launcher intent isn't resolved on some phones (Samsung's One UI answers
          * "intent not resolved"), and nothing would open.
+         *
+         * With the action and category a home screen starts apps with: Android then knows the app's
+         * icon on the phone for the same start, and goes on where the window was. Without them it
+         * put a new first screen on top.
          */
         internal fun launchCommand(
             pkg: String,
@@ -666,8 +670,8 @@ class AppDisplay(
             // only resolve their launcher in the owner.
             val activity = resolveActivity(pkg, userId)
                 ?: if (cloned) resolveActivity(pkg, 0) else null
-            val target = activity?.let { arrayOf("-n", it) }
-                ?: arrayOf("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", pkg)
+            val target = arrayOf("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER") +
+                (activity?.let { arrayOf("-n", it) } ?: arrayOf("-p", pkg))
             val userArgs = if (userId > 0) arrayOf("--user", userId.toString()) else emptyArray()
             return arrayOf("am", "start") + userArgs +
                 arrayOf("--display", display.toString(), "--windowingMode", "1") + target +
