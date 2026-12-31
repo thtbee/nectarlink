@@ -383,9 +383,64 @@ pub fn disconnect_audio() {
     }
 }
 
-/// Mutes this PC's microphone, or gives it back. Whether the sound server did.
-pub fn mute_microphone(on: bool) -> bool {
-    pactl(&["set-source-mute", "@DEFAULT_SOURCE@", if on { "1" } else { "0" }]).is_some()
+/// The microphone that's muted for a call. By its name: another one can be the default by the
+/// time it's given back. More than one when that wasn't possible, as it was unplugged.
+#[derive(Debug, Default)]
+pub struct CallMute(Vec<Muted>);
+
+#[derive(Debug)]
+struct Muted {
+    name: String,
+    /// It was on before.
+    was_on: bool,
+}
+
+impl CallMute {
+    pub const fn new() -> Self {
+        Self(Vec::new())
+    }
+
+    /// Mutes this PC's microphone, or turns it on again: the user asked. Whether the sound
+    /// server did.
+    pub fn set(&mut self, on: bool) -> bool {
+        self.set_with(on, &pactl)
+    }
+
+    /// The call is over: the microphone is as it was before.
+    pub fn give_back(&mut self) {
+        self.give_back_with(&pactl);
+    }
+
+    fn set_with(&mut self, on: bool, pactl: &dyn Fn(&[&str]) -> Option<String>) -> bool {
+        let now = pactl(&["get-default-source"]).map(|name| name.trim().to_owned());
+        let Some(now) = now.filter(|name| !name.is_empty() && !name.starts_with('-')) else { return false };
+        self.give_back_but(on.then_some(now.as_str()), pactl);
+        if !on {
+            // Asked for, so it's on, whatever it was before.
+            return mute_source(pactl, &now, false);
+        }
+        if !self.0.iter().any(|muted| muted.name == now) {
+            let said = pactl(&["get-source-mute", &now]);
+            let was_on = said.and_then(|said| super::audio::parse_pactl_mute(&said)) != Some(true);
+            self.0.push(Muted { name: now.clone(), was_on });
+        }
+        mute_source(pactl, &now, true)
+    }
+
+    fn give_back_with(&mut self, pactl: &dyn Fn(&[&str]) -> Option<String>) {
+        self.give_back_but(None, pactl);
+    }
+
+    fn give_back_but(&mut self, stays: Option<&str>, pactl: &dyn Fn(&[&str]) -> Option<String>) {
+        // One that's unplugged is tried again after the next call, and as the app quits.
+        self.0.retain(|muted| {
+            stays == Some(muted.name.as_str()) || (muted.was_on && !mute_source(pactl, &muted.name, false))
+        });
+    }
+}
+
+fn mute_source(pactl: &dyn Fn(&[&str]) -> Option<String>, name: &str, on: bool) -> bool {
+    pactl(&["set-source-mute", name, if on { "1" } else { "0" }]).is_some()
 }
 
 pub fn open_bluetooth_settings() {
@@ -445,6 +500,66 @@ Card #3
         // Another card, or a headset: nothing for a call from a phone.
         assert_eq!(card_profiles(pulse, "bluez_card.11_22"), (Vec::new(), None));
         assert_eq!(call_profile(&["a2dp-sink".into(), "headset-head-unit".into()]), None);
+    }
+
+    #[test]
+    fn a_microphone_muted_for_a_call_is_given_back_itself() {
+        use std::cell::RefCell;
+        // The default microphone, those there are, and which of them are muted.
+        let default = RefCell::new("headset");
+        let there = RefCell::new(vec!["headset", "laptop"]);
+        let muted: RefCell<Vec<String>> = RefCell::new(Vec::new());
+        let pactl = |args: &[&str]| -> Option<String> {
+            match args {
+                ["get-default-source"] => Some(format!("{}\n", default.borrow())),
+                [_, name, ..] if !there.borrow().contains(name) => None,
+                ["get-source-mute", name] => {
+                    let is = muted.borrow().iter().any(|m| m == name);
+                    Some(format!("Mute: {}\n", if is { "yes" } else { "no" }))
+                }
+                ["set-source-mute", name, on] => {
+                    muted.borrow_mut().retain(|m| m != name);
+                    if *on == "1" {
+                        muted.borrow_mut().push((*name).to_owned());
+                    }
+                    Some(String::new())
+                }
+                _ => None,
+            }
+        };
+        let now = || muted.borrow().clone();
+
+        // Another one is the default when the call ends.
+        let mut call = CallMute::new();
+        assert!(call.set_with(true, &pactl));
+        assert_eq!(now(), ["headset"]);
+        *default.borrow_mut() = "laptop";
+        call.give_back_with(&pactl);
+        assert!(now().is_empty());
+
+        // Unplugged when it ends: given back later.
+        *default.borrow_mut() = "headset";
+        assert!(call.set_with(true, &pactl));
+        there.borrow_mut().retain(|name| *name != "headset");
+        call.give_back_with(&pactl);
+        // And the one of the next call beside it.
+        *default.borrow_mut() = "laptop";
+        assert!(call.set_with(true, &pactl));
+        there.borrow_mut().push("headset");
+        assert_eq!(now(), ["headset", "laptop"]);
+        call.give_back_with(&pactl);
+        assert!(now().is_empty());
+
+        *default.borrow_mut() = "headset";
+        // The user had it muted before the call: it stays, unless they turn it on in the call.
+        assert!(pactl(&["set-source-mute", "headset", "1"]).is_some());
+        assert!(call.set_with(true, &pactl));
+        call.give_back_with(&pactl);
+        assert_eq!(now(), ["headset"]);
+        assert!(call.set_with(true, &pactl) && call.set_with(false, &pactl));
+        assert!(now().is_empty());
+        call.give_back_with(&pactl);
+        assert!(now().is_empty());
     }
 
     #[test]

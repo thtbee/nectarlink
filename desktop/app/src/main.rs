@@ -1193,6 +1193,7 @@ fn main() -> ExitCode {
     quit.at(Step::Webcam);
     webcam::shutdown();
     phone_mic::shutdown();
+    iphone_calls::shutdown();
     quit.at(Step::Storage);
     storage::shutdown();
     quit.at(Step::Network);
