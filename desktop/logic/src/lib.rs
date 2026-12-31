@@ -8,6 +8,7 @@ pub mod app_icons;
 pub mod camera_demand;
 pub mod decode_place;
 pub mod decoder_watch;
+pub mod extra_monitor;
 pub mod first_unlock;
 pub mod fonts;
 pub mod held_input;
