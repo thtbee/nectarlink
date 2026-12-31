@@ -185,6 +185,8 @@ pub mod qobject {
         /// In mirroring and app windows, the mouse is a mouse to the phone's
         /// apps instead of a finger, where the phone takes one (#1856).
         #[qproperty(bool, mirror_mouse)]
+        /// Apps offers the desktop of a phone that shows it in a window.
+        #[qproperty(bool, phone_desktop)]
         /// No floating toolbar in mirroring and app windows.
         #[qproperty(bool, hide_mirror_toolbar)]
         /// Where that toolbar sits: dragged to a corner of the window.
@@ -1039,6 +1041,7 @@ pub struct PreferencesRust {
     enter_sends_asked: bool,
     right_click_long_press: bool,
     mirror_mouse: bool,
+    phone_desktop: bool,
     hide_mirror_toolbar: bool,
     mirror_toolbar_bottom: bool,
     mirror_toolbar_left: bool,
@@ -2697,6 +2700,7 @@ impl qobject::Preferences {
             enter_sends_asked: p.enter_sends_asked,
             right_click_long_press: p.right_click_long_press,
             mirror_mouse: p.mirror_mouse,
+            phone_desktop: p.phone_desktop,
             hide_mirror_toolbar: p.hide_mirror_toolbar,
             mirror_toolbar_bottom: p.mirror_toolbar_bottom,
             mirror_toolbar_left: p.mirror_toolbar_left,

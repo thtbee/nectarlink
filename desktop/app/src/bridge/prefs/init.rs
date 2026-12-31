@@ -134,6 +134,7 @@ impl qobject::Preferences {
         self.as_mut().set_enter_sends_asked(settings.enter_sends_asked || settings.enter_sends);
         self.as_mut().set_right_click_long_press(settings.right_click_long_press);
         self.as_mut().set_mirror_mouse(settings.mirror_mouse);
+        self.as_mut().set_phone_desktop(settings.phone_desktop);
         self.as_mut().set_hide_mirror_toolbar(settings.hide_mirror_toolbar);
         self.as_mut().set_mirror_toolbar_bottom(settings.mirror_toolbar_bottom);
         self.as_mut().set_mirror_toolbar_left(settings.mirror_toolbar_left);
@@ -696,6 +697,7 @@ impl qobject::Preferences {
         self.as_mut().on_enter_sends_asked_changed(|p| p.save()).release();
         self.as_mut().on_right_click_long_press_changed(|p| p.save()).release();
         self.as_mut().on_mirror_mouse_changed(|p| p.save()).release();
+        self.as_mut().on_phone_desktop_changed(|p| p.save()).release();
         self.as_mut().on_hide_mirror_toolbar_changed(|p| p.save()).release();
         self.as_mut().on_mirror_toolbar_bottom_changed(|p| p.save()).release();
         self.as_mut().on_mirror_toolbar_left_changed(|p| p.save()).release();

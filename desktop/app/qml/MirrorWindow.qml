@@ -25,13 +25,15 @@ Window {
         }
     }
     readonly property string deviceName: info.name || ""
+    // The phone's whole desktop, with its apps as windows in it, rather than one app.
+    readonly property bool phoneDesktop: info.desktop === true
     // What this window shows, for the taskbar: the app, or the phone's screen.
     readonly property string taskbarKey: !info.device ? ""
         : info.app ? (info.appKey || info.pkg || "") : "#screen"
     // How the taskbar opens it again once it's pinned (#465, #1829): the
     // command, the name and the icon, or nothing where there's no such thing.
     readonly property var taskbar: {
-        const relaunch = taskbarKey.length > 0 ? Mirror.relaunch(info.device, taskbarKey) : ""
+        const relaunch = taskbarKey.length > 0 && !phoneDesktop ? Mirror.relaunch(info.device, taskbarKey) : ""
         if (relaunch.length === 0)
             return ({})
         const r = JSON.parse(relaunch)
@@ -61,7 +63,8 @@ Window {
     // The mouse is a mouse to the phone's apps, not a finger (#1856): set in
     // Settings, and only where the phone takes one. Key mapping has fingers of
     // its own, and Android takes one of the two at a time.
-    readonly property bool realMouse: Preferences.mirrorMouse && canControl && info.mouse === true
+    // A desktop's windows and menus are made for a mouse, whatever the setting says.
+    readonly property bool realMouse: (Preferences.mirrorMouse || phoneDesktop) && canControl && info.mouse === true
         && phase === "showing" && !mappingOn
     onRealMouseChanged: pointer.letGo()
 
@@ -158,8 +161,9 @@ Window {
     // Beside a picture in a window whose size isn't ours, the theme shows; a full screen is black.
     color: Qt.platform.os === "linux" && windowPlacement.given && !fullscreen && phase === "showing"
         ? Theme.surface : "black"
-    minimumWidth: 240
-    minimumHeight: 240
+    // Smaller than this a phone takes a desktop for a phone's screen.
+    minimumWidth: phoneDesktop ? 640 : 240
+    minimumHeight: phoneDesktop ? 400 : 240
     // The title bar and its buttons are named, not left to the default:
     // Windows gives a window them only when its flags are Qt.Window and
     // nothing else, so keep on top alone took them away, and with them
@@ -1589,7 +1593,7 @@ Window {
                 }
                 IconButton {
                     id: flexibleBtn
-                    readonly property bool shown: win.info.app === true
+                    readonly property bool shown: win.info.app === true && !win.phoneDesktop
                     readonly property bool on: win.flexible
                     visible: shown && win.sideToolbar
                     iconPath: Icons.resize

@@ -118,6 +118,28 @@ Item {
             verify(!shown("continueRow"))
         }
 
+        // The phone's desktop: only with the setting on, and only a phone that has one.
+        function test_theDesktopIsOfferedWhereThePhoneHasOne() {
+            const room = button("appsSearch").width
+            verify(!shown("openDesktop"))
+            Mirror.desktopPhones = ["dev-1"]
+            AppController.capsRevision++
+            verify(!shown("openDesktop"), "off until it's turned on")
+            Preferences.phoneDesktop = true
+            try {
+                verify(shown("openDesktop"))
+                tryVerify(() => button("appsSearch").width < room, 1000, "the search makes room")
+                compare(button("openDesktop").label, "Open the desktop of Pixel 9")
+                button("openDesktop").clicked()
+                compare(Mirror.openedDesktops, ["dev-1"])
+                Mirror.desktopPhones = []
+                AppController.capsRevision++
+                verify(!shown("openDesktop"), "Elevated stopped")
+            } finally {
+                Preferences.phoneDesktop = false
+            }
+        }
+
         function test_infoAndForceStopGoAtOnce() {
             page.showActions(chat)
             verify(shown("infoButton"))

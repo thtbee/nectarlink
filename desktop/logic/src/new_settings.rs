@@ -27,6 +27,7 @@ pub const NEW: &[(&str, &str)] = &[
     ("toolbar-layout", "screen"),
     ("toolbar-beside", "screen"),
     ("mirror-mouse", "screen"),
+    ("phone-desktop", "screen"),
     ("mirror-shortcuts", "shortcuts"),
     ("mark-read-on-phone", "messages"),
     #[cfg(windows)]

@@ -649,6 +649,29 @@ Item {
         }
 
         // #1808: only Windows needs a driver's monitor, which stays when nobody sees it.
+        // Its row is there with a phone that has a desktop, and to turn it off without one.
+        function test_the_phones_desktop_is_offered_with_a_phone_that_has_one() {
+            addPhone()
+            const page = make()
+            page.openTarget("settings:screen")
+            tryVerify(() => findChild(page, "phoneDesktopRow") !== null)
+            const row = findChild(page, "phoneDesktopRow")
+            verify(!row.visible)
+            Mirror.desktopPhones = ["phone-1"]
+            AppController.capsRevision++
+            try {
+                tryVerify(() => row.visible)
+                compare(Preferences.phoneDesktop, false)
+                Preferences.phoneDesktop = true
+                Mirror.desktopPhones = []
+                AppController.capsRevision++
+                verify(row.visible, "it's on, so it can be turned off")
+            } finally {
+                Preferences.phoneDesktop = false
+                Mirror.desktopPhones = []
+            }
+        }
+
         function test_the_extra_monitor_can_be_kept() {
             const page = make()
             waitForSections(page)

@@ -163,6 +163,7 @@ pub const EXPORTED_KEYS: &[&str] = &[
     "mirrorToolbarOutside",
     "pcScreenFps",
     "pcScreenResolution",
+    "phoneDesktop",
     "rightClickLongPress",
     "webcamAutoStart",
     "webcamCamera",
