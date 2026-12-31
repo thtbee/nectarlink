@@ -1087,6 +1087,16 @@ fn wayland_capture_can_return_to_pipewire_without_looping() {
     assert_eq!(LastOpenGl.fallback(), None);
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn gamescopes_screen_is_never_read_through_opengl() {
+    let mut tried = vec![WaylandCaptureMode::PipeWire];
+    while let Some(next) = tried.last().unwrap().gamescope_fallback() {
+        tried.push(next);
+    }
+    assert_eq!(tried, [WaylandCaptureMode::PipeWire, WaylandCaptureMode::RetryPipeWire]);
+}
+
 /// Gamescope's capture is asked to end first (#1890): one that doesn't is still gone in the end.
 #[cfg(target_os = "linux")]
 #[test]

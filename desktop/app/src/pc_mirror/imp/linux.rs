@@ -1005,6 +1005,15 @@ impl WaylandCaptureMode {
             Self::LastOpenGl => None,
         }
     }
+
+    /// What to try next for Gamescope's own screen: the same once more. It
+    /// always has the picture in system memory, so OpenGL gets none that this
+    /// doesn't. Each change is one more client that leaves, and one that can't
+    /// agree on a format ends Gamescope's stream for good
+    /// (<https://github.com/OpenGamingCollective/gamescope/issues/27>).
+    pub(super) fn gamescope_fallback(self) -> Option<Self> {
+        (self == Self::PipeWire).then_some(Self::RetryPipeWire)
+    }
 }
 
 /// A black desktop can be legitimate. Use this only to trigger one retry,
@@ -1219,7 +1228,8 @@ impl WaylandScreenCaster {
         portal: &ScreenPortal,
         reason: &str,
     ) -> anyhow::Result<bool> {
-        let next = self.mode.fallback().filter(|next| !next.uses_gl() || gl_elements_installed());
+        let next = if self.gamescope { self.mode.gamescope_fallback() } else { self.mode.fallback() };
+        let next = next.filter(|next| !next.uses_gl() || gl_elements_installed());
         let next = match (next, self.ask_size.take_if(|_| next.is_none())) {
             (Some(next), _) => next,
             // The desktop doesn't make a screen of that size: the one it makes, from the start.
@@ -1253,6 +1263,10 @@ impl WaylandScreenCaster {
     ) -> anyhow::Result<bool> {
         const FRAME_TIMEOUT: Duration = Duration::from_secs(8);
         const TRY_GL_AFTER: Duration = Duration::from_secs(3);
+        // Gamescope before 3.17 sends nothing until its screen changes. Two of
+        // these are as long as all the other attempts together.
+        const GAMESCOPE_FIRST_FRAME: Duration = Duration::from_secs(14);
+        let first_frame = if self.gamescope { GAMESCOPE_FIRST_FRAME } else { FRAME_TIMEOUT };
         if let Some(status) = self.child.try_wait()? {
             return self.recover(runtime, portal, &format!("GStreamer capture exited ({status})"));
         }
@@ -1270,8 +1284,8 @@ impl WaylandScreenCaster {
                 self.first_picture = None;
                 return Ok(true);
             }
-            None if self.started.elapsed() >= FRAME_TIMEOUT => "capture supplied no frames",
-            None if !self.mode.uses_gl() && self.started.elapsed() >= TRY_GL_AFTER => {
+            None if self.started.elapsed() >= first_frame => "capture supplied no frames",
+            None if !self.gamescope && !self.mode.uses_gl() && self.started.elapsed() >= TRY_GL_AFTER => {
                 drop(latest);
                 if !gl_elements_installed()
                     || self.latest_frame.lock().unwrap_or_else(|e| e.into_inner()).is_some()
