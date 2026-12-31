@@ -134,6 +134,9 @@ pub(crate) fn print_event(node: &Node, event: &NodeEvent) {
         NodeEvent::PcOutputs { device, outputs } => {
             say!("{}: {} audio output(s)", name(device), outputs.len());
         }
+        NodeEvent::PcBacklights { device, backlights } => {
+            say!("{}: {} screen(s) with a brightness to set", name(device), backlights.len());
+        }
         NodeEvent::Proximity { device, view } => match view {
             Some(v) => say!(
                 "{}: proximity {} ({}){}",

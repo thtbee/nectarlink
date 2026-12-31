@@ -357,6 +357,7 @@ pub(super) async fn handle(
             && crate::proximity::handle(shared, session, &env).await? => {}
         t if (t.starts_with("deck.")
             || t.starts_with("pc.output")
+            || t.starts_with("pc.backlight")
             || t == types::PC_AUDIO_SET
             || t == types::PC_RADIO_SET)
             && crate::deck::handle(shared, session, &env).await? => {}

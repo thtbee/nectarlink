@@ -2268,6 +2268,10 @@
     <string name="home_moved_to_position">%1$d. sıraya taşındı</string>
     <string name="home_resized_to">Boyut %1$s yapıldı</string>
     <string name="home_item_radios">Wi-Fi ve Bluetooth</string>
+    <string name="home_item_brightness">Parlaklık</string>
+    <string name="pc_backlight_brightness">%1$s parlaklığı</string>
+    <string name="pc_backlight_built_in">Yerleşik ekran</string>
+    <string name="pc_backlight_external">Harici ekran</string>
     <string name="home_item_not_on_pc">Bu bilgisayarda yok</string>
     <string name="home_item_needs_pc_setup">Bilgisayarda kurulum gerekiyor</string>
     <string name="home_item_turned_off">Bu bilgisayar için kapalı</string>

@@ -9,7 +9,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Mutex, MutexGuard,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     time::{Duration, Instant, SystemTime},
 };
@@ -25,6 +25,9 @@ const FILE_NAME: &str = "deck.json";
 /// How often Wi-Fi and Bluetooth are looked at for a change made on the PC.
 #[cfg(not(target_os = "macos"))]
 const RADIO_CHECK: Duration = Duration::from_secs(5);
+/// How often the screens' brightness is looked at for a change made on the PC,
+/// while a phone shows it.
+const BRIGHTNESS_CHECK: Duration = Duration::from_secs(2);
 /// How often the session's lock state is looked at while a phone is connected.
 const LOCK_CHECK: Duration = Duration::from_secs(5);
 /// Follow-up interval after a lock/unlock notification or lock command.
@@ -663,6 +666,30 @@ pub fn handle_set_output_level(id: &str, volume: Option<u8>, muted: Option<bool>
         refresh_live_state().await;
     });
     Ok(())
+}
+
+/// A phone shows the brightness of this PC's screens now (`on`), or none does any
+/// more. Nothing tells of a change, so it's looked for, and only meanwhile.
+pub fn watch_brightness(on: bool) {
+    static WATCH: AtomicU64 = AtomicU64::new(0);
+    // Each call ends the loop of the one before.
+    let watch = WATCH.fetch_add(1, Ordering::AcqRel) + 1;
+    if !on {
+        return;
+    }
+    // What a monitor said the last time a phone looked can be long ago.
+    platform::brightness::forget();
+    core_host::spawn(async move {
+        loop {
+            tokio::time::sleep(BRIGHTNESS_CHECK).await;
+            if WATCH.load(Ordering::Acquire) != watch {
+                break;
+            }
+            if let Some(node) = core_host::node() {
+                node.pc_backlights_changed();
+            }
+        }
+    });
 }
 
 /// Executes a tile on the PC (including the Deck editor's "Test" button and automations).

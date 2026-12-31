@@ -452,6 +452,34 @@ impl From<core::PcOutput> for PcOutput {
     }
 }
 
+/// One of a paired PC's screens with its brightness.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PcBacklight {
+    pub id: String,
+    /// Empty when the PC doesn't know it.
+    pub name: String,
+    /// A laptop's own screen.
+    pub built_in: bool,
+    /// `0..=100`.
+    pub brightness: u8,
+}
+
+/// Never prints the screen's name or system ID (protocol v0 §11).
+impl std::fmt::Debug for PcBacklight {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PcBacklight")
+            .field("built_in", &self.built_in)
+            .field("brightness", &self.brightness)
+            .finish_non_exhaustive()
+    }
+}
+
+impl From<core::PcBacklight> for PcBacklight {
+    fn from(d: core::PcBacklight) -> Self {
+        PcBacklight { id: d.id, name: d.name, built_in: d.built_in, brightness: d.brightness }
+    }
+}
+
 /// What a mirroring video packet holds (docs/protocol/mirror.md).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum VideoPacketKind {

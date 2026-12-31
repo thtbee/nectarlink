@@ -2192,6 +2192,10 @@
     <string name="home_moved_to_position">Đã chuyển tới vị trí %1$d</string>
     <string name="home_resized_to">Đã đổi kích cỡ thành %1$s</string>
     <string name="home_item_radios">Wi-Fi và Bluetooth</string>
+    <string name="home_item_brightness">Độ sáng</string>
+    <string name="pc_backlight_brightness">Độ sáng của %1$s</string>
+    <string name="pc_backlight_built_in">Màn hình tích hợp</string>
+    <string name="pc_backlight_external">Màn hình ngoài</string>
     <string name="home_item_not_on_pc">Không có trên PC này</string>
     <string name="home_item_needs_pc_setup">Cần thiết lập trên PC</string>
     <string name="home_item_turned_off">Đã tắt cho PC này</string>

@@ -2289,6 +2289,10 @@
     <string name="home_moved_to_position">Przeniesiono na pozycję %1$d</string>
     <string name="home_resized_to">Zmieniono rozmiar na %1$s</string>
     <string name="home_item_radios">Wi-Fi i Bluetooth</string>
+    <string name="home_item_brightness">Jasność</string>
+    <string name="pc_backlight_brightness">Jasność: %1$s</string>
+    <string name="pc_backlight_built_in">Ekran wbudowany</string>
+    <string name="pc_backlight_external">Ekran zewnętrzny</string>
     <string name="home_item_not_on_pc">Niedostępne na tym komputerze</string>
     <string name="home_item_needs_pc_setup">Wymaga konfiguracji na komputerze</string>
     <string name="home_item_turned_off">Wyłączone dla tego komputera</string>

@@ -2282,6 +2282,10 @@
     <string name="home_moved_to_position">Movida a la posición %1$d</string>
     <string name="home_resized_to">Tamaño cambiado a %1$s</string>
     <string name="home_item_radios">Wi-Fi y Bluetooth</string>
+    <string name="home_item_brightness">Brillo</string>
+    <string name="pc_backlight_brightness">Brillo de %1$s</string>
+    <string name="pc_backlight_built_in">Pantalla integrada</string>
+    <string name="pc_backlight_external">Pantalla externa</string>
     <string name="home_item_not_on_pc">No disponible en este PC</string>
     <string name="home_item_needs_pc_setup">Hay que configurarlo en el PC</string>
     <string name="home_item_turned_off">Desactivado para este PC</string>

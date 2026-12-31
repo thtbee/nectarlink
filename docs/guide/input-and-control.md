@@ -276,6 +276,16 @@ What plays on your PCs also shows in the phone's notifications and media control
 
 On a Windows or Linux PC that has them, the PC's card on the phone's Home and the bar at the top of **Deck** show whether its Wi-Fi and Bluetooth are on, and tapping one switches it. Turning the PC's Wi-Fi off asks first: if the phone reaches the PC over Wi-Fi, the two lose the connection until Wi-Fi is back on at the PC. It needs **Lock, sleep and wake PC** (PC **Settings › Lock, unlock and wake**) or **Remote mouse, keyboard and Deck** (PC **Settings › Control**) on for that phone, like the PC's volume. On Linux, NetworkManager and BlueZ decide whether your user may switch them.
 
+### The PC's brightness on the phone
+
+**System and power** on the phone's Home has a **Brightness** slider for a Windows or Linux PC. It starts where the PC's screen is and follows changes made on the PC. With several screens, each has its own slider.
+
+- **A laptop's own screen** works on Windows and Linux.
+- **External monitors** work on Windows when the monitor takes DDC/CI, which some have as a setting in their own menu, and the cable or dock passes it on. Two monitors that mirror each other have no slider. On Linux they need the `ddcci` kernel driver.
+- **On a Mac** it isn't there: macOS has no public way for apps to set the brightness.
+
+A PC with no screen it can set shows no slider, and neither does one with an older NectarLink. It needs **Lock, sleep and wake PC** on for that phone (PC **Settings › Lock, unlock and wake**). If you picked what **System and power** shows yourself, tick **Brightness** under **Choose what it shows**.
+
 ### Now playing on the PC
 
 The PC's Home shows what plays on the phone and on this PC, with **Phone** and **PC** to switch between them. When several players run on this PC, such as Spotify and a video player, their names sit in a row under the header: click one to control it. The card stays on that player until it closes or another player starts playing, which it then follows. To keep these buttons in one order, pick **A to Z** or **Custom** for **Player order** in **Settings › Sound and media**; with **Custom**, drag a button to where you want it.
@@ -411,7 +421,7 @@ If you use Android's `adb`, a page in the PC app runs commands on the phone you'
 - **Remote mouse, keyboard and Deck** (**Remote mouse and keyboard** on macOS) (`Settings › Control` on PC, default: **Off**): Allows the selected phone or PC to control the PC's mouse and keyboard (plus presentation remote and standard `Deck` tiles on Windows and Linux). A device with this on can do anything you can do at the PC with a mouse and keyboard, opening a terminal and typing commands too, so turn it on only for devices you trust.
 - **Run Deck shell commands** (`Settings › Control` on PC, default: **Off**): Allows the selected phone to trigger `Deck` tiles that execute custom shell commands on the PC. It guards against a wrong press; it doesn't limit a device that may use the mouse and keyboard.
 - **Phone controls** (`Settings › Control` on PC, default: **On**): Allows the PC to view and change the phone's volumes, ringer, DND, flashlight, brightness, Wi-Fi, and Bluetooth.
-- **Lock, sleep and wake PC** (`Settings › Lock, unlock and wake` on PC, default: **On**): Allows the selected phone to lock or sleep the PC and learn its MAC address for Wake-on-LAN.
+- **Lock, sleep and wake PC** (`Settings › Lock, unlock and wake` on PC, default: **On**): Allows the selected phone to lock or sleep the PC, set the [brightness of its screens](#the-pcs-brightness-on-the-phone) and learn its MAC address for Wake-on-LAN.
 - **Beside this PC** (`Settings › Control` on PC, Windows and macOS, default: **Off**): **Arrange…** opens [Around your monitors](#around-your-monitors), where you drag each device to the edge of the monitor it sits at, for the mouse to go over that edge onto it.
 - **Where the mouse crosses** (on **Around your monitors**, default: **Whole edge**) and **Zone height** (`Settings › Control` on PC, on the device's card): Which part of the edge (**Whole edge**, **Top**, **Middle**, **Bottom**, or a part you drag) and how much of it (15% to 75%) sends the mouse over, saved per device. Along a top or bottom edge it's **Left**, **Middle** or **Right**, and **Zone width**. The corners of the screen never do. Changing the setting briefly highlights the zone on that edge.
 - **Edge delay** (`Settings › Control` on PC, on the card of the device beside it, default: **0.2 s**): How long you push against the edge before the mouse moves over, from **Instant** (0 s, requiring a deliberate move into the edge or brief push) up to **2.0 s**, saved per device. At the top and bottom edges, a little longer over a maximized window or the taskbar, except with **Instant**. Where a taskbar hides, it's always about 0.7 s.

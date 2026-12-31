@@ -2148,6 +2148,10 @@
     <string name="home_moved_to_position">Перемещено на позицию %1$d</string>
     <string name="home_resized_to">Размер изменён: %1$s</string>
     <string name="home_item_radios">Wi-Fi и Bluetooth</string>
+    <string name="home_item_brightness">Яркость</string>
+    <string name="pc_backlight_brightness">Яркость: %1$s</string>
+    <string name="pc_backlight_built_in">Встроенный экран</string>
+    <string name="pc_backlight_external">Внешний экран</string>
     <string name="home_item_not_on_pc">Недоступно на этом ПК</string>
     <string name="home_item_needs_pc_setup">Нужно настроить на ПК</string>
     <string name="home_item_turned_off">Выключено для этого ПК</string>

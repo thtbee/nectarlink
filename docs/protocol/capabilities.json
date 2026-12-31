@@ -625,6 +625,12 @@
       "sent_by": ["pc/windows", "pc/linux", "pc/macos"]
     },
     {
+      "id": "pc.brightness",
+      "doc": "Lists its screens with each one's brightness while a phone looks (`pc.backlights`), and changes it (`pc.backlight.set`)",
+      "sent_by": ["pc/windows", "pc/linux"],
+      "needed_by": ["device.pc_brightness: desktop"]
+    },
+    {
       "id": "pc.power",
       "doc": "Locks or sleeps on request",
       "sent_by": ["pc/windows", "pc/linux", "pc/macos"],
