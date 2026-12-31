@@ -91,10 +91,6 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   doesn't keep the password. Android 11 or later, Windows and Linux with NetworkManager save it for you; elsewhere
   NectarLink copies the password and opens the Wi-Fi settings. Both apps need this version. Thanks to [@jerrywoo96](https://github.com/jerrywoo96) for the idea
   ([#1781](https://github.com/thtbee/nectarlink/issues/1781)).
-- **Set your PC's brightness from the phone.** **System and power** on the phone's Home has a slider for a
-  laptop's own screen, and on Windows for each external monitor that takes DDC/CI. It starts where the screen is
-  and follows changes made on the PC. For Windows and Linux PCs; on Linux, external monitors need the `ddcci`
-  kernel driver. Both apps need this version.
 - **Paste files and pictures into Chat.** Copy files or a screenshot on the PC and press `Ctrl+V` in the chat:
   NectarLink shows what it is, how large, and which device it goes to, and sends it when you press Enter. Text still
   goes into the box. Thanks to [@amir1376](https://github.com/amir1376) for the idea
