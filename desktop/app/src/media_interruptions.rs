@@ -435,12 +435,12 @@ mod tests {
         for &(device, update, quiet_ringing) in updates {
             let trigger = match update {
                 "ringing" | "active" => {
-                    let now = calls.ongoing(device, media, true, quiet_ringing);
+                    let now = calls.ongoing(device, "1", media, true, quiet_ringing);
                     event(&mut state, &mut seen, &mut |s| s.call_ongoing(now));
                     (update == "ringing").then_some(automations::TRIGGER_CALL_RINGING)
                 }
                 "ended" => {
-                    if calls.ended(device) {
+                    if calls.ended(device, Some("1")) {
                         event(&mut state, &mut seen, &mut |s| s.calls_ended());
                     }
                     Some(automations::TRIGGER_CALL_ENDED)
