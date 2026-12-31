@@ -935,34 +935,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     .distinctUntilChanged()
                     .collect { pcMedia.levels(it) }
             }
-            val initialInputEnabled = InputService.running || InputService.enabled(context)
-            val initialElevated = Elevated.helperRunning
-            val initialRomService = Elevated.romServiceActive
-            val initialRomCaps = Elevated.romServiceCapabilities
-            val initialInputAccess = InputService.running ||
-                Elevated.hasCapability(NectarlinkServiceContract.CAP_INPUT_INJECTION) ||
-                initialInputEnabled
-            val initialAssistBlocked = HarmonyOs.assistBlocked(context)
-            _state.update {
-                it.copy(
-                    companionAssociated = companionAssociated,
-                    photoAccess = RecentPhotos.hasAccess(context),
-                    photoPartialAccess = RecentPhotos.hasPartialAccess(context),
-                    callAccess = PhoneCalls.hasAll(context),
-                    contactsAccess = PhoneContacts.canRead(context),
-                    smsAccess = PhoneSms.hasAll(context),
-                    inputAccess = initialInputAccess,
-                    assistBlocked = initialAssistBlocked,
-                    harmonyNext = HarmonyOs.isNext,
-                    elevated = initialElevated,
-                    romServiceAvailable = initialRomService,
-                    romServiceCapabilities = initialRomCaps,
-                    dndAccess = PhoneToggles.hasDndAccess(context),
-                    writeSettingsAccess = PhoneToggles.hasWriteSettings(context),
-                    storageAllFilesAccess = PhoneStorage.hasAllFilesAccess(context),
-                    storageSafFolders = PhoneStorage.safFolders(context).map { f -> f.name },
-                )
+            val access = PhoneAccess.read(context)
+            if (access.localNetwork && !_state.value.localNetwork) {
+                // Allowed while this started: refreshNotificationAccess won't see it change any more.
+                scope.launch { whileOpen { started.networkChanged() } }
             }
+            _state.update { it.withAccess(access) }
             started.updatePower(powerLevel(), capabilities(NotificationListener.hasAccess(context)))
             clipboard.onRunStarted()
             // Elevated, when set up and wireless debugging is on.
