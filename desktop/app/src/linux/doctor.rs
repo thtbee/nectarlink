@@ -605,6 +605,11 @@ fn session_dbus_has_owner(bus_name: &str) -> bool {
     })
 }
 
+/// What to do about [`linux_checks`]' `linux-fuse`.
+pub fn fuse_hint() -> String {
+    crate::i18n::tr!("Doctor", "Install fuse3 to browse your phone's files in your file manager.")
+}
+
 /// Linux-specific checks for features that need something installed or
 /// allowed first: `(id, title, ok, detail, fix)`. These don't stop the phone
 /// from connecting; the Doctor lists them after the connection checks. Each asks
@@ -678,7 +683,7 @@ pub fn linux_checks() -> Vec<(String, String, bool, String, Option<&'static str>
         Path::new("/dev/fuse").exists() && (has_command("fusermount3") || has_command("fusermount")),
         tr!("Doctor", "Phone storage can open in your file manager"),
         tr!("Doctor", "Phone storage needs one more step"),
-        tr!("Doctor", "Install fuse3 to browse your phone's files in your file manager."),
+        fuse_hint(),
         None,
     );
 

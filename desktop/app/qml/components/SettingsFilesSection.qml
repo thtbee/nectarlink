@@ -136,7 +136,8 @@ SettingsSection {
                     stackBelow: true
                     iconPath: StrokeIcons.folder
                     title: qsTranslate("SettingsPage", "Show the phones' folders in")
-                    description: Preferences.phonesFolderUnavailable
+                    description: Preferences.phonesFolderNeeds !== "" ? Preferences.phonesFolderNeeds
+                        : Preferences.phonesFolderUnavailable
                         ? qsTranslate("SettingsPage", "The folder you chose isn't available, so the phones' folders are in %1 for now.").arg(Preferences.phonesFolder)
                         : Preferences.phonesFolderIsDefault
                         ? qsTranslate("SettingsPage", "%1. If search tools keep reading the phone, choose a folder outside your home folder.").arg(Preferences.phonesFolder)

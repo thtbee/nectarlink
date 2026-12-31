@@ -678,6 +678,7 @@ QtObject {
     property string phonesFolder: ""
     property bool phonesFolderIsDefault: true
     property bool phonesFolderUnavailable: false
+    property string phonesFolderNeeds: ""
     property string recordingsFolder: ""
     property bool recordingsFolderIsDefault: true
     property string recordingsFormat: "m4a"
