@@ -30,13 +30,19 @@ pub(super) fn lost(error: &Error) -> bool {
     matches!(error, Error::Offline | Error::NotPaired | Error::Timeout)
 }
 
-pub(super) fn begin(kind: JobKind, name: String) -> Option<(DeviceId, Node, u64, Arc<AtomicBool>)> {
+pub(super) fn begin(kind: JobKind, name: String) -> Option<(DeviceId, Node, u64, CancellationToken)> {
     let node = core_host::node()?;
     let (device, token, stop) = state(|s| {
         let device = s.device.filter(|_| s.connected)?;
         let (token, stop) = s.begin_job(kind, name)?;
         Some((device, token, stop))
     })?;
+    let relayed = crate::mirror_drag::relayed(device);
+    state(|s| {
+        if let Some(job) = s.job_mut(token) {
+            job.relayed = relayed;
+        }
+    });
     changed();
     Some((device, node, token, stop))
 }
@@ -69,21 +75,27 @@ pub(super) fn finish(token: u64) {
 pub fn stop() {
     state(|s| {
         if let Some(job) = &s.job {
-            job.stop.store(true, Ordering::Relaxed);
+            job.stop.cancel();
         }
     });
 }
 
-/// Resolves once Stop is pressed.
-pub(super) async fn stopped(stop: &AtomicBool) {
-    while !stop.load(Ordering::Relaxed) {
-        tokio::time::sleep(Duration::from_millis(150)).await;
+/// Job `token` waits for the phone to come back, or no longer does.
+fn set_waiting(token: u64, waiting: bool) {
+    if state(|s| s.job_mut(token).map(|job| job.waiting = waiting)).is_some() {
+        changed();
     }
 }
 
+/// Whether job `token` may use the connection `device` has now: not one over the internet,
+/// which can be the phone's mobile data, unless it began on one.
+fn may_go_on(token: u64, device: DeviceId) -> bool {
+    !crate::mirror_drag::relayed(device) || state(|s| s.job_mut(token).is_some_and(|job| job.relayed))
+}
+
 /// Writes the phone's file `remote` to `dest` (which must stay inside `root`),
-/// with its date and the mark a download gets. Nothing is left behind when it
-/// doesn't finish.
+/// with its date and the mark a download gets. Waits for a phone that went away, and
+/// goes on from there. Nothing is left behind when it doesn't finish.
 pub(super) async fn read_to_file(
     node: &Node,
     device: DeviceId,
@@ -91,40 +103,32 @@ pub(super) async fn read_to_file(
     root: &Path,
     dest: &Path,
     token: u64,
-    stop: &AtomicBool,
+    stop: &CancellationToken,
 ) -> Result<(), Failed> {
     let mut created = false;
     let result: Result<(), Failed> = async {
-        use tokio::io::AsyncWriteExt;
-
-        // Stop counts at once, also while the phone says nothing.
-        let (meta, mut recv) = tokio::select! {
-            opened = node.storage_read_stream(device, remote, 0, None) => opened?,
-            () = stopped(stop) => return Err(Failed::Stopped),
-        };
-        let mut file = open_exclusive_dest(root, dest, &mut created).await?;
-        let mut written = 0u64;
-        let stopping = stopped(stop);
-        tokio::pin!(stopping);
-        loop {
-            let read = tokio::select! {
-                read = recv.read_chunk(STREAM_CHUNK) => read,
-                () = &mut stopping => return Err(Failed::Stopped),
-            };
-            let Some(chunk) = read.map_err(|e| Error::Network(e.to_string()))? else { break };
-            written += chunk.len() as u64;
-            if written > meta.length {
-                return Err(Error::Protocol("more bytes than announced".into()).into());
-            }
-            file.write_all(&chunk).await?;
-            advance(token, 0, chunk.len() as u64);
-        }
-        if written != meta.length {
-            return Err(Error::Network("the file came in part".into()).into());
-        }
-        file.flush().await?;
-        drop(file.into_std().await);
-        mark_and_date(dest, meta.modified);
+        let file = open_exclusive_dest(root, dest, &mut created).await?;
+        let (mut told, mut waiting) = (0, false);
+        let options = StorageFetchOptions::new(PHONE_BACK_WITHIN)
+            .wait_at_start()
+            .cancel(stop.clone())
+            .may_go_on(|| may_go_on(token, device))
+            .progress(|at: StorageFetchProgress| {
+                if at.waiting != waiting {
+                    waiting = at.waiting;
+                    set_waiting(token, waiting);
+                }
+                if at.done > told {
+                    advance(token, 0, at.done - told);
+                    told = at.done;
+                }
+            });
+        let fetched = node.storage_fetch(device, remote, file, dest.to_path_buf(), options).await;
+        let fetched = fetched.map_err(|e| match e {
+            Error::Cancelled => Failed::Stopped,
+            e => Failed::Error(e),
+        })?;
+        mark_and_date(dest, fetched.version.modified);
         Ok(())
     }
     .await;
@@ -334,7 +338,7 @@ pub fn open_file(path: String) {
                 let _ = tokio::fs::remove_dir_all(&dir).await;
                 if let Failed::Error(e) = failed {
                     tracing::debug!(error = %e, "can't bring a phone file over to open it");
-                    show_message(why(&e));
+                    show_message(why_not_here(&e));
                 }
             }
         }

@@ -197,6 +197,20 @@ Item {
             verify(find(pane, "filesJob").stoppable)
         }
 
+        function test_a_save_says_that_it_waits_for_the_phone() {
+            PhoneFiles.job = "save"
+            PhoneFiles.jobFiles = 5000
+            PhoneFiles.jobFilesDone = 1200
+            const text = find(pane, "filesJobText")
+            verify(text.text.indexOf("1200") >= 0, text.text)
+            PhoneFiles.connected = false
+            PhoneFiles.jobWaiting = true
+            compare(text.text, "Waiting for the phone")
+            verify(find(pane, "filesJob").stoppable)
+            PhoneFiles.jobWaiting = false
+            verify(text.text.indexOf("1200") >= 0, text.text)
+        }
+
         function test_it_lists_the_phone_when_shown_and_lets_go_when_hidden() {
             compare(PhoneFiles.opened[PhoneFiles.opened.length - 1], "phone")
             compare(pane.rows.length, 4)

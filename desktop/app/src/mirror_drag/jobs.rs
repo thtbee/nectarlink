@@ -5,10 +5,13 @@ use super::*;
 
 // ---- Bringing an item over ----
 
-fn relayed(device: DeviceId) -> bool {
-    core_host::host().hub.read(|s| {
-        s.device(&device)
-            .is_some_and(|d| matches!(d.link, LinkState::Online { path: ConnectionPath::Relay, .. }))
+/// Whether `device` is only connected over the internet.
+pub(crate) fn relayed(device: DeviceId) -> bool {
+    core_host::try_host().is_some_and(|host| {
+        host.hub.read(|s| {
+            s.device(&device)
+                .is_some_and(|d| matches!(d.link, LinkState::Online { path: ConnectionPath::Relay, .. }))
+        })
     })
 }
 

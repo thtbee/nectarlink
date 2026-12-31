@@ -23,6 +23,8 @@ Rectangle {
     readonly property string text: {
         const name = PhoneFiles.jobName
         const many = PhoneFiles.jobFiles > 0
+        if (PhoneFiles.jobWaiting)
+            return qsTranslate("SettingsPage", "Waiting for the phone")
         switch (PhoneFiles.job) {
         case "open": return qsTranslate("PhoneFilesPane", "Opening %1…").arg(name)
         case "save": return name.length > 0 ? qsTranslate("PhoneFilesPane", "Saving %1…").arg(name)

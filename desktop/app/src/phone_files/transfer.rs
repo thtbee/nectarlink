@@ -25,6 +25,12 @@ pub(super) struct DownloadPlan {
     pub(super) left_out: bool,
 }
 
+impl DownloadPlan {
+    pub(super) fn bytes(&self) -> u64 {
+        self.files.iter().map(|f| f.size).fold(0, u64::saturating_add)
+    }
+}
+
 /// A free name in `dir` for `name`, not one already planned.
 pub(super) fn reserve(dir: &Path, name: &str, taken: &mut HashSet<(PathBuf, String)>) -> PathBuf {
     let free = free_name(&local_name(name), |n| {
@@ -44,7 +50,7 @@ pub(super) fn reserve(dir: &Path, name: &str, taken: &mut HashSet<(PathBuf, Stri
 pub(super) async fn plan_download(
     node: &Node,
     device: DeviceId,
-    stop: &AtomicBool,
+    stop: &CancellationToken,
     picked: Vec<(String, StorageEntry)>,
     dest: &Path,
 ) -> Result<DownloadPlan, Failed> {
@@ -60,7 +66,7 @@ pub(super) async fn plan_download(
         plan.dirs.push(local.clone());
         let mut pending = vec![(path, local, 0usize)];
         while let Some((remote, local, depth)) = pending.pop() {
-            if stop.load(Ordering::Relaxed) {
+            if stop.is_cancelled() {
                 return Err(Failed::Stopped);
             }
             for child in node.storage_list(device, remote.clone()).await? {
@@ -104,7 +110,7 @@ pub fn save_items(paths: Vec<String>, folder: Option<PathBuf>) {
             Err(Failed::Stopped) => {}
             Err(Failed::Error(e)) => {
                 tracing::debug!(error = %e, "can't save files from the phone");
-                show_message(why(&e));
+                show_message(why_not_here(&e));
             }
         }
     });
@@ -150,13 +156,16 @@ pub(super) async fn save(
     node: &Node,
     device: DeviceId,
     token: u64,
-    stop: &AtomicBool,
+    stop: &CancellationToken,
     picked: Vec<(String, StorageEntry)>,
     dest: &Path,
 ) -> Result<SaveReport, Failed> {
     tokio::fs::create_dir_all(dest).await?;
     let single = (picked.len() == 1 && !picked[0].1.is_dir).then(|| picked[0].1.name.clone());
     let plan = plan_download(node, device, stop, picked, dest).await?;
+    if !has_room_in(dest, plan.bytes()).await {
+        return Err(Error::NoSpace.into());
+    }
     download_planned(node, device, token, stop, &plan, single).await
 }
 
@@ -165,22 +174,23 @@ pub(super) async fn download_planned(
     node: &Node,
     device: DeviceId,
     token: u64,
-    stop: &AtomicBool,
+    stop: &CancellationToken,
     plan: &DownloadPlan,
     single: Option<String>,
 ) -> Result<SaveReport, Failed> {
-    set_totals(token, plan.files.len(), plan.files.iter().map(|f| f.size).sum());
+    set_totals(token, plan.files.len(), plan.bytes());
     for dir in &plan.dirs {
         ensure_dir_under(&plan.root, dir).await?;
     }
     let mut report = SaveReport { left_out: plan.left_out, single, ..SaveReport::default() };
     for file in &plan.files {
-        if stop.load(Ordering::Relaxed) {
+        if stop.is_cancelled() {
             return Err(Failed::Stopped);
         }
         match read_to_file(node, device, file.remote.clone(), &plan.root, &file.local, token, stop).await {
             Ok(()) => report.saved += 1,
-            Err(Failed::Error(e)) if !lost(&e) => {
+            // The next ones wouldn't fit either.
+            Err(Failed::Error(e)) if !lost(&e) && !matches!(e, Error::NoSpace) => {
                 tracing::debug!(error = %e, "can't save a file from the phone");
                 report.failed += 1;
             }
@@ -370,14 +380,14 @@ async fn send(
     node: &Node,
     device: DeviceId,
     token: u64,
-    stop: &AtomicBool,
+    stop: &CancellationToken,
     plan: UploadPlan,
 ) -> Result<(usize, usize, Option<String>), Failed> {
     // How far a big file is, only the core knows. An automatic update waits for it.
     let _under_way = moving::FOLDER.begin();
     set_totals(token, plan.files.len(), plan.files.iter().map(|f| f.size).sum());
     for dir in &plan.dirs {
-        if stop.load(Ordering::Relaxed) {
+        if stop.is_cancelled() {
             return Err(Failed::Stopped);
         }
         node.storage_mkdir(device, dir.clone()).await?;
@@ -391,7 +401,7 @@ async fn send(
     for file in &plan.files {
         let written = tokio::select! {
             written = send_new(node, device, file) => written,
-            () = stopped(stop) => return Err(Failed::Stopped),
+            () = stop.cancelled() => return Err(Failed::Stopped),
         };
         match written {
             Ok(()) => sent += 1,
