@@ -128,8 +128,8 @@ pub mod ffi {
         fn ui_font_families(language: &str) -> Vec<String>;
         /// Whether a font family of that name is installed (#733).
         fn font_family_installed(family: &str) -> bool;
-        /// Clears Qt pixmap caches and trims the process working set.
-        fn trim_memory_caches();
+        /// Clears Qt pixmap caches and optionally compacts the heap / trims the process working set.
+        fn trim_memory_caches(compact_heap: bool, trim_working_set: bool);
         /// Records the active QML engine so `trim_memory_caches` can run GC and
         /// clear component caches.
         fn register_qml_app_engine(engine: Pin<&mut QQmlApplicationEngine>);

@@ -1492,7 +1492,18 @@ impl qobject::AppController {
         crate::messages::release_idle_resources();
         crate::calls::release_idle_resources();
         crate::messages::prune_files();
-        super::native::ffi::trim_memory_caches();
+        #[cfg(windows)]
+        let (compact_heap, trim_ws) = (
+            !crate::platform::pointer_hooks::is_watching(),
+            !crate::platform::pointer_hooks::is_on_remote(),
+        );
+        #[cfg(not(windows))]
+        let (compact_heap, trim_ws) = (true, true);
+        super::native::ffi::trim_memory_caches(compact_heap, trim_ws);
+        #[cfg(windows)]
+        if trim_ws {
+            crate::platform::pointer_hooks::warm_hook_thread();
+        }
     }
 
     pub fn still_for_ms(&self) -> i32 {
