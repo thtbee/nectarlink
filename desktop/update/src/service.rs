@@ -121,9 +121,10 @@ impl Install {
     }
 
     /// Removes the version before once it was kept long enough, and puts an updater back where the
-    /// tasks look for it when it's gone from there.
+    /// tasks look for it when it's gone from there. Those that made way for another go.
     fn tidy(&self) {
         installed::heal(&self.dir);
+        installed::sweep(&self.dir);
         if previous::read().is_some_and(|previous| previous.until <= previous::unix_now()) {
             self.log("the version before was kept long enough");
             installed::forget_previous(&self.dir);
