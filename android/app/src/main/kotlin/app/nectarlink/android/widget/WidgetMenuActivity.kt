@@ -72,7 +72,10 @@ class WidgetMenuActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val app = application as NectarlinkApplication
-        app.resumeAfterAndroidStop()
+        if (Widgets.saysOff(app, resumed = app.resumeAfterAndroidStop())) {
+            finishOverlay()
+            return
+        }
         val core = app.core
         core.start()
         val action = intent?.action

@@ -15,6 +15,7 @@ import android.os.Bundle
 import android.text.format.DateUtils
 import android.util.Log
 import android.widget.RemoteViews
+import android.widget.Toast
 import androidx.core.content.edit
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
@@ -124,6 +125,13 @@ object Widgets {
         val state = (context.applicationContext as? NectarlinkApplication)?.coreIfInitialized()?.state?.value ?: return
         if (state.status == CoreStatus.Starting && state.devices.isEmpty()) return
         refreshAll(context, state)
+    }
+
+    /** Whether NectarLink is off after Quit, and says so if it is. [resumed]: the tap started it again. */
+    internal fun saysOff(context: Context, resumed: Boolean): Boolean {
+        if (resumed || !Preferences.isAppQuit(context)) return false
+        Toast.makeText(context.applicationContext, R.string.widget_app_off, Toast.LENGTH_LONG).show()
+        return true
     }
 
     /** The app's look, kept current: held here, so its listener lives as long as the process. */
