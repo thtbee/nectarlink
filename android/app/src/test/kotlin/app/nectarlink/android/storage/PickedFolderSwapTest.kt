@@ -7,6 +7,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 
@@ -251,5 +252,18 @@ class PickedFolderSwapTest {
         saving.save("p", "new.txt", null, 3) { ByteArrayInputStream("new".toByteArray()) }
         assertEquals(false, during)
         assertEquals("new", folder.text("p", "new.txt"))
+    }
+
+    @Test
+    fun aFolderAppsOwnWordsNeverReachTheMessage() {
+        val named = "Missing file for primary:Private/Dr Smith.pdf"
+        for (thrown in listOf(FileNotFoundException(named), SecurityException(named), IllegalStateException(named))) {
+            val said = assertThrows(IOException::class.java) { askFolderApp<Unit>("can't rename") { throw thrown } }
+            assertEquals("can't rename: ${thrown.javaClass.simpleName}", said.message)
+        }
+        // NectarLink's own words stay.
+        val own = assertThrows(IOException::class.java) { askFolderApp<Unit>("can't write") { throw IOException("a full disk") } }
+        assertEquals("a full disk", own.message)
+        assertEquals(3, askFolderApp("can't count") { 3 })
     }
 }

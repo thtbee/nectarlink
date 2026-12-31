@@ -8,6 +8,7 @@ import android.provider.DocumentsContract
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
+import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -249,18 +250,26 @@ internal class PickedFolderSwap(
     }
 }
 
+/**
+ * Runs [block], which asks a folder app. Those throw whatever they like across the call, with
+ * the document's name in it, and the message goes to the PC and its log: it says [what] didn't
+ * work and the kind of failure, never the app's own words.
+ */
+internal inline fun <T> askFolderApp(what: String, block: () -> T): T = try {
+    block()
+} catch (e: FileNotFoundException) {
+    throw IOException("$what: ${e.javaClass.simpleName}", e)
+} catch (e: IOException) {
+    throw e
+} catch (e: RuntimeException) {
+    throw IOException("$what: ${e.javaClass.simpleName}", e)
+}
+
 /** A folder picked in Android's folder picker, under [treeUri]. */
 internal class TreeDocs(private val resolver: ContentResolver, private val treeUri: Uri) : PickedDocs {
     private fun uri(id: String): Uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, id)
 
-    /** Folder apps throw whatever they like across the call. */
-    private inline fun <T> io(what: String, block: () -> T): T = try {
-        block()
-    } catch (e: IOException) {
-        throw e
-    } catch (e: RuntimeException) {
-        throw IOException("$what: ${e.message}", e)
-    }
+    private inline fun <T> io(what: String, block: () -> T): T = askFolderApp(what, block)
 
     override fun create(parentId: String, name: String): String = io("can't create a file") {
         val made = DocumentsContract.createDocument(resolver, uri(parentId), "application/octet-stream", name)
@@ -322,7 +331,13 @@ internal class TreeDocs(private val resolver: ContentResolver, private val treeU
                 if (e.errno != OsConstants.EINVAL) throw IOException("can't write: ${e.message}", e)
             }
             // Says so when the folder app reported a failure of its own.
-            if (pfd.canDetectErrors()) pfd.checkError()
+            if (pfd.canDetectErrors()) {
+                try {
+                    pfd.checkError()
+                } catch (e: IOException) {
+                    throw IOException("can't write: ${e.javaClass.simpleName}", e)
+                }
+            }
         }
     }
 }
