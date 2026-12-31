@@ -25,6 +25,7 @@ import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.theme.NectarlinkTheme
 import app.nectarlink.core.Event
+import app.nectarlink.core.NectarlinkException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -160,24 +161,45 @@ class PcPadOverPictureTest {
         assertEquals(2, scene.pads.count { it.second })
     }
 
-    @Test
-    fun `nothing is plugged in while the pad is arranged, and it plays again after`() {
-        fullScreen()
-        press(R.string.gamepad_open)
+    private fun customize() {
         press(R.string.gamepad_options, "Studio PC")
         compose.onNodeWithText(app.getString(R.string.desk_customize)).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
-        scene.sent()
-        assertEquals(1, scene.unplugged)
-        val before = scene.pads.size
-        compose.mainClock.advanceTimeBy(1_000)
-        scene.sent()
-        assertEquals(before, scene.pads.size)
+    }
+
+    @Test
+    fun `a controller that's plugged in stays while the pad is arranged, with nothing pressed`() {
+        fullScreen()
+        press(R.string.gamepad_open)
+        holdA()
+        customize()
+        assertEquals(PadSnapshot(), onPc())
+        for (second in 1..5) {
+            val before = scene.pads.size
+            compose.mainClock.advanceTimeBy(1_000)
+            scene.sent()
+            assertTrue("the PC hears of it in second $second", scene.pads.size > before)
+            assertTrue(scene.pads.drop(before).all { it.first.isNeutral })
+        }
         // Nothing changed: Back asks nothing, and the pad is there again.
         back()
         pad().assertExists()
-        assertEquals(PadSnapshot(), onPc())
-        assertEquals("plugged in anew", 2, scene.pads.count { it.second })
+        assertEquals("plugged in once", 1, scene.pads.count { it.second })
+        assertEquals("and never out", 0, scene.unplugged)
+    }
+
+    @Test
+    fun `without a controller plugged in, arranging the pad plugs none in`() {
+        scene.padAnswer = NectarlinkException.Denied()
+        fullScreen()
+        press(R.string.gamepad_open)
+        customize()
+        scene.padAnswer = null
+        compose.mainClock.advanceTimeBy(5_000)
+        scene.sent()
+        assertTrue(scene.pads.isEmpty())
+        back()
+        assertEquals("and it plays after", PadSnapshot(), onPc())
     }
 
     @Test
