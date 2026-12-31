@@ -268,6 +268,7 @@
     </plurals>
     <string name="app_windows_text">Angezeigt auf %1$s. Sie laufen auf diesem Telefon.</string>
     <string name="app_window_ask_title">%1$s möchte %2$s öffnen</string>
+    <string name="app_window_ask_desktop">den Desktop dieses Telefons</string>
     <string name="app_window_no_answer">Das Telefon fragt zuerst. Tippe dort in der Benachrichtigung auf „Erlauben“ und öffne die App dann noch einmal.</string>
     <string name="app_window_cant_ask">Das Telefon konnte nicht fragen. Schalte dort die Benachrichtigungen von NectarLink ein oder öffne dort NectarLink, und öffne die App dann noch einmal.</string>
     <string name="app_window_allowed_late">Erlaubt. Öffne die App noch einmal auf %1$s.</string>

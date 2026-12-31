@@ -3172,6 +3172,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     (if (Elevated.supportsAppProfiles) listOf(CapabilityIds.MIRROR_APP_PROFILES) else emptyList()) +
                     // Goes on with what an app has open on the phone, and gives it back.
                     (if (Elevated.supportsAppContinue) listOf(CapabilityIds.MIRROR_APP_CONTINUE) else emptyList()) +
+                    // The phone's own desktop (DeX, Android's desktop mode), where it says it has one.
+                    (if (Elevated.supportsDesktop(context)) listOf(CapabilityIds.MIRROR_DESKTOP) else emptyList()) +
                     // A clicked notification's own screen in its app's window (#879): from
                     // Android 12, which says whether its intent starts an activity.
                     (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listOf(CapabilityIds.MIRROR_NOTIFICATION_LINK) else emptyList())

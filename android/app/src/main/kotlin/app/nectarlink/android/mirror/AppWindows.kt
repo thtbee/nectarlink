@@ -21,6 +21,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.banking.BankingPause
 import app.nectarlink.android.core.PhoneDisplay
 import app.nectarlink.android.elevated.AppDisplay
+import app.nectarlink.android.elevated.DesktopMode
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.elevated.ElevatedDisplayStream
 import app.nectarlink.android.elevated.InputServer
@@ -119,6 +120,10 @@ class AppWindows(
         val notifications = Channel<String>(Channel.BUFFERED)
         /** Whether [notifications] are opened yet: from the first picture ([forward]'s thread only). */
         var opensNotifications = false
+        /** The phone's desktop rather than one app. */
+        val isDesktop = pkg == DesktopMode.APP
+        /** On the desktop: whether the PC's mouse holds a button down. */
+        @Volatile var mouseHeld = false
         /** Not a game's: a finger there steers. */
         val scrollsAsFinger by lazy { !WheelAsFinger.isGame(context, pkg) }
     }
@@ -197,7 +202,7 @@ class AppWindows(
         val userId = options.appUser?.toInt() ?: 0
         if (!inProfile(pkg, userId)) return false
         val maxSize = WindowShape.maxSize(options.maxSize.coerceAtMost(WindowShape.PHONE_SIZE.toUInt()).toInt())
-        val size = size(maxSize)
+        val size = if (pkg == DesktopMode.APP) DesktopMode.firstSize(maxSize) else size(maxSize)
         val (width, height, dpi) = size
         // The phone stays as it is: the helper gives the window a display
         // that runs while the phone sleeps, or wakes the phone when it
@@ -319,7 +324,7 @@ class AppWindows(
         window.returnWatch = scope.launch(Dispatchers.IO) {
             delay(returnWaitMs)
             if (!window.away || windows[window.pc to window.session] !== window) return@launch
-            if (locked()) window.endReason = context.getString(R.string.app_window_locked)
+            if (locked()) window.endReason = lockedReason(window)
             close(window)
         }
     }
@@ -359,7 +364,9 @@ class AppWindows(
                         stream.send(VideoPacketKind.FRAME, time, data)
                     }
                     AppDisplay.KIND_END -> {
-                        reason = data.toString(Charsets.UTF_8).trim().takeIf { it.isNotEmpty() }
+                        val said = data.toString(Charsets.UTF_8).trim().takeIf { it.isNotEmpty() }
+                        // An empty desktop on a locked phone is empty because of the lock.
+                        reason = if (window.isDesktop && said == DesktopMode.NO_HOME && locked()) DesktopMode.LOCKED else said
                         continue
                     }
                     else -> continue
@@ -389,10 +396,14 @@ class AppWindows(
             delay(LOCKED_START_WAIT_MS)
             if (window.shown || windows[window.pc to window.session] !== window || !locked()) return@launch
             Log.i(TAG, "an app window didn't start while the phone was locked")
-            window.endReason = context.getString(R.string.app_window_locked)
+            window.endReason = lockedReason(window)
             close(window)
         }
     }
+
+    /** Why nothing shows on a locked phone: a desktop's PC has its own words for it. */
+    private fun lockedReason(window: Window): String =
+        if (window.isDesktop) DesktopMode.LOCKED else context.getString(R.string.app_window_locked)
 
     private fun locked(): Boolean = context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
 
@@ -487,6 +498,11 @@ class AppWindows(
     fun input(pc: String, session: UInt, event: MirrorInputEvent) {
         val window = windows[pc to session] ?: return
         if (window.display < 0) return
+        if (window.isDesktop) {
+            // Letting a button go is when Android clicks, however long it was held.
+            if (PcInput.presses(event) || window.mouseHeld) PcInput.tappedOnDesktop(pc)
+            if (event is MirrorInputEvent.Mouse) window.mouseHeld = event.buttons.toInt() != 0
+        }
         if (event is MirrorInputEvent.Text) {
             handleTextInput(window, event)
             return

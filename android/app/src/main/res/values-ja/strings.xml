@@ -267,6 +267,7 @@
     </plurals>
     <string name="app_windows_text">%1$sに表示されます。動作しているのはこのスマートフォンです。</string>
     <string name="app_window_ask_title">%1$s が %2$s を開こうとしています</string>
+    <string name="app_window_ask_desktop">このスマートフォンのデスクトップ</string>
     <string name="app_window_no_answer">スマートフォンが先に確認します。スマートフォンの通知で［許可］をタップしてから、もう一度アプリを開いてください。</string>
     <string name="app_window_cant_ask">スマートフォンで確認できませんでした。スマートフォンで NectarLink の通知をオンにするか、NectarLink を開いてから、もう一度アプリを開いてください。</string>
     <string name="app_window_allowed_late">許可しました。%1$s でもう一度アプリを開いてください。</string>

@@ -347,10 +347,14 @@ internal class PhonePlatform(
         if (!ask) return appWindows.open(pcId, options, stops)
         val pkg = options.app
         if (pkg == null || !appWindows.mayOpen(options)) return false
-        val label = runCatching {
-            val manager = context.packageManager
-            manager.getApplicationLabel(manager.getApplicationInfo(pkg, 0)).toString()
-        }.getOrDefault(pkg)
+        val label = if (pkg == app.nectarlink.android.elevated.DesktopMode.APP) {
+            context.getString(R.string.app_window_ask_desktop)
+        } else {
+            runCatching {
+                val manager = context.packageManager
+                manager.getApplicationLabel(manager.getApplicationInfo(pkg, 0)).toString()
+            }.getOrDefault(pkg)
+        }
         // The PC waits for a picture: it's told when there won't be one, and why.
         val refused = { why: AppWindowRequests.Unasked? -> onAppWindowRefused(pcId, options.session, why) }
         AppWindowRequests.ask(context, pcId, options.session, nameOf(pcId), label, refused) { stopsThen ->

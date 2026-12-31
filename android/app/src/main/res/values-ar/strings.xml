@@ -268,6 +268,7 @@
     </plurals>
     <string name="app_windows_text">تظهر على %1$s. وتعمل على هذا الهاتف.</string>
     <string name="app_window_ask_title">يريد %1$s فتح %2$s</string>
+    <string name="app_window_ask_desktop">سطح مكتب هذا الهاتف</string>
     <string name="app_window_no_answer">يسأل الهاتف أولاً. انقر على «السماح» في الإشعار الظاهر عليه، ثم افتح التطبيق مرة أخرى.</string>
     <string name="app_window_cant_ask">تعذّر على الهاتف أن يسأل. فعّل إشعارات NectarLink عليه، أو افتح NectarLink عليه، ثم افتح التطبيق مرة أخرى.</string>
     <string name="app_window_allowed_late">تم السماح. افتح التطبيق مرة أخرى على %1$s.</string>
