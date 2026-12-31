@@ -46,6 +46,8 @@ mod fake {
         std::fs::read_to_string(dir().join("version.txt")).unwrap_or_default().trim().to_owned()
     }
 
+    // The updater goes on after this ended, as after the app.
+    #[allow(clippy::zombie_processes)]
     pub fn main() -> ExitCode {
         let args: Vec<String> = std::env::args().skip(1).collect();
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
