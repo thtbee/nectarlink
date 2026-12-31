@@ -870,6 +870,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Mirror", "Couldn't save screenshot"), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("Mirror", "Couldn't start recording"), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("Mirror", "Couldn't start recording."), // desktop/app/src/mirror/record.rs
+    QT_TRANSLATE_NOOP("Mirror", "Desktop"), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "Enter can't press Send while Assist is off. On your phone, open NectarLink › Settings › Power and permissions and tap Allow under Assist."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "HDC can't see %1. Check the cable or the wireless address in Settings."), // desktop/app/src/hdc/worker.rs
     QT_TRANSLATE_NOOP("Mirror", "HDC didn't take that: %1"), // desktop/app/src/hdc/worker.rs
@@ -914,11 +915,15 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Mirror", "Showing the phone's video needs Windows' Media Feature Pack. Add it in Settings › System › Optional features."), // desktop/app/src/mirror/decode.rs
     QT_TRANSLATE_NOOP("Mirror", "The app didn't open on the phone. Try again, or check Wireless debugging in NectarLink there."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "The connection to %1 was lost."), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "The desktop didn't open on the phone. Try again, or check Wireless debugging in NectarLink there."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "The drive is almost full, so the recording stopped."), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("Mirror", "The phone asks first. Tap Allow in its notification there, then open the app again."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "The phone couldn't start the app: %1"), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "The phone didn't allow a desktop in a window. Nothing on the phone was changed."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "The phone ignores taps from this PC. In its Developer options, turn on USB debugging (Security settings)."), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "The phone is locked. Unlock it, then open its desktop again."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "The phone isn't connected."), // desktop/app/src/mirror/groups.rs
+    QT_TRANSLATE_NOOP("Mirror", "The phone showed no desktop in this window. Nothing on the phone was changed."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "The recording couldn't be saved."), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("Mirror", "The recording stopped, because its file can't be written."), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("Mirror", "The recording wasn't finished and may not play. It's in %1."), // desktop/app/src/mirror/record.rs
@@ -930,6 +935,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Mirror", "This PC keeps up again: sharper picture"), // desktop/app/src/mirror/adaptive.rs
     QT_TRANSLATE_NOOP("Mirror", "This app group isn't there any more."), // desktop/app/src/mirror/groups.rs
     QT_TRANSLATE_NOOP("Mirror", "This phone can't mirror at that quality, so it's using Balanced"), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "This phone doesn't open apps as windows on a desktop here. Nothing on the phone was changed."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "Turning the phone to landscape"), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "Turning the phone to portrait"), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "Update NectarLink on %1 to see its screen."), // desktop/app/src/mirror/pc.rs
@@ -952,7 +958,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Notifications", "Dismissed from %1"), // desktop/app/src/bridge/notifications.rs
     QT_TRANSLATE_NOOP("Notifications", "Let go of the shortcut's keys to type the code."), // desktop/app/src/otp.rs
     QT_TRANSLATE_NOOP("Notifications", "No code from the last 2 minutes."), // desktop/app/src/otp.rs
-    QT_TRANSLATE_NOOP("Notifications", "Notification dismissed"), // desktop/app/src/bridge/notifications.rs
+    QT_TRANSLATE_NOOP("Notifications", "Notification dismissed"), // desktop/app/src/notifications.rs
     QT_TRANSLATE_NOOP("Notifications", "Open"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("Notifications", "Reply"), // desktop/app/src/linux/toast.rs
     QT_TRANSLATE_NOOP("Notifications", "Send"), // desktop/app/src/mac/toast.rs
@@ -1183,6 +1189,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("SendTo", "There's nothing to send in there."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Those files can't be read."), // desktop/app/src/send_to.rs
     QT_TRANSLATE_NOOP("SendTo", "Waiting for %1…"), // desktop/app/src/send_to.rs
+    QT_TRANSLATE_NOOP("SettingsPage", "Local automation API"), // desktop/app/src/agents.rs
     QT_TRANSLATE_NOOP("SettingsSearch", "DND, silent, focus"), // desktop/app/src/settings_index/rows.rs
     QT_TRANSLATE_NOOP("SettingsSearch", "Wake-on-LAN, WoL, turn on PC"), // desktop/app/src/settings_index/rows.rs
     QT_TRANSLATE_NOOP("SettingsSearch", "Wi-Fi, internet, firewall, can't connect"), // desktop/app/src/settings_index/rows.rs
