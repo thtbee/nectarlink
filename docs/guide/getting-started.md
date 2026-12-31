@@ -11,7 +11,7 @@ This guide walks you through installing NectarLink on Windows, Linux, macOS and 
 | **Mac (preview)** | macOS 14.4 or newer, Apple silicon or Intel | A preview: mirroring, recording, the phone's sound and microphone, the menu bar icon, the Mac's sound on the phone (macOS asks for Screen Recording permission the first time), the phone's storage in Finder and the rest of the shared features work. The phone as a webcam needs NectarLink signed with an Apple Developer ID, which the preview isn't yet. |
 | **Android Phone or Tablet** | Android 8.0 (API 26) or newer | Android 10+ required for internal audio capture during mirroring; Android 11+ required for on-device Wireless Debugging (`Elevated`) and `app window` streaming; Android 12+ required for `Elevated` in-call mute/hold/speaker controls. |
 | **iPhone** | iOS 26 | Not out yet. See [NectarLink on iPhone](iphone.md). |
-| **Network** | Shared Wi-Fi / LAN, USB cable, or **Connect over mobile data** | By default, all device-to-device traffic travels directly over your local network or a USB data cable without leaving your LAN (installed copies also check GitHub Releases over HTTPS for app updates and most send a daily count you can turn off; see [Privacy and Security](privacy-and-security.md)). |
+| **Network** | Shared Wi-Fi / LAN, USB cable, or **Connect over mobile data** | By default, all device-to-device traffic travels directly over your local network or a USB data cable without leaving your LAN (installed copies also check `downloads.nectarlink.org`, with GitHub behind it, over HTTPS for app updates and most send a daily count you can turn off; see [Privacy and Security](privacy-and-security.md)). |
 
 ## Installing NectarLink
 
