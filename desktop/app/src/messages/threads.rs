@@ -397,11 +397,12 @@ pub(super) fn select_chat(s: &mut State, device: DeviceId, number: String, name:
     s.compose_body = None;
     s.select_phone(device);
     s.moved();
-    let found = conversation_with(&s.threads, std::slice::from_ref(&number));
+    let found = conversation_with_person(&s.threads, &number, &name);
     if found.is_none() {
         // A picture for whoever was open isn't for this number.
         s.leave_thread();
         s.wanted = Some(vec![number.clone()]);
+        s.wanted_name.clone_from(&name);
         s.compose_to = Some(number.clone());
         s.compose_name = (!name.is_empty() && name != number).then_some(name);
     } else {

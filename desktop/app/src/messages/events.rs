@@ -206,6 +206,29 @@ pub(super) fn same_people(a: &[String], b: &[String]) -> bool {
     !a.is_empty() && all_in(a, b) && all_in(b, a)
 }
 
+/// Whether the conversation `t`, found by a number without its country, is with somebody else
+/// than `name`: both are contacts, with other names.
+fn is_another_persons(t: &SmsThread, number: &str, name: &str) -> bool {
+    let ([address], [theirs]) = (&t.addresses[..], &t.names[..]) else { return false };
+    let named = |name: &str| !name.trim().is_empty() && number_parts(name).is_none();
+    let written_alike = address.trim() == number.trim() || number_parts(address) == number_parts(number);
+    !written_alike
+        && named(theirs)
+        && named(name)
+        && theirs.trim().to_lowercase() != name.trim().to_lowercase()
+}
+
+/// [`conversation_with`] one person called `name` ("" when that's not known).
+pub(super) fn conversation_with_person(threads: &[SmsThread], number: &str, name: &str) -> Option<String> {
+    let may_be: Vec<SmsThread> = threads
+        .iter()
+        .filter(|t| t.addresses.len() == 1 && same_number(&t.addresses[0], number))
+        .filter(|t| !is_another_persons(t, number, name))
+        .cloned()
+        .collect();
+    conversation_with(&may_be, &[number.to_owned()])
+}
+
 /// The conversation with exactly `people`. Of several (a number without its country fits
 /// two), the one with the numbers as written, else none: guessing would text a stranger.
 pub(super) fn conversation_with(threads: &[SmsThread], people: &[String]) -> Option<String> {
@@ -394,6 +417,7 @@ impl State {
     pub(super) fn moved(&mut self) {
         self.visit = self.visit.wrapping_add(1);
         self.wanted = None;
+        self.wanted_name.clear();
         self.arrived = None;
         self.notification = None;
         self.link_body = None;
@@ -421,6 +445,9 @@ impl State {
     pub(super) fn await_sent(&mut self, generation: u64, visit: u64, to: &[String]) -> bool {
         let still = self.generation == generation && self.visit == visit && self.thread.is_none();
         if still {
+            if self.wanted.as_deref() != Some(to) {
+                self.wanted_name.clear();
+            }
             self.wanted = Some(to.to_vec());
         }
         still
@@ -440,7 +467,10 @@ impl State {
             n.thread = Some(thread.clone());
             return Settled::Shown;
         }
-        let sent = || self.wanted.as_ref().and_then(|to| conversation_with(&self.threads, to));
+        let sent = || match self.wanted.as_deref()? {
+            [number] => conversation_with_person(&self.threads, number, &self.wanted_name),
+            to => conversation_with(&self.threads, to),
+        };
         let Some(thread) = noted.or_else(sent) else { return Settled::Nothing };
         if self.arrived.as_ref().is_some_and(|a| a.thread == thread) {
             return Settled::Nothing;
