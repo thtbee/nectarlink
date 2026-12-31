@@ -101,6 +101,27 @@ impl Node {
         self.send_stop(peer, mirroring, None, run, false).await;
     }
 
+    /// Stops the newest that this device asked of `peer` as `mirroring`, and with a device that goes
+    /// by numbers nothing else. When there's none any more, as after a stop there, `peer` isn't told:
+    /// a stop without a number would end what it sees of this device.
+    pub async fn mirror_stop_asked(&self, peer: DeviceId, mirroring: u32) {
+        let run = self.mirror_run(peer, mirroring);
+        if run.is_some() || !self.shared.numbers_runs(&peer) {
+            self.mirror_stop_run(peer, mirroring, run).await;
+        } else {
+            self.shared.stop_showing(&peer, mirroring);
+        }
+    }
+
+    /// The other way round: `peer` stops waiting for the newest it asked of this device, or seeing
+    /// it. When there's none, a device that goes by numbers isn't told anything.
+    pub async fn mirror_end_given(&self, peer: DeviceId, mirroring: u32) {
+        let run = self.mirror_given(peer, mirroring);
+        if run.is_some() || !self.shared.numbers_runs(&peer) {
+            self.mirror_end_run(peer, mirroring, run, None).await;
+        }
+    }
+
     /// What this device showed `peer` for its number `run` is over, or never began: `peer` stops
     /// waiting for that one, and for no newer one. Without a number it's [`Self::mirror_end`].
     pub async fn mirror_end_run(
