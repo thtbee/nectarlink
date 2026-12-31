@@ -401,6 +401,11 @@ public enum CapabilityID {
     /// without asking anyone (`no_prompt`), or refuses. Sent by phone/android.
     public static let mirrorResume = "mirror.resume"
 
+    /// Numbers each mirroring it asks for (`run`) and goes by the numbers: a stop, a notice or a
+    /// stream of an earlier one leaves a newer one alone. Sent by phone/android, phone/ios,
+    /// pc/windows, pc/linux, pc/macos.
+    public static let mirrorRun = "mirror.run"
+
     /// Lights its own screen, turned off while mirroring, when it's picked up, and tells the PC
     /// (`mirror.notice` `screen_lit_here`). Sent by phone/android.
     public static let mirrorScreenPickup = "mirror.screen.pickup"
@@ -828,6 +833,7 @@ public enum CapabilityID {
         mirrorPointerMotion,
         mirrorResizeDpi,
         mirrorResume,
+        mirrorRun,
         mirrorScreenPickup,
         mirrorSound,
         mirrorTouchMulti,

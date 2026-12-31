@@ -441,6 +441,7 @@ fn start_options(max_size: u32) -> MirrorStart {
         camera: false,
         monitor: None,
         continue_open: false,
+        run: None,
     }
 }
 
@@ -465,6 +466,7 @@ fn is_plain(options: &MirrorStart) -> bool {
         camera,
         monitor,
         continue_open,
+        run: _,
     } = options;
     options.is_valid()
         && *session == mirror::SCREEN
@@ -885,7 +887,7 @@ pub(crate) async fn open(shared: &Arc<Shared>, ask: u64) -> Result<MirrorStream>
         return Err(Error::Denied);
     }
     let session = shared.session(&peer).filter(|s| s.conn.stable_id() == conn).ok_or(Error::Offline)?;
-    let stream = crate::mirror::open(shared, &session, false).await?;
+    let stream = crate::mirror::open(shared, &session, false, None).await?;
     if !lock(&shared.phone_screens).step(ask, Step::Allowed, Step::Shown, Instant::now()) {
         stream.close();
         return Err(Error::Denied);

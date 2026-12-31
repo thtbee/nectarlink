@@ -1,6 +1,7 @@
 # What the late end of one mirroring does to the one that came after it, for every pair
 # of what goes as session 0. `tests/two_devices/mirror_pairs.rs` reads and checks it.
-# runs: which side numbers its mirrorings. `viewer` and `sharer`: who ends the first one late.
+# First comes who numbers its mirrorings: `none`, only the `pc` or the `phone`, or `both`.
+# `viewer` and `sharer`: who ends the first one late.
 # once: what is still allowed once on the PC after its viewer ended the first one late.
 
 none screen > screen: viewer ends, sharer ends
@@ -46,3 +47,135 @@ none pc-screen > play: once screen no, webcam yes
 none pc-webcam > pc-screen: once screen no, webcam no
 none pc-webcam > pc-webcam: once screen yes, webcam no
 none pc-webcam > play: once screen no, webcam no
+
+pc screen > screen: viewer ends, sharer ends
+pc screen > sound: viewer ends, sharer ends
+pc screen > webcam-source: viewer ends, sharer ends
+pc screen > pc-screen: viewer ends, sharer ends
+pc screen > pc-webcam: viewer ends, sharer ends
+pc screen > play: viewer ends, sharer ends
+pc sound > screen: viewer ends, sharer ends
+pc sound > sound: viewer ends, sharer ends
+pc sound > webcam-source: viewer ends, sharer ends
+pc sound > pc-screen: viewer ends, sharer ends
+pc sound > pc-webcam: viewer ends, sharer ends
+pc sound > play: viewer ends, sharer ends
+pc webcam-source > screen: viewer ends, sharer ends
+pc webcam-source > sound: viewer ends, sharer ends
+pc webcam-source > webcam-source: viewer ends, sharer ends
+pc webcam-source > pc-screen: viewer ends, sharer ends
+pc webcam-source > pc-webcam: viewer ends, sharer ends
+pc webcam-source > play: viewer ends, sharer ends
+pc pc-screen > screen: viewer ends, sharer ends
+pc pc-screen > sound: viewer ends, sharer ends
+pc pc-screen > webcam-source: viewer ends, sharer ends
+pc pc-screen > pc-screen: viewer ends, sharer ends
+pc pc-screen > pc-webcam: viewer ends, sharer ends
+pc pc-screen > play: viewer ends, sharer ends
+pc pc-webcam > screen: viewer ends, sharer ends
+pc pc-webcam > sound: viewer ends, sharer ends
+pc pc-webcam > webcam-source: viewer ends, sharer ends
+pc pc-webcam > pc-screen: viewer ends, sharer ends
+pc pc-webcam > pc-webcam: viewer ends, sharer ends
+pc pc-webcam > play: viewer ends, sharer ends
+pc play > screen: viewer ends, sharer ends
+pc play > sound: viewer ends, sharer ends
+pc play > webcam-source: viewer ends, sharer ends
+pc play > pc-screen: viewer ends, sharer ends
+pc play > pc-webcam: viewer ends, sharer ends
+pc play > play: viewer ends, sharer ends
+
+pc pc-screen > pc-screen: once screen no, webcam yes
+pc pc-screen > pc-webcam: once screen no, webcam no
+pc pc-screen > play: once screen no, webcam yes
+pc pc-webcam > pc-screen: once screen no, webcam no
+pc pc-webcam > pc-webcam: once screen yes, webcam no
+pc pc-webcam > play: once screen no, webcam no
+
+phone screen > screen: viewer ends, sharer ends
+phone screen > sound: viewer ends, sharer ends
+phone screen > webcam-source: viewer ends, sharer ends
+phone screen > pc-screen: viewer ends, sharer ends
+phone screen > pc-webcam: viewer ends, sharer ends
+phone screen > play: viewer ends, sharer ends
+phone sound > screen: viewer ends, sharer ends
+phone sound > sound: viewer ends, sharer ends
+phone sound > webcam-source: viewer ends, sharer ends
+phone sound > pc-screen: viewer ends, sharer ends
+phone sound > pc-webcam: viewer ends, sharer ends
+phone sound > play: viewer ends, sharer ends
+phone webcam-source > screen: viewer ends, sharer ends
+phone webcam-source > sound: viewer ends, sharer ends
+phone webcam-source > webcam-source: viewer ends, sharer ends
+phone webcam-source > pc-screen: viewer ends, sharer ends
+phone webcam-source > pc-webcam: viewer ends, sharer ends
+phone webcam-source > play: viewer ends, sharer ends
+phone pc-screen > screen: viewer ends, sharer ends
+phone pc-screen > sound: viewer ends, sharer ends
+phone pc-screen > webcam-source: viewer ends, sharer ends
+phone pc-screen > pc-screen: viewer ends, sharer ends
+phone pc-screen > pc-webcam: viewer ends, sharer ends
+phone pc-screen > play: viewer ends, sharer ends
+phone pc-webcam > screen: viewer ends, sharer ends
+phone pc-webcam > sound: viewer ends, sharer ends
+phone pc-webcam > webcam-source: viewer ends, sharer ends
+phone pc-webcam > pc-screen: viewer ends, sharer ends
+phone pc-webcam > pc-webcam: viewer ends, sharer ends
+phone pc-webcam > play: viewer ends, sharer ends
+phone play > screen: viewer ends, sharer ends
+phone play > sound: viewer ends, sharer ends
+phone play > webcam-source: viewer ends, sharer ends
+phone play > pc-screen: viewer ends, sharer ends
+phone play > pc-webcam: viewer ends, sharer ends
+phone play > play: viewer ends, sharer ends
+
+phone pc-screen > pc-screen: once screen no, webcam yes
+phone pc-screen > pc-webcam: once screen no, webcam no
+phone pc-screen > play: once screen no, webcam yes
+phone pc-webcam > pc-screen: once screen no, webcam no
+phone pc-webcam > pc-webcam: once screen yes, webcam no
+phone pc-webcam > play: once screen no, webcam no
+
+both screen > screen: viewer goes on, sharer goes on
+both screen > sound: viewer goes on, sharer goes on
+both screen > webcam-source: viewer goes on, sharer goes on
+both screen > pc-screen: viewer goes on, sharer goes on
+both screen > pc-webcam: viewer goes on, sharer goes on
+both screen > play: viewer goes on, sharer goes on
+both sound > screen: viewer goes on, sharer goes on
+both sound > sound: viewer goes on, sharer goes on
+both sound > webcam-source: viewer goes on, sharer goes on
+both sound > pc-screen: viewer goes on, sharer goes on
+both sound > pc-webcam: viewer goes on, sharer goes on
+both sound > play: viewer goes on, sharer goes on
+both webcam-source > screen: viewer goes on, sharer goes on
+both webcam-source > sound: viewer goes on, sharer goes on
+both webcam-source > webcam-source: viewer goes on, sharer goes on
+both webcam-source > pc-screen: viewer goes on, sharer goes on
+both webcam-source > pc-webcam: viewer goes on, sharer goes on
+both webcam-source > play: viewer goes on, sharer goes on
+both pc-screen > screen: viewer goes on, sharer goes on
+both pc-screen > sound: viewer goes on, sharer goes on
+both pc-screen > webcam-source: viewer goes on, sharer goes on
+both pc-screen > pc-screen: viewer goes on, sharer goes on
+both pc-screen > pc-webcam: viewer goes on, sharer goes on
+both pc-screen > play: viewer goes on, sharer goes on
+both pc-webcam > screen: viewer goes on, sharer goes on
+both pc-webcam > sound: viewer goes on, sharer goes on
+both pc-webcam > webcam-source: viewer goes on, sharer goes on
+both pc-webcam > pc-screen: viewer goes on, sharer goes on
+both pc-webcam > pc-webcam: viewer goes on, sharer goes on
+both pc-webcam > play: viewer goes on, sharer goes on
+both play > screen: viewer goes on, sharer goes on
+both play > sound: viewer goes on, sharer goes on
+both play > webcam-source: viewer goes on, sharer goes on
+both play > pc-screen: viewer goes on, sharer goes on
+both play > pc-webcam: viewer goes on, sharer goes on
+both play > play: viewer goes on, sharer goes on
+
+both pc-screen > pc-screen: once screen yes, webcam yes
+both pc-screen > pc-webcam: once screen no, webcam yes
+both pc-screen > play: once screen no, webcam yes
+both pc-webcam > pc-screen: once screen yes, webcam no
+both pc-webcam > pc-webcam: once screen yes, webcam yes
+both pc-webcam > play: once screen yes, webcam no

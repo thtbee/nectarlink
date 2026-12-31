@@ -91,6 +91,10 @@ pub mod mirror {
     /// `mirror.start` for the screen or an app window. A PC sends that to no
     /// other phone, which would ask its user.
     pub const RESUME: &str = "mirror.resume";
+    /// Offered by devices that number each mirroring they ask for (`run`) and go
+    /// by the numbers: a stop, a notice or a stream of an earlier one leaves the
+    /// newer one alone. Counts only between two devices that both offer it.
+    pub const RUN: &str = "mirror.run";
     /// Offered by both devices that distinguish secondary Android app profiles
     /// (`user_id` and `profile_kind` on `mirror.apps`, `app_user` on `mirror.start`).
     pub const APP_PROFILES: &str = "mirror.app_profiles";
@@ -492,6 +496,11 @@ pub struct MirrorStart {
     /// [`mirror::APP_CONTINUE`]; others ignore it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub continue_open: bool,
+    /// Which one this is, by the side that asks: higher than any it asked for
+    /// before. Only between devices that both offer [`mirror::RUN`]. It says
+    /// what a stop is for and never allows anything.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<u64>,
 }
 
 /// The monitor another PC's screen is shown on ([`MirrorStart::monitor`]), in
@@ -533,6 +542,7 @@ impl std::fmt::Debug for MirrorStart {
             .field("camera", &self.camera)
             .field("monitor", &self.monitor)
             .field("continue_open", &self.continue_open)
+            .field("run", &self.run)
             .finish()
     }
 }
@@ -688,6 +698,14 @@ pub struct MirrorStop {
     pub session: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
+    /// Ends the one with this number ([`MirrorStart::run`]) and those before it.
+    /// Without it, whatever is on or asked for as `session`, in both directions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<u64>,
+    /// With `run`: it comes from the device that was asked, whose screen or sound
+    /// it is, so the number is the receiver's own.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shared: bool,
 }
 
 impl MirrorStop {
@@ -706,6 +724,9 @@ pub struct MirrorNotice {
     #[serde(default)]
     pub session: u32,
     pub code: String,
+    /// Which one it's about, by the receiver's number ([`MirrorStart::run`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<u64>,
 }
 
 impl MirrorNotice {
@@ -1073,6 +1094,37 @@ pub struct AppsQuery {
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct PhoneApps {
     pub apps: Vec<PhoneApp>,
+}
+
+/// The number of the mirroring a stream belongs to ([`MirrorStart::run`]), in
+/// each of its config packets, picture or sound, beside the format.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MirrorRun {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<u64>,
+}
+
+impl MirrorRun {
+    /// The number in a config packet's data, if it has one.
+    pub fn of(config: &[u8]) -> Option<u64> {
+        ciborium::from_reader::<MirrorRun, _>(config).ok()?.run
+    }
+
+    /// `config`, a config packet's data, with the number `run`.
+    pub fn put(config: Vec<u8>, run: u64) -> Vec<u8> {
+        use ciborium::Value;
+        let Ok(Value::Map(mut fields)) = ciborium::from_reader::<Value, _>(config.as_slice()) else {
+            return config;
+        };
+        let name = Value::Text("run".into());
+        fields.retain(|(field, _)| *field != name);
+        fields.push((name, Value::Integer(run.into())));
+        let mut out = Vec::new();
+        match ciborium::into_writer(&Value::Map(fields), &mut out) {
+            Ok(()) => out,
+            Err(_) => config,
+        }
+    }
 }
 
 /// The format of a mirroring stream (a config packet's data, in CBOR).

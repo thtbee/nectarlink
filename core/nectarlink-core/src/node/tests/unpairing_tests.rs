@@ -40,7 +40,7 @@ const STAYS: &[(&str, &str)] = &[
 ];
 
 /// Types with a device in them that don't say so by name.
-const ALSO_BY_DEVICE: &[&str] = &["MirrorStop"];
+const ALSO_BY_DEVICE: &[&str] = &["MirrorStop", "MirrorRuns"];
 
 /// `source` without its comments and attributes.
 fn code(source: &str) -> String {

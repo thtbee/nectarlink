@@ -84,7 +84,15 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             session.send(reply.reply_to(env.id)).await?;
         }
         types::MIRROR_START => {
-            let options: MirrorStart = env.body()?;
+            let mut options: MirrorStart = env.body()?;
+            options.run = options.run.filter(|_| shared.numbers_runs(&peer));
+            // Which one it is, by the other side's number. It allows nothing.
+            let run = options.run;
+            if run.is_some_and(|run| shared.mirror_runs().is_past(&peer, options.session, run)) {
+                // Its stop was quicker, or the next one: there's nothing to start any more.
+                session.send(Envelope::empty(types::OK).reply_to(env.id)).await?;
+                return Ok(true);
+            }
             let desktop = is_local_desktop(shared);
             // Another PC views this PC's screen, not a phone.
             let pc_viewer = desktop && shared.is_desktop(&peer);
@@ -172,7 +180,9 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                 // It comes back by itself, with nobody there who asked for anything.
                 Envelope::error(ErrorCode::Denied, "this PC would have to ask its user")
             } else if !allowed {
-                if desktop && options.app.is_none() && options.watch.is_none() {
+                let give = |run| shared.mirror_runs().give(&peer, options.session, run, Seen::of(&options));
+                // Its user is asked about this one: a stop takes the question away.
+                if desktop && options.app.is_none() && options.watch.is_none() && run.is_none_or(give) {
                     shared.emit(NodeEvent::PcMirrorRequested { device: peer, options: options.clone() });
                 }
                 if asks_for_screen {
@@ -207,15 +217,32 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             } else {
                 let requested_session = options.session;
                 let camera = options.camera;
-                match tokio::task::spawn_blocking(move || platform.mirror_requested(&peer, &options))
+                let seen = Seen::of(&options);
+                let app = platform.clone();
+                let taken = tokio::task::spawn_blocking(move || platform.mirror_requested(&peer, &options))
                     .await
-                    .unwrap_or_else(|e| Err(e.to_string()))
-                {
+                    .unwrap_or_else(|e| Err(e.to_string()));
+                // Stopped while the app took it: the app hears that now.
+                let stopped = run.filter(|run| {
+                    taken.is_ok() && !shared.mirror_runs().give(&peer, requested_session, *run, seen)
+                });
+                match taken {
+                    Ok(()) if let Some(run) = stopped => {
+                        let _ = tokio::task::spawn_blocking(move || {
+                            app.mirror_run_stopped(&peer, requested_session, run, false);
+                        })
+                        .await;
+                        Envelope::empty(types::OK)
+                    }
                     Ok(()) => {
                         let replaces = shared.has_outgoing_mirror_session(&peer, requested_session);
                         shared.record_outgoing_mirror_session(peer, requested_session);
                         if desktop && requested_session == mirror::SCREEN {
-                            shared.pc_view_is(peer, camera, replaces);
+                            // With a number there's no need to guess what this replaces.
+                            shared.pc_view_is(peer, camera, replaces && run.is_none());
+                            if let Some(run) = run {
+                                shared.run_begins(&peer, run);
+                            }
                         }
                         Envelope::empty(types::OK)
                     }
@@ -237,16 +264,21 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             session.send(reply.reply_to(env.id)).await?;
             if cant_show {
                 // `DENIED` alone reads as a question that's open on this PC.
-                super::pc::notice(session, mirror::SCREEN, mirror::NOTICE_PC_CAPTURE_FAILED).await?;
+                super::pc::notice(session, mirror::SCREEN, mirror::NOTICE_PC_CAPTURE_FAILED, run).await?;
             }
         }
         types::MIRROR_STOP => {
-            let MirrorStop { session: mirroring, reason } = env.body()?;
+            let mut stop: MirrorStop = env.body()?;
             // Why it ended, for the viewer's user; an overlong one is dropped,
             // the stop still counts.
-            let reason = reason
-                .filter(|r| r.len() <= MirrorStop::MAX_REASON && !r.trim().is_empty())
-                .filter(|_| shared.we_offer(mirror::VIEW));
+            stop.reason = stop.reason.filter(|r| r.len() <= MirrorStop::MAX_REASON && !r.trim().is_empty());
+            if let Some(run) = stop.run.filter(|_| shared.numbers_runs(&peer)) {
+                super::run::stopped(shared, session, env, stop, run).await?;
+                return Ok(true);
+            }
+            let MirrorStop { session: mirroring, reason, .. } = stop;
+            shared.mirror_runs().stop_all(&peer, mirroring);
+            let reason = reason.filter(|_| shared.we_offer(mirror::VIEW));
             // The other side ended it (#1113): on a phone, the PC stopped
             // watching; on a PC, the phone stopped sharing.
             tracing::info!(
@@ -286,6 +318,11 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
         }
         types::MIRROR_NOTICE => {
             let notice: MirrorNotice = env.body()?;
+            let run = notice.run.filter(|_| shared.numbers_runs(&peer));
+            if shared.mirror_runs().asked_since(&peer, notice.session, run) {
+                // About one that isn't waited for any more.
+                return Ok(true);
+            }
             if notice.is_valid() && shared.we_offer(mirror::VIEW) {
                 if [mirror::NOTICE_PC_REFUSED, mirror::NOTICE_PC_CAPTURE_FAILED]
                     .contains(&notice.code.as_str())

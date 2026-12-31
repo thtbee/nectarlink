@@ -4,9 +4,9 @@
 //! of the first does to the second.
 
 use nectarlink_core::{
-    MEDIA_STREAM, MEDIA_WATCH, MIRROR_CAMERA, MIRROR_CAPTURE, MIRROR_LISTEN, MIRROR_SCREEN, MIRROR_SOUND,
-    MIRROR_VIEW, MirrorAudioConfig, MirrorConfig, MirrorSend, MirrorStart, MirrorStream, PC_CAMERA_TOGGLE,
-    PC_MIRROR_TOGGLE, PacketKind,
+    MEDIA_STREAM, MEDIA_WATCH, MIRROR_CAMERA, MIRROR_CAPTURE, MIRROR_LISTEN, MIRROR_NOTICE_DECLINED,
+    MIRROR_RUN, MIRROR_SCREEN, MIRROR_SOUND, MIRROR_VIEW, MIRROR_VIRTUAL_DISPLAY, MirrorAudioConfig,
+    MirrorConfig, MirrorSend, MirrorStart, MirrorStream, PC_CAMERA_TOGGLE, PC_MIRROR_TOGGLE, PacketKind,
 };
 
 use super::*;
@@ -64,6 +64,7 @@ impl Kind {
             camera: false,
             monitor: None,
             continue_open: false,
+            run: None,
         };
         match self {
             Kind::Screen | Kind::PcScreen => screen,
@@ -75,25 +76,27 @@ impl Kind {
     }
 }
 
+/// What's on: its stream, and its number where both devices use them.
+struct On {
+    stream: Arc<MirrorStream>,
+    run: Option<u64>,
+}
+
 struct Pair {
     pc: TestDevice,
     phone: TestDevice,
 }
 
 impl Pair {
-    async fn new() -> Pair {
-        let mut pc = device_with(
-            "Desktop",
-            DeviceKind::Desktop,
-            &[MIRROR_CAPTURE, MIRROR_CAMERA, MEDIA_STREAM, MIRROR_VIEW, MIRROR_LISTEN],
-        )
-        .await;
-        let mut phone = device_with(
-            "Pixel",
-            DeviceKind::Phone,
-            &[MIRROR_CAPTURE, MIRROR_SOUND, MEDIA_WATCH, MIRROR_VIEW],
-        )
-        .await;
+    /// Two devices of which the PC (`pc_numbers`) and the phone number their mirrorings.
+    async fn new(pc_numbers: bool, phone_numbers: bool) -> Pair {
+        let mut pc_offers = vec![MIRROR_CAPTURE, MIRROR_CAMERA, MEDIA_STREAM, MIRROR_VIEW, MIRROR_LISTEN];
+        pc_offers.extend(pc_numbers.then_some(MIRROR_RUN));
+        let mut phone_offers =
+            vec![MIRROR_CAPTURE, MIRROR_SOUND, MEDIA_WATCH, MIRROR_VIEW, MIRROR_VIRTUAL_DISPLAY];
+        phone_offers.extend(phone_numbers.then_some(MIRROR_RUN));
+        let mut pc = device_with("Desktop", DeviceKind::Desktop, &pc_offers).await;
+        let mut phone = device_with("Pixel", DeviceKind::Phone, &phone_offers).await;
         pair_qr(&mut pc, &mut phone).await;
         for device in [&pc, &phone] {
             // The app hears of a stop before the other device has its answer.
@@ -120,12 +123,13 @@ impl Pair {
     }
 
     /// Asks for `kind`, and the other side sends its first picture or sound.
-    async fn begin(&self, kind: Kind) -> Arc<MirrorStream> {
+    async fn begin(&self, kind: Kind) -> On {
         self.ask(kind).await.unwrap_or_else(|e| panic!("{} doesn't start: {e:?}", kind.name()));
         let (sharer, viewer) = (self.sharer(kind), self.viewer(kind));
         let to = viewer.node.device_id();
+        let run = viewer.node.mirror_run(sharer.node.device_id(), MIRROR_SCREEN);
         let sound = kind == Kind::Sound;
-        let stream = if sound { sharer.node.mirror_open_audio(to) } else { sharer.node.mirror_open(to) };
+        let stream = sharer.node.mirror_open_run(to, MIRROR_SCREEN, sound, run);
         let stream = Arc::new(with_timeout("open", stream).await.unwrap());
         viewer.platform.screen.got.lock().unwrap().clear();
         let sender = stream.clone();
@@ -140,23 +144,27 @@ impl Pair {
         let first = if sound { "sound 48000 Hz x2" } else { "config 1280x720" };
         eventually("it shows", || viewer.platform.screen.got.lock().unwrap().iter().any(|g| g == first))
             .await;
-        stream
+        On { stream, run }
     }
 
-    /// Ends the first one, `kind`, from its viewer's side or its sharer's.
-    async fn end_late(&self, kind: Kind, by_viewer: bool) {
+    /// Ends the first one, `kind` with number `run`, from its viewer's side or its sharer's.
+    async fn end_late(&self, kind: Kind, run: Option<u64>, by_viewer: bool) {
         let (viewer, sharer) = (self.viewer(kind), self.sharer(kind));
-        let (from, to) = if by_viewer { (viewer, sharer) } else { (sharer, viewer) };
-        with_timeout("stop", from.node.mirror_stop(to.node.device_id(), MIRROR_SCREEN)).await;
+        let (viewer_id, sharer_id) = (viewer.node.device_id(), sharer.node.device_id());
+        if by_viewer {
+            with_timeout("stop", viewer.node.mirror_stop_run(sharer_id, MIRROR_SCREEN, run)).await;
+        } else {
+            with_timeout("stop", sharer.node.mirror_end_run(viewer_id, MIRROR_SCREEN, run, None)).await;
+        }
     }
 
     /// Everything ends, and what was heard of it is forgotten.
-    async fn clean_up(&self, streams: &[Arc<MirrorStream>]) {
+    async fn clean_up(&self, on: &[On]) {
         let (pc, phone) = (self.pc.node.device_id(), self.phone.node.device_id());
         with_timeout("stop", self.pc.node.mirror_stop(phone, MIRROR_SCREEN)).await;
         with_timeout("stop", self.phone.node.mirror_stop(pc, MIRROR_SCREEN)).await;
-        for stream in streams {
-            stream.close();
+        for on in on {
+            on.stream.close();
         }
         for device in [&self.pc, &self.phone] {
             device.platform.mirror_asks.lock().unwrap().clear();
@@ -167,11 +175,12 @@ impl Pair {
     async fn late_end(&self, first: Kind, second: Kind, by_viewer: bool) -> &'static str {
         let one = self.begin(first).await;
         let two = self.begin(second).await;
-        self.end_late(first, by_viewer).await;
-        eventually("the first one is over", || one.is_closed()).await;
+        self.end_late(first, one.run, by_viewer).await;
+        eventually("the first one is over", || one.stream.is_closed()).await;
         let app = &self.sharer(second).platform;
-        let ended =
-            || two.is_closed() || app.mirror_asks.lock().unwrap().iter().any(|asked| asked == "stop 0");
+        let ended = || {
+            two.stream.is_closed() || app.mirror_asks.lock().unwrap().iter().any(|asked| asked == "stop 0")
+        };
         // Long enough for a stream that was told to end to say so.
         let until = tokio::time::Instant::now() + Duration::from_millis(400);
         while !ended() && tokio::time::Instant::now() < until {
@@ -188,7 +197,7 @@ impl Pair {
         self.pc.node.set_pc_mirror_session_allowed(phone, true);
         self.pc.node.set_pc_camera_session_allowed(phone, true);
         let streams = [self.begin(first).await, self.begin(second).await];
-        self.end_late(first, true).await;
+        self.end_late(first, streams[0].run, true).await;
         // What shows goes first: asking for the other one ends the yes to it.
         let mut left = (false, false);
         let mut asks = [Kind::PcScreen, Kind::PcWebcam];
@@ -258,6 +267,111 @@ async fn check(pair: &Pair, runs: &str) {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_late_end_of_an_unnumbered_mirroring_ends_the_one_after_it() {
-    let pair = Pair::new().await;
-    check(&pair, "none").await;
+    check(&Pair::new(false, false).await, "none").await;
+}
+
+/// The older rules hold as soon as one of the two doesn't know numbers.
+#[tokio::test(flavor = "multi_thread")]
+async fn with_numbers_on_one_side_its_the_same() {
+    check(&Pair::new(true, false).await, "pc").await;
+    check(&Pair::new(false, true).await, "phone").await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_late_end_of_a_numbered_mirroring_ends_only_that_one() {
+    check(&Pair::new(true, true).await, "both").await;
+}
+
+/// What a person ends goes without a number, and ends everything between the two devices.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stop_by_the_user_always_stops() {
+    let pair = Pair::new(true, true).await;
+    let phone = pair.phone.node.device_id();
+    for toggle in [PC_MIRROR_TOGGLE, PC_CAMERA_TOGGLE] {
+        pair.pc.node.set_device_toggle(phone, toggle, true).unwrap();
+    }
+    for first in Kind::ALL {
+        for second in Kind::ALL {
+            for on_pc in [true, false] {
+                let names = format!("{} > {}, on the PC: {on_pc}", first.name(), second.name());
+                let one = pair.begin(first).await;
+                let two = pair.begin(second).await;
+                let (from, to) = if on_pc { (&pair.pc, &pair.phone) } else { (&pair.phone, &pair.pc) };
+                with_timeout("stop", from.node.mirror_stop(to.node.device_id(), MIRROR_SCREEN)).await;
+                eventually(&names, || one.stream.is_closed() && two.stream.is_closed()).await;
+                // Nor does the app get it going again, though the switches are on.
+                for (kind, on) in [(first, &one), (second, &two)] {
+                    let viewer = pair.viewer(kind).node.device_id();
+                    let again =
+                        pair.sharer(kind).node.mirror_open_run(viewer, MIRROR_SCREEN, false, on.run).await;
+                    assert!(matches!(again, Err(Error::Denied)), "{names}: {again:?}");
+                }
+                pair.clean_up(&[one, two]).await;
+            }
+        }
+    }
+}
+
+/// A stream or a word about an earlier one changes nothing for the one that's waited for.
+#[tokio::test(flavor = "multi_thread")]
+async fn what_comes_late_from_an_earlier_mirroring_is_left_out() {
+    let mut pair = Pair::new(true, true).await;
+    let (pc, phone) = (pair.pc.node.device_id(), pair.phone.node.device_id());
+    pair.ask(Kind::Screen).await.unwrap();
+    let old = pair.pc.node.mirror_run(phone, MIRROR_SCREEN);
+    pair.ask(Kind::Screen).await.unwrap();
+    let new = pair.pc.node.mirror_run(phone, MIRROR_SCREEN);
+    assert!(old.is_some() && old < new);
+
+    let late = pair.phone.node.mirror_open_run(pc, MIRROR_SCREEN, false, old).await.unwrap();
+    let late = Arc::new(late);
+    let sender = late.clone();
+    let format = MirrorConfig { codec: "h264".into(), width: 640, height: 480, session: 0, display: None };
+    tokio::task::spawn_blocking(move || sender.send(PacketKind::Config, 0, format.to_cbor())).await.unwrap();
+    eventually("the late stream is refused", || late.is_closed()).await;
+    assert!(pair.pc.platform.screen.got.lock().unwrap().is_empty());
+
+    for run in [old, new] {
+        let said = pair.phone.node.mirror_notice_run(pc, MIRROR_SCREEN, MIRROR_NOTICE_DECLINED, run);
+        with_timeout("notice", said).await.unwrap();
+    }
+    // One word came through, and it was the newest one's: the next event about it is the end.
+    with_timeout("end", pair.phone.node.mirror_end_run(pc, MIRROR_SCREEN, new, None)).await;
+    let mut declined = 0;
+    wait_for(&mut pair.pc, "the end", |e| match e {
+        NodeEvent::MirrorNotice { code, .. } if code == MIRROR_NOTICE_DECLINED => {
+            declined += 1;
+            None
+        }
+        NodeEvent::Mirroring { on: false, .. } => Some(()),
+        _ => None,
+    })
+    .await;
+    assert_eq!(declined, 1);
+}
+
+/// An app window that starts over waits for the phone to have closed the old one, and what the
+/// phone does meanwhile holds nothing else up.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_numbered_stop_is_answered_once_the_window_is_closed() {
+    let pair = Pair::new(true, true).await;
+    let phone = pair.phone.node.device_id();
+    let app = MirrorStart { session: 4, app: Some("com.example.chat".into()), ..Kind::Screen.options() };
+    with_timeout("open", pair.pc.node.mirror_start(phone, app.clone())).await.unwrap();
+    let run = pair.pc.node.mirror_run(phone, 4);
+    let (entered, closing) = tokio::sync::oneshot::channel();
+    let (resume, resumed) = std::sync::mpsc::channel();
+    *pair.phone.platform.mirror_stop_pause.lock().unwrap() = Some((entered, resumed));
+    let mut stop = std::pin::pin!(pair.pc.node.mirror_stop_run(phone, 4, run));
+    tokio::select! {
+        () = &mut stop => panic!("answered before the phone closed the window"),
+        closing = with_timeout("the phone closes it", closing) => closing.unwrap(),
+    }
+    with_timeout("other requests go on", pair.pc.node.mirror_start(phone, Kind::Screen.options()))
+        .await
+        .unwrap();
+    resume.send(()).unwrap();
+    with_timeout("answered", stop).await;
+    with_timeout("open again", pair.pc.node.mirror_start(phone, app)).await.unwrap();
+    assert!(pair.pc.node.mirror_run(phone, 4) > run);
 }

@@ -548,6 +548,11 @@
       "sent_by": ["phone/android"]
     },
     {
+      "id": "mirror.run",
+      "doc": "Numbers each mirroring it asks for (`run`) and goes by the numbers: a stop, a notice or a stream of an earlier one leaves a newer one alone",
+      "sent_by": ["phone/android", "phone/ios", "pc/windows", "pc/linux", "pc/macos"]
+    },
+    {
       "id": "mirror.screen.pickup",
       "doc": "Lights its own screen, turned off while mirroring, when it's picked up, and tells the PC (`mirror.notice` `screen_lit_here`)",
       "sent_by": ["phone/android"]

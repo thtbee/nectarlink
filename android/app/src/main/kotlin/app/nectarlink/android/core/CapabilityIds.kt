@@ -581,6 +581,13 @@ object CapabilityIds {
     const val MIRROR_RESUME = "mirror.resume"
 
     /**
+     * Numbers each mirroring it asks for (`run`) and goes by the numbers: a stop, a notice or a
+     * stream of an earlier one leaves a newer one alone. Sent by phone/android, phone/ios,
+     * pc/windows, pc/linux, pc/macos.
+     */
+    const val MIRROR_RUN = "mirror.run"
+
+    /**
      * Lights its own screen, turned off while mirroring, when it's picked up, and tells the PC
      * (`mirror.notice` `screen_lit_here`). Sent by phone/android.
      */
@@ -1145,6 +1152,7 @@ object CapabilityIds {
         MIRROR_POINTER_MOTION,
         MIRROR_RESIZE_DPI,
         MIRROR_RESUME,
+        MIRROR_RUN,
         MIRROR_SCREEN_PICKUP,
         MIRROR_SOUND,
         MIRROR_TOUCH_MULTI,

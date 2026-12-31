@@ -62,7 +62,7 @@ mod tests {
             proximity::PHONE_AWAY.parse::<ErrorCode>().unwrap(),
             ErrorCode::Other(proximity::PHONE_AWAY.into())
         );
-        assert!(MirrorNotice { session: 0, code: proximity::NOTICE_PHONE_AWAY.into() }.is_valid());
+        assert!(MirrorNotice { session: 0, code: proximity::NOTICE_PHONE_AWAY.into(), run: None }.is_valid());
     }
 
     #[test]

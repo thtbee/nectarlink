@@ -314,6 +314,7 @@ fn start(device: DeviceId, name: String, quiet: bool) {
             camera: false,
             monitor: None,
             continue_open: false,
+            run: None,
         };
         // The phone creates its remote volume session when the stream starts.
         // Tell it the saved level first, in the same ordered control stream,

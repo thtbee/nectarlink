@@ -457,6 +457,19 @@ impl Platform for RecordingPlatform {
         }
         self.mirror_asks.lock().unwrap().push(format!("stop {session}"));
     }
+    fn mirror_run_stopped(
+        &self,
+        peer: &nectarlink_core::DeviceId,
+        session: u32,
+        _run: u64,
+        asked_here: bool,
+    ) {
+        if asked_here {
+            self.mirror_asks.lock().unwrap().push(format!("their stop {session}"));
+        } else {
+            self.mirror_stop_requested(peer, session);
+        }
+    }
     fn mirror_keyframe_requested(&self, _peer: &nectarlink_core::DeviceId, session: u32) {
         self.mirror_asks.lock().unwrap().push(format!("keyframe {session}"));
     }

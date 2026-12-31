@@ -36,6 +36,7 @@ mod tests {
             camera: false,
             monitor: None,
             continue_open: false,
+            run: None,
         };
         assert!(sound.is_valid());
         assert!(!MirrorStart { audio: false, ..sound.clone() }.is_valid(), "the sound is the point");
@@ -84,6 +85,7 @@ mod tests {
             camera: false,
             monitor: Some(monitor),
             continue_open: false,
+            run: None,
         };
         assert!(start.is_valid());
         let env = Envelope::new(types::MIRROR_START, &start).unwrap();
@@ -135,6 +137,7 @@ mod tests {
             camera: false,
             monitor: None,
             continue_open: false,
+            run: None,
         };
         assert!(quiet.is_valid());
         // A newer phone reads it as sent.
@@ -344,7 +347,11 @@ mod tests {
 
     #[test]
     fn mirror_stop_reason_is_optional_both_ways() {
-        let stop = MirrorStop { session: 4, reason: Some("Error: Activity class does not exist.".into()) };
+        let stop = MirrorStop {
+            session: 4,
+            reason: Some("Error: Activity class does not exist.".into()),
+            ..MirrorStop::default()
+        };
         assert!(stop.is_valid());
         let env = crate::Envelope::new(types::MIRROR_STOP, &stop).unwrap();
         let decoded: MirrorStop = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
@@ -355,21 +362,68 @@ mod tests {
         // And an older device's stop has no reason.
         let env = crate::Envelope::new(types::MIRROR_STOP, &MirrorSession { session: 2 }).unwrap();
         let decoded: MirrorStop = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
-        assert_eq!(decoded, MirrorStop { session: 2, reason: None });
-        assert!(!MirrorStop { session: 0, reason: Some("x".repeat(MirrorStop::MAX_REASON + 1)) }.is_valid());
+        assert_eq!(decoded, MirrorStop { session: 2, ..MirrorStop::default() });
+        let long = Some("x".repeat(MirrorStop::MAX_REASON + 1));
+        assert!(!MirrorStop { reason: long, ..MirrorStop::default() }.is_valid());
+    }
+
+    /// A number goes beside what was there before it, and a message without one is as it was.
+    #[test]
+    fn the_number_of_a_mirroring_is_optional_both_ways() {
+        let stop = MirrorStop { session: 3, reason: None, run: Some(u64::MAX), shared: true };
+        let env = crate::Envelope::new(types::MIRROR_STOP, &stop).unwrap();
+        assert_eq!(env.body::<MirrorStop>().unwrap(), stop);
+        assert_eq!(env.body::<MirrorSession>().unwrap(), MirrorSession { session: 3 });
+        let plain = crate::Envelope::new(types::MIRROR_STOP, &MirrorSession { session: 3 }).unwrap();
+        let unnumbered = MirrorStop { session: 3, ..MirrorStop::default() };
+        assert_eq!(plain.body::<MirrorStop>().unwrap(), unnumbered);
+        assert_eq!(crate::Envelope::new(types::MIRROR_STOP, &unnumbered).unwrap().to_cbor(), plain.to_cbor());
+
+        let notice = MirrorNotice { session: 0, code: mirror::NOTICE_DECLINED.into(), run: Some(5) };
+        let env = crate::Envelope::new(types::MIRROR_NOTICE, &notice).unwrap();
+        assert_eq!(env.body::<MirrorNotice>().unwrap(), notice);
+    }
+
+    #[test]
+    fn a_config_packet_carries_the_number_beside_any_format() {
+        let video =
+            MirrorConfig { codec: "h264".into(), width: 1920, height: 1080, session: 4, display: Some(2) };
+        assert_eq!(MirrorRun::of(&video.to_cbor()), None);
+        let numbered = MirrorRun::put(video.to_cbor(), 7);
+        assert_eq!(MirrorRun::of(&numbered), Some(7));
+        // Older devices read the format past it.
+        assert_eq!(MirrorConfig::from_cbor(&numbered).unwrap(), video);
+        // The size changed and the app sent the format again.
+        assert_eq!(MirrorRun::of(&MirrorRun::put(numbered, 8)), Some(8));
+
+        let sound = MirrorAudioConfig { codec: mirror::PCM.into(), rate: 48_000, channels: 2 };
+        let numbered = MirrorRun::put(sound.to_cbor(), u64::MAX);
+        assert_eq!(MirrorRun::of(&numbered), Some(u64::MAX));
+        assert_eq!(MirrorAudioConfig::from_cbor(&numbered).unwrap(), sound);
+
+        // What isn't a format stays as it is, and has no number.
+        for junk in [vec![], vec![0xff; 9], vec![0x01]] {
+            assert_eq!(MirrorRun::of(&junk), None);
+            assert_eq!(MirrorRun::put(junk.clone(), 7), junk);
+        }
     }
 
     #[test]
     fn mirror_notices_carry_a_short_code() {
-        let notice = MirrorNotice { session: 3, code: mirror::NOTICE_INPUT_BLOCKED.into() };
+        let notice = MirrorNotice { session: 3, code: mirror::NOTICE_INPUT_BLOCKED.into(), run: None };
         assert!(notice.is_valid());
         let env = crate::Envelope::new(types::MIRROR_NOTICE, &notice).unwrap();
         let decoded: MirrorNotice = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
         assert_eq!(decoded, notice);
-        assert!(MirrorNotice { session: 0, code: mirror::NOTICE_SEND_NEEDS_ASSIST.into() }.is_valid());
-        assert!(MirrorNotice { session: 4, code: mirror::NOTICE_ENTER_BY_SEND.into() }.is_valid());
+        assert!(
+            MirrorNotice { session: 0, code: mirror::NOTICE_SEND_NEEDS_ASSIST.into(), run: None }.is_valid()
+        );
+        assert!(MirrorNotice { session: 4, code: mirror::NOTICE_ENTER_BY_SEND.into(), run: None }.is_valid());
         for code in [mirror::NOTICE_ASKS_FIRST, mirror::NOTICE_CANT_ASK, mirror::NOTICE_DECLINED] {
-            assert!(MirrorNotice { session: mirror::SCREEN, code: code.into() }.is_valid(), "{code}");
+            assert!(
+                MirrorNotice { session: mirror::SCREEN, code: code.into(), run: None }.is_valid(),
+                "{code}"
+            );
         }
         // The PC's secure desktop (#1110) goes in the same short codes.
         for code in [
@@ -381,7 +435,7 @@ mod tests {
             mirror::NOTICE_WEBCAM_IN_USE,
             mirror::NOTICE_MIC_IN_USE,
         ] {
-            let notice = MirrorNotice { session: mirror::SCREEN, code: code.into() };
+            let notice = MirrorNotice { session: mirror::SCREEN, code: code.into(), run: None };
             assert!(notice.is_valid(), "{code}");
             let env = crate::Envelope::new(types::MIRROR_NOTICE, &notice).unwrap();
             let decoded: MirrorNotice = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
@@ -389,14 +443,14 @@ mod tests {
         }
         // The phone's screen lit again on the phone (#1424).
         for code in [mirror::NOTICE_SCREEN_LIT_HERE, mirror::NOTICE_SCREEN_LIT_ALERT] {
-            let notice = MirrorNotice { session: mirror::SCREEN, code: code.into() };
+            let notice = MirrorNotice { session: mirror::SCREEN, code: code.into(), run: None };
             assert!(notice.is_valid(), "{code}");
             let env = crate::Envelope::new(types::MIRROR_NOTICE, &notice).unwrap();
             let decoded: MirrorNotice = crate::Envelope::from_cbor(&env.to_cbor()).unwrap().body().unwrap();
             assert_eq!(decoded, notice);
         }
         for code in ["", "Input_Blocked", "input blocked", &"a".repeat(33), "über"] {
-            assert!(!MirrorNotice { session: 0, code: code.into() }.is_valid(), "{code}");
+            assert!(!MirrorNotice { session: 0, code: code.into(), run: None }.is_valid(), "{code}");
         }
     }
 
