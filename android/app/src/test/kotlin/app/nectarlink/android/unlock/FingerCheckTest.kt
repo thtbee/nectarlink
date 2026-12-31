@@ -14,6 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowBiometricManager
 import org.robolectric.shadows.ShadowFingerprintManager
@@ -21,6 +22,7 @@ import org.robolectric.shadows.ShadowFingerprintManager
 /** A Yes to an administrator prompt takes a finger. A phone that has only a face can't give one. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
+@ConscryptMode(ConscryptMode.Mode.OFF)
 class FingerCheckTest {
     private val app = RuntimeEnvironment.getApplication()
 
