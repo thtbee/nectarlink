@@ -136,20 +136,20 @@ impl AppState {
 
     /// Records a reply on its way to the phone.
     pub fn reply_sending(&mut self, device: DeviceId, key: &str, text: &str) -> Changes {
-        let reply = SentReply { text: text.to_owned(), pending: true };
+        let reply = SentReply { text: text.to_owned(), state: ReplyState::Pending };
         self.replies.entry((device, key.to_owned())).or_default().push(reply);
         Changes::NOTIFICATIONS
     }
 
-    /// The phone took the reply (`delivered`), or it failed and is dropped.
-    pub fn reply_done(&mut self, device: DeviceId, key: &str, text: &str, delivered: bool) -> Changes {
+    /// What became of a reply. One that didn't go out stays, until the same words do.
+    pub fn reply_done(&mut self, device: DeviceId, key: &str, text: &str, state: ReplyState) -> Changes {
         let id = (device, key.to_owned());
         let Some(replies) = self.replies.get_mut(&id) else { return Changes::NONE };
-        let Some(at) = replies.iter().position(|r| r.pending && r.text == text) else { return Changes::NONE };
-        if delivered {
-            replies[at].pending = false;
-        } else {
-            replies.remove(at);
+        let on_its_way = |r: &SentReply| r.state == ReplyState::Pending && r.text == text;
+        let Some(at) = replies.iter().position(on_its_way) else { return Changes::NONE };
+        replies[at].state = state;
+        if state == ReplyState::Sent {
+            replies.retain(|r| r.text != text || !matches!(r.state, ReplyState::Failed | ReplyState::Unsure));
         }
         Changes::NOTIFICATIONS
     }

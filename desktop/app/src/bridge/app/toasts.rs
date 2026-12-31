@@ -14,6 +14,9 @@ pub(super) enum ToastAction {
         device: DeviceId,
         item_id: Option<String>,
     },
+    /// Copies this text, which wasn't sent.
+    #[cfg(not(target_os = "linux"))]
+    Copy(String),
 }
 
 pub(super) static LAST_TOAST_ACTION: OnceLock<Mutex<Option<ToastAction>>> = OnceLock::new();
@@ -51,6 +54,12 @@ pub(crate) fn show_message_to_open(
     address: &'static str,
 ) {
     show_with(ToastAction::Open(address), message.into(), action_label.into());
+}
+
+/// Shows why `text` wasn't sent, with a chip that copies it (from any thread).
+#[cfg(not(target_os = "linux"))]
+pub(crate) fn show_message_to_copy(message: String, text: String) {
+    show_with(ToastAction::Copy(text), message, tr!("Chat", "Copy text"));
 }
 
 fn show_with(action: ToastAction, message: String, action_label: String) {

@@ -16,7 +16,7 @@ use nectarlink_core::DeviceId;
 use super::{Edit, diff};
 use crate::{
     core_host, icons,
-    state::{AppRule, AppState, Changes, NotificationView, SentReply},
+    state::{AppRule, AppState, Changes, NotificationView, ReplyState, SentReply},
 };
 
 #[cxx_qt::bridge]
@@ -354,12 +354,22 @@ fn role_value(row: &Row, role: &str) -> QVariant {
         "replyLabel" => text(reply.map_or("", |a| a.title.as_str())),
         "silent" => QVariant::from(&n.silent),
         "ongoing" => QVariant::from(&n.ongoing),
-        // As JSON: [{ "text", "pending" }].
+        // As JSON: [{ "text", "pending", "problem": "", "failed" or "unsure" }].
         "replies" => text(
             &serde_json::Value::from(
                 row.replies
                     .iter()
-                    .map(|r| serde_json::json!({ "text": r.text, "pending": r.pending }))
+                    .map(|r| {
+                        serde_json::json!({
+                            "text": r.text,
+                            "pending": r.state == ReplyState::Pending,
+                            "problem": match r.state {
+                                ReplyState::Pending | ReplyState::Sent => "",
+                                ReplyState::Failed => "failed",
+                                ReplyState::Unsure => "unsure",
+                            },
+                        })
+                    })
                     .collect::<Vec<_>>(),
             )
             .to_string(),
@@ -1107,7 +1117,7 @@ mod tests {
             device_name: "Pixel".into(),
             icon_url: String::new(),
             image_id: "00000000000000a1.pic".into(),
-            replies: vec![SentReply { text: "On my way".into(), pending: true }],
+            replies: vec![SentReply { text: "On my way".into(), state: ReplyState::Pending }],
             group_count: 3,
             group_index: 0,
             group_expanded: false,
@@ -1121,7 +1131,7 @@ mod tests {
         assert_eq!(text("replyAction"), "r");
         assert_eq!(text("actions"), r#"[{"id":"m","title":"Mute"}]"#);
         assert_eq!(role_value(&row, "when").value::<f64>(), Some(1_760_000_000_000.0));
-        assert_eq!(text("replies"), r#"[{"pending":true,"text":"On my way"}]"#);
+        assert_eq!(text("replies"), r#"[{"pending":true,"problem":"","text":"On my way"}]"#);
         assert!(text("live").contains(r#""chip":"5 min""#));
         assert_eq!(role_value(&row, "groupCount").value::<i32>(), Some(3));
         assert_eq!(role_value(&row, "groupIndex").value::<i32>(), Some(0));

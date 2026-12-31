@@ -62,7 +62,7 @@ Item {
                 actions: opts.actions || "[]",
                 replyAction: opts.replyAction || "",
                 replyLabel: opts.replyLabel || "",
-                replies: "[]",
+                replies: opts.replies || "[]",
                 otpCode: opts.otpCode || "",
                 live: "",
                 ongoing: Boolean(opts.ongoing),
@@ -137,6 +137,21 @@ Item {
             compare(sheet.imageId, "00000000000000a1.pic")
             sheet.close()
             tryCompare(sheet, "visible", false)
+        }
+
+        // One that didn't reach the phone says so, with all of its words.
+        function test_a_reply_that_wasnt_sent_stays_with_its_words() {
+            const long = "On my way. ".repeat(60).trim()
+            const show = (r) => {
+                setRows([{ key: "k1", replies: JSON.stringify([r]) }])
+                return findChild(findChild(page, "notificationsRepeater").itemAt(0), "sentReply")
+            }
+            const failed = show({ text: long, pending: false, problem: "failed" })
+            compare(failed.text, "Not sent · " + long)
+            verify(!failed.truncated)
+            verify(show({ text: "Yes", pending: false, problem: "unsure" }).text.startsWith("May not have gone out."))
+            compare(show({ text: "Yes", pending: false, problem: "" }).text, "You: Yes")
+            compare(show({ text: "Yes", pending: true, problem: "" }).text, "Sending: Yes")
         }
 
         // What's below a picture doesn't move when it has loaded.
