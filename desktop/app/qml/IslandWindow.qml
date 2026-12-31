@@ -1082,6 +1082,11 @@ Window {
             label: qsTr("Island settings…"),
             icon: Icons.settings
         })
+        items.push({
+            key: "app:quit",
+            label: qsTranslate("App", "Quit NectarLink"),
+            icon: Icons.power
+        })
         return items
     }
 
@@ -1147,6 +1152,9 @@ Window {
             hideForOneHour()
         } else if (key === "island:settings") {
             openIslandSettings()
+        } else if (key === "app:quit") {
+            closePanel()
+            AppController.quitApp()
         }
     }
 
