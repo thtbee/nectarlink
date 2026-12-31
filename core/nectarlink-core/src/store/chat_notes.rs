@@ -152,6 +152,23 @@ pub(super) fn give_up_notes(c: &Connection, device: &DeviceId) -> rusqlite::Resu
     Ok(())
 }
 
+/// An older copy of the database is back: the notes that waited in it may have gone out since.
+/// None goes by itself. With the newer database attached as `newer`, those that arrived show so.
+pub(super) fn pause_notes(c: &Connection, newer: bool) -> rusqlite::Result<()> {
+    let waiting = format!("{OWN_NOTE} AND target IN ('{NOTE_WAITING}', '{NOTE_SENDING}')");
+    if newer {
+        c.execute(
+            &format!(
+                "UPDATE main.timeline SET target = '' WHERE {waiting} AND EXISTS (
+                     SELECT 1 FROM newer.timeline n WHERE n.ref_id = main.timeline.ref_id
+                        AND n.device_id = main.timeline.device_id AND n.target = '')"
+            ),
+            [],
+        )?;
+    }
+    c.execute(&format!("UPDATE main.timeline SET target = '{NOTE_FAILED}' WHERE {waiting}"), []).map(drop)
+}
+
 impl Store {
     /// The oldest note still to go to `device`, marked as on its way in the same step: a
     /// note deleted before this is never taken, and one deleted or changed after it is
