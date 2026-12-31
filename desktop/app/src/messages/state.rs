@@ -449,6 +449,9 @@ pub(super) fn mark_open_read() {
         return;
     }
     let Some((device, thread, date)) = state(|s| {
+        if !s.shows_newest() {
+            return None;
+        }
         let thread = s.thread.clone().filter(|t| !t.starts_with("chat:"))?;
         let t = s.conversation(&thread).filter(|t| t.unread > 0)?;
         Some((s.device?, thread, t.date))
@@ -702,21 +705,34 @@ pub(crate) fn seen_for(device: DeviceId) -> HashMap<String, i64> {
         .unwrap_or_else(|| load_seen(device))
 }
 
-/// The conversation being read on `device`: open, and on screen.
+/// The conversation being read on `device`: open at its newest messages, and on screen.
 pub(crate) fn open_thread_of(device: DeviceId) -> Option<String> {
     if !on_screen() {
         return None;
     }
-    state(|s| if s.device == Some(device) { s.thread.clone() } else { None })
+    state(|s| if s.device == Some(device) && s.shows_newest() { s.thread.clone() } else { None })
 }
 
 /// Remembers reading the open conversation up to the latest message listed.
 pub(super) fn note_open_seen() -> Option<(DeviceId, HashMap<String, i64>)> {
     state(|s| {
+        if !s.shows_newest() {
+            return None;
+        }
         let thread = s.thread.clone()?;
         let date = s.conversation(&thread)?.date;
         note_seen(s, &thread, date)
     })
+}
+
+/// The open conversation went from the messages around a found one to its newest: those are
+/// read now.
+pub(super) fn read_to_newest() {
+    if on_screen() {
+        save_noted(note_open_seen());
+        mark_open_read();
+    }
+    crate::badges::publish();
 }
 
 /// Saves what [`note_seen`] noted, away from the interface's thread.

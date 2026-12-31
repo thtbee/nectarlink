@@ -721,6 +721,7 @@ fn send_text(device: DeviceId, thread: Option<String>, to: Vec<String>, name: St
     changed();
     if left_window {
         load_messages(None);
+        read_to_newest();
     }
     let is_new = thread.is_none();
     core_host::spawn(async move {
