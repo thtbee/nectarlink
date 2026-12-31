@@ -433,6 +433,8 @@ missing.
   文件夹同步不再处理手机回收站中的文件
 - In Steam's Game Mode, taps on the PC's screen land where you tap
   在 Steam 游戏模式下，点按电脑画面时会准确落在点按的位置
+- In Steam's Game Mode, closing the PC's screen on the phone ends the capture cleanly
+  在 Steam 游戏模式下，手机关闭电脑屏幕时会正常结束捕获
 - The phone app no longer crashes when a menu closes during a back swipe
   返回手势过程中菜单关闭时，手机应用不再崩溃
 - In Russian, the text about Elevated names the right Android versions
