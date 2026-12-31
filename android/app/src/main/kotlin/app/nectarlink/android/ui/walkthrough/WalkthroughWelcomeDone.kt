@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -26,6 +27,10 @@ import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.diag.Reports
+import app.nectarlink.android.elevated.Elevated
+import app.nectarlink.android.elevated.ShizukuElevated
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun WelcomeStepContent() {
@@ -68,6 +73,38 @@ internal fun PrivacyPointRow(
     }
 }
 
+/** How the running helper was started. */
+internal enum class ElevatedStart {
+    WIRELESS, USB, ROOT, SHIZUKU;
+
+    companion object {
+        fun of(root: Boolean, shizuku: Boolean, cable: Boolean): ElevatedStart = when {
+            root -> ROOT
+            shizuku -> SHIZUKU
+            cable -> USB
+            else -> WIRELESS
+        }
+    }
+}
+
+/** "Elevated", with how it was started. */
+@Composable
+private fun elevatedText(): String {
+    val context = LocalContext.current
+    val start = ElevatedStart.of(root = Elevated.rootActive, shizuku = Elevated.shizukuActive, cable = Elevated.cableHelper != null)
+    // Shizuku or Shevery, whichever this phone has.
+    val shizuku by produceState(ShizukuElevated.App.Shizuku, context) {
+        withContext(Dispatchers.IO) { ShizukuElevated.app(context) }?.let { value = it }
+    }
+    val how = when (start) {
+        ElevatedStart.WIRELESS -> return stringResource(R.string.walkthrough_done_power_elevated)
+        ElevatedStart.USB -> "USB"
+        ElevatedStart.ROOT -> "root"
+        ElevatedStart.SHIZUKU -> stringResource(shizuku.label)
+    }
+    return "${stringResource(R.string.walkthrough_power_elevated_title)} ($how)"
+}
+
 @Composable
 internal fun DoneStepContent(
     state: CoreState,
@@ -79,13 +116,11 @@ internal fun DoneStepContent(
     } else {
         noPcText
     }
-    val powerLevelText = stringResource(
-        when {
-            !state.hideElevated && state.elevated -> R.string.walkthrough_done_power_elevated
-            state.inputAccess -> R.string.walkthrough_done_power_assist
-            else -> R.string.walkthrough_done_power_standard
-        },
-    )
+    val powerLevelText = when {
+        !state.hideElevated && state.elevated -> elevatedText()
+        state.inputAccess -> stringResource(R.string.walkthrough_done_power_assist)
+        else -> stringResource(R.string.walkthrough_done_power_standard)
+    }
     val notifLabel = stringResource(R.string.walkthrough_perm_notif_title)
     val batteryLabel = stringResource(R.string.walkthrough_perm_battery_title)
     val callsLabel = stringResource(R.string.walkthrough_perm_calls_title)
