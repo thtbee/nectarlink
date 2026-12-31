@@ -2,12 +2,15 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.audio
 
+import android.Manifest
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.AudioManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import app.nectarlink.android.R
 import app.nectarlink.android.core.SystemRing
 import app.nectarlink.android.media.PcMedia
@@ -37,6 +40,11 @@ internal object PcSoundInBackground {
     }
 
     private fun tell(context: Context) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         PcMedia.createChannel(context)
         val notification = NotificationCompat.Builder(context, PcMedia.CHANNEL)
@@ -46,7 +54,6 @@ internal object PcSoundInBackground {
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
-        // Without the permission to notify it throws, and there's nothing to say it with.
         runCatching { NotificationManagerCompat.from(context).notify(TAG, NOTIFICATION_ID, notification) }
     }
 }
