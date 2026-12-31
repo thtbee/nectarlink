@@ -16,7 +16,7 @@ NectarLink for Windows and Linux includes an opt-in, loopback-only HTTP/JSON API
 | 1 | 0.1.0 | Devices, send, clipboard, notify, ring, Play on phone, camera, timeline. Notifications and messages from 0.1.6. |
 | 2 | 0.1.7 | A phone's switches and sessions, typing on it, its Messages, Calls, Photos and Apps and this PC's Deck a page at a time, and the actions on them. Stopping a ring. |
 | 3 | 0.1.8 | What a desktop widget shows, in one answer that waits for a change, and its buttons. |
-| 4 | 0.1.9 | Whether a phone has notifications to clear (`clearable`), and clearing them, for a desktop widget. |
+| 4 | 0.1.9 | Whether a phone has notifications to clear (`clearable`), and clearing them, for a desktop widget. What a tool does goes by [the same questions as for AI agents](#questions-and-the-activity-log). |
 
 Level 2 was worked out with @vladikchi for the Noctalia plugin (Discussion #511).
 
@@ -37,7 +37,7 @@ When enabled, NectarLink binds strictly to `127.0.0.1:<localApiPort>` (default `
 
 The token stays the same until you turn the API off, or until something else has its port when NectarLink starts: then `api-token.json` is removed, Settings says so, and the next start makes a new token. So read the file for each run rather than keep a copy.
 
-A tool with the token can send texts, place calls, send any file of yours and press Deck tiles without a question. For an AI agent, use [agent access](agents/README.md) instead: it asks you first.
+NectarLink asks you before a tool with the token sends a text, places a call, presses a Deck tile or sends a file from a folder you haven't chosen: see [Questions and the activity log](#questions-and-the-activity-log). For an AI agent, use [agent access](agents/README.md): there each agent has its own permissions.
 
 ---
 
@@ -50,10 +50,36 @@ A tool with the token can send texts, place calls, send any file of yours and pr
    ```
    Tokens are compared in constant time. Missing or invalid tokens receive `401 Unauthorized` (`{"ok":false,"error":"unauthorized"}`).
 3. **Browser Cross-Origin Protection**: Any HTTP request containing an `Origin` header (automatically attached by web browsers on cross-origin `fetch` / `XMLHttpRequest` calls) is rejected before routing with `403 Forbidden` (`{"ok":false,"error":"forbidden"}`).
-4. **Private data has its own switch**: a phone's notifications, conversations, call history and photos answer only while **Notifications and messages** is on (see [Notifications and messages](#notifications-and-messages)). Apps hidden in NectarLink stay out of every answer.
+4. **Private data has its own switch**: a phone's notifications, conversations, call history and photos answer only while **Notifications and messages** is on (see [Notifications and messages](#notifications-and-messages)). Apps hidden in NectarLink stay out of every answer. The chats of WhatsApp, Signal and other chat apps also need **Notifications** and **Messages** on for that phone in NectarLink, as they do for an AI agent.
 5. **A named phone is the only one used**: where a request takes `device`, it is a device's ID (as `GET /v1/devices` writes it), the start of one, its name, or part of its name. Use the ID where you can: a device can change its name. A whole name wins over part of another's only when you gave it on this PC. When that matches no paired device, or more than one, the request does nothing and answers `409` (`no_device`) or `404` (`unknown_device`), never another phone. Without `device`, the first online phone is used, else the first paired one.
 
-A route that takes longer than 25 seconds answers `504` (`{"ok":false,"error":"timeout"}`). An action may still have happened then. Past 64 requests at a time, `503` (`too_many_requests`).
+### Questions and the activity log
+
+What a tool does passes the same gateway as what an [AI agent](agents/README.md) does. The question comes up in NectarLink's window and names **Local automation API**; a tool can't answer it.
+
+| Asked | What |
+| --- | --- |
+| Every time | Sending a text, replying in a chat, placing a call. A Deck tile that runs a command, types text or shuts the PC down |
+| Until you pick **Always from this folder** | Sending files. The folders are under **Settings › AI agents › Folders agents can send files from**, one list for agents and tools. A file in one goes without a question |
+| Until you pick **Always allow for tools** | Opening a link on a device, answering, declining or silencing a call, copying a photo to the PC, opening the phone's screen or an app in a window, changing a phone's switch, typing on the phone. Any other Deck tile, each by itself |
+| Never | Everything else: ringing, the clipboard, `notify`, Play on phone, the camera, a widget's buttons, reading |
+
+Files and folders that hold keys or logins are refused, wherever they are. **Settings › AI agents** lists what you always allow, with **Ask again**, and what tools did, under **Activity**. Reading isn't listed. Agent access can stay off for all of this.
+
+The request waits for your answer, up to 45 seconds for each question (`/v1/send` can have two, for its files and its link), so give it that long. Nothing happens unless the answer is `"ok": true`:
+
+| Answer | Meaning |
+| --- | --- |
+| `403` `denied_by_user` | You said no. After three in ten minutes the API is paused |
+| `403` `paused` | The API is paused. **Resume** is under **Settings › AI agents** |
+| `403` `denied` | Not allowed: the device's own permission is off, or the file holds keys or logins |
+| `409` `waiting_for_user` | No answer yet. The window stays for two minutes: send the same request again, and it goes once you allow it |
+| `409` `not_answered` | The window closed without an answer |
+| `429` `rate_limited` | Too many: 5 texts, replies and calls in a minute and 30 in a day, or three questions waiting already |
+
+These carry a `message` too, in English.
+
+A route that takes longer than 25 seconds, not counting your answers, answers `504` (`{"ok":false,"error":"timeout"}`). An action may still have happened then. Past 64 requests at a time, `503` (`too_many_requests`).
 
 ---
 
@@ -148,6 +174,8 @@ Sends files, a URL, or text to a paired phone (defaults to the first online or p
 ```
 
 `409` with `no_device` when no phone is paired or `device` names none, and `unavailable` while the app is still starting; nothing is sent then.
+
+Files from a folder you haven't chosen, and a `url`, [ask you first](#questions-and-the-activity-log). When one part isn't allowed, nothing is sent. `400` with `invalid_path` for a path that isn't absolute or is on the network, and `invalid_url` for an address that isn't `http` or `https`.
 
 Folders go with everything in them, but empty folders and symbolic links are left out. `400` with `nothing_to_send` when that leaves no file and there's no `url` or `text` either.
 
@@ -442,7 +470,7 @@ Each paired phone's sessions, and which it can start now.
 
 ### `POST /v1/session`
 
-Starts or stops a session, as the app's own buttons do. The phone may still ask its user (to share its screen, say), and the first time this PC's sound goes to a phone, the PC asks.
+Starts or stops a session, as the app's own buttons do. Opening `screen` [asks you first](#questions-and-the-activity-log). The phone may still ask its user (to share its screen, say), and the first time this PC's sound goes to a phone, the PC asks.
 
 **Request Body**:
 ```json
@@ -458,7 +486,7 @@ Starts or stops a session, as the app's own buttons do. The phone may still ask 
 
 ### `POST /v1/type`
 
-Types text on a phone whose `keyboard` session is on: up to 16 KiB, in order with anything else typed.
+Types text on a phone whose `keyboard` session is on: up to 16 KiB, in order with anything else typed. It [asks you first](#questions-and-the-activity-log).
 
 **Request Body**:
 ```json
@@ -474,7 +502,7 @@ The phone doesn't confirm typing, so `sent` means it went to the phone. Errors: 
 
 ### `POST /v1/phone-toggle`
 
-Changes one of a phone's switches: `dnd`, `ringer`, `flashlight`, `wifi`, `bluetooth` or `hotspot`. The ringer takes `mode` (`ring`, `vibrate` or `silent`), the others `on`. Turning Wi-Fi off can cut the phone off from the PC, so it also needs `"confirm_disconnect": true`.
+Changes one of a phone's switches: `dnd`, `ringer`, `flashlight`, `wifi`, `bluetooth` or `hotspot`. The ringer takes `mode` (`ring`, `vibrate` or `silent`), the others `on`. Turning Wi-Fi off can cut the phone off from the PC, so it also needs `"confirm_disconnect": true`. It [asks you first](#questions-and-the-activity-log).
 
 **Request Body**:
 ```json
@@ -578,7 +606,7 @@ nectarlink-agent widget pause --player org.example.music --device a1b2c3...
 nectarlink-agent widget send --device a1b2c3... -- photo.jpg notes.pdf
 ```
 
-`send` is [`POST /v1/send`](#post-v1send) for files and folders, with that answer and its errors; one more, `invalid_path`, is for a name that isn't UTF-8. Put `--` before the files, so a name that starts with `-` stays a name.
+`send` is [`POST /v1/send`](#post-v1send) for files and folders, with that answer and its errors; one more, `invalid_path`, is for a name that isn't UTF-8. Put `--` before the files, so a name that starts with `-` stays a name. It waits up to 48 seconds, so for your answer too.
 
 It also answers `{"ok":false,"error":"api_off"}` while the API is off, and `app_closed` while NectarLink isn't running or something else answers on its port, both with exit code 3. With `--since` it takes 5 seconds over an error, so a widget can run it again each time it ends. `--follow` says an error once and goes on when NectarLink is back.
 
@@ -634,7 +662,7 @@ Does something on a page: sends a text or reply, dials, fetches a photo, opens a
 
 | `action` | Takes |
 | --- | --- |
-| `sms` | `text` and `recipients` (up to 10 numbers) |
+| `sms` | `text` (up to 1600 characters) and `recipients` (up to 10 numbers) |
 | `reply` | `id` (a `chat:...` conversation that can be replied to) and `text` |
 | `dial` | `text`: the number (digits, spaces and `+ * # ( ) -`) |
 | `photo` | `id` of a photo: its original comes to this PC like any received file |
@@ -649,7 +677,7 @@ Does something on a page: sends a text or reply, dials, fetches a photo, opens a
 
 `request_only` means it was asked for; the phone doesn't confirm. `photo` answers with `transfer`, the ID of the transfer that brings it.
 
-An action needs `"confirm": true` and a `request_id` (16 to 128 letters, digits and `-`) it hasn't seen, and runs once: a `request_id` is used up even when the action fails, so a tool never sends the same action twice by mistake. One action runs at a time. Errors: `400` with `invalid_json` or `invalid_action`; `403` with `feature_denied` or `restart_not_allowed`; `404` with `chat_unavailable`; `409` with `busy` (another action is running; the `request_id` isn't used up), `duplicate_request`, `no_call`, `no_app`, `no_tile`, `unavailable`, `action_failed_check_phone` (the phone said no or couldn't be reached), `uncertain_check_phone` (no answer in 20 seconds: it may have happened, so check before trying again) or `request_limit_restart_required` (10,000 actions in a day; a `request_id` is forgotten after 24 hours).
+An action needs `"confirm": true` and a `request_id` (16 to 128 letters, digits and `-`) it hasn't seen, and runs once: a `request_id` is used up even when the action fails, so a tool never sends the same action twice by mistake. One action runs at a time, and one that waits for [your answer](#questions-and-the-activity-log) is running. To send an action again after `waiting_for_user`, use a new `request_id`. Errors: `400` with `invalid_json` or `invalid_action`; `403` with `feature_denied` or `restart_not_allowed`; `404` with `chat_unavailable`; `409` with `busy` (another action is running; the `request_id` isn't used up), `duplicate_request`, `no_call`, `no_app`, `no_tile`, `unavailable`, `action_failed_check_phone` (the phone said no or couldn't be reached), `uncertain_check_phone` (no answer in 20 seconds: it may have happened, so check before trying again) or `request_limit_restart_required` (10,000 actions in a day; a `request_id` is forgotten after 24 hours).
 
 ---
 

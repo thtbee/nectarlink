@@ -81,6 +81,15 @@ the confirmation window; allowing and denying always stay in NectarLink. On macO
 whether notifications stay on screen is controlled in System Settings ›
 Notifications › NectarLink.
 
+## Scripts and tools
+
+Launchers, panels and scripts that use the [local automation API](../api.md) (**Settings ›
+Connection**) are asked about in the same window, as **Local automation API**. They send files
+without a question only from the folders you chose, which are one list for agents and tools, and
+what they do is under **Activity**. Once a tool has done something, the API is in the list of
+agents, where you can pause it or have it **Ask again**. **Let AI agents use NectarLink** can stay
+off for this.
+
 ## What agents can never do
 
 Pair or unpair devices, change permissions, read keys or passwords, update or

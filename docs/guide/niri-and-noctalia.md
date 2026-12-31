@@ -40,4 +40,4 @@ To set it up:
 4. Run NectarLink and Noctalia as the same user, with NectarLink's usual data folder: the plugin reads the API's key from `~/.local/share/Nectarlink/api-token.json`.
 5. If Noctalia runs with an HTTP proxy set, add `127.0.0.1` to `no_proxy`. The plugin won't send NectarLink's key through a proxy.
 
-Actions in the panel do what the app's own buttons do, and the phone may still ask first: sharing its screen, for example. Turning off the phone's Wi-Fi can cut it off from the PC; NectarLink does it only when the plugin says you confirmed.
+Actions in the panel do what the app's own buttons do. NectarLink asks you in its window before a text, a reply or a call goes out, each time; for most others you can pick **Always allow for tools** once. The phone may still ask too: sharing its screen, for example. Turning off the phone's Wi-Fi can cut it off from the PC; NectarLink does it only when the plugin says you confirmed.

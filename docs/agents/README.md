@@ -6,6 +6,10 @@ decision is [ADR 0010](../adr/0010-agent-access.md).
 
 ## Three ways in, one set of rules
 
+Tools that use the [local automation API](../api.md) pass the same gateway, with
+the same questions, chosen folders and activity log. To the gateway they are one
+client, which has the API's own switch instead of a token and permissions.
+
 Every request goes to the running desktop app, which checks it the same way
 whichever way it came:
 
