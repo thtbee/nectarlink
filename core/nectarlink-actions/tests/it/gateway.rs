@@ -977,3 +977,47 @@ async fn a_yes_after_the_api_went_off_does_nothing() {
     });
     assert_eq!(asked.unwrap_err().code, Code::Denied);
 }
+
+/// Three no's to one tool stop what asks, and nothing else: a widget's buttons go on, and so
+/// does what the user allowed for good. The user's own pause stops all of it.
+#[tokio::test(start_paused = true)]
+async fn the_two_pauses_of_the_local_api() {
+    let api = nectarlink_actions::store::API_CLIENT;
+    let host = FakeHost { answers: Mutex::new(vec![Decision::AllowAlways]), ..Default::default() };
+    let s = deck_setup(host, &[(Scope::Deck, Access::Write)]);
+    let press = |tile: &'static str| s.gw.api("deck.run", json!({ "tile": tile }));
+    let copy = || s.gw.api("clipboard.set", json!({ "text": "hi" }));
+    press("play").await.unwrap().done(true);
+    for _ in 0..3 {
+        assert_eq!(press("night").await.unwrap_err().code, Code::ConfirmDenied);
+    }
+    let client = s.gw.store().api_client().unwrap();
+    assert!(client.asks_paused && !client.paused);
+
+    let asked = || s.host.asked.lock().unwrap().len();
+    assert_eq!(asked(), 4);
+    for _ in 0..20 {
+        assert_eq!(press("backup").await.unwrap_err().code, Code::ClientPaused);
+    }
+    assert_eq!(asked(), 4, "the user isn't asked");
+    let rows = s.gw.store().activity(Some(api), 50).unwrap();
+    assert_eq!(rows.iter().filter(|row| row.decision == "refused").count(), 5, "the rest share a row");
+    copy().await.unwrap().done(true);
+    press("play").await.unwrap().done(true);
+    // An agent has its own no's.
+    assert_eq!(code(&s, "deck.run", json!({ "tile": "restart" })).await, Code::Unsupported);
+
+    s.gw.store().change_client(api, |c| c.paused = true).unwrap();
+    assert_eq!(copy().await.unwrap_err().code, Code::ClientPaused);
+    assert_eq!(press("play").await.unwrap_err().code, Code::ClientPaused);
+
+    // Resumed, it asks again.
+    s.gw.store()
+        .change_client(api, |c| {
+            c.paused = false;
+            c.asks_paused = false;
+        })
+        .unwrap();
+    copy().await.unwrap().done(true);
+    assert_eq!(press("backup").await.unwrap_err().code, Code::ConfirmDenied);
+}

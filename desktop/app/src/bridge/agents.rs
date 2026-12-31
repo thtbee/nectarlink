@@ -29,7 +29,7 @@ pub mod qobject {
         #[qml_element]
         #[qml_singleton]
         /// The agents, and the local automation API (`api`) once a tool used it, as JSON:
-        /// `[{ id, label, name, api, kind, preset, grants, devices, remembered, paused,
+        /// `[{ id, label, name, api, kind, preset, grants, devices, remembered, paused, asksPaused,
         /// lastUsed }]`. `devices` is null for an agent that may use all of them. Kept up to date
         /// while the page shows (`showPage`), as is `activity`.
         #[qproperty(QString, clients)]
@@ -215,6 +215,7 @@ fn client_json(c: &nectarlink_actions::Client) -> Value {
         "devices": c.devices,
         "remembered": remembered,
         "paused": c.paused,
+        "asksPaused": c.asks_paused,
         "lastUsed": c.last_used.unwrap_or(0),
     })
 }
@@ -264,6 +265,12 @@ fn set_level(c: &mut nectarlink_actions::Client, scope: nectarlink_actions::Scop
     for action in nectarlink_actions::registry::all().iter().filter(|a| a.scope == scope) {
         c.remembered.retain(|r| action_of(r) != action.id);
     }
+}
+
+/// Pauses a client, or resumes it from either pause.
+fn pause(c: &mut nectarlink_actions::Client, paused: bool) {
+    c.paused = paused;
+    c.asks_paused = false;
 }
 
 /// Limits an agent to `paired`, or lifts its limit.
@@ -360,7 +367,7 @@ impl qobject::Agents {
     }
 
     pub fn set_paused(&self, id: &QString, paused: bool) {
-        crate::agents::update_client(&String::from(id), |c| c.paused = paused);
+        crate::agents::update_client(&String::from(id), |c| pause(c, paused));
     }
 
     pub fn answer(&self, id: &QString, decision: &QString) {
@@ -587,6 +594,7 @@ mod tests {
             devices: None,
             remembered: ["files.send".to_owned(), "phone.settings_set".to_owned()].into(),
             paused: false,
+            asks_paused: false,
             created: 1,
             last_used: None,
         }
@@ -671,6 +679,18 @@ mod tests {
             "one without is shown so"
         );
         assert!(json["photos"][1].as_str().unwrap().ends_with("b.jpg"));
+    }
+
+    #[test]
+    fn resume_ends_both_pauses() {
+        let mut c = client();
+        c.asks_paused = true;
+        let json = client_json(&c);
+        assert_eq!((&json["paused"], &json["asksPaused"]), (&json!(false), &json!(true)));
+        pause(&mut c, false);
+        assert!(!c.paused && !c.asks_paused);
+        pause(&mut c, true);
+        assert!(c.paused && !c.asks_paused);
     }
 
     #[test]
