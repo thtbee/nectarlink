@@ -33,6 +33,10 @@ Item {
 
         function cleanup() {
             init()
+            DeviceList.clear()
+            DeviceList.revision += 1
+            PhoneMic.device = ""
+            PhoneMic.phase = "off"
             PhoneMic.output = ""
             PhoneMic.cable = false
         }
@@ -74,6 +78,29 @@ Item {
             PhoneMic.autoStart = false
             PhoneMic.output = ""
             compare(row.reason, "")
+        }
+
+        function test_with_two_phones_one_is_chosen() {
+            const phone = (id, name, kind) => DeviceList.append({ deviceId: id, name: name, kind: kind, os: kind === "desktop" ? "windows" : "android", online: true, proximity: "", awayControl: false })
+            phone("pc", "Desk", "desktop")
+            phone("a", "Pixel", "phone")
+            DeviceList.revision += 1
+            PhoneMic.device = "a"
+            const page = make()
+            const row = findChild(page, "micPhoneRow")
+            verify(row && !row.visible, "one phone is no choice")
+
+            phone("b", "Tab", "tablet")
+            DeviceList.revision += 1
+            tryVerify(() => row.visible)
+            const chips = findChild(page, "micPhoneRepeater")
+            compare(chips.count, 2)
+            verify(chips.itemAt(0).selected && !chips.itemAt(1).selected)
+            chips.itemAt(1).clicked()
+            compare(PhoneMic.device, "b")
+            verify(chips.itemAt(1).selected)
+            PhoneMic.phase = "live"
+            verify(!chips.itemAt(0).enabled, "it's on: stop it first")
         }
 
         function test_a_mac_doesnt_offer_it() {

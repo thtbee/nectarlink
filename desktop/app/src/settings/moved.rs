@@ -44,9 +44,11 @@ impl Settings {
             self.shelf_device = Some(new.to_owned());
             moved = true;
         }
-        if self.webcam_phone.as_deref() == Some(old) {
-            self.webcam_phone = Some(new.to_owned());
-            moved = true;
+        for phone in [&mut self.webcam_phone, &mut self.phone_mic_phone] {
+            if phone.as_deref() == Some(old) {
+                *phone = Some(new.to_owned());
+                moved = true;
+            }
         }
         if self.beside_places.iter().any(|p| p.device == old) {
             // The place chosen for the new one stays.
@@ -119,6 +121,7 @@ impl Settings {
         gone |= self.forget_speaker(device);
         gone |= one(&mut self.shelf_device, device);
         gone |= one(&mut self.webcam_phone, device);
+        gone |= one(&mut self.phone_mic_phone, device);
         for beside in [&mut self.phone_beside, &mut self.phone_beside_last] {
             if *beside == device {
                 beside.clear();
@@ -171,6 +174,7 @@ mod tests {
             rail_devices: vec!["other".into(), "old".into()],
             shelf_device: Some("old".into()),
             webcam_phone: Some("old".into()),
+            phone_mic_phone: Some("old".into()),
             stream_pc_audio_to_phone: true,
             pc_audio_phone: Some("old".into()),
             phone_beside: "old".into(),
@@ -226,7 +230,7 @@ mod tests {
         assert_eq!(s.phone_beside_last, "new");
         let around: Vec<&str> = s.beside_places.iter().map(|p| p.device.as_str()).collect();
         assert_eq!(around, ["new", "other"]);
-        assert_eq!(s.webcam_phone.as_deref(), Some("new"));
+        assert_eq!((s.webcam_phone.as_deref(), s.phone_mic_phone.as_deref()), (Some("new"), Some("new")));
         assert_eq!((s.stream_pc_audio_to_phone, s.pc_audio_phone.as_deref()), (false, None), "it asks again");
         assert_eq!(s.device_nicknames["new"], "Mine");
         assert_eq!(s.pinned_apps["new"], ["b"], "chosen since: it stays");
