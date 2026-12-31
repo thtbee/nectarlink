@@ -526,6 +526,8 @@ pub enum PcUnlockRefusal {
     NotReady,
     /// The PC is already waiting on an unlock from a phone.
     Busy,
+    /// The PC was asked too often, and takes no more for some minutes.
+    TooOften,
 }
 
 impl From<core::unlock::PcUnlockRefusal> for PcUnlockRefusal {
@@ -539,6 +541,7 @@ impl From<core::unlock::PcUnlockRefusal> for PcUnlockRefusal {
             R::NotEnrolled => PcUnlockRefusal::NotEnrolled,
             R::NotReady => PcUnlockRefusal::NotReady,
             R::Busy => PcUnlockRefusal::Busy,
+            R::TooOften => PcUnlockRefusal::TooOften,
         }
     }
 }

@@ -468,6 +468,7 @@
     <string name="pc_unlock_not_enrolled">لم يتم إعداد فتح القفل باستخدام هذا الهاتف للحساب على %1$s. فعّله في NectarLink على الكمبيوتر.</string>
     <string name="pc_unlock_not_ready">لا يمكن فتح قفل %1$s من هنا الآن. أعد تشغيل NectarLink على جهاز الكمبيوتر، ثم حاول مرة أخرى.</string>
     <string name="pc_unlock_busy">جارٍ فتح قفل %1$s بالفعل. حاول مرة أخرى بعد بضع ثوانٍ.</string>
+    <string name="pc_unlock_too_often">طُلب فتح قفل %1$s مرات كثيرة. انتظر 15 دقائق، أو افتح قفله على الكمبيوتر.</string>
     <string name="action_sleep_pc">سكون</string>
     <string name="action_hibernate_pc">إسبات</string>
     <string name="action_phone_sound_on_pc">تشغيل صوت الهاتف على الكمبيوتر</string>

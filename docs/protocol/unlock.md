@@ -115,6 +115,7 @@ with one of these messages saying which check failed:
 | `from-phone: not enrolled` | The signed-in user isn't set up to unlock with this phone |
 | `from-phone: not ready` | The PC can't unlock with a phone right now (its unlock service isn't running) |
 | `from-phone: busy` | A request from a phone is already waiting |
+| `from-phone: too often` | Phones asked too often without an unlock that worked: the PC takes no more for some minutes (from 0.1.9) |
 
 A phone matches the message exactly; any other `DENIED` (PCs before 0.1.7
 send `unlock needs an enrolled phone and a locked session`) is a plain refusal.

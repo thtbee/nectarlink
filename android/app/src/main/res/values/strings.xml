@@ -498,6 +498,7 @@
     <string name="pc_unlock_not_enrolled">Unlocking with this phone isn\'t set up for the account on %1$s. Turn it on in NectarLink on the PC.</string>
     <string name="pc_unlock_not_ready">%1$s can\'t be unlocked from here right now. Restart NectarLink on the PC, then try again.</string>
     <string name="pc_unlock_busy">%1$s is already being unlocked. Try again in a few seconds.</string>
+    <string name="pc_unlock_too_often">%1$s was asked to unlock too often. Wait 15 minutes, or unlock it on the PC.</string>
     <string name="action_sleep_pc">Sleep</string>
     <string name="action_hibernate_pc">Hibernate</string>
     <string name="action_phone_sound_on_pc">Play phone sound on the PC</string>
