@@ -30,6 +30,17 @@ class AppDisplayFlagsTest {
         assertEquals(0, flags and AppDisplay.DEVICE_DISPLAY_GROUP)
     }
 
+    /** Only a display whose app came from the phone sends it back there when the display goes; any other ends its apps. */
+    @Test
+    fun onlyADisplayWithAnAppFromThePhoneKeepsItsTasks() {
+        for (virtualDevice in listOf(true, false)) {
+            val usual = AppDisplay.displayFlags(sdk = 35, public = true, virtualDevice = virtualDevice)
+            assertNotEquals(0, usual and AppDisplay.DESTROY_CONTENT_ON_REMOVAL)
+            val kept = AppDisplay.displayFlags(sdk = 35, public = true, virtualDevice = virtualDevice, keepsTasks = true)
+            assertEquals(usual and AppDisplay.DESTROY_CONTENT_ON_REMOVAL.inv(), kept)
+        }
+    }
+
     @Test
     fun privateDisplayLeavesOutPublic() {
         val flags = AppDisplay.displayFlags(sdk = 34, public = false, virtualDevice = false)

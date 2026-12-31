@@ -2774,6 +2774,9 @@ object Elevated {
     /** True when the shell helper is running and can list/open owned secondary app profiles. */
     val supportsAppProfiles: Boolean get() = HelperOffers.appProfiles(helperConnected)
 
+    /** Whether an app window can go on with what its app has open on the phone, and give it back. */
+    val supportsAppContinue: Boolean get() = HelperOffers.appContinue(helperConnected, Build.VERSION.SDK_INT)
+
     /**
      * True when a PC may look after this phone's apps through the shell
      * helper (#762): it runs, and NectarLink runs for the phone's main user,
@@ -2918,6 +2921,10 @@ object Elevated {
      * [width] × [height] pixels at [dpi], and streams it on the returned
      * stream (packets as [AppDisplay] writes them). Null when Elevated
      * isn't running.
+     *
+     * With [continues], the window goes on with what the app has open on the
+     * phone; with [unlessInFront], it ends at once while the phone shows the
+     * app. Both only through the helper: the system service opens it as ever.
      */
     fun openApp(
         pkg: String,
@@ -2928,9 +2935,11 @@ object Elevated {
         fps: Int,
         codec: String = "h264",
         userId: Int = 0,
+        continues: Boolean = false,
+        unlessInFront: Boolean = false,
     ): ElevatedDisplayStream? {
         if (!PACKAGE.matches(pkg) || userId !in 0..MAX_APP_USER) return null
-        if (userId == 0) {
+        if (userId == 0 && !(continues && supportsAppContinue)) {
             val client = activeService(NectarlinkServiceContract.CAP_APP_VIRTUAL_DISPLAY)
             if (client != null) {
                 val session = client.openAppDisplay(pkg, width, height, dpi, bitrate, fps, codec) ?: return null
@@ -2943,11 +2952,7 @@ object Elevated {
             }
         }
         val (port, token) = helper ?: return null
-        val command = if (userId > 0) {
-            "V $width $height $dpi $bitrate $fps $pkg $codec $userId"
-        } else {
-            "V $width $height $dpi $bitrate $fps $pkg $codec"
-        }
+        val command = HelperOffers.windowLine("V $width $height $dpi $bitrate $fps $pkg $codec", userId, continues, unlessInFront)
         return runCatching {
             SocketDisplayStream(HelperProof.open(port, token, command, PROOF_MS))
         }.onFailure { Log.w(TAG, "can't open an app window", it) }.getOrNull()

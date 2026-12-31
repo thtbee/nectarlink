@@ -46,10 +46,10 @@ internal const val COMPILE_APP_COMMAND = "cmd package compile -m speed-profile $
  * Any of these after `@display ` goes to that display (an app window's).
  *
  * A connection whose first line is
- *   V width height dpi bitrate fps package [codec [userId]]
+ *   V width height dpi bitrate fps package [codec [userId [how...]]]
  * is an app window instead: the helper makes it a display of its own, runs
  * the app there and streams the display's video back on that connection
- * (see [AppDisplay]); a `K` line asks for a keyframe; closing the
+ * (see [AppDisplay]; how: [CONTINUE], [UNLESS_IN_FRONT]); a `K` line asks for a keyframe; closing the
  * connection closes the window.
  *
  * A first line of `A` streams the phone's sound instead, `CALL` carries the
@@ -115,6 +115,10 @@ object InputServer {
      * the phone's own glass, which the viewer's touches aren't.
      */
     internal const val VIEWER = "VW"
+    /** On a `V` line: go on with what the app has open on the phone. */
+    internal const val CONTINUE = "continue"
+    /** On a `V` line: not while the app is in front on the phone. */
+    internal const val UNLESS_IN_FRONT = "unless-in-front"
     /** Nobody sees this screen any more. */
     internal const val VIEWER_GONE = "VX"
     /** Told to the app: someone touched the phone itself, at most once a second. Never where. */
@@ -3281,6 +3285,7 @@ object InputServer {
         val userArg = parts.getOrNull(8)?.takeIf { it.isNotEmpty() }
         val userId = if (userArg != null) parseAppWindowUser(userArg) ?: return else 0
         if (pkg == "-" && userId != 0) return
+        val how = parts.drop(9)
         if (width !in 16..4096 || height !in 16..4096 || dpi !in 72..1000) return
         val profile = if (userId > 0) {
             val listed = lastSecondaryAppList ?: return
@@ -3332,7 +3337,16 @@ object InputServer {
             window.stop()
         }.start()
         try {
-            runCatching { window.run(pkg, client.getOutputStream(), userId, cloned = profile?.kind == "clone") }.onFailure { e ->
+            runCatching {
+                window.run(
+                    pkg,
+                    client.getOutputStream(),
+                    userId,
+                    cloned = profile?.kind == "clone",
+                    continues = CONTINUE in how,
+                    unlessInFront = UNLESS_IN_FRONT in how,
+                )
+            }.onFailure { e ->
                 // Reflection wraps the real failure; report the innermost one, with where it happened.
                 var cause: Throwable = e
                 while (cause.cause != null && cause.cause !== cause) cause = cause.cause!!
