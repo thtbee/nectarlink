@@ -131,6 +131,9 @@ Item {
         readonly property HomeGallerySheet gallerySheet: gallerySheet
     }
 
+    // More to scroll at the bottom, while a question stands in the window's corner.
+    property real bottomRoom: 0
+
     visible: active
     readonly property bool resizing: Window.window && Window.window.resizing ? true : false
     // The pointer moving over Home wakes the Try Hive sample comb (hiveInvite).
@@ -237,7 +240,7 @@ Item {
     Flickable {
         id: homeFlick
         anchors.fill: parent
-        contentHeight: column.height + Theme.pageTop + Theme.contentPadding
+        contentHeight: column.height + Theme.pageTop + Theme.contentPadding + page.bottomRoom
         boundsBehavior: Flickable.StopAtBounds
         clip: true
 
@@ -585,24 +588,32 @@ Item {
                 : home.path === "relay" ? Icons.globe
                 : Icons.wifi
         }
-        function linkText() {
+        // `ms`: the delay to say, for one that isn't the phone's own.
+        function linkText(ms) {
             if (!home.online)
                 return !home.reconnect ? qsTr("Not reconnecting")
                     : home.lastSeen > 0 ? qsTr("Offline · %1").arg(page.relativeTime(home.lastSeen))
                                         : qsTr("Offline")
             // Seconds of delay say nothing useful, and a round trip of 0 isn't known yet.
-            const timed = home.rttMs >= 1 && home.rttMs < 1000
+            const rtt = ms === undefined ? home.rttMs : ms
+            const timed = rtt >= 1 && rtt < 1000
             switch (home.path) {
-            case "relay": return timed ? qsTr("Away · %1 ms").arg(home.rttMs) : qsTr("Away")
+            case "relay": return timed ? qsTr("Away · %1 ms").arg(rtt) : qsTr("Away")
             case "bluetooth": return qsTr("Bluetooth: notifications, texts and calls")
-            case "usbnet": return timed ? qsTr("USB network · %1 ms").arg(home.rttMs) : qsTr("USB network")
-            case "usb": return timed ? qsTr("USB · %1 ms").arg(home.rttMs) : qsTr("USB")
+            case "usbnet": return timed ? qsTr("USB network · %1 ms").arg(rtt) : qsTr("USB network")
+            case "usb": return timed ? qsTr("USB · %1 ms").arg(rtt) : qsTr("USB")
             }
             // A direct link while the phone isn't on Wi-Fi but has mobile
             // data: the PC is on the phone's hotspot (#1351).
             if (home.wifiBars < 0 && home.cellBars >= 0)
-                return qsTr("Hotspot") + (timed ? qsTr(" · %1 ms").arg(home.rttMs) : "")
-            return timed ? qsTr("Wi‑Fi · %1 ms").arg(home.rttMs) : qsTr("Wi‑Fi")
+                return qsTr("Hotspot") + (timed ? qsTr(" · %1 ms").arg(rtt) : "")
+            return timed ? qsTr("Wi‑Fi · %1 ms").arg(rtt) : qsTr("Wi‑Fi")
+        }
+        // The same in a word or two, for where it would be cut.
+        function linkWord() {
+            if (!home.online)
+                return qsTr("Offline")
+            return home.path === "bluetooth" ? qsTr("Bluetooth") : home.linkText(0)
         }
         function batteryText() {
             if (home.battery < 0)

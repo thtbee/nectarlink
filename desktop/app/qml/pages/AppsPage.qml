@@ -714,6 +714,7 @@ Item {
 
                 Txt {
                     visible: head.groupsShown
+                    width: parent.width
                     role: "label"
                     muted: true
                     text: qsTr("Groups")
@@ -731,6 +732,7 @@ Item {
                 Divider { width: grid.width; visible: head.groupsShown && (page.pinned.length > 0 || page.recentShown.length > 0) }
                 Txt {
                     visible: head.rows && page.pinned.length > 0
+                    width: parent.width
                     role: "label"
                     muted: true
                     text: qsTr("Pinned")
@@ -743,6 +745,7 @@ Item {
                 Divider { width: grid.width; visible: head.rows && page.pinned.length > 0 && page.recentShown.length > 0 }
                 Txt {
                     visible: head.rows && page.recentShown.length > 0
+                    width: parent.width
                     role: "label"
                     muted: true
                     text: qsTr("Recent")
@@ -765,6 +768,7 @@ Item {
                 Divider { width: grid.width; visible: head.rows }
                 Txt {
                     objectName: "leadHeading"
+                    width: parent.width
                     topPadding: 4
                     role: "label"
                     muted: true
