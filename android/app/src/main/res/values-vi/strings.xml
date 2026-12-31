@@ -469,7 +469,7 @@
 <string name="pc_unlock_not_enrolled">Mở khóa bằng điện thoại này chưa được thiết lập cho tài khoản trên %1$s. Hãy bật trong NectarLink trên PC.</string>
 <string name="pc_unlock_not_ready">Hiện không thể mở khóa %1$s từ đây. Hãy khởi động lại NectarLink trên PC, rồi thử lại.</string>
 <string name="pc_unlock_busy">%1$s đang được mở khóa. Hãy thử lại sau vài giây.</string>
-<string name="pc_unlock_too_often">%1$s đã được yêu cầu mở khóa quá nhiều lần. Hãy chờ 15 phút hoặc mở khóa trên PC.</string>
+<string name="pc_unlock_too_often">%1$s đã được yêu cầu mở khóa quá nhiều lần. Hãy thử lại sau hoặc mở khóa trên PC.</string>
 <string name="action_sleep_pc">Ngủ</string>
 <string name="action_hibernate_pc">Ngủ đông</string>
 <string name="action_phone_sound_on_pc">Phát âm thanh điện thoại trên PC</string>

@@ -474,7 +474,7 @@
     <string name="pc_unlock_not_enrolled">باز کردن قفل با این گوشی برای حساب روی %1$s راه‌اندازی نشده است. آن را در NectarLink کامپیوتر روشن کنید.</string>
     <string name="pc_unlock_not_ready">الان نمی‌شود قفل %1$s را از اینجا باز کرد. NectarLink را روی کامپیوتر ببندید و باز کنید و دوباره امتحان کنید.</string>
     <string name="pc_unlock_busy">قفل %1$s همین حالا در حال باز شدن است. چند ثانیه دیگر دوباره امتحان کنید.</string>
-    <string name="pc_unlock_too_often">باز کردن قفل %1$s بیش از حد درخواست شده است. ۱۵ دقیقه صبر کنید یا قفل را روی خود کامپیوتر باز کنید.</string>
+    <string name="pc_unlock_too_often">باز کردن قفل %1$s بیش از حد درخواست شده است. بعداً دوباره امتحان کنید یا قفل را روی خود کامپیوتر باز کنید.</string>
     <string name="action_sleep_pc">حالت خواب</string>
     <string name="action_hibernate_pc">خواب زمستانی</string>
     <string name="action_phone_sound_on_pc">پخش صدای گوشی روی کامپیوتر</string>

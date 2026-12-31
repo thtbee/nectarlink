@@ -472,7 +472,7 @@
     <string name="pc_unlock_not_enrolled">O desbloqueio com este celular não está configurado para a conta em %1$s. Ative no NectarLink no PC.</string>
     <string name="pc_unlock_not_ready">Não é possível desbloquear %1$s daqui agora. Reinicie o NectarLink no PC e tente novamente.</string>
     <string name="pc_unlock_busy">%1$s já está sendo desbloqueado. Tente novamente em alguns segundos.</string>
-    <string name="pc_unlock_too_often">O desbloqueio de %1$s foi pedido vezes demais. Espere 15 minutos ou desbloqueie no PC.</string>
+    <string name="pc_unlock_too_often">O desbloqueio de %1$s foi pedido vezes demais. Tente de novo mais tarde ou desbloqueie no PC.</string>
     <string name="action_sleep_pc">Suspender</string>
     <string name="action_hibernate_pc">Hibernar</string>
     <string name="action_phone_sound_on_pc">Tocar o som do celular no PC</string>

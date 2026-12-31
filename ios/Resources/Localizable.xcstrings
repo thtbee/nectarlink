@@ -72584,103 +72584,103 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ was asked to unlock too often. Wait 15 minutes, or unlock it on the PC."
+            "value" : "%@ was asked to unlock too often. Try again later, or unlock it on the PC."
           }
         },
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "طُلب فتح قفل %@ مرات كثيرة. انتظر 15 دقيقة، أو افتح قفله على الكمبيوتر."
+            "value" : "طُلب فتح قفل %@ مرات كثيرة. حاول مرة أخرى لاحقًا، أو افتح قفله على الكمبيوتر."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ sollte zu oft entsperrt werden. Warte 15 Minuten oder entsperre am PC."
+            "value" : "%@ sollte zu oft entsperrt werden. Versuch es später noch einmal oder entsperre am PC."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se ha pedido desbloquear %@ demasiadas veces. Espera 15 minutos o desbloquéalo en el PC."
+            "value" : "Se ha pedido desbloquear %@ demasiadas veces. Inténtalo más tarde o desbloquéalo en el PC."
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "باز کردن قفل %@ بیش از حد درخواست شده است. ۱۵ دقیقه صبر کنید یا قفل را روی خود کامپیوتر باز کنید."
+            "value" : "باز کردن قفل %@ بیش از حد درخواست شده است. بعداً دوباره امتحان کنید یا قفل را روی خود کامپیوتر باز کنید."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le déverrouillage de %@ a été demandé trop souvent. Attendez 15 minutes ou déverrouillez-le sur le PC."
+            "value" : "Le déverrouillage de %@ a été demandé trop souvent. Réessayez plus tard ou déverrouillez-le sur le PC."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ terlalu sering diminta membuka kunci. Tunggu 15 menit, atau buka kuncinya di PC."
+            "value" : "%@ terlalu sering diminta membuka kunci. Coba lagi nanti, atau buka kuncinya di PC."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ のロック解除の要求が多すぎます。15 分待つか、PC でロックを解除してください。"
+            "value" : "%@ のロック解除の要求が多すぎます。しばらくしてからやり直すか、PC でロックを解除してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 잠금 해제 요청이 너무 많았습니다. 15분 기다리거나 PC에서 잠금을 해제하세요."
+            "value" : "%@ 잠금 해제 요청이 너무 많았습니다. 나중에 다시 시도하거나 PC에서 잠금을 해제하세요."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zbyt wiele próśb o odblokowanie %@. Poczekaj 15 minut albo odblokuj go na komputerze."
+            "value" : "Zbyt wiele próśb o odblokowanie %@. Spróbuj ponownie później albo odblokuj go na komputerze."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O desbloqueio de %@ foi pedido vezes demais. Espere 15 minutos ou desbloqueie no PC."
+            "value" : "O desbloqueio de %@ foi pedido vezes demais. Tente de novo mais tarde ou desbloqueie no PC."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Слишком много запросов на разблокировку %@. Подождите 15 минут или разблокируйте его на ПК."
+            "value" : "Слишком много запросов на разблокировку %@. Повторите попытку позже или разблокируйте его на ПК."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ için çok sık kilit açma isteği gönderildi. 15 dakika bekleyin veya kilidi bilgisayarda açın."
+            "value" : "%@ için çok sık kilit açma isteği gönderildi. Daha sonra yeniden deneyin veya kilidi bilgisayarda açın."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Забагато запитів на розблокування %@. Зачекайте 15 хвилин або розблокуйте його на ПК."
+            "value" : "Забагато запитів на розблокування %@. Спробуйте пізніше або розблокуйте його на ПК."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ đã được yêu cầu mở khóa quá nhiều lần. Hãy chờ 15 phút hoặc mở khóa trên PC."
+            "value" : "%@ đã được yêu cầu mở khóa quá nhiều lần. Hãy thử lại sau hoặc mở khóa trên PC."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请求解锁 %@ 的次数过多。请等待 15 分钟，或直接在电脑上解锁。"
+            "value" : "请求解锁 %@ 的次数过多。请稍后再试，或直接在电脑上解锁。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要求解鎖 %@ 的次數過多。請等待 15 分鐘，或直接在電腦上解鎖。"
+            "value" : "要求解鎖 %@ 的次數過多。請稍後再試，或直接在電腦上解鎖。"
           }
         }
       }

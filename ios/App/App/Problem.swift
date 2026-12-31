@@ -60,7 +60,7 @@ struct Problem: Identifiable, Equatable, Sendable {
             }
         case .PcUnlockRefused(let reason) where reason == .tooOften:
             return String(
-                localized: "problem.unlock_too_often", defaultValue: "\(pc) was asked to unlock too often. Wait 15 minutes, or unlock it on the PC."
+                localized: "problem.unlock_too_often", defaultValue: "\(pc) was asked to unlock too often. Try again later, or unlock it on the PC."
             )
         case .InvalidPairingLink:
             return String(localized: "problem.not_our_code", defaultValue: "That isn't a NectarLink code.")
