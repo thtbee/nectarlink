@@ -37,6 +37,13 @@ QtObject {
     property string sims: "[]"
     property string sim: ""
     property string focusMessage: ""
+    property bool moreThreads: false
+    property bool loadingThreads: false
+    property string aside: ""
+    property string found: "[]"
+    property string searchState: ""
+    property bool moreFound: false
+    property bool newerHidden: false
 
     // What the page asked, as [name, argument] pairs.
     property var asked: []
@@ -51,6 +58,16 @@ QtObject {
 
     function open(device) { ask("open", device) }
     function openThread(id) { ask("openThread", id); thread = id }
+    function loadOlderThreads() { ask("loadOlderThreads") }
+    function search(device, text) { ask("search", text) }
+    function loadMoreFound() { ask("loadMoreFound") }
+    function openFound(device, message) {
+        ask("openFound", message)
+        const m = JSON.parse(found).find(f => f.id === message)
+        thread = m.thread
+        focusMessage = message
+    }
+    function showNewest() { ask("showNewest"); newerHidden = false }
     function closeThread() { ask("closeThread"); thread = "" }
     function setOnScreen(on) {}
     function loadOlder() { ask("loadOlder") }

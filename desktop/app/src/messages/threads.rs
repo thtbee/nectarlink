@@ -13,7 +13,7 @@ pub fn open_device(device: DeviceId) {
     if !same {
         changed();
     }
-    load_threads();
+    refresh_threads();
 }
 
 /// `device`'s chat conversations from the store, newest first, minus what was
@@ -24,7 +24,7 @@ pub(crate) fn chat_threads_of(node: &nectarlink_core::Node, device: DeviceId) ->
     let chats = as_read_here(node, device, node.chat_threads(device));
     let (open, last, listed): (Option<String>, Option<i64>, HashSet<String>) = state(|s| {
         if s.device == Some(device) {
-            let last = last_listed(s.threads.iter().map(|t| t.date));
+            let last = if s.threads_at_end { None } else { last_listed(s.threads.iter().map(|t| t.date)) };
             (s.thread.clone(), last, s.threads.iter().map(|t| t.id.clone()).collect())
         } else {
             Default::default()
@@ -155,7 +155,17 @@ pub fn load_chat_threads() {
     changed();
 }
 
+/// Reads the phone's latest conversations again. Older ones listed stay as they were.
 pub fn load_threads() {
+    read_threads(false);
+}
+
+/// Reads every conversation listed again: also an older one may be gone from the phone.
+pub(super) fn refresh_threads() {
+    read_threads(true);
+}
+
+fn read_threads(whole: bool) {
     static LISTS: AtomicU64 = AtomicU64::new(1);
     load_chat_threads();
     let Some((device, generation)) = state(|s| {
@@ -175,11 +185,11 @@ pub fn load_threads() {
         if let Ok(threads) = &mut result {
             drop_cleared_unread(&node, device, threads).await;
         }
-        let listed = result.as_ref().ok().cloned();
-        let photos = match &result {
-            Ok(threads) => save_photos(device, threads),
+        let photos = match &mut result {
+            Ok(threads) => take_photos(device, threads),
             Err(_) => HashMap::new(),
         };
+        let listed = result.as_ref().ok().cloned();
         // Which SIMs it texts from, unless that's known.
         let sims = if result.is_ok() && !state(|s| s.sims_loaded) {
             match node.sms_sims(device).await {
@@ -217,7 +227,7 @@ pub fn load_threads() {
                             now_ms(),
                         );
                     });
-                    s.threads = threads;
+                    s.set_first_page(threads);
                     s.threads_from = number;
                     s.threads_error = None;
                     s.photos.extend(photos);
@@ -243,10 +253,14 @@ pub fn load_threads() {
                 changed();
             });
         }
+        look_for_wanted(&node, device, generation).await;
         open_pending();
         release_link_body();
         mark_open_read();
         drop_sent(&node, device).await;
+        if let Some(first) = listed.as_ref().filter(|_| whole && current) {
+            read_older_again(&node, device, generation, number, first).await;
+        }
         // Last: it can take many requests, one after the other, and nothing waits for it.
         if let Some(threads) = listed
             && current
@@ -257,7 +271,13 @@ pub fn load_threads() {
     });
 }
 
-/// Contact photos as files, for QML.
+/// Contact photos as files, for QML, instead of with each conversation: there can be thousands.
+pub(super) fn take_photos(device: DeviceId, threads: &mut [SmsThread]) -> HashMap<String, PathBuf> {
+    let photos = save_photos(device, threads);
+    threads.iter_mut().for_each(|t| t.photo = None);
+    photos
+}
+
 fn save_photos(device: DeviceId, threads: &[SmsThread]) -> HashMap<String, PathBuf> {
     let dir = files_dir();
     if std::fs::create_dir_all(&dir).is_err() {
@@ -325,6 +345,11 @@ fn save_chat_assets(
 
 /// Opens a conversation: its latest messages.
 pub fn open_thread(thread: String) {
+    open_at(thread, None);
+}
+
+/// Opens a conversation: its latest messages, or those around `at`, one of them.
+pub(super) fn open_at(thread: String, at: Option<SmsFound>) {
     let is_chat = thread.starts_with("chat:");
     let (device, seen, left) = state(|s| {
         let left = s.thread.clone().filter(|t| *t != thread);
@@ -342,7 +367,8 @@ pub fn open_thread(thread: String) {
                 s.messages = s.recent.remove(at).1;
             }
         }
-        let date = s.threads.iter().find(|t| t.id == thread).map(|t| t.date);
+        s.show_at(at);
+        let date = s.conversation(&thread).map(|t| t.date);
         (s.device, date.and_then(|date| note_seen(s, &thread, date)), left)
     });
     if let Some((device, seen)) = seen {
@@ -397,7 +423,7 @@ pub(super) fn select_chat(s: &mut State, device: DeviceId, number: String, name:
     s.compose_body = None;
     s.select_phone(device);
     s.moved();
-    let found = conversation_with_person(&s.threads, &number, &name);
+    let found = conversation_with_person(s.known_threads(), &number, &name);
     if found.is_none() {
         // A picture for whoever was open isn't for this number.
         s.leave_thread();
@@ -447,12 +473,13 @@ pub fn start_from_link(device: DeviceId, to: Vec<String>, body: Option<String>) 
         return;
     }
     open_device(device);
+    let has_older = gives_older(device);
     // Under the one lock, so a list that comes in meanwhile is either seen
     // here or finds what's left for it.
     let (existing, body) = state(|s| {
         s.compose_body = None;
         s.moved();
-        let existing = conversation_with(&s.threads, &to);
+        let existing = conversation_with(s.known_threads(), &to);
         if existing.is_none() {
             s.leave_thread();
             s.compose_to = Some(to.join(","));
@@ -462,7 +489,7 @@ pub fn start_from_link(device: DeviceId, to: Vec<String>, body: Option<String>) 
         }
         // The text goes in the box now when it's known where; else once the list is in.
         let body = body.filter(|body| {
-            let now = existing.is_some() || !s.threads.is_empty();
+            let now = existing.is_some() || (!s.threads.is_empty() && !(has_older && s.may_have_older()));
             if !now {
                 s.link_body = Some(body.clone());
             }
@@ -470,8 +497,10 @@ pub fn start_from_link(device: DeviceId, to: Vec<String>, body: Option<String>) 
         });
         (existing, body)
     });
-    if let Some(thread) = &existing {
-        open_thread(thread.clone());
+    match &existing {
+        Some(thread) => open_thread(thread.clone()),
+        // The list may be in already, without it: then it's asked for by who it's with.
+        None => find_wanted(device),
     }
     if body.is_some() {
         state(|s| {
@@ -487,7 +516,7 @@ pub fn start_from_link(device: DeviceId, to: Vec<String>, body: Option<String>) 
 /// Puts a clicked link's waiting text in the new message once the conversations are listed (or
 /// can't be) and the one it's for isn't among them. If it is, the text goes with it
 /// ([`open_arrived`]).
-fn release_link_body() {
+pub(super) fn release_link_body() {
     if state(State::release_link_body) {
         changed();
     }
@@ -672,6 +701,10 @@ pub(super) fn load_messages(before: Option<i64>) {
         load_chat_threads();
         return;
     }
+    // Around a found message, what's newest isn't shown: it's read once the user goes there.
+    if before.is_none() && state(|s| s.window && s.at.is_none()) {
+        return;
+    }
     load_messages_for(device, thread, generation, before.map(|b| (b, older_load)));
 }
 
@@ -687,17 +720,29 @@ fn load_messages_for(device: DeviceId, thread: String, generation: u64, older: O
         return;
     };
     core_host::spawn(async move {
-        let result = crate::calls::asked_twice(
-            || node.sms_messages(device, thread.clone(), before, PAGE),
-            || before.is_none() && state(|s| shows_texts(s, generation, &thread)),
-        )
-        .await;
+        let at = if older.is_none() { state(|s| s.at.clone()) } else { None };
+        let result = match &at {
+            Some(at) => read_around(&node, device, at).await,
+            None => crate::calls::asked_twice(
+                || node.sms_messages(device, thread.clone(), before, PAGE),
+                || before.is_none() && state(|s| shows_texts(s, generation, &thread)),
+            )
+            .await
+            .map(|page| (page, false)),
+        };
         let wanted = state(|s| {
+            // Read for one way to open it, and asked for in another since.
+            if older.is_none() && (s.at != at || (at.is_none() && s.window)) {
+                return Vec::new();
+            }
             if !accept_messages_page(s, generation, &thread, older_token) {
                 return Vec::new();
             }
+            if older.is_none() {
+                s.at = None;
+            }
             match result {
-                Ok(page) => {
+                Ok((page, window)) => {
                     s.read_failed = false;
                     if before.is_none() {
                         // The latest page replaces what was there, keeping
@@ -716,6 +761,10 @@ fn load_messages_for(device: DeviceId, thread: String, generation: u64, older: O
                         // A short page isn't the last one: the phone cuts it when it's too
                         // large to send. The last is the one that brings nothing.
                         s.more = !s.at_start && !s.messages.is_empty();
+                        s.window = window;
+                        if let Some(at) = at.filter(|at| s.messages.iter().any(|m| m.id == at.message)) {
+                            s.focus_message = Some(at.message);
+                        }
                         if let Some(n) =
                             s.notification.as_ref().filter(|n| n.thread.as_deref() == Some(thread.as_str()))
                         {

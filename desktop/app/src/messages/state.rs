@@ -70,6 +70,17 @@ pub(super) struct State {
     pub(super) threads: Vec<SmsThread>,
     /// Which [`load_threads`] they're from.
     pub(super) threads_from: u64,
+    /// Older ones than the first [`THREADS`] were read too.
+    pub(super) paged: bool,
+    /// The phone has none after them: an older page brought nothing.
+    pub(super) threads_at_end: bool,
+    /// An older page is on its way, or couldn't be read since the list was last.
+    pub(super) loading_threads: bool,
+    pub(super) older_threads_failed: bool,
+    /// Conversations that aren't among them, asked for by who they're with or found by a search.
+    pub(super) aside: Vec<SmsThread>,
+    /// What's looked for in all messages, and what was found.
+    pub(super) search: Search,
     /// Why the phone's conversations couldn't be read last time.
     pub(super) threads_error: Option<Error>,
     pub(super) chat_threads: Vec<ChatThreadRecord>,
@@ -148,7 +159,11 @@ pub(super) struct State {
     pub(super) unsent: Vec<(String, Kept)>,
     /// Those whose bubble just went: [`state`] keeps them.
     pub(super) left: Vec<Kept>,
-    /// The text a notification opened this conversation for, to show and
+    /// The found message the open conversation is being opened at, until it's read.
+    pub(super) at: Option<SmsFound>,
+    /// Its messages are those around one that was found: newer ones aren't here.
+    pub(super) window: bool,
+    /// The text a notification or a search opened this conversation for, to show and
     /// highlight (SMS threads only).
     pub(super) focus_message: Option<String>,
 }
@@ -177,6 +192,16 @@ impl State {
                 .any(|m| m.id == id && !messages_local::read(device).message_hidden(&m.thread, &m.id, m.date))
         };
         unsent.into_iter().filter(|(id, text)| here(id, text.device)).map(|(_, text)| text).collect()
+    }
+
+    /// The phone's text conversation `id`, listed or known otherwise.
+    pub(super) fn conversation(&self, id: &str) -> Option<&SmsThread> {
+        self.known_threads().find(|t| t.id == id)
+    }
+
+    /// Every text conversation known here.
+    pub(super) fn known_threads(&self) -> impl Iterator<Item = &SmsThread> + Clone {
+        self.threads.iter().chain(&self.aside)
     }
 
     /// Whether what the read with this `number` gave is news: not once a later one was here.
@@ -425,7 +450,7 @@ pub(super) fn mark_open_read() {
     }
     let Some((device, thread, date)) = state(|s| {
         let thread = s.thread.clone().filter(|t| !t.starts_with("chat:"))?;
-        let t = s.threads.iter().find(|t| t.id == thread && t.unread > 0)?;
+        let t = s.conversation(&thread).filter(|t| t.unread > 0)?;
         Some((s.device?, thread, t.date))
     }) else {
         return;
@@ -464,7 +489,7 @@ pub(super) fn ask_phone_mark_read(device: DeviceId, threads: Vec<(String, i64)>)
             // Shown read here at once; the phone's own list follows.
             state(|s| {
                 if s.device == Some(device)
-                    && let Some(t) = s.threads.iter_mut().find(|t| t.id == *thread)
+                    && let Some(t) = s.threads.iter_mut().chain(&mut s.aside).find(|t| t.id == *thread)
                 {
                     t.unread = 0;
                 }
@@ -636,8 +661,16 @@ fn clear_shown(seen_too: bool) {
         s.generation = s.generation.wrapping_add(1);
         s.left = s.take_unsent();
         s.threads.clear();
+        s.paged = false;
+        s.threads_at_end = false;
+        s.loading_threads = false;
+        s.older_threads_failed = false;
+        s.aside.clear();
+        s.search = Search::default();
         s.chat_threads.clear();
         s.messages.clear();
+        s.window = false;
+        s.at = None;
         s.chat_messages.clear();
         s.pictures.clear();
         s.photos.clear();
@@ -681,7 +714,7 @@ pub(crate) fn open_thread_of(device: DeviceId) -> Option<String> {
 pub(super) fn note_open_seen() -> Option<(DeviceId, HashMap<String, i64>)> {
     state(|s| {
         let thread = s.thread.clone()?;
-        let date = s.threads.iter().find(|t| t.id == thread)?.date;
+        let date = s.conversation(&thread)?.date;
         note_seen(s, &thread, date)
     })
 }

@@ -27,7 +27,7 @@ fn thread_date(s: &State, thread: &str) -> Option<i64> {
     if thread.starts_with("chat:") {
         return s.chat_threads.iter().find(|t| t.thread_id == thread).map(|t| t.updated_ms);
     }
-    let listed = s.threads.iter().find(|t| t.id == thread).map(|t| t.date);
+    let listed = s.conversation(thread).map(|t| t.date);
     let newest = (s.thread.as_deref() == Some(thread)).then(|| s.messages.first().map(|m| m.date)).flatten();
     listed.into_iter().chain(newest).max()
 }
@@ -399,7 +399,7 @@ fn delete_on_phone(device: DeviceId, requests: Vec<PhoneDelete>) {
             // The phone's list lost them.
             None => {
                 if state(|s| s.device == Some(device)) {
-                    load_threads();
+                    refresh_threads();
                 }
             }
         }
@@ -434,7 +434,8 @@ pub fn delete_messages(device: DeviceId, thread: String, ids: Vec<String>, on_ph
                 .is_some_and(|m| ids.contains(&m.id));
             let texts: Vec<(String, i64)> =
                 s.messages.iter().filter(|m| ids.contains(&m.id)).map(|m| (m.id.clone(), m.date)).collect();
-            Some((newest, texts, Vec::new(), date))
+            // Around a found message, the newest of these isn't the conversation's.
+            Some((newest && !s.window, texts, Vec::new(), date))
         }
     }) else {
         tracing::debug!("messages to delete aren't in the conversation open");
@@ -639,6 +640,7 @@ fn send_text(device: DeviceId, thread: Option<String>, to: Vec<String>, name: St
         ));
         return false;
     }
+    let mut left_window = false;
     let Some((attachments, mut unsent, sim, started)) = state(|s| {
         // Again, under the lock that sends it.
         if !s.shows(device, thread.as_deref()) {
@@ -659,7 +661,9 @@ fn send_text(device: DeviceId, thread: Option<String>, to: Vec<String>, name: St
             // Who it's to now counts, not who the message was started with.
             s.moved();
         }
-        let name = match s.threads.iter().find(|t| Some(&t.id) == s.thread.as_ref()) {
+        // It shows after the newest.
+        left_window = s.leave_window();
+        let name = match s.thread.as_deref().and_then(|id| s.conversation(id)) {
             Some(t) if t.names.len() == 1 => t.names[0].clone(),
             _ => name.clone(),
         };
@@ -715,6 +719,9 @@ fn send_text(device: DeviceId, thread: Option<String>, to: Vec<String>, name: St
         return false;
     };
     changed();
+    if left_window {
+        load_messages(None);
+    }
     let is_new = thread.is_none();
     core_host::spawn(async move {
         let group = to.len() > 1;
@@ -796,7 +803,7 @@ impl State {
         if !self.shows(device, Some(thread)) {
             return None;
         }
-        self.threads.iter().find(|t| t.id == thread).map(|t| t.addresses.clone())
+        self.conversation(thread).map(|t| t.addresses.clone())
     }
 
     /// Notes what became of a text sent from here, also when its conversation was left since.
@@ -931,8 +938,9 @@ pub(super) async fn drop_sent(node: &nectarlink_core::Node, device: DeviceId) {
             .collect()
     });
     for (id, to, body, sent) in unsure {
-        let thread =
-            state(|s| (s.device == Some(device)).then(|| conversation_with(&s.threads, &to)).flatten());
+        let thread = state(|s| {
+            (s.device == Some(device)).then(|| conversation_with(s.known_threads(), &to)).flatten()
+        });
         let Some(thread) = thread else { continue };
         let Ok(page) = node.sms_messages(device, thread, None, PAGE).await else { continue };
         if page.iter().any(|m| is_copy(m, &body, sent)) {

@@ -280,6 +280,8 @@ const QML: &[&str] = &[
     "qml/components/MessagesComposer.qml",
     "qml/components/MessagesContactSuggestions.qml",
     "qml/components/MessagesDeleteSheet.qml",
+    "qml/components/MessagesFound.qml",
+    "qml/components/MessagesFoundRow.qml",
     "qml/components/MessagesImagePreviewSheet.qml",
     "qml/components/MessagesThreadRow.qml",
     "qml/components/MirrorHintBanner.qml",

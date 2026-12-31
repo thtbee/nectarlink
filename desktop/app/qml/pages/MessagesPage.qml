@@ -128,7 +128,14 @@ Item {
         return out
     }
     property bool archivedExpanded: false
-    readonly property var openThread: threads.find(t => t.id === Messages.thread) || archivedThreads.find(t => t.id === Messages.thread) || null
+    readonly property var openThread: threads.find(t => t.id === Messages.thread) || archivedThreads.find(t => t.id === Messages.thread) || openAside
+    // The open one when the list doesn't have it: found by a search, or too far down.
+    readonly property var openAside: {
+        try {
+            const t = JSON.parse(Messages.aside)
+            return t && t.id === Messages.thread ? t : null
+        } catch (e) { return null }
+    }
     readonly property bool ready: Messages.status === "ready"
     // The lists follow the phone's by changing only what differs, so a list
     // keeps its place (and the pictures its bubbles loaded) when one is read again.
@@ -223,7 +230,15 @@ Item {
         threadGlides.refill()
         archivedGlides.refill()
     }
-    onQueryChanged: refillThreads()
+    onQueryChanged: {
+        refillThreads()
+        // Cleared, what was found goes at once; else once typing pauses.
+        if (query.length < 2)
+            searchTexts()
+        else
+            searchTimer.restart()
+        Qt.callLater(threadList.loadMoreIfNeeded)
+    }
     // What can no longer be seen (gone, filtered out, folded away) is no longer selected.
     onThreadOrderChanged: threadSel.prune(threadOrder)
     onMessageRowsChanged: {
@@ -295,6 +310,19 @@ Item {
     // Conversations matching the search box. Names (the title and the last
     // sender) also match their pinyin (search.rs); the rest only as typed.
     readonly property string query: search.text.trim()
+    // Older conversations and texts are the phone's: a filter on one app's chats has neither.
+    readonly property bool searchesTexts: Messages.appFilter === "" || Messages.appFilter === "sms"
+    // The phone looks through all its messages, not only the latest ones listed here.
+    Timer {
+        id: searchTimer
+        interval: 350
+        onTriggered: page.searchTexts()
+    }
+    function searchTexts() {
+        searchTimer.stop()
+        if (deviceId.length > 0)
+            Messages.search(deviceId, query)
+    }
     readonly property var shownThreads: query.length === 0 ? threads
         : threads.filter(t => AppController.textMatches(query,
             t.title + " " + t.addresses + " " + (t.appName || "") + " " + (t.lastSender || "") + " " + t.snippet,
@@ -537,7 +565,7 @@ Item {
     function openConversationMenu(source) {
         if (!page.openThread)
             return
-        const archived = archivedIds[page.openThread.id] === true
+        const archived = archivedIds[page.openThread.id] === true || page.openThread.archived === true
         menuKind = "conversation"
         menuTargets = [page.openThread.id]
         // Open, it's read: what the phone still calls unread (read state not synced) is no
@@ -737,7 +765,12 @@ Item {
 
     Connections {
         target: Messages
-        function onDeviceChanged() { page.refillThreads() }
+        function onDeviceChanged() {
+            page.refillThreads()
+            // What was found was on the phone before.
+            if (page.query.length >= 2)
+                searchTimer.restart()
+        }
         function onAppFilterChanged() { page.refillThreads() }
         function onComposeToChanged() { page.applyComposeTarget() }
         function onComposeBodyChanged() { page.takeComposeBody() }
@@ -765,13 +798,7 @@ Item {
             }
             page.takeComposeBody()
         }
-        function onFocusMessageChanged() {
-            page.focusId = Messages.focusMessage
-            if (page.focusId.length > 0) {
-                focusTimer.restart()
-                messageList.showFocused()
-            }
-        }
+        function onFocusMessageChanged() { page.showFocus() }
     }
 
     // With this phone's conversations listed already, they're read again once
@@ -899,6 +926,24 @@ Item {
         composeRecipients = []
         Messages.openThread(id)
         switchDraft(id)
+    }
+    // A message a search found: its conversation, with it in view.
+    function openFound(message) {
+        setAside()
+        composing = false
+        composeRecipients = []
+        const again = Messages.thread === message.thread && Messages.focusMessage === message.id
+        Messages.openFound(deviceId, message.id)
+        switchDraft(message.thread)
+        if (again)
+            showFocus()
+    }
+    function showFocus() {
+        focusId = Messages.focusMessage
+        if (focusId.length > 0) {
+            focusTimer.restart()
+            messageList.showFocused()
+        }
     }
     onDeviceIdChanged: { setAside(); dropPending(true); composing = false; composeRecipients = []; threadSel.clear(); msgSel.clear(); switchDraft(); load() }
 
@@ -1098,7 +1143,8 @@ Item {
             }
         }
 
-        // Search: by name, number, app, or the latest text.
+        // Search: conversations by name, number, app or the latest text, and all of the
+        // phone's messages.
         Rectangle {
             id: searchBox
             anchors.top: listHeader.bottom
@@ -1395,10 +1441,37 @@ Item {
                 thread: JSON.parse(json)
                 quiet: threadGlides.fresh
             }
+            // The phone's older conversations, a page before the end is reached, or when those
+            // here don't fill the view. A search goes through all of them, for their names.
+            function loadMoreIfNeeded() {
+                if (!page.active || !page.searchesTexts)
+                    return
+                const nearEnd = contentY - originY + height > contentHeight - 480
+                if (Messages.moreThreads && !Messages.loadingThreads && (nearEnd || page.query.length >= 2))
+                    Messages.loadOlderThreads()
+                else if (Messages.moreFound && nearEnd && page.query.length >= 2)
+                    Messages.loadMoreFound()
+            }
+            onContentYChanged: loadMoreIfNeeded()
+            onContentHeightChanged: Qt.callLater(loadMoreIfNeeded)
+            onHeightChanged: Qt.callLater(loadMoreIfNeeded)
+            Connections {
+                target: Messages
+                function onMoreThreadsChanged() { Qt.callLater(threadList.loadMoreIfNeeded) }
+                function onLoadingThreadsChanged() { Qt.callLater(threadList.loadMoreIfNeeded) }
+                function onMoreFoundChanged() { Qt.callLater(threadList.loadMoreIfNeeded) }
+            }
+            footer: MessagesFound {
+                objectName: "found"
+                width: threadList.width
+                page: delegateRefs.pageItem
+            }
+            readonly property MessagesFound foundSection: footerItem as MessagesFound
             Txt {
                 objectName: "emptyThreads"
                 anchors.centerIn: parent
                 visible: (page.ready || Messages.hasChatThreads) && page.shownThreads.length === 0 && page.shownArchivedThreads.length === 0
+                    && !(threadList.foundSection && (threadList.foundSection.listed || threadList.foundSection.waits || threadList.foundSection.problem.length > 0))
                 role: "body"
                 muted: true
                 text: page.query.length > 0 ? qsTr("No conversations match.") : qsTr("No conversations yet.")
@@ -1575,6 +1648,22 @@ Item {
                     : Messages.readFailed ? qsTr("Couldn't load messages")
                     : qsTr("No messages")
             }
+        }
+
+        // Around a message from long ago: back to where the conversation is now.
+        Button {
+            objectName: "showNewest"
+            Glide { comes: true }
+            z: 1
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: messageList.bottom
+            anchors.bottomMargin: 8
+            visible: messageList.visible && Messages.newerHidden
+            size: "sm"
+            variant: "tonal"
+            iconPath: Icons.chevronDown
+            text: qsTr("Newest messages")
+            onClicked: Messages.showNewest()
         }
 
         // Staged MMS image attachment preview card.

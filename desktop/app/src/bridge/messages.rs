@@ -91,6 +91,23 @@ pub mod qobject {
         #[qproperty(QString, focus_message, cxx_name = "focusMessage")]
         /// Whether the phone sends one group text to several people (#720).
         #[qproperty(bool, can_group, cxx_name = "canGroup")]
+        /// Older conversations can be listed (`loadOlderThreads`), and are being read.
+        #[qproperty(bool, more_threads, cxx_name = "moreThreads")]
+        #[qproperty(bool, loading_threads, cxx_name = "loadingThreads")]
+        /// The open conversation when it isn't in `threads` or `archivedThreads` (JSON: one entry
+        /// of those), or "".
+        #[qproperty(QString, aside)]
+        /// Messages with what's looked for (`search`), newest first (JSON: `[{ "id", "thread",
+        /// "title", "group", "photo", "text", "date", "outgoing" }]`).
+        #[qproperty(QString, found)]
+        /// "" (nothing is looked for), "searching", "done", "offline", "unsupported" (the phone's
+        /// app can't) or "failed".
+        #[qproperty(QString, search_state, cxx_name = "searchState")]
+        /// More can be found (`loadMoreFound`).
+        #[qproperty(bool, more_found, cxx_name = "moreFound")]
+        /// The open conversation shows the messages around a found one, and has newer ones
+        /// (`showNewest`).
+        #[qproperty(bool, newer_hidden, cxx_name = "newerHidden")]
         type Messages = super::MessagesRust;
     }
 
@@ -104,6 +121,25 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "openThread"]
         fn open_thread(self: &Messages, thread: &QString);
+        /// Lists the conversations after those listed.
+        #[qinvokable]
+        #[cxx_name = "loadOlderThreads"]
+        fn load_older_threads(self: &Messages);
+        /// Looks for `text` in all of the phone's messages; one of fewer than two letters ends
+        /// that.
+        #[qinvokable]
+        fn search(self: &Messages, device: &QString, text: &QString);
+        #[qinvokable]
+        #[cxx_name = "loadMoreFound"]
+        fn load_more_found(self: &Messages);
+        /// Opens the conversation of one of `found` (its `id`) at that message.
+        #[qinvokable]
+        #[cxx_name = "openFound"]
+        fn open_found(self: &Messages, device: &QString, message: &QString);
+        /// Goes on to the open conversation's newest messages.
+        #[qinvokable]
+        #[cxx_name = "showNewest"]
+        fn show_newest(self: &Messages);
         /// Opens an existing conversation with `number`, or starts a new one.
         #[qinvokable]
         #[cxx_name = "startChat"]
@@ -291,6 +327,13 @@ pub struct MessagesRust {
     sim: QString,
     focus_message: QString,
     can_group: bool,
+    more_threads: bool,
+    loading_threads: bool,
+    aside: QString,
+    found: QString,
+    search_state: QString,
+    more_found: bool,
+    newer_hidden: bool,
     /// What was last shown, to skip refreshes that change nothing.
     last: Option<messages::View>,
 }
@@ -302,6 +345,7 @@ impl cxx_qt::Initialize for qobject::Messages {
         self.as_mut().set_messages(QString::from("[]"));
         self.as_mut().set_available_apps(QString::from("[]"));
         self.as_mut().set_kept(QString::from("[]"));
+        self.as_mut().set_found(QString::from("[]"));
         self.as_mut().set_sims(QString::from("[]"));
         self.as_mut().set_archived_threads(QString::from("[]"));
         super::subscribe(self.qt_thread(), Changes::MESSAGES, Self::update_view);
@@ -334,6 +378,11 @@ impl qobject::Messages {
         if differs(|v| &v.messages) {
             self.as_mut().set_messages(QString::from(&view.messages.to_string()));
         }
+        // And its entry, when the list doesn't have it.
+        if differs(|v| &v.aside) {
+            let aside = if view.aside.is_null() { String::new() } else { view.aside.to_string() };
+            self.as_mut().set_aside(QString::from(&aside));
+        }
         self.as_mut().set_thread(QString::from(view.thread.as_deref().unwrap_or_default()));
         self.as_mut().set_more(view.more);
         self.as_mut().set_loading_older(view.loading_older);
@@ -364,6 +413,14 @@ impl qobject::Messages {
         self.as_mut().set_sim(QString::from(&view.sim));
         self.as_mut().set_focus_message(QString::from(&view.focus_message));
         self.as_mut().set_can_group(view.can_group);
+        self.as_mut().set_more_threads(view.more_threads);
+        self.as_mut().set_loading_threads(view.loading_threads);
+        if differs(|v| &v.found) {
+            self.as_mut().set_found(QString::from(&view.found.to_string()));
+        }
+        self.as_mut().set_search_state(QString::from(view.search_state));
+        self.as_mut().set_more_found(view.more_found);
+        self.as_mut().set_newer_hidden(view.newer_hidden);
         if differs(|v| &v.kept) {
             self.as_mut().set_kept(QString::from(&view.kept.to_string()));
         }
@@ -451,7 +508,31 @@ impl qobject::Messages {
     }
 
     pub fn refresh(&self) {
-        messages::reload();
+        messages::refresh();
+    }
+
+    pub fn load_older_threads(&self) {
+        messages::load_older_threads();
+    }
+
+    pub fn search(&self, device: &QString, text: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            messages::search(device, &String::from(text));
+        }
+    }
+
+    pub fn load_more_found(&self) {
+        messages::load_more_found();
+    }
+
+    pub fn open_found(&self, device: &QString, message: &QString) {
+        if let Some(device) = super::parse_device(device) {
+            messages::open_found(device, &String::from(message));
+        }
+    }
+
+    pub fn show_newest(&self) {
+        messages::show_newest();
     }
 
     pub fn save_draft(&self, key: &QString, text: &QString) {
