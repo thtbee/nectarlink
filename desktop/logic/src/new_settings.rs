@@ -24,6 +24,8 @@ pub const NEW: &[(&str, &str)] = &[
     ("island-size", "general"),
     ("toolbar-layout", "screen"),
     ("toolbar-beside", "screen"),
+    ("mirror-mouse", "screen"),
+    ("mirror-shortcuts", "shortcuts"),
     ("mark-read-on-phone", "messages"),
     #[cfg(windows)]
     ("clipboard-excluded-apps", "clipboard"),

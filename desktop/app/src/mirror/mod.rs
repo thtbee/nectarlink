@@ -894,6 +894,13 @@ pub fn on_event(event: &NodeEvent) {
     keyboard_again(event);
     match event {
         NodeEvent::MirrorNotice { device, session, code } => {
+    // What a phone takes can change with nothing else about it, such as this PC's
+    // mouse as a mouse (#1856): its windows go by it.
+    if let NodeEvent::Capabilities(matrix) = event
+        && state(|s| s.windows.keys().any(|w| w.device == matrix.device))
+    {
+        core_host::host().hub.changed(Changes::MIRROR);
+    }
             // The phone moved away (#862); its stop, with no reason, follows.
             if code == nectarlink_core::proximity::NOTICE_PHONE_AWAY {
                 let window = Window { device: *device, session: *session };

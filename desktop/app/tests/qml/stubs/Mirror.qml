@@ -126,7 +126,16 @@ QtObject {
     property var touches: []
     function touch(key, kind, x, y) { touches = touches.concat([kind]) }
     function requestControl(key) { controlRequests = controlRequests.concat([key]) }
-    function scroll(key, x, y, dx, dy) {}
+    property int scrolls: 0
+    function scroll(key, x, y, dx, dy) { scrolls++ }
+    // The real mouse (#1856): each message as "x y buttons dx dy", or "away".
+    property var mice: []
+    function mouse(key, x, y, buttons, dx, dy, away) {
+        mice = mice.concat([away ? "away" : [x.toFixed(2), y.toFixed(2), buttons, dx, dy].join(" ")])
+    }
+    // The phones that take one.
+    property var mousePhones: []
+    function takesMouse(device) { return mousePhones.indexOf(device) >= 0 }
     function screenshotClipboard(key) {}
     function screenshotFile(key) {}
     function toggleRecording(key) {}
