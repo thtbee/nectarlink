@@ -3744,7 +3744,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 s
             }
         }
-        enqueueRemoteOp { node ->
+        runs.current?.queuePc(PcSetting.SOUND) { node ->
             try {
                 if (byKeys && !isSpeakerRelayToggle) {
                     node.setPcAudioByKeys(id, wireVol, muted)
@@ -3774,7 +3774,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 ),
             )
         }
-        enqueueRemoteOp { node ->
+        runs.current?.queuePc(PcSetting.RADIOS) { node ->
             try {
                 node.setPcRadio(id, wifi, bluetooth)
             } catch (e: NectarlinkException) {
@@ -3799,7 +3799,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         fun putBack() {
             run.triedOutputs.failed(id)?.let { had -> _state.update { it.withDefaultOutput(id, had) } }
         }
-        val queued = run.queueRemote { node ->
+        val queued = run.queuePc(PcSetting.SOUND) { node ->
             try {
                 node.setPcAudioOutput(id, output)
                 run.triedOutputs.took(id, output)
@@ -3872,7 +3872,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val run = runs.current ?: return
         val key = "$id $output"
         val place = run.waitingOutputVolumes.add(key, volume.coerceIn(0, 100)) ?: return
-        val queued = run.queueRemote { node ->
+        val queued = run.queuePc(PcSetting.SOUND) { node ->
             val level = place.take()
             sendPcOutput(id) { node.setPcOutput(id, output, level.toUByte(), null) }
         }
@@ -3889,7 +3889,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         fun putBack() {
             run.triedMutes.failed(key)?.let { had -> showPcOutputMuted(id, output, had) }
         }
-        val queued = run.queueRemote { node ->
+        val queued = run.queuePc(PcSetting.SOUND) { node ->
             if (sendPcOutput(id) { node.setPcOutput(id, output, null, muted) }) run.triedMutes.took(key, muted) else putBack()
         }
         if (!queued) putBack()
@@ -3952,7 +3952,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val run = runs.current ?: return
         val key = "$id $display"
         val place = run.waitingBrightness.add(key, brightness.coerceIn(0, 100)) ?: return
-        val queued = run.queueRemote { node ->
+        val queued = run.queuePc(PcSetting.SCREENS) { node ->
             val level = place.take()
             sendPcOutput(id) { node.setPcBacklight(id, display, level.toUByte()) }
         }

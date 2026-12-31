@@ -9,7 +9,10 @@ use std::time::Instant;
 
 use nectarlink_protocol::messages::proximity;
 
-use super::{asks_when_unsure, is_background_rpc, is_live, is_storage_rpc, rules::rules_of};
+use super::{
+    asks_when_unsure, is_background_rpc, is_live, is_storage_rpc,
+    rules::{Runs, rules_of, runs},
+};
 use crate::{
     features::{Role, takes_message},
     node::visit_takes,
@@ -67,9 +70,10 @@ fn line(t: &str) -> String {
             .collect();
         format!("{name}<{}", takes.join(","))
     };
+    let queued = matches!(runs(t), Runs::Queued(_));
     let cells = [
         (t.to_owned(), 28),
-        (word(is_background_rpc(t), "beside"), 7),
+        (if queued { "queued".to_owned() } else { word(is_background_rpc(t), "beside") }, 7),
         (word(asks_when_unsure(t), "asks"), 5),
         (word(is_storage_rpc(t), "folders"), 8),
         (word(is_live(t), "live"), 5),

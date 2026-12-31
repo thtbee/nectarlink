@@ -655,6 +655,9 @@ async fn send_pc_audio(shared: &Arc<Shared>, session: &Arc<Session>, req: PcAudi
     Ok(())
 }
 
+/// How long a PC may take to switch a radio: an adapter that was off comes back slowly.
+const RADIO_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+
 /// Asks a paired PC to turn its Wi-Fi and/or Bluetooth on or off (`pc.radio.set`, #636).
 pub(crate) async fn set_pc_radio(
     shared: &Arc<Shared>,
@@ -671,7 +674,7 @@ pub(crate) async fn set_pc_radio(
         return Err(Error::Unsupported);
     }
     let env = Envelope::new(types::PC_RADIO_SET, &req)?;
-    session.request(env, REQUEST_TIMEOUT).await?.expect(types::OK)?;
+    session.request(env, RADIO_TIMEOUT).await?.expect(types::OK)?;
     Ok(())
 }
 

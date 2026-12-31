@@ -640,6 +640,69 @@ async fn pc_audio_that_waited_too_long_is_not_sent() {
     assert!(got.iter().any(|n| *n >= FRAMES - 20), "the newest sound arrives: {got:?}");
 }
 
+/// The phone's Elevated helper may take its time to let a call's sound go: everything else goes
+/// on meanwhile, and a stop that comes then still runs after the start.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_slow_start_of_a_calls_sound_holds_nothing_up_and_is_stopped_after_it() {
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::CALLS_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::CALLS_AUDIO]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (node, phone_id) = (pc.node.clone(), phone.node.device_id());
+    let call = CallState {
+        id: "c1".into(),
+        state: "active".into(),
+        incoming: true,
+        number: None,
+        name: None,
+        photo: None,
+        missed: false,
+        since: None,
+        controls: None,
+        app: None,
+        quiet: None,
+        silenced: false,
+    };
+    phone.node.call_changed(call.clone()).await.unwrap();
+
+    let held = |phone: &TestDevice| {
+        let barrier = Arc::new(std::sync::Barrier::new(2));
+        *phone.platform.held.lock().unwrap() = Some(("call_audio_requested", barrier.clone()));
+        barrier
+    };
+    let wait = |barrier: &Arc<std::sync::Barrier>| {
+        let barrier = barrier.clone();
+        async move { tokio::task::spawn_blocking(move || barrier.wait()).await.map(drop).unwrap() }
+    };
+    let barrier = held(&phone);
+    let asked = node.clone();
+    let start = tokio::spawn(async move { asked.call_audio_start(phone_id, "c1".into()).await });
+    with_timeout("the start under way", wait(&barrier)).await;
+    node.call_audio_stop(phone_id).await;
+    // Behind the stop on the control stream, so the phone has that too once it's answered.
+    let other = nectarlink_protocol::Envelope::empty("not.a.message");
+    let answer = node.request_for_test(phone_id, other).await;
+    let early = phone.platform.call_audio_asks.lock().unwrap().clone();
+    // Let go before anything is asserted, so its thread never hangs.
+    *phone.platform.held.lock().unwrap() = None;
+    wait(&barrier).await;
+    assert!(matches!(answer, Err(Error::Unsupported)), "nothing was answered meanwhile: {answer:?}");
+    assert!(early.is_empty(), "the stop waits for the start: {early:?}");
+    with_timeout("the start", start).await.unwrap().unwrap();
+    let asks = || phone.platform.call_audio_asks.lock().unwrap().clone();
+    eventually("the start, then the stop", || asks() == ["start c1", "stop"]).await;
+
+    // Hung up while the phone gets ready: the sound doesn't stay on the PC.
+    let barrier = held(&phone);
+    let start = tokio::spawn(async move { node.call_audio_start(phone_id, "c1".into()).await });
+    with_timeout("the start under way", wait(&barrier)).await;
+    phone.node.call_changed(CallState { state: "ended".into(), ..call }).await.unwrap();
+    *phone.platform.held.lock().unwrap() = None;
+    wait(&barrier).await;
+    let over = with_timeout("the start", start).await.unwrap();
+    assert!(matches!(over, Err(Error::NotFound)), "{over:?}");
+    assert_eq!(asks(), ["start c1", "stop", "start c1", "stop"]);
+}
+
 /// The phone's Elevated helper may take its time to say which apps are in a voice chat:
 /// everything else goes on meanwhile.
 #[tokio::test(flavor = "multi_thread")]

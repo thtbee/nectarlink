@@ -551,6 +551,7 @@ impl Platform for RecordingPlatform {
         Some(self.call_audio_test.clone())
     }
     fn call_audio_requested(&self, _peer: &nectarlink_core::DeviceId, call_id: &str) -> Result<(), String> {
+        self.hold("call_audio_requested");
         self.call_audio_asks.lock().unwrap().push(format!("start {call_id}"));
         Ok(())
     }
@@ -1516,6 +1517,7 @@ impl Platform for RecordingPlatform {
         wifi: Option<bool>,
         bluetooth: Option<bool>,
     ) -> Result<(), String> {
+        self.hold("set_pc_radio");
         self.pc_radio_changes.lock().unwrap().push((wifi, bluetooth));
         Ok(())
     }

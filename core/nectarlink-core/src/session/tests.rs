@@ -203,6 +203,37 @@ fn slow_phone_requests_run_beside_the_control_stream() {
     assert!(!asks_when_unsure(types::PING));
 }
 
+/// What waits for the system goes one after another in its own line, and no line waits for
+/// another.
+#[tokio::test]
+async fn a_line_keeps_its_order_and_holds_up_no_other() {
+    use super::{
+        dispatch::Lines,
+        rules::{Line, Runs, runs},
+    };
+    use nectarlink_protocol::messages::types;
+    for (t, line) in [
+        (types::CALL_AUDIO_START, Line::CallSound),
+        (types::CALL_AUDIO_STOP, Line::CallSound),
+        (types::PC_RADIO_SET, Line::Radios),
+        (types::PC_BACKLIGHT_SET, Line::Screens),
+    ] {
+        assert_eq!(runs(t), Runs::Queued(line), "{t}");
+    }
+    assert_eq!(runs(types::CALL_ACTION), Runs::InOrder, "hanging up waits for none of them");
+
+    let mut lines = Lines::new();
+    let (start, stop, radio) =
+        (lines.next(Line::CallSound), lines.next(Line::CallSound), lines.next(Line::Radios));
+    start.comes().await;
+    radio.comes().await;
+    let mut stops = std::pin::pin!(stop.comes());
+    let early = tokio::time::timeout(std::time::Duration::from_millis(20), &mut stops).await;
+    assert!(early.is_err(), "the start isn't over yet");
+    drop(start);
+    stops.await;
+}
+
 /// A flood of folder listings takes its share of the slots, and an app
 /// window still starts beside it (#1283).
 #[test]
