@@ -396,12 +396,33 @@ FunctionEnd
   ${Loop}
 !macroend
 
-; Has the running copies quit, for KIND (Update or Quit), and waits for them,
-; so the files can be replaced or removed. The setup and uninstall windows run
+; Has the running copies quit, for KIND, and waits for them, so the files can be
+; removed (an update does it in two steps, below). The setup and uninstall windows run
 ; under other names, so they're left alone.
 !macro QuitRunningApp KIND
   !insertmacro SignalCopies "${KIND}"
   !insertmacro WaitForApp
+!macroend
+
+; Sets $R1 to 0 when a copy of the app runs, by image name.
+!macro LookForApp
+  nsExec::Exec '"$SYSDIR\cmd.exe" /d /s /c ""$SYSDIR\tasklist.exe" /FI "IMAGENAME eq ${EXE}" /NH | "$SYSDIR\find.exe" /I "${EXE}""'
+  Pop $R1
+!macroend
+
+; After SignalCopies, with the new version unpacked: a copy from before 0.1.8
+; doesn't hear that, so the new version asks it, as the signed-in user
+; (desktop/update/src/older.rs). Nobody is there to do it for the update task.
+!macro AskOlderCopies
+  ${If} $HeardAsk == 0
+    !insertmacro LookForApp
+    ${If} $R1 == 0
+      !insertmacro RunUpdater '--ask-older --dir "$INSTDIR"'
+      ${If} $0 == 0
+        StrCpy $HeardAsk 1
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
 !macroend
 
 ; Waits for every copy of the app to close, by image name, and ends any
@@ -420,8 +441,7 @@ FunctionEnd
   StrCpy $R2 ${TURNS}
   StrCpy $R0 0
   ${Do}
-    nsExec::Exec '"$SYSDIR\cmd.exe" /d /s /c ""$SYSDIR\tasklist.exe" /FI "IMAGENAME eq ${EXE}" /NH | "$SYSDIR\find.exe" /I "${EXE}""'
-    Pop $R1
+    !insertmacro LookForApp
     ${If} $R1 != 0
       ${Break}
     ${EndIf}
@@ -1396,7 +1416,14 @@ Section "Install"
       ${EndIf}
     ${Else}
       !insertmacro Progress "step closing"
-      !insertmacro QuitRunningApp "Update"
+      !insertmacro SignalCopies "Update"
+      ReadRegDWORD $R0 HKLM "Software\${APP}" "Updating"
+      ; Nobody heard it: a copy from before 0.1.8 may run, and is asked once the new
+      ; version is there to do it. Finishing an update that was cut off can't wait for that.
+      ${If} $HeardAsk == 1
+      ${OrIf} $R0 != ""
+        !insertmacro WaitForApp
+      ${EndIf}
     ${EndIf}
     !insertmacro Progress "step files"
     ; Emptied above, if this folder had to be made new. Nobody else changes it now.
@@ -1467,7 +1494,9 @@ Section "Install"
   ; Before the swap: cut off in there, no setup may come for a while.
   Call ReleaseAutoUpdates
   ; Unpacking takes a while: somebody may have opened the app again meanwhile.
-  !insertmacro QuitRunningApp "Update"
+  !insertmacro SignalCopies "Update"
+  !insertmacro AskOlderCopies
+  !insertmacro WaitForApp
   ; Beside the one that's in use, which may be running this setup.
   CreateDirectory "$INSTDIR\updater"
   StrCpy $FirstUpdater 0

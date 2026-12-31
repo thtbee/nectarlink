@@ -362,17 +362,24 @@ fn start_progress(path: &Path) -> std::io::Result<()> {
 }
 
 /// Asks this account's running copy to quit when it's from before 0.1.8, which
-/// setup can't (`win::setup_asks`). This window has the user's own rights.
+/// setup can't (`win::setup_asks`). This program has the user's own rights then: as the setup
+/// window, or started by setup for this (`nectarlink_update::older`). Whether it was asked.
 #[cfg(windows)]
-fn ask_older_copy_to_quit() {
+pub fn ask_older_copy_to_quit() -> bool {
     use crate::platform::single_instance;
     let data_dir = crate::bootstrap::default_data_dir();
     if single_instance::ask_to_quit(&data_dir) || single_instance::is_held(&data_dir) != Some(true) {
-        return;
+        return false;
     }
     match crate::launch::queue(&data_dir, &crate::launch::Request::Quit) {
-        Ok(_) => single_instance::wake(&data_dir),
-        Err(e) => tracing::warn!(error = %e, "can't ask the running copy to quit"),
+        Ok(_) => {
+            single_instance::wake(&data_dir);
+            true
+        }
+        Err(e) => {
+            tracing::warn!(error = %e, "can't ask the running copy to quit");
+            false
+        }
     }
 }
 
