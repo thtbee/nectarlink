@@ -67,6 +67,9 @@ Item {
             AppController.secureDesktopEnabledFor = { p1: false }
             AppController.togglesRevision++
             verify(toggle().enabled)
+            // Said before it's turned on: the picture shows more than the prompt.
+            const says = findChild(row, "secureDesktopRow").description
+            verify(says.indexOf("screen behind the prompt, even with screen sharing off") >= 0, says)
 
             mouseClick(toggle())
             compare(AppController.secureDesktopCalls.length, 1)

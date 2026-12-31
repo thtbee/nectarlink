@@ -16,12 +16,14 @@
 //!   non-administrators.
 //! - The helper runs only for a UAC consent prompt (a single `consent.exe` on
 //!   the secure desktop, an unlocked session, an admin-approval account and a
-//!   consent policy), binds itself to that one `consent.exe` process, checks it
-//!   and the input desktop before every `SendInput`, and exits when either goes.
+//!   consent policy), binds itself to that one `consent.exe` process, and exits
+//!   when it or the input desktop goes. It can press that prompt's own Yes or No
+//!   ([`super::secure_desktop_buttons`]) and nothing else: once, and Yes only with
+//!   the signature the phone's keystore makes for its owner's finger.
 //!   Pipe reads and writes run on their own threads, so the user-mode relay
 //!   can't stall those checks.
 //! - The desktop app relays opaque `sd.*` envelopes. It can't read the picture,
-//!   forge or replay a tap, or hold one back past the freshness window.
+//!   forge or replay an answer, or hold one back past the freshness window.
 
 #![allow(unsafe_code)]
 
@@ -37,11 +39,11 @@ use std::{
 };
 
 use nectarlink_core::{
-    ButtonAction, DeviceId, INPUT_SECURE_DESKTOP, MouseButton, Node, SdEnd, SdEnrollDone, SdEnrollEnd,
-    SdEnrollPhone, SdHostPayload, SdInput, SdPacket, SdPhoneHello, SecureDesktopError,
+    DeviceId, INPUT_SECURE_DESKTOP, Node, SdEnd, SdEnrollDone, SdEnrollEnd, SdEnrollPhone, SdHostPayload,
+    SdPacket, SdPhoneHello, SecureDesktopError,
     secure_desktop::{
-        EnrollHost, EnrollWithShare, HostKeyPair, HostPending, HostSession, PhoneAction, generate_host_seed,
-        proto,
+        EnrollHost, EnrollWithShare, EnrolledPhone, HostKeyPair, HostPending, HostSession, PhoneAction,
+        generate_host_seed, proto,
     },
 };
 use nectarlink_protocol::{Envelope, MAX_FRAME_LEN, messages::types};
@@ -105,24 +107,16 @@ use windows::{
                 CREATE_NO_WINDOW, CreateEventW, CreateProcessAsUserW, GetCurrentProcess, GetCurrentProcessId,
                 OpenProcess, OpenProcessToken, PROCESS_INFORMATION, PROCESS_NAME_WIN32,
                 PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, QueryFullProcessImageNameW,
-                STARTUPINFOW, WaitForSingleObject,
+                STARTUPINFOW, TerminateProcess, WaitForSingleObject,
             },
         },
         UI::{
             Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent},
             HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext},
-            Input::KeyboardAndMouse::{
-                INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBD_EVENT_FLAGS, KEYBDINPUT,
-                KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, MOUSE_EVENT_FLAGS, MOUSEEVENTF_ABSOLUTE,
-                MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEDOWN,
-                MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP,
-                MOUSEEVENTF_WHEEL, MOUSEINPUT, SendInput, VIRTUAL_KEY, VK_DOWN, VK_ESCAPE, VK_LEFT,
-                VK_RETURN, VK_RIGHT, VK_SPACE, VK_TAB, VK_UP,
-            },
             WindowsAndMessaging::{
                 CURSOR_SHOWING, CURSORINFO, DI_NORMAL, DispatchMessageW, DrawIconEx, GetCursorInfo,
                 GetSystemMetrics, GetWindowThreadProcessId, IsWindowVisible, MSG, PM_REMOVE, PeekMessageW,
-                SM_CXSCREEN, SM_CYSCREEN, TranslateMessage, WHEEL_DELTA, WINEVENT_OUTOFCONTEXT,
+                SM_CXSCREEN, SM_CYSCREEN, TranslateMessage, WINEVENT_OUTOFCONTEXT,
             },
         },
     },
@@ -134,6 +128,7 @@ use super::{
     image::{Bitmap, encode_jpeg, scale_to},
     screen_capture::{cursor_hotspot, pointer_in_frame},
     secure_desktop::{InputDesktop, input_desktop},
+    secure_desktop_buttons::{Button, Buttons},
     secure_desktop_code::{CodeScreen, ScreenEvent},
     share_target::in_program_files,
     unlock::current_user_sid,
@@ -190,6 +185,12 @@ const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(15);
 /// The phone pings every second while it watches; this long without one ends the session.
 const IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_LIFETIME: Duration = Duration::from_secs(300);
+/// How long the prompt gets to close after its button was pressed. The session is
+/// over then either way: one that's still up starts a new one, with new numbers.
+const CLOSES_WITHIN: Duration = Duration::from_secs(3);
+/// Once it's done, the helper or setup step is gone after this long whatever holds
+/// it up: while it's there, no new one can take its pipe.
+const GONE_WITHIN: Duration = Duration::from_secs(5);
 const CAPTURE_INTERVAL: Duration = Duration::from_millis(150);
 /// The relay stopped reading for this long: end the session.
 const WRITER_STALL: Duration = Duration::from_secs(3);
@@ -205,7 +206,7 @@ const NOT_ALLOWED_CACHE: Duration = Duration::from_secs(5);
 /// How long a phone that left a prompt isn't shown one again, at most.
 const LEFT_FOR: Duration = Duration::from_secs(60);
 /// How often the helper re-checks the prompt is still a consent prompt on
-/// an unlocked session (and always before input).
+/// an unlocked session (and always before it presses a button).
 const PROMPT_RECHECK: Duration = Duration::from_millis(250);
 
 /// The setup step's limits.
@@ -320,15 +321,15 @@ pub fn consent_policy_allows(behavior_admin: Option<u32>, admin_approval_mode: O
 /// own its visible windows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PromptKind {
-    /// Exactly one `consent.exe`, and no lock or Ctrl+Alt+Del screen: a UAC prompt, by its process ID.
+    /// One `consent.exe`, no lock or Ctrl+Alt+Del screen, and no window whose owner can't be told: a
+    /// UAC prompt, by its process ID. Windows' own helpers, such as Narrator, may be there too.
     Consent(u32),
     /// Anything else: nothing to control.
     Other,
 }
 
 /// Classifies the secure desktop from `(pid, image path)` pairs.
-/// An owner whose image couldn't be read (`None`) makes it `Other`: the
-/// rule is exactly one consent.exe and nothing unknown beside it.
+/// An owner whose image couldn't be read (`None`) makes it `Other`.
 pub fn classify_prompt(owners: &[(u32, Option<PathBuf>)], system32: &Path) -> PromptKind {
     let is = |path: &Path, name: &str| {
         path.parent().is_some_and(|dir| dir.as_os_str().eq_ignore_ascii_case(system32.as_os_str()))
@@ -567,14 +568,15 @@ impl RegKey {
         names
     }
 
-    /// The enrolled phone keys: 32-byte `REG_BINARY` values named by their device ID.
-    fn allowed_phone_keys(&self) -> Vec<[u8; 32]> {
+    /// The phones that were let in: `REG_BINARY` values with both their keys
+    /// ([`EnrolledPhone`]), named by their device ID.
+    fn allowed_phones(&self) -> Vec<EnrolledPhone> {
         let mut out = Vec::new();
         for index in 0u32.. {
             let mut name_buf = [0u16; 256];
             let mut name_len = name_buf.len() as u32;
             let mut value_type = 0u32;
-            let mut data = [0u8; 32];
+            let mut data = [0u8; EnrolledPhone::BYTES];
             let mut data_len = data.len() as u32;
             // SAFETY: buffers match their lengths.
             let status = unsafe {
@@ -595,15 +597,19 @@ impl RegKey {
             if status != ERROR_SUCCESS {
                 break;
             }
-            if value_type == REG_BINARY.0 && data_len == 32 {
+            if value_type == REG_BINARY.0 {
                 let name = String::from_utf16_lossy(&name_buf[..name_len as usize]);
-                if name.parse::<DeviceId>().is_ok_and(|id| id.as_bytes() == &data) {
-                    out.push(data);
-                }
+                out.extend(data.get(..data_len as usize).and_then(|data| allowed_phone(&name, data)));
             }
         }
         out
     }
+}
+
+/// The phone an entry of the allowlist lets in: both its keys, under its own ID.
+fn allowed_phone(name: &str, data: &[u8]) -> Option<EnrolledPhone> {
+    let phone = EnrolledPhone::from_bytes(data)?;
+    name.parse::<DeviceId>().is_ok_and(|id| id.as_bytes() == &phone.key).then_some(phone)
 }
 
 fn read_aces(dacl: *mut ACL) -> Option<Vec<Ace>> {
@@ -941,7 +947,8 @@ struct PipeLink {
     pipe: Arc<OwnedHandle>,
     depth: usize,
     out: Option<SyncSender<Vec<u8>>>,
-    incoming: Receiver<Envelope>,
+    /// `None` while it is dropped.
+    incoming: Option<Receiver<Envelope>>,
     closed: Arc<AtomicBool>,
     queued: Arc<AtomicUsize>,
     last_progress: Arc<Mutex<Instant>>,
@@ -1005,12 +1012,19 @@ impl PipeLink {
             pipe,
             depth: out_depth,
             out: Some(out_tx),
-            incoming: in_rx,
+            incoming: Some(in_rx),
             closed,
             queued,
             last_progress,
             threads: vec![reader, writer],
         })
+    }
+
+    /// The next message that came, within `wait`.
+    fn receive(&self, wait: Duration) -> Result<Envelope, RecvTimeoutError> {
+        self.incoming
+            .as_ref()
+            .map_or(Err(RecvTimeoutError::Disconnected), |incoming| incoming.recv_timeout(wait))
     }
 
     fn is_closed(&self) -> bool {
@@ -1073,12 +1087,25 @@ impl Drop for PipeLink {
     fn drop(&mut self) {
         self.closed.store(true, Ordering::Release);
         self.out = None;
+        // Before the wait below: the other end may have sent more than anyone
+        // takes, and the reader would wait for room for ever.
+        self.incoming = None;
         // SAFETY: cancels every pending read and write on our handle, from any thread.
         let _ = unsafe { CancelIoEx(self.pipe.0, None) };
         for thread in self.threads.drain(..) {
             let _ = thread.join();
         }
     }
+}
+
+/// Ends this process after `limit` if it's still there, whatever holds it up. A
+/// normal end comes long before.
+fn gone_within(limit: Duration) {
+    std::thread::spawn(move || {
+        std::thread::sleep(limit);
+        // SAFETY: ends this very process, which has nothing left to save.
+        let _ = unsafe { TerminateProcess(GetCurrentProcess(), 1) };
+    });
 }
 
 /// Creates a single-instance, local-only, overlapped server pipe with `sddl`.
@@ -1170,7 +1197,8 @@ pub fn is_device_allowed(device: &DeviceId) -> bool {
         return false;
     }
     let Some(allowed) = verify_policy_tree(&sid) else { return false };
-    allowed.get_binary(&device.to_string(), 32).is_some_and(|bytes| bytes.as_slice() == device.as_bytes())
+    let name = device.to_string();
+    allowed.get_binary(&name, EnrolledPhone::BYTES).is_some_and(|data| allowed_phone(&name, &data).is_some())
 }
 
 /// Turns phone control of admin prompts on for `device`: Windows asks for
@@ -1234,7 +1262,7 @@ pub fn enroll_device(device: DeviceId, node: Node, rt: tokio::runtime::Handle) -
             while let Ok(env) = from_phone.try_recv() {
                 let _ = link.send(&env);
             }
-            match link.incoming.recv_timeout(Duration::from_millis(50)) {
+            match link.receive(Duration::from_millis(50)) {
                 Ok(env) => {
                     let node = node.clone();
                     let sent = rt.block_on(async move { node.relay_secure_desktop(device, env).await });
@@ -1265,7 +1293,7 @@ pub fn enroll_device(device: DeviceId, node: Node, rt: tokio::runtime::Handle) -
 pub fn allowed_devices() -> Vec<DeviceId> {
     let Some(sid) = current_user_sid() else { return Vec::new() };
     verify_policy_tree(&sid)
-        .map(|allowed| allowed.allowed_phone_keys().into_iter().map(DeviceId).collect())
+        .map(|allowed| allowed.allowed_phones().into_iter().map(|phone| DeviceId(phone.key)).collect())
         .unwrap_or_default()
 }
 
@@ -1437,7 +1465,7 @@ fn take_share(
 /// What ended one code's turn.
 enum CodeTurn {
     /// The phone confirmed: this key may be enrolled.
-    Enrolled([u8; 32]),
+    Enrolled(EnrolledPhone),
     /// The phone's code didn't match; show a fresh one.
     Mismatch,
 }
@@ -1501,8 +1529,8 @@ fn run_enroll_inner(device_str: &str, pipe_name_arg: &str) -> StepResult {
         }
         let Some((_, events)) = screen.as_ref() else { unreachable!("opened above") };
         match one_code(&link, events, &host, enroll, &start, &device)? {
-            CodeTurn::Enrolled(key) => {
-                enrolled = Some(key);
+            CodeTurn::Enrolled(phone) => {
+                enrolled = Some(phone);
                 break;
             }
             CodeTurn::Mismatch => {}
@@ -1510,7 +1538,8 @@ fn run_enroll_inner(device_str: &str, pipe_name_arg: &str) -> StepResult {
     }
     // Back to the user's desktop before anything else.
     drop(screen);
-    let Some(phone_key) = enrolled else {
+    gone_within(Duration::from_secs(60));
+    let Some(phone) = enrolled else {
         // The phone waits for a next code after each mismatch: tell it there's
         // none, so it shows that the code didn't match instead of waiting.
         if let Some(session) = last_session
@@ -1524,7 +1553,7 @@ fn run_enroll_inner(device_str: &str, pipe_name_arg: &str) -> StepResult {
         }
         return Err(fail(exit::CODE_MISMATCH, "codes didn't match"));
     };
-    if phone_key != *device.as_bytes() {
+    if phone.key != *device.as_bytes() {
         return Err(fail(exit::PHONE_UNAVAILABLE, "a different phone answered"));
     }
 
@@ -1546,7 +1575,7 @@ fn run_enroll_inner(device_str: &str, pipe_name_arg: &str) -> StepResult {
         .map_err(|e| fail(exit::KEY_FAILURE, e))?;
     let allowed = RegKey::create_or_harden(HKEY_LOCAL_MACHINE, &format!(r"{user_path}\Allowed"), POLICY_SDDL)
         .map_err(|e| fail(exit::KEY_FAILURE, e))?;
-    allowed.set_binary(&device.to_string(), device.as_bytes()).map_err(|e| fail(exit::KEY_FAILURE, e))?;
+    allowed.set_binary(&device.to_string(), &phone.to_bytes()).map_err(|e| fail(exit::KEY_FAILURE, e))?;
     // What the broker and helper will read must pass their checks.
     if verify_policy_tree(&sid).is_none() || verify_secret_key().is_none() {
         return Err(fail(exit::KEY_FAILURE, "the written policy doesn't pass the helper's checks"));
@@ -1611,7 +1640,7 @@ fn one_code(
         if link.is_closed() {
             return Err(fail(exit::LINK_FAILURE, "the desktop app went away"));
         }
-        match link.incoming.recv_timeout(Duration::from_millis(50)) {
+        match link.receive(Duration::from_millis(50)) {
             Ok(env) if env.t == types::SD_ENROLL_PHONE => {
                 if let Some(taken) = take_share(&mut waiting, &env, device) {
                     break taken;
@@ -1643,7 +1672,7 @@ fn one_code(
         if left.is_zero() || link.is_closed() {
             return Err(fail(exit::PHONE_UNAVAILABLE, "the phone didn't confirm"));
         }
-        match link.incoming.recv_timeout(left.min(Duration::from_millis(100))) {
+        match link.receive(left.min(Duration::from_millis(100))) {
             Ok(env) if env.t == types::SD_ENROLL_DONE => {
                 if let Ok(done) = env.body::<SdEnrollDone>()
                     && done.session == session_tag
@@ -1664,10 +1693,10 @@ fn one_code(
             _ => {}
         }
     };
-    let phone_key = await_done
+    let phone = await_done
         .verify(&done)
         .map_err(|_| fail(exit::CODE_MISMATCH, "the phone's confirmation didn't verify"))?;
-    Ok(CodeTurn::Enrolled(phone_key))
+    Ok(CodeTurn::Enrolled(phone))
 }
 
 /// Elevated entry point for `--secure-desktop-disable <all | id,id,...>`.
@@ -1690,7 +1719,9 @@ fn run_disable_inner(arg: &str) -> StepResult {
     let path = format!(r"{USERS_KEY}\{sid}\Allowed");
     if let Some(allowed) = RegKey::open(HKEY_LOCAL_MACHINE, &path, KEY_READ.0 | KEY_SET_VALUE.0) {
         let devices = match target {
-            DisableTarget::All => allowed.allowed_phone_keys().into_iter().map(DeviceId).collect(),
+            DisableTarget::All => {
+                allowed.allowed_phones().into_iter().map(|phone| DeviceId(phone.key)).collect()
+            }
             DisableTarget::Devices(list) => list,
         };
         for device in devices {
@@ -1707,7 +1738,7 @@ fn any_user_has_allowed_devices() -> bool {
     RegKey::open(HKEY_LOCAL_MACHINE, USERS_KEY, KEY_READ.0).is_some_and(|users| {
         users.subkeys().into_iter().any(|u| {
             RegKey::open(HKEY_LOCAL_MACHINE, &format!(r"{USERS_KEY}\{u}\Allowed"), KEY_READ.0)
-                .is_some_and(|k| !k.allowed_phone_keys().is_empty())
+                .is_some_and(|k| !k.allowed_phones().is_empty())
         })
     })
 }
@@ -1859,7 +1890,7 @@ fn run_broker_inner() -> i32 {
             && info.SessionId != 0
             && let Some(token) = session_user_token(info.SessionId)
             && let Some(sid) = token_user_sid(token.0)
-            && verify_policy_tree(&sid).is_some_and(|allowed| !allowed.allowed_phone_keys().is_empty())
+            && verify_policy_tree(&sid).is_some_and(|allowed| !allowed.allowed_phones().is_empty())
         {
             chosen = Some(info.SessionId);
             break;
@@ -2036,6 +2067,25 @@ fn classify_desktop(owners: &[(u32, Option<PathBuf>, Option<OwnedHandle>)]) -> P
     let named: Vec<(u32, Option<PathBuf>)> =
         owners.iter().map(|(pid, path, _)| (*pid, path.clone())).collect();
     classify_prompt(&named, &system32)
+}
+
+/// The visible windows of process `pid` on `desktop`.
+fn windows_of(desktop: isize, pid: u32) -> Vec<HWND> {
+    let mut windows: Vec<isize> = Vec::new();
+    // SAFETY: the callback only pushes into `windows`, alive across the call.
+    unsafe { EnumDesktopWindows(desktop, collect_window, std::ptr::from_mut(&mut windows) as isize) };
+    windows
+        .into_iter()
+        .map(|hwnd| HWND(hwnd as *mut _))
+        .filter(|hwnd| {
+            let mut owner = 0u32;
+            // SAFETY: plain window queries; a window that went away just answers 0.
+            unsafe {
+                GetWindowThreadProcessId(*hwnd, Some(&mut owner));
+                owner == pid && IsWindowVisible(*hwnd).as_bool()
+            }
+        })
+        .collect()
 }
 
 /// The one UAC consent prompt this helper serves: the `consent.exe` process,
@@ -2299,160 +2349,10 @@ fn encode_frame(bitmap: &Bitmap) -> Option<(u32, u32, Vec<u8>)> {
     (jpeg.len() <= proto::MAX_FRAME_JPEG_BYTES).then_some((smaller.width, smaller.height, jpeg))
 }
 
-/// `SendInput` was refused or did only part of the batch.
-struct Blocked;
-
-#[derive(Default)]
-struct HeldButtons {
-    left: bool,
-    right: bool,
-    middle: bool,
-    move_rem: (f32, f32),
-    scroll_rem: (f32, f32),
-}
-
-impl HeldButtons {
-    /// Lets go of every held button, whatever the desktop: a button left down
-    /// across a desktop switch would stay down. A failure here
-    /// only means there was nothing to release on.
-    fn release_all(&mut self) {
-        let mut ups = Vec::new();
-        if std::mem::take(&mut self.left) {
-            ups.push(mouse_input(0, 0, 0, MOUSEEVENTF_LEFTUP));
-        }
-        if std::mem::take(&mut self.right) {
-            ups.push(mouse_input(0, 0, 0, MOUSEEVENTF_RIGHTUP));
-        }
-        if std::mem::take(&mut self.middle) {
-            ups.push(mouse_input(0, 0, 0, MOUSEEVENTF_MIDDLEUP));
-        }
-        let _ = send_inputs(&ups);
-    }
-}
-
-impl Drop for HeldButtons {
-    fn drop(&mut self) {
-        self.release_all();
-    }
-}
-
-fn send_inputs(inputs: &[INPUT]) -> Result<(), Blocked> {
-    if inputs.is_empty() {
-        return Ok(());
-    }
-    // SAFETY: a slice of initialized INPUT structs.
-    let sent = unsafe { SendInput(inputs, std::mem::size_of::<INPUT>() as i32) };
-    if sent as usize == inputs.len() { Ok(()) } else { Err(Blocked) }
-}
-
-fn mouse_input(dx: i32, dy: i32, mouse_data: i32, flags: MOUSE_EVENT_FLAGS) -> INPUT {
-    INPUT {
-        r#type: INPUT_MOUSE,
-        Anonymous: INPUT_0 {
-            mi: MOUSEINPUT { dx, dy, mouseData: mouse_data as u32, dwFlags: flags, time: 0, dwExtraInfo: 0 },
-        },
-    }
-}
-
-fn vk_input(vk: VIRTUAL_KEY, extended: bool, up: bool) -> INPUT {
-    let mut flags = KEYBD_EVENT_FLAGS(0);
-    if extended {
-        flags |= KEYEVENTF_EXTENDEDKEY;
-    }
-    if up {
-        flags |= KEYEVENTF_KEYUP;
-    }
-    INPUT {
-        r#type: INPUT_KEYBOARD,
-        Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: vk, wScan: 0, dwFlags: flags, time: 0, dwExtraInfo: 0 } },
-    }
-}
-
-/// The virtual key for one of [`proto::KEYS`].
-fn map_sd_key(key: &str) -> Option<(VIRTUAL_KEY, bool)> {
-    Some(match key {
-        "tab" => (VK_TAB, false),
-        "enter" => (VK_RETURN, false),
-        "escape" => (VK_ESCAPE, false),
-        "space" => (VK_SPACE, false),
-        "left" => (VK_LEFT, true),
-        "right" => (VK_RIGHT, true),
-        "up" => (VK_UP, true),
-        "down" => (VK_DOWN, true),
-        _ => return None,
-    })
-}
-
-fn absolute_move(x: f32, y: f32) -> INPUT {
-    let ax = (x.clamp(0.0, 1.0) * 65535.0).round() as i32;
-    let ay = (y.clamp(0.0, 1.0) * 65535.0).round() as i32;
-    mouse_input(ax, ay, 0, MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE)
-}
-
-fn button_flags(button: MouseButton) -> (MOUSE_EVENT_FLAGS, MOUSE_EVENT_FLAGS) {
-    match button {
-        MouseButton::Left => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP),
-        MouseButton::Right => (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP),
-        MouseButton::Middle => (MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP),
-    }
-}
-
-/// The inputs for one action, updating held buttons and remainders.
-fn inputs_for(input: &SdInput, held: &mut HeldButtons) -> Vec<INPUT> {
-    match input {
-        SdInput::MoveRel { dx, dy } => {
-            let (tx, ty) = (held.move_rem.0 + dx, held.move_rem.1 + dy);
-            let (ix, iy) = (tx.round() as i32, ty.round() as i32);
-            held.move_rem = (tx - ix as f32, ty - iy as f32);
-            if ix == 0 && iy == 0 { Vec::new() } else { vec![mouse_input(ix, iy, 0, MOUSEEVENTF_MOVE)] }
-        }
-        SdInput::MoveAbs { x, y } => vec![absolute_move(*x, *y)],
-        SdInput::Button { button, action } => {
-            let (down, up, slot) = match button {
-                MouseButton::Left => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, &mut held.left),
-                MouseButton::Right => (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, &mut held.right),
-                MouseButton::Middle => (MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, &mut held.middle),
-            };
-            *slot = matches!(action, ButtonAction::Down);
-            match action {
-                ButtonAction::Down => vec![mouse_input(0, 0, 0, down)],
-                ButtonAction::Up => vec![mouse_input(0, 0, 0, up)],
-                ButtonAction::Click => vec![mouse_input(0, 0, 0, down), mouse_input(0, 0, 0, up)],
-            }
-        }
-        SdInput::Tap { x, y, button } => {
-            // Move, press and release in one batch: one record, one SendInput.
-            let (down, up) = button_flags(*button);
-            vec![absolute_move(*x, *y), mouse_input(0, 0, 0, down), mouse_input(0, 0, 0, up)]
-        }
-        SdInput::ScrollAt { x, y, dx, dy } => {
-            let mut batch = vec![absolute_move(*x, *y)];
-            batch.extend(inputs_for(&SdInput::Scroll { dx: *dx, dy: *dy }, held));
-            batch
-        }
-        SdInput::Scroll { dx, dy } => {
-            let tx = held.scroll_rem.0 + dx * (WHEEL_DELTA as f32);
-            let ty = held.scroll_rem.1 - dy * (WHEEL_DELTA as f32);
-            let (ix, iy) = (tx.round() as i32, ty.round() as i32);
-            held.scroll_rem = (tx - ix as f32, ty - iy as f32);
-            let mut batch = Vec::with_capacity(2);
-            if iy != 0 {
-                batch.push(mouse_input(0, 0, iy, MOUSEEVENTF_WHEEL));
-            }
-            if ix != 0 {
-                batch.push(mouse_input(0, 0, ix, MOUSEEVENTF_HWHEEL));
-            }
-            batch
-        }
-        SdInput::Key { key } => match map_sd_key(key) {
-            Some((vk, extended)) => vec![vk_input(vk, extended, false), vk_input(vk, extended, true)],
-            None => Vec::new(),
-        },
-    }
-}
-
 /// Entry point for the short-lived SYSTEM helper (`--secure-desktop-helper`).
 pub fn run_helper() -> i32 {
+    // Longer than everything below may take, for whatever hangs in there.
+    gone_within(CONNECT_TIMEOUT + HANDSHAKE_TIMEOUT + MAX_LIFETIME + Duration::from_secs(30));
     match run_helper_inner() {
         Ok(()) => 0,
         Err(reason) => {
@@ -2491,7 +2391,7 @@ fn run_helper_inner() -> Result<(), &'static str> {
     if !consent_policy_allows(behavior, approval_mode) {
         return Err("policy asks for credentials");
     }
-    let allowed_phones = verify_policy_tree(&user_sid).ok_or("policy tree")?.allowed_phone_keys();
+    let allowed_phones = verify_policy_tree(&user_sid).ok_or("policy tree")?.allowed_phones();
     if allowed_phones.is_empty() {
         return Err("no enrolled phone");
     }
@@ -2527,6 +2427,15 @@ fn run_helper_inner() -> Result<(), &'static str> {
         }
         std::thread::sleep(Duration::from_millis(100));
     };
+    // The prompt draws its buttons a moment after its window. Without both of
+    // them nothing starts, and the phone keeps its plain notice.
+    let buttons = Buttons::new().map_err(|_| "no UI Automation")?;
+    while buttons.find(&windows_of(desktop.0, prompt.pid), prompt.pid).is_none() {
+        if Instant::now() >= consent_deadline || !prompt.alive() || !is_winlogon_active() {
+            return Err("no Yes and No button");
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
     // Everything that needed SYSTEM's privileges is done.
     if !drop_privileges() {
         return Err("couldn't drop privileges");
@@ -2569,7 +2478,7 @@ fn run_helper_inner() -> Result<(), &'static str> {
             end_with(hello.session_id, proto::REASON_TIMEOUT);
             return Ok(());
         }
-        match link.incoming.recv_timeout(Duration::from_millis(50)) {
+        match link.receive(Duration::from_millis(50)) {
             Ok(env) if env.t == types::SD_END => return Ok(()),
             Ok(env) if env.t == types::SD_JOIN => {
                 let Ok(join) = env.body::<SdPhoneHello>() else { continue };
@@ -2593,8 +2502,10 @@ fn run_helper_inner() -> Result<(), &'static str> {
     }
 
     DESKTOP_SWITCHED.store(false, Ordering::Release);
-    let _hook = EventHook::desktop_switch();
-    let mut held = HeldButtons::default();
+    let Some(_hook) = EventHook::desktop_switch() else {
+        end_with(session.session_id(), proto::REASON_DESKTOP_CLOSED);
+        return Err("no desktop switch hook");
+    };
     let mut last_phone = Instant::now();
     let mut last_capture: Option<Instant> = None;
     let mut last_frame_sent: Option<Instant> = None;
@@ -2606,7 +2517,7 @@ fn run_helper_inner() -> Result<(), &'static str> {
     let still_ours = |prompt: &ConsentPrompt| {
         !DESKTOP_SWITCHED.load(Ordering::Acquire) && prompt.alive() && is_winlogon_active()
     };
-    // Also unlocked and still only that consent.exe: every PROMPT_RECHECK, and before input.
+    // Also unlocked and still only that consent.exe: every PROMPT_RECHECK, and before a button.
     let fully_ours =
         |prompt: &ConsentPrompt| still_ours(prompt) && prompt.still_qualifies(desktop.0, session_id);
 
@@ -2629,7 +2540,7 @@ fn run_helper_inner() -> Result<(), &'static str> {
             break proto::REASON_DISCONNECTED;
         }
         for _ in 0..32 {
-            let Ok(env) = link.incoming.try_recv() else { break };
+            let Ok(env) = link.receive(Duration::ZERO) else { break };
             if env.t == types::SD_END {
                 break 'session proto::REASON_USER_STOPPED;
             }
@@ -2638,23 +2549,32 @@ fn run_helper_inner() -> Result<(), &'static str> {
             }
             let Ok(pkt) = env.body::<SdPacket>() else { continue };
             match session.open(&pkt, Instant::now()) {
-                Ok(PhoneAction::Granted | PhoneAction::Ping) => last_phone = Instant::now(),
-                Ok(PhoneAction::Input(input)) => {
-                    last_phone = Instant::now();
-                    // Checked before the batch is built, so held-button state
-                    // only changes for input that's really sent.
-                    if !fully_ours(&prompt) {
-                        break 'session proto::REASON_DESKTOP_CLOSED;
+                Ok(PhoneAction::Ping) => last_phone = Instant::now(),
+                // The only answer there is: whatever comes of it, the session ends here.
+                Ok(answer @ (PhoneAction::Yes | PhoneAction::No)) => {
+                    let button = if answer == PhoneAction::Yes { Button::Yes } else { Button::No };
+                    // Looked for again, in the same prompt, right before it's pressed.
+                    let found = buttons.find(&windows_of(desktop.0, prompt.pid), prompt.pid);
+                    if let Some(found) = found
+                        && fully_ours(&prompt)
+                    {
+                        if let Err(e) = found.press(button) {
+                            tracing::debug!(error = %e, "pressing the prompt's button");
+                        }
+                        let closed_by = Instant::now() + CLOSES_WITHIN;
+                        while still_ours(&prompt) && Instant::now() < closed_by {
+                            pump_messages();
+                            std::thread::sleep(Duration::from_millis(20));
+                        }
                     }
-                    let batch = inputs_for(&input, &mut held);
-                    if send_inputs(&batch).is_err() {
-                        break 'session proto::REASON_DESKTOP_CLOSED;
-                    }
+                    break 'session proto::REASON_DESKTOP_CLOSED;
                 }
                 Ok(PhoneAction::Close) => break 'session proto::REASON_USER_STOPPED,
                 // A record was dropped on the way: nothing after it can be trusted.
                 Err(SecureDesktopError::Gap) => break 'session proto::REASON_OUT_OF_ORDER,
-                // Late, ungranted or forged: dropped.
+                // A Yes the owner's finger isn't behind. This phone wouldn't send one.
+                Err(SecureDesktopError::InvalidSignature) => break 'session proto::REASON_NOT_ALLOWED,
+                // Late or forged: dropped.
                 Err(_) => {}
             }
         }
@@ -2688,7 +2608,7 @@ fn run_helper_inner() -> Result<(), &'static str> {
                         break proto::REASON_DISCONNECTED;
                     }
                     let sent_at = Instant::now();
-                    session.note_sent(&pkt, true, sent_at);
+                    session.note_sent(&pkt, sent_at);
                     last_hash = Some(hash);
                     last_frame_sent = Some(sent_at);
                     last_record = sent_at;
@@ -2704,13 +2624,13 @@ fn run_helper_inner() -> Result<(), &'static str> {
                 break proto::REASON_DISCONNECTED;
             }
             let sent_at = Instant::now();
-            session.note_sent(&pkt, false, sent_at);
+            session.note_sent(&pkt, sent_at);
             last_record = sent_at;
         }
         std::thread::sleep(Duration::from_millis(10));
     };
 
-    held.release_all();
+    gone_within(GONE_WITHIN);
     if link.has_room()
         && let Ok(pkt) = session.seal(&SdHostPayload::Closed { reason: close_reason.into() })
         && let Ok(env) = Envelope::new(types::SD_PACKET, &pkt)
@@ -2971,7 +2891,7 @@ pub mod relay {
                     return true;
                 }
             }
-            match link.incoming.recv_timeout(Duration::from_millis(20)) {
+            match link.receive(Duration::from_millis(20)) {
                 Ok(env) => {
                     let ended = env.t == types::SD_END;
                     if out_tx.blocking_send(env).is_err() || ended {
@@ -3035,6 +2955,59 @@ mod tests {
             tampered[2].mask |= extra;
             assert!(!is_trusted_policy_acl(ADMINS, &tampered), "mask {extra:#x} must be rejected");
         }
+    }
+
+    #[test]
+    fn an_entry_lets_in_only_the_phone_its_named_after_with_both_keys() {
+        let phone = EnrolledPhone { key: [1; 32], answer_key: [4; proto::ANSWER_KEY_BYTES] };
+        let (own, other) = (DeviceId([1; 32]).to_string(), DeviceId([2; 32]).to_string());
+        assert_eq!(allowed_phone(&own, &phone.to_bytes()), Some(phone));
+        assert_eq!(allowed_phone(&other, &phone.to_bytes()), None);
+        assert_eq!(allowed_phone("", &phone.to_bytes()), None);
+        // Without the key that signs a Yes nothing could be answered.
+        assert_eq!(allowed_phone(&own, &[1; 32]), None);
+    }
+
+    /// Both ends of a pipe of this process. `name` is this test's own.
+    fn pipe_pair(name: &str) -> (OwnedHandle, OwnedHandle) {
+        let name = format!(r"\\.\pipe\NectarLink.Test.{name}.{}", std::process::id());
+        let sddl = format!("D:P(A;;GA;;;{})", current_user_sid().unwrap());
+        let server = create_server_pipe(&name, &sddl).unwrap();
+        let client = open_client_pipe(&name).unwrap();
+        assert!(connect_pipe(server.0, Instant::now() + Duration::from_secs(5), || true));
+        (server, client)
+    }
+
+    #[test]
+    fn a_flooded_pipe_still_ends() {
+        let (server, client) = pipe_pair("flood");
+        let link = PipeLink::start(server, 8).unwrap();
+        let env = Envelope::new(types::SD_END, &SdEnd { session_id: [1; 16], reason: "x".into() }).unwrap();
+        let frame = frame_envelope(&env).unwrap();
+        // Far more than the queue takes, which nobody reads here.
+        let sent = Arc::new(AtomicUsize::new(0));
+        let (count, stop) = (Arc::clone(&sent), Arc::new(AtomicBool::new(false)));
+        let ended = Arc::clone(&stop);
+        let flood = std::thread::spawn(move || {
+            while write_all(client.0, &frame, &ended) {
+                count.fetch_add(1, Ordering::AcqRel);
+            }
+        });
+        // The reader stands still: nothing more goes in.
+        let mut before = usize::MAX;
+        while sent.load(Ordering::Acquire) != before {
+            before = sent.load(Ordering::Acquire);
+            std::thread::sleep(Duration::from_millis(200));
+        }
+        assert!(before > 64, "{before}");
+        let (done, gone) = mpsc::channel();
+        std::thread::spawn(move || {
+            drop(link);
+            let _ = done.send(());
+        });
+        assert_eq!(gone.recv_timeout(Duration::from_secs(10)), Ok(()), "the link didn't end");
+        stop.store(true, Ordering::Release);
+        flood.join().unwrap();
     }
 
     #[test]
@@ -3144,7 +3117,7 @@ mod tests {
         assert!(take_share(&mut waiting, &garbage, &device).is_none());
         assert!(waiting.is_some(), "the code is still waiting for the real share");
         // ...and the real phone's share still enrolls.
-        let (_, share) = EnrollPhone::start(&phone, &start, &code).unwrap();
+        let (_, share) = EnrollPhone::start(&phone, &start, &code, &[4; proto::ANSWER_KEY_BYTES]).unwrap();
         let real = Envelope::new(types::SD_ENROLL_PHONE, &share).unwrap();
         assert!(take_share(&mut waiting, &real, &device).is_some());
     }
@@ -3196,43 +3169,5 @@ mod tests {
         assert!(take_envelopes(&mut bad).is_err());
         let mut huge = ((MAX_FRAME_LEN + 1) as u32).to_be_bytes().to_vec();
         assert!(take_envelopes(&mut huge).is_err());
-    }
-
-    #[test]
-    fn keys_map_only_the_consent_set() {
-        for key in proto::KEYS {
-            assert!(map_sd_key(key).is_some(), "{key}");
-        }
-        for key in ["win", "y", "f4", "delete", "lock", "task_view"] {
-            assert!(map_sd_key(key).is_none(), "{key}");
-        }
-    }
-
-    #[test]
-    fn a_tap_and_a_positioned_scroll_are_one_batch_each() {
-        let mut held = HeldButtons::default();
-        let tap = inputs_for(&SdInput::Tap { x: 0.5, y: 0.5, button: MouseButton::Left }, &mut held);
-        assert_eq!(tap.len(), 3, "move, press and release together");
-        let scroll = inputs_for(&SdInput::ScrollAt { x: 0.5, y: 0.5, dx: 0.0, dy: 1.0 }, &mut held);
-        assert_eq!(scroll.len(), 2, "move and wheel together");
-        assert!(!held.left);
-        std::mem::forget(held);
-    }
-
-    #[test]
-    fn a_tap_is_one_click_and_held_buttons_are_tracked() {
-        let mut held = HeldButtons::default();
-        let click = inputs_for(
-            &SdInput::Button { button: MouseButton::Left, action: ButtonAction::Click },
-            &mut held,
-        );
-        assert_eq!(click.len(), 2);
-        assert!(!held.left);
-        inputs_for(&SdInput::Button { button: MouseButton::Left, action: ButtonAction::Down }, &mut held);
-        assert!(held.left);
-        inputs_for(&SdInput::Button { button: MouseButton::Left, action: ButtonAction::Up }, &mut held);
-        assert!(!held.left);
-        // Nothing held, so dropping sends nothing.
-        std::mem::forget(held);
     }
 }
