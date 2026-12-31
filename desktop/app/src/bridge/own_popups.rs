@@ -40,6 +40,8 @@ pub mod qobject {
         #[qproperty(QString, why_not, cxx_name = "whyNot")]
         /// In the top right corner of the screen, else the bottom right one.
         #[qproperty(bool, at_top, cxx_name = "atTop")]
+        /// The desktop says when an app is full screen, so they wait then.
+        #[qproperty(bool, tells_full_screen, cxx_name = "tellsFullScreen")]
         type OwnPopups = super::OwnPopupsRust;
     }
 
@@ -79,12 +81,14 @@ pub struct OwnPopupsRust {
     asked: i32,
     why_not: QString,
     at_top: bool,
+    tells_full_screen: bool,
 }
 
 impl cxx_qt::Initialize for qobject::OwnPopups {
     fn initialize(mut self: Pin<&mut Self>) {
         self.as_mut().set_why_not(QString::from(own_popups::why_not()));
         self.as_mut().set_at_top(own_popups::at_top());
+        self.as_mut().set_tells_full_screen(crate::platform::quiet::tells_full_screen());
         super::subscribe(self.qt_thread(), Changes::OWN_POPUPS, Self::refresh);
         self.as_mut().refresh();
     }

@@ -172,6 +172,13 @@ Window {
         }
     }
 
+    // Under a full-screen app on Wayland it's there and nobody sees it.
+    SeenFrames {
+        id: sight
+        window: win
+        active: win.onWayland && win.visible && Preferences.ownPopupSeconds > 0
+    }
+
     // ---- Where it is ----
     readonly property bool atTop: OwnPopups.atTop
     readonly property int sideMargin: 12
@@ -277,7 +284,7 @@ Window {
                     objectName: "ownPopup:" + popup.id
                     popup: JSON.parse(json)
                     width: stack.width
-                    counting: win.visible && !win.busy
+                    counting: win.visible && !win.busy && (!win.onWayland || sight.seen)
                     onKeysWanted: win.takeKeys()
                     onKeysDone: {
                         // Only its reply kept it here.

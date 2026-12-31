@@ -82,10 +82,22 @@ fn server_is_quiet(conn: &Connection) -> zbus::Result<bool> {
     }
 }
 
-/// Whether the window in front is full screen, on X11. A Wayland compositor
-/// keeps a full-screen window over the pop-ups' layer by itself.
+/// Whether the window in front is full screen, where that's told. Any Wayland
+/// compositor keeps a full-screen window over the pop-ups' layer by itself.
 pub fn full_screen() -> bool {
-    !cfg!(test) && !super::tray::is_wayland_session() && super::tray::front_window_is_full_screen()
+    if cfg!(test) {
+        return false;
+    }
+    if super::tray::is_wayland_session() {
+        super::hyprland::session() && super::hyprland::front_is_full_screen()
+    } else {
+        super::tray::front_window_is_full_screen()
+    }
+}
+
+/// Whether [`full_screen`] can tell: on X11, and of Wayland's desktops on Hyprland.
+pub fn tells_full_screen() -> bool {
+    !super::tray::is_wayland_session() || super::hyprland::session()
 }
 
 #[cfg(test)]

@@ -14,3 +14,8 @@ pub fn do_not_disturb() -> bool {
 pub fn full_screen() -> bool {
     false
 }
+
+/// It can't.
+pub fn tells_full_screen() -> bool {
+    false
+}

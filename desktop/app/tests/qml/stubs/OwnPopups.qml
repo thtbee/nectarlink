@@ -11,6 +11,7 @@ QtObject {
     property int asked: 0
     property string whyNot: ""
     property bool atTop: true
+    property bool tellsFullScreen: true
     // What was asked of it: ["open", id] and so on.
     property var calls: []
     function note(what) { calls = calls.concat([what]) }
@@ -20,6 +21,7 @@ QtObject {
         held = false
         whyNot = ""
         atTop = true
+        tellsFullScreen = true
         calls = []
         replies = true
     }
