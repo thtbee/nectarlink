@@ -269,6 +269,8 @@ Then:
 
 Devices you paired after the update have to be paired again.
 
+Back on 0.1.8 or 0.1.7, what's new in 0.1.9 is gone, also after you update again: app groups, the commands in lists of adb commands, which apps have **Pop-ups that stay**, and what you chose in settings that are new. On Linux, the phones' folders are in `~/Nectarlink` again. Files that were still being sent can end as **Cancelled**: before you go back, let them finish, or send them again afterwards.
+
 Back on 0.1.7:
 
 - Switches are as they were before the update. If you turned one off for a device since, such as **Remote mouse, keyboard and Deck**, turn it off again.
