@@ -1228,6 +1228,31 @@ mod fuse_requests {
         assert_eq!(removed(FUSE_UNLINK, b"Trip\0"), None, "a file goes at once");
     }
 
+    /// A phone from before 0.1.8 deletes the folder with what was saved in it just before.
+    #[test]
+    fn a_save_waits_until_the_folder_its_in_is_removed() {
+        let k = Kernel::new("rmdir-save");
+        let folder = InodeMeta { is_dir: true, size: 4096, modified_ms: 0 };
+        let (trip, inside, beside) = {
+            let mut state = lock(&k.state);
+            (
+                state.intern_path("DCIM/Trip", folder),
+                state.intern_path("DCIM/Trip/new.txt", file_meta()),
+                state.intern_path("DCIM/Trip 2.txt", file_meta()),
+            )
+        };
+        let mount = FuseMount::new(OwnedFd::from(k.ours.try_clone().unwrap()), k.state.clone());
+        mount.pretend_busy(trip);
+        let waits = |opcode, nodeid| {
+            let hdr = FuseInHeader { len: 0, opcode, unique: 1, nodeid, uid: 0, gid: 0, pid: 0, padding: 0 };
+            mount.waits_for(&hdr, as_bytes(&flush_in(5)), None)
+        };
+        for opcode in [FUSE_FLUSH, FUSE_FSYNC, FUSE_RELEASE] {
+            assert_eq!(waits(opcode, inside), Some(trip), "{opcode}");
+            assert_eq!(waits(opcode, beside), None, "{opcode}");
+        }
+    }
+
     #[test]
     fn a_files_requests_keep_their_order() {
         let mut k = Kernel::new("order");
