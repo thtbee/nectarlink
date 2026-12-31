@@ -10,8 +10,8 @@ use nectarlink_desktop_logic::held_input::mac_repeats;
 
 use super::*;
 use crate::mac_input::{
-    FIELD_KEYBOARD_AUTOREPEAT, LET_GO_SHOWS_AFTER, MacKey, held_flags, media_key, mouse_flags, resolve_held,
-    with_own_flags,
+    FIELD_KEYBOARD_AUTOREPEAT, LET_GO_SHOWS_AFTER, MacKey, held_flags, lets_go_of_fn, media_key, mouse_flags,
+    resolve_held, with_own_flags,
 };
 
 #[allow(unsafe_code)]
@@ -91,23 +91,27 @@ fn post(key: MacKey, goes_down: bool, repeat: bool) -> bool {
         // Its own flag is among those held while it's down.
         MacKey::Modifier { code, .. } => (code, 0),
     };
-    let flags = with_own_flags(code, own | flags_held());
+    let around = own | flags_held();
+    let after = if goes_down { None } else { lets_go_of_fn(code, around) };
+    let strokes = std::iter::once((code, goes_down, with_own_flags(code, around))).chain(after);
     with_event_source(|source| {
-        // SAFETY: `source` is null or a live CGEventSourceRef; the event is null-checked
-        // and released.
-        unsafe {
-            let event = CGEventCreateKeyboardEvent(source, code, goes_down);
-            if event.is_null() {
-                return false;
+        for (code, down, flags) in strokes {
+            // SAFETY: `source` is null or a live CGEventSourceRef; the event is null-checked
+            // and released.
+            unsafe {
+                let event = CGEventCreateKeyboardEvent(source, code, down);
+                if event.is_null() {
+                    return false;
+                }
+                CGEventSetFlags(event, flags);
+                if repeat {
+                    CGEventSetIntegerValueField(event, FIELD_KEYBOARD_AUTOREPEAT, 1);
+                }
+                CGEventPost(HID_EVENT_TAP, event);
+                CFRelease(event.cast_const());
             }
-            CGEventSetFlags(event, flags);
-            if repeat {
-                CGEventSetIntegerValueField(event, FIELD_KEYBOARD_AUTOREPEAT, 1);
-            }
-            CGEventPost(HID_EVENT_TAP, event);
-            CFRelease(event.cast_const());
-            true
         }
+        true
     })
 }
 
