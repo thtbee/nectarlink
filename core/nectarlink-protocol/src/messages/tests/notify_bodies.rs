@@ -18,6 +18,7 @@ mod tests {
             silent: false,
             ongoing: false,
             sounded: false,
+            lock_screen: Default::default(),
             icon: Some(vec![0x89, b'P', b'N', b'G']),
             image: None,
             live: None,
@@ -52,6 +53,25 @@ mod tests {
         let sounded = Notification { sounded: true, ..notification() };
         let payload = Envelope::new(types::NOTIFY_POSTED, &sounded).unwrap();
         assert_eq!(payload.body::<Notification>().unwrap(), sounded);
+    }
+
+    #[test]
+    fn the_lock_screen_is_only_named_when_it_hides_something() {
+        let sent = |lock_screen| {
+            let n = Notification { lock_screen, ..notification() };
+            let env = Envelope::new(types::NOTIFY_POSTED, &n).unwrap();
+            assert_eq!(env.body::<Notification>().unwrap(), n);
+            let Some(ciborium::Value::Map(fields)) = env.body_value().unwrap() else {
+                panic!("expected a notification map");
+            };
+            fields.into_iter().find(|(k, _)| k.as_text() == Some("lock_screen")).map(|(_, v)| v)
+        };
+        assert_eq!(sent(LockScreen::Shown), None, "as an older phone sends it");
+        assert_eq!(sent(LockScreen::Private), Some(ciborium::Value::Text("private".into())));
+        assert_eq!(sent(LockScreen::Secret), Some(ciborium::Value::Text("secret".into())));
+        // Something newer hides it rather than shows it.
+        let newer: LockScreen = ciborium::Value::Text("on_a_watch".into()).deserialized().unwrap();
+        assert_eq!(newer, LockScreen::Secret);
     }
 
     #[test]

@@ -144,6 +144,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "countFor"]
         fn count_for(self: &NotificationModel, device: &QString) -> i32;
+        /// The row that shows a notification, or -1.
+        #[qinvokable]
+        #[cxx_name = "rowOf"]
+        fn row_of(self: &NotificationModel, device: &QString, key: &QString) -> i32;
         /// Dismisses it here and on the phone.
         #[qinvokable]
         fn dismiss(self: &NotificationModel, device: &QString, key: &QString);
@@ -869,27 +873,18 @@ impl qobject::NotificationModel {
         self.device_counts.get(&String::from(device)).copied().unwrap_or(0)
     }
 
+    pub fn row_of(&self, device: &QString, key: &QString) -> i32 {
+        let (device, key) = (String::from(device), String::from(key));
+        self.rows
+            .iter()
+            .position(|r| r.view.notification.key == key && r.view.device.to_string() == device)
+            .map_or(-1, |row| row as i32)
+    }
+
     pub fn dismiss(&self, device: &QString, key: &QString) {
-        let dev_str = String::from(device);
-        let key_str = String::from(key);
-        if let Ok(dev_id) = dev_str.parse::<DeviceId>() {
-            let found = core_host::host().hub.read(|s| {
-                s.notifications.iter().find(|n| n.device == dev_id && n.notification.key == key_str).cloned()
-            });
-            // The phone won't dismiss these, so it would only come back.
-            if found.as_ref().is_some_and(|v| v.notification.ongoing) {
-                return;
-            }
-            if let Some(view) = found {
-                let label = if view.notification.app_name.is_empty() {
-                    tr!("Notifications", "Notification dismissed")
-                } else {
-                    tr!("Notifications", "Dismissed from %1", view.notification.app_name)
-                };
-                core_host::host().hub.update(|s| s.record_dismissed(vec![view], label));
-            }
+        if let Ok(device) = String::from(device).parse::<DeviceId>() {
+            crate::notifications::dismiss_with_undo(device, String::from(key));
         }
-        crate::notifications::dismiss(&dev_str, key_str);
     }
 
     pub fn dismiss_group(&self, device: &QString, app: &QString) {
@@ -1082,6 +1077,7 @@ mod tests {
                     silent: false,
                     ongoing: false,
                     sounded: false,
+                    lock_screen: Default::default(),
                     icon: None,
                     image: None,
                     live: Some(nectarlink_core::NotificationLive {
@@ -1139,6 +1135,7 @@ mod tests {
             silent: false,
             ongoing: false,
             sounded: false,
+            lock_screen: Default::default(),
             icon: None,
             image: None,
             live: None,
@@ -1208,6 +1205,7 @@ mod tests {
             silent: false,
             ongoing: false,
             sounded: false,
+            lock_screen: Default::default(),
             icon: None,
             image: None,
             live: None,
@@ -1271,6 +1269,7 @@ mod tests {
             silent: false,
             ongoing,
             sounded: false,
+            lock_screen: Default::default(),
             icon: None,
             image: None,
             live: None,
@@ -1320,6 +1319,7 @@ mod tests {
             silent: false,
             ongoing: false,
             sounded: false,
+            lock_screen: Default::default(),
             icon: None,
             image: None,
             live: None,
@@ -1447,6 +1447,7 @@ mod tests {
             silent: false,
             ongoing: n.is_multiple_of(11),
             sounded: false,
+            lock_screen: Default::default(),
             icon: None,
             image: None,
             live: if n % 50 == 49 {

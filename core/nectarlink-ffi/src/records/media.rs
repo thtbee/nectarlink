@@ -259,6 +259,35 @@ impl std::fmt::Debug for NotificationConversation {
     }
 }
 
+/// What this device's lock screen shows of a notification.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum LockScreen {
+    Shown,
+    /// That there is one and whose, without its title and text.
+    Private,
+    Secret,
+}
+
+impl From<LockScreen> for core::LockScreen {
+    fn from(l: LockScreen) -> Self {
+        match l {
+            LockScreen::Shown => core::LockScreen::Shown,
+            LockScreen::Private => core::LockScreen::Private,
+            LockScreen::Secret => core::LockScreen::Secret,
+        }
+    }
+}
+
+impl From<core::LockScreen> for LockScreen {
+    fn from(l: core::LockScreen) -> Self {
+        match l {
+            core::LockScreen::Shown => LockScreen::Shown,
+            core::LockScreen::Private => LockScreen::Private,
+            core::LockScreen::Secret => LockScreen::Secret,
+        }
+    }
+}
+
 /// A notification, as mirrored between devices
 /// (docs/protocol/notifications.md).
 #[derive(Clone, PartialEq, Eq, uniffi::Record)]
@@ -295,6 +324,9 @@ pub struct Notification {
     /// This post was accompanied by a notification sound on the sender.
     #[uniffi(default = false)]
     pub sounded: bool,
+    /// What the lock screen shows of it; `None` counts as all of it.
+    #[uniffi(default = None)]
+    pub lock_screen: Option<LockScreen>,
 }
 
 /// Something playing (or paused) on a device (docs/protocol/media.md).

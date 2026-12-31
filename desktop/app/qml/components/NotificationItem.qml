@@ -235,6 +235,13 @@ Item {
         input.forceActiveFocus()
         boxTurn.come(0, Theme.rowTravel)
     }
+    // With what was already written in it.
+    function focusReply() {
+        if (item.replying)
+            input.forceActiveFocus()
+        else if (item.replyAction.length > 0)
+            item.startReply()
+    }
     function endReply() {
         item.replying = false
         item.replyChanged = false

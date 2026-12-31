@@ -211,6 +211,7 @@ pub(crate) async fn demo(
             silent: true,
             ongoing: false,
             sounded: false,
+            lock_screen: Default::default(),
             icon: None,
             image: None,
             live: None,

@@ -879,6 +879,7 @@ async fn notifications_history_filters_by_client_devices_and_redacts_codes() {
         silent: false,
         ongoing: false,
         sounded: false,
+        lock_screen: Default::default(),
         icon: None,
         image: None,
         live: None,

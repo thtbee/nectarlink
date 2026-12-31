@@ -8,6 +8,7 @@ impl AppState {
     pub fn apply(&mut self, event: &NodeEvent) -> Changes {
         let changes = self.apply_event(event);
         if changes.intersects(Changes::NOTIFICATIONS) {
+            self.note_alerted(event);
             self.prune_replies();
         }
         changes

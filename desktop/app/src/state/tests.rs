@@ -369,6 +369,7 @@ fn note(key: &str, when: i64) -> Notification {
         silent: false,
         ongoing: false,
         sounded: false,
+        lock_screen: Default::default(),
         icon: Some(vec![1, 2, 3]),
         image: None,
         live: None,

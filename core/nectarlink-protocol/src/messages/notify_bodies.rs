@@ -303,6 +303,26 @@ pub struct NotificationAction {
     pub reply: bool,
 }
 
+/// What the phone's own lock screen shows of a notification.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LockScreen {
+    /// All of it. Phones before this field say nothing, which reads as this.
+    #[default]
+    Shown,
+    /// That there is one and whose, without its title and text.
+    Private,
+    /// Nothing. Also what a newer phone says that this version doesn't know.
+    #[serde(other)]
+    Secret,
+}
+
+impl LockScreen {
+    fn is_shown(&self) -> bool {
+        *self == LockScreen::Shown
+    }
+}
+
 /// A phone notification, as mirrored to a PC.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Notification {
@@ -334,6 +354,10 @@ pub struct Notification {
     /// this field say nothing, which reads as dismissable.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub ongoing: bool,
+    /// What the phone's lock screen shows of it, for places on a PC that are
+    /// always in sight.
+    #[serde(default, skip_serializing_if = "LockScreen::is_shown")]
+    pub lock_screen: LockScreen,
     /// The app's icon (PNG), sent with an app's first notification per
     /// session.
     #[serde(default, skip_serializing_if = "Option::is_none", with = "serde_bytes")]
