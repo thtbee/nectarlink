@@ -32126,6 +32126,31 @@ Kebutuhannya
         <extracomment>That notification&apos;s text</extracomment>
         <translation>Program lain menghapus folder ini tanpa melihat isinya. Untuk menghapusnya beserta semua isinya, hapus sekali lagi.</translation>
     </message>
+    <message>
+        <source>Downloaded files from %1 stay</source>
+        <extracomment>A notification&apos;s title, after a phone was turned off or unpaired. %1: the phone. Its text is &quot;Still on this PC, in %1.&quot;</extracomment>
+        <translation>Berkas yang diunduh dari %1 tetap ada</translation>
+    </message>
+    <message>
+        <source>“%1” isn&apos;t on %2 any more</source>
+        <extracomment>A notification&apos;s title. %1: a folder, such as an SD card, %2: the phone</extracomment>
+        <translation>“%1” sudah tidak ada di %2</translation>
+    </message>
+    <message>
+        <source>What was downloaded from it stays on this PC. If you don&apos;t need it, delete the folder here.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>Yang sudah diunduh darinya tetap ada di PC ini. Jika tidak perlu, hapus foldernya di sini.</translation>
+    </message>
+    <message>
+        <source>No room to keep files from %1 on this PC</source>
+        <extracomment>A notification&apos;s title. %1: the phone</extracomment>
+        <translation>Tidak ada ruang untuk menyimpan berkas dari %1 di PC ini</translation>
+    </message>
+    <message>
+        <source>“Always keep on this device” leaves %1 GB free for Windows and goes on once there&apos;s more room. What&apos;s here stays.</source>
+        <extracomment>That notification&apos;s text. %1: a number. The name in quotes is File Explorer&apos;s own menu entry</extracomment>
+        <translation>“Selalu simpan di perangkat ini” menyisakan %1 GB untuk Windows dan berlanjut saat ada lebih banyak ruang. Yang sudah ada di sini tetap ada.</translation>
+    </message>
 </context>
 <context>
     <name>StoredData</name>

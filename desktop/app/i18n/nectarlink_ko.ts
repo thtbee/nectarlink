@@ -31712,6 +31712,31 @@ What it needs
         <extracomment>That notification&apos;s text</extracomment>
         <translation>다른 프로그램이 안을 확인하지 않고 폴더를 삭제했습니다. 안에 있는 것까지 모두 삭제하려면 한 번 더 삭제하세요.</translation>
     </message>
+    <message>
+        <source>Downloaded files from %1 stay</source>
+        <extracomment>A notification&apos;s title, after a phone was turned off or unpaired. %1: the phone. Its text is &quot;Still on this PC, in %1.&quot;</extracomment>
+        <translation>%1에서 다운로드한 파일은 남습니다</translation>
+    </message>
+    <message>
+        <source>“%1” isn&apos;t on %2 any more</source>
+        <extracomment>A notification&apos;s title. %1: a folder, such as an SD card, %2: the phone</extracomment>
+        <translation>“%1”이(가) 더 이상 %2에 없습니다</translation>
+    </message>
+    <message>
+        <source>What was downloaded from it stays on this PC. If you don&apos;t need it, delete the folder here.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>여기서 다운로드한 항목은 이 PC에 남습니다. 필요 없으면 여기에서 폴더를 삭제하세요.</translation>
+    </message>
+    <message>
+        <source>No room to keep files from %1 on this PC</source>
+        <extracomment>A notification&apos;s title. %1: the phone</extracomment>
+        <translation>이 PC에 %1의 파일을 보관할 공간이 없습니다</translation>
+    </message>
+    <message>
+        <source>“Always keep on this device” leaves %1 GB free for Windows and goes on once there&apos;s more room. What&apos;s here stays.</source>
+        <extracomment>That notification&apos;s text. %1: a number. The name in quotes is File Explorer&apos;s own menu entry</extracomment>
+        <translation>“이 디바이스에 항상 유지”는 Windows를 위해 %1GB를 비워 두며, 공간이 더 생기면 계속합니다. 여기에 있는 파일은 그대로 남습니다.</translation>
+    </message>
 </context>
 <context>
     <name>StoredData</name>

@@ -32387,6 +32387,31 @@ Voraussetzungen
         <extracomment>That notification&apos;s text</extracomment>
         <translation>Ein anderes Programm hat den Ordner gelöscht, ohne hineinzusehen. Lösche ihn noch einmal, um ihn mit allem darin zu löschen.</translation>
     </message>
+    <message>
+        <source>Downloaded files from %1 stay</source>
+        <extracomment>A notification&apos;s title, after a phone was turned off or unpaired. %1: the phone. Its text is &quot;Still on this PC, in %1.&quot;</extracomment>
+        <translation>Heruntergeladene Dateien von %1 bleiben</translation>
+    </message>
+    <message>
+        <source>“%1” isn&apos;t on %2 any more</source>
+        <extracomment>A notification&apos;s title. %1: a folder, such as an SD card, %2: the phone</extracomment>
+        <translation>„%1“ ist nicht mehr auf %2</translation>
+    </message>
+    <message>
+        <source>What was downloaded from it stays on this PC. If you don&apos;t need it, delete the folder here.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>Was daraus heruntergeladen wurde, bleibt auf diesem PC. Wenn du es nicht brauchst, lösche den Ordner hier.</translation>
+    </message>
+    <message>
+        <source>No room to keep files from %1 on this PC</source>
+        <extracomment>A notification&apos;s title. %1: the phone</extracomment>
+        <translation>Kein Platz, um Dateien von %1 auf diesem PC zu behalten</translation>
+    </message>
+    <message>
+        <source>“Always keep on this device” leaves %1 GB free for Windows and goes on once there&apos;s more room. What&apos;s here stays.</source>
+        <extracomment>That notification&apos;s text. %1: a number. The name in quotes is File Explorer&apos;s own menu entry</extracomment>
+        <translation>„Immer auf diesem Gerät behalten“ lässt %1 GB für Windows frei und macht weiter, sobald mehr Platz ist. Was hier ist, bleibt.</translation>
+    </message>
 </context>
 <context>
     <name>StoredData</name>

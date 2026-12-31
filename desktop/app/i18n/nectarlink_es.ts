@@ -32324,6 +32324,31 @@ Qué necesitas
         <extracomment>That notification&apos;s text</extracomment>
         <translation>Otro programa eliminó la carpeta sin mirar dentro. Para eliminarla con todo lo que contiene, elimínala otra vez.</translation>
     </message>
+    <message>
+        <source>Downloaded files from %1 stay</source>
+        <extracomment>A notification&apos;s title, after a phone was turned off or unpaired. %1: the phone. Its text is &quot;Still on this PC, in %1.&quot;</extracomment>
+        <translation>Los archivos descargados de %1 se quedan</translation>
+    </message>
+    <message>
+        <source>“%1” isn&apos;t on %2 any more</source>
+        <extracomment>A notification&apos;s title. %1: a folder, such as an SD card, %2: the phone</extracomment>
+        <translation>«%1» ya no está en %2</translation>
+    </message>
+    <message>
+        <source>What was downloaded from it stays on this PC. If you don&apos;t need it, delete the folder here.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>Lo que se descargó de ahí se queda en este PC. Si no lo necesitas, elimina la carpeta aquí.</translation>
+    </message>
+    <message>
+        <source>No room to keep files from %1 on this PC</source>
+        <extracomment>A notification&apos;s title. %1: the phone</extracomment>
+        <translation>No hay espacio para conservar archivos de %1 en este PC</translation>
+    </message>
+    <message>
+        <source>“Always keep on this device” leaves %1 GB free for Windows and goes on once there&apos;s more room. What&apos;s here stays.</source>
+        <extracomment>That notification&apos;s text. %1: a number. The name in quotes is File Explorer&apos;s own menu entry</extracomment>
+        <translation>«Mantener siempre en este dispositivo» deja %1 GB libres para Windows y continúa cuando haya más espacio. Lo que ya está aquí se queda.</translation>
+    </message>
 </context>
 <context>
     <name>StoredData</name>

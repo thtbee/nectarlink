@@ -29669,6 +29669,31 @@ What it needs
         <extracomment>That notification&apos;s text</extracomment>
         <translation>برنامهٔ دیگری پوشه را بدون دیدن محتوایش حذف کرد. برای حذف آن با همهٔ محتوایش، دوباره حذفش کنید.</translation>
     </message>
+    <message>
+        <source>Downloaded files from %1 stay</source>
+        <extracomment>A notification&apos;s title, after a phone was turned off or unpaired. %1: the phone. Its text is &quot;Still on this PC, in %1.&quot;</extracomment>
+        <translation>فایل‌های دانلودشده از %1 می‌مانند</translation>
+    </message>
+    <message>
+        <source>“%1” isn&apos;t on %2 any more</source>
+        <extracomment>A notification&apos;s title. %1: a folder, such as an SD card, %2: the phone</extracomment>
+        <translation>«%1» دیگر روی %2 نیست</translation>
+    </message>
+    <message>
+        <source>What was downloaded from it stays on this PC. If you don&apos;t need it, delete the folder here.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>آنچه از آن دانلود شده روی این کامپیوتر می‌ماند. اگر لازمش ندارید، پوشه را اینجا حذف کنید.</translation>
+    </message>
+    <message>
+        <source>No room to keep files from %1 on this PC</source>
+        <extracomment>A notification&apos;s title. %1: the phone</extracomment>
+        <translation>جایی برای نگه‌داشتن فایل‌های %1 روی این کامپیوتر نیست</translation>
+    </message>
+    <message>
+        <source>“Always keep on this device” leaves %1 GB free for Windows and goes on once there&apos;s more room. What&apos;s here stays.</source>
+        <extracomment>That notification&apos;s text. %1: a number. The name in quotes is File Explorer&apos;s own menu entry</extracomment>
+        <translation>«Always keep on this device» %1 گیگابایت برای Windows خالی می‌گذارد و وقتی جای بیشتری باشد ادامه می‌دهد. آنچه اینجاست می‌ماند.</translation>
+    </message>
 </context>
 <context>
     <name>StoredData</name>

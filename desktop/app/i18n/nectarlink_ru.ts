@@ -32418,6 +32418,31 @@ What it needs
         <extracomment>That notification&apos;s text</extracomment>
         <translation>Другая программа удалила папку, не заглянув внутрь. Чтобы удалить её со всем содержимым, удалите ещё раз.</translation>
     </message>
+    <message>
+        <source>Downloaded files from %1 stay</source>
+        <extracomment>A notification&apos;s title, after a phone was turned off or unpaired. %1: the phone. Its text is &quot;Still on this PC, in %1.&quot;</extracomment>
+        <translation>Загруженные файлы с %1 остаются</translation>
+    </message>
+    <message>
+        <source>“%1” isn&apos;t on %2 any more</source>
+        <extracomment>A notification&apos;s title. %1: a folder, such as an SD card, %2: the phone</extracomment>
+        <translation>«%1» больше нет на %2</translation>
+    </message>
+    <message>
+        <source>What was downloaded from it stays on this PC. If you don&apos;t need it, delete the folder here.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>Загруженное оттуда остаётся на этом ПК. Если оно не нужно, удалите папку здесь.</translation>
+    </message>
+    <message>
+        <source>No room to keep files from %1 on this PC</source>
+        <extracomment>A notification&apos;s title. %1: the phone</extracomment>
+        <translation>Нет места, чтобы хранить файлы с %1 на этом ПК</translation>
+    </message>
+    <message>
+        <source>“Always keep on this device” leaves %1 GB free for Windows and goes on once there&apos;s more room. What&apos;s here stays.</source>
+        <extracomment>That notification&apos;s text. %1: a number. The name in quotes is File Explorer&apos;s own menu entry</extracomment>
+        <translation>«Всегда сохранять на этом устройстве» оставляет %1 ГБ свободными для Windows и продолжит, когда места станет больше. То, что уже здесь, остаётся.</translation>
+    </message>
 </context>
 <context>
     <name>StoredData</name>

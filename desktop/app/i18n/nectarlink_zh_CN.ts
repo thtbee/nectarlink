@@ -32293,6 +32293,31 @@ What it needs
         <extracomment>That notification&apos;s text</extracomment>
         <translation>另一个程序没有查看里面的内容就删除了这个文件夹。要连同里面的所有内容一起删除，请再删除一次。</translation>
     </message>
+    <message>
+        <source>Downloaded files from %1 stay</source>
+        <extracomment>A notification&apos;s title, after a phone was turned off or unpaired. %1: the phone. Its text is &quot;Still on this PC, in %1.&quot;</extracomment>
+        <translation>从 %1 下载的文件会保留</translation>
+    </message>
+    <message>
+        <source>“%1” isn&apos;t on %2 any more</source>
+        <extracomment>A notification&apos;s title. %1: a folder, such as an SD card, %2: the phone</extracomment>
+        <translation>“%1”已不在 %2 上</translation>
+    </message>
+    <message>
+        <source>What was downloaded from it stays on this PC. If you don&apos;t need it, delete the folder here.</source>
+        <extracomment>That notification&apos;s text</extracomment>
+        <translation>从中下载的内容会保留在这台电脑上。如果不需要，请在这里删除该文件夹。</translation>
+    </message>
+    <message>
+        <source>No room to keep files from %1 on this PC</source>
+        <extracomment>A notification&apos;s title. %1: the phone</extracomment>
+        <translation>这台电脑没有空间保留来自 %1 的文件</translation>
+    </message>
+    <message>
+        <source>“Always keep on this device” leaves %1 GB free for Windows and goes on once there&apos;s more room. What&apos;s here stays.</source>
+        <extracomment>That notification&apos;s text. %1: a number. The name in quotes is File Explorer&apos;s own menu entry</extracomment>
+        <translation>“始终保留在此设备上”会为 Windows 留出 %1 GB 可用空间，有更多空间时会继续。已在这里的内容会保留。</translation>
+    </message>
 </context>
 <context>
     <name>StoredData</name>
