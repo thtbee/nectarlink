@@ -3,6 +3,7 @@
 package app.nectarlink.android.chat
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -94,6 +95,8 @@ object ChatNotifications {
     private fun mayNotify(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
+    // Checked first, in mayNotify.
+    @SuppressLint("MissingPermission")
     private fun post(context: Context, deviceId: String, deviceName: String, notes: List<Note>, quiet: Boolean) {
         if (!mayNotify(context)) return
         createChannel(context)
