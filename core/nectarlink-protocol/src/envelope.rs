@@ -184,7 +184,7 @@ impl Envelope {
 
     /// Adds `key: value` to a map body, as pushing onto its `Value::Map` did
     /// before. A body that isn't a map is left alone.
-    pub(crate) fn push_map_entry(&mut self, key: &str, value: u32) {
+    pub fn push_map_entry(&mut self, key: &str, value: u32) {
         match &mut self.b {
             Some(Body::Encoded(raw)) => push_encoded_map_entry(raw, key, value),
             Some(Body::Decoded(Value::Map(fields))) => {

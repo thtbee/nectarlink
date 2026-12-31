@@ -83,6 +83,22 @@ not offer `input.inject`, `DENIED` when `remote_input` is off for the sender
 or rate-limited, `BAD_MESSAGE` when values are out of bounds or name an
 unknown key.
 
+### 2.3 What's typed too late
+
+A computer whose own keyboard types on the device beside it (`mirror.md` §4.1)
+adds `typed: uint32` to a `remote.input` of type `text`, `key` or `press`, and to
+a `mirror.input` of type `text` or `key`: when it was pressed, in milliseconds of
+its own steady clock, wrapping around. Only the differences count.
+
+The receiver doesn't type one that took over 2 seconds longer than the quickest
+one of that connection. A `remote.input` is answered with `ok` all the same: it's
+done. It never drops them for more than a second in a row: if they still look
+late then, a clock has jumped (one device slept), and it starts over with the one
+that came. The sender drops what waited over 2 seconds on its side.
+
+Older versions send no `typed`, and ignore it. The phone's touchpad and keyboard
+for a PC, and the keys in a mirrored window, don't send it either.
+
 ## 3. Input payloads
 
 ```

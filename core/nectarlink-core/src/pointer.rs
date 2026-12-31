@@ -38,7 +38,7 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 /// Milliseconds of this device's steady clock.
-fn clock_ms() -> u32 {
+pub(crate) fn clock_ms() -> u32 {
     static START: LazyLock<Instant> = LazyLock::new(Instant::now);
     START.elapsed().as_millis() as u32
 }

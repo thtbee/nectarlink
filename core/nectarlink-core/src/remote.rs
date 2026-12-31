@@ -435,7 +435,14 @@ pub(crate) async fn check(shared: &Arc<Shared>, session: &Arc<Session>) -> Resul
 /// Discrete actions travel on the control stream. If `input` is
 /// [`RemoteInput::Move`], permission is checked first and the motion itself is
 /// sent as a QUIC datagram, never on the control stream.
-pub(crate) async fn input(shared: &Arc<Shared>, session: &Arc<Session>, event: RemoteInput) -> Result<()> {
+///
+/// `typed`: when it was pressed, for what's only worth it soon ([`crate::typed_late`]).
+pub(crate) async fn input(
+    shared: &Arc<Shared>,
+    session: &Arc<Session>,
+    event: RemoteInput,
+    typed: Option<Instant>,
+) -> Result<()> {
     if !event.is_valid() {
         return Err(Error::Protocol("invalid remote input".into()));
     }
@@ -456,7 +463,10 @@ pub(crate) async fn input(shared: &Arc<Shared>, session: &Arc<Session>, event: R
     }
     let give_up = Instant::now() + RATE_LIMIT_RETRY_FOR;
     loop {
-        let env = Envelope::new(types::REMOTE_INPUT, &event)?;
+        let mut env = Envelope::new(types::REMOTE_INPUT, &event)?;
+        if let Some(typed) = typed {
+            crate::typed_late::stamp(&mut env, typed);
+        }
         let reply = session.request(env, TIMEOUT).await?;
         match reply.expect(types::OK) {
             Err(nectarlink_protocol::ProtocolError::Remote { code: ErrorCode::Denied, msg })
@@ -587,7 +597,7 @@ pub(crate) async fn laser(
         send_datagram(shared, session, &event).await
     } else {
         let _ = send_datagram(shared, session, &event).await;
-        input(shared, session, event).await
+        input(shared, session, event, None).await
     }
 }
 
@@ -658,6 +668,17 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
                             _ => "no game controller here",
                         },
                     )
+                }
+                // Done, as far as the sender goes: what comes after it isn't late.
+                Ok(event)
+                    if matches!(
+                        event,
+                        RemoteInput::Text { .. } | RemoteInput::Key { .. } | RemoteInput::Press { .. }
+                    ) && event.is_valid()
+                        && crate::typed_late::is_too_late(env, &session.typed) =>
+                {
+                    input_drops::dropped(&session.peer, DROP_KIND, "late");
+                    Envelope::empty(types::OK)
                 }
                 Ok(event) if event.is_control_allowed() && event.is_valid() => {
                     let allowed = shared

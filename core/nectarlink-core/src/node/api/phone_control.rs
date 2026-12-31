@@ -25,7 +25,21 @@ impl Node {
     pub async fn remote_input(&self, peer: DeviceId, input: crate::RemoteInput) -> Result<()> {
         let session = self.connected(&peer)?;
         crate::pointer::before_other_input(&session).await?;
-        crate::remote::input(&self.shared, &session, input).await
+        crate::remote::input(&self.shared, &session, input, None).await
+    }
+
+    /// Sends a key or text pressed at `typed` on this device's own keyboard to a paired
+    /// PC, which doesn't type it any more when it comes more than
+    /// [`TYPED_TOO_LATE`](crate::TYPED_TOO_LATE) late (`docs/protocol/remote.md` §2.3).
+    pub async fn remote_typed(
+        &self,
+        peer: DeviceId,
+        input: crate::RemoteInput,
+        typed: std::time::Instant,
+    ) -> Result<()> {
+        let session = self.connected(&peer)?;
+        crate::pointer::before_other_input(&session).await?;
+        crate::remote::input(&self.shared, &session, input, Some(typed)).await
     }
 
     /// Phone side: the owner's answer to the administrator prompt. `yes` is the
