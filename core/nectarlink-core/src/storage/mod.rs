@@ -1312,8 +1312,8 @@ mod fetch;
 mod folder;
 
 pub(crate) use client::*;
-pub use fetch::StorageFetched;
 pub(crate) use fetch::*;
+pub use fetch::{StorageFetchOptions, StorageFetchProgress, StorageFetched};
 pub use folder::*;
 
 #[cfg(test)]

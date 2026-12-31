@@ -386,7 +386,8 @@ pub(super) async fn fetch_phone_file(
         .open(&part_path)
         .await
         .map_err(|e| e.to_string())?;
-    let fetched = node.storage_fetch(peer, remote, file, part_path.clone(), COPY_WAITS_FOR, may_go_on).await;
+    let options = StorageFetchOptions::new(COPY_WAITS_FOR).may_go_on(may_go_on);
+    let fetched = node.storage_fetch(peer, remote, file, part_path.clone(), options).await;
     let fetched = match fetched {
         Ok(fetched) => fetched,
         Err(e) => {
