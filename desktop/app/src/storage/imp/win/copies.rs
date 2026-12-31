@@ -99,6 +99,7 @@ pub(super) fn dont_ask(path: &Path) {
 /// also if it was deleted there. So this stops where it can't be noted, unless the folder goes
 /// `whatever` comes of it.
 pub(super) fn let_go(device: Option<DeviceId>, root_path: &Path, whatever: bool) -> LetGo {
+    let _sees = SeesPlaceholders::here();
     let file = device.and_then(|device| file_for(COPIES, device));
     // What an earlier time left and isn't the phone's copy again yet.
     let found = file.as_deref().map(read_json).unwrap_or_default();
