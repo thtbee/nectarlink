@@ -242,6 +242,17 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "screenshotFile"]
         fn screenshot_file(self: &Mirror, key: &QString);
+        /// Whether the phone's app windows can go on with what an app has open there.
+        #[qinvokable]
+        #[cxx_name = "canContinueOpen"]
+        fn can_continue_open(self: &Mirror, device_id: &QString) -> bool;
+        /// Whether windows of an app do that.
+        #[qinvokable]
+        #[cxx_name = "continuesOpen"]
+        fn continues_open(self: &Mirror, device_id: &QString, app_key: &QString) -> bool;
+        #[qinvokable]
+        #[cxx_name = "setContinuesOpen"]
+        fn set_continues_open(self: &Mirror, device_id: &QString, app_key: &QString, on: bool);
         /// Turns an app window's flexible display on or off (off restarts
         /// the app at the phone's resolution).
         #[qinvokable]
@@ -1051,6 +1062,24 @@ impl qobject::Mirror {
     pub fn screenshot_clipboard(&self, key: &QString) {
         if let Some(window) = Window::parse(&String::from(key)) {
             mirror::screenshot_clipboard(window);
+        }
+    }
+
+    pub fn can_continue_open(&self, device_id: &QString) -> bool {
+        let (Some(device), Some(node)) = (super::parse_device(device_id), crate::core_host::node()) else {
+            return false;
+        };
+        node.peer_offers(device, nectarlink_core::MIRROR_APP_CONTINUE)
+    }
+
+    pub fn continues_open(&self, device_id: &QString, app_key: &QString) -> bool {
+        super::parse_device(device_id)
+            .is_some_and(|device| mirror::continues_open(&device, &String::from(app_key)))
+    }
+
+    pub fn set_continues_open(&self, device_id: &QString, app_key: &QString, on: bool) {
+        if let Some(device) = super::parse_device(device_id) {
+            mirror::set_continues_open(&device, &String::from(app_key), on);
         }
     }
 

@@ -73,10 +73,20 @@ QtObject {
         managed = []
         installs = []
         uninstalled = []
+        continueOpen = false
+        continuing = []
     }
 
     function startApp(device, app, label) {
         startedApps = startedApps.concat([{ device: device, app: app, label: label, notificationKey: "" }])
+    }
+    // Whether the phone lets a window go on with what's open there, and the "<device>/<app>" that do.
+    property bool continueOpen: false
+    property var continuing: []
+    function canContinueOpen(device) { return continueOpen }
+    function continuesOpen(device, key) { return continuing.indexOf(device + "/" + key) >= 0 }
+    function setContinuesOpen(device, key, on) {
+        continuing = continuing.filter(s => s !== device + "/" + key).concat(on ? [device + "/" + key] : [])
     }
     function loadApps(device) { loadedApps = loadedApps.concat([device]) }
     function needAppIcon(device, key) { neededIcons = neededIcons.concat([key]) }

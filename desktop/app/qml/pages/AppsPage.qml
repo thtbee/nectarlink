@@ -295,6 +295,10 @@ Item {
     property string confirming: ""
     // Uninstalling or removing the app in the sheet keeps its data on the phone (#762).
     property bool keepData: false
+    // Whether windows of the app in the sheet go on with what it has open on the phone, where the phone can do that.
+    property bool actionContinues: false
+    readonly property bool canContinue: AppController.capsRevision >= 0 && deviceId.length > 0
+        && Mirror.canContinueOpen(deviceId)
     readonly property var uninstallFeature: AppController.capsRevision >= 0 && deviceId.length > 0
         ? AppController.featureState(deviceId, "mirroring.app_uninstall") : ({})
     readonly property bool canUninstall: uninstallFeature.state === "available"
@@ -310,6 +314,7 @@ Item {
         actionApp = app
         actionByKeyboard = byKeyboard === true
         actionHasShortcut = canOpen && Mirror.appShortcutsSupported() && Mirror.hasAppShortcut(deviceId, appKey(app))
+        actionContinues = Mirror.continuesOpen(deviceId, appKey(app))
         confirming = ""
         keepData = false
         appActions.open()
@@ -1360,6 +1365,24 @@ Item {
                 onClicked: {
                     appActions.close()
                     page.launch(page.actionApp)
+                }
+            }
+            // Which copy of the app its windows show, kept for the app on this phone.
+            ListRow {
+                objectName: "continueRow"
+                width: parent.width
+                visible: page.canContinue && page.opens(page.actionApp)
+                title: qsTr("Continue what's open on the phone")
+                description: qsTr("The app moves from the phone into the window. Close the window, and it's back on the phone.")
+                Toggle {
+                    objectName: "continueToggle"
+                    checked: page.actionContinues
+                    label: qsTr("Continue what's open on the phone")
+                    confirmTimeout: 0
+                    onToggled: (on) => {
+                        page.actionContinues = on
+                        Mirror.setContinuesOpen(page.deviceId, page.appKey(page.actionApp), on)
+                    }
                 }
             }
             Button {
