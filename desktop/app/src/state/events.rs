@@ -6,7 +6,10 @@ use super::*;
 impl AppState {
     /// Folds one core event into the state.
     pub fn apply(&mut self, event: &NodeEvent) -> Changes {
-        let changes = self.apply_event(event);
+        let mut changes = self.apply_event(event);
+        if let NodeEvent::NotificationsReset { device, items } = event {
+            changes |= self.note_list(*device, items);
+        }
         if changes.intersects(Changes::NOTIFICATIONS) {
             self.note_alerted(event);
             self.prune_replies();
@@ -68,6 +71,10 @@ impl AppState {
                 }
                 // Nothing of an unpaired phone's stays, nor comes back with Undo.
                 let kept = (self.history.len(), self.last_dismissed.len(), self.cleared.len());
+                // Before its history goes: an empty one says nothing about older apps.
+                if self.devices.len() != before {
+                    changes |= self.forget_apps_of(*id);
+                }
                 self.history.retain(|h| h.device != *id);
                 self.last_dismissed.retain(|n| n.device != *id);
                 self.notification_images.retain(|(device, _), _| device != id);

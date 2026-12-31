@@ -122,6 +122,7 @@ impl AppState {
         self.history_enabled = on;
         if !on {
             self.history.clear();
+            self.history_whole = false;
             self.notification_images.clear();
             // Notifications still showing lose their pictures too.
             return Changes::HISTORY | Changes::NOTIFICATIONS;
@@ -134,6 +135,7 @@ impl AppState {
             return Changes::NONE;
         }
         self.history.clear();
+        self.history_whole = false;
         self.notification_images.clear();
         // Notifications still showing lose their pictures too.
         Changes::HISTORY | Changes::NOTIFICATIONS
