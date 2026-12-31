@@ -280,8 +280,8 @@ impl Client {
             return owned.contents.iter().map(|c| c.1.as_str()).collect::<Vec<_>>().join("\n");
         }
         let atoms = self.try_read(self.atoms.TARGETS).ok().flatten().unwrap_or_default();
-        let names = atoms.chunks_exact(4).filter_map(|atom| {
-            let atom = Atom::from_ne_bytes(atom.try_into().ok()?);
+        let names = atoms.as_chunks::<4>().0.iter().filter_map(|atom| {
+            let atom = Atom::from_ne_bytes(*atom);
             let name = self.conn.get_atom_name(atom).ok()?.reply().ok()?.name;
             String::from_utf8(name).ok()
         });
