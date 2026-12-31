@@ -9,6 +9,12 @@ Rectangle {
     id: toast
     property int timeout: 4000
     property int actionTimeout: 6500
+    // A long message stays longer: this much for each character over 60. One
+    // of Chinese, Japanese or Korean says about as much as two others.
+    readonly property int msPerCharacter: 50
+    function readingTime(message) {
+        return Math.max(0, message.length * (Theme.cjk ? 2 : 1) - 60) * msPerCharacter
+    }
     property string actionText: ""
     signal actionTriggered()
 
@@ -26,7 +32,7 @@ Rectangle {
         label.text = message
         actionText = actionLabel || ""
         shown = true
-        timer.interval = hasAction ? toast.actionTimeout : toast.timeout
+        timer.interval = (hasAction ? toast.actionTimeout : toast.timeout) + readingTime(message)
         timer.restart()
         if (typeof toast.Accessible.announce === "function")
             toast.Accessible.announce(hasAction ? message + " " + actionText : message)
@@ -63,8 +69,9 @@ Rectangle {
 
     readonly property bool hasAction: actionText.length > 0
     width: Math.min(contentRow.implicitWidth + (hasAction ? 28 : 40), parent.width - 48)
-    height: 44
-    radius: Theme.pill(height)
+    height: Math.max(44, label.linesHeight + 22)
+    // More than one line isn't a pill any more.
+    radius: Math.min(22, Theme.pill(height))
     color: Theme.glass
         ? (Theme.dark ? Qt.rgba(0.08, 0.09, 0.11, 0.84) : Qt.rgba(0.98, 0.98, 1.0, 0.88))
         : Theme.surfaceContent
@@ -85,9 +92,12 @@ Rectangle {
 
         Txt {
             id: label
+            objectName: "toastText"
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, toast.parent.width - (toast.hasAction ? actionChip.width + 100 : 88))
             horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            maximumLineCount: 3
             elide: Text.ElideRight
             role: "body"
             color: Theme.glass ? Theme.surfaceContent : Theme.surface
