@@ -328,4 +328,12 @@ class WalkthroughStateTest {
         val withoutFullCaps = FeaturesGuideCatalog.offered(includeElevated = !missingVirtualDisplay.hideElevated)
         assertTrue(withoutFullCaps.any { it.id == "elevated_mode" })
     }
+
+    @Test
+    fun setupsLastPageNamesHowElevatedWasStarted() {
+        assertEquals(ElevatedStart.WIRELESS, ElevatedStart.of(root = false, shizuku = false, cable = false))
+        assertEquals(ElevatedStart.USB, ElevatedStart.of(root = false, shizuku = false, cable = true))
+        assertEquals(ElevatedStart.ROOT, ElevatedStart.of(root = true, shizuku = false, cable = false))
+        assertEquals(ElevatedStart.SHIZUKU, ElevatedStart.of(root = false, shizuku = true, cable = false))
+    }
 }
