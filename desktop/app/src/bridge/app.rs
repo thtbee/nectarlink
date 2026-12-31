@@ -1270,7 +1270,7 @@ impl qobject::AppController {
 
     /// Unlock with phone turned on or off for `id`: the credential provider is
     /// registered with the first phone (one administrator prompt) and removed
-    /// with the last. Reads the database: runs on the switches' thread.
+    /// with the last, on the whole PC: other accounts may use it too. Reads the database: runs on the switches' thread.
     #[cfg(windows)]
     fn unlock_toggled(qt: CxxQtThread<qobject::AppController>, id: DeviceId, on: bool) {
         use crate::platform::unlock;
@@ -1285,10 +1285,18 @@ impl qobject::AppController {
                     .device_toggles(d.id)
                     .is_ok_and(|t| t.iter().any(|(n, v)| *n == nectarlink_core::unlock::TOGGLE && *v))
         });
+        if !on
+            && !others_on
+            && let Err(e) = crate::platform::unlock_users::set_mine(false)
+        {
+            tracing::info!(error = %e, "couldn't note that this account doesn't unlock with a phone");
+        }
         let device = QString::from(&id.to_string());
         let arg = match (on, unlock::is_registered()) {
             (true, false) => unlock::REGISTER_ARG,
-            (false, true) if !others_on => unlock::UNREGISTER_ARG,
+            (false, true) if !others_on && !crate::platform::unlock_users::another_account() => {
+                unlock::UNREGISTER_ARG
+            }
             _ => return,
         };
         if arg == unlock::REGISTER_ARG && !unlock::installed_in_program_files() {

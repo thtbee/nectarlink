@@ -151,6 +151,10 @@ pub fn register_hklm() -> Result<(), SetupError> {
         &[(None, "NectarLink")],
     )
     .map_err(registry)?;
+    // Setup makes it too. Without it this still works, for the accounts together.
+    if let Err(e) = unlock_users::set_up() {
+        eprintln!("nectarlink: the accounts that unlock with a phone can't be noted: {e}");
+    }
     register_event_source(dll.as_ref()).map_err(registry)
 }
 
