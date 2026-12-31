@@ -445,8 +445,11 @@ mod tests {
         }
     }
 
+    /// A path's numbers, the modes they name, and where its monitor is.
+    type Told = (Vec<u32>, Result<Named, Refused>, Result<Area, Refused>);
+
     /// All that Windows is told of each monitor: the path bit for bit, and what it names.
-    fn told(config: &Config) -> Vec<(Vec<u32>, Result<Named, Refused>, Result<Area, Refused>)> {
+    fn told(config: &Config) -> Vec<Told> {
         let bits = |path: &DISPLAYCONFIG_PATH_INFO| {
             // SAFETY: a path is 18 plain numbers of 32 bits, with nothing between them.
             unsafe { std::mem::transmute::<DISPLAYCONFIG_PATH_INFO, [u32; 18]>(*path) }.to_vec()
