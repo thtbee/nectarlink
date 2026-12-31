@@ -183,6 +183,12 @@ impl State {
         }
     }
 
+    /// Whether the open conversation shows its newest messages. Around a found one it doesn't:
+    /// what came since isn't read by that.
+    pub(super) fn shows_newest(&self) -> bool {
+        self.at.is_none() && !self.window
+    }
+
     /// Lets go of the messages around a found one: the newest are to come, and there would be a
     /// gap between the two. Those sent from here stay. Whether there were any.
     pub(super) fn leave_window(&mut self) -> bool {
@@ -275,6 +281,7 @@ pub fn show_newest() {
     if state(|s| s.leave_window()) {
         changed();
         load_messages(None);
+        read_to_newest();
     }
 }
 

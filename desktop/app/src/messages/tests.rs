@@ -873,6 +873,47 @@ fn an_open_conversation_counts_again_while_the_window_is_minimized() {
     state(|s| *s = State::default());
 }
 
+/// At a message from long ago, what came in since isn't on the screen: it stays new until the
+/// user goes to it.
+#[test]
+fn a_found_message_doesnt_make_the_newest_read() {
+    let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let phone = DeviceId([35; 32]);
+    set_on_screen(false);
+    state(|s| *s = State { thread: Some("sam".into()), window: true, ..sam_and_ada(phone) });
+    let seen = || state(|s| s.seen.get("sam").copied());
+
+    set_on_screen(true);
+    assert_eq!(open_thread_of(phone), None, "it counts on the badge");
+    set_on_screen(false);
+    assert_eq!(seen(), None);
+    // On its way there it isn't either.
+    state(|s| (s.window, s.at) = (false, Some(found_text("sam", "sms:1", 1, "hi"))));
+    set_on_screen(true);
+    assert_eq!((open_thread_of(phone), note_open_seen().is_some()), (None, false));
+
+    // The newest: read, and again from then on.
+    state(|s| s.at = None);
+    assert_eq!(open_thread_of(phone).as_deref(), Some("sam"));
+    assert!(note_open_seen().is_some());
+    assert_eq!(seen(), Some(100));
+
+    set_on_screen(false);
+    state(|s| *s = State::default());
+}
+
+/// Opened from the search, a conversation keeps its new messages new; opened in the list, not.
+#[test]
+fn opening_at_a_found_message_leaves_the_new_ones_new() {
+    let _turn = PAGE_STATE.lock().unwrap_or_else(|e| e.into_inner());
+    let phone = DeviceId([36; 32]);
+    let mut s = sam_and_ada(phone);
+    s.show_at(Some(found_text("sam", "sms:1", 1, "hi")));
+    assert!(!s.shows_newest());
+    s.show_at(None);
+    assert!(s.shows_newest());
+}
+
 /// Another phone was picked, or the window closed: what says "Not sent" in a conversation waits
 /// above the list, with its picture, and what was deleted or went out after all doesn't.
 #[test]

@@ -351,6 +351,8 @@ pub fn open_thread(thread: String) {
 /// Opens a conversation: its latest messages, or those around `at`, one of them.
 pub(super) fn open_at(thread: String, at: Option<SmsFound>) {
     let is_chat = thread.starts_with("chat:");
+    // What came in while the one before was open was read there.
+    let noted = if on_screen() { note_open_seen() } else { None };
     let (device, seen, left) = state(|s| {
         let left = s.thread.clone().filter(|t| *t != thread);
         // The notification it's opened for still has its message to show.
@@ -368,12 +370,11 @@ pub(super) fn open_at(thread: String, at: Option<SmsFound>) {
             }
         }
         s.show_at(at);
-        let date = s.conversation(&thread).map(|t| t.date);
+        // At a found message, what's new isn't read yet.
+        let date = s.conversation(&thread).map(|t| t.date).filter(|_| s.shows_newest());
         (s.device, date.and_then(|date| note_seen(s, &thread, date)), left)
     });
-    if let Some((device, seen)) = seen {
-        nectarlink_core::threads::spawn("messages-save-seen", move || save_seen(device, &seen));
-    }
+    save_noted(seen.or(noted));
     // Opened: no longer marked unread.
     if let Some(device) = device {
         messages_local::update(device, |l| l.clear_unread(&thread));
@@ -730,6 +731,7 @@ fn load_messages_for(device: DeviceId, thread: String, generation: u64, older: O
             .await
             .map(|page| (page, false)),
         };
+        let found = at.is_some() && result.is_ok();
         let wanted = state(|s| {
             // Read for one way to open it, and asked for in another since.
             if older.is_none() && (s.at != at || (at.is_none() && s.window)) {
@@ -801,6 +803,10 @@ fn load_messages_for(device: DeviceId, thread: String, generation: u64, older: O
             }
         });
         changed();
+        // The found one is among the newest.
+        if found && state(|s| s.generation == generation && s.shows_newest()) {
+            read_to_newest();
+        }
         fetch_pictures(device, generation, wanted).await;
     });
 }
