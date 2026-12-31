@@ -9,6 +9,7 @@ import app.nectarlink.android.core.CoreState
 import app.nectarlink.android.core.Device
 import app.nectarlink.android.ui.home.HomeDeviceKind
 import app.nectarlink.android.ui.home.HomeLayoutRules
+import app.nectarlink.android.ui.remote.GamepadPrefs
 import app.nectarlink.android.ui.remote.pages.Act
 import app.nectarlink.android.ui.remote.pages.ButtonRow
 import app.nectarlink.android.ui.remote.pages.PageButton
@@ -320,6 +321,27 @@ class SettingsFileTest {
         )
         assertTrue(found(file("screen.gamepadArrangement" to "[]", "screen.gamepadArrangementOverPicture" to 5)).changes.isEmpty())
         assertTrue(found(file("screen.gamepadSize" to 300, "screen.gamepadVisibility" to 1, "screen.gamepadVibration" to "no")).changes.isEmpty())
+    }
+
+    /** Rumble goes by Vibration until it's set: the file says what the app shows, and the other phone ends up with it. */
+    @Test
+    fun `Rumble comes over as it was, also from and to a phone where it was never set`() {
+        val prefs = context.getSharedPreferences(GamepadPrefs.PREFS, 0)
+        val now = SettingsNow(context, CoreState())
+        val rumble = setting("screen.gamepadRumble")
+        val vibration = setting("screen.gamepadVibration")
+        fun exported() = JSONObject(SettingsFile.export(context, CoreState()))
+        // Vibration was turned off before there was Rumble: the app has it off too.
+        prefs.edit().putBoolean(GamepadPrefs.VIBRATION, false).commit()
+        assertEquals(false, now.value(rumble))
+        assertFalse(exported().getJSONObject("settings").getBoolean(rumble.key))
+        // Turned on by itself, it goes in the import with Vibration, though a new phone has it on already.
+        prefs.edit().putBoolean(GamepadPrefs.RUMBLE, true).commit()
+        val file = exported()
+        prefs.edit().clear().commit()
+        assertEquals(mapOf(vibration to false, rumble to true), found(file, now = now::value).changes)
+        // A file from before Rumble says nothing about it.
+        assertEquals(mapOf(vibration to false), found(file(vibration.key to false), now = now::value).changes)
     }
 
     @Test
