@@ -773,6 +773,7 @@ pub(crate) async fn deliver_queued_files(
     shared: &Arc<Shared>,
     item: &crate::QueueItem,
     payload: &crate::QueuePayload,
+    turn: &mut crate::node::LaneTurn,
 ) {
     let (mut specs, recording, markers, open_on_arrival) = match payload {
         crate::QueuePayload::Files { files, .. } | crate::QueuePayload::Folder { files, .. } => {
@@ -849,6 +850,7 @@ pub(crate) async fn deliver_queued_files(
                 t.state = TransferState::Paused;
                 shared.emit(NodeEvent::Transfer(t));
             }
+            turn.give(shared, &item.id);
             if shared.open_sources.has(&item.id) {
                 let _ = copy_open_sources(shared, &item.id, &specs, &cancel, changed(&mut pause_rx)).await;
                 if !*pause_rx.borrow() {
@@ -880,6 +882,13 @@ pub(crate) async fn deliver_queued_files(
         if pre_wait_paused {
             pre_wait_paused = false;
             shared.emit(NodeEvent::Transfer(transfer.clone()));
+        }
+        if !turn.wait(shared, &cancel, &mut pause_rx).await {
+            if shared.cancel.is_cancelled() {
+                shared.mark_transfer_idle(&item.id);
+                return;
+            }
+            continue;
         }
         if !shared.has_network_session(&peer)
             && let Kept::Lost(failure) = keep_for_later(shared, &item.id, &specs, &cancel, &peer).await
@@ -1235,6 +1244,7 @@ pub(crate) async fn deliver_queued_files(
             if reporter.transfer.state != TransferState::Paused {
                 reporter.pause();
             }
+            turn.give(shared, &item.id);
             if shared.open_sources.has(&item.id) {
                 if matches!(
                     copy_open_sources(shared, &item.id, &specs, &cancel, changed(&mut pause_rx)).await,
@@ -1261,6 +1271,16 @@ pub(crate) async fn deliver_queued_files(
         }
         if shutdown.is_cancelled() {
             break TransferState::Failed(TransferFailure::Interrupted);
+        }
+        if !turn.take(shared) {
+            // Goes on after the one that's being sent.
+            if reporter.transfer.state == TransferState::Paused {
+                reporter.take_received();
+                reporter.set(TransferState::Waiting);
+            }
+            if !turn.wait(shared, &cancel, &mut pause_rx).await {
+                continue;
+            }
         }
 
         let Some(session) = shared.session(&peer) else {
