@@ -2273,7 +2273,7 @@ Item {
             tryVerify(() => page.sectionItem("connection").loaded)
             const row = findChild(page, "localApiRow")
             verify(row !== null)
-            verify(row.description.indexOf("place calls") > 0)
+            verify(row.description.indexOf("asks you before") > 0)
             Preferences.localApiEnabled = true
             for (const state of ["starting", "taken", "failed", "listening"]) {
                 Preferences.localApiState = state
