@@ -106,7 +106,7 @@ Sheet {
             width: parent.width
             wrapMode: Text.WordWrap
             muted: true
-            text: qsTr("Your reports and the answers stay here for 30 days. Replies are public on GitHub.")
+            text: qsTr("Your reports and the answers stay here for 30 days. Your replies are public on GitHub.")
         }
 
         Txt {

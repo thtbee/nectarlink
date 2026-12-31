@@ -1911,7 +1911,7 @@
     <string name="report_reply_later">傳送失敗。請檢查網路後重試。</string>
     <string name="your_reports_title">你的報告</string>
     <string name="your_reports_check">查看回覆</string>
-    <string name="your_reports_intro">你的報告和答覆會在這裡保留 30 天。回覆會在 GitHub 上公開。</string>
+    <string name="your_reports_intro">你的報告和答覆會在這裡保留 30 天。你的回覆會在 GitHub 上公開。</string>
     <string name="your_reports_none">這部手機還沒有傳送過報告。</string>
     <string name="your_reports_waiting">等待提交</string>
     <string name="your_reports_closed">報告 #%1$d · 已關閉</string>

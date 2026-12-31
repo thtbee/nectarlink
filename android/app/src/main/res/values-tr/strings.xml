@@ -2054,7 +2054,7 @@
     <string name="report_reply_later">Gönderilemedi. Bağlantıyı denetleyip yeniden deneyin.</string>
     <string name="your_reports_title">Raporlarınız</string>
     <string name="your_reports_check">Yanıtları denetle</string>
-    <string name="your_reports_intro">Raporlarınız ve yanıtlar 30 gün burada kalır. Yanıtlar GitHub\'da herkese açıktır.</string>
+    <string name="your_reports_intro">Raporlarınız ve yanıtlar 30 gün burada kalır. Sizin yazdığınız yanıtlar GitHub\'da herkese açıktır.</string>
     <string name="your_reports_none">Bu telefondan henüz rapor gönderilmedi.</string>
     <string name="your_reports_waiting">Kaydedilmeyi bekliyor</string>
     <string name="your_reports_closed">Rapor #%1$d · kapatıldı</string>

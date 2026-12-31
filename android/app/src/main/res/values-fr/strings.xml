@@ -1853,7 +1853,7 @@
     <string name="report_reply_later">Impossible de l\'envoyer. Vérifiez votre connexion et réessayez.</string>
     <string name="your_reports_title">Vos rapports</string>
     <string name="your_reports_check">Vérifier les réponses</string>
-    <string name="your_reports_intro">Vos rapports et les réponses restent ici 30 jours. Les réponses sont publiques sur GitHub.</string>
+    <string name="your_reports_intro">Vos rapports et les réponses restent ici 30 jours. Vos propres réponses sont publiques sur GitHub.</string>
     <string name="your_reports_none">Aucun rapport envoyé depuis ce téléphone pour l\'instant.</string>
     <string name="your_reports_waiting">En attente d\'enregistrement</string>
     <string name="your_reports_closed">Rapport #%1$d · fermé</string>

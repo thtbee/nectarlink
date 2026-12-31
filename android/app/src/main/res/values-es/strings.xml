@@ -2068,7 +2068,7 @@
     <string name="report_reply_later">No se pudo enviar. Comprueba la conexión e inténtalo de nuevo.</string>
     <string name="your_reports_title">Tus informes</string>
     <string name="your_reports_check">Buscar respuestas</string>
-    <string name="your_reports_intro">Tus informes y las respuestas se quedan aquí 30 días. Las respuestas son públicas en GitHub.</string>
+    <string name="your_reports_intro">Tus informes y las respuestas se quedan aquí 30 días. Lo que tú respondas es público en GitHub.</string>
     <string name="your_reports_none">Aún no se han enviado informes desde este teléfono.</string>
     <string name="your_reports_waiting">Esperando a registrarse</string>
     <string name="your_reports_closed">Informe n.º %1$d · cerrado</string>

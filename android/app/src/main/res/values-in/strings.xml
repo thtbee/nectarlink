@@ -238,7 +238,7 @@
     <string name="community_invite_later">Nanti saja</string>
     <string name="your_reports_title">Laporan Anda</string>
     <string name="your_reports_check">Periksa jawaban</string>
-    <string name="your_reports_intro">Laporan Anda dan jawabannya tersimpan di sini selama 30 hari. Balasan bersifat publik di GitHub.</string>
+    <string name="your_reports_intro">Laporan Anda dan jawabannya tersimpan di sini selama 30 hari. Balasan Anda bersifat publik di GitHub.</string>
     <string name="your_reports_none">Belum ada laporan yang dikirim dari ponsel ini.</string>
     <string name="your_reports_waiting">Menunggu didaftarkan</string>
     <string name="your_reports_closed">Laporan #%1$d · ditutup</string>

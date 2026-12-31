@@ -2064,7 +2064,7 @@
     <string name="report_reply_later">Не вдалося надіслати. Перевірте з\'єднання й спробуйте знову.</string>
     <string name="your_reports_title">Ваші звіти</string>
     <string name="your_reports_check">Перевірити відповіді</string>
-    <string name="your_reports_intro">Ваші звіти й відповіді зберігаються тут 30 днів. Відповіді на GitHub бачать усі.</string>
+    <string name="your_reports_intro">Ваші звіти й відповіді зберігаються тут 30 днів. Те, що відповісте ви, на GitHub бачать усі.</string>
     <string name="your_reports_none">З цього телефона ще не надсилали звітів.</string>
     <string name="your_reports_waiting">Чекає на реєстрацію</string>
     <string name="your_reports_closed">Звіт #%1$d · закрито</string>

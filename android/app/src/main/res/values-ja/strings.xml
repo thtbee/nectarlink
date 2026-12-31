@@ -2042,7 +2042,7 @@
     <string name="report_reply_later">送信できませんでした。接続を確認して、もう一度お試しください。</string>
     <string name="your_reports_title">送信したレポート</string>
     <string name="your_reports_check">返信を確認</string>
-    <string name="your_reports_intro">あなたのレポートと回答は、30 日間ここに残ります。返信は GitHub で公開されます。</string>
+    <string name="your_reports_intro">あなたのレポートと回答は、30 日間ここに残ります。あなたの返信は GitHub で公開されます。</string>
     <string name="your_reports_none">このスマートフォンからはまだレポートを送信していません。</string>
     <string name="your_reports_waiting">登録待ち</string>
     <string name="your_reports_closed">レポート #%1$d · クローズ済み</string>

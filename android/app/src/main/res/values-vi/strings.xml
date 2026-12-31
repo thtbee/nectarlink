@@ -1978,7 +1978,7 @@
     <string name="report_reply_later">Không gửi được. Hãy kiểm tra kết nối rồi thử lại.</string>
     <string name="your_reports_title">Báo cáo của bạn</string>
     <string name="your_reports_check">Kiểm tra phản hồi</string>
-    <string name="your_reports_intro">Báo cáo của bạn và các câu trả lời được giữ ở đây 30 ngày. Phản hồi được công khai trên GitHub.</string>
+    <string name="your_reports_intro">Báo cáo của bạn và các câu trả lời được giữ ở đây 30 ngày. Phản hồi của bạn được công khai trên GitHub.</string>
     <string name="your_reports_none">Chưa có báo cáo nào được gửi từ điện thoại này.</string>
     <string name="your_reports_waiting">Đang chờ được tạo</string>
     <string name="your_reports_closed">Báo cáo #%1$d · đã đóng</string>

@@ -1840,7 +1840,7 @@
     <string name="report_reply_later">تعذّر إرساله. تحقق من الاتصال وحاول مرة أخرى.</string>
     <string name="your_reports_title">تقاريرك</string>
     <string name="your_reports_check">التحقق من الإجابات</string>
-    <string name="your_reports_intro">تبقى تقاريرك والإجابات هنا 30 يومًا. الردود علنية على GitHub.</string>
+    <string name="your_reports_intro">تبقى تقاريرك والإجابات هنا 30 يومًا. ردودك علنية على GitHub.</string>
     <string name="your_reports_none">لم يتم إرسال أي تقارير من هذا الهاتف حتى الآن.</string>
     <string name="your_reports_waiting">بانتظار التسجيل</string>
     <string name="your_reports_closed">التقرير رقم %1$d · مغلق</string>

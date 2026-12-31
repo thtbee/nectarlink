@@ -2110,7 +2110,7 @@
     <string name="report_reply_later">It couldn\'t be sent. Check the connection and try again.</string>
     <string name="your_reports_title">Your reports</string>
     <string name="your_reports_check">Check for answers</string>
-    <string name="your_reports_intro">Your reports and the answers stay here for 30 days. Replies are public on GitHub.</string>
+    <string name="your_reports_intro">Your reports and the answers stay here for 30 days. Your replies are public on GitHub.</string>
     <string name="your_reports_none">No reports sent from this phone yet.</string>
     <string name="your_reports_waiting">Waiting to be filed</string>
     <string name="your_reports_closed">Report #%1$d · closed</string>

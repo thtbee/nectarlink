@@ -1934,7 +1934,7 @@
     <string name="report_reply_later">Не удалось отправить. Проверьте подключение и попробуйте снова.</string>
     <string name="your_reports_title">Ваши отчёты</string>
     <string name="your_reports_check">Проверить ответы</string>
-    <string name="your_reports_intro">Ваши отчёты и ответы хранятся здесь 30 дней. Ответы на GitHub видны всем.</string>
+    <string name="your_reports_intro">Ваши отчёты и ответы хранятся здесь 30 дней. То, что ответите вы, на GitHub видно всем.</string>
     <string name="your_reports_none">С этого телефона ещё не отправлялись отчёты.</string>
     <string name="your_reports_waiting">Ждёт регистрации</string>
     <string name="your_reports_closed">Отчёт #%1$d · закрыт</string>

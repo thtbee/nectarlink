@@ -2058,7 +2058,7 @@
     <string name="report_reply_later">Não foi possível enviar. Verifique a conexão e tente de novo.</string>
     <string name="your_reports_title">Seus relatórios</string>
     <string name="your_reports_check">Verificar respostas</string>
-    <string name="your_reports_intro">Seus relatórios e as respostas ficam aqui por 30 dias. As respostas são públicas no GitHub.</string>
+    <string name="your_reports_intro">Seus relatórios e as respostas ficam aqui por 30 dias. O que você responder fica público no GitHub.</string>
     <string name="your_reports_none">Nenhum relatório enviado deste celular ainda.</string>
     <string name="your_reports_waiting">Aguardando registro</string>
     <string name="your_reports_closed">Relatório #%1$d · fechado</string>

@@ -1918,7 +1918,7 @@
     <string name="report_reply_later">ارسال نشد. اتصال را بررسی کنید و دوباره امتحان کنید.</string>
     <string name="your_reports_title">گزارش‌های شما</string>
     <string name="your_reports_check">بررسی جواب‌ها</string>
-    <string name="your_reports_intro">گزارش‌هایتان و جواب‌ها ۳۰ روز اینجا می‌مانند. پاسخ‌ها در GitHub برای همه دیده می‌شوند.</string>
+    <string name="your_reports_intro">گزارش‌هایتان و جواب‌ها ۳۰ روز اینجا می‌مانند. پاسخ‌های خودتان در GitHub برای همه دیده می‌شوند.</string>
     <string name="your_reports_none">هنوز گزارشی از این گوشی ارسال نشده.</string>
     <string name="your_reports_waiting">در انتظار ثبت</string>
     <string name="your_reports_closed">گزارش شماره %1$d · بسته</string>

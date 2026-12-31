@@ -2055,7 +2055,7 @@
     <string name="report_reply_later">Es konnte nicht gesendet werden. Prüfe die Verbindung und versuche es erneut.</string>
     <string name="your_reports_title">Deine Berichte</string>
     <string name="your_reports_check">Nach Antworten sehen</string>
-    <string name="your_reports_intro">Deine Berichte und die Antworten bleiben 30 Tage hier. Antworten sind auf GitHub öffentlich.</string>
+    <string name="your_reports_intro">Deine Berichte und die Antworten bleiben 30 Tage hier. Was du antwortest, ist auf GitHub öffentlich.</string>
     <string name="your_reports_none">Von diesem Telefon wurden noch keine Berichte gesendet.</string>
     <string name="your_reports_waiting">Wartet auf Ablage</string>
     <string name="your_reports_closed">Bericht #%1$d · geschlossen</string>
