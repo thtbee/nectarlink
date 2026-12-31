@@ -46,6 +46,12 @@ Item {
                 ? qsTranslate("AdbCommands", "%1 is connected to adb by Wi-Fi").arg("Pixel 9")
                 : qsTranslate("AdbCommands", "%1 is connected to adb by USB").arg("Pixel 9") }
         }
+        function missing(name) {
+            return { status: { kind: "todo", action: "connect",
+                    text: qsTranslate("AdbCommands", "In %1's Developer options, turn on USB debugging and plug it in, or turn on Wireless debugging.").arg(name) },
+                reach: { linked: false, wireless: false, both: false, connecting: false,
+                    problem: qsTranslate("AdbCommands", "adb still doesn't reach %1.").arg(name) } }
+        }
         function logcat() {
             let lines = ""
             for (let i = 0; i < 400; i++)
@@ -80,6 +86,14 @@ Item {
                   fields: Object.assign({ saving: "C:\\Users\\me\\Downloads\\adb 2026-12-28 14-05.txt" }, running) },
                 { tag: "no-debugging", line: "", output: "", saved: false, fields: { status: { kind: "todo", action: "",
                     text: qsTranslate("AdbCommands", "In %1's Developer options, turn on USB debugging and plug it in, or turn on Wireless debugging.").arg("Pixel 9") } } },
+                { tag: "connect", line: "", output: "", saved: true, linking: true, fields: missing("Pixel 9") },
+                { tag: "connect-dark-narrow", mode: "dark", width: 560, line: "", output: "", saved: false, linking: true, fields: missing("Pixel 9") },
+                { tag: "new-list", line: "", output: "", saved: true, list: true, fields: done },
+                { tag: "new-list-dark-mirrored", mode: "dark", mirrored: true, line: "", output: "", saved: true, list: true, fields: done },
+                { tag: "names", line: "push \"/home/me/Show\" /sdcard/Movies/", output: "", saved: true,
+                  fields: { status: connected("USB"), ended: { kind: "names", names: ["1: Pilot.mkv", "2: Why?.mkv"], count: 9 } } },
+                { tag: "list-mirrored", mirrored: true, line: "", output: "$ adb root\nrestarting adbd as root\n$ adb remount\n", saved: true,
+                  fields: Object.assign({ at: 2, of: 3, reach: { linked: true, wireless: true, both: true, connecting: false, problem: "" } }, running) },
                 { tag: "mirrored", mirrored: true, line: "shell rm /sdcard/a.txt",
                   output: "rm: /sdcard/a.txt: No such file or directory\n", fields: failed, saved: true }
             ]
@@ -94,7 +108,8 @@ Item {
                 AdbCommands.saved = JSON.stringify([
                     { id: "adb-1", name: "Phone model", command: "shell getprop | grep ro.product" },
                     { id: "adb-2", name: "Stay awake while charging", command: "shell svc power stayon true" },
-                    { id: "adb-3", name: "logcat", command: "logcat" }
+                    { id: "adb-3", name: "logcat", command: "logcat" },
+                    { id: "adb-4", name: "Get in", command: "", commands: ["root", "remount", "push a.txt /system/etc/"] }
                 ])
             AdbCommands.write(data.output)
             const page = createTemporaryObject(pageComponent, frame)
@@ -103,6 +118,9 @@ Item {
                 AdbCommands.forget(data.output.indexOf("\n") + 1)
             AdbCommands.ranFor = data.ranFor || 0
             AdbCommands.show(data.fields)
+            page.linking = data.linking === true
+            if (data.list)
+                findChild(page, "adbSavedEdit:adb-4").clicked()
             if (data.filter) {
                 page.filter(true)
                 findChild(page, "adbFilterText").text = data.filter
