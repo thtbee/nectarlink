@@ -1541,6 +1541,25 @@
     <string name="guide_remote_phone_2">Chuyển giữa Touchpad, Air Mouse, Trang chiếu, Màn hình và Bàn phím.</string>
 <string name="guide_remote_pc_1">Cho phép trên PC khi được hỏi.</string>
 <string name="guide_remote_limits">Air mouse cần điện thoại có con quay hồi chuyển.</string>
+    <string name="guide_gamepad_summary">Chơi trò chơi trên PC bằng điện thoại làm tay cầm Xbox, hoặc bằng tay cầm nối với điện thoại.</string>
+    <string name="guide_gamepad_where">Trang chủ › Điều khiển › Điều khiển PC › Tay cầm</string>
+    <string name="guide_gamepad_need_1">Trên Windows, trình điều khiển ViGEmBus miễn phí trên PC.</string>
+    <string name="guide_gamepad_phone_1">Để chơi ngay trên hình ảnh của PC, mở Màn hình trong Điều khiển PC, chuyển sang toàn màn hình rồi chạm Tay cầm.</string>
+    <string name="guide_gamepad_phone_2">Chạm tên PC, hoặc ⋮ trên hình ảnh, để chỉnh kích thước, độ rung và Rung theo trò chơi. Tùy chỉnh ở đó cho phép di chuyển, đổi kích thước hoặc ẩn các nút.</string>
+    <string name="guide_gamepad_limits">Cần Wi-Fi hoặc cáp USB. Không dùng được với Mac.</string>
+    <string name="guide_admin_title">Yêu cầu quản trị viên</string>
+    <string name="guide_admin_summary">Khi Windows hỏi có cho phép một ứng dụng thực hiện thay đổi không (UAC), hãy trả lời Có hoặc Không trên điện thoại.</string>
+    <string name="guide_admin_where">Trên PC: Cài đặt › Điều khiển › Trả lời yêu cầu quản trị viên từ điện thoại</string>
+    <string name="guide_admin_need_1">Android 11 trở lên đã thiết lập vân tay, và NectarLink nằm trong Program Files trên PC.</string>
+    <string name="guide_admin_phone_1">Nhập mã PC hiển thị khi bạn bật tính năng này ở đó.</string>
+    <string name="guide_admin_phone_2">Khi bạn đang điều khiển PC hoặc xem màn hình của PC, yêu cầu sẽ mở ở đây. Kiểm tra hình ảnh rồi chạm Có hoặc Không.</string>
+    <string name="guide_admin_pc_1">Bật cho điện thoại này và cho phép khi Windows hỏi.</string>
+    <string name="guide_admin_privacy">Mỗi lần trả lời Có đều cần vân tay của bạn. Khi có yêu cầu, điện thoại này cũng thấy màn hình PC phía sau, kể cả khi đã tắt chia sẻ màn hình.</string>
+    <string name="guide_admin_limits">Yêu cầu cần mật khẩu hoặc mã PIN phải được trả lời trên PC. Không dùng được nếu chỉ có Bluetooth.</string>
+    <string name="guide_widgets_summary">Trạng thái và các nút của PC, nội dung đang phát và những gì PC đã gửi, ngay trên màn hình chính của điện thoại.</string>
+    <string name="guide_widgets_where">Cài đặt › Giao diện › Tiện ích trên màn hình chính</string>
+    <string name="guide_widgets_phone_1">Chạm và giữ một chỗ trống trên màn hình chính, rồi chọn Tiện ích.</string>
+    <string name="guide_widgets_phone_2">Mỗi tiện ích có màu, nút và PC riêng. Chọn trong phần cài đặt của tiện ích.</string>
 <!-- 21. Assist -->
 <string name="guide_assist_title">Assist</string>
     <string name="guide_assist_summary">Cho phép chuột và bàn phím của PC, hoặc điện thoại hay máy tính bảng khác của bạn, nhấn, vuốt và nhập trên điện thoại này.</string>

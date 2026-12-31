@@ -1621,6 +1621,25 @@
     <string name="guide_remote_phone_2">Перемикайтеся між режимами «Тачпад», «Повітряна миша», «Слайди», «Екран» і «Клавіатура».</string>
     <string name="guide_remote_pc_1">Дозвольте це на ПК, коли він запитає.</string>
     <string name="guide_remote_limits">Для повітряної миші потрібен телефон із гіроскопом.</string>
+    <string name="guide_gamepad_summary">Грайте в ігри на ПК: телефон стане контролером Xbox, або під\'єднайте до нього свій контролер.</string>
+    <string name="guide_gamepad_where">Головна › Керування › Керувати ПК › Геймпад</string>
+    <string name="guide_gamepad_need_1">У Windows: безкоштовний драйвер ViGEmBus на ПК.</string>
+    <string name="guide_gamepad_phone_1">Щоб грати поверх зображення з ПК, відкрийте «Екран» у розділі «Керувати ПК», перейдіть на весь екран і натисніть «Геймпад».</string>
+    <string name="guide_gamepad_phone_2">Натисніть назву ПК або ⋮ поверх зображення, щоб налаштувати розмір, вібрацію та функцію «Вібрація з гри». Кнопка «Налаштувати» дає змогу перемістити кнопки, змінити їхній розмір або приховати.</string>
+    <string name="guide_gamepad_limits">Потрібен Wi-Fi або USB-кабель. З Mac не працює.</string>
+    <string name="guide_admin_title">Запити адміністратора</string>
+    <string name="guide_admin_summary">Коли Windows запитує, чи може програма вносити зміни (UAC), дайте відповідь «Так» або «Ні» на телефоні.</string>
+    <string name="guide_admin_where">На ПК: Налаштування › Керування › Відповідати на запити адміністратора з телефона</string>
+    <string name="guide_admin_need_1">Android 11 або новіший із налаштованим відбитком пальця та NectarLink у папці Program Files на ПК.</string>
+    <string name="guide_admin_phone_1">Введіть код, який ПК показує, коли ви вмикаєте це там.</string>
+    <string name="guide_admin_phone_2">Поки ви керуєте ПК або дивитеся його екран, запит відкривається тут. Перевірте зображення й натисніть «Так» або «Ні».</string>
+    <string name="guide_admin_pc_1">Увімкніть це для цього телефона й дозвольте, коли Windows запитає.</string>
+    <string name="guide_admin_privacy">Для кожного «Так» потрібен ваш відбиток. Під час запиту цей телефон бачить і екран ПК за ним, навіть якщо показ екрана вимкнено.</string>
+    <string name="guide_admin_limits">На запит, який вимагає пароль або PIN-код, потрібно відповісти на ПК. Лише через Bluetooth це не працює.</string>
+    <string name="guide_widgets_summary">Стан і кнопки ПК, що зараз грає і що він надіслав, на головному екрані телефона.</string>
+    <string name="guide_widgets_where">Налаштування › Вигляд › Віджети на головному екрані</string>
+    <string name="guide_widgets_phone_1">Натисніть і утримуйте порожнє місце на головному екрані, а потім виберіть «Віджети».</string>
+    <string name="guide_widgets_phone_2">Кожен віджет має власні кольори, кнопки та ПК. Виберіть їх у його налаштуваннях.</string>
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>

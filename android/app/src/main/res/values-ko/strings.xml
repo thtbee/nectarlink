@@ -1601,6 +1601,25 @@
     <string name="guide_remote_phone_2">터치패드, 에어 마우스, 슬라이드, 화면, 키보드 사이를 전환하세요.</string>
     <string name="guide_remote_pc_1">PC에서 물으면 허용하세요.</string>
     <string name="guide_remote_limits">에어 마우스를 사용하려면 자이로스코프가 있는 휴대폰이 필요합니다.</string>
+    <string name="guide_gamepad_summary">휴대폰을 Xbox 컨트롤러로 쓰거나 휴대폰에 연결한 컨트롤러로 PC 게임을 즐기세요.</string>
+    <string name="guide_gamepad_where">홈 › 제어 › PC 제어 › 게임패드</string>
+    <string name="guide_gamepad_need_1">Windows에서는 PC에 무료 ViGEmBus 드라이버가 필요합니다.</string>
+    <string name="guide_gamepad_phone_1">PC 화면 위에서 플레이하려면 PC 제어에서 화면을 열고 전체 화면으로 전환한 다음 게임패드를 탭하세요.</string>
+    <string name="guide_gamepad_phone_2">PC 이름 또는 화면 위의 ⋮를 탭하면 크기, 진동, 게임 진동을 바꿀 수 있습니다. 거기서 사용자 지정을 탭하면 버튼을 옮기거나 크기를 바꾸거나 숨길 수 있습니다.</string>
+    <string name="guide_gamepad_limits">Wi-Fi 또는 USB 케이블이 필요합니다. Mac에서는 사용할 수 없습니다.</string>
+    <string name="guide_admin_title">관리자 확인</string>
+    <string name="guide_admin_summary">앱이 변경하도록 허용할지 Windows가 물으면(UAC) 휴대폰에서 예 또는 아니요로 응답하세요.</string>
+    <string name="guide_admin_where">PC에서: 설정 › 제어 › 휴대폰에서 관리자 확인에 응답</string>
+    <string name="guide_admin_need_1">지문을 등록한 Android 11 이상과 PC의 Program Files에 설치된 NectarLink가 필요합니다.</string>
+    <string name="guide_admin_phone_1">PC에서 켤 때 표시되는 코드를 입력하세요.</string>
+    <string name="guide_admin_phone_2">PC를 제어하거나 PC 화면을 보는 동안 확인 창이 여기에 열립니다. 화면을 확인한 다음 예 또는 아니요를 탭하세요.</string>
+    <string name="guide_admin_pc_1">이 휴대폰에 대해 켜고 Windows가 물으면 허용하세요.</string>
+    <string name="guide_admin_privacy">예로 응답할 때마다 지문이 필요합니다. 확인 창이 떠 있는 동안에는 화면 공유가 꺼져 있어도 이 휴대폰에 그 뒤의 PC 화면이 보입니다.</string>
+    <string name="guide_admin_limits">비밀번호나 PIN을 요구하는 확인에는 PC에서 응답해야 합니다. Bluetooth만으로는 작동하지 않습니다.</string>
+    <string name="guide_widgets_summary">PC의 상태와 버튼, 재생 중인 항목, PC가 보낸 항목을 휴대폰 홈 화면에서 볼 수 있습니다.</string>
+    <string name="guide_widgets_where">설정 › 모양 › 홈 화면 위젯</string>
+    <string name="guide_widgets_phone_1">홈 화면의 빈 곳을 길게 누른 다음 위젯을 선택하세요.</string>
+    <string name="guide_widgets_phone_2">위젯마다 색상, 버튼, PC가 따로 있습니다. 위젯 설정에서 선택하세요.</string>
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>

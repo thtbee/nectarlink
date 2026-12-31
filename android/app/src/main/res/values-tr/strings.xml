@@ -1605,6 +1605,25 @@
     <string name="guide_remote_phone_2">Dokunmatik yüzey, Air mouse, Slaytlar, Ekran ve Klavye arasında geçiş yapın.</string>
     <string name="guide_remote_pc_1">Sorduğunda bilgisayarınızda izin verin.</string>
     <string name="guide_remote_limits">Air mouse için jiroskoplu bir telefon gerekir.</string>
+    <string name="guide_gamepad_summary">Telefonunuzu Xbox kumandası olarak kullanarak veya telefona bağlı bir kumandayla bilgisayarınızdaki oyunları oynayın.</string>
+    <string name="guide_gamepad_where">Ana Sayfa › Kontrol › Bilgisayarı kontrol et › Oyun kumandası</string>
+    <string name="guide_gamepad_need_1">Windows\'ta, bilgisayarda ücretsiz ViGEmBus sürücüsü.</string>
+    <string name="guide_gamepad_phone_1">Bilgisayarınızın görüntüsü üzerinde oynamak için Bilgisayarı kontrol et\'te Ekran\'ı açın, tam ekrana geçin ve Oyun kumandası\'na dokunun.</string>
+    <string name="guide_gamepad_phone_2">Boyut, titreşim ve Oyun titreşimi için bilgisayarın adına veya görüntünün üzerindeki ⋮ simgesine dokunun. Oradaki Özelleştir düğmeleri taşır, yeniden boyutlandırır veya gizler.</string>
+    <string name="guide_gamepad_limits">Wi-Fi veya USB kablosu gerekir. Mac ile çalışmaz.</string>
+    <string name="guide_admin_title">Yönetici istekleri</string>
+    <string name="guide_admin_summary">Windows bir uygulamanın değişiklik yapıp yapamayacağını sorduğunda (UAC) telefonunuzdan Evet veya Hayır yanıtını verin.</string>
+    <string name="guide_admin_where">Bilgisayarınızda: Ayarlar › Kontrol › Yönetici isteklerini telefondan yanıtla</string>
+    <string name="guide_admin_need_1">Parmak izi ayarlanmış Android 11 veya üstü ve bilgisayarda Program Files içindeki NectarLink.</string>
+    <string name="guide_admin_phone_1">Bilgisayarınızda açtığınızda gösterilen kodu yazın.</string>
+    <string name="guide_admin_phone_2">Bilgisayarı kontrol ederken veya ekranını izlerken istek burada açılır. Görüntüyü kontrol edin, ardından Evet veya Hayır\'a dokunun.</string>
+    <string name="guide_admin_pc_1">Bu telefon için açın ve Windows sorduğunda izin verin.</string>
+    <string name="guide_admin_privacy">Her Evet için parmak iziniz gerekir. İstek sırasında bu telefon, ekran paylaşımı kapalı olsa bile arkasındaki bilgisayar ekranını da görür.</string>
+    <string name="guide_admin_limits">Parola veya PIN isteyen bir istek bilgisayarda yanıtlanmalıdır. Yalnızca Bluetooth ile çalışmaz.</string>
+    <string name="guide_widgets_summary">Bilgisayarınızın durumu ve düğmeleri, çalan içerik ve size gönderdikleri, telefonunuzun ana ekranında.</string>
+    <string name="guide_widgets_where">Ayarlar › Görünüm › Ana ekran widget\'ları</string>
+    <string name="guide_widgets_phone_1">Ana ekranda boş bir yere basılı tutun, ardından Widget\'lar\'ı seçin.</string>
+    <string name="guide_widgets_phone_2">Her widget\'ın kendi renkleri, düğmeleri ve bilgisayarı vardır. Bunları widget\'ın ayarlarından seçin.</string>
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>

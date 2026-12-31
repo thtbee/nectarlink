@@ -1607,6 +1607,25 @@
     <string name="guide_remote_phone_2">Alterne entre Touchpad, Mouse aéreo, Slides, Tela e Teclado.</string>
     <string name="guide_remote_pc_1">Permita no PC quando ele perguntar.</string>
     <string name="guide_remote_limits">O mouse aéreo precisa de um celular com giroscópio.</string>
+    <string name="guide_gamepad_summary">Jogue os jogos do PC com o celular como controle de Xbox ou com um controle conectado a ele.</string>
+    <string name="guide_gamepad_where">Início › Controle › Controlar o PC › Controle</string>
+    <string name="guide_gamepad_need_1">No Windows, o driver gratuito ViGEmBus no PC.</string>
+    <string name="guide_gamepad_phone_1">Para jogar sobre a imagem do PC, abra Tela em Controlar o PC, vá para tela inteira e toque em Controle.</string>
+    <string name="guide_gamepad_phone_2">Toque no nome do PC, ou em ⋮ sobre a imagem, para o tamanho, a vibração e Vibração do jogo. Personalizar permite mover os botões, mudar o tamanho deles ou ocultá-los.</string>
+    <string name="guide_gamepad_limits">Precisa de Wi-Fi ou de um cabo USB. Não funciona com um Mac.</string>
+    <string name="guide_admin_title">Pedidos de administrador</string>
+    <string name="guide_admin_summary">Quando o Windows perguntar se um app pode fazer alterações (UAC), responda Sim ou Não no celular.</string>
+    <string name="guide_admin_where">No PC: Configurações › Controle › Responder a pedidos de administrador pelo celular</string>
+    <string name="guide_admin_need_1">Android 11 ou mais recente com uma digital cadastrada, e o NectarLink em Arquivos de Programas (Program Files) no PC.</string>
+    <string name="guide_admin_phone_1">Digite o código que o PC mostra quando você ativa a opção lá.</string>
+    <string name="guide_admin_phone_2">Enquanto você controla o PC ou vê a tela dele, o pedido abre aqui. Confira a imagem e toque em Sim ou Não.</string>
+    <string name="guide_admin_pc_1">Ative para este celular e permita quando o Windows perguntar.</string>
+    <string name="guide_admin_privacy">Cada Sim precisa da sua digital. Durante um pedido, este celular também vê a tela do PC por trás dele, mesmo com o compartilhamento de tela desativado.</string>
+    <string name="guide_admin_limits">Um pedido que exige senha ou PIN precisa ser respondido no PC. Não funciona só por Bluetooth.</string>
+    <string name="guide_widgets_summary">O status e os botões do PC, o que está tocando e o que ele enviou, na tela inicial do celular.</string>
+    <string name="guide_widgets_where">Configurações › Aparência › Widgets da tela inicial</string>
+    <string name="guide_widgets_phone_1">Toque e segure um espaço vazio na tela inicial e escolha Widgets.</string>
+    <string name="guide_widgets_phone_2">Cada widget tem as próprias cores, os próprios botões e o próprio PC. Escolha tudo nas configurações dele.</string>
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>

@@ -1654,6 +1654,25 @@
     <string name="guide_remote_opt_2">Tap the pencil, then ⋮, to add a page for video, a TV, drawing or a game, or to order and hide pages.</string>
     <string name="guide_remote_opt_3">Gestures and volume buttons: tap the pencil, then the pad.</string>
     <string name="guide_remote_limits">Air mouse needs a phone with a gyroscope.</string>
+    <string name="guide_gamepad_summary">Play your PC\'s games with your phone as an Xbox controller, or with a controller attached to it.</string>
+    <string name="guide_gamepad_where">Home › Control › Control PC › Gamepad</string>
+    <string name="guide_gamepad_need_1">On Windows, the free ViGEmBus driver on the PC.</string>
+    <string name="guide_gamepad_phone_1">To play over your PC\'s picture, open Screen in Control PC, go to full screen and tap Gamepad.</string>
+    <string name="guide_gamepad_phone_2">Tap the PC\'s name, or ⋮ over the picture, for size, vibration and Rumble. Customize there moves, resizes or hides the buttons.</string>
+    <string name="guide_gamepad_limits">Needs Wi-Fi or a USB cable. It doesn\'t work with a Mac.</string>
+    <string name="guide_admin_title">Administrator prompts</string>
+    <string name="guide_admin_summary">When Windows asks whether an app may make changes (UAC), answer Yes or No on your phone.</string>
+    <string name="guide_admin_where">On your PC: Settings › Control › Answer administrator prompts from the phone</string>
+    <string name="guide_admin_need_1">Android 11 or later with a fingerprint set up, and NectarLink in Program Files on the PC.</string>
+    <string name="guide_admin_phone_1">Type the code your PC shows when you turn it on there.</string>
+    <string name="guide_admin_phone_2">While you control the PC or watch its screen, a prompt opens here. Check the picture, then tap Yes or No.</string>
+    <string name="guide_admin_pc_1">Turn it on for this phone, and allow it when Windows asks.</string>
+    <string name="guide_admin_privacy">Each Yes needs your fingerprint. With a prompt, this phone also sees the PC\'s screen behind it, even with screen sharing off.</string>
+    <string name="guide_admin_limits">A prompt that wants a password or PIN has to be answered at the PC. It doesn\'t work over Bluetooth alone.</string>
+    <string name="guide_widgets_summary">Your PC\'s status and buttons, what\'s playing and what it sent you, on your phone\'s home screen.</string>
+    <string name="guide_widgets_where">Settings › Appearance › Home screen widgets</string>
+    <string name="guide_widgets_phone_1">Touch and hold an empty spot on your home screen, then choose Widgets.</string>
+    <string name="guide_widgets_phone_2">Each widget has its own colors, buttons and PC. Pick them in its settings.</string>
 
     <!-- 21. Assist -->
     <string name="guide_assist_title">Assist</string>

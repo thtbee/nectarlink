@@ -231,6 +231,7 @@ internal fun settingsLinkFor(target: GuideHighlightTarget, row: String? = null, 
         GuideHighlightTarget.SETTINGS_LOCALSEND -> section(SettingsSection.FILES, SettingRow.LOCALSEND)
         GuideHighlightTarget.SETTINGS_SCREEN -> section(SettingsSection.SCREEN, SettingRow.PERM_DND)
         GuideHighlightTarget.SETTINGS_CONNECTION -> section(SettingsSection.CONNECTION, SettingRow.MOBILE_DATA)
+        GuideHighlightTarget.SETTINGS_WIDGETS -> section(SettingsSection.APPEARANCE, SettingRow.WIDGETS)
         else -> null
     }
 }
