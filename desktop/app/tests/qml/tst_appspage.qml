@@ -90,6 +90,34 @@ Item {
                 verify(!shown(name), name)
         }
 
+        // Going on with what an app has open: kept for each app and profile, off until it's turned on.
+        function test_continuingWhatsOpenIsKeptForEachApp() {
+            page.showActions(chat)
+            verify(!shown("continueRow"), "an older phone, or one that can't")
+            Mirror.continueOpen = true
+            AppController.capsRevision++
+            verify(shown("continueRow"))
+            const toggle = button("continueToggle")
+            compare(toggle.checked, false)
+            compare(toggle.label, "Continue what's open on the phone")
+            toggle.toggled(true)
+            compare(toggle.checked, true)
+            compare(Mirror.continuing, ["dev-1/com.example.chat"])
+            verify(findChild(page, "appActions").opened, "nothing starts by it")
+            compare(Mirror.startedApps.length, 0)
+
+            page.showActions(workChat)
+            compare(toggle.checked, false, "the work profile's own")
+            page.showActions(chat)
+            compare(toggle.checked, true)
+            toggle.toggled(false)
+            compare(Mirror.continuing, [])
+
+            // An app that doesn't open in a window has none.
+            page.showActions(radio)
+            verify(!shown("continueRow"))
+        }
+
         function test_infoAndForceStopGoAtOnce() {
             page.showActions(chat)
             verify(shown("infoButton"))

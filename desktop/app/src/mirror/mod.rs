@@ -561,6 +561,7 @@ fn start_app_with_notification(
         let window =
             ended.unwrap_or_else(|| Window { device, session: NEXT_SESSION.fetch_add(1, Ordering::Relaxed) });
         s.reset_screen_off(&device);
+        let goes_on = s.saved.continues.contains(&format!("{device}/{key}"));
         s.windows.insert(
             window,
             Shown {
@@ -571,10 +572,10 @@ fn start_app_with_notification(
                 pending_notification: None,
             },
         );
-        Ok(window)
+        Ok((window, goes_on))
     });
-    let window = match opened {
-        Ok(window) => window,
+    let (window, continue_open) = match opened {
+        Ok(started) => started,
         Err((window, now)) => {
             if let Some(notification) = now {
                 open_notification_in_window(window, notification);
@@ -597,6 +598,7 @@ fn start_app_with_notification(
             app: Some(pkg),
             app_user,
             notification_key,
+            continue_open,
             ..options
         },
     );
