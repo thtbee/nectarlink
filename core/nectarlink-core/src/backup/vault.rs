@@ -568,6 +568,29 @@ impl Vault {
         sealed.map(|sealed| self.open_sealed(&part_aad(id, index), &sealed)).transpose()
     }
 
+    /// Moves the backup at `from` to `to`, whole. False, with nothing changed, when there's none, when
+    /// `to` has one already, or while something else has it open.
+    pub fn rename(from: &Path, to: &Path, protector: &dyn KeyProtector) -> Result<bool, VaultError> {
+        if to.exists() {
+            return Ok(false);
+        }
+        // Opened and closed, what a run that was cut off left beside it is in the one file.
+        match Self::open_existing(from, protector) {
+            Err(VaultError::Missing) => return Ok(false),
+            opened => drop(opened?),
+        }
+        let left = ["-journal", "-wal", "-shm"].iter().any(|extra| {
+            let mut name = from.as_os_str().to_owned();
+            name.push(extra);
+            Path::new(&name).exists()
+        });
+        if left {
+            return Ok(false);
+        }
+        std::fs::rename(from, to)?;
+        Ok(true)
+    }
+
     /// Deletes the backup at `path`, for good.
     pub fn delete(path: &Path) -> std::io::Result<()> {
         for extra in ["-journal", "-wal", "-shm"] {
@@ -847,6 +870,22 @@ mod tests {
                 BackupPartRow { id: 12, cols: cols(&[("ct", "image/jpeg"), ("_data", "/data/x/PART_1")]) },
             ],
         }
+    }
+
+    #[test]
+    fn a_backup_moves_whole_and_never_over_another() {
+        let dir = tempfile::tempdir().unwrap();
+        let [old, new, other] = ["old.db", "new.db", "other.db"].map(|name| dir.path().join(name));
+        assert!(!Vault::rename(&old, &new, &XorProtector).unwrap(), "there's none");
+        let name = |path: &Path| Vault::open_existing(path, &XorProtector).unwrap().phone_name().unwrap();
+        for (path, phone) in [(&old, "Pixel"), (&other, "Galaxy")] {
+            Vault::open(path, &XorProtector).unwrap().set_phone_name(phone).unwrap();
+        }
+        assert!(!Vault::rename(&old, &other, &XorProtector).unwrap());
+        assert_eq!(name(&other).as_deref(), Some("Galaxy"));
+        assert!(Vault::rename(&old, &new, &XorProtector).unwrap());
+        assert!(!old.exists());
+        assert_eq!(name(&new).as_deref(), Some("Pixel"));
     }
 
     #[test]

@@ -758,6 +758,41 @@ fn only_the_last_queued_picture_waits_for_the_window() {
 }
 
 #[test]
+fn a_phone_paired_again_keeps_what_was_chosen_for_its_windows() {
+    use super::state::SavedWindows;
+    let [old, new, other] = [1, 2, 3].map(|n| nectarlink_core::DeviceId([n; 32]));
+    let place = |x| super::WindowGeometry { x, y: 0, width: 400, height: 800 };
+    let monitor = super::SavedMonitor { screen: "Dell".into(), width: 1920, height: 1080, theirs: None };
+    let app = |device| format!("{device}/com.example.maps");
+    // Every field, with nothing from a default: a new one has to be filled here.
+    let mut saved = SavedWindows {
+        geometry: [(app(old), place(10)), (app(other), place(30))].into(),
+        recent: [(old.to_string(), vec!["com.example.maps".into()])].into(),
+        fixed: [app(old)].into(),
+        zoom: [(app(old), 120)].into(),
+        fixed_zoom: [(app(old), 90)].into(),
+        dark: [format!("{old}/{}", super::SCREEN_GEOMETRY)].into(),
+        continues: [app(old)].into(),
+        monitors: [(old.to_string(), monitor)].into(),
+        copy_hints: [old.to_string()].into(),
+        last_screen: Some(old.to_string()),
+    };
+    assert!(saved.move_device(&old, &new));
+    let json = serde_json::to_string(&saved).unwrap();
+    assert!(!json.contains(&old.to_string()), "nothing is left under the old one: {json}");
+    assert!(saved.continues.contains(&app(new)) && saved.fixed.contains(&app(new)));
+    assert_eq!((saved.zoom[&app(new)], saved.fixed_zoom[&app(new)]), (120, 90));
+    assert_eq!((saved.geometry[&app(new)].x, saved.geometry[&app(other)].x), (10, 30));
+    assert_eq!(saved.last_screen, Some(new.to_string()));
+    assert!(!saved.move_device(&old, &new), "once");
+
+    // Moved in the meantime: that stays.
+    saved.geometry.insert(app(old), place(50));
+    assert!(saved.move_device(&old, &new));
+    assert_eq!(saved.geometry[&app(new)].x, 10);
+}
+
+#[test]
 fn an_unpaired_phones_windows_are_forgotten() {
     use super::state::SavedWindows;
     let [gone, kept] = [1, 2].map(|n| nectarlink_core::DeviceId([n; 32]));

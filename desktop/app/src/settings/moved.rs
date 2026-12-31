@@ -186,6 +186,12 @@ mod tests {
             folder_sync_rules: vec![rule("a", "old"), rule("b", "other")],
             ..Settings::default()
         };
+        s.app_groups = vec![AppGroup {
+            id: "updates".into(),
+            device: "old".into(),
+            name: "Updates".into(),
+            apps: vec!["com.example.store".into()],
+        }];
         s.automation_rules = ["old", "other"]
             .into_iter()
             .filter_map(|phone| {
@@ -217,6 +223,26 @@ mod tests {
         s.automation_rules.clear();
         let json = serde_json::to_string(&s).unwrap();
         assert!(!json.contains("\"old\""), "{json}");
+    }
+
+    /// Every setting that a settings file leaves out for naming devices is in the list above,
+    /// so the test below sees whether it moves.
+    #[test]
+    fn a_setting_that_names_devices_is_looked_at_when_one_moves() {
+        const NOT_BY_DEVICE: &[(&str, &str)] = &[
+            ("firstPhoneOff", "what happened to the first phone, not which it is"),
+            ("pcAudioPhones", "asks again before it plays this PC's sound"),
+            ("phoneBesideSide", "a side, for `phoneBeside`"),
+        ];
+        let saved = serde_json::to_value(with_old_everywhere()).unwrap();
+        let named =
+            crate::settings::transfer::EXCLUDED_KEYS.iter().filter(|(_, why)| why.contains("devices"));
+        let missing: Vec<&str> = named
+            .map(|(key, _)| *key)
+            .filter(|key| !NOT_BY_DEVICE.iter().any(|(other, _)| other == key))
+            .filter(|key| !saved.get(*key).is_some_and(|value| value.to_string().contains("\"old\"")))
+            .collect();
+        assert!(missing.is_empty(), "with_old_everywhere() has nothing for {missing:?}");
     }
 
     #[test]

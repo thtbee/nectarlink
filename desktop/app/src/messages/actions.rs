@@ -902,6 +902,18 @@ pub(super) fn drop_sent_again(sent: &Kept) {
     kept(|all| all.retain(|k| k.kind == KeptKind::Draft || !k.is_same_as(sent)));
 }
 
+/// The texts not sent to the phone `old` yet are for `new`, the same one paired again.
+pub fn move_kept(old: DeviceId, new: DeviceId) -> bool {
+    kept(|all| {
+        let mut moved = false;
+        for text in all.iter_mut().filter(|text| text.device == old) {
+            text.device = new;
+            moved = true;
+        }
+        moved
+    })
+}
+
 pub(super) fn forget_kept(device: DeviceId) {
     kept(|all| all.retain(|k| k.device != device));
 }

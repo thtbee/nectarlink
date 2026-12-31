@@ -221,6 +221,60 @@ impl SavedWindows {
         }
     }
 
+    /// Moves everything of the phone or PC `old` to `new`, the same one paired again. What was
+    /// already chosen for `new` stays. Whether anything moved. Each field is named here, so one
+    /// that's added has to be moved too.
+    pub(super) fn move_device(&mut self, old: &DeviceId, new: &DeviceId) -> bool {
+        fn map<T>(map: &mut HashMap<String, T>, moved: impl Fn(&str) -> Option<String>) -> bool {
+            let keys: Vec<(String, String)> =
+                map.keys().filter_map(|key| Some((key.clone(), moved(key)?))).collect();
+            for (from, to) in &keys {
+                if let Some(value) = map.remove(from) {
+                    map.entry(to.clone()).or_insert(value);
+                }
+            }
+            !keys.is_empty()
+        }
+        fn set(set: &mut HashSet<String>, moved: impl Fn(&str) -> Option<String>) -> bool {
+            let keys: Vec<(String, String)> =
+                set.iter().filter_map(|key| Some((key.clone(), moved(key)?))).collect();
+            for (from, to) in &keys {
+                set.remove(from);
+                set.insert(to.clone());
+            }
+            !keys.is_empty()
+        }
+        let Self {
+            geometry,
+            recent,
+            fixed,
+            zoom,
+            fixed_zoom,
+            dark,
+            continues,
+            monitors,
+            copy_hints,
+            last_screen,
+        } = self;
+        let (id, theirs, now) = (old.to_string(), format!("{old}/"), new.to_string());
+        let app = |key: &str| key.strip_prefix(theirs.as_str()).map(|pkg| format!("{now}/{pkg}"));
+        let device = |key: &str| (key == id).then(|| now.clone());
+        let mut moved = map(geometry, app);
+        moved |= map(zoom, app);
+        moved |= map(fixed_zoom, app);
+        moved |= set(fixed, app);
+        moved |= set(dark, app);
+        moved |= set(continues, app);
+        moved |= map(recent, device);
+        moved |= map(monitors, device);
+        moved |= set(copy_hints, device);
+        if last_screen.as_deref() == Some(id.as_str()) {
+            *last_screen = Some(now.clone());
+            moved = true;
+        }
+        moved
+    }
+
     /// Drops everything of `device`; whether there was anything.
     pub(super) fn forget(&mut self, device: &DeviceId) -> bool {
         let before = self.len();
