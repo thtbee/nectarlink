@@ -84,6 +84,9 @@ const TELL_AFTER: u32 = 3;
 /// can't get at its photos now, and it's tried again later.
 const MOST_STALLED: usize = 3;
 
+/// This many items in a row that the phone answers with an error for: then it's not about them.
+const MOST_REFUSED: usize = 3;
+
 /// How long a pass waits for a download to be filed before it looks whether
 /// the phone is still there.
 const LOOK_AT_COPY: Duration = Duration::from_millis(1_000);
@@ -250,6 +253,8 @@ struct State {
     told: HashSet<DeviceId>,
     /// What a pass that was cut short still had to copy.
     rest: HashMap<DeviceId, Vec<PhotoItem>>,
+    /// What a pass that got to the end left out ([`Pass::left`]).
+    left_out: HashMap<DeviceId, Vec<PhotoItem>>,
     /// What each phone heard last about its backup, over the connection it has now.
     heard: HashMap<DeviceId, PhotoBackupState>,
 }
@@ -378,7 +383,7 @@ pub fn set_videos(device: DeviceId, on: bool) {
         // Videos the earlier passes skipped are found by looking again.
         b.full_scan_ms = 0;
     });
-    state().rest.remove(&device);
+    forget_todo(&mut state(), device);
     back_up_now(device);
 }
 
@@ -389,12 +394,18 @@ pub fn set_folder(device: DeviceId, folder: PathBuf) {
     update(device, |b| b.folder = Some(folder));
 }
 
+/// Forgets what passes still had to copy: the next one looks for it.
+fn forget_todo(s: &mut State, device: DeviceId) {
+    s.rest.remove(&device);
+    s.left_out.remove(&device);
+}
+
 /// Backs up every item of `device` again, for a folder that was moved, emptied
 /// or whose drive was replaced. What's still in the folder isn't copied twice.
 pub fn back_up_again(device: DeviceId) {
     {
         let mut s = state();
-        s.rest.remove(&device);
+        forget_todo(&mut s, device);
         let Some(backup) = s.devices.get_mut(&device) else { return };
         backup.done.clear();
         backup.retries.clear();
@@ -423,7 +434,7 @@ pub fn move_device(old: DeviceId, new: DeviceId) -> bool {
             merged(s.devices.remove(&old).unwrap_or_default(), s.devices.get(&new), old_name.as_deref());
         s.activity.remove(&old);
         s.wanted.remove(&old);
-        s.rest.remove(&old);
+        forget_todo(&mut s, old);
         s.heard.remove(&old);
         let enabled = moved.enabled;
         // Written whole under the new name before the old one goes.
@@ -1077,8 +1088,13 @@ fn new_on_page(
 /// Whether this pass may stop at a page with nothing new: only between full
 /// scans, and not while an earlier pass's items may still be missing further on.
 fn may_stop_early(b: &DeviceBackup, now_ms: i64) -> bool {
+    !b.behind && looked_lately(b, now_ms)
+}
+
+/// Whether the whole library was looked through within [`FULL_SCAN_EVERY`].
+fn looked_lately(b: &DeviceBackup, now_ms: i64) -> bool {
     let since = now_ms.saturating_sub(b.full_scan_ms);
-    !b.behind && b.full_scan_ms > 0 && since < FULL_SCAN_EVERY.as_millis() as i64
+    b.full_scan_ms > 0 && since < FULL_SCAN_EVERY.as_millis() as i64
 }
 
 fn now_ms() -> i64 {
@@ -1142,16 +1158,36 @@ async fn run(node: &nectarlink_core::Node, device: DeviceId) {
         return;
     }
     give_up_stalled(device);
-    let rest = state().rest.remove(&device).unwrap_or_default();
-    if !copy_all(node, device, rest).await {
+    let (mut again, left_out) = {
+        let mut s = state();
+        (s.rest.remove(&device).unwrap_or_default(), s.left_out.remove(&device))
+    };
+    let mut pass = Pass { got_through: again.is_empty() && left_out.is_some(), ..Pass::default() };
+    again.extend(left_out.unwrap_or_default());
+    if !copy_all(node, device, again, &mut pass).await {
         return;
     }
     set_activity(device, Activity::Looking);
-    let Some(todo) = look(node, device).await else { return };
+    let Some(todo) = look(node, device, &mut pass).await else {
+        let mut s = state();
+        if pass.got_through {
+            s.left_out.insert(device, pass.left);
+        } else {
+            s.rest.insert(device, pass.left);
+        }
+        return;
+    };
     if !todo.is_empty() {
         update(device, |b| b.behind = true);
     }
-    if !copy_all(node, device, todo).await {
+    if !copy_all(node, device, todo, &mut pass).await {
+        return;
+    }
+    if !pass.left.is_empty() {
+        // After a restart nobody knows what they were: then everything is looked at.
+        update(device, |b| b.behind = true);
+        stopped(device, &if pass.no_room { no_room() } else { Error::Timeout });
+        state().left_out.insert(device, pass.left);
         return;
     }
     update(device, |b| {
@@ -1161,10 +1197,111 @@ async fn run(node: &nectarlink_core::Node, device: DeviceId) {
     set_activity(device, Activity::Idle);
 }
 
-/// What `device` has that isn't backed up, newest first. `None` when it can't
-/// be asked now.
-async fn look(node: &nectarlink_core::Node, device: DeviceId) -> Option<Vec<PhotoItem>> {
-    let mut search = Search::new(state().devices.get(&device)?, now_ms());
+/// What a pass knows as it goes.
+#[derive(Default)]
+struct Pass {
+    /// Items that can't be copied now, while others can: they didn't fit, or the phone didn't
+    /// answer for them. The next pass tries them again and goes on to what's new all the same.
+    left: Vec<PhotoItem>,
+    /// Some of them didn't fit.
+    no_room: bool,
+    /// The smallest that didn't: larger ones aren't tried.
+    too_big: Option<u64>,
+    /// The pass before got to the end but for what it left, which this one tries first.
+    got_through: bool,
+    /// Downloads that stand still.
+    stalled: usize,
+    /// Errors in a row that the phone answered with.
+    refused: usize,
+    /// It didn't answer for the last item.
+    silent: bool,
+}
+
+impl Pass {
+    /// Leaves out `item` if a smaller one, or one as large, didn't fit.
+    fn leaves_out(&mut self, item: &PhotoItem) -> bool {
+        let too_big = self.too_big.is_some_and(|size| item.size >= size);
+        if too_big {
+            self.left.push(item.clone());
+        }
+        too_big
+    }
+
+    /// Goes by what became of `item`. An error when the pass can't go on: the phone went, say,
+    /// or the folder can't be written. What's wrong with one item alone doesn't stop the others.
+    fn went(&mut self, item: &PhotoItem, how: Result<Outcome, Error>) -> Option<Error> {
+        let was_silent = std::mem::take(&mut self.silent);
+        let refused = std::mem::take(&mut self.refused);
+        match how {
+            // One not saved waits to be tried again. One not found was deleted on the phone
+            // since the list came.
+            Ok(Outcome::Saved | Outcome::NotSaved) | Err(Error::NotFound) => None,
+            Ok(Outcome::Stalled) => {
+                self.stalled += 1;
+                (self.stalled >= MOST_STALLED).then_some(Error::Timeout)
+            }
+            Err(e) if is_no_room(&e) => {
+                self.no_room = true;
+                self.too_big = Some(self.too_big.map_or(item.size, |size| size.min(item.size)));
+                self.left.push(item.clone());
+                None
+            }
+            Err(Error::Timeout) if !was_silent => {
+                self.silent = true;
+                self.left.push(item.clone());
+                None
+            }
+            Err(e) if is_about_item(&e) => {
+                self.refused = refused + 1;
+                (self.refused >= MOST_REFUSED).then_some(e)
+            }
+            Err(e) => Some(e),
+        }
+    }
+
+    /// Goes by a `page` of the library, which begins after an item of the date `after`: what was
+    /// left out and changed since is new again, and what's gone isn't left any more. Those are
+    /// taken out of `later` too. `last`: nothing comes after it.
+    fn seen(&mut self, page: &[PhotoItem], after: Option<i64>, last: bool, later: &mut HashSet<String>) {
+        if self.left.is_empty() {
+            return;
+        }
+        let there: HashMap<&str, &PhotoItem> = page.iter().map(|item| (item.id.as_str(), item)).collect();
+        let oldest = page.last().map(|item| item.date);
+        self.left.retain(|item| {
+            let stays = match there.get(item.id.as_str()) {
+                Some(now) => *now == item,
+                // Of one date some can be on the next page.
+                None => {
+                    let begun = after.is_none_or(|date| item.date < date);
+                    !(begun && (last || oldest.is_some_and(|date| item.date > date)))
+                }
+            };
+            if !stays {
+                later.remove(&item.id);
+            }
+            stays
+        });
+    }
+}
+
+fn no_room() -> Error {
+    Error::Io(std::io::ErrorKind::StorageFull.into())
+}
+
+fn is_no_room(e: &Error) -> bool {
+    matches!(e, Error::Io(io) if io.kind() == std::io::ErrorKind::StorageFull)
+}
+
+/// Whether the phone answered, and only for the item it was asked for: it can't open that one, say.
+fn is_about_item(e: &Error) -> bool {
+    matches!(e, Error::Protocol(_) | Error::Internal(_))
+}
+
+/// What `device` has that isn't backed up, newest first, without what `pass` left out. `None`
+/// when it can't be asked now.
+async fn look(node: &nectarlink_core::Node, device: DeviceId, pass: &mut Pass) -> Option<Vec<PhotoItem>> {
+    let mut search = Search::new(state().devices.get(&device)?, now_ms(), pass);
     while search.goes_on() {
         let page = match node.photo_list(device, None, search.before.clone(), PAGE).await {
             Ok(page) => page,
@@ -1173,7 +1310,7 @@ async fn look(node: &nectarlink_core::Node, device: DeviceId) -> Option<Vec<Phot
                 return None;
             }
         };
-        search.take(&page, state().devices.get(&device)?);
+        search.take(&page, state().devices.get(&device)?, pass);
     }
     if search.complete {
         update(device, |b| search.looked_at_everything(b, now_ms()));
@@ -1186,7 +1323,7 @@ struct Search {
     videos: bool,
     /// Whether it ends at a page where everything is backed up.
     early: bool,
-    /// Items left for now ([`left_for_later`]).
+    /// Items left for now ([`left_for_later`], [`Pass::left`]).
     later: HashSet<String>,
     todo: Vec<PhotoItem>,
     /// The last item of the page before.
@@ -1200,11 +1337,13 @@ struct Search {
 }
 
 impl Search {
-    fn new(b: &DeviceBackup, now_ms: i64) -> Search {
+    fn new(b: &DeviceBackup, now_ms: i64, pass: &Pass) -> Search {
+        let mut later = left_for_later(b, now_ms);
+        later.extend(pass.left.iter().map(|item| item.id.clone()));
         Search {
             videos: b.videos,
-            early: may_stop_early(b, now_ms),
-            later: left_for_later(b, now_ms),
+            early: may_stop_early(b, now_ms) || (pass.got_through && looked_lately(b, now_ms)),
+            later,
             todo: Vec::new(),
             before: None,
             there: HashSet::new(),
@@ -1218,15 +1357,16 @@ impl Search {
         !self.over && self.pages < MAX_PAGES
     }
 
-    fn take(&mut self, page: &[PhotoItem], b: &DeviceBackup) {
+    fn take(&mut self, page: &[PhotoItem], b: &DeviceBackup, pass: &mut Pass) {
         self.pages += 1;
+        self.complete = (page.len() as u32) < PAGE;
+        pass.seen(page, self.before.as_ref().map(|(date, _)| *date), self.complete, &mut self.later);
         self.there.extend(page.iter().filter(|i| b.retries.contains_key(&i.id)).map(|i| i.id.clone()));
         let (new, all_known) = new_on_page(page, &b.done, &self.later, self.videos);
         self.todo.extend(new);
         if let Some(last) = page.last() {
             self.before = Some((last.date, last.id.clone()));
         }
-        self.complete = (page.len() as u32) < PAGE;
         self.over = self.complete || (self.early && all_known);
     }
 
@@ -1248,12 +1388,16 @@ fn left_for_later(b: &DeviceBackup, now_ms: i64) -> HashSet<String> {
 
 /// Copies `items`. False when that was cut short: the next pass starts with
 /// what's left of them.
-async fn copy_all(node: &nectarlink_core::Node, device: DeviceId, mut items: Vec<PhotoItem>) -> bool {
+async fn copy_all(
+    node: &nectarlink_core::Node,
+    device: DeviceId,
+    mut items: Vec<PhotoItem>,
+    pass: &mut Pass,
+) -> bool {
     // From a pass before: some may have been copied meanwhile, or failed.
     if let Some(b) = state().devices.get(&device) {
         items = new_on_page(&items, &b.done, &left_for_later(b, now_ms()), b.videos).0;
     }
-    let mut stalled = 0;
     for at in 0..items.len() {
         let stop = if !state().devices.get(&device).is_some_and(|b| b.enabled) {
             Some(Activity::Waiting)
@@ -1264,32 +1408,35 @@ async fn copy_all(node: &nectarlink_core::Node, device: DeviceId, mut items: Vec
         };
         if let Some(activity) = stop {
             set_activity(device, activity);
-            state().rest.insert(device, items.split_off(at));
+            cut_short(device, items.split_off(at), pass);
             return false;
         }
+        if pass.leaves_out(&items[at]) {
+            continue;
+        }
         set_activity(device, Activity::Copying { left: items.len() - at });
-        let problem = match copy_one(node, device, &items[at]).await {
-            // One not saved waits to be tried again; the others go on.
-            Ok(Outcome::Saved | Outcome::NotSaved) => continue,
-            Ok(Outcome::Stalled) => {
-                stalled += 1;
-                if stalled < MOST_STALLED {
-                    continue;
-                }
-                Error::Timeout
+        let how = copy_one(node, device, &items[at]).await;
+        match &how {
+            Err(Error::NotFound) => forget_retry(device, &items[at].id),
+            Err(e) if is_about_item(e) => {
+                tracing::debug!(error = %e, "the phone can't send an item for the photo backup");
+                note_not_sent(device, &items[at].id);
             }
-            // Deleted on the phone since the list came.
-            Err(Error::NotFound) => {
-                forget_retry(device, &items[at].id);
-                continue;
-            }
-            Err(problem) => problem,
-        };
-        stopped(device, &problem);
-        state().rest.insert(device, items.split_off(at));
-        return false;
+            _ => {}
+        }
+        if let Some(problem) = pass.went(&items[at], how) {
+            stopped(device, &problem);
+            cut_short(device, items.split_off(at), pass);
+            return false;
+        }
     }
     true
+}
+
+/// Keeps what a pass still had to copy for the next one.
+fn cut_short(device: DeviceId, mut rest: Vec<PhotoItem>, pass: &mut Pass) {
+    rest.append(&mut pass.left);
+    state().rest.insert(device, rest);
 }
 
 /// How one item went, when nothing stopped the backup.
@@ -1312,6 +1459,26 @@ fn forget_retry(device: DeviceId, id: &str) {
     }
 }
 
+/// The phone couldn't send `id`: it waits to be tried again.
+fn note_not_sent(device: DeviceId, id: &str) {
+    let tell = {
+        let mut s = state();
+        let Some(backup) = s.devices.get_mut(&device) else { return };
+        let tell = record_failure(backup, id, now_ms());
+        save(device, &s);
+        tell && s.told.insert(device)
+    };
+    if tell {
+        tell_some_not_saved(device);
+    }
+}
+
+/// Whether the folder takes files at all. If so, one that couldn't be put there is to blame itself:
+/// its name, say.
+fn takes_files(folder: &Path) -> bool {
+    tempfile::NamedTempFile::new_in(folder).is_ok()
+}
+
 /// Asks for one item and waits until it's filed, or stops making progress.
 async fn copy_one(
     node: &nectarlink_core::Node,
@@ -1325,7 +1492,7 @@ async fn copy_one(
         return Err(Error::Io(std::io::Error::other("folder")));
     }
     if !has_room(&folder, item.size) {
-        return Err(Error::Io(std::io::Error::from(std::io::ErrorKind::StorageFull)));
+        return Err(no_room());
     }
     state().asking.insert(device, HashSet::new());
     // A Live Photo's video goes with the videos.
@@ -1366,10 +1533,12 @@ async fn copy_one(
             (pending, s.seen.get(&transfer).copied())
         };
         if !pending {
-            return match state().failures.remove(&transfer) {
+            let failure = state().failures.remove(&transfer);
+            return match failure {
                 None => Ok(Outcome::Saved),
                 Some(Failure::Transfer) => Ok(Outcome::NotSaved),
-                Some(Failure::Space) => Err(Error::Io(std::io::Error::from(std::io::ErrorKind::StorageFull))),
+                Some(Failure::Space) => Err(no_room()),
+                Some(Failure::Write) if takes_files(&folder) => Ok(Outcome::NotSaved),
                 Some(Failure::Write) => Err(Error::Io(std::io::Error::other("write"))),
             };
         }
@@ -1806,6 +1975,7 @@ mod tests {
         let mut b = DeviceBackup { enabled: true, ..Default::default() };
         let mut copies: HashMap<(String, Option<i64>), usize> = HashMap::new();
         let mut rest: Vec<PhotoItem> = Vec::new();
+        let mut pass = Pass::default();
         let mut now = 1_790_000_000_000;
         let mut added = 1_000;
         // (Minutes until the next visit, items it has time for, new photos before it.)
@@ -1844,7 +2014,7 @@ mod tests {
                 }
                 continue;
             }
-            let mut search = Search::new(&b, now);
+            let mut search = Search::new(&b, now, &pass);
             while search.goes_on() {
                 let page: Vec<PhotoItem> = library
                     .iter()
@@ -1852,7 +2022,7 @@ mod tests {
                     .take(PAGE as usize)
                     .cloned()
                     .collect();
-                search.take(&page, &b);
+                search.take(&page, &b, &mut pass);
             }
             if search.complete {
                 search.looked_at_everything(&mut b, now);
@@ -1872,13 +2042,102 @@ mod tests {
         assert!(copies.len() <= library.len() + 1);
     }
 
+    /// Goes through `items` as [`copy_all`] does, on a drive with room for `room` bytes each.
+    fn go_through(pass: &mut Pass, items: &[PhotoItem], room: u64) -> Vec<String> {
+        let mut copied = Vec::new();
+        for item in items {
+            if pass.leaves_out(item) {
+                continue;
+            }
+            let how = if item.size <= room { Ok(Outcome::Saved) } else { Err(no_room()) };
+            if how.is_ok() {
+                copied.push(item.id.clone());
+            }
+            assert!(pass.went(item, how).is_none());
+        }
+        copied
+    }
+
+    fn ids(items: &[PhotoItem]) -> Vec<&str> {
+        items.iter().map(|item| item.id.as_str()).collect()
+    }
+
+    #[test]
+    fn a_video_that_doesnt_fit_doesnt_hold_up_the_others() {
+        const NOW: i64 = 1_790_000_000_000;
+        let sized = |id: &str, date, size| PhotoItem { size, ..item(id, date, false) };
+        let film = sized("film", 3, 4_000);
+        let first = [sized("new", 4, 10), film.clone(), sized("longer", 2, 5_000), sized("old", 1, 10)];
+        let mut pass = Pass::default();
+        assert_eq!(go_through(&mut pass, &first, 100), ["new", "old"]);
+        assert_eq!(ids(&pass.left), ["film", "longer"]);
+        assert!(pass.no_room);
+
+        // The next pass tries them again, and comes to the photo taken since. A page with nothing
+        // but them and copied ones is where it ends.
+        let done = |size| Done { size, listed: None, edited: None, live: false };
+        let mut b = DeviceBackup { enabled: true, behind: true, full_scan_ms: NOW, ..Default::default() };
+        b.done.extend([("new".to_owned(), done(10)), ("old".to_owned(), done(10))]);
+        let mut next = Pass { got_through: true, ..Pass::default() };
+        assert!(go_through(&mut next, &pass.left, 100).is_empty());
+        let mut search = Search::new(&b, NOW, &next);
+        assert!(search.early);
+        let mut page = vec![sized("newer", 5, 10)];
+        page.extend(first.iter().cloned());
+        search.take(&page, &b, &mut next);
+        assert_eq!(ids(&search.todo), ["newer"]);
+        assert_eq!(go_through(&mut next, &search.todo, 100), ["newer"]);
+        assert_eq!(ids(&next.left), ["film", "longer"]);
+
+        // Cut shorter on the phone, or deleted there.
+        let mut last = Pass { got_through: true, left: next.left, ..Pass::default() };
+        let mut search = Search::new(&b, NOW, &last);
+        let short = PhotoItem { size: 50, ..film };
+        search.take(&[sized("new", 4, 10), short.clone(), sized("old", 1, 10)], &b, &mut last);
+        assert_eq!(search.todo, [short]);
+        assert!(last.left.is_empty());
+    }
+
+    #[test]
+    fn whats_wrong_with_one_item_doesnt_stop_the_others() {
+        let photo = item("a", 1, false);
+        let refused = || Err(Error::Protocol("INTERNAL: can't send it".into()));
+        let mut pass = Pass::default();
+        assert!(pass.went(&photo, refused()).is_none());
+        assert!(pass.went(&photo, Err(Error::Timeout)).is_none(), "no answer for this one");
+        assert_eq!(ids(&pass.left), ["a"], "it's tried again");
+        assert!(matches!(pass.went(&photo, Err(Error::Timeout)), Some(Error::Timeout)), "nor for the next");
+
+        let mut pass = Pass::default();
+        for _ in 0..3 {
+            assert!(pass.went(&photo, refused()).is_none());
+            assert!(pass.went(&photo, refused()).is_none());
+            assert!(pass.went(&photo, Ok(Outcome::Saved)).is_none());
+        }
+        assert!(pass.went(&photo, refused()).is_none());
+        assert!(pass.went(&photo, refused()).is_none());
+        assert!(pass.went(&photo, refused()).is_some(), "the phone can't send any now");
+
+        // These are about the phone or the folder.
+        for problem in
+            [Error::Offline, Error::Denied, Error::Unsupported, Error::Io(std::io::Error::other("write"))]
+        {
+            assert!(Pass::default().went(&photo, Err(problem)).is_some());
+        }
+        let dir = tempfile::tempdir().unwrap();
+        assert!(takes_files(dir.path()));
+        assert!(!takes_files(&dir.path().join("gone")));
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0, "nothing stays there");
+    }
+
     #[test]
     fn deleted_photos_arent_tried_for_ever() {
         let mut b = DeviceBackup::default();
         record_failure(&mut b, "gone", 0);
         record_failure(&mut b, "there", 0);
-        let mut search = Search::new(&b, 1);
-        search.take(&[item("there", 1, false)], &b);
+        let mut pass = Pass::default();
+        let mut search = Search::new(&b, 1, &pass);
+        search.take(&[item("there", 1, false)], &b, &mut pass);
         assert!(search.complete);
         search.looked_at_everything(&mut b, 1);
         assert_eq!(b.retries.keys().collect::<Vec<_>>(), ["there"]);
