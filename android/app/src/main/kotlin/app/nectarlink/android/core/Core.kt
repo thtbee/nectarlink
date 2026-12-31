@@ -3523,6 +3523,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         backlog = inputBacklog,
         typingLost = { id -> _typingLost.tryEmit(id) },
         isPictured = { id -> _pcMirrorConfig.value?.pcId == id },
+        numbers = { id -> runCatching { node?.peerOffers(id, CapabilityIds.MIRROR_RUN) }.getOrNull() == true },
     )
 
     /** Windows' administrator prompts of paired PCs, answered here ([AdminPrompts]). */

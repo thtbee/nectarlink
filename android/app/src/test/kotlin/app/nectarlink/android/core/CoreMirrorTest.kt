@@ -5,6 +5,7 @@ package app.nectarlink.android.core
 import android.app.Application
 import app.nectarlink.core.NectarlinkException
 import app.nectarlink.core.NectarlinkNode
+import app.nectarlink.core.NoHandle
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -35,7 +36,7 @@ class CoreMirrorTest {
     private val cleared = mutableListOf<String>()
     private val mirror = mirror(answerMs = 60_000)
 
-    private fun mirror(answerMs: Long, turnMs: Long = 60_000) = CoreMirror(
+    private fun mirror(answerMs: Long, turnMs: Long = 60_000, numbers: Boolean = true) = CoreMirror(
         host,
         lock = Any(),
         remoteOp = { remoteOps += it },
@@ -44,6 +45,7 @@ class CoreMirrorTest {
         clearVideo = { cleared += it },
         answerMs = answerMs,
         turnMs = turnMs,
+        numbers = { numbers },
     )
 
     private fun start(id: String = PC, byPerson: Boolean = true, on: CoreMirror = mirror): Job? = on.startPcMirror(
@@ -92,6 +94,44 @@ class CoreMirrorTest {
         // Nor is an answer waited for any more, or this would.
         host.settle()
         assertNull(captureFailed.value)
+    }
+
+    /** Writes down what a PC is asked and told. */
+    private class Told : NectarlinkNode(NoHandle) {
+        val got = java.util.concurrent.CopyOnWriteArrayList<String>()
+
+        override suspend fun startPcMirror(
+            pcId: String, maxSize: UInt, fps: UInt, bitrate: UInt, watch: String?, display: UInt?, sound: Boolean, window: String?, camera: Boolean,
+        ) {
+            got += if (camera) "webcam" else "screen"
+        }
+
+        override suspend fun stopPcMirror(pcId: String) {
+            got += "stop"
+        }
+    }
+
+    private fun until(what: String, holds: () -> Boolean) {
+        val end = System.nanoTime() + 10_000_000_000L
+        while (!holds()) {
+            assertTrue(what, System.nanoTime() < end)
+            Thread.sleep(5)
+        }
+    }
+
+    @Test
+    fun aPcWithoutNumbersHearsTheStopAtOnce() {
+        val told = Told()
+        host.node = told
+        val mirror = mirror(answerMs = 60_000, numbers = false)
+        host.startRun()
+        start(on = mirror)
+        mirror.awaitAnswer(PC)
+        mirror.stopPcMirror(PC)
+        // Not settle(): that would sit out the whole wait.
+        until("the PC hears it") { told.got == listOf("screen", "stop") }
+        // It keeps its question, and this phone waits on for the answer, as with every version so far.
+        assertEquals(CoreMirror.Held(PC, CoreMirror.Why.ASKING), mirror.held.value)
     }
 
     @Test

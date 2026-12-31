@@ -53,6 +53,8 @@ internal class CoreMirror(
     private val answerMs: Long = ANSWER_MS,
     /** Core's: whether something of that PC shows here now. */
     private val isPictured: (String) -> Boolean = { false },
+    /** Core's: whether that PC goes by the numbers of mirrorings, so a stop is for one of them. */
+    private val numbers: (String) -> Boolean = { false },
     /** How long a view that goes while its PC asks may take to come back ([stopPcMirror]). */
     private val turnMs: Long = TURN_MS,
 ) {
@@ -244,10 +246,11 @@ internal class CoreMirror(
     /**
      * Stops an active PC-to-phone screen mirror session (`mirror.stop`, session 0). While the PC
      * asks its user, that takes the question away there. A view that only turns with the phone is
-     * back at once and waits on for the answer, so this waits for it.
+     * back at once and waits on for the answer, so this waits for it. Not with a PC from before the
+     * numbers: it keeps its question anyway, and a stop that comes late would end what began since.
      */
     fun stopPcMirror(id: String) {
-        val asks = isAsking(id) && !isPictured(id)
+        val asks = isAsking(id) && !isPictured(id) && numbers(id)
         if (viewing == id) viewing = null
         captureFailed.compareAndSet(id, null)
         if (secureScreen.value?.pcId == id) secureScreen.value = null
