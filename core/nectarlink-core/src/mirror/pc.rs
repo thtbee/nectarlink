@@ -94,6 +94,10 @@ pub(crate) async fn start(shared: &Shared, session: &Session, options: MirrorSta
     if options.window.is_some() && !peer_offers(shared, &session.peer, mirror::WINDOWS) {
         return Err(Error::Unsupported);
     }
+    // Any other phone would ask its user, and nobody here clicked anything.
+    if options.no_prompt && !options.sound_only && !peer_offers(shared, &session.peer, mirror::RESUME) {
+        return Err(Error::Unsupported);
+    }
     if options.camera && !peer_offers(shared, &session.peer, mirror::CAMERA) {
         return Err(Error::Unsupported);
     }

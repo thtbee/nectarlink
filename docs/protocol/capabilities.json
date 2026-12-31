@@ -527,6 +527,11 @@
       "sent_by": ["phone/android"]
     },
     {
+      "id": "mirror.resume",
+      "doc": "Shows a PC again what it saw until the connection was lost, its screen or an app window, without asking anyone (`no_prompt`), or refuses",
+      "sent_by": ["phone/android"]
+    },
+    {
       "id": "mirror.screen.pickup",
       "doc": "Lights its own screen, turned off while mirroring, when it's picked up, and tells the PC (`mirror.notice` `screen_lit_here`)",
       "sent_by": ["phone/android"]

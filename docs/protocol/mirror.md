@@ -34,6 +34,7 @@ windows of their own (§6).
 | `mirror.screen.pickup` | phone | Lights its own screen, turned off while mirroring, when it's touched (or a volume key is pressed), and says so with `mirror.notice` `screen_lit_here`: Elevated through the shell helper, where it can read the phone's touchscreen |
 | `mirror.app_continue` | phone | With `mirror.virtual_display`: an app window can go on with what its app has open on the phone, and gives it back (`continue_open`, §6; Elevated through the shell helper, Android 12+) |
 | `mirror.desktop` | phone | With `mirror.virtual_display`: shows its whole desktop in a window (§6; Elevated through the shell helper, Android 16+, where the phone has one) |
+| `mirror.resume` | phone | Shows a PC again what it saw until the connection was lost, without asking anyone (`no_prompt`, §2), offered while Elevated can share the screen or run app windows |
 | `mirror.app_profiles` | phone and PC | Distinguishes owned secondary Android profile apps (`user_id`, `profile_kind`, and `app_user`) |
 | `mirror.listen` | PC | Plays a mirrored phone's sound |
 | `mirror.volume` | PC or phone | Plays the phone's sound at its own volume, and shares that volume both ways (`mirror.volume`) |
@@ -113,6 +114,17 @@ means 0, so PCs and phones that predate sessions work as before.
   when the Elevated helper can't record) goes without it: it answers an
   error, or ends the sound stream before any sound. A phone from before it
   ignores it and may still ask.
+- `no_prompt` without `sound_only` (PC → phone, only to one that offers
+  `mirror.resume`): the connection was lost while the PC showed this, it's
+  back, and the PC asks by itself, with nobody there who clicked anything. The
+  phone asks nobody. It answers `ok` only if this PC saw the same thing until
+  the connection was lost, at most 60 seconds ago (the screen, or for an app
+  window the same `session`, `app` and `app_user`), nobody stopped it on the
+  phone since it began, and the PC needn't ask now. Otherwise it answers an
+  error, and only a `mirror.start` without `no_prompt`, from a click on the PC,
+  asks its user. An app that the unlocked phone has in front by then stays
+  there: the window ends with `mirror.stop`. The PC asks within 45 seconds of
+  losing the connection, and not once it was locked or the window was closed.
 - `audio` (phone → PC, viewing the PC's screen: `session` 0, no `watch`):
   Sound on phone. The PC sends its sound too, as Play on phone and Phone
   speaker send it, until the view stops. Sent only to a PC that offers
