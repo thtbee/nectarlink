@@ -1378,6 +1378,9 @@
     <string name="pair_unreached_no_answer">PC tidak merespons. Periksa firewall-nya dengan Connection Doctor di NectarLink pada PC. Wi-Fi tamu dan beberapa router juga memblokirnya; dalam hal itu, kabel USB bisa dipakai.</string>
     <string name="pair_unreached_vpn">VPN aktif. Jika masih tidak berhasil, matikan selama pemasangan.</string>
     <string name="pair_open_wifi">Pengaturan Wi-Fi</string>
+    <string name="pair_blocked_vpn">Android memblokir jaringan untuk NectarLink. Ini terjadi saat VPN Anda mati tetapi “Blokir koneksi tanpa VPN” aktif. Nyalakan VPN, atau matikan opsi itu di pengaturan VPN.</string>
+    <string name="pair_open_vpn">Pengaturan VPN</string>
+    <string name="network_permission_off">Ponsel ini tidak mengizinkan NectarLink memakai jaringan. Di Info aplikasi, buka Izin lalu izinkan Network.</string>
     <string name="pair_failed_not_pairing">Perangkat lain belum siap dipasangkan. Buka layar pemasangannya, lalu coba lagi.</string>
     <string name="pair_failed_other">Gagal memasangkan. Buka layar pemasangan di PC Anda, lalu coba lagi.</string>
     <string name="your_pc">PC Anda</string>

@@ -44,6 +44,9 @@
     <string name="pair_unreached_no_answer">ПК не відповів. Перевірте його брандмауер у «Діагностиці з\'єднання» NectarLink. Гостьовий Wi-Fi і деякі роутери теж заважають. Тоді допоможе USB-кабель.</string>
     <string name="pair_unreached_vpn">Увімкнено VPN. Якщо під\'єднатися все одно не вдається, вимкніть його на час спарювання.</string>
     <string name="pair_open_wifi">Налаштування Wi-Fi</string>
+    <string name="pair_blocked_vpn">Android блокує мережу для NectarLink. Так буває, коли VPN вимкнено, а параметр «Блокувати підключення не через VPN» увімкнено. Увімкніть VPN або вимкніть цей параметр у налаштуваннях VPN.</string>
+    <string name="pair_open_vpn">Налаштування VPN</string>
+    <string name="network_permission_off">Телефон не дозволяє NectarLink користуватися мережею. На екрані «Про застосунок» відкрийте «Дозволи» і дозвольте Network.</string>
     <string name="pair_failed_not_pairing">Інший пристрій не готовий до спарювання. Відкрийте на ньому екран спарювання й спробуйте ще раз.</string>
     <string name="pair_failed_other">Не вдалося спарити. Відкрийте екран спарювання на ПК і спробуйте ще раз.</string>
     <string name="your_pc">ваш ПК</string>

@@ -42,6 +42,9 @@
     <string name="pair_unreached_no_answer">電腦沒有回應。請在電腦上的 NectarLink 中用連線診斷檢查防火牆。訪客 Wi-Fi 和部分路由器也會阻擋連線，這時可以使用 USB 傳輸線。</string>
     <string name="pair_unreached_vpn">VPN 已開啟。如果仍然無法連線，請在配對時將其關閉。</string>
     <string name="pair_open_wifi">Wi-Fi 設定</string>
+    <string name="pair_blocked_vpn">Android 正在封鎖 NectarLink 的網路。VPN 已關閉而「封鎖沒有 VPN 的連線」仍開啟時會這樣。請開啟 VPN，或在 VPN 設定中關閉該選項。</string>
+    <string name="pair_open_vpn">VPN 設定</string>
+    <string name="network_permission_off">此手機不允許 NectarLink 使用網路。請在應用程式資訊中開啟「權限」，並允許 Network。</string>
     <string name="pair_failed_not_pairing">另一台裝置還沒準備好配對。請在那台裝置上開啟配對介面，然後重試。</string>
     <string name="pair_failed_other">無法配對。請在電腦上開啟配對畫面，然後重試。</string>
     <string name="your_pc">你的電腦</string>

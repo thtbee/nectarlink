@@ -44,6 +44,9 @@
     <string name="pair_unreached_no_answer">PCから応答がありませんでした。PCのNectarLinkの接続診断でファイアウォールを確認してください。ゲストWi-Fiや一部のルーターも通信を遮断します。その場合はUSBケーブルで接続できます。</string>
     <string name="pair_unreached_vpn">VPNがオンになっています。それでも接続できない場合は、ペアリング中はオフにしてください。</string>
     <string name="pair_open_wifi">Wi-Fi設定</string>
+    <string name="pair_blocked_vpn">AndroidがNectarLinkのネットワークをブロックしています。VPNがオフで「VPN 以外の接続のブロック」がオンのときに起こります。VPNをオンにするか、VPN設定でこの項目をオフにしてください。</string>
+    <string name="pair_open_vpn">VPN設定</string>
+    <string name="network_permission_off">このスマートフォンではNectarLinkのネットワーク使用が許可されていません。アプリ情報で「権限」を開き、「Network」を許可してください。</string>
     <string name="pair_failed_not_pairing">相手のデバイスはペアリングの準備ができていません。相手のペアリング画面を開いてから、もう一度お試しください。</string>
     <string name="pair_failed_other">ペアリングできませんでした。PCでペアリング画面を開いて、もう一度お試しください。</string>
     <string name="your_pc">お使いのPC</string>

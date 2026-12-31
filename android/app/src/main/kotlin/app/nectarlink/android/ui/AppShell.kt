@@ -21,9 +21,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -33,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import app.nectarlink.android.R
 import app.nectarlink.android.core.Core
 import app.nectarlink.android.core.CoreState
+import app.nectarlink.android.core.NetworkBlock
 import app.nectarlink.android.ui.desk.DeskSession
 import app.nectarlink.android.ui.kit.BackContent
 import app.nectarlink.android.ui.kit.Button
@@ -40,6 +43,7 @@ import app.nectarlink.android.ui.kit.Covered
 import app.nectarlink.android.ui.kit.PageMove
 import app.nectarlink.android.ui.kit.TextButton
 import app.nectarlink.android.ui.pairing.PairingActions
+import app.nectarlink.android.ui.pairing.openAppInfo
 import app.nectarlink.android.ui.theme.Appearance
 import app.nectarlink.android.ui.theme.LocalReducedMotion
 import app.nectarlink.android.ui.walkthrough.WalkthroughPersistence
@@ -206,6 +210,9 @@ private fun whenCovered(route: ScreenRoute): Covered = when (route) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FailedScreen(message: String, onTryAgain: () -> Unit, onReport: () -> Unit) {
+    val context = LocalContext.current
+    // Without any socket the core can't start, and restarting the phone changes nothing.
+    val networkOff = remember(message) { NetworkBlock.now(context) == NetworkBlock.PERMISSION }
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 480.dp).verticalScroll(rememberScrollState()),
@@ -216,13 +223,19 @@ private fun FailedScreen(message: String, onTryAgain: () -> Unit, onReport: () -
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.semantics { heading() },
             )
-            Text(stringResource(R.string.core_failed_text), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(if (networkOff) R.string.network_permission_off else R.string.core_failed_text),
+                style = MaterialTheme.typography.bodyMedium,
+            )
             // The error in its own words, for whoever helps.
             SelectionContainer {
                 Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                 Button(onClick = onTryAgain) { Text(stringResource(R.string.action_try_again)) }
+                if (networkOff) {
+                    TextButton(onClick = { openAppInfo(context) }) { Text(stringResource(R.string.action_app_info)) }
+                }
                 TextButton(onClick = onReport) { Text(stringResource(R.string.report_title)) }
             }
         }

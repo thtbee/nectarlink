@@ -48,6 +48,9 @@
     <string name="pair_unreached_no_answer">The PC didn\'t answer. Check its firewall with Connection Doctor in NectarLink there. Guest Wi-Fi and some routers block it too; a USB cable works then.</string>
     <string name="pair_unreached_vpn">A VPN is on. If it still doesn\'t work, turn it off while you pair.</string>
     <string name="pair_open_wifi">Wi-Fi settings</string>
+    <string name="pair_blocked_vpn">Android is blocking NectarLink\'s network. This happens when your VPN is off while “Block connections without VPN” is on. Turn the VPN on, or turn that off in VPN settings.</string>
+    <string name="pair_open_vpn">VPN settings</string>
+    <string name="network_permission_off">This phone doesn\'t let NectarLink use the network. In App info, open Permissions and allow Network.</string>
     <string name="pair_failed_not_pairing">The other device isn\'t ready to pair. Open its pairing screen, then try again.</string>
     <string name="pair_failed_other">Couldn\'t pair. Open the pairing screen on your PC and try again.</string>
     <string name="your_pc">your PC</string>

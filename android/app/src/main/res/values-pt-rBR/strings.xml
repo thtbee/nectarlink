@@ -44,6 +44,9 @@
     <string name="pair_unreached_no_answer">O PC não respondeu. Verifique o firewall dele com o Diagnóstico de conexão no NectarLink. O Wi-Fi para convidados e alguns roteadores também bloqueiam. Nesse caso, um cabo USB funciona.</string>
     <string name="pair_unreached_vpn">Uma VPN está ativa. Se ainda não funcionar, desative-a durante o pareamento.</string>
     <string name="pair_open_wifi">Configurações de Wi-Fi</string>
+    <string name="pair_blocked_vpn">O Android está bloqueando a rede do NectarLink. Isso acontece quando a VPN está desativada e “Bloquear conexões sem VPN” está ativado. Ative a VPN ou desative essa opção nas configurações de VPN.</string>
+    <string name="pair_open_vpn">Configurações de VPN</string>
+    <string name="network_permission_off">Este celular não deixa o NectarLink usar a rede. Em Informações do app, abra Permissões e permita “Network”.</string>
     <string name="pair_failed_not_pairing">O outro dispositivo não está pronto para parear. Abra a tela de pareamento dele e tente de novo.</string>
     <string name="pair_failed_other">Não foi possível parear. Abra a tela de pareamento no PC e tente de novo.</string>
     <string name="your_pc">seu PC</string>

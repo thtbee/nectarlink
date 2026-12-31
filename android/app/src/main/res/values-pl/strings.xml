@@ -44,6 +44,9 @@
     <string name="pair_unreached_no_answer">Komputer nie odpowiedział. Sprawdź jego zaporę w Diagnostyce połączenia w NectarLink. Blokują to też sieci Wi-Fi dla gości i niektóre routery. Wtedy pomoże kabel USB.</string>
     <string name="pair_unreached_vpn">VPN jest włączony. Jeśli nadal nie działa, wyłącz go na czas parowania.</string>
     <string name="pair_open_wifi">Ustawienia Wi-Fi</string>
+    <string name="pair_blocked_vpn">Android blokuje sieć dla NectarLink. Dzieje się tak, gdy VPN jest wyłączony, a opcja „Blokuj połączenia bez sieci VPN” włączona. Włącz VPN albo wyłącz tę opcję w ustawieniach VPN.</string>
+    <string name="pair_open_vpn">Ustawienia VPN</string>
+    <string name="network_permission_off">Ten telefon nie pozwala NectarLink korzystać z sieci. W informacjach o aplikacji otwórz Uprawnienia i zezwól na „Network”.</string>
     <string name="pair_failed_not_pairing">Drugie urządzenie nie jest gotowe do parowania. Otwórz na nim ekran parowania i spróbuj ponownie.</string>
     <string name="pair_failed_other">Nie udało się sparować. Otwórz ekran parowania na komputerze i spróbuj ponownie.</string>
     <string name="your_pc">Twój komputer</string>

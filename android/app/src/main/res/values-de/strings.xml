@@ -44,6 +44,9 @@
     <string name="pair_unreached_no_answer">Der PC hat nicht geantwortet. Prüfe seine Firewall in NectarLink mit dem Verbindungs-Doktor. Auch Gast-WLANs und manche Router blockieren das, dann hilft ein USB-Kabel.</string>
     <string name="pair_unreached_vpn">Ein VPN ist aktiv. Wenn es weiterhin nicht klappt, schalte es während der Kopplung aus.</string>
     <string name="pair_open_wifi">WLAN-Einstellungen</string>
+    <string name="pair_blocked_vpn">Android blockiert das Netzwerk für NectarLink. Das passiert, wenn dein VPN aus ist, aber „Verbindungen ohne VPN blockieren“ an. Schalte das VPN ein oder diese Option in den VPN-Einstellungen aus.</string>
+    <string name="pair_open_vpn">VPN-Einstellungen</string>
+    <string name="network_permission_off">Dieses Telefon lässt NectarLink nicht ins Netzwerk. Öffne in der App-Info die Berechtigungen und erlaube „Network“.</string>
     <string name="pair_failed_not_pairing">Das andere Gerät ist nicht bereit zum Koppeln. Öffne dort den Kopplungsbildschirm und versuche es erneut.</string>
     <string name="pair_failed_other">Koppeln hat nicht geklappt. Öffne den Kopplungsbildschirm auf deinem PC und versuche es erneut.</string>
     <string name="your_pc">dein PC</string>

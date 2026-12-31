@@ -43,6 +43,9 @@
     <string name="pair_unreached_no_answer">PC không phản hồi. Hãy kiểm tra tường lửa của PC bằng Chẩn đoán kết nối trong NectarLink. Wi-Fi khách và một số router cũng chặn; khi đó bạn có thể dùng cáp USB.</string>
     <string name="pair_unreached_vpn">VPN đang bật. Nếu vẫn không được, hãy tắt VPN trong khi ghép nối.</string>
     <string name="pair_open_wifi">Cài đặt Wi-Fi</string>
+    <string name="pair_blocked_vpn">Android đang chặn mạng của NectarLink. Điều này xảy ra khi VPN tắt mà “Chặn các đường kết nối không qua VPN” đang bật. Hãy bật VPN, hoặc tắt tùy chọn đó trong cài đặt VPN.</string>
+    <string name="pair_open_vpn">Cài đặt VPN</string>
+    <string name="network_permission_off">Điện thoại này không cho NectarLink dùng mạng. Trong Thông tin ứng dụng, mở Quyền rồi cho phép Network.</string>
 <string name="pair_failed_not_pairing">Thiết bị kia chưa sẵn sàng ghép nối. Hãy mở màn hình ghép nối trên thiết bị đó rồi thử lại.</string>
 <string name="pair_failed_other">Không ghép nối được. Hãy mở màn hình ghép nối trên PC rồi thử lại.</string>
 <string name="your_pc">PC của bạn</string>

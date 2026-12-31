@@ -44,6 +44,9 @@
     <string name="pair_unreached_no_answer">لم يستجب الكمبيوتر. تحقق من جدار الحماية فيه عبر «تشخيص الاتصال» في NectarLink. شبكات Wi-Fi للضيوف وبعض أجهزة التوجيه تمنع الاتصال أيضًا، وعندها يمكنك استخدام كابل USB.</string>
     <string name="pair_unreached_vpn">شبكة VPN قيد التشغيل. إذا لم ينجح الاتصال، فأوقفها أثناء الإقران.</string>
     <string name="pair_open_wifi">إعدادات Wi-Fi</string>
+    <string name="pair_blocked_vpn">يحظر Android الشبكة عن NectarLink. يحدث هذا عندما تكون شبكة VPN متوقفة وخيار «حظر أي اتصالات بدون شبكة VPN» مفعّلًا. شغّل شبكة VPN، أو أوقف هذا الخيار في إعدادات VPN.</string>
+    <string name="pair_open_vpn">إعدادات VPN</string>
+    <string name="network_permission_off">لا يسمح هذا الهاتف لـ NectarLink باستخدام الشبكة. في معلومات التطبيق، افتح الأذونات واسمح بـ Network.</string>
     <string name="pair_failed_not_pairing">الجهاز الآخر غير جاهز للإقران. افتح شاشة الإقران عليه، ثم حاول مرة أخرى.</string>
     <string name="pair_failed_other">تعذّر الإقران. افتح شاشة الإقران على الكمبيوتر وحاول مرة أخرى.</string>
     <string name="your_pc">جهاز الكمبيوتر الخاص بك</string>

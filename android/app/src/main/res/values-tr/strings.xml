@@ -44,6 +44,9 @@
     <string name="pair_unreached_no_answer">Bilgisayar yanıt vermedi. Güvenlik duvarını NectarLink\'teki Bağlantı Doktoru ile kontrol edin. Misafir Wi-Fi ağları ve bazı yönlendiriciler de engeller. Bu durumda USB kablosu işe yarar.</string>
     <string name="pair_unreached_vpn">VPN açık. Hâlâ bağlanamıyorsanız eşleştirme sırasında kapatın.</string>
     <string name="pair_open_wifi">Wi-Fi ayarları</string>
+    <string name="pair_blocked_vpn">Android, NectarLink\'in ağını engelliyor. VPN kapalıyken “VPN kullanılmayan bağlantıları engelle” açıksa böyle olur. VPN\'i açın veya bu seçeneği VPN ayarlarından kapatın.</string>
+    <string name="pair_open_vpn">VPN ayarları</string>
+    <string name="network_permission_off">Bu telefon NectarLink\'in ağı kullanmasına izin vermiyor. Uygulama bilgilerinde İzinler\'i açıp Network iznini verin.</string>
     <string name="pair_failed_not_pairing">Diğer cihaz eşleşmeye hazır değil. Onun eşleştirme ekranını açın ve yeniden deneyin.</string>
     <string name="pair_failed_other">Eşleştirilemedi. Bilgisayarınızda eşleştirme ekranını açıp tekrar deneyin.</string>
     <string name="your_pc">bilgisayarınız</string>

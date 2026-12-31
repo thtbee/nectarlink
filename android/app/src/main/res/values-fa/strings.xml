@@ -44,6 +44,9 @@
     <string name="pair_unreached_no_answer">کامپیوتر جواب نداد. فایروالش را با «عیب‌یاب اتصال» در NectarLink کامپیوتر بررسی کنید. وای‌فای مهمان و بعضی مودم‌ها هم جلویش را می‌گیرند؛ در این حالت کابل USB کار می‌کند.</string>
     <string name="pair_unreached_vpn">یک VPN روشن است. اگر باز هم نشد، موقع جفت کردن خاموشش کنید.</string>
     <string name="pair_open_wifi">تنظیمات وای‌فای</string>
+    <string name="pair_blocked_vpn">اندروید شبکه را برای NectarLink مسدود کرده است. وقتی VPN خاموش و «اتصالات مسدود‌شده بدون VPN» روشن باشد این‌طور می‌شود. VPN را روشن کنید یا آن گزینه را در تنظیمات VPN خاموش کنید.</string>
+    <string name="pair_open_vpn">تنظیمات VPN</string>
+    <string name="network_permission_off">این گوشی به NectarLink اجازهٔ استفاده از شبکه را نمی‌دهد. در اطلاعات برنامه، «مجوزها» را باز کنید و Network را مجاز کنید.</string>
     <string name="pair_failed_not_pairing">دستگاه دیگر آماده جفت شدن نیست. صفحه جفت‌سازی‌اش را باز کنید و دوباره امتحان کنید.</string>
     <string name="pair_failed_other">جفت نشد. صفحه جفت‌سازی را روی کامپیوتر باز کنید و دوباره امتحان کنید.</string>
     <string name="your_pc">کامپیوتر شما</string>
