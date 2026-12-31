@@ -401,16 +401,31 @@ impl FuseMount {
         }
     }
 
-    /// The file being copied that a request has to wait for, other than `mine`.
-    fn waits_for(&self, hdr: &FuseInHeader, body: &[u8], mine: Option<u64>) -> Option<u64> {
+    /// Has `file` count as being copied or removed.
+    #[cfg(test)]
+    pub(super) fn pretend_busy(&self, file: u64) {
+        lock(&self.busy).copying.insert(file, VecDeque::new());
+    }
+
+    /// The file or folder at work that a request has to wait for, other than `mine`.
+    pub(super) fn waits_for(&self, hdr: &FuseInHeader, body: &[u8], mine: Option<u64>) -> Option<u64> {
         let copying: Vec<u64> =
             lock(&self.busy).copying.keys().copied().filter(|file| Some(*file) != mine).collect();
         if copying.is_empty() {
             return None;
         }
         match hdr.opcode {
+            // Also behind the removal of a folder it's in: a phone from before 0.1.8 deletes a
+            // folder with what's in it, so a save has to come after that, not in between.
             FUSE_WRITE | FUSE_FLUSH | FUSE_FSYNC | FUSE_RELEASE | FUSE_SETATTR => {
-                copying.into_iter().find(|file| *file == hdr.nodeid)
+                let state = lock(&self.state);
+                let changed = state.ino_to_path.get(&hdr.nodeid);
+                copying.into_iter().find(|file| {
+                    *file == hdr.nodeid
+                        || state.ino_to_path.get(file).zip(changed).is_some_and(|(folder, path)| {
+                            path.strip_prefix(folder.as_str()).is_some_and(|rest| rest.starts_with('/'))
+                        })
+                })
             }
             // Emptying it changes what's being copied.
             FUSE_OPEN if read_struct::<FuseOpenIn>(body).is_some_and(|open| empties(&open)) => {
