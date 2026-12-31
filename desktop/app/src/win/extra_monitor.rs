@@ -12,7 +12,7 @@
 #![allow(unsafe_code)]
 
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         Mutex, MutexGuard,
         atomic::{AtomicBool, Ordering},
@@ -33,6 +33,9 @@ const READY_WITHIN: Duration = Duration::from_secs(20);
 /// How long Windows may take to have it on the desktop.
 const THERE_WITHIN: Duration = Duration::from_secs(5);
 
+/// Where they're kept, in the data folder.
+pub(crate) const FILE: &str = "extra-monitor.json";
+
 /// `None` until they were read. Never locked while Windows changes the monitors.
 static EXTRAS: Mutex<Option<Extras>> = Mutex::new(None);
 /// One change of the monitors at a time. Locked before [`EXTRAS`].
@@ -43,7 +46,7 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 fn path() -> Option<PathBuf> {
-    crate::core_host::try_data_dir().map(|dir| dir.join("extra-monitor.json"))
+    crate::core_host::try_data_dir().map(|dir| dir.join(FILE))
 }
 
 fn extras<T>(f: impl FnOnce(&mut Extras) -> T) -> T {
@@ -93,16 +96,36 @@ pub fn set_follows(on: bool) {
             screens_changed();
             return watch();
         }
-        for extra in extras(|e| e.away()) {
-            bring_back(&extra, &AtomicBool::new(false));
-        }
-        let _turn = lock(&TURN);
-        extras(|e| {
-            // One that couldn't be brought back is tried again at the next start.
-            e.here().iter().for_each(|monitor| e.forget(monitor));
-        });
-        save();
+        give_back();
     });
+}
+
+/// Puts what's off the desktop back and leaves all of them to their user, until another PC
+/// shows one again. Waits a while for a PC that's locked.
+pub fn give_back() {
+    for extra in extras(|e| e.away()) {
+        bring_back(&extra, &AtomicBool::new(false));
+    }
+    let _turn = lock(&TURN);
+    extras(|e| {
+        // One that couldn't be brought back is tried again at the next start.
+        e.here().iter().for_each(|monitor| e.forget(monitor));
+    });
+    save();
+}
+
+/// The same for the uninstaller, without NectarLink running: its data is in `data_dir`. The
+/// file stays as it is. Where NectarLink is installed again, it sees what's on the desktop.
+pub fn give_back_uninstalled(data_dir: &Path) {
+    let Ok(kept) = std::fs::read_to_string(data_dir.join(FILE)) else { return };
+    super::browser::use_physical_pixels();
+    for extra in Extras::load(&kept).away() {
+        if let Some(setup) = extra.away
+            && let Err(why) = desktop::bring_back(&extra.monitor, setup)
+        {
+            tracing::warn!(?why, "the extra monitor can't be put back on the desktop");
+        }
+    }
 }
 
 /// Another PC shows `display` as its monitor now.
@@ -283,10 +306,16 @@ pub fn screens_changed() {
     });
 }
 
-/// As after NectarLink was closed and started again, for the trial of a virtual monitor.
+/// What's written down of them, for the trial of a virtual monitor.
+#[cfg(test)]
+pub(crate) fn kept() -> String {
+    extras(|e| serde_json::to_string(e)).expect("they can be written down")
+}
+
+/// As after NectarLink was closed and started again, for the same.
 #[cfg(test)]
 pub(crate) fn start_anew() {
-    let kept = extras(|e| serde_json::to_string(e)).expect("they can be written down");
+    let kept = kept();
     *lock(&EXTRAS) = Some(Extras::load(&kept));
 }
 
@@ -314,6 +343,22 @@ mod tests {
         assert!(away(&shown).is_empty());
         assert_eq!(for_capture(None, &stop), displays::for_capture(None));
         assert_eq!(for_capture(Some(u32::MAX), &stop), None);
+    }
+
+    /// A monitor whose driver is gone too, or notes that can't be read: the uninstaller goes on.
+    #[test]
+    fn an_uninstall_leaves_the_monitors_that_are_there_alone() {
+        super::super::browser::use_physical_pixels();
+        let before = displays::list();
+        let data = tempfile::tempdir().unwrap();
+        give_back_uninstalled(data.path());
+        let gone = r#"{"list":[{"monitor":"\\\\?\\DISPLAY#NOSUCH#1#{x}","away":{"area":{"left":-1920,"top":0,"width":1920,"height":1080},"rotation":1,"refresh":[60,1]}}]}"#;
+        assert_eq!(Extras::load(gone).away().len(), 1);
+        for kept in [gone, "broken"] {
+            std::fs::write(data.path().join(FILE), kept).unwrap();
+            give_back_uninstalled(data.path());
+            assert_eq!(displays::list(), before, "{kept}");
+        }
     }
 
     #[test]

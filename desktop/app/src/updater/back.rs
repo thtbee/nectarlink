@@ -212,6 +212,8 @@ pub fn go_back() -> Result<(), String> {
         let before = result::last_so_far();
         // An automatic update may be with the task right now: that one goes first.
         let _turn = hand_over_turn(false).ok_or_else(|| failed("an update is under way"))?;
+        // The version before finds the monitors as their user has them.
+        crate::platform::extra_monitor::give_back();
         keep_waiting(open_again(true).map_err(|e| failed(&e))?);
         if !exe.parent().is_some_and(|dir| ask_to_go_back(dir, &version, Why::Asked)) {
             cancel_opener();
