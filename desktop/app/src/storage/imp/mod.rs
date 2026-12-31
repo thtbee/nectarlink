@@ -72,6 +72,30 @@ impl Rereads {
     }
 }
 
+/// Reads `folder` of `device`'s with `read` after the phone said it changed: once at a time, and
+/// not again for a moment after ([`crate::worker::rest_after`]). What changes in between is read
+/// at the end of that.
+#[cfg_attr(not(windows), allow(dead_code))]
+async fn reread<F: Future>(
+    rereads: &std::sync::Mutex<Rereads>,
+    device: DeviceId,
+    folder: &str,
+    read: impl Fn() -> F,
+) {
+    let rereads = || rereads.lock().unwrap_or_else(|e| e.into_inner());
+    if !rereads().begin(device, folder) {
+        return;
+    }
+    loop {
+        let asked = tokio::time::Instant::now();
+        read().await;
+        tokio::time::sleep(crate::worker::rest_after(asked.elapsed())).await;
+        if !rereads().finish(device, folder) {
+            return;
+        }
+    }
+}
+
 /// How a phone's shared storage tells names apart: letter case and the way
 /// accents are written don't count (the phone app's `PhoneStorage.nameKey`).
 pub fn name_key(name: &str) -> String {

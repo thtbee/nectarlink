@@ -290,7 +290,7 @@ static LISTINGS: Mutex<Option<HashMap<DeviceId, Arc<tokio::sync::Semaphore>>>> =
 
 /// The folders being read again because the phone said they changed.
 #[cfg(windows)]
-static REREADS: Mutex<Option<Rereads>> = Mutex::new(None);
+static REREADS: std::sync::LazyLock<Mutex<Rereads>> = std::sync::LazyLock::new(Mutex::default);
 
 /// Waits until a folder of `device`'s may be read: at most [`LISTINGS_PER_PHONE`]
 /// at once, each for as long as it holds this.
@@ -326,20 +326,10 @@ async fn list_whole(
     node.storage_list_folder(device, rel_path).await
 }
 
-/// Reads `folder` again after the phone said it changed, once for a
-/// burst of changes ([`Rereads`]).
+/// Reads `folder` again after the phone said it changed ([`reread`]).
 #[cfg(windows)]
 async fn reread_changed(root: Arc<ActiveRoot>, folder: String) {
-    let device = root.device;
-    if !lock(&REREADS).get_or_insert_with(Rereads::default).begin(device, &folder) {
-        return;
-    }
-    loop {
-        refresh_folder(root.clone(), &folder).await;
-        if !lock(&REREADS).get_or_insert_with(Rereads::default).finish(device, &folder) {
-            break;
-        }
-    }
+    reread(&REREADS, root.device, &folder, || refresh_folder(root.clone(), &folder)).await;
 }
 
 #[cfg(windows)]
