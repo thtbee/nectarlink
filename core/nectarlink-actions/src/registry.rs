@@ -67,6 +67,9 @@ static API_ONLY: &[ActionDef] = &[
     action!("notification.dismiss_all", "Clear a phone's notifications", "Clears all of a phone's notifications.",
         TS::Notifications, S::Notifications, Write, Risk::Low, C::Never, R::Write, T::Device,
         tainted: false, idem: true, open: false, ButtonArgs, by_the_app),
+    action!("notification.dismiss_one", "Dismiss a notification", "Dismisses one of a phone's notifications.",
+        TS::Notifications, S::Notifications, Write, Risk::Low, C::Never, R::Write, T::Device,
+        tainted: false, idem: true, open: false, ButtonArgs, by_the_app),
 ];
 
 #[derive(Debug, Deserialize, JsonSchema)]
