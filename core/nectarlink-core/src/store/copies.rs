@@ -369,7 +369,8 @@ pub(super) fn put_copy_back(dir: &Path) -> Result<bool> {
 
 /// Brings into the copy that's put back (`store`) what must not be undone from the `newer`
 /// database: a device unpaired since stays gone, a permission taken away stays away, and what
-/// was sent, received or cancelled doesn't happen again.
+/// was sent, received or cancelled doesn't happen again. A send of files goes on under the ID the
+/// other device knows it by now ([`Store::begun_anew`]).
 fn keep_what_must_stay(store: &Store, newer: &Path) -> Result<()> {
     let conn = store.lock_conn()?;
     conn.execute("ATTACH ?1 AS newer", [as_text(newer)?])?;
@@ -409,7 +410,12 @@ fn keep_from_attached(store: &Store) -> Result<()> {
                  SELECT key, value FROM newer.meta
                  WHERE key GLOB 'chat_seen:*' OR key GLOB 'chat_deletes:*' OR key GLOB 'notify_hidden:*';
              DELETE FROM main.send_queue WHERE status IN ('waiting', 'sending')
-                 AND id NOT IN (SELECT id FROM newer.send_queue);",
+                 AND id NOT IN (SELECT id FROM newer.send_queue);
+             UPDATE main.send_queue SET payload_blob = (
+                     SELECT n.payload_blob FROM newer.send_queue n WHERE n.id = main.send_queue.id)
+                 WHERE kind IN ('files', 'folder', 'handoff_document', 'recording') AND EXISTS (
+                     SELECT 1 FROM newer.send_queue n
+                     WHERE n.id = main.send_queue.id AND n.payload_blob IS NOT NULL);",
         )?;
         pause_notes(&tx, true)?;
         tx.commit()

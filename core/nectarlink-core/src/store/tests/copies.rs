@@ -486,6 +486,38 @@ fn going_back_undoes_no_permission_and_sends_nothing_twice() {
     assert!(store.retry_queue_item("q2", 20).unwrap());
 }
 
+/// The other device was told to drop what it had of the send under its earlier IDs.
+#[test]
+fn a_send_that_began_anew_since_keeps_the_id_the_other_device_knows() {
+    let dir = tempfile::tempdir().unwrap();
+    current(dir.path());
+    let file = QueuedFileSpec {
+        path: dir.path().join("film.mkv"),
+        uri: None,
+        name: "film.mkv".into(),
+        size: 5,
+        folder: None,
+        mtime_ms: 1,
+        staged: false,
+        resolved: false,
+        blake3: None,
+    };
+    let payload = QueuePayload::Files { files: vec![file], share_on_arrival: false };
+    let store = Store::open(dir.path()).unwrap();
+    for id in ["anew", "same"] {
+        store.enqueue_send_item(id, &PHONE, &payload, None, 9).unwrap();
+        assert!(store.mark_files_sending(id, 1).unwrap());
+        assert!(store.note_changed_files(id, &payload, true).unwrap());
+    }
+    drop(store);
+    let since = "UPDATE send_queue SET payload_blob = x'0103' WHERE id = 'anew';
+                 UPDATE send_queue SET payload_blob = NULL WHERE id = 'same';";
+    a_newer_version(dir.path(), false, since);
+    let store = Store::open(dir.path()).unwrap();
+    assert_eq!(store.begun_anew("anew").unwrap(), 3);
+    assert_eq!(store.begun_anew("same").unwrap(), 1, "nothing newer is known of it");
+}
+
 #[test]
 fn when_the_newer_database_cant_be_read_a_device_may_do_nothing() {
     let dir = tempfile::tempdir().unwrap();
