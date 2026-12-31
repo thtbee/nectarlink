@@ -387,7 +387,7 @@ Sheet {
                             text: editorSheet.actionKind === "open_url" ? qsTranslate("DeckPage", "Website address (https://…):")
                                 : editorSheet.actionKind === "type_text" ? qsTranslate("DeckPage", "Text to type:")
                                 : editorSheet.actionKind === "launch_app" ? (page.onMac ? qsTranslate("DeckPage", "Launch app") : Qt.platform.os === "linux" ? qsTranslate("DeckPage", "Application or launcher path (/usr/bin/…, .desktop, or .AppImage):") : qsTranslate("DeckPage", "Application or shortcut path (.exe or .lnk):"))
-                                : qsTranslate("DeckPage", "Shell command to run on this PC:")
+                                : page.onMac ? qsTranslate("DeckPage", "Shell command to run on this Mac:") : qsTranslate("DeckPage", "Shell command to run on this PC:")
                         }
 
                         DeckKeyField {
