@@ -112,6 +112,7 @@ pub const VK_COMMAND: u16 = 0x37;
 pub const VK_SHIFT: u16 = 0x38;
 pub const VK_OPTION: u16 = 0x3A;
 pub const VK_CONTROL: u16 = 0x3B;
+pub const VK_FN: u16 = 0x3F;
 pub const VK_VOLUME_UP: u16 = 0x48;
 pub const VK_VOLUME_DOWN: u16 = 0x49;
 pub const VK_MUTE: u16 = 0x4A;
@@ -589,9 +590,16 @@ fn flag_of(code: u16) -> Option<u64> {
 /// `flags` for the key `code`, with those a keyboard's own event for it always has. Without
 /// them macOS takes Control with an arrow for no shortcut of its own (Mission Control, the
 /// next space). A key without a modifier does without: macOS would keep them for every click
-/// after it, and letting go of the modifier is what ends them.
+/// after it, and letting go of the modifier is what ends them. Only F11 has them alone too:
+/// macOS shows the desktop for it, and [`lets_go_of_fn`] ends them.
 pub fn with_own_flags(code: u16, flags: u64) -> u64 {
-    if flags == 0 { 0 } else { flags | own_flags(code) }
+    if flags == 0 && code != VK_F11 { 0 } else { flags | own_flags(code) }
+}
+
+/// What follows the release of the key `code` that was pressed with `flags`, when no
+/// modifier's release ends the flags it had: that of Fn.
+pub fn lets_go_of_fn(code: u16, flags: u64) -> Option<Stroke> {
+    (code == VK_F11 && flags == 0).then_some((VK_FN, false, 0))
 }
 
 fn own_flags(code: u16) -> u64 {
@@ -625,6 +633,7 @@ pub fn tap_strokes(code: u16, flags: u64, held: u64) -> Vec<Stroke> {
     }
     let with_key = with_own_flags(code, flags | held);
     strokes.extend([(code, true, with_key), (code, false, with_key)]);
+    strokes.extend(lets_go_of_fn(code, flags | held));
     for &(modifier, flag) in pressed.iter().rev() {
         now &= !flag;
         strokes.push((modifier, false, now));
@@ -1370,6 +1379,29 @@ mod tests {
         // Nothing would end them after a key on its own, and no click has them.
         assert_eq!(tap_strokes(VK_UP_ARROW, 0, 0), [(VK_UP_ARROW, true, 0), (VK_UP_ARROW, false, 0)]);
         assert_eq!(mouse_flags(arrow | FLAG_CONTROL, FLAG_CONTROL, None), FLAG_CONTROL);
+    }
+
+    #[test]
+    fn f11_alone_is_a_keyboards_and_shows_the_desktop() {
+        assert_eq!(
+            tap_strokes(VK_F11, 0, 0),
+            [(VK_F11, true, FLAG_FN), (VK_F11, false, FLAG_FN), (VK_FN, false, 0)],
+            "Fn is let go of, so no key after it has it"
+        );
+        // With a modifier, its release does that.
+        let with = FLAG_COMMAND | FLAG_FN;
+        assert_eq!(
+            tap_strokes(VK_F11, FLAG_COMMAND, 0),
+            [
+                (VK_COMMAND, true, FLAG_COMMAND),
+                (VK_F11, true, with),
+                (VK_F11, false, with),
+                (VK_COMMAND, false, 0),
+            ]
+        );
+        // The other keys of that row stay as they were.
+        assert_eq!(tap_strokes(VK_F12, 0, 0), [(VK_F12, true, 0), (VK_F12, false, 0)]);
+        assert_eq!(lets_go_of_fn(VK_F12, 0), None);
     }
 
     #[test]
