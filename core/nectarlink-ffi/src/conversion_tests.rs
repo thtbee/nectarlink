@@ -722,3 +722,31 @@ fn a_backup_row_from_the_phone_keeps_every_column_address_and_part() {
     assert_eq!(core.parts[0].cols.get("ct").map(String::as_str), Some("image/png"));
     assert!(core.is_valid());
 }
+
+#[test]
+fn secure_desktop_input_converts_only_what_a_consent_prompt_takes() {
+    assert_eq!(
+        SecureDesktopInputEvent::Key { key: "enter".into() }.try_into_core().unwrap(),
+        core::SdInput::Key { key: "enter".into() }
+    );
+    assert_eq!(
+        SecureDesktopInputEvent::Button { button: "left".into(), action: "click".into() }
+            .try_into_core()
+            .unwrap(),
+        core::SdInput::Button { button: core::MouseButton::Left, action: core::ButtonAction::Click }
+    );
+    assert!(SecureDesktopInputEvent::Key { key: "win".into() }.try_into_core().is_err());
+    assert!(SecureDesktopInputEvent::Key { key: "y".into() }.try_into_core().is_err());
+    assert!(
+        SecureDesktopInputEvent::Button { button: "side".into(), action: "click".into() }
+            .try_into_core()
+            .is_err()
+    );
+    assert!(SecureDesktopInputEvent::MoveAbs { x: 2.0, y: 0.5 }.try_into_core().is_err());
+    assert_eq!(
+        SecureDesktopInputEvent::Tap { x: 0.2, y: 0.4, button: "left".into() }.try_into_core().unwrap(),
+        core::SdInput::Tap { x: 0.2, y: 0.4, button: core::MouseButton::Left }
+    );
+    assert!(SecureDesktopInputEvent::Tap { x: 0.2, y: 0.4, button: "side".into() }.try_into_core().is_err());
+    assert!(SecureDesktopInputEvent::ScrollAt { x: 0.2, y: 4.0, dx: 0.0, dy: 1.0 }.try_into_core().is_err());
+}
