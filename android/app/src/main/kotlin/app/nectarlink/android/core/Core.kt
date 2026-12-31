@@ -1652,6 +1652,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 context,
                 event.id,
                 _state.value.nameOf(event.id).orEmpty(),
+                event.noteId,
+                event.text,
+            )
+            is Event.ChatChanged -> app.nectarlink.android.chat.ChatNotifications.changed(
+                context,
+                event.id,
+                _state.value.nameOf(event.id).orEmpty(),
+                event.noteId,
                 event.text,
             )
             is Event.LocalSendChanged -> launchEvent("LocalSendChanged", Dispatchers.IO) { syncLocalSendState() }
