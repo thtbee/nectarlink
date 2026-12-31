@@ -208,6 +208,7 @@ impl qobject::Setup {
             who,
             everyones_version.as_deref(),
             mines_version.as_deref(),
+            matches!(mode(), Some(Mode::Install { everyone: true, .. })),
             env!("CARGO_PKG_VERSION"),
         );
         self.as_mut().set_only_me(who == Who::OnlyMe);
@@ -277,9 +278,14 @@ impl qobject::Setup {
                 }
             };
             let outcome = match &mode {
-                Mode::Install { installer, .. } => {
-                    setup::install_for(who, installer, desktop_shortcut, placement.as_ref(), report)
-                }
+                Mode::Install { installer, everyone } => setup::install_for(
+                    who,
+                    *everyone,
+                    installer,
+                    desktop_shortcut,
+                    placement.as_ref(),
+                    report,
+                ),
                 Mode::Remove { installed } => setup::remove(installed, report),
             };
             if outcome == Outcome::Done && !removing {
