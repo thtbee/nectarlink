@@ -291,6 +291,7 @@ impl Node {
             call_audio_tests: Mutex::new(HashMap::new()),
             link_tests: Mutex::new(std::collections::HashSet::new()),
             remote: Mutex::new(Default::default()),
+            message_memory: Default::default(),
             pens: Mutex::new(Default::default()),
             secure_desktop: crate::secure_desktop::State::default(),
             unlock_requests: Mutex::new(crate::unlock::Requests::new()),

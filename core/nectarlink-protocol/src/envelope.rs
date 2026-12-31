@@ -136,6 +136,16 @@ impl Envelope {
         self.b.is_some()
     }
 
+    /// About how much memory the body takes while this envelope is kept, in bytes. For one
+    /// from a peer that can be many times what came over the wire.
+    pub fn memory(&self) -> usize {
+        match &self.b {
+            None => 0,
+            Some(Body::Encoded(raw)) => raw.capacity(),
+            Some(Body::Decoded(value)) => crate::weight::held(value),
+        }
+    }
+
     /// The body as a [`ciborium::Value`], for looking at it without a type.
     pub fn body_value(&self) -> Result<Option<Value>, ProtocolError> {
         match &self.b {

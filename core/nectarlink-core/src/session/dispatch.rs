@@ -4,6 +4,7 @@ use super::*;
 
 pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &Weak<Shared>) {
     let slots = Slots::new();
+    let mut pace = Pace::new();
     let mut recv = tokio::io::BufReader::with_capacity(16 * 1024, recv);
     let mut frame = Vec::with_capacity(FRAME_SCRATCH_INIT_CAP);
     loop {
@@ -30,6 +31,7 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
             Err(e) => {
                 session.traffic.received("malformed", received_len);
                 tracing::warn!(peer = %session.peer.short(), error = %e, "dropping malformed message");
+                pace.next().await;
                 continue;
             }
         };
@@ -45,6 +47,10 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
                 tracing::debug!(peer = %session.peer.short(), t = %late.t, "an answer came too late");
             }
             continue;
+        }
+        // What runs beside the stream has its slots.
+        if !is_live(&env.t) && !is_background_rpc(&env.t) {
+            pace.next().await;
         }
         let Some(shared) = shared.upgrade() else { return };
         if session.on_bluetooth() && !crate::bluetooth::allows(&env.t) {
@@ -86,12 +92,18 @@ pub(super) async fn reader(session: &Arc<Session>, recv: RecvStream, shared: &We
             // An opt-out must reach the phone even when unrelated background requests are full.
             let forget_all =
                 env.t == types::LINUX_UNLOCK_FORGET && matches!(env.body(), Ok(LinuxUnlockForget::All));
-            let Some(permit) = slots.take(&env.t, forget_all) else {
+            // Beside a slot, room in memory. The opt-out's one slot needs none.
+            let permit = slots.take(&env.t, forget_all).and_then(|slot| {
+                let memory = if forget_all { None } else { Some(shared.message_memory.take(&env)?) };
+                Some((slot, memory))
+            });
+            let Some(permit) = permit else {
                 tracing::warn!(peer = %session.peer.short(), t = %env.t, "too many requests at once");
                 if env.id.is_some() {
                     let reply = Envelope::error(ErrorCode::Busy, "too many requests at once");
                     let _ = session.send(reply.reply_to(env.id)).await;
                 }
+                pace.next().await;
                 continue;
             };
             if matches!(env.t.as_str(), types::LINUX_UNLOCK_ENROLL | types::LINUX_UNLOCK_SIGN) {

@@ -78,12 +78,15 @@ pub(crate) const CLOSE_NORMAL: u32 = 0;
 
 mod dispatch;
 mod handshake;
+mod intake;
 mod paths;
 mod rest;
 mod streams;
 
 use dispatch::*;
 pub(crate) use handshake::*;
+pub(crate) use intake::MessageMemory;
+use intake::{Pace, is_live};
 pub use paths::*;
 pub(crate) use rest::*;
 pub(crate) use streams::*;
