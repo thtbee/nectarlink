@@ -35,10 +35,13 @@ const NOT_LISTED: &[&str] = &[
     "See this PC's webcam",
     // Only while the phone's microphone is on.
     "Input level",
-    // Beside an agent's name.
+    // Beside an agent's name, and the local API's.
     "paused",
+    "requests that ask you are paused",
     // A file dialog's title.
     "Choose a picture for the phone",
+    // Only in a copy that was installed for one account.
+    "Installed only for you",
     // Only after unpairing a phone that answered them.
     "Unpaired phones can still answer administrator prompts",
 ];
