@@ -307,34 +307,34 @@ class InputServerCommandsTest {
     @Test
     fun aClipboardWriteTheAppWaitsOnCarriesItsNumber() {
         // As the app sends it: text, no HTML (two spaces), not sensitive.
-        assertEquals(Pair(7L, "aGk=  0"), InputServer.parseClipboardWrite("7 aGk=  0"))
-        assertEquals(Pair(8L, "aGk= PGI+aGk8L2I+ 1"), InputServer.parseClipboardWrite("8 aGk= PGI+aGk8L2I+ 1"))
+        assertEquals(Pair(7L, "aGk=  0"), HelperClipboard.parseClipboardWrite("7 aGk=  0"))
+        assertEquals(Pair(8L, "aGk= PGI+aGk8L2I+ 1"), HelperClipboard.parseClipboardWrite("8 aGk= PGI+aGk8L2I+ 1"))
         for (bad in listOf("", "7", "7 ", "x aGk=  0", "-7 aGk=  0", " 7 aGk=  0", "1234567890123456789 aGk=  0")) {
-            assertNull(bad, InputServer.parseClipboardWrite(bad))
+            assertNull(bad, HelperClipboard.parseClipboardWrite(bad))
         }
     }
 
     @Test
     fun aClipboardWriteOnlyTookWhenItReadsBack() {
-        assertTrue(InputServer.clipboardTook("hello", "hello"))
+        assertTrue(HelperClipboard.clipboardTook("hello", "hello"))
         // Windows line ends read back as they were written, or as Android's.
-        assertTrue(InputServer.clipboardTook("a\r\nb", "a\nb"))
+        assertTrue(HelperClipboard.clipboardTook("a\r\nb", "a\nb"))
         // The shell can't read the clipboard: setPrimaryClip took it, nothing says otherwise.
-        assertTrue(InputServer.clipboardTook("hello", null))
+        assertTrue(HelperClipboard.clipboardTook("hello", null))
         // The phone kept what was there before, or nothing with text (#1049).
-        assertFalse(InputServer.clipboardTook("hello", "an older copy"))
-        assertFalse(InputServer.clipboardTook("hello", ""))
+        assertFalse(HelperClipboard.clipboardTook("hello", "an older copy"))
+        assertFalse(HelperClipboard.clipboardTook("hello", ""))
     }
 
     @Test
     fun aClipboardReadCarriesItsSequenceAndRoundTripsThroughTheAppParser() {
-        assertEquals(12L, InputServer.parseClipboardRead("12"))
-        assertEquals(12L, InputServer.parseClipboardRead(" 12 "))
+        assertEquals(12L, HelperClipboard.parseClipboardRead("12"))
+        assertEquals(12L, HelperClipboard.parseClipboardRead(" 12 "))
         for (bad in listOf("", " ", "x", "-1", "12 34", "1234567890123456789")) {
-            assertNull(bad, InputServer.parseClipboardRead(bad))
+            assertNull(bad, HelperClipboard.parseClipboardRead(bad))
         }
 
-        val emptyLine = InputServer.formatClipboardReadReply(
+        val emptyLine = HelperClipboard.formatClipboardReadReply(
             seq = 3L,
             text = null,
             html = null,
@@ -344,7 +344,7 @@ class InputServerCommandsTest {
         )
         assertEquals(Pair(3L, Elevated.ClipboardRead.Empty), Elevated.parseClipboardReadReply(emptyLine))
 
-        val blankLine = InputServer.formatClipboardReadReply(
+        val blankLine = HelperClipboard.formatClipboardReadReply(
             seq = 4L,
             text = "  \n ",
             html = null,
@@ -354,7 +354,7 @@ class InputServerCommandsTest {
         )
         assertEquals(Pair(4L, Elevated.ClipboardRead.Empty), Elevated.parseClipboardReadReply(blankLine))
 
-        val richLine = InputServer.formatClipboardReadReply(
+        val richLine = HelperClipboard.formatClipboardReadReply(
             seq = 5L,
             text = "你好, world",
             html = "<b>你好</b>",
@@ -376,7 +376,7 @@ class InputServerCommandsTest {
             Elevated.parseClipboardReadReply(richLine),
         )
 
-        val sensitiveOwnLine = InputServer.formatClipboardReadReply(
+        val sensitiveOwnLine = HelperClipboard.formatClipboardReadReply(
             seq = 6L,
             text = "secret",
             html = null,
@@ -760,9 +760,9 @@ class InputServerCommandsTest {
     @Test
     fun shellContentUriValidationBlocksUnsafeSchemesAuthoritiesAndOwnProvider() {
         val pkg = "app.nectarlink"
-        assertTrue(InputServer.isSafeShellContentUri("content://media/external/images/media/42", "content", "media", pkg))
+        assertTrue(HelperClipboard.isSafeShellContentUri("content://media/external/images/media/42", "content", "media", pkg))
         assertTrue(
-            InputServer.isSafeShellContentUri(
+            HelperClipboard.isSafeShellContentUri(
                 "content://com.android.chrome.FileProvider/images/pic.png",
                 "content",
                 "com.android.chrome.FileProvider",
@@ -770,64 +770,64 @@ class InputServerCommandsTest {
             ),
         )
         assertTrue(
-            InputServer.isSafeShellContentUri(
+            HelperClipboard.isSafeShellContentUri(
                 "content://10@com.example.app.provider/img/1",
                 "content",
                 "10@com.example.app.provider",
                 pkg,
             ),
         )
-        assertFalse(InputServer.isSafeShellContentUri("file:///sdcard/a.png", "file", "", pkg))
-        assertFalse(InputServer.isSafeShellContentUri("content://sms/inbox", "content", "sms", pkg))
-        assertFalse(InputServer.isSafeShellContentUri("content://0@contacts/people/1", "content", "0@contacts", pkg))
-        assertFalse(InputServer.isSafeShellContentUri("content://app.nectarlink.files/clipboard/Image.png", "content", "app.nectarlink.files", pkg))
-        assertFalse(InputServer.isSafeShellContentUri("content://0@app.nectarlink.files/received/a.jpg", "content", "0@app.nectarlink.files", pkg))
-        assertFalse(InputServer.isSafeShellContentUri("content://app.nectarlink.shizuku/x", "content", "app.nectarlink.shizuku", pkg))
-        assertFalse(InputServer.isSafeShellContentUri("-uri", "content", "media", pkg))
-        assertFalse(InputServer.isSafeShellContentUri("content://media/a\nb", "content", "media", pkg))
-        assertFalse(InputServer.isSafeShellContentUri("", "content", "media", pkg))
+        assertFalse(HelperClipboard.isSafeShellContentUri("file:///sdcard/a.png", "file", "", pkg))
+        assertFalse(HelperClipboard.isSafeShellContentUri("content://sms/inbox", "content", "sms", pkg))
+        assertFalse(HelperClipboard.isSafeShellContentUri("content://0@contacts/people/1", "content", "0@contacts", pkg))
+        assertFalse(HelperClipboard.isSafeShellContentUri("content://app.nectarlink.files/clipboard/Image.png", "content", "app.nectarlink.files", pkg))
+        assertFalse(HelperClipboard.isSafeShellContentUri("content://0@app.nectarlink.files/received/a.jpg", "content", "0@app.nectarlink.files", pkg))
+        assertFalse(HelperClipboard.isSafeShellContentUri("content://app.nectarlink.shizuku/x", "content", "app.nectarlink.shizuku", pkg))
+        assertFalse(HelperClipboard.isSafeShellContentUri("-uri", "content", "media", pkg))
+        assertFalse(HelperClipboard.isSafeShellContentUri("content://media/a\nb", "content", "media", pkg))
+        assertFalse(HelperClipboard.isSafeShellContentUri("", "content", "media", pkg))
     }
 
     @Test
     fun contentGetTypeAndImageClipMimeResolutionAvoidsUnnecessaryProbing() {
-        assertEquals("image/png", InputServer.parseContentGetType("Result: image/png\n"))
-        assertEquals("image/jpeg", InputServer.parseContentGetType("  Result: IMAGE/JPEG\r\n"))
-        assertNull(InputServer.parseContentGetType("Result: null\n"))
-        assertNull(InputServer.parseContentGetType("No result found.\n"))
-        assertNull(InputServer.parseContentGetType("Error while accessing provider\n"))
+        assertEquals("image/png", HelperClipboard.parseContentGetType("Result: image/png\n"))
+        assertEquals("image/jpeg", HelperClipboard.parseContentGetType("  Result: IMAGE/JPEG\r\n"))
+        assertNull(HelperClipboard.parseContentGetType("Result: null\n"))
+        assertNull(HelperClipboard.parseContentGetType("No result found.\n"))
+        assertNull(HelperClipboard.parseContentGetType("Error while accessing provider\n"))
 
         var probed = 0
         // Specific image MIME in ClipDescription resolves immediately without spawning content gettype.
-        assertEquals("image/webp", InputServer.resolveImageClipMime(listOf("image/webp")) { probed++; "image/png" })
+        assertEquals("image/webp", HelperClipboard.resolveImageClipMime(listOf("image/webp")) { probed++; "image/png" })
         assertEquals(0, probed)
 
         // Specific non-image MIME returns null immediately without probing.
-        assertNull(InputServer.resolveImageClipMime(listOf("application/pdf")) { probed++; "image/png" })
-        assertNull(InputServer.resolveImageClipMime(listOf("text/plain")) { probed++; "image/png" })
+        assertNull(HelperClipboard.resolveImageClipMime(listOf("application/pdf")) { probed++; "image/png" })
+        assertNull(HelperClipboard.resolveImageClipMime(listOf("text/plain")) { probed++; "image/png" })
         assertEquals(0, probed)
 
         // Wildcard image/* probes to refine or reject non-image provider types.
-        assertEquals("image/png", InputServer.resolveImageClipMime(listOf("image/*")) { probed++; "image/png" })
+        assertEquals("image/png", HelperClipboard.resolveImageClipMime(listOf("image/*")) { probed++; "image/png" })
         assertEquals(1, probed)
-        assertNull(InputServer.resolveImageClipMime(listOf("image/*")) { probed++; "application/pdf" })
-        assertEquals("image/*", InputServer.resolveImageClipMime(listOf("image/*")) { probed++; null })
+        assertNull(HelperClipboard.resolveImageClipMime(listOf("image/*")) { probed++; "application/pdf" })
+        assertEquals("image/*", HelperClipboard.resolveImageClipMime(listOf("image/*")) { probed++; null })
 
         // Empty or generic */* / text/uri-list descriptions probe and accept only image/*.
-        assertEquals("image/jpeg", InputServer.resolveImageClipMime(emptyList()) { "image/jpeg" })
-        assertEquals("image/png", InputServer.resolveImageClipMime(listOf("*/*")) { "image/png" })
-        assertNull(InputServer.resolveImageClipMime(listOf("application/octet-stream")) { "application/zip" })
-        assertEquals("image/png", InputServer.resolveImageClipMime(listOf("text/uri-list")) { "image/png" })
-        assertNull(InputServer.resolveImageClipMime(listOf("text/uri-list")) { "application/pdf" })
-        assertNull(InputServer.resolveImageClipMime(listOf("text/uri-list")) { null })
+        assertEquals("image/jpeg", HelperClipboard.resolveImageClipMime(emptyList()) { "image/jpeg" })
+        assertEquals("image/png", HelperClipboard.resolveImageClipMime(listOf("*/*")) { "image/png" })
+        assertNull(HelperClipboard.resolveImageClipMime(listOf("application/octet-stream")) { "application/zip" })
+        assertEquals("image/png", HelperClipboard.resolveImageClipMime(listOf("text/uri-list")) { "image/png" })
+        assertNull(HelperClipboard.resolveImageClipMime(listOf("text/uri-list")) { "application/pdf" })
+        assertNull(HelperClipboard.resolveImageClipMime(listOf("text/uri-list")) { null })
 
         // Mixed descriptions with a concrete MIME type keep the fast path without probing.
         var mixedProbes = 0
         assertEquals(
             "image/jpeg",
-            InputServer.resolveImageClipMime(listOf("text/uri-list", "image/jpeg")) { mixedProbes++; "image/png" },
+            HelperClipboard.resolveImageClipMime(listOf("text/uri-list", "image/jpeg")) { mixedProbes++; "image/png" },
         )
         assertNull(
-            InputServer.resolveImageClipMime(listOf("application/pdf", "text/uri-list")) { mixedProbes++; "image/png" },
+            HelperClipboard.resolveImageClipMime(listOf("application/pdf", "text/uri-list")) { mixedProbes++; "image/png" },
         )
         assertEquals(0, mixedProbes)
     }
@@ -835,24 +835,24 @@ class InputServerCommandsTest {
     @Test
     fun readStreamCappedStopsOnceLimitIsExceeded() {
         assertEquals(
-            InputServer.ReadBytesResult.Empty,
-            InputServer.readStreamCapped(java.io.ByteArrayInputStream(ByteArray(0)), 16),
+            HelperClipboard.ReadBytesResult.Empty,
+            HelperClipboard.readStreamCapped(java.io.ByteArrayInputStream(ByteArray(0)), 16),
         )
         val exact = ByteArray(16) { it.toByte() }
-        val ok = InputServer.readStreamCapped(java.io.ByteArrayInputStream(exact), 16) as InputServer.ReadBytesResult.Ok
+        val ok = HelperClipboard.readStreamCapped(java.io.ByteArrayInputStream(exact), 16) as HelperClipboard.ReadBytesResult.Ok
         assertEquals(exact.toList(), ok.bytes.toList())
 
         val tooBig = ByteArray(17) { 1 }
         assertEquals(
-            InputServer.ReadBytesResult.TooLarge,
-            InputServer.readStreamCapped(java.io.ByteArrayInputStream(tooBig), 16),
+            HelperClipboard.ReadBytesResult.TooLarge,
+            HelperClipboard.readStreamCapped(java.io.ByteArrayInputStream(tooBig), 16),
         )
     }
 
     @Test
     fun clipboardImageControlLinesRoundTripThroughElevatedParser() {
         val uri = "content://com.android.chrome.FileProvider/images/photo.png"
-        val readyLine = InputServer.formatClipboardImageNotice(
+        val readyLine = HelperClipboard.formatClipboardImageNotice(
             imgSeq = 7L,
             mime = "image/png",
             size = 123_456L,
@@ -870,7 +870,7 @@ class InputServerCommandsTest {
             Elevated.parseClipboardImageEvent(readyLine),
         )
 
-        val largeLine = InputServer.formatClipboardImageTooLarge(uri, 1_700_000_001_000L)
+        val largeLine = HelperClipboard.formatClipboardImageTooLarge(uri, 1_700_000_001_000L)
         assertEquals(
             Elevated.ClipboardImageEvent.TooLarge(uri, 1_700_000_001_000L),
             Elevated.parseClipboardImageEvent(largeLine),
@@ -883,7 +883,7 @@ class InputServerCommandsTest {
         assertNull(Elevated.parseClipboardImageEvent("CLIPIMG\t1\timage/png\t0\t$b64Uri\t1000"))
         assertNull(
             Elevated.parseClipboardImageEvent(
-                "CLIPIMG\t1\timage/png\t${InputServer.MAX_AUTO_CLIP_IMAGE_BYTES + 1L}\t$b64Uri\t1000",
+                "CLIPIMG\t1\timage/png\t${HelperClipboard.MAX_AUTO_CLIP_IMAGE_BYTES + 1L}\t$b64Uri\t1000",
             ),
         )
         assertNull(Elevated.parseClipboardImageEvent("CLIPIMG\t1\timage/png\t10\t!!!bad-b64!!!\t1000"))
