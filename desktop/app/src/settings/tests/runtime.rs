@@ -499,6 +499,7 @@ fn set_runtime_values(s: &Settings) {
     set_media_tray_double_click(&s.media_tray_double_click);
     set_media_tray_middle_click(&s.media_tray_middle_click);
     set_media_tray_middle_double_click(&s.media_tray_middle_double_click);
+    set_media_tray_wheel(&s.media_tray_wheel);
     set_skip_seconds(s.skip_seconds);
     set_clipboard_auto_copy_received_files(s.clipboard_auto_copy_received_files);
     set_open_shared_files(s.open_shared_files);
@@ -557,6 +558,7 @@ fn assert_runtime_values(s: &Settings) {
     assert_eq!(media_tray_double_click(), click(&s.media_tray_double_click));
     assert_eq!(media_tray_middle_click(), click(&s.media_tray_middle_click));
     assert_eq!(media_tray_middle_double_click(), click(&s.media_tray_middle_double_click));
+    assert_eq!(media_tray_wheel() == MediaTrayWheelAction::Skip, s.media_tray_wheel == "skip");
     assert_eq!(skip_seconds(), s.skip_seconds);
     assert_eq!(clipboard_auto_copy_received_files(), s.clipboard_auto_copy_received_files);
     assert_eq!(open_shared_files(), s.open_shared_files);
@@ -631,6 +633,7 @@ fn every_runtime_value_starts_at_the_default_and_reads_back_what_was_set() {
         media_tray_double_click: "open".into(),
         media_tray_middle_click: "none".into(),
         media_tray_middle_double_click: "page:photos".into(),
+        media_tray_wheel: "skip".into(),
         skip_seconds: 15,
         clipboard_auto_copy_received_files: false,
         open_shared_files: true,

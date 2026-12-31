@@ -50,6 +50,7 @@ impl qobject::Preferences {
         self.as_mut().set_media_tray(settings.media_tray);
         self.as_mut().set_media_tray_keep(settings.media_tray_keep);
         self.as_mut().set_media_tray_hover(QString::from(&settings.media_tray_hover));
+        self.as_mut().set_media_tray_wheel(QString::from(&settings.media_tray_wheel));
         self.as_mut().set_media_tray_left_click(QString::from(&settings.media_tray_left_click));
         self.as_mut().set_media_tray_double_click(QString::from(&settings.media_tray_double_click));
         self.as_mut().set_media_tray_middle_click(QString::from(&settings.media_tray_middle_click));
@@ -410,6 +411,12 @@ impl qobject::Preferences {
         self.as_mut()
             .on_media_tray_hover_changed(|p| {
                 crate::settings::set_media_tray_hover(&String::from(&p.media_tray_hover));
+                p.save();
+            })
+            .release();
+        self.as_mut()
+            .on_media_tray_wheel_changed(|p| {
+                crate::settings::set_media_tray_wheel(&String::from(&p.media_tray_wheel));
                 p.save();
             })
             .release();

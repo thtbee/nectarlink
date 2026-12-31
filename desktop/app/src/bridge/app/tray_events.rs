@@ -52,6 +52,12 @@ pub(super) fn on_media_tray_event(qt: &CxxQtThread<qobject::AppController>, even
             });
             return;
         }
+        Event::Wheel(notches) => {
+            if crate::settings::media_tray_wheel() == crate::settings::MediaTrayWheelAction::Skip {
+                crate::media::skip_steps(notches);
+            }
+            return;
+        }
         Event::HoverClose => {
             with_overlays(|object| {
                 if *object.media_flyout_open() && *object.media_flyout_hover() {
@@ -113,7 +119,7 @@ pub(super) fn on_media_tray_event(qt: &CxxQtThread<qobject::AppController>, even
     let action = match item {
         Event::Click(click) => click_action(Some(&now), click),
         Event::Menu(command) => menu_action(Some(&now), command),
-        Event::OpenNowPlaying | Event::HoverOpen | Event::HoverClose => None,
+        Event::OpenNowPlaying | Event::HoverOpen | Event::HoverClose | Event::Wheel(_) => None,
     };
     if let Some(action) = action {
         crate::media::command(now.device, now.player_id, action, None);
