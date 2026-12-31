@@ -632,6 +632,8 @@
     <string name="gamepad_vibration">Vibração</string>
     <string name="gamepad_partway">Apertar os gatilhos parcialmente</string>
     <string name="gamepad_partway_hint">Deslize para baixo para apertar mais</string>
+    <string name="gamepad_rumble">Vibração do jogo</string>
+    <string name="gamepad_rumble_hint">Vibra junto com o jogo</string>
     <string name="gamepad_leave">Sair</string>
     <string name="gamepad_reconnects">A conexão volta sozinha.</string>
     <string name="gamepad_intro">Polegares nos analógicos, indicadores em cima. Toque duas vezes em um analógico e segure para clicar.</string>

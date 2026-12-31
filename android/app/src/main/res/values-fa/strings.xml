@@ -628,6 +628,8 @@
     <string name="gamepad_vibration">لرزش</string>
     <string name="gamepad_partway">فشردن تدریجی ماشه‌ها</string>
     <string name="gamepad_partway_hint">برای فشار بیشتر، انگشت را پایین بکشید</string>
+    <string name="gamepad_rumble">لرزش بازی</string>
+    <string name="gamepad_rumble_hint">همراه با بازی می‌لرزد</string>
     <string name="gamepad_leave">خروج</string>
     <string name="gamepad_reconnects">خودش دوباره وصل می‌شود.</string>
     <string name="gamepad_intro">شست‌ها روی استیک‌ها، انگشت‌های اشاره بالا. برای کلیک، دو بار روی استیک بزنید و نگه دارید.</string>

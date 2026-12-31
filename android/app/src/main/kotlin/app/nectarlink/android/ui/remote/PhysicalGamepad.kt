@@ -70,6 +70,8 @@ internal data class GamepadOptions(
     val vibration: Boolean = true,
     /** Triggers go down as far as the finger slides, rather than fully at once. */
     val partway: Boolean = false,
+    /** It vibrates as games on the PC ask the controller to (#741). */
+    val rumble: Boolean = true,
     /** The line that says how to hold it was there until the first touch. */
     val introSeen: Boolean = false,
 ) {
@@ -88,6 +90,7 @@ internal object GamepadPrefs {
     internal const val SIZE = "gamepad_size"
     internal const val VIBRATION = "gamepad_vibration"
     internal const val PARTWAY = "gamepad_triggers_partway"
+    internal const val RUMBLE = "gamepad_rumble"
     private const val INTRO_SEEN = "gamepad_intro_seen"
 
     internal interface Store {
@@ -144,10 +147,13 @@ internal object GamepadPrefs {
 
     internal fun loadOptions(store: Store): GamepadOptions {
         val usual = GamepadOptions()
+        val vibration = store.getBoolean(VIBRATION, usual.vibration)
         return GamepadOptions(
             size = store.getInt(SIZE, usual.size).takeIf { it in GamepadOptions.SIZES } ?: usual.size,
-            vibration = store.getBoolean(VIBRATION, usual.vibration),
+            vibration = vibration,
             partway = store.getBoolean(PARTWAY, usual.partway),
+            // Somebody who turned the buttons' vibration off before there was rumble gets none.
+            rumble = store.getBoolean(RUMBLE, vibration),
             introSeen = store.getBoolean(INTRO_SEEN, usual.introSeen),
         )
     }
@@ -156,6 +162,7 @@ internal object GamepadPrefs {
         store.putInt(SIZE, options.size)
         store.putBoolean(VIBRATION, options.vibration)
         store.putBoolean(PARTWAY, options.partway)
+        store.putBoolean(RUMBLE, options.rumble)
         store.putBoolean(INTRO_SEEN, options.introSeen)
     }
 

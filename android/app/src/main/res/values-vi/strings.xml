@@ -625,6 +625,8 @@
     <string name="gamepad_vibration">Rung</string>
     <string name="gamepad_partway">Bóp cò một phần</string>
     <string name="gamepad_partway_hint">Trượt xuống để bóp mạnh hơn</string>
+    <string name="gamepad_rumble">Rung theo trò chơi</string>
+    <string name="gamepad_rumble_hint">Rung khi trò chơi yêu cầu</string>
     <string name="gamepad_leave">Thoát</string>
     <string name="gamepad_reconnects">Sẽ tự kết nối lại.</string>
     <string name="gamepad_intro">Ngón cái đặt trên cần, ngón trỏ ở phía trên. Chạm hai lần vào cần rồi giữ để nhấn.</string>

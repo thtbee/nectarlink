@@ -630,6 +630,8 @@
     <string name="gamepad_vibration">진동</string>
     <string name="gamepad_partway">트리거를 일부만 누르기</string>
     <string name="gamepad_partway_hint">아래로 밀면 더 세게 눌립니다</string>
+    <string name="gamepad_rumble">게임 진동</string>
+    <string name="gamepad_rumble_hint">게임에 맞춰 진동합니다</string>
     <string name="gamepad_leave">나가기</string>
     <string name="gamepad_reconnects">자동으로 다시 연결됩니다.</string>
     <string name="gamepad_intro">엄지는 스틱에, 검지는 위쪽 버튼에 두세요. 스틱을 두 번 탭하고 길게 누르면 클릭됩니다.</string>

@@ -631,6 +631,8 @@
     <string name="gamepad_vibration">Vibration</string>
     <string name="gamepad_partway">Trigger stufenweise drücken</string>
     <string name="gamepad_partway_hint">Nach unten schieben, um fester zu drücken</string>
+    <string name="gamepad_rumble">Vibration im Spiel</string>
+    <string name="gamepad_rumble_hint">Vibriert passend zum Spiel</string>
     <string name="gamepad_leave">Verlassen</string>
     <string name="gamepad_reconnects">Die Verbindung kommt von selbst zurück.</string>
     <string name="gamepad_intro">Daumen auf die Sticks, Zeigefinger oben. Zum Klicken einen Stick zweimal antippen und halten.</string>

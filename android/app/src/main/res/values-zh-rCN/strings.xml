@@ -617,6 +617,8 @@
     <string name="gamepad_vibration">振动</string>
     <string name="gamepad_partway">扳机可部分按下</string>
     <string name="gamepad_partway_hint">向下滑动可按得更深</string>
+    <string name="gamepad_rumble">游戏振动</string>
+    <string name="gamepad_rumble_hint">随游戏一起振动</string>
     <string name="gamepad_leave">退出</string>
     <string name="gamepad_reconnects">会自动重新连接。</string>
     <string name="gamepad_intro">拇指放在摇杆上，食指放在上方。轻点摇杆两次并按住即可按下摇杆。</string>
