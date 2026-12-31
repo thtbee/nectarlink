@@ -916,7 +916,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Mirror", "Show in folder"), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("Mirror", "Showing the phone's video needs Windows' Media Feature Pack. Add it in Settings › System › Optional features."), // desktop/app/src/mirror/decode.rs
     QT_TRANSLATE_NOOP("Mirror", "The app didn't open on the phone. Try again, or check Wireless debugging in NectarLink there."), // desktop/app/src/mirror/mod.rs
-    QT_TRANSLATE_NOOP("Mirror", "The connection to %1 was lost."), // desktop/app/src/mirror/mod.rs
+    QT_TRANSLATE_NOOP("Mirror", "The connection to %1 was lost."), // desktop/app/src/mirror/back.rs
     QT_TRANSLATE_NOOP("Mirror", "The desktop didn't open on the phone. Try again, or check Wireless debugging in NectarLink there."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "The drive is almost full, so the recording stopped."), // desktop/app/src/mirror/record.rs
     QT_TRANSLATE_NOOP("Mirror", "The phone asks first. Tap Allow in its notification there, then open the app again."), // desktop/app/src/mirror/mod.rs
