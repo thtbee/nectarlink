@@ -56,8 +56,9 @@ pub fn held_key(name: &str) -> Option<HeldKey> {
     let way = if with_uinput(|_| true) {
         Way::Uinput
     } else if has_wayland_display() {
-        // It may ask the user first.
-        Way::Portal(Arc::downgrade(&super::non_tokio(standalone_portal)?))
+        // It may ask the user first: then this key isn't held.
+        let Standalone::Open(portal) = super::non_tokio(standalone_portal) else { return None };
+        Way::Portal(Arc::downgrade(&portal))
     } else if with_xtest(|_, _| {}) {
         Way::XTest
     } else {
