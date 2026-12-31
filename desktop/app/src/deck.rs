@@ -1031,13 +1031,21 @@ pub fn build_action(
         deck_kinds::LAUNCH_APP => {
             let unquoted = p.trim_matches('"');
             if unquoted.is_empty() {
-                return Err(tr!("Deck", "Choose an application (.exe or .lnk) on this PC."));
+                return Err(if cfg!(target_os = "macos") {
+                    tr!("Deck", "Choose an app on this Mac.")
+                } else {
+                    tr!("Deck", "Choose an application (.exe or .lnk) on this PC.")
+                });
             }
             DeckAction::LaunchApp { path: unquoted.to_owned() }
         }
         deck_kinds::RUN_COMMAND => {
             if p.is_empty() {
-                return Err(tr!("Deck", "Enter a command to run on this PC."));
+                return Err(if cfg!(target_os = "macos") {
+                    tr!("Deck", "Enter a command to run on this Mac.")
+                } else {
+                    tr!("Deck", "Enter a command to run on this PC.")
+                });
             }
             DeckAction::RunCommand { command: p.to_owned() }
         }
