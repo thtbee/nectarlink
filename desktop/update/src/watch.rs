@@ -200,7 +200,7 @@ mod windows_side {
         win::{
             elevated,
             process::{Process, start_quietly},
-            registry,
+            registry, scope,
         },
     };
 
@@ -256,6 +256,15 @@ mod windows_side {
         start_quietly(&mut cmd).is_ok_and(|app| {
             Process::of(app).exit_code(Duration::from_secs(60)).is_none_or(|code| code < FIRST_ERROR)
         })
+    }
+
+    /// What setup has Windows run once at the next sign-in, where there are no tasks: an update that
+    /// was cut off is finished, and a new version is watched.
+    pub const SIGN_IN_ARG: &str = "--sign-in";
+
+    pub fn sign_in() -> ExitCode {
+        installed::finish_here();
+        run_at_sign_in()
     }
 
     /// At sign-in: the app starts by itself, or not at all.
@@ -404,6 +413,10 @@ mod windows_side {
         // Windows says it started the task even when its program is gone.
         if tasks::exists(tasks::UPDATE) && installed::in_use(dir).is_some() {
             return shared::ask_the_task(&ask);
+        }
+        // One in a folder this account can change never gets more rights.
+        if scope::only_me() {
+            return false;
         }
         let Some(updater) = installed::updater(dir) else { return false };
         elevated::start(&updater, &format!("{} {ask}", crate::service::ELEVATED_ARG)).is_ok()

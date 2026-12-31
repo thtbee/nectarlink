@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 //! What setup and the updater keep about the installation, under
-//! `HKLM\Software\Nectarlink`, which only administrators can change and everyone can read.
+//! `HKLM\Software\Nectarlink`, which only administrators can change and everyone can read. For an
+//! installation that's only one account's, it's under that account's own key ([`scope::MINE_KEY`]).
 
 #![allow(unsafe_code)]
 
@@ -9,7 +10,7 @@ use windows::{
     Win32::{
         Foundation::ERROR_SUCCESS,
         System::Registry::{
-            HKEY, HKEY_LOCAL_MACHINE, KEY_READ, KEY_SET_VALUE, KEY_WOW64_64KEY, REG_DWORD,
+            HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_SET_VALUE, KEY_WOW64_64KEY, REG_DWORD,
             REG_OPTION_NON_VOLATILE, REG_SZ, REG_VALUE_TYPE, RRF_RT_REG_DWORD, RRF_RT_REG_SZ,
             RRF_SUBKEY_WOW6464KEY, RegCloseKey, RegCreateKeyExW, RegDeleteKeyValueW, RegFlushKey,
             RegGetValueW, RegSetValueExW,
@@ -18,9 +19,20 @@ use windows::{
     core::{HSTRING, PCWSTR},
 };
 
+use super::scope;
+
 pub const KEY: &str = r"Software\Nectarlink";
 /// Windows' own list of installed programs.
 pub const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Nectarlink";
+
+/// Where `key` is for this installation.
+fn place(key: &str) -> (HKEY, &str) {
+    match (scope::only_me(), key) {
+        (false, _) => (HKEY_LOCAL_MACHINE, key),
+        (true, KEY) => (HKEY_CURRENT_USER, scope::MINE_KEY),
+        (true, _) => (HKEY_CURRENT_USER, key),
+    }
+}
 
 /// The version that's installed.
 pub fn installed_version() -> Option<String> {
@@ -28,13 +40,18 @@ pub fn installed_version() -> Option<String> {
 }
 
 pub fn text(key: &str, name: &str) -> Option<String> {
+    let (root, key) = place(key);
+    text_in(root, key, name)
+}
+
+pub fn text_in(root: HKEY, key: &str, name: &str) -> Option<String> {
     // Long enough for a path.
     let mut buf = [0u16; 2048];
     let mut size = std::mem::size_of_val(&buf) as u32;
     // SAFETY: `buf` and `size` describe a live UTF-16 buffer of the given byte size.
     let status = unsafe {
         RegGetValueW(
-            HKEY_LOCAL_MACHINE,
+            root,
             &HSTRING::from(key),
             &HSTRING::from(name),
             RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY,
@@ -48,12 +65,13 @@ pub fn text(key: &str, name: &str) -> Option<String> {
 }
 
 pub fn number(key: &str, name: &str) -> Option<u32> {
+    let (root, key) = place(key);
     let mut value = 0u32;
     let mut size = std::mem::size_of::<u32>() as u32;
     // SAFETY: `value` and `size` describe a live buffer of the given byte size.
     let status = unsafe {
         RegGetValueW(
-            HKEY_LOCAL_MACHINE,
+            root,
             &HSTRING::from(key),
             &HSTRING::from(name),
             RRF_RT_REG_DWORD | RRF_SUBKEY_WOW6464KEY,
@@ -75,11 +93,12 @@ impl Drop for Key {
 }
 
 fn open(key: &str) -> Result<Key, String> {
+    let (root, key) = place(key);
     let mut opened = HKEY::default();
     // SAFETY: a valid out pointer; the key is owned by the result.
     let status = unsafe {
         RegCreateKeyExW(
-            HKEY_LOCAL_MACHINE,
+            root,
             &HSTRING::from(key),
             Some(0),
             PCWSTR::null(),
@@ -110,8 +129,9 @@ pub fn set_number(key: &str, name: &str, value: u32) -> Result<(), String> {
 }
 
 pub fn remove(key: &str, name: &str) {
+    let (root, key) = place(key);
     // SAFETY: valid strings.
-    let _ = unsafe { RegDeleteKeyValueW(HKEY_LOCAL_MACHINE, &HSTRING::from(key), &HSTRING::from(name)) };
+    let _ = unsafe { RegDeleteKeyValueW(root, &HSTRING::from(key), &HSTRING::from(name)) };
 }
 
 /// Has Windows write [`KEY`] to the disk now: after a power cut a note about files that were

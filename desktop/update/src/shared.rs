@@ -3,7 +3,7 @@
 //! What the app and the updater tell each other through the shared folder,
 //! `%ProgramData%\Nectarlink`, where every account on the PC may write. The updater,
 //! which runs as SYSTEM, trusts none of it: each file only chooses between things it
-//! would do anyway.
+//! would do anyway. An installation that's only one account's has all of it in its data folder.
 
 use std::path::Path;
 #[cfg(windows)]
@@ -20,6 +20,11 @@ use crate::{
 /// runs a copy that matches the release's own sums.
 #[cfg(windows)]
 pub fn staging_dir() -> PathBuf {
+    if crate::win::scope::only_me()
+        && let Some(data) = crate::watch::data_dir()
+    {
+        return data.join("update").join("updates");
+    }
     std::env::var_os("ProgramData")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
@@ -91,6 +96,10 @@ impl MachineAuto {
 
 #[cfg(windows)]
 pub fn machine_auto() -> MachineAuto {
+    if crate::win::scope::only_me() {
+        // Nobody else's: the app goes by the account's own setting.
+        return MachineAuto { trusted: true, someone_off: false, legacy: None };
+    }
     let marked = crate::win::update_off::state();
     MachineAuto {
         trusted: marked.trusted,
