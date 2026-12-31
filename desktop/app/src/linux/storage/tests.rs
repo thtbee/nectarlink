@@ -1146,6 +1146,28 @@ mod fuse_requests {
     }
 
     /// Everything about one file is answered in order, on whichever thread.
+    /// `rm -r` on a folder of thousands of photos: the other folders answer meanwhile.
+    #[test]
+    fn removing_a_folder_leaves_the_loop() {
+        let k = Kernel::new("rmdir");
+        let folder = InodeMeta { is_dir: true, size: 4096, modified_ms: 0 };
+        let trip = lock(&k.state).intern_path("DCIM/Trip", folder);
+        let header = |opcode, unique, nodeid| FuseInHeader {
+            len: 0,
+            opcode,
+            unique,
+            nodeid,
+            uid: 0,
+            gid: 0,
+            pid: 0,
+            padding: 0,
+        };
+        let removed = |opcode, name: &[u8]| removes_a_folder(&lock(&k.state), &header(opcode, 1, 2), name);
+        assert_eq!(removed(FUSE_RMDIR, b"Trip\0"), Some(trip));
+        assert_eq!(removed(FUSE_RMDIR, b"Unknown\0"), None);
+        assert_eq!(removed(FUSE_UNLINK, b"Trip\0"), None, "a file goes at once");
+    }
+
     #[test]
     fn a_files_requests_keep_their_order() {
         let mut k = Kernel::new("order");
