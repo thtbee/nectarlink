@@ -414,6 +414,18 @@ impl Pc {
         self.check("done again", &again.join(", "), "");
     }
 
+    /// Prints what Windows and what the app say about a file.
+    fn says(&self, when: &str, rel: &str) {
+        let path = self.at(rel);
+        let windows = look_into(&path).map(|(info, _)| info.in_sync);
+        println!(
+            "    {when}: Windows says in sync {windows:?}, the app {:?}; {:?}, {:?}",
+            local_state(&path),
+            file_stamp(&path),
+            file_data_at(&path)
+        );
+    }
+
     /// Whether `rel` counts as the phone's copy, as it does once it was sent.
     fn is_in_sync(&mut self, rel: &str) {
         let path = self.at(rel);
@@ -613,33 +625,22 @@ const CANT_SHOW: &str = "Call.";
 fn edits(pc: &mut Pc) {
     what_windows_says_of_a_journal_number(pc);
 
-    pc.case("a downloaded file edited here", &[("a.txt", "old"), ("held.txt", "old")]);
-    pc.opens(&[], &["a.txt", "held.txt"]);
+    pc.case("a downloaded file edited here", &[("a.txt", "old")]);
+    pc.opens(&[], &["a.txt"]);
     // The second time with as many bytes.
     for (n, text) in ["changed", "another"].into_iter().enumerate() {
         std::fs::write(pc.at("a.txt"), text).unwrap();
-        pc.phone_has(&format!("a.txt={text} held.txt=old"));
+        pc.phone_has(&format!("a.txt={text}"));
         pc.is_in_sync("a.txt");
         pc.stays_quiet();
         let sent = pc.told("sent").to_string();
         pc.check("sent", &sent, &(n + 1).to_string());
     }
 
-    // A program that keeps it open may write more at any time, so it isn't in sync until then.
-    // Opened to write, not only to append: Windows doesn't notice the latter.
-    let mut held = std::fs::File::options().read(true).write(true).open(pc.at("held.txt")).unwrap();
-    std::io::Seek::seek(&mut held, std::io::SeekFrom::End(0)).unwrap();
-    std::io::Write::write_all(&mut held, b" one").unwrap();
-    held.sync_all().unwrap();
-    pc.phone_has("a.txt=another held.txt=old one");
-    pc.stays_quiet();
-    let state = format!("{:?}", local_state(&pc.at("held.txt")));
-    pc.check("held.txt, still open,", &state, "NeedsUpload");
-    std::io::Write::write_all(&mut held, b" two").unwrap();
-    drop(held);
-    pc.phone_has("a.txt=another held.txt=old one two");
-    pc.is_in_sync("held.txt");
-    pc.stays_quiet();
+    for only_appends in [true, false] {
+        kept_open(pc, only_appends);
+    }
+    never_touched(pc);
 
     // Saved again while the first save is on its way. The same size, so only the content tells.
     const SIZE: usize = 24 << 20;
@@ -661,6 +662,172 @@ fn edits(pc: &mut Pc) {
     pc.stays_quiet();
     let kept = std::fs::read(&path).unwrap().iter().all(|byte| *byte == b'2');
     pc.check("here", if kept { "the second" } else { "something else" }, "the second");
+}
+
+/// A program keeps a file open and writes to it more than once. Windows still calls it in sync when
+/// it was opened only to append, as logs are: the app's own record tells.
+fn kept_open(pc: &mut Pc, only_appends: bool) {
+    let how = if only_appends { "to append only" } else { "to read and write" };
+    let open = |path: &Path| {
+        let mut options = std::fs::File::options();
+        if only_appends {
+            return options.append(true).open(path).unwrap();
+        }
+        let mut file = options.read(true).write(true).open(path).unwrap();
+        std::io::Seek::seek(&mut file, std::io::SeekFrom::End(0)).unwrap();
+        file
+    };
+    let write = |file: &mut std::fs::File, text: &[u8]| {
+        std::io::Write::write_all(file, text).unwrap();
+        file.sync_all().unwrap();
+    };
+
+    pc.case(&format!("a file kept open {how}"), &[("a.txt", "old"), ("cloud.txt", "old")]);
+    pc.opens(&[], &["a.txt"]);
+    let path = pc.at("a.txt");
+    let mut file = open(&path);
+    pc.says("opened", "a.txt");
+    write(&mut file, b" one");
+    pc.says("written", "a.txt");
+    pc.phone_has("a.txt=old one cloud.txt=old");
+    pc.stays_quiet();
+    pc.says("sent", "a.txt");
+    // More can come at any time.
+    let state = format!("{:?}", local_state(&path));
+    pc.check("a.txt, still open,", &state, "NeedsUpload");
+    write(&mut file, b" two");
+    drop(file);
+    pc.says("written and closed", "a.txt");
+    pc.phone_has("a.txt=old one two cloud.txt=old");
+    pc.is_in_sync("a.txt");
+    pc.stays_quiet();
+    pc.says("settled", "a.txt");
+
+    // Closed later, with nothing more written.
+    let mut file = open(&path);
+    write(&mut file, b" three");
+    pc.phone_has("a.txt=old one two three cloud.txt=old");
+    pc.stays_quiet();
+    pc.says("sent", "a.txt");
+    drop(file);
+    pc.says("closed", "a.txt");
+    pc.is_in_sync("a.txt");
+    pc.stays_quiet();
+    pc.phone_has("a.txt=old one two three cloud.txt=old");
+
+    // The phone's file isn't shown over what didn't go out yet.
+    write(&mut open(&path), b" four");
+    pc.says("written, not sent", "a.txt");
+    let shown = show_version(&path, PhoneVersion { size: 9, modified: 1_900_000_000_000 }, None);
+    pc.check("another version", &format!("{shown:?}"), "Err(Kept)");
+    pc.phone_has("a.txt=old one two three four cloud.txt=old");
+    pc.is_in_sync("a.txt");
+
+    // One that isn't downloaded yet.
+    write(&mut open(&pc.at("cloud.txt")), b" more");
+    pc.says("written, never opened", "cloud.txt");
+    pc.phone_has("a.txt=old one two three four cloud.txt=old more");
+    pc.is_in_sync("cloud.txt");
+    pc.stays_quiet();
+}
+
+/// Whatever version showed or sent them and whatever became of their dates, files that nobody
+/// wrote to are never sent, also not by the look for unsent ones at each start.
+fn never_touched(pc: &mut Pc) {
+    const HOUR: u64 = 3600;
+    // Sets a file's date without opening it to write, as programs do that keep or restore dates.
+    let set_date = |path: &Path, date: std::time::SystemTime| {
+        use std::os::windows::fs::OpenOptionsExt;
+        let file = std::fs::File::options().access_mode(FILE_WRITE_ATTRIBUTES.0).open(path).unwrap();
+        file.set_modified(date).unwrap();
+    };
+    let set_there = |path: &Path, date: std::time::SystemTime| {
+        std::fs::File::options().write(true).open(path).unwrap().set_modified(date).unwrap();
+    };
+    // Not on a whole second.
+    let date = std::time::UNIX_EPOCH + Duration::from_millis(1_700_000_001_123);
+    let rounded = std::time::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+    let hours = |n: u64| Duration::from_secs(n * HOUR);
+    // What the phone gives as the date of a file that's here with `date`, sent by a Nightly.
+    let sent = [
+        ("sent-second.txt", rounded + Duration::from_secs(1)),
+        ("sent-fat.txt", rounded),
+        ("sent-fat-up.txt", rounded + Duration::from_secs(2)),
+        ("sent-zone-back.txt", rounded - hours(5)),
+        ("sent-zone-on.txt", rounded + hours(5)),
+        ("sent-later.txt", date + hours(48)),
+    ];
+    let own = ["by-0.1.7.txt", "by-nightly.txt", "by-now.txt", "set-back.txt", "set-on.txt"];
+    let mut files: Vec<(&str, &str)> = own.iter().map(|name| (*name, "text")).collect();
+    files.extend(sent.iter().map(|(name, _)| (*name, "text")));
+    pc.case("files nobody touched", &files);
+    let there = pc.phone.join(&pc.case);
+    for (name, _) in &files {
+        set_there(&there.join(name), date);
+    }
+    let names: Vec<&str> = files.iter().map(|(name, _)| *name).collect();
+    pc.opens(&[], &names);
+    read_again(pc);
+
+    let noted = |pc: &Pc, name: &str, identity: &[u8]| {
+        let handle = open_placeholder(&pc.at(name), false).unwrap();
+        // SAFETY: handle is open with write access; identity is valid for the call.
+        unsafe {
+            CfUpdatePlaceholder(
+                handle,
+                None,
+                Some(identity.as_ptr().cast()),
+                identity.len() as u32,
+                None,
+                CF_UPDATE_FLAG_MARK_IN_SYNC,
+                None,
+                None,
+            )
+        }
+        .unwrap();
+        // SAFETY: handle came from CreateFileW.
+        let _ = unsafe { CloseHandle(handle) };
+    };
+    let version = |path: &Path| version_here(&std::fs::metadata(path).unwrap());
+    let path = format!("{}/by-0.1.7.txt", pc.case);
+    noted(pc, "by-0.1.7.txt", path.as_bytes());
+    noted(pc, "by-nightly.txt", &identity_of(Some(version(&there.join("by-nightly.txt")))));
+    for (name, on_phone) in sent {
+        set_there(&there.join(name), on_phone);
+        noted(pc, name, &identity_of(Some(version(&there.join(name)))));
+    }
+    set_date(&pc.at("set-back.txt"), date - hours(24 * 365));
+    set_date(&pc.at("set-on.txt"), date + hours(24 * 365));
+
+    read_again(pc);
+    core_host::spawn(send_unsent(pc.root().clone()));
+    pc.stays_quiet();
+    let unsent = unsent_items(&pc.root().root_path);
+    let unsent: Vec<&String> = unsent.iter().filter(|rel| is_within(rel, &pc.case)).collect();
+    pc.check("unsent", &format!("{unsent:?}"), "[]");
+    pc.check("sent", &pc.told("sending").to_string(), "0");
+    for name in &names {
+        let (path, name) = (pc.at(name), *name);
+        let state = format!("{:?} {:?}", local_state(&path), file_data_at(&path));
+        pc.check(name, &state, "Mirror Here");
+    }
+
+    // Appended to, each goes. Of those shown by 0.1.7 nobody knows more than Windows does.
+    for name in &names {
+        let mut file = std::fs::File::options().append(true).open(pc.at(name)).unwrap();
+        std::io::Write::write_all(&mut file, b" more").unwrap();
+    }
+    pc.says("appended to", "by-0.1.7.txt");
+    let mut wanted: Vec<String> = names
+        .iter()
+        .map(|name| match *name {
+            "by-0.1.7.txt" => format!("{name}=text"),
+            _ => format!("{name}=text more"),
+        })
+        .collect();
+    wanted.sort();
+    pc.phone_has(&wanted.join(" "));
+    pc.stays_quiet();
 }
 
 /// Prints what Windows answers when a file edited in place is marked as in sync with its place in
