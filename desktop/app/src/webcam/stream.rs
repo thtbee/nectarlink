@@ -643,12 +643,10 @@ pub fn on_event(event: &NodeEvent) {
         }
         NodeEvent::LinkChanged { device, link: nectarlink_core::LinkState::Offline { .. } }
         | NodeEvent::DeviceRemoved(device) => {
+            let window_open =
+                matches!(event, NodeEvent::LinkChanged { .. }) && crate::mirror::is_showing_screen(*device);
             let changed = state(|s| {
-                if matches!(
-                    s.phase,
-                    Phase::Asking { device: Some(d), .. } | Phase::Streaming { device: Some(d), .. }
-                        if d == *device
-                ) {
+                if ends_with_link(s, *device, window_open) {
                     s.phase = Phase::Idle;
                     s.owns_mirror = false;
                     sync_mirror_tap(s);
@@ -668,6 +666,19 @@ pub fn on_event(event: &NodeEvent) {
             core_host::host().hub.changed(Changes::WEBCAM);
         }
         _ => {}
+    }
+}
+
+/// Whether the webcam ends as the connection to `device` goes. Not one that takes the pictures of
+/// a mirror window: with `window_open` that may come back by itself, and ends the webcam if it doesn't
+/// ([`on_mirror_stream_ended`]).
+pub(super) fn ends_with_link(s: &State, device: DeviceId, window_open: bool) -> bool {
+    match s.phase {
+        Phase::Asking { source, device: Some(d) } | Phase::Streaming { source, device: Some(d), .. } => {
+            let from_window = source == Source::PhoneScreen && !s.owns_mirror;
+            d == device && !(from_window && window_open)
+        }
+        _ => false,
     }
 }
 

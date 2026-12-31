@@ -301,6 +301,24 @@ fn a_local_worker_that_was_stopped_leaves_what_came_after_it_alone() {
 }
 
 #[test]
+fn a_webcam_from_a_mirror_window_waits_with_it_for_the_phone() {
+    let (phone, other) = (DeviceId([6; 32]), DeviceId([7; 32]));
+    let from = |source, owns_mirror| State {
+        phase: streaming(source, Some(phone)),
+        owns_mirror,
+        ..State::default()
+    };
+    let window = from(Source::PhoneScreen, false);
+    assert!(!ends_with_link(&window, phone, true));
+    assert!(ends_with_link(&window, phone, false), "nothing will bring the picture back");
+    // Its own share and the camera go with the connection, whatever window is open.
+    assert!(ends_with_link(&from(Source::PhoneScreen, true), phone, true));
+    assert!(ends_with_link(&from(Source::Camera, false), phone, true));
+    assert!(!ends_with_link(&from(Source::Camera, false), other, false));
+    assert!(!ends_with_link(&State::default(), phone, false));
+}
+
+#[test]
 fn the_mirror_tap_runs_only_while_the_webcam_takes_a_windows_pictures() {
     let phone = DeviceId([5; 32]);
     let mut s = State {
