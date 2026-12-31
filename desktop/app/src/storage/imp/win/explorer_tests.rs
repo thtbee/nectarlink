@@ -368,6 +368,31 @@ impl Pc {
         }
     }
 
+    /// How often the app did `what` with something of this case.
+    fn told(&self, what: &str) -> usize {
+        lock(&TOLD).iter().filter(|(did, rel)| did == what && is_within(rel, &self.case)).count()
+    }
+
+    /// Once all is done, nothing of this case is read or sent again.
+    fn stays_quiet(&mut self) {
+        self.settle(Duration::from_secs(1));
+        let before = lock(&TOLD).len();
+        std::thread::sleep(Duration::from_secs(5));
+        let again: Vec<String> = lock(&TOLD)[before..]
+            .iter()
+            .filter(|(_, rel)| is_within(rel, &self.case))
+            .map(|(what, rel)| format!("{what} {rel}"))
+            .collect();
+        self.check("done again", &again.join(", "), "");
+    }
+
+    /// Whether `rel` counts as the phone's copy, as it does once it was sent.
+    fn is_in_sync(&mut self, rel: &str) {
+        let path = self.at(rel);
+        let state = once("Mirror", || format!("{:?}", local_state(&path)));
+        self.check(rel, &state, "Mirror");
+    }
+
     /// Shows a file of the phone's here as 0.1.7 did, which left out only names Windows
     /// can't have, and notes it as the app does when it starts.
     fn shows_as_before(&self, rel: &str) {
@@ -517,6 +542,7 @@ fn what_people_do_with_the_phones_folder() {
     let mut pc = Pc { registered, two, phone, out, explorer, case: String::new(), failed: Vec::new() };
 
     copies(&mut pc);
+    edits(&mut pc);
     deletes(&mut pc);
     recycles(&mut pc);
     moves(&mut pc);
@@ -538,6 +564,97 @@ const MIXED: &[(&str, &str)] =
     &[("a.txt", "a"), ("cloud.txt", "cloud"), ("Sub/b.txt", "bb"), ("Sub/cloud.txt", "cloud2")];
 /// A name NTFS takes and no Windows program does, so the PC leaves it out.
 const CANT_SHOW: &str = "Call.";
+
+/// Programs save a file they opened from the phone's folder, in place as Notepad does.
+fn edits(pc: &mut Pc) {
+    what_windows_says_of_a_journal_number(pc);
+
+    pc.case("a downloaded file edited here", &[("a.txt", "old"), ("held.txt", "old")]);
+    pc.opens(&[], &["a.txt", "held.txt"]);
+    // The second time with as many bytes.
+    for (n, text) in ["changed", "another"].into_iter().enumerate() {
+        std::fs::write(pc.at("a.txt"), text).unwrap();
+        pc.phone_has(&format!("a.txt={text} held.txt=old"));
+        pc.is_in_sync("a.txt");
+        pc.stays_quiet();
+        let sent = pc.told("sent").to_string();
+        pc.check("sent", &sent, &(n + 1).to_string());
+    }
+
+    // A program that keeps it open may write more at any time, so it isn't in sync until then.
+    let mut held = std::fs::File::options().append(true).open(pc.at("held.txt")).unwrap();
+    std::io::Write::write_all(&mut held, b" one").unwrap();
+    held.sync_all().unwrap();
+    pc.phone_has("a.txt=another held.txt=old one");
+    pc.stays_quiet();
+    let state = format!("{:?}", local_state(&pc.at("held.txt")));
+    pc.check("held.txt, still open,", &state, "NeedsUpload");
+    std::io::Write::write_all(&mut held, b" two").unwrap();
+    drop(held);
+    pc.phone_has("a.txt=another held.txt=old one two");
+    pc.is_in_sync("held.txt");
+    pc.stays_quiet();
+
+    // Saved again while the first save is on its way. The same size, so only the content tells.
+    const SIZE: usize = 24 << 20;
+    pc.case("saved again while it's sent", &[("big.bin", "old")]);
+    pc.opens(&[], &["big.bin"]);
+    let (path, there) = (pc.at("big.bin"), pc.phone.join(&pc.case).join("big.bin"));
+    std::fs::write(&path, vec![b'1'; SIZE]).unwrap();
+    once("1", || pc.told("sending").to_string());
+    let first_is_out = pc.told("sent") > 0;
+    std::fs::write(&path, vec![b'2'; SIZE]).unwrap();
+    println!("    the second save came {} the first was sent", if first_is_out { "after" } else { "before" });
+    let has = once("the second", || match std::fs::read(&there) {
+        Ok(data) if data.len() == SIZE && data.iter().all(|byte| *byte == b'2') => "the second".into(),
+        Ok(data) => format!("{} bytes, not all of the second", data.len()),
+        Err(e) => e.to_string(),
+    });
+    pc.check("the phone's", &has, "the second");
+    pc.is_in_sync("big.bin");
+    pc.stays_quiet();
+    let kept = std::fs::read(&path).unwrap().iter().all(|byte| *byte == b'2');
+    pc.check("here", if kept { "the second" } else { "something else" }, "the second");
+}
+
+/// Prints what Windows answers when a file edited in place is marked as in sync with its place in
+/// the journal, as the app did up to the 0.1.8 Nightlies, and without. Nothing depends on it.
+fn what_windows_says_of_a_journal_number(pc: &mut Pc) {
+    for with_number in [true, false] {
+        let name = if with_number { "marked with a journal number" } else { "marked without one" };
+        pc.case(name, &[("a.txt", "old")]);
+        pc.opens(&[], &["a.txt"]);
+        let path = pc.at("a.txt");
+        // Within the moment the app waits for more changes.
+        std::fs::write(&path, "changed").unwrap();
+        let before = file_stamp(&path).unwrap();
+        let handle = open_placeholder(&path, false).unwrap();
+        let (opened, identity) = (stamp_of(handle), identity_of(None));
+        let mut usn = before.usn;
+        let given = with_number.then_some(std::ptr::from_mut(&mut usn));
+        // SAFETY: handle is open with write access; identity and usn are valid for the call.
+        let answer = unsafe {
+            CfUpdatePlaceholder(
+                handle,
+                None,
+                Some(identity.as_ptr().cast()),
+                identity.len() as u32,
+                None,
+                CF_UPDATE_FLAG_MARK_IN_SYNC,
+                given,
+                None,
+            )
+        };
+        // SAFETY: handle came from CreateFileW.
+        let _ = unsafe { CloseHandle(handle) };
+        let code = answer.as_ref().map_or_else(|e| code_text(e.code()), |()| "taken".into());
+        println!(
+            "    PROBE {name}: {code}; the file at {before:?}, opened {opened:?}, the number after {usn}"
+        );
+        println!("    PROBE after it: {:?}, {:?}", file_stamp(&path), local_state(&path));
+        pc.settle(QUIET);
+    }
+}
 
 fn copies(pc: &mut Pc) {
     let now = || if moving::copying() { "copying" } else { "quiet" };

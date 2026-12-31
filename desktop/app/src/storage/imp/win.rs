@@ -982,8 +982,15 @@ fn is_explorer(image: &str) -> bool {
 #[cfg(windows)]
 fn told(_what: &str, _rel: &str) {
     #[cfg(test)]
-    println!("      [{_what}] {_rel}");
+    {
+        println!("      [{_what}] {_rel}");
+        lock(&TOLD).push((_what.to_owned(), _rel.to_owned()));
+    }
 }
+
+/// All that [`told`] was given.
+#[cfg(all(windows, test))]
+static TOLD: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
 
 #[cfg(windows)]
 fn make_op_info(
@@ -3549,7 +3556,9 @@ async fn upload_local_item(root: &Arc<ActiveRoot>, rel: &str, full_path: &Path) 
     };
     // The phone looks again when it has it all. One from before 0.1.8 doesn't.
     let over: Vec<nectarlink_core::StorageVersion> = over.into_iter().map(Into::into).collect();
+    told("sending", rel);
     let result = node.storage_write_over(root.device, rel, full_path, over).await;
+    told("sent", rel);
     let done = match result {
         Ok(done) => done,
         // Saved again while it was read: that's what went wrong.
