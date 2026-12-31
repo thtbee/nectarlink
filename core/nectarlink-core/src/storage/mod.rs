@@ -117,6 +117,9 @@ pub struct StorageFolder {
     /// Whether that's all of them: not when it has more than [`MAX_LISTED`],
     /// or the other device stopped answering with some left.
     pub complete: bool,
+    /// What tells the storage it's on from another ([`crate::Platform::storage_id`]), if the
+    /// other device says so.
+    pub storage: Option<String>,
 }
 
 /// A background copy of a file from or to a phone's shared storage, started by
@@ -525,12 +528,15 @@ struct StorageEntriesRef<'a> {
     entries: &'a [StorageEntry],
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     more: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    storage: Option<&'a str>,
 }
 
 /// Sanitizes, sorts, paginates, and frames a `storage.entries` reply so it
 /// fits within `max_frame_len`.
 fn build_storage_list_reply(
     raw_entries: Vec<StorageEntry>,
+    storage: Option<&str>,
     offset: u64,
     reply_to: Option<u64>,
     max_frame_len: usize,
@@ -555,7 +561,7 @@ fn build_storage_list_reply(
     let mut frame_buf = Vec::new();
     loop {
         let more = count < left;
-        let body = StorageEntriesRef { entries: &entries[..count], more };
+        let body = StorageEntriesRef { entries: &entries[..count], more, storage };
         let candidate = Envelope::new(types::STORAGE_ENTRIES, &body)?.reply_to(reply_to);
         frame_buf.clear();
         candidate.write_cbor(&mut frame_buf);
@@ -599,12 +605,25 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             shared.storage.lock().unwrap_or_else(|e| e.into_inner()).record_open_folder(peer, &req.path);
             let platform = shared.platform.clone();
             let path = req.path;
-            let res = tokio::task::spawn_blocking(move || platform.storage_list(&path))
+            let list = move || {
+                let before = platform.storage_id(&path);
+                let entries = platform.storage_list(&path)?;
+                // A card can be changed while it's read: then it's neither's list.
+                let storage = before.filter(|id| platform.storage_id(&path).as_ref() == Some(id));
+                Ok((entries, storage))
+            };
+            let res = tokio::task::spawn_blocking(list)
                 .await
                 .unwrap_or_else(|e| Err(StorageError::Failed(e.to_string())));
             match res {
-                Ok(raw_entries) => {
-                    let reply = build_storage_list_reply(raw_entries, req.offset, env.id, MAX_FRAME_LEN)?;
+                Ok((raw_entries, storage)) => {
+                    let reply = build_storage_list_reply(
+                        raw_entries,
+                        storage.as_deref(),
+                        req.offset,
+                        env.id,
+                        MAX_FRAME_LEN,
+                    )?;
                     session.send(reply).await?;
                 }
                 Err(err) => {

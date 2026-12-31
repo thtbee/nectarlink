@@ -163,4 +163,16 @@ class PhoneStorageSafTest {
             // expected
         }
     }
+
+    @Test
+    fun `a picked folder says which storage it is on`() {
+        fun idOf(authority: String, id: String) =
+            PhoneStorage.treeStorageId(Uri.parse("content://$authority/tree/${Uri.encode(id)}"))
+        val android = "com.android.externalstorage.documents"
+        assertEquals(PhoneStorage.INTERNAL_ID, idOf(android, "primary:Documents"))
+        assertEquals(PhoneStorage.INTERNAL_ID, idOf(android, "home:Notes"))
+        assertEquals("1A2B-3C4D", idOf(android, "1a2b-3c4d:Films"))
+        assertEquals(null, idOf(android, "odd"))
+        assertEquals("another app's folder", null, idOf("com.termux.documents", "primary:Work"))
+    }
 }

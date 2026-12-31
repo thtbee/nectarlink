@@ -863,6 +863,8 @@ internal class PhonePlatform(
 
     override fun storageList(path: String): List<StorageEntry> = storage().list(path)
 
+    override fun storageId(path: String): String? = storage().idOf(path)
+
     override fun storageOpenRead(path: String): StorageReadFile = storage().openRead(path)
 
     override fun storageStagingDir(path: String): String? = storage().stagingDir(path)
