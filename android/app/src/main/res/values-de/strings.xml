@@ -471,6 +471,7 @@
     <string name="pc_unlock_not_enrolled">Entsperren mit diesem Telefon ist für das Konto auf %1$s nicht eingerichtet. Schalte es in NectarLink am PC ein.</string>
     <string name="pc_unlock_not_ready">%1$s kann gerade nicht von hier entsperrt werden. Starte NectarLink am PC neu und versuche es dann erneut.</string>
     <string name="pc_unlock_busy">%1$s wird bereits entsperrt. Versuche es in ein paar Sekunden erneut.</string>
+    <string name="pc_unlock_too_often">%1$s sollte zu oft entsperrt werden. Warte 15 Minuten oder entsperre am PC.</string>
     <string name="action_sleep_pc">Energie sparen</string>
     <string name="action_hibernate_pc">Ruhezustand</string>
     <string name="action_phone_sound_on_pc">Telefon-Ton auf dem PC abspielen</string>

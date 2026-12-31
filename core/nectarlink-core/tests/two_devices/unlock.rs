@@ -324,6 +324,7 @@ async fn a_phone_hears_why_its_pc_wont_unlock() {
         (FromPhoneRefusal::PasswordFirst, PcUnlockRefusal::PasswordFirst),
         (FromPhoneRefusal::NotEnrolled, PcUnlockRefusal::NotEnrolled),
         (FromPhoneRefusal::Busy, PcUnlockRefusal::Busy),
+        (FromPhoneRefusal::TooOften, PcUnlockRefusal::TooOften),
     ] {
         *pc.platform.unlock_from_phone_refusal.lock().unwrap() = Some(platform);
         match unlock_from_phone_when_local(&phone, pc_id).await {

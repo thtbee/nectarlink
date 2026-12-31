@@ -465,6 +465,7 @@
     <string name="pc_unlock_not_enrolled">Разблокировка этим телефоном не настроена для учётной записи на %1$s. Включите её в NectarLink на ПК.</string>
     <string name="pc_unlock_not_ready">Сейчас %1$s нельзя разблокировать отсюда. Перезапустите NectarLink на ПК и повторите попытку.</string>
     <string name="pc_unlock_busy">%1$s уже разблокируется. Повторите попытку через несколько секунд.</string>
+    <string name="pc_unlock_too_often">Слишком много запросов на разблокировку %1$s. Подождите 15 минут или разблокируйте его на ПК.</string>
     <string name="action_sleep_pc">Сон</string>
     <string name="action_hibernate_pc">Гибернация</string>
     <string name="action_phone_sound_on_pc">Звук телефона на ПК</string>

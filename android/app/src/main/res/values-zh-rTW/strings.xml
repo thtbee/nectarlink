@@ -463,6 +463,7 @@
     <string name="pc_unlock_not_enrolled">%1$s 上的帳戶尚未設定用這台手機解鎖。請在電腦的 NectarLink 中開啟。</string>
     <string name="pc_unlock_not_ready">現在無法從這裡解鎖 %1$s。請重新啟動電腦上的 NectarLink，然後重試。</string>
     <string name="pc_unlock_busy">%1$s 正在解鎖。請幾秒後重試。</string>
+    <string name="pc_unlock_too_often">要求解鎖 %1$s 的次數過多。請等待 15 分鐘，或直接在電腦上解鎖。</string>
     <string name="action_sleep_pc">睡眠</string>
     <string name="action_hibernate_pc">休眠</string>
     <string name="action_phone_sound_on_pc">在電腦上播放手機聲音</string>

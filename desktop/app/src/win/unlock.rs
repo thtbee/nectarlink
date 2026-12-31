@@ -168,7 +168,7 @@ pub(crate) fn request_from_phone(phone: DeviceId) -> Result<(), FromPhoneRefusal
     let mut starts = PHONE_STARTS.lock().unwrap_or_else(|e| e.into_inner());
     if locked_out || !may_start(&mut starts, now) {
         tracing::info!(locked_out, "unlock: a phone asks too often");
-        return Err(FromPhoneRefusal::NotReady);
+        return Err(FromPhoneRefusal::TooOften);
     }
     *request = Some((phone, now + Duration::from_secs(10)));
     Ok(())
