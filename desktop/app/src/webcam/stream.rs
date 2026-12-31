@@ -52,7 +52,29 @@ pub(super) fn take_active(s: &mut State) -> (Option<RemoteStop>, Option<Arc<Stop
     s.phase = Phase::Idle;
     s.owns_mirror = false;
     sync_mirror_tap(s);
-    (remote, s.local_stop.take())
+    (remote, take_local(s))
+}
+
+/// The local source's worker, to be stopped. It ends a moment later, and what the webcam does by
+/// then isn't its to change ([`local_over`]).
+fn take_local(s: &mut State) -> Option<Arc<StopSignal>> {
+    s.local_gen = 0;
+    s.local_stop.take()
+}
+
+/// The local source's worker with the number `gen_id` ended with `result`. Whether the webcam
+/// was still its own, and is off now.
+pub(super) fn local_over(s: &mut State, gen_id: u64, stopped: bool, result: Result<(), String>) -> bool {
+    if s.local_gen != gen_id {
+        return false;
+    }
+    s.local_stop = None;
+    s.phase = match result {
+        Err(reason) if !stopped => Phase::Ended { reason },
+        _ => Phase::Idle,
+    };
+    sync_mirror_tap(s);
+    true
 }
 
 /// Tells the phone to stop, on its own (nothing waits for it).
@@ -339,21 +361,10 @@ where
             publish_bgrx_frame(&label_for_cb, w, h, time_us, bgrx);
         });
         let result = worker(stop.clone(), cb);
-        let stopped_by_user = stop.is_stopped();
-        let changed = state(|s| {
-            if s.local_gen != gen_id {
-                return false;
-            }
-            s.local_stop = None;
-            s.phase = match result {
-                Err(reason) if !stopped_by_user => Phase::Ended { reason },
-                _ => Phase::Idle,
-            };
-            sync_mirror_tap(s);
-            true
-        });
+        let changed = state(|s| local_over(s, gen_id, stop.is_stopped(), result));
+        // Its last picture can have come after it was stopped.
+        refresh_idle_frame();
         if changed {
-            refresh_idle_frame();
             core_host::host().hub.changed(Changes::WEBCAM);
         }
     });
@@ -471,7 +482,7 @@ pub(super) fn yield_to_camera(
         _ => None,
     };
     s.owns_mirror = false;
-    (other, s.local_stop.take())
+    (other, take_local(s))
 }
 
 /// Stops what [`yield_to_camera`] ended on a phone.

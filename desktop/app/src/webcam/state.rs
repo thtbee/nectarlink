@@ -22,6 +22,7 @@ pub(super) struct State {
     /// Stop handle for a running local source worker (video file / PC window).
     pub(super) local_stop: Option<Arc<StopSignal>>,
     /// Generation counter for local source workers so an old worker cannot clear a newer session.
+    /// 0 once the worker was told to stop.
     pub(super) local_gen: u64,
     pub(super) addon_registered: bool,
     pub(super) addon_busy: bool,
