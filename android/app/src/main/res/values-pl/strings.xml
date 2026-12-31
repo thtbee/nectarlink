@@ -910,6 +910,8 @@
     <string name="webcam_zoom_label">Powiększenie %1$.1f×</string>
     <string name="webcam_resolution_label">Rozdzielczość</string>
     <string name="webcam_denied_text">Kamera tego telefonu jest wyłączona na urządzeniu %1$s.</string>
+    <string name="webcam_other_phone">Na urządzeniu %1$s kamerą jest inny telefon. Możesz tam przełączyć.</string>
+    <string name="mic_other_phone">Na urządzeniu %1$s mikrofonem jest inny telefon. Możesz tam przełączyć.</string>
     <string name="webcam_offline_hint">Aby przesyłać obraz, połącz %1$s z tą samą siecią.</string>
 
     <!-- Timeline -->

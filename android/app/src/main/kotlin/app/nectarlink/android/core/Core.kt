@@ -1485,6 +1485,12 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 pcMirror.failedThere(event.id)
             }
             is Event.PcMirrorRefused -> pcMirror.refusedThere(event.id)
+            is Event.OtherPhoneInUse -> sayAnywhere(
+                context.getString(
+                    if (event.camera) R.string.webcam_other_phone else R.string.mic_other_phone,
+                    _state.value.distinctName(event.id),
+                ),
+            )
             // Core keeps them only while the list is open on this phone.
             is Event.PcOutputs -> if (event.id in openPcOutputs) {
                 _pcOutputs.update { it + (event.id to event.outputs) }
@@ -4427,6 +4433,17 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 transfers.reportQueueFull(e)
             } catch (e: NectarlinkException) {
                 _messages.tryEmit(describe(e))
+            }
+        }
+    }
+
+    /** A message in the app, or over whatever is on screen while the app isn't. */
+    private fun sayAnywhere(text: String) {
+        if (ConnectionService.isProcessInForeground()) {
+            _messages.tryEmit(text)
+        } else {
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                runCatching { android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_LONG).show() }
             }
         }
     }

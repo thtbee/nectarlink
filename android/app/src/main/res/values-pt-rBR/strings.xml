@@ -899,6 +899,8 @@
     <string name="webcam_zoom_label">Zoom %1$.1f×</string>
     <string name="webcam_resolution_label">Resolução</string>
     <string name="webcam_denied_text">O uso da webcam está desativado para este celular em %1$s.</string>
+    <string name="webcam_other_phone">Outro celular é a webcam em %1$s. Você pode trocar por lá.</string>
+    <string name="mic_other_phone">Outro celular é o microfone em %1$s. Você pode trocar por lá.</string>
     <string name="webcam_offline_hint">Conecte %1$s à mesma rede para transmitir.</string>
 
     <!-- Timeline -->

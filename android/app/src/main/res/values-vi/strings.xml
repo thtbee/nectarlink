@@ -888,6 +888,8 @@
 <string name="webcam_zoom_label">Thu phóng %1$.1f×</string>
 <string name="webcam_resolution_label">Độ phân giải</string>
 <string name="webcam_denied_text">Webcam đã bị tắt cho điện thoại này trên %1$s.</string>
+    <string name="webcam_other_phone">Một điện thoại khác đang là webcam trên %1$s. Bạn có thể chuyển ở đó.</string>
+    <string name="mic_other_phone">Một điện thoại khác đang là micrô trên %1$s. Bạn có thể chuyển ở đó.</string>
 <string name="webcam_offline_hint">Kết nối %1$s vào cùng mạng để phát trực tuyến.</string>
 <!-- Timeline -->
 <string name="timeline_title">Timeline</string>

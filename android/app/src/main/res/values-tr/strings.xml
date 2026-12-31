@@ -898,6 +898,8 @@
     <string name="webcam_zoom_label">Yakınlaştırma %1$.1f×</string>
     <string name="webcam_resolution_label">Çözünürlük</string>
     <string name="webcam_denied_text">%1$s üzerinde bu telefon için web kamerası kapalı.</string>
+    <string name="webcam_other_phone">%1$s üzerinde web kamerası başka bir telefon. Oradan değiştirebilirsiniz.</string>
+    <string name="mic_other_phone">%1$s üzerinde mikrofon başka bir telefon. Oradan değiştirebilirsiniz.</string>
     <string name="webcam_offline_hint">Aktarmak için %1$s cihazını aynı ağa bağlayın.</string>
 
     <!-- Timeline -->

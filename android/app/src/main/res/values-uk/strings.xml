@@ -910,6 +910,8 @@
     <string name="webcam_zoom_label">Масштаб %1$.1f×</string>
     <string name="webcam_resolution_label">Роздільність</string>
     <string name="webcam_denied_text">Вебкамеру для цього телефона вимкнено на %1$s.</string>
+    <string name="webcam_other_phone">Вебкамера на %1$s — інший телефон. Перемкнути можна там.</string>
+    <string name="mic_other_phone">Мікрофон на %1$s — інший телефон. Перемкнути можна там.</string>
     <string name="webcam_offline_hint">Щоб почати трансляцію, під\'єднайте %1$s до тієї самої мережі.</string>
 
     <!-- Timeline -->
