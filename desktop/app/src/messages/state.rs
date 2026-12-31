@@ -127,6 +127,8 @@ pub(super) struct State {
     pub(super) visit: u64,
     /// The people whose conversation is offered to the page once it's listed.
     pub(super) wanted: Option<Vec<String>>,
+    /// The contact's name, when it's one person and the page they were picked on knew it.
+    pub(super) wanted_name: String,
     /// That conversation, listed: the page opens it or, with something being written, doesn't.
     pub(super) arrived: Option<Arrived>,
     /// A text notification being opened.
