@@ -503,7 +503,7 @@ fn defaults_save_every_key_except_the_ones_left_out_when_empty() {
 }
 
 #[test]
-fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
+fn a_saved_file_keeps_every_key() {
     let dir = tempfile::tempdir().unwrap();
     let path = Settings::path(dir.path());
     // Defaults everywhere (they are what sanitizing leaves as they are),
@@ -626,9 +626,10 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
         window_x: Some(180),
         window_y: Some(120),
         ring_sound: Some(PathBuf::from("bell.ogg")),
+        import_later: serde_json::Map::from_iter([("laterSetting".to_owned(), true.into())]),
         ..Settings::default()
     };
-    let expected = serde_json::to_value(&full).unwrap();
+    let mut expected = serde_json::to_value(&full).unwrap();
     let mut all: Vec<&str> = ALWAYS_SAVED_KEYS.iter().chain(SAVED_WHEN_SET_KEYS.iter()).copied().collect();
     all.sort_unstable();
     assert_eq!(sorted_keys(&expected), all, "every field is in the file");
@@ -694,25 +695,29 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
     file["automationRules"][0]["futureRuleOption"] = serde_json::json!("y");
     fs::write(&path, serde_json::to_string_pretty(&file).unwrap()).unwrap();
 
-    // They don't stop the file from loading, and saving drops them; every
-    // known key and value comes back exactly as it was.
+    // They don't stop the file from loading, and those at the top stay when it's
+    // saved; every known key and value comes back exactly as it was.
     let loaded = Settings::load(dir.path());
-    assert_eq!(loaded, full);
+    for key in ["someFutureSetting", "anotherFutureSetting"] {
+        expected[key] = file[key].clone();
+    }
+    assert_eq!(loaded.newer.len(), 2);
+    assert_eq!(Settings { newer: Unknown::new(), ..loaded.clone() }, full);
     assert!(set_aside(dir.path()).is_empty());
     loaded.save(dir.path()).unwrap();
     let saved: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
     assert_eq!(saved, expected);
 
-    // An update that changes nothing writes nothing, so a newer build's key
-    // stays on disk until something really changes.
+    // An update that changes nothing writes nothing, and one that does keeps
+    // a newer build's key too.
     fs::write(&path, r#"{ "theme": "graphite", "someFutureSetting": 1 }"#).unwrap();
     Settings::update(dir.path(), |_| {}).unwrap();
     let text = fs::read_to_string(&path).unwrap();
     assert!(text.contains("someFutureSetting"), "{text}");
     assert!(!text.contains("seed"), "{text}");
     Settings::update(dir.path(), |s| s.amoled = true).unwrap();
-    let saved: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
-    assert!(saved.get("someFutureSetting").is_none());
+    let mut saved: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    assert_eq!(saved.as_object_mut().unwrap().remove("someFutureSetting"), Some(1.into()));
     assert_eq!(saved["theme"], "graphite");
     assert_eq!(saved["amoled"], true);
     assert_eq!(sorted_keys(&saved), ALWAYS_SAVED_KEYS);
@@ -729,6 +734,61 @@ fn a_saved_file_keeps_every_known_key_and_drops_unknown_ones() {
         assert!(saved.get(legacy).is_none(), "{legacy}");
     }
     assert_eq!(sorted_keys(&saved), ALWAYS_SAVED_KEYS);
+}
+
+/// Back from a newer version for a while: its settings are there when it's installed again.
+#[test]
+fn settings_of_a_newer_version_outlast_every_way_of_saving() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = Settings::path(dir.path());
+    let newer = serde_json::json!({
+        "theme": "graphite",
+        "orbitView": true,
+        "orbitPlanets": [{ "name": "Mars", "moons": 2 }, null],
+    });
+    fs::write(&path, newer.to_string()).unwrap();
+    let is_there = |file: &Path| {
+        let saved: serde_json::Value = serde_json::from_slice(&fs::read(file).unwrap()).unwrap();
+        ["orbitView", "orbitPlanets"].iter().all(|key| saved[*key] == newer[*key])
+    };
+    Settings::update(dir.path(), |s| s.amoled = true).unwrap();
+    assert!(is_there(&path) && is_there(&dir.path().join("desktop-settings.last.json")));
+
+    // The Settings page hands over its own settings, which don't have them.
+    let page = Settings { amoled: true, ..Settings::default() };
+    save_changes(dir.path(), None, &page, || {});
+    assert!(is_there(&path));
+    let loaded = Settings::load(dir.path());
+    let changes = Patch::between(&loaded, &Settings { comb_motion: false, ..page }).unwrap();
+    assert!(changes.0.contains_key("combMotion") && !changes.0.contains_key("orbitView"));
+    let changed = changes.apply(&loaded).unwrap();
+    assert_eq!(changed.newer, loaded.newer);
+
+    // Another value that doesn't fit doesn't cost them either.
+    fs::write(
+        &path,
+        r#"{ "amoled": "very", "orbitView": true, "orbitPlanets": [{"name":"Mars","moons":2},null] }"#,
+    )
+    .unwrap();
+    Settings::update(dir.path(), |s| s.ui_scale = 125).unwrap();
+    assert!(is_there(&path));
+}
+
+#[test]
+fn a_damaged_file_leaves_no_heap_of_unknown_settings() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = Settings::path(dir.path());
+    let mut file = serde_json::json!({ "bad name": 1, "": 1, "early_name": 1, "Upper": 1 });
+    file["huge"] = "x".repeat(MAX_UNKNOWN_BYTES).into();
+    for n in 0..MAX_UNKNOWN + 50 {
+        file[format!("setting{n:04}")] = n.into();
+    }
+    fs::write(&path, file.to_string()).unwrap();
+    let kept = Settings::load(dir.path()).newer;
+    assert_eq!(kept.len(), MAX_UNKNOWN);
+    assert!(kept.keys().all(|key| key.starts_with("setting")));
+    Settings::update(dir.path(), |s| s.amoled = true).unwrap();
+    assert_eq!(Settings::load(dir.path()).newer, kept, "the same ones from then on");
 }
 
 #[test]

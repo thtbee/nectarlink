@@ -39,7 +39,7 @@ NectarLink persists all relational state in an embedded SQLite database (`nectar
 ├── messages-local.json           Conversations archived, deleted or marked unread here (desktop)
 ├── texts-backup/<phone id>.db    Texts and calls backup, each row sealed (desktop, opt-in)
 ├── contacts-backup/<phone id>.json  Where a contacts backup's files are; no contact in it (desktop, opt-in)
-├── desktop-settings.json         The app's settings (desktop)
+├── desktop-settings.json         The app's settings, with those of a newer version, 200 and 64 KiB at most (desktop)
 ├── desktop-settings.last.json    The same as last saved, for when that file is damaged or gone (desktop)
 ├── desktop-settings.old-<day>.json  A settings file with something in it that couldn't be read, 10 at most (desktop)
 └── api-token.json                256-bit Bearer token for opt-in localhost HTTP API (desktop)
@@ -124,7 +124,7 @@ When an Android notification uses `Notification.MessagingStyle` (such as WhatsAp
 
 In addition to SQLite conversation threads, the desktop app maintains fast JSON-backed stores for live toast rules and recent notifications:
 
-- `notification-rules.json`: Stores `Rules { history: bool, apps: BTreeMap<String, AppEntry> }` where each `AppEntry` maps `<package_name>` to `AppRule` (`Show`, `Quiet`, or `Hidden`).
+- `notification-rules.json`: Stores `Rules { history: bool, apps: BTreeMap<String, AppEntry> }` where each `AppEntry` maps `<package_name>` to `AppRule` (`Show`, `Quiet`, or `Hidden`). Fields of a newer version stay in an entry.
 - `notification-history.enc`: JSON sealed with `DataKey` (`core/nectarlink-core/src/data_key.rs`). Dismissed notifications for 1, 3, 7 or 30 days as chosen (1 by default), at most `HISTORY_PER_DAY = 300` a day and `MAX_HISTORY_EVER = 3000` in all (`desktop/app/src/state/history.rs`). Up to `MAX_NOTIFICATIONS = 200` current notifications are held in memory.
 - `notification-cleared.enc`: The device, key and post time of each notification cleared here, sealed the same way: a key can name a chat or a phone number.
 - **Taking over from 0.1.7:** a plain `notification-history.json` or `notification-cleared.json` is joined to the sealed list, which is written, flushed, read back and compared before the plain file goes. If the PC stops anywhere in between, both are there at the next start and the same notification counts once.

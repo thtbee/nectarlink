@@ -99,7 +99,7 @@ impl Settings {
             _ => rescue(&serde_json::from_str(text)?),
         };
         settings.move_tray_icon_default();
-        Ok((settings.sanitized(), lost))
+        Ok((transfer::take_kept(settings.sanitized()), lost))
     }
 
     /// Reads the settings file.

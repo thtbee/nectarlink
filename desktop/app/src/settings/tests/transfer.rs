@@ -273,7 +273,7 @@ fn bad_keys_are_skipped_and_the_rest_applies() {
     assert_eq!(
         imported.skipped,
         [
-            ("aSettingFromTheFuture".to_owned(), Skip::Unknown),
+            ("aSettingFromTheFuture".to_owned(), Skip::Later),
             ("batteryLowThreshold".to_owned(), Skip::Invalid),
             ("clipboardExcludedApps".to_owned(), Skip::Invalid),
             ("localApiEnabled".to_owned(), Skip::Excluded),
@@ -289,11 +289,50 @@ fn bad_keys_are_skipped_and_the_rest_applies() {
     assert_eq!(got.ui_scale, 125);
     assert!(got.nectar_island);
     // Everything else is as it was.
-    let expected = Settings { ui_scale: 125, nectar_island: true, ..current.clone() };
+    let import_later = Unknown::from_iter([("aSettingFromTheFuture".to_owned(), 1.into())]);
+    let expected = Settings { ui_scale: 125, nectar_island: true, import_later, ..current.clone() };
     assert_eq!(got, expected);
     assert_eq!(got.obs_password, current.obs_password);
     assert_eq!(got.pinned_apps, current.pinned_apps);
     assert!(got.local_api_enabled, "this PC's own, not the file's");
+}
+
+// A file from a newer version: what this one doesn't know waits for a version that does,
+// and goes along into a file saved here.
+#[test]
+fn settings_of_a_newer_version_wait_for_it() {
+    let text = file(serde_json::json!({ "uiScale": 125, "orbitView": true, "not a name": 1 }));
+    let imported = import(&text, &Settings::default()).unwrap();
+    assert_eq!(
+        imported.skipped,
+        [("not a name".to_owned(), Skip::Unknown), ("orbitView".to_owned(), Skip::Later)]
+    );
+    let dir = tempfile::tempdir().unwrap();
+    imported.settings.save(dir.path()).unwrap();
+    let loaded = Settings::load(dir.path());
+    assert_eq!(loaded, imported.settings);
+    let exported: serde_json::Value = serde_json::from_str(&export(&loaded, "0.1.9")).unwrap();
+    assert_eq!(exported["settings"]["orbitView"], true);
+
+    // What's only in this PC's own file may be private there: it never goes in one.
+    let own = Settings { newer: Unknown::from_iter([("orbitToken".to_owned(), "s".into())]), ..loaded };
+    assert!(!export(&own, "0.1.9").contains("orbitToken"));
+    assert_eq!(import(&text, &own).unwrap().settings.newer, own.newer, "an import leaves it alone");
+}
+
+// Once a version knows them, they're held to the same rules as in any import.
+#[test]
+fn what_waited_is_checked_like_an_import() {
+    let dir = tempfile::tempdir().unwrap();
+    let waiting = serde_json::json!({ "importLater": {
+        "uiScale": 125, "theme": 7, "syncPasswords": true, "localApiEnabled": true, "orbitView": true,
+    }});
+    std::fs::write(dir.path().join("desktop-settings.json"), waiting.to_string()).unwrap();
+    let loaded = Settings::load(dir.path());
+    assert_eq!(loaded.ui_scale, 125);
+    assert_eq!(loaded.theme, Theme::default());
+    assert!(!loaded.sync_passwords && !loaded.local_api_enabled);
+    assert_eq!(loaded.import_later.keys().collect::<Vec<_>>(), ["orbitView"]);
 }
 
 // A settings file from anywhere, made by hand too, neither turns adb commands on nor brings

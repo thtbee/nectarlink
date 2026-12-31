@@ -463,10 +463,15 @@ pub(super) struct Patch(
 );
 
 impl Patch {
-    /// The keys whose value differs between `base` and `new`.
+    /// The keys whose value differs between `base` and `new`. Not what's kept for a newer
+    /// version: whoever made `new` may not have it, and nothing here changes it.
     pub(super) fn between(base: &Settings, new: &Settings) -> serde_json::Result<Patch> {
-        let base = settings_object(base)?;
-        let new = settings_object(new)?;
+        let known = |settings: &Settings| {
+            let mut object = settings_object(settings)?;
+            object.retain(|key, _| key != IMPORT_LATER && !settings.newer.contains_key(key));
+            serde_json::Result::Ok(object)
+        };
+        let (base, new) = (known(base)?, known(new)?);
         let mut changes = std::collections::BTreeMap::new();
         for (key, value) in &new {
             if base.get(key) != Some(value) {
@@ -511,6 +516,23 @@ impl Patch {
     }
 }
 
+/// [`Settings::import_later`] in the file.
+const IMPORT_LATER: &str = "importLater";
+
+/// Puts `new` in the place of `saved`, which keeps what it has for a newer version.
+fn replace_known(saved: &mut Settings, new: &Settings) {
+    *saved = Settings {
+        import_later: std::mem::take(&mut saved.import_later),
+        newer: std::mem::take(&mut saved.newer),
+        ..new.clone()
+    };
+}
+
+/// Saves what's kept of imported files for a newer version ([`Settings::import_later`]).
+pub fn save_import_later(dir: &Path, kept: Unknown) {
+    save_value_in_background(dir, IMPORT_LATER, |settings| settings.import_later = kept);
+}
+
 /// `settings` as the settings file holds them.
 pub(super) fn settings_object(
     settings: &Settings,
@@ -541,7 +563,7 @@ pub fn save_changes(dir: &Path, base: Option<&Settings>, settings: &Settings, af
     let store = current_store();
     if !store.keeps(dir) {
         // Not the folder whose settings this process keeps: written whole, here.
-        match Settings::update(dir, |saved| *saved = settings.clone()) {
+        match Settings::update(dir, |saved| replace_known(saved, settings)) {
             Ok(()) => after_save(),
             Err(e) => tracing::warn!(error = %e, "can't save preferences"),
         }
@@ -556,7 +578,7 @@ pub fn save_changes(dir: &Path, base: Option<&Settings>, settings: &Settings, af
         Err(e) => {
             // Never with fields this build saves; then the whole settings, as before.
             tracing::error!(error = %e, "can't tell what changed in the preferences; saving them whole");
-            match Settings::update(dir, |saved| *saved = settings.clone()) {
+            match Settings::update(dir, |saved| replace_known(saved, settings)) {
                 Ok(()) => after_save(),
                 Err(e) => tracing::warn!(error = %e, "can't save preferences"),
             }

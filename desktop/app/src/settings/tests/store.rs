@@ -366,7 +366,7 @@ fn a_burst_of_changes_from_the_page_is_one_save() {
 }
 
 #[test]
-fn a_newer_builds_key_stays_until_a_queued_change_changes_the_file() {
+fn a_newer_builds_key_stays_through_queued_changes() {
     let _store = ScopedStore::new();
     let dir = tempfile::tempdir().unwrap();
     let path = Settings::path(dir.path());
@@ -381,8 +381,17 @@ fn a_newer_builds_key_stays_until_a_queued_change_changes_the_file() {
 
     save_in_background(dir.path(), |s| s.amoled = true);
     assert!(flush(FLUSH));
-    let on_disk: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
-    assert!(on_disk.get("someFutureSetting").is_none());
+    // As the Settings page does, which hands over settings without it.
+    let changed = Settings { newer: Unknown::new(), comb_motion: false, ..page.clone() };
+    save_changes(dir.path(), Some(&page), &changed, || {});
+    save_import_later(dir.path(), Unknown::from_iter([("orbitView".to_owned(), true.into())]));
+    assert_eq!(planned(dir.path()).import_later.len(), 1, "also before it's on disk");
+    assert!(flush(FLUSH));
+    let mut on_disk: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    let object = on_disk.as_object_mut().unwrap();
+    assert_eq!(object.remove("someFutureSetting"), Some(1.into()));
+    assert_eq!(object.remove("importLater"), Some(serde_json::json!({ "orbitView": true })));
+    assert_eq!(on_disk["combMotion"], false);
     assert_eq!(on_disk["theme"], "graphite");
     assert_eq!(on_disk["amoled"], true);
     assert_eq!(sorted_keys(&on_disk), ALWAYS_SAVED_KEYS);
