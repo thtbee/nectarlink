@@ -96,7 +96,7 @@ enum Ours {
     #[default]
     No,
     Running,
-    /// It ended, or never came to be: stopped on the phone, declined, or lost.
+    /// It ended, or never came to be: stopped on the phone, or declined.
     Ended,
 }
 
@@ -163,6 +163,19 @@ impl CameraDemand {
         self.ours = Ours::No;
         if let Some(opening) = &mut self.opening {
             opening.settled = true;
+        }
+    }
+
+    /// The connection to the phone went while its camera ran, or was asked for. One started here
+    /// starts again once the phone is back, as long as the app still has the camera open: nobody
+    /// stopped it.
+    pub fn lost(&mut self) {
+        if self.ours != Ours::Running {
+            return;
+        }
+        self.ours = Ours::No;
+        if let Some(opening) = &mut self.opening {
+            opening.settled = false;
         }
     }
 
@@ -355,6 +368,43 @@ mod tests {
         assert_eq!(clock.tick(205_000, READY), Act::Nothing);
         assert_eq!(clock.tick(209_000, READY), Act::Stop);
         assert_eq!(clock.tick(210_000, READY), Act::Nothing);
+    }
+
+    #[test]
+    fn a_camera_lost_with_its_connection_starts_again_in_the_same_call() {
+        let mut clock = Clock::started_at(0);
+        clock.beat(3000, ON);
+        clock.demand.lost();
+        // The phone isn't back yet.
+        for ms in (4000..9000).step_by(1000) {
+            assert_eq!(clock.beat(ms, NOT_ALLOWED), Act::Nothing);
+        }
+        assert_eq!(clock.beat(9000, READY), Act::Start);
+        // Still the one started here: it stops when the call ends.
+        clock.beat(10_000, ON);
+        assert_eq!(clock.tick(20_000, ON), Act::Stop);
+
+        // The call ended while the phone was away: nothing starts, and nothing is left to stop.
+        let mut clock = Clock::started_at(0);
+        clock.beat(3000, ON);
+        clock.demand.lost();
+        assert_eq!(clock.tick(8000, READY), Act::Nothing);
+        assert_eq!(clock.tick(30_000, READY), Act::Nothing);
+        assert_eq!(clock.demand.look_in(), None, "back to sleep");
+    }
+
+    #[test]
+    fn a_lost_connection_brings_back_nothing_the_user_started_or_stopped() {
+        // Theirs.
+        let mut clock = Clock::new();
+        clock.beat(0, ON);
+        clock.demand.lost();
+        assert_eq!(clock.beat(5000, READY), Act::Nothing);
+        // Declined, and the phone goes away after that.
+        let mut clock = Clock::started_at(0);
+        clock.beat(3000, READY);
+        clock.demand.lost();
+        assert_eq!(clock.beat(9000, READY), Act::Nothing);
     }
 
     #[test]

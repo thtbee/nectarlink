@@ -1035,6 +1035,13 @@ impl SendEnd {
     }
 }
 
+/// Whether a stream can't be read any more because the connection it came over is gone.
+pub(crate) fn connection_lost(error: &nectarlink_protocol::ProtocolError) -> bool {
+    matches!(error, nectarlink_protocol::ProtocolError::Io(io)
+        if io.get_ref().and_then(|inner| inner.downcast_ref::<iroh::endpoint::ReadError>())
+            .is_some_and(|e| matches!(e, iroh::endpoint::ReadError::ConnectionLost(_))))
+}
+
 /// How this side stopped showing (or playing) a mirroring it received.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum ShowEnd {
@@ -1056,10 +1063,11 @@ pub(super) enum ShowEnd {
 impl ShowEnd {
     /// How a stream that can't be read any more ended.
     pub(super) fn failed(error: &nectarlink_protocol::ProtocolError) -> Self {
-        let lost = matches!(error, nectarlink_protocol::ProtocolError::Io(io)
-            if io.get_ref().and_then(|inner| inner.downcast_ref::<iroh::endpoint::ReadError>())
-                .is_some_and(|e| matches!(e, iroh::endpoint::ReadError::ConnectionLost(_))));
-        if lost { Self::ConnectionLost(error.to_string()) } else { Self::Failed(error.to_string()) }
+        if connection_lost(error) {
+            Self::ConnectionLost(error.to_string())
+        } else {
+            Self::Failed(error.to_string())
+        }
     }
 
     /// The log's reason code and the error, if any.

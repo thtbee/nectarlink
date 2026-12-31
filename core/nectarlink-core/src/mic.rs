@@ -78,8 +78,9 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
         return refuse(send, recv.into_inner());
     };
     let stopped = shared.new_mic_stop(&peer);
-    shared.emit(NodeEvent::Mic { device: peer, on: true });
+    shared.emit(NodeEvent::Mic { device: peer, on: true, lost: false });
     sink.config(config);
+    let mut lost = false;
     loop {
         let packet = tokio::select! {
             _ = stopped.notified() => break,
@@ -97,6 +98,7 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
             Ok(None) => break,
             Err(e) => {
                 tracing::debug!(error = %e, "microphone stream ended");
+                lost = crate::mirror::connection_lost(&e);
                 break;
             }
         }
@@ -105,7 +107,7 @@ pub(crate) async fn receive(shared: Arc<Shared>, peer: DeviceId, mut send: SendS
     let _ = send.finish();
     if shared.clear_mic_stop(&peer, &stopped) {
         sink.ended();
-        shared.emit(NodeEvent::Mic { device: peer, on: false });
+        shared.emit(NodeEvent::Mic { device: peer, on: false, lost });
     }
 }
 
@@ -143,7 +145,7 @@ pub(crate) async fn handle(shared: &Arc<Shared>, session: &Arc<Session>, env: &E
             // declines before any sound came has no stream to stop, but the PC still
             // hears that the microphone is off, so it stops waiting.
             if !shared.stop_mic(&peer) {
-                shared.emit(NodeEvent::Mic { device: peer, on: false });
+                shared.emit(NodeEvent::Mic { device: peer, on: false, lost: false });
             }
             // Waited for, so a start right after it can't run first and be stopped by it.
             let _ = tokio::task::spawn_blocking(move || platform.mic_stop_requested(&peer)).await;

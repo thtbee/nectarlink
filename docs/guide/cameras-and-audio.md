@@ -60,6 +60,7 @@ On Windows, the phone's camera can start by itself when an app opens **NectarLin
 - It starts once an app has had the camera open for about two seconds, so an app that only lists your cameras, or a page that looks at one for a moment, doesn't turn it on. Until the picture arrives, the app shows that the camera is starting.
 - It stops about ten seconds after the last app closes the camera. Going from a call's lobby into the call doesn't restart it.
 - **The phone still decides.** It shows the same request as **Start webcam**, and the camera starts when you tap it. For no tap at all, even with the phone locked, turn on **Start the camera and microphone without asking** for that PC on the phone (`Elevated`). If the screen doesn't open in time, with the phone in a pocket for example, the request stays on the phone for you to tap. The **Stop** notification and Android's camera dot show as always.
+- When the phone loses its connection for a moment, its camera starts again as soon as it's back, as long as the app still has the camera open. If the phone asks first, it asks again.
 - A webcam you started yourself isn't stopped. One you stop, on the PC or the phone, or a request you decline, isn't started again until the app closes the camera and opens it anew.
 - It uses the phone chosen in **Settings › Camera**, while that phone is connected over a network or a cable and allows its camera. If it connects while the app is still waiting, the camera starts then. A phone screen, a video file or a window as the source still starts by hand.
 
@@ -176,6 +177,7 @@ On Windows and Linux, the phone's microphone can start by itself when an app ope
 - It starts once an app has recorded for two to three seconds, so a page that only asks for permission doesn't turn it on. Until the phone's microphone is on, the app hears silence.
 - It stops about ten seconds after the last app closes the microphone.
 - **The phone still decides.** It shows the same request as **Start**, and the microphone starts when you tap it, or right away with **Start the camera and microphone without asking** on for that PC (`Elevated`). The **Stop** notification and Android's microphone dot show as always.
+- When the phone loses its connection for a moment, its microphone starts again as soon as it's back, as long as the app still records. If the phone asks first, it asks again.
 - A microphone you started yourself isn't stopped. One you stop, on the PC or the phone, or a request you decline, isn't started again until the app closes the microphone and opens it anew.
 - It uses the first connected phone that allows its microphone, the same one **Start** in Settings asks. Bluetooth alone isn't enough.
 - An app that listens all the time, such as voice control, keeps the phone's microphone on while it's set to this one. Pick another microphone in that app, or as the system's default. Windows' own sound settings can count as an app too while they show the microphone's level.

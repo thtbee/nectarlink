@@ -47,6 +47,11 @@ pub(super) fn by_hand() {
     demand(CameraDemand::by_hand);
 }
 
+/// The phone went away while its microphone was on, or was asked for.
+pub(super) fn lost() {
+    demand(CameraDemand::lost);
+}
+
 /// Watches the microphone if the switch is on. Called when the switch, the
 /// output or what plays into it changes.
 pub(super) fn sync() {

@@ -39,6 +39,11 @@ pub(super) fn by_hand() {
     demand(CameraDemand::by_hand);
 }
 
+/// The phone went away while its camera ran, or was asked for.
+pub(super) fn lost() {
+    demand(CameraDemand::lost);
+}
+
 /// The user started the webcam: with the switch on, something may have kept it from
 /// starting by itself, and an old camera file says nothing at all.
 pub(super) fn started_by_hand() {

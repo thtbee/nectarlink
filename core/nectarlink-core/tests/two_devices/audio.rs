@@ -527,15 +527,25 @@ async fn a_phone_can_start_its_microphone_for_a_pc_itself() {
         .unwrap();
     assert_eq!(sent, MirrorSend::Queued);
     let device = wait_for(&mut pc, "mic on", |e| match e {
-        NodeEvent::Mic { device, on: true } => Some(*device),
+        NodeEvent::Mic { device, on: true, .. } => Some(*device),
         _ => None,
     })
     .await;
     assert_eq!(device, phone_id);
     assert!(phone.platform.mic_asks.lock().unwrap().is_empty(), "nobody was asked");
 
-    pc.node.shutdown().await;
+    // The phone is gone in the middle of it: the PC hears that nobody stopped it.
     phone.node.shutdown().await;
+    wait_for(&mut pc, "the microphone lost", |e| {
+        matches!(
+            e,
+            NodeEvent::Mic { on: false, lost: true, .. }
+                | NodeEvent::LinkChanged { link: LinkState::Offline { .. }, .. }
+        )
+        .then_some(())
+    })
+    .await;
+    pc.node.shutdown().await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -551,7 +561,8 @@ async fn a_pc_hears_when_the_phone_declines_its_microphone_request() {
     // The user taps Not now: no sound ever came, and the PC stops waiting.
     phone.node.mic_stop(pc_id).await;
     let device = wait_for(&mut pc, "mic off", |e| match e {
-        NodeEvent::Mic { device, on: false } => Some(*device),
+        // A no, not a connection that went.
+        NodeEvent::Mic { device, on: false, lost: false } => Some(*device),
         _ => None,
     })
     .await;
