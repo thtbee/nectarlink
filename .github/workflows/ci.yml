@@ -264,12 +264,12 @@ jobs:
           arch: win64_msvc2022_64
           save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Clippy
-        run: cargo clippy --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov --all-targets -- -D warnings
+        run: cargo clippy --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update --all-targets -- -D warnings
       # Together, so the shared crates and the generated C++ compile once.
       - name: Build the tests and the app
-        run: cargo build --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov --bins --tests
+        run: cargo build --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update --bins --tests
       - name: Tests
-        run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov
+        run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update
       # Moves and deletes files as people do, in a sync root of its own that Windows really
       # serves. A process of its own: the app's core is one per process.
       - name: The phone's folder in File Explorer
@@ -278,7 +278,7 @@ jobs:
         timeout-minutes: 10
         env:
           NECTARLINK_TEST_SYNC_ROOT: "1"
-        run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov --bin nectarlink-desktop -- --ignored --exact --nocapture storage::imp::win::explorer_tests::what_people_do_with_the_phones_folder
+        run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update --bin nectarlink-desktop -- --ignored --exact --nocapture storage::imp::win::explorer_tests::what_people_do_with_the_phones_folder
       # The release jobs check their builds have none of it; this shows the check finds it.
       - name: The debug build has the dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py --expect-present target/debug/nectarlink-desktop.exe
@@ -390,10 +390,18 @@ jobs:
           CARGO_PROFILE_RELEASE_DEBUG: limited
           CARGO_PROFILE_RELEASE_STRIP: none
         run: cargo build --locked --release ${{ needs.changes.outputs.fast_profile == 'true' && '--config profile.release.package.nectarlink-desktop.codegen-units=16' || '' }} -p nectarlink-desktop -p nectarlink-mcp -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov
+      - name: Release build of the updater, with the C runtime in it
+        shell: pwsh
+        env:
+          CARGO_PROFILE_RELEASE_DEBUG: limited
+          CARGO_PROFILE_RELEASE_STRIP: none
+        run: ./scripts/build-updater.ps1
       - name: The release build has no dev-only QML loading
         run: python3 scripts/check-no-dev-qml.py target/release/nectarlink-desktop.exe
+      - name: The updater reads no feed but the project's
+        run: python3 scripts/check-no-test-feed.py target/updater/release/nectarlink-updater.exe
       - name: The release build names no folder of this machine
-        run: python3 scripts/check-build-paths.py target/release/nectarlink-desktop.exe target/release/nectarlink-agent.exe target/release/nectarlink_vcam.dll target/release/nectarlink_credprov.dll target/release/nectarlink_shellmenu.dll target/release/nectarlink_thumbprov.dll
+        run: python3 scripts/check-build-paths.py target/release/nectarlink-desktop.exe target/release/nectarlink-agent.exe target/release/nectarlink_vcam.dll target/release/nectarlink_credprov.dll target/release/nectarlink_shellmenu.dll target/release/nectarlink_thumbprov.dll target/updater/release/nectarlink-updater.exe
       - name: Install NSIS
         shell: pwsh
         run: ./scripts/install-nsis.ps1
@@ -733,9 +741,9 @@ jobs:
           arch: ${{ matrix.arch == 'arm64' && 'linux_gcc_arm64' || 'linux_gcc_64' }}
           save: ${{ matrix.arch == 'x64' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Clippy
-        run: cargo clippy --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-pam-unlock --all-targets -- -D warnings
+        run: cargo clippy --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update -p nectarlink-pam-unlock --all-targets -- -D warnings
       - name: Tests
-        run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-pam-unlock
+        run: cargo test --locked -p nectarlink-desktop -p nectarlink-vcam -p nectarlink-credprov -p nectarlink-shellmenu -p nectarlink-thumbprov -p nectarlink-update -p nectarlink-pam-unlock
       - name: PAM authentication smoke test
         run: |
           cargo build --locked -p nectarlink-pam-unlock

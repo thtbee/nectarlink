@@ -74,6 +74,7 @@ const QML: &[&str] = &[
     "qml/components/DeckBadge.qml",
     "qml/components/Divider.qml",
     "qml/components/GlassRim.qml",
+    "qml/components/GoBackSheet.qml",
     "qml/components/HdcControl.qml",
     "qml/components/PageColumn.qml",
     "qml/components/HeldValue.qml",
@@ -920,6 +921,7 @@ fn main() {
             "cpp/quit_watch.cpp",
             "cpp/closing_click.cpp",
             "cpp/drawing.cpp",
+            "cpp/trial.cpp",
             "cpp/input_region.h",
             "cpp/input_region.cpp",
             "cpp/native_window.h",
@@ -1067,6 +1069,7 @@ fn main() {
     println!("cargo:rerun-if-changed=cpp/quit_watch.cpp");
     println!("cargo:rerun-if-changed=cpp/closing_click.cpp");
     println!("cargo:rerun-if-changed=cpp/drawing.cpp");
+    println!("cargo:rerun-if-changed=cpp/trial.cpp");
     println!("cargo:rerun-if-changed=cpp/frame_stats.h");
     println!("cargo:rerun-if-changed=cpp/input_region.h");
     println!("cargo:rerun-if-changed=cpp/input_region.cpp");

@@ -848,6 +848,22 @@ Item {
                 verify(page.sectionItem(sectionIds[i]).loaded, sectionIds[i])
         }
 
+        function test_a_failed_trial_offers_the_download_page() {
+            Updater.canUpdate = true
+            const page = make()
+            tryVerify(() => page.sectionItem("updates").loaded)
+            const last = (byHand) => JSON.stringify({ version: "0.2.0", at: 1800000000, why: "It didn't run on this PC.", byHand: byHand })
+            page.showSection("updates")
+            const button = findChild(page, "downloadPageButton")
+            verify(button)
+            for (const byHand of [false, true]) {
+                Updater.lastUpdate = last(byHand)
+                compare(button.visible, byHand)
+            }
+            Updater.lastUpdate = ""
+            Updater.canUpdate = false
+        }
+
         function test_a_link_builds_its_section_at_once() {
             const page = make()
             verify(!page.sectionItem("clipboard").loaded)
