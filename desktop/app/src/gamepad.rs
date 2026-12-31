@@ -438,7 +438,7 @@ mod backend {
     use nectarlink_core::{PadRumble, PadState};
 
     use super::Feel;
-    use crate::linux::wake::Waker;
+    use crate::platform::wake::Waker;
 
     const EV_SYN: u16 = 0x00;
     const EV_KEY: u16 = 0x01;
