@@ -323,7 +323,7 @@ fn re_pairing_with_an_install_id_replaces_the_old_entry() {
 
     // An online peer in skip_ids is not deleted when another peer claims the same install_id.
     let online_new = DeviceId([0x05; 32]);
-    store.upsert_peer_skipping(&online_new, &phone, None, 250, &[new]).unwrap();
+    store.upsert_peer_skipping(&online_new, &phone, &Place::default(), 250, &[new]).unwrap();
     let mut both: Vec<DeviceId> = store.list_peers().unwrap().into_iter().map(|p| p.id).collect();
     both.sort_by_key(|id| id.0);
     assert_eq!(both, vec![new, online_new], "skipped online peer is preserved");
@@ -335,6 +335,11 @@ fn re_pairing_with_an_install_id_replaces_the_old_entry() {
     store.upsert_peer(&DeviceId([0x03; 32]), &bad, 300).unwrap();
     store.upsert_peer(&DeviceId([0x04; 32]), &bad, 400).unwrap();
     assert_eq!(store.list_peers().unwrap().len(), 3);
+}
+
+/// Where a PC's app says it runs.
+fn place(account: Option<&str>, computer: Option<&str>) -> Place {
+    Place { account: account.map(Into::into), computer: computer.map(Into::into) }
 }
 
 /// The phone's side of every mix of PC versions: which of two pairings with one PC's
@@ -370,12 +375,12 @@ fn two_accounts_on_one_pc_both_stay_and_a_reinstalled_one_is_replaced() {
     for &(what, first, learned, second, connected, paired, restarted) in cases {
         let dir = tempfile::tempdir().unwrap();
         let store = Store::open(dir.path()).unwrap();
-        store.upsert_peer_skipping(&old, &pc, first, 100, &[]).unwrap();
+        store.upsert_peer_skipping(&old, &pc, &place(first, None), 100, &[]).unwrap();
         if let Some(account) = learned {
-            store.learn_account(&old, account).unwrap();
+            store.learn_place(&old, &place(Some(account), None)).unwrap();
         }
         let online: &[DeviceId] = if connected { &[old] } else { &[] };
-        let replaced = store.upsert_peer_skipping(&new, &pc, second, 200, online).unwrap();
+        let replaced = store.upsert_peer_skipping(&new, &pc, &place(second, None), 200, online).unwrap();
         let left = |store: &Store| store.list_peers().unwrap().len();
         assert_eq!(left(&store), paired, "{what}: paired");
         assert_eq!(replaced, if paired == 1 { vec![old] } else { vec![] }, "{what}");
@@ -387,32 +392,105 @@ fn two_accounts_on_one_pc_both_stay_and_a_reinstalled_one_is_replaced() {
     }
 }
 
+/// Two laptops with a copy of one Windows have one install ID and one account. What their
+/// hardware says tells them apart, once both said it; a reinstall on one still replaces.
 #[test]
-fn a_paired_pc_says_its_account_once_and_unpairing_forgets_it() {
+fn two_pcs_with_a_copy_of_one_windows_both_stay_and_a_reinstalled_one_is_replaced() {
+    const ACCOUNT: Option<&str> = Some("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+    const ONE: Option<&str> = Some("11111111111111111111111111111111");
+    const TWO: Option<&str> = Some("22222222222222222222222222222222");
+    let (old, new) = (DeviceId([0x01; 32]), DeviceId([0x02; 32]));
+    let pc = DeviceInfo {
+        kind: DeviceKind::Laptop,
+        os: "windows".into(),
+        install_id: Some("0123456789abcdef0123456789abcdef".into()),
+        ..info("PC")
+    };
+    // (what, the first pairing's computer, learned after an update, the second's,
+    //  the first is connected while the second is paired) -> (after pairing, after a restart)
+    type Case =
+        (&'static str, Option<&'static str>, Option<&'static str>, Option<&'static str>, bool, usize, usize);
+    let cases: &[Case] = &[
+        ("reinstalled", ONE, None, ONE, false, 1, 1),
+        ("reinstalled, the old one still shown as connected", ONE, None, ONE, true, 2, 1),
+        ("two PCs", ONE, None, TWO, false, 2, 2),
+        ("two PCs, both connected", ONE, None, TWO, true, 2, 2),
+        ("updated and connected since, reinstalled", None, ONE, ONE, false, 1, 1),
+        ("updated and connected since, two PCs", None, ONE, TWO, false, 2, 2),
+        ("reinstalled with the update, never connected in between", None, None, ONE, false, 1, 1),
+        ("the first on 0.1.8, both connected", None, None, TWO, true, 2, 2),
+        ("rolled back to 0.1.8 and reinstalled", ONE, None, None, false, 1, 1),
+    ];
+    for &(what, first, learned, second, connected, paired, restarted) in cases {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(dir.path()).unwrap();
+        store.upsert_peer_skipping(&old, &pc, &place(ACCOUNT, first), 100, &[]).unwrap();
+        store.learn_place(&old, &place(ACCOUNT, learned)).unwrap();
+        let online: &[DeviceId] = if connected { &[old] } else { &[] };
+        let replaced = store.upsert_peer_skipping(&new, &pc, &place(ACCOUNT, second), 200, online).unwrap();
+        let left = |store: &Store| store.list_peers().unwrap().len();
+        assert_eq!(left(&store), paired, "{what}: paired");
+        assert_eq!(replaced, if paired == 1 { vec![old] } else { vec![] }, "{what}");
+        assert!(store.is_paired(&new).unwrap(), "{what}: the one just paired stays");
+        drop(store);
+        for _ in 0..2 {
+            assert_eq!(left(&Store::open(dir.path()).unwrap()), restarted, "{what}: restarted");
+        }
+    }
+}
+
+/// One that didn't say which PC it is must not bring two together that did.
+#[test]
+fn a_pairing_that_cant_say_which_pc_it_is_joins_no_others() {
+    let dir = tempfile::tempdir().unwrap();
+    let pc = DeviceInfo {
+        kind: DeviceKind::Laptop,
+        os: "windows".into(),
+        install_id: Some("0123456789abcdef0123456789abcdef".into()),
+        ..info("PC")
+    };
+    let account = Some("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+    let ids = [DeviceId([0x01; 32]), DeviceId([0x02; 32]), DeviceId([0x03; 32])];
+    {
+        let store = Store::open(dir.path()).unwrap();
+        for (at, (id, computer)) in
+            (100i64..).zip(ids.iter().zip([None, Some("1".repeat(32)), Some("2".repeat(32))]))
+        {
+            store.upsert_peer_skipping(id, &pc, &place(account, computer.as_deref()), at, &ids).unwrap();
+        }
+    }
+    assert_eq!(Store::open(dir.path()).unwrap().list_peers().unwrap().len(), 3);
+}
+
+#[test]
+fn a_paired_pc_says_its_place_once_and_unpairing_forgets_it() {
     const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     const B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
     let store = Store::in_memory().unwrap();
     let id = DeviceId([0x01; 32]);
-    let kept = || -> Option<String> {
-        store
-            .with(|c| {
-                c.query_row("SELECT value FROM meta WHERE key = ?1", [account_key(&id)], |r| r.get(0))
-                    .optional()
-            })
-            .unwrap()
+    let kept = || -> Place {
+        let read = |key: String| -> Option<String> {
+            store
+                .with(|c| {
+                    c.query_row("SELECT value FROM meta WHERE key = ?1", [&key], |r| r.get(0)).optional()
+                })
+                .unwrap()
+        };
+        Place { account: read(account_key(&id)), computer: read(computer_key(&id)) }
     };
-    store.learn_account(&id, A).unwrap();
-    assert_eq!(kept(), None, "not paired");
+    let (a, b) = (place(Some(A), Some(B)), place(Some(B), Some(A)));
+    store.learn_place(&id, &a).unwrap();
+    assert_eq!(kept(), Place::default(), "not paired");
     store.upsert_peer(&id, &info("PC"), 100).unwrap();
-    store.learn_account(&id, A).unwrap();
-    store.learn_account(&id, B).unwrap();
-    assert_eq!(kept().as_deref(), Some(A), "it can't become another account later");
+    store.learn_place(&id, &a).unwrap();
+    store.learn_place(&id, &b).unwrap();
+    assert_eq!(kept(), a, "it can't become another one later");
     store.upsert_peer(&id, &info("PC"), 200).unwrap();
-    assert_eq!(kept().as_deref(), Some(A), "paired again with a version that doesn't say");
-    store.upsert_peer_skipping(&id, &info("PC"), Some(B), 300, &[]).unwrap();
-    assert_eq!(kept().as_deref(), Some(B), "paired again");
+    assert_eq!(kept(), a, "paired again with a version that doesn't say");
+    store.upsert_peer_skipping(&id, &info("PC"), &b, 300, &[]).unwrap();
+    assert_eq!(kept(), b, "paired again");
     store.remove_peer_with_queue(&id).unwrap();
-    assert_eq!(kept(), None);
+    assert_eq!(kept(), Place::default());
 }
 
 #[test]

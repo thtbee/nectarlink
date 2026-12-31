@@ -47,6 +47,10 @@ pub struct NodeConfig {
     /// It never leaves this device: each peer gets a hash of it made for that peer
     /// alone, and only with an install ID in `device`. `None` on phones.
     pub account: Option<String>,
+    /// On a computer, what its hardware says it is (the UUID in its firmware), so two
+    /// computers with a copy of one system stay two devices. Goes out as `account` does:
+    /// only as a hash made for each peer. `None` where the system doesn't tell.
+    pub computer: Option<String>,
     /// The app version, e.g. "0.1.0".
     pub app_version: String,
     /// This device's power level (phones) or [`PowerLevel::NotApplicable`].
@@ -223,6 +227,7 @@ impl NodeConfig {
             data_dir: data_dir.into(),
             device,
             account: None,
+            computer: None,
             app_version: app_version.into(),
             power: PowerLevel::NotApplicable,
             away_mode: false,
