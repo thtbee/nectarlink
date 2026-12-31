@@ -73,9 +73,27 @@ class AppDisplay(
     var displayId: Int = -1
         private set
 
-    /** Streams until [stop] or until [out] fails; starts [pkg] on the display first (or mirrors the main screen when `pkg == "-"`). */
-    fun run(pkg: String, out: OutputStream, userId: Int = 0, cloned: Boolean = false) {
+    /**
+     * Streams until [stop] or until [out] fails; starts [pkg] on the display first (or mirrors the
+     * main screen when `pkg == "-"`). With [continues], it goes on with what the app has open on
+     * the phone, where there is something ([OpenOnPhone]). With [unlessInFront], it ends at once
+     * when the phone's own screen shows the app.
+     */
+    fun run(
+        pkg: String,
+        out: OutputStream,
+        userId: Int = 0,
+        cloned: Boolean = false,
+        continues: Boolean = false,
+        unlessInFront: Boolean = false,
+    ) {
         val fullScreen = pkg == "-"
+        val openOnPhone = if (fullScreen) null else OpenOnPhone.forWindow(pkg, userId)
+        if (unlessInFront && openOnPhone?.inFront() == true) {
+            InputServer.diag("app window: not opened again, its app is in front on the phone")
+            return
+        }
+        val taken = if (continues) openOnPhone?.find() else null
         // The size and density last asked for, and the ones the encoder took.
         var askedW = width
         var askedH = height
@@ -103,7 +121,7 @@ class AppDisplay(
             val made = if (fullScreen) {
                 createMirrorDisplay(curW, curH, curDpi, first.surface)
             } else {
-                val created = createDisplay(curW, curH, curDpi, first.surface)
+                val created = createDisplay(curW, curH, curDpi, first.surface, keepsTasks = taken != null)
                 appDisplayPublic = created.public
                 appDisplayReqFlags = created.requestedFlags
                 created.display
@@ -131,7 +149,8 @@ class AppDisplay(
                 if (WindowWake.wakeToStart(displayInteractive?.invoke(), phone, sleepsWithPhone, plainDisplay = device == null)) {
                     wakePhone()
                 }
-                launch(pkg, displayId, userId, cloned)
+                openOnPhone?.note()
+                if (taken == null || openOnPhone?.take(taken, displayId) != true) launch(pkg, displayId, userId, cloned)
                 watchActivities(displayId)
                 keepActive(displayId)
             }
@@ -187,6 +206,8 @@ class AppDisplay(
                 }
             }
         } finally {
+            // Before the display goes, and what's on it with it.
+            if (displayId > 0) openOnPhone?.giveBack(displayId, endOthers = taken != null)
             if (mayForceDensity(fullScreen, displayId) &&
                 resetDensityAtEnd(densityForced, WindowDensity.shared.densityOf(displayId), curDpi)
             ) {
@@ -416,9 +437,9 @@ class AppDisplay(
         val requestedFlags: Int,
     )
 
-    private fun createDisplay(w: Int, h: Int, d: Int, surface: Surface): CreatedDisplay =
+    private fun createDisplay(w: Int, h: Int, d: Int, surface: Surface, keepsTasks: Boolean): CreatedDisplay =
         try {
-            createDisplay(w, h, d, surface, public = true)
+            createDisplay(w, h, d, surface, public = true, keepsTasks)
         } catch (e: SecurityException) {
             // A public display mirrors unless it shows only its own content, and stock
             // Android lets the shell make one that doesn't. Some ROMs mirror it anyway
@@ -427,17 +448,17 @@ class AppDisplay(
             // owns it, so it can still start the app there.
             if (e.message?.contains("CAPTURE_VIDEO_OUTPUT") != true) throw e
             System.err.println("a public display was refused (${e.message}); making a private one")
-            createDisplay(w, h, d, surface, public = false)
+            createDisplay(w, h, d, surface, public = false, keepsTasks)
         }
 
-    private fun createDisplay(w: Int, h: Int, d: Int, surface: Surface, public: Boolean): CreatedDisplay {
+    private fun createDisplay(w: Int, h: Int, d: Int, surface: Surface, public: Boolean, keepsTasks: Boolean): CreatedDisplay {
         val sdk = Build.VERSION.SDK_INT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val vdmFlags = displayFlags(sdk, public, virtualDevice = true)
+            val vdmFlags = displayFlags(sdk, public, virtualDevice = true, keepsTasks)
             ownedDisplay(w, h, d, surface, vdmFlags)?.let { return CreatedDisplay(it, public, vdmFlags) }
         }
         wakePhone()
-        val plainFlags = displayFlags(sdk, public, virtualDevice = false)
+        val plainFlags = displayFlags(sdk, public, virtualDevice = false, keepsTasks)
         val constructor = DisplayManager::class.java.getDeclaredConstructor(Context::class.java)
         constructor.isAccessible = true
         val manager = constructor.newInstance(ShellContext.get())
@@ -734,9 +755,13 @@ class AppDisplay(
          * [VirtualDevice] ([virtualDevice] = true), which omits [OWN_DISPLAY_GROUP]
          * so it stays in the device's own group; a plain [DisplayManager] display
          * keeps [OWN_DISPLAY_GROUP] and leaves out [DEVICE_DISPLAY_GROUP].
+         *
+         * One that [keepsTasks] (its app came from the phone) has Android move what's on it to the
+         * phone's screen when it goes, also when the helper is killed, instead of ending it.
          */
-        internal fun displayFlags(sdk: Int, public: Boolean, virtualDevice: Boolean): Int {
-            var flags = OWN_CONTENT_ONLY or SUPPORTS_TOUCH or ROTATES_WITH_CONTENT or DESTROY_CONTENT_ON_REMOVAL
+        internal fun displayFlags(sdk: Int, public: Boolean, virtualDevice: Boolean, keepsTasks: Boolean = false): Int {
+            var flags = OWN_CONTENT_ONLY or SUPPORTS_TOUCH or ROTATES_WITH_CONTENT
+            if (!keepsTasks) flags = flags or DESTROY_CONTENT_ON_REMOVAL
             if (public) flags = flags or PUBLIC
             if (sdk >= Build.VERSION_CODES.TIRAMISU) {
                 flags = flags or TRUSTED or ALWAYS_UNLOCKED or TOUCH_FEEDBACK_DISABLED

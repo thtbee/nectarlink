@@ -138,11 +138,27 @@ class CableReturnTest {
         override fun close() = closed.countDown()
     }
 
+    /** A helper that opened nothing. */
+    private class OpenedNothing : ElevatedDisplayStream {
+        override val inputStream: InputStream = ByteArray(0).inputStream()
+        override fun requestKeyframe() = Unit
+        override fun resize(width: Int, height: Int, dpi: Int) = Unit
+        override fun close() = Unit
+    }
+
     private val toPc = ToPc()
     private val launches = AtomicInteger()
+    /** Whether each start was told to leave the app alone while the phone shows it. */
+    private val unlessInFront = java.util.Collections.synchronizedList(mutableListOf<Boolean>())
+    /** What the app's next start gives: a helper that finds it in front on the phone ends at once. */
+    @Volatile private var inFront = false
     private val windows by lazy {
         AppWindows(app, CoroutineScope(Dispatchers.Unconfined), open = { toPc }, ended = { _, _, _ -> }, nameOf = { "Studio" }).apply {
-            launch = { _, _, _, _ -> FromHelper(stays = launches.incrementAndGet() > 1) }
+            launch = { _, _, _, _, unlessShown ->
+                unlessInFront += unlessShown
+                val stays = launches.incrementAndGet() > 1
+                if (inFront && unlessShown) OpenedNothing() else FromHelper(stays)
+            }
         }
     }
 
@@ -150,7 +166,7 @@ class CableReturnTest {
         PC,
         MirrorOptions(
             maxSize = 1920u, fps = 60u, bitrate = 8_000_000u, audio = false, session = 1u, app = "maps", stayAwake = false,
-            screenOff = false, soundOnly = false, appUser = null, noPrompt = false, notificationKey = null,
+            screenOff = false, soundOnly = false, appUser = null, noPrompt = false, notificationKey = null, continueOpen = false,
         ),
         ShareStops.count(PC, ScreenYes.Sight.APP_WINDOWS),
     )
@@ -175,6 +191,41 @@ class CableReturnTest {
         windows.close(PC, 1u)
         until("closed on the PC") { toPc.ended.count == 0L }
         assertEquals(2, launches.get())
+    }
+
+    private fun phoneIs(locked: Boolean) =
+        shadowOf(app.getSystemService(android.app.KeyguardManager::class.java)).setKeyguardLocked(locked)
+
+    /** Whoever pulled the cable opened the same app on the phone: it stays there, and the PC's window closes. */
+    @Test
+    fun `an app in front on the phone isn't taken from there`() {
+        CableReturn.look = { _, _ ->
+            // Only the first helper came over a cable.
+            CableReturn.cableHelper = { null }
+            inFront = true
+            back
+        }
+        assertTrue(openMaps())
+        until("the window ends") { toPc.ended.count == 0L }
+        assertEquals("asked for by hand, then by itself", listOf(false, true), unlessInFront.toList())
+        assertEquals("one picture, from before", 1, toPc.pictures.get())
+        until("nothing stays open") { !windows.hasOpen(PC) }
+    }
+
+    @Test
+    fun `on a locked phone the app comes back to the window all the same`() {
+        phoneIs(locked = true)
+        try {
+            CableReturn.look = { _, _ ->
+                inFront = true
+                back
+            }
+            assertTrue(openMaps())
+            until("its app opens again") { toPc.pictures.get() == 2 }
+            assertEquals(listOf(false, false), unlessInFront.toList())
+        } finally {
+            phoneIs(locked = false)
+        }
     }
 
     /** Opens the app, does [meanwhile] while it waits for Elevated, and lets that start. */
