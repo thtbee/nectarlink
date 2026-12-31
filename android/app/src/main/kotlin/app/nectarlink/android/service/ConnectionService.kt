@@ -2,6 +2,7 @@
 // Additional permission: LICENSES/APP-STORE-EXCEPTION.md
 package app.nectarlink.android.service
 
+import android.app.ActivityManager
 import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -86,6 +87,7 @@ class ConnectionService : LifecycleService() {
             return
         }
         foregroundStarted = true
+        startedOnScreen = isInFront()
         if (Preferences.isAppQuit(this)) {
             stopAndRestore()
             return
@@ -297,7 +299,7 @@ class ConnectionService : LifecycleService() {
         }
         if (intent?.action == ACTION_ON_SCREEN) {
             startInForeground(initialStatus())
-            PcSoundInBackground.clear(this)
+            if (startedOnScreen) PcSoundInBackground.clear(this)
         }
         if (intent?.action == ACTION_REPOST) {
             postedLook?.let {
@@ -413,7 +415,6 @@ class ConnectionService : LifecycleService() {
             if (it.line == OngoingLook.Line.USB_ONLY) it.copy(usbWait = AdbState.waitingFor(this)) else it
         }
         ServiceCompat.startForeground(this, ONGOING_ID, ongoingNotification(look), type)
-        if (isProcessInForeground()) startedOnScreen = true
         postedLook = look
         postedWhileBlocked = !NotificationManagerCompat.from(this).areNotificationsEnabled()
     }.onFailure {
@@ -704,6 +705,16 @@ class ConnectionService : LifecycleService() {
         internal fun startsAgain(sdk: Int, onScreen: Boolean, startedOnScreen: Boolean): Boolean =
             sdk >= Build.VERSION_CODES.CINNAMON_BUN && onScreen && !startedOnScreen
 
+        /**
+         * Whether Android has the app in front now. The app's own [ProcessLifecycleOwner] still
+         * says so for a moment after it was left, and longer while the main thread is busy.
+         */
+        private fun isInFront(): Boolean = runCatching {
+            val process = ActivityManager.RunningAppProcessInfo()
+            ActivityManager.getMyMemoryState(process)
+            process.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+        }.getOrDefault(false)
+
         internal fun isProcessInForeground(): Boolean = runCatching {
             ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
         }.getOrDefault(false)
@@ -741,6 +752,8 @@ class ConnectionService : LifecycleService() {
                 if (startsAgain(Build.VERSION.SDK_INT, fromForeground, startedOnScreen)) {
                     runCatching {
                         context.startService(Intent(context, ConnectionService::class.java).setAction(ACTION_ON_SCREEN))
+                        // Left again before this ran: Android didn't count it, so the next time tries again.
+                        if (isInFront()) startedOnScreen = true
                     }.onFailure { Log.w("ConnectionService", "can't start again from the screen", it) }
                 }
                 return true
