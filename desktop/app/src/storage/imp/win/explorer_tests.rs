@@ -44,6 +44,8 @@ enum Does {
     /// `RemoveDirectoryW` alone, without looking into it.
     RemovesFolder,
     Renames,
+    /// Gives a file another name, in the same folder or another of the phone's.
+    RenamesTo,
     /// `IFileOperation`, which is what Explorer uses.
     ShellDeletes,
     /// The same in a program that isn't Explorer, such as an app's Open window.
@@ -59,13 +61,14 @@ enum Does {
     DeletesThenRenames,
 }
 
-const ALL: [Does; 13] = [
+const ALL: [Does; 14] = [
     Does::Opens,
     Does::Reads,
     Does::DeletesFile,
     Does::DeletesTree,
     Does::RemovesFolder,
     Does::Renames,
+    Does::RenamesTo,
     Does::ShellDeletes,
     Does::OtherShellDeletes,
     Does::ShellRecycles,
@@ -92,6 +95,7 @@ fn a_program() {
         Does::Renames => {
             std::fs::rename(&path, to.join(path.file_name().unwrap())).map_err(|e| e.to_string())
         }
+        Does::RenamesTo => std::fs::rename(&path, &to).map_err(|e| e.to_string()),
         Does::ShellDeletes | Does::OtherShellDeletes => shell(&[path], None, FOF_NO_UI),
         Does::ShellRecycles => shell(&[path], None, TO_BIN),
         Does::ShellMoves => shell(&[path], Some(&to), FOF_NO_UI),
@@ -358,6 +362,15 @@ impl Pc {
         self.settle(QUIET + Duration::from_secs(1));
     }
 
+    /// A program gives `from` the name `to`, which has to work.
+    fn renames(&mut self, from: &str, to: &str) {
+        let (path, new) = (self.at(from), self.at(to));
+        if let Err(e) = self.does(Does::RenamesTo, &path, &new) {
+            self.failed.push(format!("{}: {from} couldn't be renamed: {e}", self.case));
+        }
+        self.settle(QUIET);
+    }
+
     /// Opens the case's folder and each in `folders`, and downloads `files`.
     fn opens(&mut self, folders: &[&str], files: &[&str]) {
         // One the phone kept is back a second after the last delete in it.
@@ -592,6 +605,7 @@ fn what_people_do_with_the_phones_folder() {
 
     copies(&mut pc);
     edits(&mut pc);
+    renames(&mut pc);
     lists_by_itself(&mut pc);
     deletes(&mut pc);
     recycles(&mut pc);
@@ -604,6 +618,7 @@ fn what_people_do_with_the_phones_folder() {
     kept_and_changed(&mut pc);
     card(&mut pc);
     deleted_on_the_phone(&mut pc);
+    saved_while_closed(&mut pc);
     renamed_and_turned_off(&mut pc);
 
     let Pc { registered, two, failed, .. } = pc;
@@ -663,6 +678,52 @@ fn edits(pc: &mut Pc) {
     pc.stays_quiet();
     let kept = std::fs::read(&path).unwrap().iter().all(|byte| *byte == b'2');
     pc.check("here", if kept { "the second" } else { "something else" }, "the second");
+}
+
+/// A file that only has another name isn't sent again, nor downloaded for that.
+fn renames(pc: &mut Pc) {
+    pc.case(
+        "files renamed",
+        &[("a.txt", "a"), ("cloud.txt", "cloud"), ("mine.txt", "old"), ("Sub/b.txt", "b")],
+    );
+    pc.opens(&["Sub"], &["a.txt", "mine.txt"]);
+    // This one was sent from here.
+    std::fs::write(pc.at("mine.txt"), "mine").unwrap();
+    pc.phone_has("Sub/ Sub/b.txt=b a.txt=a cloud.txt=cloud mine.txt=mine");
+    pc.is_in_sync("mine.txt");
+    pc.stays_quiet();
+    let sent = pc.told("sending");
+    pc.renames("a.txt", "a2.txt");
+    pc.renames("cloud.txt", "cloud2.txt");
+    pc.renames("mine.txt", "mine2.txt");
+    // Twice in a row, and into another folder.
+    pc.renames("a2.txt", "a3.txt");
+    pc.renames("a3.txt", "Sub/a4.txt");
+    let all = "Sub/ Sub/a4.txt=a Sub/b.txt=b cloud2.txt=cloud mine2.txt=mine";
+    pc.phone_has(all);
+    pc.is_here("Sub/ Sub/a4.txt=a Sub/b.txt~1 cloud2.txt~5 mine2.txt=mine");
+    for rel in ["Sub/a4.txt", "cloud2.txt", "mine2.txt"] {
+        pc.is_in_sync(rel);
+    }
+    pc.stays_quiet();
+    let again = pc.told("sending") - sent;
+    pc.check("sent again", &again.to_string(), "0");
+
+    // Written to right after, with the size and the date it had: that goes.
+    pc.case("a file renamed and changed at once", &[("a.txt", "old")]);
+    pc.opens(&[], &["a.txt"]);
+    let (from, to) = (pc.at("a.txt"), pc.at("b.txt"));
+    let date = std::fs::metadata(&from).unwrap().modified().unwrap();
+    if let Err(e) = pc.does(Does::RenamesTo, &from, &to) {
+        pc.failed.push(format!("{}: {e}", pc.case));
+    }
+    let file = std::fs::File::options().write(true).open(&to).unwrap();
+    std::io::Write::write_all(&mut &file, b"new").unwrap();
+    file.set_modified(date).unwrap();
+    drop(file);
+    pc.phone_has("b.txt=new");
+    pc.is_here("b.txt=new");
+    pc.stays_quiet();
 }
 
 /// A program keeps a file open and writes to it more than once. Windows still calls it in sync when
@@ -970,14 +1031,37 @@ fn deletes(pc: &mut Pc) {
     pc.phone_has("Sub/ Sub/b.txt=bb Sub/cloud.txt=cloud2 a.txt=a cloud.txt=cloud");
     pc.is_here("Sub/ Sub/b.txt~2 Sub/cloud.txt~6 a.txt~1 cloud.txt~5");
     pc.done(Does::OtherShellDeletes, "");
-    // Not right yet: so far this took all that's in it each time, and left the folder itself, empty
-    // here and on the phone. Why isn't known. Deleted once more, it goes.
-    if pc.at("").exists() {
-        println!("    the folder is still there: once more");
-        pc.done(Does::OtherShellDeletes, "");
-    }
     pc.phone_has("gone");
     pc.is_here("gone");
+
+    // Windows' own delete tries the folder, deletes what's in it, and doesn't come back to it.
+    const DEEP: &[(&str, &str)] = &[("a.txt", "a"), ("Sub/b.txt", "bb"), ("Sub/Deep/c.txt", "c")];
+    for does in [Does::ShellDeletes, Does::OtherShellDeletes] {
+        pc.case(&format!("folder with nothing downloaded, {does:?}"), DEEP);
+        pc.opens(&["Sub", "Sub/Deep"], &[]);
+        pc.done(does, "");
+        pc.phone_has("gone");
+        pc.is_here("gone");
+
+        pc.case(&format!("nothing downloaded and more on the phone, {does:?}"), DEEP);
+        pc.on_phone(CANT_SHOW, "unseen");
+        pc.opens(&["Sub", "Sub/Deep"], &[]);
+        pc.done(does, "");
+        pc.phone_has("Call.=unseen");
+    }
+
+    // Whoever only wants an empty folder gone takes nothing with it, and what's deleted in it
+    // much later doesn't take the folder along.
+    pc.case("folder that isn't empty, RemovesFolder", &[("a.txt", "a"), ("Sub/b.txt", "bb")]);
+    pc.opens(&["Sub"], &[]);
+    pc.refused(Does::RemovesFolder, "");
+    pc.phone_has("Sub/ Sub/b.txt=bb a.txt=a");
+    std::thread::sleep(STILL_TRYING);
+    pc.done(Does::DeletesTree, "Sub");
+    pc.done(Does::DeletesFile, "a.txt");
+    std::thread::sleep(FINISHES_WITHIN * 2);
+    pc.phone_has("");
+    pc.is_here("");
 }
 
 fn recycles(pc: &mut Pc) {
@@ -1578,6 +1662,40 @@ fn deleted_on_the_phone(pc: &mut Pc) {
     pc.is_here("a.txt=a c.txt~1 d.txt~1");
 }
 
+/// Word and others save by putting a new file in the old one's place. Done with NectarLink closed,
+/// it's still made from the version that was shown.
+fn saved_while_closed(pc: &mut Pc) {
+    pc.case("saved while the app was closed", &[("a.txt", "old"), ("both.txt", "old")]);
+    pc.opens(&[], &["a.txt", "both.txt"]);
+    read_again(pc);
+    pc.settle(QUIET);
+    let (device, path) = (pc.root().device, pc.root().root_path.clone());
+    let _ = disconnect_device_root(device);
+    for rel in ["a.txt", "both.txt"] {
+        let (file, new) = (pc.at(rel), pc.out.join("new.tmp"));
+        std::fs::write(&new, "saved here").unwrap();
+        if let Err(e) = std::fs::rename(&new, &file) {
+            pc.failed.push(format!("{}: {rel} can't be replaced: {e}", pc.case));
+        }
+    }
+    pc.on_phone("both.txt", "edited there");
+    platform::with_com(|| register_and_connect(device, "Test phone", &path, true)).unwrap();
+    pc.registered.root = get_active_root(&device).unwrap();
+    pc.settle(Duration::from_secs(2));
+    let there = pc.phone.join(&pc.case);
+    let has = once("both", || {
+        let words = words(&there, false);
+        let kept = words.contains("both.txt=edited there") && words.matches("=saved here").count() == 2;
+        if words.contains("a.txt=saved here") && kept { "both".into() } else { words }
+    });
+    // Only the one that changed on both sides is there twice.
+    pc.check("the phone's", &has, "both");
+    let files = std::fs::read_dir(&there).unwrap().count().to_string();
+    pc.check("files on the phone", &files, "3");
+    pc.is_in_sync("a.txt");
+    pc.stays_quiet();
+}
+
 /// Another name changes nothing in the folder. Turned off, what's downloaded outlasts it, and is
 /// the phone's copy again when it's back, with nothing sent that the phone no longer has.
 fn renamed_and_turned_off(pc: &mut Pc) {
@@ -1613,6 +1731,9 @@ fn renamed_and_turned_off(pc: &mut Pc) {
     is_kept(pc, "kept.txt");
 
     platform::with_com(|| remove_device_root(device, None, false));
+    // Nothing here was changed: no word of files that never reached the phone.
+    let unsent = lock(&TOLD).iter().rev().find(|(what, _)| what == "turned off, never sent").cloned();
+    pc.check("never sent", &unsent.map(|(_, count)| count).unwrap_or_default(), "0");
     // Without a phone, they're normal files.
     let found = words(&pc.at(""), false);
     pc.check("left", &found, &all.replace(" cloud.txt~5", ""));

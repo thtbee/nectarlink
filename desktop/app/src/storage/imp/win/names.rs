@@ -18,6 +18,8 @@ pub(super) const LEFT: &str = "left";
 pub(super) const MADE: &str = "made";
 /// The storage each folder was on when it was last read ([`refresh_folder`]).
 pub(super) const STORAGES: &str = "storages";
+/// Which of the phone's versions each file was made from ([`known`]).
+pub(super) const KNOWN: &str = "known";
 
 /// How many [`HIDDEN`] ones are remembered. The oldest go first.
 pub(super) const MOST_HIDDEN: usize = 20_000;
