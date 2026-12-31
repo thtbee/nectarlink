@@ -484,19 +484,24 @@ fn a_send_whose_files_changed_goes_on_as_they_are_now() {
     let payload =
         |file: &QueuedFileSpec| QueuePayload::Files { files: vec![file.clone()], share_on_arrival: false };
     store.enqueue_send_item("q", &peer, &payload(&queued), None, 1_000).unwrap();
-    assert!(store.note_changed_files("q", &payload(&now), None).unwrap());
+    assert!(store.note_changed_files("q", &payload(&now), false).unwrap());
     let (item, noted, _, _) = store.get_queue_item("q").unwrap().unwrap();
     assert_eq!((item.bytes_total, item.started, noted), (15, false, payload(&now)));
 
-    // Begun already: from now on it has another ID, and nothing of it is over there.
+    // Begun already: it begins once more, and nothing of it is over there.
     assert!(store.mark_files_sending("q", 1).unwrap());
     store.update_queue_progress("q", 7, 0).unwrap();
-    assert!(store.note_changed_files("q", &payload(&now), Some("fresh")).unwrap());
-    assert!(store.get_queue_item("q").unwrap().is_none());
-    let (item, ..) = store.get_queue_item("fresh").unwrap().unwrap();
-    assert_eq!((item.bytes_done, item.started), (0, false));
+    assert_eq!(store.begun_anew("q").unwrap(), 0);
+    for times in [1, 2] {
+        assert!(store.note_changed_files("q", &payload(&now), true).unwrap());
+        assert!(store.mark_files_sending("q", 1).unwrap());
+        assert_eq!(store.begun_anew("q").unwrap(), times);
+    }
+    let (item, ..) = store.get_queue_item("q").unwrap().unwrap();
+    assert_eq!((item.bytes_done, item.started), (0, true));
+    assert_eq!(store.begun_anew("none").unwrap(), 0);
     let two = QueuePayload::Files { files: vec![now.clone(), now], share_on_arrival: false };
-    assert!(!store.note_changed_files("fresh", &two, None).unwrap(), "one was taken out since");
+    assert!(!store.note_changed_files("q", &two, false).unwrap(), "one was taken out since");
 }
 
 #[test]

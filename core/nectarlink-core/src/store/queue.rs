@@ -998,11 +998,13 @@ impl Store {
     /// ([`Self::drop_queued_file`]), so what's about to go isn't what's wanted any more.
     ///
     /// That it began is a byte in `payload_blob`, which no file kind uses otherwise: a
-    /// column of its own would keep older versions from opening the database.
+    /// column of its own would keep older versions from opening the database. After it comes
+    /// how often it began anew ([`Self::note_changed_files`]).
     pub(crate) fn mark_files_sending(&self, id: &str, files: usize) -> Result<bool> {
         self.with(|c| {
             c.execute(
-                "UPDATE send_queue SET status = 'sending', error_msg = NULL, payload_blob = x'01'
+                "UPDATE send_queue SET status = 'sending', error_msg = NULL,
+                     payload_blob = COALESCE(payload_blob, x'01')
                  WHERE id = ?1 AND status IN ('waiting', 'sending') AND files_total = ?2",
                 params![id, i64::try_from(files).unwrap_or(i64::MAX)],
             )
@@ -1085,32 +1087,38 @@ impl Store {
     }
 
     /// Files of a waiting send changed since they were queued: `payload` has them as they
-    /// are now. With `fresh_id` it goes on under that ID, as one that hasn't begun: the
-    /// other device may hold a part of the old files under the one it had. `false` when
-    /// it isn't waiting any more, or has another number of files by now.
-    pub(crate) fn note_changed_files(
-        &self,
-        id: &str,
-        payload: &QueuePayload,
-        fresh_id: Option<&str>,
-    ) -> Result<bool> {
+    /// are now. With `anew` it had begun, and does so once more: the other device may hold a
+    /// part of the old files, so it hears another ID from now on ([`Self::begun_anew`]).
+    /// `false` when it isn't waiting any more, or has another number of files by now.
+    pub(crate) fn note_changed_files(&self, id: &str, payload: &QueuePayload, anew: bool) -> Result<bool> {
         let json = serde_json::to_string(payload).map_err(|e| Error::Internal(e.to_string()))?;
         let (bytes_total, files_total) = payload.totals(None);
+        let begun = if anew { Some(vec![1, self.begun_anew(id)?.saturating_add(1)]) } else { None };
         self.with(|c| {
             c.execute(
                 "UPDATE send_queue
-                 SET id = COALESCE(?5, id), payload_json = ?2, bytes_total = ?3, bytes_done = 0,
-                     files_done = 0, payload_blob = CASE WHEN ?5 IS NULL THEN payload_blob END
+                 SET payload_json = ?2, bytes_total = ?3, bytes_done = 0,
+                     files_done = 0, payload_blob = COALESCE(?5, payload_blob)
                  WHERE id = ?1 AND files_total = ?4 AND status IN ('waiting', 'sending')",
                 params![
                     id,
                     json,
                     i64::try_from(bytes_total).unwrap_or(i64::MAX),
                     i64::from(files_total),
-                    fresh_id
+                    begun
                 ],
             )
             .map(|n| n > 0)
+        })
+    }
+
+    /// How often the send `id` of files began anew, as they had changed.
+    pub(crate) fn begun_anew(&self, id: &str) -> Result<u8> {
+        self.with(|c| {
+            let begun: Option<Option<Vec<u8>>> = c
+                .query_row("SELECT payload_blob FROM send_queue WHERE id = ?1", [id], |r| r.get(0))
+                .optional()?;
+            Ok(begun.flatten().and_then(|begun| begun.get(1).copied()).unwrap_or(0))
         })
     }
 

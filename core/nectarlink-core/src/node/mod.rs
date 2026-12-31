@@ -605,6 +605,9 @@ pub(crate) struct Shared {
     /// checked under `transfers` -> `cancelled_transfers` lock order so a cancel
     /// and a new offer/delivery can never race past each other.
     cancelled_transfers: Mutex<std::collections::HashSet<(DeviceId, String)>>,
+    /// Sends that began anew, as their files had changed, and how often
+    /// ([`Shared::id_over_there`]).
+    begun_anew: Mutex<HashMap<String, u8>>,
     /// The node's runtime, for work started from non-async callers.
     pub(crate) runtime: tokio::runtime::Handle,
     /// One Away mode change at a time.
