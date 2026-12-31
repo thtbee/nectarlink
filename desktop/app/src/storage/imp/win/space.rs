@@ -8,7 +8,8 @@
 //! app's part.
 //!
 //! Nothing here deletes anything on the phone, and data goes only while the phone has the very
-//! version that's here: a file deleted there while it was away may be the last copy.
+//! version that's here: a file deleted there while it was away may be the last copy. A kept file
+//! that changes on the phone stays as it was until all of the new version is here ([`newer`]).
 
 use windows::Win32::Storage::{
     CloudFilters::{
@@ -24,8 +25,15 @@ const GATHER: Duration = Duration::from_millis(500);
 /// When to look again at what couldn't be done, such as a file that's open.
 const FIRST_AGAIN: Duration = Duration::from_secs(5 * 60);
 const LAST_AGAIN: Duration = Duration::from_secs(60 * 60);
-/// What a file that's kept here leaves free on the drive.
-const ROOM_LEFT: u64 = 1 << 30;
+/// What files that are kept here leave free on the drive, of all phones together. It runs with
+/// nobody watching, and Windows and other programs need room too.
+const ROOM_LEFT_GB: u64 = 10;
+
+/// One download at a time for all phones, so that each sees the room the last one left.
+static DOWNLOADS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// It was said that there's no room, and there hasn't been since.
+static TOLD_NO_ROOM: AtomicBool = AtomicBool::new(false);
 
 /// What the user picked for a file or folder in File Explorer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -247,6 +255,17 @@ fn all_roots() -> Vec<Arc<ActiveRoot>> {
     active_roots().as_ref().map(|roots| roots.values().cloned().collect()).unwrap_or_default()
 }
 
+/// Whether there's a downloaded copy of the phone's at `path` or in it.
+pub(super) fn has_copies(path: &Path) -> bool {
+    let Ok(data) = std::fs::symlink_metadata(path) else { return false };
+    if !data.is_dir() {
+        return is_copy(path, &data);
+    }
+    // A folder nobody opened has none, and listing it would ask the phone.
+    listed_here(path)
+        && std::fs::read_dir(path).is_ok_and(|inside| inside.flatten().any(|child| has_copies(&child.path())))
+}
+
 /// How many of the phones' files are downloaded here, and their size, for Settings.
 pub fn copies_here() -> (usize, u64) {
     all_roots().iter().fold((0, 0), |(files, bytes), root| {
@@ -318,13 +337,21 @@ async fn free(root: &Arc<ActiveRoot>, files: Vec<String>) -> bool {
             .filter(|entry| !entry.is_dir)
             .map(|entry| (entry.name.clone(), PhoneVersion::listed(&entry)))
             .collect();
+        let mut same = Vec::new();
+        for rel in files {
+            let there = there.get(rel.rsplit('/').next().unwrap_or(&rel)).copied();
+            if holds_the_same(root, &node, &rel, there).await {
+                same.push((rel, there));
+            } else {
+                left = true;
+            }
+        }
         let here = root.clone();
         let freed = tokio::task::spawn_blocking(move || {
             let mut other_version = false;
             let mut left = false;
-            for rel in files {
-                let name = rel.rsplit('/').next().unwrap_or(&rel);
-                match free_file(&here, &rel, there.get(name).copied()) {
+            for (rel, there) in same {
+                match free_file(&here, &rel, there) {
                     Freed::Yes => {}
                     Freed::NotNow => left = true,
                     Freed::OtherVersion => (left, other_version) = (true, true),
@@ -341,6 +368,59 @@ async fn free(root: &Arc<ActiveRoot>, files: Vec<String>) -> bool {
     left
 }
 
+/// Whether nothing but the size and date has to tell that the copy at `rel` is the phone's file
+/// (`there`), or both hold the same. Up to 0.1.7 a change that kept both could count as the phone's:
+/// such a copy doesn't say which version it is. One with something else in it is sent beside the
+/// phone's.
+async fn holds_the_same(
+    root: &Arc<ActiveRoot>,
+    node: &nectarlink_core::Node,
+    rel: &str,
+    there: Option<PhoneVersion>,
+) -> bool {
+    let path = local_path(&root.root_path, rel);
+    let (look, listed) = (path.clone(), there);
+    let looked = tokio::task::spawn_blocking(move || {
+        let says_so = placeholder_version(&look).is_some() || local_state(&look) != LocalState::Mirror;
+        let same_look =
+            std::fs::symlink_metadata(&look).is_ok_and(|data| Some(version_here(&data)) == listed);
+        // What isn't alike by its look is told apart when it's freed.
+        (says_so || !same_look, file_stamp(&look))
+    });
+    let (settled, before) = looked.await.unwrap_or((false, None));
+    if settled {
+        return true;
+    }
+    if there.is_none_or(|there| there.size > MOST_COMPARED) || !may_download(root) {
+        return false;
+    }
+    let compared = node.storage_same_content(root.device, rel, &path).await;
+    if before.is_none() || file_stamp(&path) != before {
+        return false;
+    }
+    match compared {
+        Ok(Some(same)) => {
+            let same = PhoneVersion { size: same.size, modified: same.modified.max(0) };
+            // Compared once: from now on it says which version it is.
+            if Some(same) == there {
+                set_version(&path, same);
+            }
+            Some(same) == there
+        }
+        Ok(None) => {
+            if mark_not_from_phone(&path) {
+                lock(&root.known).forget(rel);
+                queue_upload(root, rel.to_owned());
+            }
+            false
+        }
+        Err(error) => {
+            tracing::debug!(%error, "couldn't compare a file with the phone's before freeing it");
+            false
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Freed {
     Yes,
@@ -354,6 +434,8 @@ enum Freed {
 /// it or nothing, and only while nobody has it open.
 fn free_file(root: &ActiveRoot, rel: &str, there: Option<PhoneVersion>) -> Freed {
     let path = local_path(&root.root_path, rel);
+    // Nothing starts to leave the folder until this file is done.
+    let _freeing = lock(&root.freeing);
     let Ok(data) = std::fs::symlink_metadata(&path) else { return Freed::Yes };
     if is_removing(root, rel) || root.deletes.covers(rel) || local_state(&path) != LocalState::Mirror {
         return Freed::NotNow;
@@ -397,6 +479,27 @@ fn to_keep(root: &ActiveRoot) -> ToKeep {
 
 /// Downloads what the user keeps on this PC and isn't here. Whether some of it is left for later.
 async fn keep(root: &Arc<ActiveRoot>) -> bool {
+    let newer = std::mem::take(&mut *lock(&root.newer));
+    let mut left = false;
+    for (rel, version) in newer {
+        if root.stop_watcher.load(Ordering::Relaxed) {
+            return false;
+        }
+        if replace_kept(root, &rel, version).await {
+            left = true;
+            // Unless a later one was listed meanwhile.
+            lock(&root.newer).entry(rel).or_insert(version);
+        }
+    }
+    let left = keep_missing(root).await || left;
+    if !left && lock(&root.newer).is_empty() {
+        newer::clear_all(root.device);
+    }
+    left
+}
+
+/// Downloads what's marked to be kept and has no data here.
+async fn keep_missing(root: &Arc<ActiveRoot>) -> bool {
     loop {
         let walk = root.clone();
         let Ok(ToKeep { unread, files }) = tokio::task::spawn_blocking(move || to_keep(&walk)).await else {
@@ -447,20 +550,136 @@ async fn keep_files(root: &Arc<ActiveRoot>, files: Vec<(PathBuf, String, u64)>) 
         if is_removing(root, &rel) || pin_at(&path) != Pin::Keep {
             continue;
         }
-        let drive = root.root_path.clone();
-        let downloaded = tokio::task::spawn_blocking(move || {
-            if platform::free_space(&drive).is_some_and(|free| free < size.saturating_add(ROOM_LEFT)) {
-                tracing::warn!("no room on this PC for a phone's file that's to be kept here");
-                return false;
-            }
-            // Windows brings all of a file before it hands out any of it.
-            let read = std::fs::File::open(&path)
-                .and_then(|mut file| std::io::Read::read_exact(&mut file, &mut [0u8; 1]));
-            read.is_ok() && file_data_at(&path) == FileData::Here
-        });
-        left |= !downloaded.await.unwrap_or(false);
+        let _turn = DOWNLOADS.lock().await;
+        if !has_room(root, size).await {
+            left = true;
+            continue;
+        }
+        if download(path).await {
+            newer::clear(root.device, &rel, None);
+        } else {
+            left = true;
+        }
     }
     left
+}
+
+/// Has Windows bring all of the file at `path`. Whether it's here.
+async fn download(path: PathBuf) -> bool {
+    let downloaded = tokio::task::spawn_blocking(move || {
+        // Windows brings all of a file before it hands out any of it.
+        let read = std::fs::File::open(&path)
+            .and_then(|mut file| std::io::Read::read_exact(&mut file, &mut [0u8; 1]));
+        (read.is_ok() || std::fs::metadata(&path).is_ok_and(|data| data.len() == 0))
+            && file_data_at(&path) == FileData::Here
+    });
+    downloaded.await.unwrap_or(false)
+}
+
+/// Whether `size` bytes more leave enough free on this PC. If not, the user hears it once.
+async fn has_room(root: &ActiveRoot, size: u64) -> bool {
+    let drives = [Some(root.root_path.clone()), core_host::try_data_dir().map(Path::to_path_buf)];
+    let free = tokio::task::spawn_blocking(move || {
+        drives.into_iter().flatten().filter_map(|drive| free_on(&drive)).min()
+    });
+    // When it can't be told, it's tried.
+    let enough = free.await.ok().flatten().is_none_or(|free| fits(free, size));
+    if enough {
+        TOLD_NO_ROOM.store(false, Ordering::Relaxed);
+    } else if !TOLD_NO_ROOM.swap(true, Ordering::Relaxed) {
+        tracing::warn!("no room on this PC for the phones' files that are to be kept here");
+        tell_no_room(&root.name);
+    }
+    enough
+}
+
+fn fits(free: u64, size: u64) -> bool {
+    free >= size.saturating_add(ROOM_LEFT_GB << 30)
+}
+
+fn free_on(drive: &Path) -> Option<u64> {
+    #[cfg(test)]
+    if let Some(free) = *lock(&PRETEND_FREE) {
+        return Some(free);
+    }
+    platform::free_space(drive)
+}
+
+/// What a test says is free.
+#[cfg(test)]
+pub(super) static PRETEND_FREE: Mutex<Option<u64>> = Mutex::new(None);
+
+#[cfg(test)]
+pub(super) fn told_no_room() -> bool {
+    TOLD_NO_ROOM.load(Ordering::Relaxed)
+}
+
+fn tell_no_room(phone: &str) {
+    platform::toast::show(platform::toast::Toast {
+        device: crate::transfers::TOAST_GROUP.into(),
+        key: "storage-no-room".into(),
+        title: tr!("Storage", "No room to keep files from %1 on this PC", phone),
+        body: tr!(
+            "Storage",
+            "“Always keep on this device” leaves %1 GB free for Windows and goes on once there's more room. What's here stays.",
+            ROOM_LEFT_GB
+        ),
+        attribution: "NectarLink".into(),
+        icon: None,
+        image: None,
+        actions: Vec::new(),
+        reply: None,
+        silent: false,
+        progress: None,
+        call: false,
+        persistent: false,
+    });
+}
+
+/// Brings the phone's new `version` of a file that's kept here, and only then has the file show
+/// it. Whether that's left for later.
+async fn replace_kept(root: &Arc<ActiveRoot>, rel: &str, version: PhoneVersion) -> bool {
+    let path = local_path(&root.root_path, rel);
+    let look = path.clone();
+    let here = tokio::task::spawn_blocking(move || {
+        let data = std::fs::symlink_metadata(&look).ok()?;
+        let old = pin_at(&look) == Pin::Keep && is_copy(&look, &data) && version_here(&data) != version;
+        old.then_some(data.len())
+    });
+    // Gone, changed here, or not kept any more: the next listing says what becomes of it.
+    let Ok(Some(old)) = here.await else { return false };
+    let _turn = DOWNLOADS.lock().await;
+    if newer::ready(root.device, rel, version).is_none() {
+        if !may_download(root) {
+            return true;
+        }
+        newer::clear(root.device, rel, None);
+        // It comes beside the old one, and Windows then makes a copy of it while the old one is gone.
+        let most = version.size.max(version.size.saturating_mul(2).saturating_sub(old));
+        if !has_room(root, most).await || !newer::bring(root, rel, version).await {
+            return true;
+        }
+    }
+    let (show_root, show, name) = (root.clone(), path.clone(), rel.to_owned());
+    let shown = tokio::task::spawn_blocking(move || {
+        let _freeing = lock(&show_root.freeing);
+        if is_removing(&show_root, &name) {
+            return Err(NotShown::InUse);
+        }
+        show_kept(&show, version)
+    });
+    match shown.await.unwrap_or(Err(NotShown::InUse)) {
+        Ok(()) => {}
+        // What came stays for the next try.
+        Err(NotShown::InUse) => return true,
+        Err(NotShown::Kept) => return false,
+    }
+    lock(&root.known).note(rel, version);
+    if !download(path).await {
+        return true;
+    }
+    newer::clear(root.device, rel, None);
+    false
 }
 
 /// Whether files may be downloaded without the user opening them: not over the internet, which
@@ -480,10 +699,9 @@ pub(super) fn may_download(root: &ActiveRoot) -> bool {
     })
 }
 
-/// Shows the phone's new `version` of a file that's kept on this PC. It's downloaded again right
-/// after ([`tend`]). If the app ends in between, the file is on the phone, and it's downloaded
-/// when it's opened.
-pub(super) fn show_kept(path: &Path, version: PhoneVersion) -> Result<(), NotShown> {
+/// Shows the phone's new `version` of a file that's kept on this PC, once all of it came
+/// ([`newer`]). Its data is handed to Windows right after.
+fn show_kept(path: &Path, version: PhoneVersion) -> Result<(), NotShown> {
     // Windows drops nothing of a file that's kept.
     set_pin(path, CF_PIN_STATE_UNSPECIFIED);
     let shown = show_version(path, version, None);
@@ -501,6 +719,15 @@ mod tests {
         assert_eq!(pin_in(ARCHIVE), Pin::Unset);
         assert_eq!(pin_in(ARCHIVE | 0x0008_0000), Pin::Keep);
         assert_eq!(pin_in(ARCHIVE | 0x0010_0000), Pin::Free);
+    }
+
+    #[test]
+    fn kept_files_leave_ten_gigabytes_free() {
+        const GB: u64 = 1 << 30;
+        assert!(fits(15 * GB, 5 * GB));
+        assert!(!fits(15 * GB - 1, 5 * GB));
+        assert!(!fits(9 * GB, 0));
+        assert!(!fits(u64::MAX - 1, u64::MAX));
     }
 
     #[test]
