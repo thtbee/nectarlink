@@ -52,6 +52,7 @@ pub const EXPORTED_KEYS: &[&str] = &[
     "seed",
     "settingsLayout",
     "smoothMotion",
+    "systemTitleBar",
     "textRendering",
     "textSize",
     "theme",

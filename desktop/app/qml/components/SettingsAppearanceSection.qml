@@ -194,6 +194,26 @@ SettingsSection {
                         onToggled: (on) => Preferences.smoothMotion = on
                     }
                 }
+                Divider { width: parent.width; visible: systemTitleBarRow.visible }
+                // #1847: Windows and macOS have one look for every window.
+                ListRow {
+                    id: systemTitleBarRow
+                    // settings:appearance:system-title-bar
+                    objectName: "system-title-bar"
+                    width: parent.width
+                    readonly property bool platformExcluded: Qt.platform.os !== "linux"
+                    visible: !platformExcluded
+                    iconPath: Icons.window
+                    lightIcon: true
+                    title: qsTranslate("SettingsPage", "System title bar")
+                    newKey: "system-title-bar"
+                    description: qsTranslate("SettingsPage", "Your desktop's own title bar and buttons on NectarLink's window.")
+                    Toggle {
+                        label: qsTranslate("SettingsPage", "System title bar")
+                        checked: Preferences.systemTitleBar
+                        onToggled: (on) => Preferences.systemTitleBar = on
+                    }
+                }
                 // Hive's colors are fixed, and Fluent follows Windows' accent: no seed to pick.
                 Divider { width: parent.width; visible: !Theme.graphite && !Theme.hive && !Theme.fluent }
                 ListRow {

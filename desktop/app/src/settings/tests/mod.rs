@@ -172,6 +172,7 @@ const ALWAYS_SAVED_KEYS: [&str; 186] = [
     "syncDnd",
     "syncPasswords",
     "syncWifiOnly",
+    "systemTitleBar",
     "textRendering",
     "textSize",
     "theme",

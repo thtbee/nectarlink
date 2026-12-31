@@ -152,6 +152,7 @@ fn round_trips_and_defaults() {
         fluent_backdrop: "mica_alt".into(),
         comb_motion: false,
         smooth_motion: !cfg!(windows),
+        system_title_bar: true,
         first_phone_off: "calls,messages".into(),
         close_to_tray: false,
         close_choice_made: true,

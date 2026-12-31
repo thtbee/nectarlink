@@ -376,6 +376,9 @@ pub struct Settings {
     /// times a second. Only measured on Windows, so it starts off elsewhere.
     #[serde(default = "default_smooth_motion")]
     pub smooth_motion: bool,
+    /// The desktop draws the main window's title bar on Linux (#1847).
+    #[serde(default)]
+    pub system_title_bar: bool,
     /// What setup turned off before a phone was paired, for the first one
     /// that pairs: names of its switches with commas between.
     #[serde(default)]
@@ -1175,6 +1178,7 @@ impl Default for Settings {
             fluent_backdrop: default_fluent_backdrop(),
             comb_motion: true,
             smooth_motion: default_smooth_motion(),
+            system_title_bar: false,
             first_phone_off: String::new(),
             close_to_tray: default_close_to_tray(),
             close_choice_made: false,
