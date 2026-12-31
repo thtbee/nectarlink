@@ -1,0 +1,48 @@
+# What the late end of one mirroring does to the one that came after it, for every pair
+# of what goes as session 0. `tests/two_devices/mirror_pairs.rs` reads and checks it.
+# runs: which side numbers its mirrorings. `viewer` and `sharer`: who ends the first one late.
+# once: what is still allowed once on the PC after its viewer ended the first one late.
+
+none screen > screen: viewer ends, sharer ends
+none screen > sound: viewer ends, sharer ends
+none screen > webcam-source: viewer ends, sharer ends
+none screen > pc-screen: viewer ends, sharer ends
+none screen > pc-webcam: viewer ends, sharer ends
+none screen > play: viewer ends, sharer ends
+none sound > screen: viewer ends, sharer ends
+none sound > sound: viewer ends, sharer ends
+none sound > webcam-source: viewer ends, sharer ends
+none sound > pc-screen: viewer ends, sharer ends
+none sound > pc-webcam: viewer ends, sharer ends
+none sound > play: viewer ends, sharer ends
+none webcam-source > screen: viewer ends, sharer ends
+none webcam-source > sound: viewer ends, sharer ends
+none webcam-source > webcam-source: viewer ends, sharer ends
+none webcam-source > pc-screen: viewer ends, sharer ends
+none webcam-source > pc-webcam: viewer ends, sharer ends
+none webcam-source > play: viewer ends, sharer ends
+none pc-screen > screen: viewer ends, sharer ends
+none pc-screen > sound: viewer ends, sharer ends
+none pc-screen > webcam-source: viewer ends, sharer ends
+none pc-screen > pc-screen: viewer ends, sharer ends
+none pc-screen > pc-webcam: viewer ends, sharer ends
+none pc-screen > play: viewer ends, sharer ends
+none pc-webcam > screen: viewer ends, sharer ends
+none pc-webcam > sound: viewer ends, sharer ends
+none pc-webcam > webcam-source: viewer ends, sharer ends
+none pc-webcam > pc-screen: viewer ends, sharer ends
+none pc-webcam > pc-webcam: viewer ends, sharer ends
+none pc-webcam > play: viewer ends, sharer ends
+none play > screen: viewer ends, sharer ends
+none play > sound: viewer ends, sharer ends
+none play > webcam-source: viewer ends, sharer ends
+none play > pc-screen: viewer ends, sharer ends
+none play > pc-webcam: viewer ends, sharer ends
+none play > play: viewer ends, sharer ends
+
+none pc-screen > pc-screen: once screen no, webcam yes
+none pc-screen > pc-webcam: once screen no, webcam no
+none pc-screen > play: once screen no, webcam yes
+none pc-webcam > pc-screen: once screen no, webcam no
+none pc-webcam > pc-webcam: once screen yes, webcam no
+none pc-webcam > play: once screen no, webcam no
