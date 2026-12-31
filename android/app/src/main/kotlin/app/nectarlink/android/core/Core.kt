@@ -1480,6 +1480,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.UpdateHint -> (context.applicationContext as? app.nectarlink.android.NectarlinkApplication)
                 ?.updater?.onHint(event.channel, event.version)
             is Event.DeviceRemoved -> {
+                // Nothing here waits for it to come back.
+                app.nectarlink.android.mirror.ShareStops.stopAll(event.id)
                 backlights.forget(event.id)
                 app.nectarlink.android.banking.AssistOnDemand.typing(context, event.id, false)
                 app.nectarlink.android.banking.AssistOnDemand.pointer(context, event.id, false)

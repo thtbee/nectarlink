@@ -517,6 +517,7 @@ async fn stop_trusted(shared: &Arc<Shared>, session: &Session) {
     let platform = shared.platform.clone();
     let pointer = shared.we_offer(crate::MIRROR_POINTER);
     let _ = tokio::task::spawn_blocking(move || {
+        platform.mirror_forbidden(&pc);
         for mirroring in mirrors {
             platform.mirror_stop_requested(&pc, mirroring);
         }

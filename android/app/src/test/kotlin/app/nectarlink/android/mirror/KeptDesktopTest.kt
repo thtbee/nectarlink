@@ -207,6 +207,41 @@ class KeptDesktopTest {
         until("it doesn't wait on") { helpers[1].closed }
     }
 
+    /** The PC's switch, unpairing, moving away, Disconnect and Quit all count as a stop. */
+    @Test
+    fun `a stop is heard at once, not at the next look`() {
+        windows.keepLookMs = 600_000
+        showsDesktop()
+        losesConnection()
+        ShareStops.stopAll("another-pc")
+        Thread.sleep(200)
+        assertFalse("another PC's", helpers.single().closed)
+        ShareStops.stopAll(pc)
+        until("it ends") { helpers.single().closed }
+        assertFalse(open(byItself = true, run = 6u))
+    }
+
+    @Test
+    fun `one that isn't allowed any more as its stream ends doesn't begin to wait`() {
+        windows.keepLookMs = 600_000
+        showsDesktop()
+        ShareStops.stopAll(pc)
+        streams.last().gone = true
+        windows.close(pc, 1u)
+        until("it ends") { helpers.single().closed }
+    }
+
+    @Test
+    fun `Stop for the screen ends the desktop that waits for that PC`() {
+        windows.keepLookMs = 600_000
+        showsDesktop()
+        losesConnection()
+        MirrorService.viewEnds(app, "another-pc", MirrorEndReason.STOPPED_HERE)
+        assertFalse(helpers.single().closed)
+        MirrorService.viewEnds(app, pc, MirrorEndReason.STOPPED_HERE)
+        assertTrue(helpers.single().closed)
+    }
+
     @Test
     fun `when its helper goes, the PC hears that the apps are closed`() {
         showsDesktop()

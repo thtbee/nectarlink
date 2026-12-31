@@ -463,6 +463,9 @@ impl Platform for RecordingPlatform {
         }
         self.mirror_asks.lock().unwrap().push(format!("stop {session}"));
     }
+    fn mirror_forbidden(&self, _peer: &nectarlink_core::DeviceId) {
+        self.mirror_asks.lock().unwrap().push("forbidden".into());
+    }
     fn mirror_run_stopped(&self, peer: &nectarlink_core::DeviceId, session: u32, run: u64, asked_here: bool) {
         if asked_here {
             self.mirror_asks.lock().unwrap().push(format!("their stop {session}"));

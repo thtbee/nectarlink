@@ -323,6 +323,9 @@ pub trait Platform: Send + Sync {
     /// compare: a late stop comes here too, for a question about it that's still up. With
     /// `asked_here` it's the PC's own screen, webcam or player that isn't shown here any more.
     fn mirror_run_stopped(&self, pc_id: String, session: u32, run: u64, asked_here: bool);
+    /// This phone's user doesn't let the PC see it now: its switch went off, or the phone moved away
+    /// from a PC that may only while it's near. Nothing is kept for it to come back to.
+    fn mirror_forbidden(&self, pc_id: String);
     /// The PC needs a keyframe.
     fn mirror_keyframe_requested(&self, pc_id: String, session: u32);
     /// The PC clicked a notification (its key) of the app in its window

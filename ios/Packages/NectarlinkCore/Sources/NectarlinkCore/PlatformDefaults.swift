@@ -77,6 +77,7 @@ extension Platform {
     public func appManageRequested(pcId: String, pkg: String, action: String) -> AppManageResult { .unsupported }
     public func mirrorStopRequested(pcId: String, session: UInt32) {}
     public func mirrorRunStopped(pcId: String, session: UInt32, run: UInt64, askedHere: Bool) {}
+    public func mirrorForbidden(pcId: String) {}
     public func mirrorKeyframeRequested(pcId: String, session: UInt32) {}
     public func mirrorOpenNotification(pcId: String, session: UInt32, key: String) {}
     public func mirrorResizeRequested(
