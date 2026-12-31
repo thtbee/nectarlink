@@ -23,7 +23,17 @@ use windows::{
     core::{HSTRING, PCWSTR},
 };
 
-use crate::download_tries::Tries;
+pub use crate::http::Fresh;
+use crate::{download_tries::Tries, http::Http};
+
+/// The version this program says it is, set by [`name_as`].
+static VERSION: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// Names the program to servers as this version of NectarLink. The updater has none of its own
+/// to say, and says the one that's installed.
+pub fn name_as(version: &str) {
+    let _ = VERSION.set(version.to_owned());
+}
 
 /// Resolve, connect, send and receive limits (ms). GitHub's download host
 /// can take well over ten seconds to answer on a slow or busy link.
@@ -161,7 +171,7 @@ fn open(url: &str, from: u64, etag: Option<&str>, way: Way) -> Result<Response, 
 }
 
 fn user_agent() -> String {
-    format!("Nectarlink/{} (Windows)", env!("CARGO_PKG_VERSION"))
+    format!("Nectarlink/{} (Windows)", VERSION.get().map_or("0", String::as_str))
 }
 
 /// Sends a `method` request for an `https://` URL (following redirects)
@@ -299,14 +309,17 @@ pub fn get_quick(url: &str, agent: &str, limit: usize) -> Result<(u16, Vec<u8>),
     Ok((response.status as u16, read_all(&response, limit)?))
 }
 
-/// What a conditional GET found.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Fresh {
-    /// The same as the copy with that ETag.
-    NotModified,
-    /// New content, and its ETag when the server gave one.
-    Changed { body: Vec<u8>, etag: Option<String> },
-}
+/// The requests an update needs.
+#[allow(clippy::redundant_closure)] // Each takes a `progress` of any lifetime, the functions of one.
+pub const HTTP: Http = Http {
+    get_fresh,
+    get_direct,
+    download: |url, file, limit, go_on, progress| download(url, file, limit, go_on, progress),
+    download_first: |url, file, limit, silent, go_on, progress| {
+        download_first(url, file, limit, silent, go_on, progress)
+    },
+    download_direct: |url, file, limit, go_on, progress| download_direct(url, file, limit, go_on, progress),
+};
 
 /// Fetches an `https://` URL unless it's unchanged since `etag`: the server
 /// then answers 304, a few hundred bytes with no body.

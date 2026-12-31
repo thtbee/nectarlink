@@ -31,9 +31,10 @@ use std::{
     time::{Duration, Instant},
 };
 
+use nectarlink_update::second_place;
 use sha2::{Digest, Sha256};
 
-use crate::{core_host, platform::http, second_place, state::Changes, version};
+use crate::{core_host, platform::http, state::Changes, version};
 
 /// The phone app's package.
 pub const PACKAGE: &str = "app.nectarlink";
@@ -533,7 +534,7 @@ fn tools_archive(repository: &str, host: &str) -> Option<Archive> {
             let file = element(body, "url")?;
             let size = element(body, "size")?.parse().ok()?;
             let sha1 = element(body, "checksum")?.to_ascii_lowercase();
-            if !crate::feed::is_plain_name(file)
+            if !nectarlink_update::feed::is_plain_name(file)
                 || sha1.len() != 40
                 || !sha1.bytes().all(|b| b.is_ascii_hexdigit())
             {
@@ -725,9 +726,9 @@ fn crc32(data: &[u8]) -> u32 {
 // ---- The phone app ----
 
 /// The newest phone app on this PC's update channel: (version, file).
-fn latest_apk() -> Result<(String, crate::feed::FeedFile), String> {
+fn latest_apk() -> Result<(String, nectarlink_update::feed::FeedFile), String> {
     let channel = crate::updater::channel();
-    let feed = crate::feed::fetch(channel, &mut Default::default())?.ok_or("no release feed")?;
+    let feed = crate::updater::read_feed(channel, &mut Default::default())?.ok_or("no release feed")?;
     if too_old(&feed.version, channel, env!("CARGO_PKG_VERSION")) {
         return Err(format!("the release feed offers {}, older than this app", feed.version));
     }
@@ -771,7 +772,7 @@ fn phone_app(serial: &str) -> Result<(String, PathBuf), Problem> {
         sha256: &file.sha256,
         size: file.size,
     };
-    second_place::download(&wanted, &path, MAX_APK, &|| true, |done, of| {
+    second_place::download(&wanted, &path, MAX_APK, http::HTTP, &|| true, |done, of| {
         if last.elapsed() > Duration::from_millis(120) {
             last = Instant::now();
             let total = if total > 0 { total } else { of };

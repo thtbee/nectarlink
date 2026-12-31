@@ -1,0 +1,57 @@
+[package]
+name = "nectarlink-update"
+description = "NectarLink's updater for Windows, and what it shares with the app"
+# Its own version, so nothing in the updater changes only because the app's did.
+version = "1.0.0"
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+license = "GPL-3.0-or-later"
+publish = false
+
+[[bin]]
+name = "nectarlink-updater"
+path = "src/main.rs"
+
+[features]
+# Only for .github/workflows/updater.yml, never in a build anyone gets: reads the feed and its key
+# from a folder instead of GitHub, watches a new version for seconds instead of minutes, and can
+# stop in the middle of swapping files. scripts/check-no-test-feed.py checks releases for it.
+test-feed = []
+
+[dependencies]
+nectarlink-feed-signature.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tracing.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Networking_WinHttp",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Security_Cryptography",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_IO",
+    "Win32_System_Registry",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

@@ -17,21 +17,9 @@ pub(super) fn is_old_installer(name: &str) -> bool {
         .any(|suffix| is_installer_name(name, suffix))
 }
 
-/// Whether `name` is one of our files ending in `suffix`. The name becomes
-/// a file name under %TEMP%: a plain name only, never a path.
-pub(super) fn is_installer_name(name: &str, suffix: &str) -> bool {
-    name.ends_with(suffix)
-        && (name.starts_with("Nectarlink-")
-            || name.starts_with("nectarlink_")
-            || name.starts_with("nectarlink-"))
-        && feed::is_plain_name(name)
-}
-
 /// The files this install takes, best first.
 #[cfg(windows)]
-pub(super) fn install_suffixes() -> &'static [&'static str] {
-    std::slice::from_ref(&INSTALLER_SUFFIX)
-}
+pub(super) use nectarlink_update::offer::install_suffixes;
 
 #[cfg(target_os = "linux")]
 pub(super) fn install_suffixes() -> &'static [&'static str] {
@@ -42,10 +30,6 @@ pub(super) fn install_suffixes() -> &'static [&'static str] {
 pub(super) fn install_suffixes() -> &'static [&'static str] {
     &[]
 }
-
-#[cfg(windows)]
-const INSTALLER_SUFFIX: &str =
-    if cfg!(target_arch = "aarch64") { "-arm64-setup.exe" } else { "-x64-setup.exe" };
 
 // Each kind of install only takes its own kind of file: a .deb installed
 // under a running AppImage, say, leaves the AppImage as old as it was (and

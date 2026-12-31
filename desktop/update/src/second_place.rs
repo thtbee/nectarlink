@@ -15,7 +15,11 @@ use std::path::Path;
 
 use sha2::{Digest, Sha256};
 
-use crate::{feed, platform::http, version::Channel};
+use crate::{
+    feed,
+    http::{Http, Progress},
+    version::Channel,
+};
 
 const SECOND_PLACE: &str = "https://downloads.nectarlink.org/";
 
@@ -37,6 +41,7 @@ fn file_url(version: &str, name: &str) -> Option<String> {
 }
 
 /// A file a signed feed names.
+#[derive(Debug, Clone, Copy)]
 pub struct Wanted<'a> {
     pub version: &'a str,
     pub name: &'a str,
@@ -64,8 +69,6 @@ impl std::fmt::Display for Failed {
     }
 }
 
-type Progress<'a> = &'a mut dyn FnMut(u64, u64);
-
 /// The two places, as a download asks them: each goes on where `to` stops.
 trait Places {
     /// Whether to try again, or at the other place, after an error.
@@ -86,6 +89,7 @@ trait Places {
 }
 
 struct Web<'a> {
+    http: Http,
     go_on: &'a dyn Fn() -> bool,
     /// Tries at GitHub as long as it gives nothing at all.
     github_silent: u32,
@@ -97,11 +101,11 @@ impl Places for Web<'_> {
     }
 
     fn github(&self, url: &str, to: &Path, limit: u64, progress: Progress<'_>) -> Result<(), String> {
-        http::download_first(url, to, limit, self.github_silent, self.go_on, progress)
+        (self.http.download_first)(url, to, limit, self.github_silent, self.go_on, progress)
     }
 
     fn second(&self, url: &str, to: &Path, limit: u64, progress: Progress<'_>) -> Result<(), String> {
-        http::download_direct(url, to, limit, self.go_on, progress)
+        (self.http.download_direct)(url, to, limit, self.go_on, progress)
     }
 
     fn github_silent(&self) -> u32 {
@@ -115,7 +119,7 @@ impl Places for Web<'_> {
         limit: u64,
         progress: Progress<'_>,
     ) -> Result<(), String> {
-        http::download(url, to, limit, self.go_on, progress)
+        (self.http.download)(url, to, limit, self.go_on, progress)
     }
 }
 
@@ -132,11 +136,12 @@ pub fn download(
     wanted: &Wanted<'_>,
     to: &Path,
     limit: u64,
+    http: Http,
     go_on: &dyn Fn() -> bool,
     mut progress: impl FnMut(u64, u64),
 ) -> Result<(), Failed> {
     let github_silent = if feed::second_gave_last() { 1 } else { 2 };
-    download_from(&Web { go_on, github_silent }, wanted, to, limit, &mut progress)
+    download_from(&Web { http, go_on, github_silent }, wanted, to, limit, &mut progress)
 }
 
 fn download_from(

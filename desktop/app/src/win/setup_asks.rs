@@ -25,12 +25,12 @@ use windows::{
             Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1},
             PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES,
         },
-        System::Threading::{
-            CreateEventW, INFINITE, OpenEventW, SYNCHRONIZATION_SYNCHRONIZE, WaitForMultipleObjects,
-        },
+        System::Threading::{CreateEventW, INFINITE, WaitForMultipleObjects},
     },
     core::HSTRING,
 };
+
+use nectarlink_update::win::hold;
 
 /// How many copies setup can ask; `nectarlink.nsi` has the same number.
 const NUMBERS: u32 = 32;
@@ -99,8 +99,6 @@ fn new_event(name: &str) -> Option<HANDLE> {
     Some(event)
 }
 
-const HOLD: &str = r"Global\NectarLink.UpdateWaits";
-
 /// The update task starts no setup while this is there. It goes with this process.
 #[derive(Debug)]
 pub struct Hold(HANDLE);
@@ -115,24 +113,7 @@ impl Drop for Hold {
 /// Has the update task wait, `None` when another copy has it wait already. Any
 /// account may: it could turn automatic updates off for the PC just as well.
 pub fn hold_update() -> Option<Hold> {
-    new_event(HOLD).map(Hold)
-}
-
-/// Whether some copy has the update task wait.
-pub fn update_held() -> bool {
-    is_there(HOLD)
-}
-
-fn is_there(name: &str) -> bool {
-    // SAFETY: a plain call with a valid name; the handle is closed right away.
-    match unsafe { OpenEventW(SYNCHRONIZATION_SYNCHRONIZE, false, &HSTRING::from(name)) } {
-        Ok(event) => {
-            // SAFETY: opened above.
-            let _ = unsafe { CloseHandle(event) };
-            true
-        }
-        Err(_) => false,
-    }
+    new_event(hold::NAME).map(Hold)
 }
 
 fn events(prefix: &str) -> Option<Events> {
@@ -180,6 +161,7 @@ pub fn watch(make_way: impl FnOnce(Asked) + Send + 'static) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nectarlink_update::win::hold::is_there;
     use windows::Win32::System::Threading::SetEvent;
 
     /// Not the real names, which would ask the copies running on this PC.

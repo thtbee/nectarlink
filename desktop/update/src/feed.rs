@@ -45,7 +45,7 @@ use std::{
     collections::HashMap,
     path::PathBuf,
     sync::{
-        Mutex,
+        Mutex, OnceLock,
         atomic::{AtomicBool, Ordering},
     },
 };
@@ -54,7 +54,7 @@ use nectarlink_feed_signature::{self as signature, Freshness, PublicKeys, Stamp}
 use serde::Deserialize;
 
 use crate::{
-    platform::http::{self, Fresh},
+    http::{Fresh, Http},
     second_place,
     version::{self, Channel},
 };
@@ -80,6 +80,10 @@ pub struct Feed {
     pub published: Option<String>,
     pub notes: String,
     pub files: Vec<FeedFile>,
+    /// The oldest version that may still run, when an older one has a hole that was fixed since:
+    /// a PC doesn't go back below it. Feeds before 0.1.9 have none.
+    #[serde(default)]
+    pub oldest_ok: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -125,10 +129,16 @@ impl Kept {
 }
 
 static KEPT: Kept = Kept::new(seq_file);
-/// Where the app keeps [`Kept::highest`], in its data folder. The update task and
-/// the elevated update (no data folder of their own) keep it in memory only:
-/// they install nothing older than what runs anyway.
+/// Where the app keeps [`Kept::highest`], in its data folder. The updater (no data
+/// folder of its own) keeps it in memory only: it installs nothing older than
+/// what runs anyway.
 const SEQ_FILE: &str = "feed-seq.json";
+static DATA_DIR: OnceLock<fn() -> Option<PathBuf>> = OnceLock::new();
+
+/// Says where [`SEQ_FILE`] is kept, before the first feed is read.
+pub fn keep_seq_in(data_dir: fn() -> Option<PathBuf>) {
+    let _ = DATA_DIR.set(data_dir);
+}
 
 /// A file name an updater may save under: plain characters only, never a path.
 pub fn is_plain_name(name: &str) -> bool {
@@ -156,6 +166,7 @@ fn validated(mut feed: Feed, channel: Channel) -> Result<Feed, String> {
     if !feed.notes.starts_with(NOTES) {
         feed.notes = format!("{NOTES}releases");
     }
+    feed.oldest_ok = crate::previous::believable(feed.oldest_ok.filter(|v| v.len() <= 64), &feed.version);
     feed.name = feed.name.filter(|n| n.len() <= 64 && !n.chars().any(char::is_control));
     feed.files.retain(|f| {
         is_plain_name(&f.name)
@@ -174,8 +185,12 @@ fn validated(mut feed: Feed, channel: Channel) -> Result<Feed, String> {
 /// with its stamp.
 fn read_signed(body: &[u8], channel: Channel, keys: &[PublicKeys<'_>]) -> Result<(Feed, Stamp), String> {
     let text = signature::open_with(body, keys).map_err(|e| format!("feed: {e}"))?;
-    let feed: Feed = serde_json::from_str(&text).map_err(|e| format!("feed: {e}"))?;
-    Ok((validated(feed, channel)?, Stamp::of(&text)))
+    Ok((checked(&text, channel)?, Stamp::of(&text)))
+}
+
+/// The feed in `text`, whose signature holds, as far as its content passes.
+pub(crate) fn checked(text: &str, channel: Channel) -> Result<Feed, String> {
+    validated(serde_json::from_str(text).map_err(|e| format!("feed: {e}"))?, channel)
 }
 
 fn unix_now() -> u64 {
@@ -198,7 +213,7 @@ fn judge(highest: &mut HashMap<Channel, u64>, channel: Channel, stamp: Stamp, no
 }
 
 fn seq_file() -> Option<PathBuf> {
-    crate::core_host::try_data_dir().map(|dir| dir.join(SEQ_FILE))
+    DATA_DIR.get().and_then(|data_dir| data_dir()).map(|dir| dir.join(SEQ_FILE))
 }
 
 fn parse_highest(text: &str) -> HashMap<Channel, u64> {
@@ -281,8 +296,8 @@ fn last_taken(kept: &Kept, channel: Channel) -> Result<Option<Feed>, String> {
 /// it's that one ([`last_taken`]). Errors are network trouble or
 /// a feed that isn't one, or isn't signed, at both. `again` is one check's: its
 /// next feed doesn't wait for a second place that was just out of reach.
-pub fn fetch(channel: Channel, again: &mut Again) -> Result<Option<Feed>, String> {
-    fetch_from(&Web { soon: again.soon }, channel, signature::PINNED, &KEPT, again)
+pub fn fetch(channel: Channel, http: Http, again: &mut Again) -> Result<Option<Feed>, String> {
+    fetch_from(&Web { http, soon: again.soon }, channel, signature::PINNED, &KEPT, again)
 }
 
 /// What a check that reads more than one feed knows about the places.
@@ -321,6 +336,7 @@ trait Places {
 }
 
 struct Web {
+    http: Http,
     soon: bool,
 }
 
@@ -328,14 +344,14 @@ impl Places for Web {
     fn github(&self, url: &str, etag: Option<&str>) -> Result<Fresh, String> {
         if self.soon {
             // Without redirects: the feed's address has none, and the usual way follows them.
-            let body = http::get_direct(url, signature::MAX_ENVELOPE)?;
+            let body = (self.http.get_direct)(url, signature::MAX_ENVELOPE)?;
             return Ok(Fresh::Changed { body, etag: None });
         }
-        http::get_fresh(url, signature::MAX_ENVELOPE, etag)
+        (self.http.get_fresh)(url, signature::MAX_ENVELOPE, etag)
     }
 
     fn second(&self, url: &str) -> Result<Vec<u8>, String> {
-        http::get_direct(url, signature::MAX_ENVELOPE)
+        (self.http.get_direct)(url, signature::MAX_ENVELOPE)
     }
 }
 
@@ -504,6 +520,7 @@ mod tests {
                 sha256: "A".repeat(64),
                 size: 1,
             }],
+            oldest_ok: Some("0.1.4".into()),
         }
     }
 
@@ -513,6 +530,20 @@ mod tests {
         assert_eq!(checked.files.len(), 1);
         assert_eq!(checked.files[0].sha256, "a".repeat(64));
         assert_eq!(checked.name.as_deref(), Some("Amber Clover"));
+    }
+
+    #[test]
+    fn the_oldest_version_allowed_is_a_version_or_nothing() {
+        let checked = |oldest: &str| {
+            let mut feed = feed("stable", "0.1.5");
+            feed.oldest_ok = Some(oldest.into());
+            validated(feed, Channel::Stable).unwrap().oldest_ok
+        };
+        assert_eq!(checked("0.1.4").as_deref(), Some("0.1.4"));
+        assert_eq!(checked("everything"), None);
+        assert_eq!(checked("0.1.6"), None, "newer than the feed's own version");
+        let plain = r#"{"schema":1,"channel":"stable","version":"0.1.7","notes":"","files":[]}"#;
+        assert_eq!(serde_json::from_str::<Feed>(plain).unwrap().oldest_ok, None);
     }
 
     #[test]
