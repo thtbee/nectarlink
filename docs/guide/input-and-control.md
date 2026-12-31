@@ -356,12 +356,16 @@ How it's kept: the PC stores your password encrypted, and the key to it lives on
 
 ### 7. Run adb Commands on Your Phone from the PC
 
-If you use Android's `adb`, a page in the PC app runs one command at a time on the phone you've picked, so you don't have to look up its serial or its address. Off by default.
+If you use Android's `adb`, a page in the PC app runs commands on the phone you've picked, one at a time or a list of them in order, so you don't have to look up its serial or its address. Off by default.
 
 1. Turn on **adb commands** in **Settings › Connection** on the PC. **adb** appears in the sidebar.
-2. Pick the phone at the top, if you have more than one. The line under it says whether `adb` reaches it, by USB or by Wi-Fi, or what's missing: `adb` isn't on this PC, debugging is off, or the phone hasn't allowed this PC.
+2. Pick the phone at the top, if you have more than one. The line under it says whether `adb` reaches it, by USB or by Wi-Fi, or what's missing: `adb` isn't on this PC, debugging is off, or the phone hasn't allowed this PC. When `adb` doesn't reach the phone, it also says whether NectarLink itself is connected, with a button for each one that's missing.
 3. Type what comes after `adb`, such as `shell getprop ro.product.model`, `logcat`, `install C:\Downloads\app.apk` or `pull /sdcard/DCIM/photo.jpg`, and press **Enter** or **Run**. The output shows as it comes, with the exit code at the end. **Stop** ends the command and everything it started.
 4. **Save…** keeps a command under a name, to run with one click. The up arrow brings back what you ran since NectarLink started; that isn't kept.
+
+**A list of commands.** **New list…** takes several commands, one on each line, and saves them under a name. They run one after another, each once the one before it has ended with exit code 0, and stop at the first that fails. The output names each command before what it prints, and the line above it says which one runs, such as *Command 2 of 5*. A command that never ends by itself, such as `logcat`, keeps the ones after it waiting: use `logcat -d`. After `root` and others that end the connection for a moment, the next command waits up to 20 seconds for the phone. The pencil beside a saved command changes it, or makes a list of it. Don't put your phone's PIN in one: saved commands are plain text in NectarLink's settings file.
+
+**File names.** Android's shared storage (`/sdcard`) takes no `" * : < > ? \ |` in names. Before a `push` there, NectarLink looks at the names on the PC and shows the ones the phone may not take, before anything is copied. **Copy anyway** goes on all the same. Rename the files on the PC to be sure. A rule has nobody to ask, so it copies, and `adb` stops at the first name that's refused.
 
 **While it runs.** The page says how long a command has been running, and how long it took once it ends. For `install`, `install-multiple`, `push` and `pull` a bar shows how much has been copied and how fast, and for an install when the phone goes on to install it. These numbers are what has really arrived: NectarLink asks the phone for them about once a second, or looks at the files on the PC for a pull. When the phone doesn't say, there's no bar, and neither for `push --sync`, `pull -a`, `install --fastdeploy`, `install-multi-package` or a push of more than 1,000 files and folders.
 
@@ -371,7 +375,9 @@ If you use Android's `adb`, a page in the PC app runs one command at a time on t
 
 **The right phone.** Before each command, NectarLink asks its own app on the phone, through `adb`, which phone it is, and runs nothing unless it's the one you picked. The phone signs its answer with its own key, so a device that only claims to be it is passed by. The phone needs NectarLink 0.1.8 or newer, and has to have been unlocked once since it started. The PC needs `adb` 1.0.40 or newer.
 
-**Without a cable**, turn on **Wireless debugging** in the phone's **Developer options** and pair it with this PC once, with `adb pair` in a terminal. After that NectarLink finds the phone by itself on the same network. It never turns debugging on, and never pairs `adb`.
+**Without a cable**, turn on **Wireless debugging** in the phone's **Developer options** and pair it with this PC once: click **Connect adb** on the page, tap **Pair device with pairing code** on the phone, and type the code on the PC. If NectarLink can't find the phone, type the address it shows too; the one under the code is for pairing, and the one at the top of **Wireless debugging** for connecting. After that NectarLink finds the phone by itself on the same network. It never turns debugging on, and pairs `adb` only when you type the code.
+
+**Connect adb** also tries port 5555, where phones listen that have `adb` over the network turned on the older way (`adb tcpip 5555`, or a switch in some systems' Developer options). Those ask on the phone whether to allow this PC. That connection isn't encrypted, so use it only on a network you trust. When a connection over Wi-Fi drops, NectarLink connects to the same address again, before the next command too, until you quit it. With a cable and Wi-Fi at once, choose **USB** or **Wi-Fi** at the top of the page.
 
 **What's typed.** Everything after `shell` goes to the phone's shell exactly as you typed it, quotes and spaces too. For the other commands, put a path with spaces in `"` quotes. No command prompt or shell on the PC reads it, so `~`, `*` and `%NAME%` on the PC's side stay as they are: type the whole path. A file pulled without a place goes to your Downloads folder.
 
