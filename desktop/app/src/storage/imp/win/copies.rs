@@ -102,8 +102,13 @@ pub(super) fn let_go(device: Option<DeviceId>, root_path: &Path, whatever: bool)
     let file = device.and_then(|device| file_for(COPIES, device));
     // What an earlier time left and isn't the phone's copy again yet.
     let found = file.as_deref().map(read_json).unwrap_or_default();
+    // Written once before anything is touched: where that fails, all of it stays as it is.
     let mut letting =
-        Letting { file, found, gone: LetGo::default(), whatever, ready: Vec::new(), unsaved: false };
+        Letting { file, found, gone: LetGo::default(), whatever, ready: Vec::new(), unsaved: true };
+    letting.make_normal();
+    if letting.gone.stopped {
+        return letting.gone;
+    }
     letting.folder(root_path, "");
     letting.make_normal();
     letting.gone
@@ -114,8 +119,9 @@ struct Letting {
     found: Copies,
     gone: LetGo,
     whatever: bool,
-    /// Those to make normal once they're noted, with their size and date.
-    ready: Vec<(PathBuf, (u64, u64))>,
+    /// Those to make normal once they're noted: files with their size and date, and folders after
+    /// what's in them.
+    ready: Vec<(PathBuf, Option<(u64, u64)>)>,
     unsaved: bool,
 }
 
@@ -144,12 +150,15 @@ impl Letting {
             }
         }
         for (path, before) in std::mem::take(&mut self.ready) {
-            if let Err(error) = revert_placeholder(&path, false) {
+            if let Err(error) = revert_placeholder(&path, before.is_none()) {
                 // Windows gets to it when the folder is unregistered.
-                tracing::warn!(%error, "couldn't make a downloaded file a normal one");
+                tracing::warn!(%error, "couldn't make a downloaded file or its folder a normal one");
+            }
+            if before.is_none() {
+                continue;
             }
             // Changed since, it isn't what was noted.
-            if look_of(&path) == Some(before) {
+            if look_of(&path) == before {
                 self.gone.copies += 1;
             } else {
                 self.gone.unsent += 1;
@@ -182,6 +191,9 @@ impl Letting {
                     self.unsaved = true;
                 }
                 self.folder(&path, &rel);
+                if placeholder_state(&path).is_some_and(is_placeholder) {
+                    self.ready.push((path, None));
+                }
             } else {
                 self.file(path, rel);
             }
@@ -207,7 +219,7 @@ impl Letting {
         let version = (version.size, version.modified);
         self.found.files.insert(rel, Downloaded { id, size, written, version, kept });
         self.unsaved = true;
-        self.ready.push((path, (size, written)));
+        self.ready.push((path, Some((size, written))));
     }
 }
 
