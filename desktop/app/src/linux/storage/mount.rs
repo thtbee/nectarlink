@@ -3,7 +3,7 @@
 
 use super::*;
 
-fn find_fusermount_binary() -> Option<&'static str> {
+pub(super) fn find_fusermount_binary() -> Option<&'static str> {
     #[cfg(unix)]
     use std::os::unix::fs::MetadataExt;
     let path_var = std::env::var_os("PATH").unwrap_or_default();

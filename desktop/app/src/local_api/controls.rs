@@ -529,11 +529,11 @@ mod tests {
             }
         }
         let typed = json!({ "device": id, "text": "test" }).to_string();
-        assert_eq!(type_text(typed.as_bytes()).2["error"], "unavailable");
+        assert_eq!(type_text(typed.as_bytes()).await.2["error"], "unavailable");
         let empty = json!({ "device": id, "text": "" }).to_string();
-        assert_eq!(type_text(empty.as_bytes()).2["error"], "invalid_text");
+        assert_eq!(type_text(empty.as_bytes()).await.2["error"], "invalid_text");
         let long = json!({ "device": id, "text": "x".repeat(MAX_TYPED_BYTES + 1) }).to_string();
-        assert_eq!(type_text(long.as_bytes()).2["error"], "invalid_text");
+        assert_eq!(type_text(long.as_bytes()).await.2["error"], "invalid_text");
     }
 
     fn toggle(fields: Value) -> ToggleRequest {
