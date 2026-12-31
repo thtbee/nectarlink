@@ -529,8 +529,8 @@ async fn dismiss(device: Option<&str>, key: Option<&str>) -> Reply {
         Ok(found) => found,
         Err(refused) => return refused,
     };
-    let args = json!({ "device": device.to_string(), "key": key });
-    if let Err(refused) = button("notification.dismiss", args).await {
+    // Not the agents' `notification.dismiss`, which asks: this is the widget's own button.
+    if let Err(refused) = button("notification.dismiss_one", json!({ "device": device.to_string() })).await {
         return refused;
     }
     tokio::task::spawn_blocking(move || crate::notifications::dismiss_with_undo(device, key));
