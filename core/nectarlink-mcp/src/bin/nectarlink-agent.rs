@@ -80,7 +80,7 @@ enum Command {
         /// Wait until something is different from this `revision` (up to 20 seconds).
         #[arg(long, conflicts_with = "action")]
         since: Option<String>,
-        /// ring, stop_ring, send_clipboard, play, pause, next, previous, open or send.
+        /// ring, stop_ring, send_clipboard, clear_notifications, play, pause, next, previous, open or send.
         action: Option<String>,
         /// For send: the files and folders.
         #[arg(requires = "action")]

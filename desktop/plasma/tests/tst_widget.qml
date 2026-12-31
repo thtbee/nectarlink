@@ -47,6 +47,14 @@ TestCase {
         compare(Widget.shownDevice([away, here], "unpaired").id, "here")
     }
 
+    function test_only_a_connected_phone_that_says_so_has_notifications_to_clear() {
+        verify(Widget.clearable(phone("a", { clearable: true })))
+        verify(!Widget.clearable(phone("a", { clearable: false })))
+        verify(!Widget.clearable(phone("a")), "NectarLink before 0.1.9 doesn't say")
+        verify(!Widget.clearable(phone("a", { clearable: true, online: false })))
+        verify(!Widget.clearable(null))
+    }
+
     function test_a_device_is_found_by_its_id_wherever_it_is_in_the_list() {
         const a = phone("a")
         const b = phone("b")
