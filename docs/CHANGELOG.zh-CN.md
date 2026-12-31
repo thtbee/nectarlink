@@ -831,8 +831,8 @@ missing.
   关闭手机应用后，录音不会丢失
 - Closing a PC video right after seeking no longer freezes the phone app
   修复拖动进度后立即关闭电脑视频时手机应用卡死的问题
-- The volume buttons turn slides only in Presentation
-  音量键仅在演示模式下用于翻页
+- The volume buttons turn slides only in Slides
+  音量键仅在“幻灯片”（原“演示”）页面用于翻页
 - Unplugging headphones mutes the PC's sound on your phone
   拔下耳机后，手机上播放的电脑声音会自动静音
 - A photo or scan your PC didn't get is kept on the phone

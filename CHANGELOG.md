@@ -1229,8 +1229,8 @@ with **+**.
 - **A recording on the phone survives the app being closed,** deleting one can be undone, and the
   recorder says when the microphone isn't available.
 - **Closing a PC video right after seeking no longer freezes the phone app.**
-- **The volume buttons turn slides only in Presentation,** and a double tap on the PC's screen is only
-  a double click.
+- **The volume buttons turn slides only in Slides** (called Presentation before), and a double tap on the PC's screen
+  is only a double click.
 - **Unplugging headphones mutes the PC's sound on your phone** instead of playing it out loud.
 - **A photo or scan your PC didn't get is kept on the phone.**
 - **Your PC stops waiting when you decline its webcam request.**
