@@ -233,6 +233,7 @@ void linux_tray_setup(
     rust::Str find_phone_label,
     rust::Str open_link_label,
     rust::Str pause_notifications_label,
+    rust::Str clear_notifications_label,
     rust::Str show_island_label,
     rust::Str quit_label,
     bool hidden);
@@ -244,6 +245,7 @@ void linux_tray_set_badge(bool waiting);
 void linux_tray_set_sharing(rust::Str stop_label);
 void linux_tray_set_pause_label(rust::Str label);
 void linux_tray_set_find_phone_enabled(bool enabled);
+void linux_tray_set_can_clear(bool can);
 void linux_tray_set_island_hidden(bool hidden);
 void linux_tray_teardown();
 rust::String linux_tray_wait_action(uint32_t timeout_ms);

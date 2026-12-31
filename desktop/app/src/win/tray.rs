@@ -106,6 +106,8 @@ pub enum TrayEvent {
     /// Open the link on the clipboard on the phone.
     OpenLinkOnPhone,
     ToggleNotificationsPause,
+    /// Clear every phone's notifications: the Notifications page asks first.
+    ClearNotifications,
     ShowIsland,
     /// A phone views this PC: end it.
     StopSharing,
@@ -139,6 +141,7 @@ pub struct MenuLabels {
     pub open_link: String,
     pub pause_notifications: String,
     pub resume_notifications: String,
+    pub clear_notifications: String,
     pub show_island: String,
     pub quit: String,
 }
@@ -196,6 +199,7 @@ const CMD_PAUSE_NOTIFICATIONS: u32 = 9;
 const CMD_NOW_PLAYING: u32 = 10;
 const CMD_SHOW_ISLAND: u32 = 11;
 const CMD_STOP_SHARING: u32 = 12;
+const CMD_CLEAR_NOTIFICATIONS: u32 = 13;
 const PBT_APMRESUMEAUTOMATIC: usize = 0x12;
 const PBT_APMPOWERSTATUSCHANGE: usize = 0x0A;
 /// NIN_SELECT | NINF_KEY (shellapi.h): the icon was activated with the keyboard.
@@ -223,6 +227,7 @@ thread_local! {
     static HANDLER: RefCell<Option<Handler>> = RefCell::new(None);
     static LABELS: RefCell<Option<MenuLabels>> = const { RefCell::new(None) };
     static CAN_FIND_PHONE: Cell<bool> = const { Cell::new(false) };
+    static CAN_CLEAR: Cell<bool> = const { Cell::new(false) };
     static ISLAND_HIDDEN: Cell<bool> = const { Cell::new(false) };
     static BATTERY_ROWS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     static TOOLTIP: RefCell<String> = const { RefCell::new(String::new()) };
@@ -389,6 +394,11 @@ impl Tray {
     /// Whether "Find phone" is offered (a phone is paired).
     pub fn set_find_phone_enabled(&self, enabled: bool) {
         CAN_FIND_PHONE.with(|c| c.set(enabled));
+    }
+
+    /// Whether "Clear phone notifications" is offered (there are some).
+    pub fn set_can_clear_notifications(&self, can: bool) {
+        CAN_CLEAR.with(|c| c.set(can));
     }
 
     /// Whether "Show Nectar Island" is shown in the tray menu (while the Island is hidden).
