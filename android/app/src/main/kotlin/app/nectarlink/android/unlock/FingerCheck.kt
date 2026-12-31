@@ -11,6 +11,7 @@ import android.os.CancellationSignal
 import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
+import androidx.core.hardware.fingerprint.FingerprintManagerCompat
 import app.nectarlink.android.R
 import java.security.Signature
 
@@ -34,10 +35,11 @@ internal object FingerCheck {
     @RequiresApi(Build.VERSION_CODES.R)
     fun sensorOnly(context: Context): Boolean = takesMoreThanFingers(context)
 
-    // The old fingerprint calls are the only ones that ask for nothing but a finger.
+    // The old fingerprint calls are the only ones that ask for nothing but a finger. Android 17's
+    // SDK doesn't have them any more, AndroidX does; on a phone without them there's no finger.
     @Suppress("DEPRECATION")
     private fun hasFinger(context: Context): Boolean = runCatching {
-        val sensor = context.getSystemService(android.hardware.fingerprint.FingerprintManager::class.java)
+        val sensor = FingerprintManagerCompat.from(context)
         sensor.isHardwareDetected && sensor.hasEnrolledFingerprints()
     }.getOrDefault(false)
 
@@ -95,13 +97,12 @@ internal object FingerCheck {
 
     @Suppress("DEPRECATION")
     private fun askSensor(context: Context, signature: Signature, cancel: CancellationSignal, onAnswer: (Signature?) -> Unit) {
-        val sensor = context.getSystemService(android.hardware.fingerprint.FingerprintManager::class.java)
-        sensor.authenticate(
-            android.hardware.fingerprint.FingerprintManager.CryptoObject(signature),
-            cancel,
+        FingerprintManagerCompat.from(context).authenticate(
+            FingerprintManagerCompat.CryptoObject(signature),
             0,
-            object : android.hardware.fingerprint.FingerprintManager.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: android.hardware.fingerprint.FingerprintManager.AuthenticationResult) =
+            cancel,
+            object : FingerprintManagerCompat.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: FingerprintManagerCompat.AuthenticationResult) =
                     onAnswer(result.cryptoObject?.signature)
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {

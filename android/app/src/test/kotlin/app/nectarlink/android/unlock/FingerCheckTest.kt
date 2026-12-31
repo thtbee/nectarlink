@@ -3,9 +3,9 @@
 package app.nectarlink.android.unlock
 
 import android.app.Application
+import android.content.Context
 import android.content.pm.PackageManager
 import android.hardware.biometrics.BiometricManager
-import android.hardware.fingerprint.FingerprintManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -17,6 +17,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowBiometricManager
+import org.robolectric.shadows.ShadowFingerprintManager
 
 /** A Yes to an administrator prompt takes a finger. A phone that has only a face can't give one. */
 @RunWith(RobolectricTestRunner::class)
@@ -32,10 +33,13 @@ class FingerCheckTest {
 
     private fun feature(name: String) = shadowOf(app.packageManager).setSystemFeature(name, true)
 
-    @Suppress("DEPRECATION")
-    private fun finger(there: Boolean) = shadowOf(app.getSystemService(FingerprintManager::class.java)).run {
-        setIsHardwareDetected(true)
-        setDefaultFingerprints(if (there) 1 else 0)
+    private fun finger(there: Boolean) {
+        feature(PackageManager.FEATURE_FINGERPRINT)
+        // Its class isn't in the SDK this is built with, only on the phone.
+        Shadow.extract<ShadowFingerprintManager>(app.getSystemService(Context.FINGERPRINT_SERVICE)).run {
+            setIsHardwareDetected(true)
+            setDefaultFingerprints(if (there) 1 else 0)
+        }
     }
 
     @Test
