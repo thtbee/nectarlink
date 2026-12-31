@@ -144,7 +144,8 @@ final class MirrorCenter {
         case .asking(let pc) where pc == request.pc:
             // The PC's answer to a tap here: that was the yes.
             Task { await start(request) }
-        case .starting(let now) where now.pc == request.pc: break
+        // Asked again before there was a picture: it waits for that one now.
+        case .starting(let now) where now.pc == request.pc: phase = .starting(request)
         case .starting, .showing:
             // One PC at a time. Whoever is watching isn't thrown out by another.
             if case .showing(let pc, _) = phase, pc == request.pc { return }
@@ -200,12 +201,13 @@ final class MirrorCenter {
             }
             guard round == self.round, case .starting = phase else { return await source.stop() }
             guard let model else { throw AppModel.NotRunning(status: .idle) }
-            let video = try await model.attempt { try await $0.mirrorOpen(pcId: request.pc) }
+            let run = if case .starting(let newest) = phase { newest.run } else { request.run }
+            let video = try await model.attempt { try await $0.mirrorOpenRun(pcId: request.pc, session: 0, audio: false, run: run) }
             streams = [video]
             var sound: MirrorStream?
             if request.sound {
                 // Without it the picture still goes.
-                sound = try? await model.attempt { try await $0.mirrorOpenAudio(pcId: request.pc) }
+                sound = try? await model.attempt { try await $0.mirrorOpenRun(pcId: request.pc, session: 0, audio: true, run: run) }
                 if let sound { streams.append(sound) }
             }
             guard round == self.round, case .starting = phase else { return await finish(.stoppedHere) }
@@ -291,7 +293,7 @@ final class MirrorCenter {
 
     /// Tells the PC that there won't be a picture, or no more of it.
     private func tell(_ pc: String) {
-        Task { _ = try? await model?.attempt { try await $0.mirrorStop(pcId: pc, session: 0) } }
+        Task { _ = try? await model?.attempt { try await $0.mirrorRefused(pcId: pc) } }
     }
 
     private func notifyOrOpen(_ pc: String) {

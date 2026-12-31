@@ -108,6 +108,8 @@ class MirrorService : Service() {
     private var soundOnly: Boolean = false
     /** The stops until this session began ([ShareStops]). */
     private var stopsBefore = 0
+    /** Which of its PC's mirrorings this is ([endedBy]). */
+    @Volatile private var run: ULong? = null
     /** With [soundOnly]: go without the sound rather than ask for it (#1061). */
     private var noPrompt: Boolean = false
     /**
@@ -156,6 +158,8 @@ class MirrorService : Service() {
         screenOff = intent.getBooleanExtra(EXTRA_SCREEN_OFF, false)
         soundOnly = intent.getBooleanExtra(EXTRA_SOUND_ONLY, false)
         noPrompt = soundOnly && intent.getBooleanExtra(EXTRA_NO_PROMPT, false)
+        val run = MirrorRequest.runOf(intent)
+        this.run = run
 
         stopsBefore = intent.getIntExtra(EXTRA_STOPS, ShareStops.count(pc, ScreenYes.Sight.SCREEN))
 
@@ -191,6 +195,7 @@ class MirrorService : Service() {
             val fallbackRequest = MirrorRequest(
                 pc, maxSize, fps, bitrate, audio, stayAwake, screenOff,
                 noPrompt = intent.getBooleanExtra(EXTRA_NO_PROMPT, false),
+                run = run,
             )
             elevatedStarting = true
             startElevatedStream(core, pc, name, fallbackRequest, soundStart)
@@ -262,7 +267,7 @@ class MirrorService : Service() {
             return START_NOT_STICKY
         }
         scope.launch {
-            val stream = back?.stream ?: runCatching { core.mirrorOpen(pc) }.getOrElse {
+            val stream = back?.stream ?: runCatching { core.mirrorOpen(pc, 0u, run) }.getOrElse {
                 Log.w(TAG, "can't stream to the PC", it)
                 main.post { stopSharing() }
                 return@launch
@@ -422,7 +427,7 @@ class MirrorService : Service() {
         cableHelper: Long?,
         back: Kept?,
     ) {
-        val stream = back?.stream ?: runCatching { core.mirrorOpen(pc) }.getOrElse {
+        val stream = back?.stream ?: runCatching { core.mirrorOpen(pc, 0u, request.run) }.getOrElse {
             Log.w(TAG, "can't stream to the PC", it)
             main.post {
                 if (elevatedSocket === socket && pcId == pc && current === this@MirrorService) stopSharing()
@@ -696,7 +701,7 @@ class MirrorService : Service() {
         }
         val stream = soundOpening.withLock {
             if (!soundStarts.waits(start)) return
-            runCatching { core.mirrorOpenAudio(pc) }
+            runCatching { core.mirrorOpenAudio(pc, run) }
         }.getOrElse {
             Log.w(TAG, "can't send the sound", it)
             cantStart()
@@ -795,7 +800,7 @@ class MirrorService : Service() {
     }
 
     private fun askForSound(pc: String) {
-        val request = MirrorRequest(pc, 1280, 30, 4_000_000, audio = true, soundOnly = true)
+        val request = MirrorRequest(pc, 1280, 30, 4_000_000, audio = true, soundOnly = true, run = run)
         MirrorRequests.show(this, request, "")
     }
 
@@ -997,6 +1002,7 @@ class MirrorService : Service() {
                 .putExtra(EXTRA_SCREEN_OFF, request.screenOff)
                 .putExtra(EXTRA_SOUND_ONLY, request.soundOnly)
                 .putExtra(EXTRA_STOPS, ShareStops.count(request.pcId, ScreenYes.Sight.SCREEN))
+                .putRun(request)
             val started = ForegroundServiceStart.start(context, intent).onFailure {
                 Log.w(TAG, "can't start mirror service", it)
             }.isSuccess
@@ -1134,6 +1140,9 @@ class MirrorService : Service() {
             launchElevated(pending.context, request, pending.stops)
         }
 
+        private fun Intent.putRun(request: MirrorRequest): Intent =
+            request.run?.let { putExtra(MirrorRequest.EXTRA_RUN, it.toLong()) } ?: this
+
         internal fun launchElevated(context: Context, request: MirrorRequest, stops: Int): Boolean {
             val intent = Intent(context, MirrorService::class.java)
                 .putExtra(EXTRA_PC, request.pcId)
@@ -1147,6 +1156,7 @@ class MirrorService : Service() {
                 .putExtra(EXTRA_SOUND_ONLY, request.soundOnly)
                 .putExtra(EXTRA_NO_PROMPT, request.noPrompt)
                 .putExtra(EXTRA_STOPS, stops)
+                .putRun(request)
             return ForegroundServiceStart.start(context, intent).onFailure {
                 Log.w(TAG, "can't start elevated mirror service", it)
             }.isSuccess
@@ -1188,7 +1198,17 @@ class MirrorService : Service() {
         /** The PC that is being shown this phone's screen now, not only its sound. */
         fun sharesScreenWith(): String? = _session.value.takeIf { it.active && !it.soundOnly }?.pcId
 
-        /** The PC stopped watching. */
+        /** The PC stopped its mirroring with number [run], and those before it. */
+        fun stop(pcId: String, run: ULong) {
+            // Also one that waits for the session before it to end: that one is ending already.
+            if (pendingElevated?.request?.let { it.pcId == pcId && endedBy(it.run, run) } == true) pendingElevated = null
+            val service = current ?: return
+            service.main.post {
+                if (service.pcId == pcId && endedBy(service.run, run)) service.stopSharing(MirrorEndReason.STOPPED_BY_VIEWER)
+            }
+        }
+
+        /** The PC stopped watching. One that numbers its mirrorings says which: no need to guess by the time then. */
         fun stop(pcId: String) {
             val service = current ?: return
             // A 0.1.6 PC's stop for the session this one took over from can come

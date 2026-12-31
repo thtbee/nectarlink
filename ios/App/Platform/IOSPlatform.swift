@@ -90,6 +90,12 @@ final class IOSPlatform: Platform {
         Task { @MainActor in await screens.mirrorStopped(pcId) }
     }
 
+    /// The core lets a stop of an earlier mirroring go by. With `askedHere` it's the PC's screen that
+    /// isn't shown any more, which says so itself, and this iPhone's goes on.
+    func mirrorRunStopped(pcId: String, session: UInt32, run: UInt64, askedHere: Bool) {
+        if !askedHere { mirrorStopRequested(pcId: pcId, session: session) }
+    }
+
     func mirrorKeyframeRequested(pcId: String, session: UInt32) {
         guard session == 0 else { return }
         screens.wholePictureAskedFor(pcId)
@@ -319,7 +325,7 @@ enum IOSCapabilities {
     static func now(canUnlock: Bool, photos: Bool = false, contacts: Bool = false, screen: Bool = false, camera: Bool = false) -> [String] {
         // Takes a PC's clipboard, sends its own at a tap, and can be asked to allow something.
         var ids = [
-            CapabilityID.clipWrite, CapabilityID.clipShare, CapabilityID.permAsk, CapabilityID.mirrorView, CapabilityID.mediaWatch, CapabilityID.photosBackup,
+            CapabilityID.clipWrite, CapabilityID.clipShare, CapabilityID.permAsk, CapabilityID.mirrorView, CapabilityID.mirrorRun, CapabilityID.mediaWatch, CapabilityID.photosBackup,
             CapabilityID.cameraStream, CapabilityID.micStream,
         ]
         // NectarLink's own folder is always there. Which PC may look is a switch of each PC.

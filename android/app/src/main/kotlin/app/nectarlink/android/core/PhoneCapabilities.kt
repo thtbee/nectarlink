@@ -199,6 +199,8 @@ internal fun phoneCapabilities(phone: PhoneAnswers, elevated: ElevatedAnswers, b
         listOf(CapabilityIds.MEDIA_WATCH) +
         // Another phone or tablet can ask for this one's screen (#1775); someone here answers each time.
         listOf(CapabilityIds.MIRROR_CAPTURE_PHONE, CapabilityIds.MIRROR_VIEW_PHONE) +
+        // Knows which mirroring a stop is for ([app.nectarlink.android.mirror.endedBy]).
+        listOf(CapabilityIds.MIRROR_RUN) +
         // Shows a paired phone's or tablet's notifications.
         listOf(CapabilityIds.NOTIFY_SHOW) +
         // Vibrates as a game on the PC asks this phone's Gamepad to (#741).

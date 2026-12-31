@@ -238,8 +238,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         appWindows = AppWindows(
             this.context,
             scope,
-            open = { pc -> mirrorOpen(pc) },
-            ended = { pc, session, reason -> node?.mirrorEnd(pc, session, reason) },
+            open = { pc, session, run -> mirrorOpen(pc, session, run) },
+            ended = { pc, session, run, reason -> node?.mirrorEndRun(pc, session, run, reason) },
             nameOf = { pc -> _state.value.nameOf(pc).orEmpty() },
         ),
         nameOf = { pc -> _state.value.distinctName(pc) },
@@ -248,17 +248,17 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         onPcScreenStopped = { pc -> pcScreenStopped(pc) },
         typingFrom = { pc -> pc in _state.value.keyboardFromPc },
         onKeyboardRefused = { pc -> keyboardAsksFirst(pc) },
-        onAppWindowRefused = { pc, session, why ->
+        onAppWindowRefused = { pc, session, run, why ->
             scope.launch(Dispatchers.IO) {
                 // The PC then says it in its own words. An older one shows these.
                 runCatching {
                     when (why) {
-                        AppWindowRequests.Unasked.NO_ANSWER -> node?.mirrorAsksFirst(pc, session)
-                        AppWindowRequests.Unasked.CANT_ASK -> node?.mirrorCantAsk(pc, session)
+                        AppWindowRequests.Unasked.NO_ANSWER -> node?.mirrorAsksFirst(pc, session, run)
+                        AppWindowRequests.Unasked.CANT_ASK -> node?.mirrorCantAsk(pc, session, run)
                         null -> Unit
                     }
                 }
-                runCatching { node?.mirrorEnd(pc, session, why?.let { this@Core.context.getString(it.text) }) }
+                runCatching { node?.mirrorEndRun(pc, session, run, why?.let { this@Core.context.getString(it.text) }) }
             }
         },
         onClipboardSynced = { clipboard.onClipboardSynced() },
@@ -1673,11 +1673,11 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     /** Sends (or re-sends) a saved voice recording and its markers to `pcId`. */
     fun sendSavedRecording(pcId: String, recordingId: String) = transfers.sendSavedRecording(pcId, recordingId)
 
-    /** Opens this phone's screen stream to a PC (after the user agreed). */
-    suspend fun mirrorOpen(pcId: String): MirrorStream {
+    /** Opens this phone's screen stream to a PC (after the user agreed), or its app window's, with the number the PC gave it. */
+    suspend fun mirrorOpen(pcId: String, session: UInt, run: ULong?): MirrorStream {
         startJob?.join()
         val node = checkNotNull(node) { "the core isn't running" }
-        return node.mirrorOpen(pcId)
+        return node.mirrorOpenRun(pcId, session, false, run)
     }
 
     /** Someone here answered another phone's question about this screen: whether a yes counts. */
@@ -1707,10 +1707,10 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         runCatching { node?.peerOffers(pcId, MIRROR_AUDIO_OPUS) }.getOrNull() == true
 
     /** Opens this phone's sound stream to a PC that asked for it with the screen. */
-    suspend fun mirrorOpenAudio(pcId: String): MirrorStream {
+    suspend fun mirrorOpenAudio(pcId: String, run: ULong?): MirrorStream {
         startJob?.join()
         val node = checkNotNull(node) { "the core isn't running" }
-        return node.mirrorOpenAudio(pcId)
+        return node.mirrorOpenRun(pcId, 0u, true, run)
     }
 
     /**
@@ -1807,7 +1807,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         val busy = usesScreenSession(pcId) || pcId in _state.value.keyboardFromPc
         scope.launch(Dispatchers.IO) {
             startJob?.join()
-            runCatching { if (busy) node?.mirrorDeclined(pcId) else node?.mirrorStop(pcId, 0u) }
+            runCatching { if (busy) node?.mirrorDeclined(pcId) else node?.mirrorRefused(pcId) }
         }
     }
 
@@ -4158,7 +4158,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         setKeyboardFromPc(pcId, false)
         val stop = !usesScreenSession(pcId) && !MirrorRequests.waitsForScreen(pcId)
         scope.launch(Dispatchers.IO) {
-            runCatching { node?.mirrorAsksFirst(pcId, 0u) }
+            runCatching { node?.mirrorAsksFirst(pcId, 0u, null) }
             if (stop) runCatching { node?.mirrorStop(pcId, 0u) }
         }
     }

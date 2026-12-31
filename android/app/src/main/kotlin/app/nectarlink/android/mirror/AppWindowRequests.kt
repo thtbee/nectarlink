@@ -56,7 +56,7 @@ internal object AppWindowRequests {
         CANT_ASK(R.string.app_window_cant_ask),
     }
 
-    private class Waiting(val refused: (Unasked?) -> Unit, val open: (Int) -> Unit)
+    private class Waiting(val run: ULong?, val refused: (Unasked?) -> Unit, val open: (Int) -> Unit)
 
     /** What each PC waits for, by its sessions: several windows may ask at once. */
     private val waiting = HashMap<String, MutableMap<UInt, Waiting>>()
@@ -65,7 +65,7 @@ internal object AppWindowRequests {
     /**
      * Asks for [app] in a window on [pcId]; [open] runs on a yes, with the stops until then
      * ([ShareStops]), [refused] on a no, or with why nobody gave an answer. Right after a no
-     * the PC gets that one again ([AskPause]).
+     * the PC gets that one again ([AskPause]). [run] is the window's number ([endedBy]).
      */
     @SuppressLint("MissingPermission") // [MirrorRequests.canNotify] looked.
     fun ask(
@@ -75,6 +75,7 @@ internal object AppWindowRequests {
         pcName: String,
         app: String,
         refused: (Unasked?) -> Unit,
+        run: ULong? = null,
         open: (Int) -> Unit,
     ) {
         if (AskPause.holds(pcId)) {
@@ -87,7 +88,7 @@ internal object AppWindowRequests {
             NotificationChannel(CHANNEL, context.getString(R.string.channel_mirror_requests), NotificationManager.IMPORTANCE_HIGH),
         )
         val name = pcName.ifEmpty { context.getString(R.string.your_pc) }
-        val asked = Waiting(refused, open)
+        val asked = Waiting(run, refused, open)
         synchronized(this) { waiting.getOrPut(pcId, ::HashMap)[session] = asked }
         val question = question(context, pcId, name, app)
         val posted = canNotify &&
@@ -157,10 +158,12 @@ internal object AppWindowRequests {
     @Synchronized
     private fun takeAll(pcId: String): List<Waiting> = waiting.remove(pcId)?.values?.toList().orEmpty()
 
-    /** The PC gave up on [session], or left. */
-    fun forget(context: Context, pcId: String, session: UInt) {
+    /** The PC gave up on [session], or left. With [run] not on one it asked for since ([endedBy]). */
+    fun forget(context: Context, pcId: String, session: UInt, run: ULong? = null) {
         val last = synchronized(this) {
-            waiting[pcId]?.remove(session) ?: return
+            val asked = waiting[pcId]?.get(session) ?: return
+            if (!endedBy(asked.run, run)) return
+            waiting[pcId]?.remove(session)
             waiting[pcId]?.isEmpty() == true && waiting.remove(pcId) != null
         }
         if (last) dismiss(context, pcId)

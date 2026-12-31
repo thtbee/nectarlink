@@ -791,6 +791,43 @@ class ScreenQuestionTest {
     }
 
     @Test
+    fun `a stop with a number takes away its own question and no newer one`() {
+        askForScreen(request().copy(run = 5u))
+        MirrorRequests.stopped(app, PC, 4u)
+        assertTrue("the PC has asked again since", MirrorRequests.waitsForScreen(PC))
+        MirrorRequests.stopped(app, PC, 5u)
+        assertFalse(MirrorRequests.waitsForScreen(PC))
+        assertTrue(shadowOf(manager).allNotifications.isEmpty())
+        assertTrue("the PC knows", refused.isEmpty())
+
+        AppWindowRequests.ask(app, PC, 1u, "Studio", "Maps", {}, 7u) {}
+        AppWindowRequests.forget(app, PC, 1u, 6u)
+        assertEquals(1, shadowOf(manager).allNotifications.size)
+        AppWindowRequests.forget(app, PC, 1u, 7u)
+        assertTrue(shadowOf(manager).allNotifications.isEmpty())
+    }
+
+    @Test
+    fun `a yes is for what the PC asked last, also while the question was up`() {
+        val first = request().copy(run = 11u)
+        MirrorRequests.show(app, first, "Studio")
+        assertEquals(11uL, MirrorRequests.numbered(first).run)
+        MirrorRequests.show(app, first.copy(run = 12u), "Studio")
+        MirrorRequests.show(app, request(soundOnly = true).copy(run = 13u), "Studio")
+        assertEquals(12uL, MirrorRequests.numbered(first).run)
+        assertEquals("a PC without numbers", null, MirrorRequests.numbered(request()).run)
+        MirrorRequests.dismiss(app, PC)
+    }
+
+    @Test
+    fun `a request keeps its number up to the yes`() {
+        for (number in listOf(null, 1uL, ULong.MAX_VALUE)) {
+            val asked = request().copy(run = number)
+            assertEquals(asked, MirrorRequest.of(asked.toIntent(Intent())))
+        }
+    }
+
+    @Test
     fun `another phone's touchpad doesn't answer either`() {
         val asked = askForScreen()
         PcInput.tappedFromTouchpad("tablet")
@@ -825,7 +862,7 @@ class ScreenQuestionTest {
     }
 
     private val appWindows by lazy {
-        AppWindows(app, CoroutineScope(Dispatchers.Unconfined), open = { error("not here") }, ended = { _, _, _ -> }, nameOf = { "Studio" })
+        AppWindows(app, CoroutineScope(Dispatchers.Unconfined), open = { _, _, _ -> error("not here") }, ended = { _, _, _, _ -> }, nameOf = { "Studio" })
     }
 
     /** Opens window [session] of [pc] as if the helper had, with its first picture gone to the PC. */

@@ -158,7 +158,7 @@ class CableReturnTest {
     /** What the app's next start gives: a helper that finds it in front on the phone ends at once. */
     @Volatile private var inFront = false
     private val windows by lazy {
-        AppWindows(app, CoroutineScope(Dispatchers.Unconfined), open = { toPc }, ended = { _, _, _ -> }, nameOf = { "Studio" }).apply {
+        AppWindows(app, CoroutineScope(Dispatchers.Unconfined), open = { _, _, _ -> toPc }, ended = { _, _, _, _ -> }, nameOf = { "Studio" }).apply {
             launch = { _, _, _, _, unlessShown ->
                 unlessInFront += unlessShown
                 val stays = launches.incrementAndGet() > cablePulls

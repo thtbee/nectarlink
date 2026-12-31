@@ -131,7 +131,7 @@ internal class PhonePlatform(
     /** Tells a PC that wants to type here that this phone asks first. */
     private val onKeyboardRefused: (String) -> Unit = {},
     /** Tells a PC that the app window it waits for won't open, and why if that helps. */
-    private val onAppWindowRefused: (String, UInt, AppWindowRequests.Unasked?) -> Unit = { _, _, _ -> },
+    private val onAppWindowRefused: (String, UInt, ULong?, AppWindowRequests.Unasked?) -> Unit = { _, _, _, _ -> },
     /** Notifies when a clip from a paired device was written to this phone's clipboard (#1315). */
     private val onClipboardSynced: () -> Unit = {},
     /** True while [Core.copyClipboardHistory] is re-copying an existing local history clip (#1361). */
@@ -340,6 +340,7 @@ internal class PhonePlatform(
                 options.screenOff,
                 options.soundOnly,
                 noPrompt = options.soundOnly && options.noPrompt,
+                run = options.run,
             )
             // Elevated shares at once, unless this PC has to ask each time. The stops are read first ([ShareStops]).
             val stops = ShareStops.count(pcId, ScreenYes.Sight.SCREEN)
@@ -385,6 +386,7 @@ internal class PhonePlatform(
             options.stayAwake,
             options.screenOff,
             noPrompt = true,
+            run = options.run,
         )
         return Elevated.running && MirrorService.startElevated(context, request, stops)
     }
@@ -406,8 +408,8 @@ internal class PhonePlatform(
             }.getOrDefault(pkg)
         }
         // The PC waits for a picture: it's told when there won't be one, and why.
-        val refused = { why: AppWindowRequests.Unasked? -> onAppWindowRefused(pcId, options.session, why) }
-        AppWindowRequests.ask(context, pcId, options.session, nameOf(pcId), label, refused) { stopsThen ->
+        val refused = { why: AppWindowRequests.Unasked? -> onAppWindowRefused(pcId, options.session, options.run, why) }
+        AppWindowRequests.ask(context, pcId, options.session, nameOf(pcId), label, refused, options.run) { stopsThen ->
             if (!appWindows.open(pcId, options, stopsThen)) refused(null)
         }
         return true
@@ -475,6 +477,25 @@ internal class PhonePlatform(
         // for the phone's sound alone, and the PC types on then.
         if (!MirrorRequests.isLateStop(pcId)) MirrorRequests.dismiss(context, pcId)
         MirrorService.stop(pcId)
+    }
+
+    /**
+     * A stop that says which one it's for, by its number ([app.nectarlink.android.mirror.endedBy]).
+     * What's newer goes on, and so does what goes the other way.
+     */
+    override fun mirrorRunStopped(pcId: String, session: UInt, run: ULong, askedHere: Boolean) {
+        // The PC's screen, webcam or player isn't shown here any more. What it sees of this phone is.
+        if (askedHere) return onPcScreenStopped(pcId)
+        InputService.forgetTyping()
+        if (session != SCREEN) {
+            Elevated.forgetBlockedWindow(pcId, session)
+            AppWindowRequests.forget(context, pcId, session, run)
+            appWindows.displayOf(pcId, session)?.let { Elevated.liftFingers(it) }
+            return appWindows.close(pcId, session, run)
+        }
+        PcInput.liftFingers()
+        MirrorRequests.stopped(context, pcId, run)
+        MirrorService.stop(pcId, run)
     }
 
     override fun mirrorKeyframeRequested(pcId: String, session: UInt) =
