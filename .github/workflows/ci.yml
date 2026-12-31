@@ -718,7 +718,7 @@ jobs:
             libgstreamer-gl1.0-0 libpulse-dev libxcb-glx0 libxcb-icccm4 libxcb-image0 \
             libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0 \
             libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb1 libxkbcommon-x11-0 \
-            libxcb-xkb-dev libxcb-cursor0
+            libxcb-xkb-dev libxcb-cursor0 xvfb
           # cxx-qt links with mold, lld or gold, whichever it finds; on arm64
           # gold hits an internal error with the Cortex-A53 erratum fix, so
           # give it lld there.
@@ -844,7 +844,7 @@ jobs:
             libgstreamer-gl1.0-0 libpulse-dev libxcb-glx0 libxcb-icccm4 libxcb-image0 \
             libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0 \
             libxcb-sync1 libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb1 libxkbcommon-x11-0 \
-            libxcb-xkb-dev libxcb-cursor0
+            libxcb-xkb-dev libxcb-cursor0 xvfb
           # cxx-qt links with mold, lld or gold, whichever it finds; on arm64
           # gold hits an internal error with the Cortex-A53 erratum fix, so
           # give it lld there.
@@ -927,7 +927,7 @@ jobs:
       - name: Check the portable download opens with only what install.sh installs
         timeout-minutes: 10
         run: |
-          command -v Xvfb >/dev/null || sudo apt-get install -y --no-install-recommends xvfb
+          sudo apt-get install -y --no-install-recommends xvfb x11-utils sway jq
           bash desktop/packaging/linux/check-portable.sh dist
 
   linux-install:

@@ -476,7 +476,7 @@ jobs:
       - name: Check the portable download opens with only what install.sh installs
         timeout-minutes: 10
         run: |
-          command -v Xvfb >/dev/null || sudo apt-get install -y --no-install-recommends xvfb
+          sudo apt-get install -y --no-install-recommends xvfb x11-utils sway jq
           bash desktop/packaging/linux/check-portable.sh dist
       - name: Check that install.sh installs and removes each package
         # The one-line install, from these files instead of GitHub: the .deb on
