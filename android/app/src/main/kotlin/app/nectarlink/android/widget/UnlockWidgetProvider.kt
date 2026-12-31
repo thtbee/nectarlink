@@ -38,10 +38,13 @@ class UnlockWidgetProvider : BloomWidget() {
                 views.setContentDescription(R.id.unlock_tile, "$label. ${context.getString(R.string.widget_pc_tap_to_pair)}")
             }
             UnlockTarget.Choose -> {
-                views.setTextViewText(R.id.unlock_label, label)
+                val choose = context.getString(R.string.widget_choose_pc)
+                val gone = Widgets.pcIsGone(context, id, state)
+                views.setTextViewText(R.id.unlock_label, if (gone) choose else label)
                 views.fade(R.id.unlock_tile, 1f)
                 views.setOnClickPendingIntent(R.id.unlock_tile, Widgets.pcPicker(context, id, thenUnlock = true))
-                views.setContentDescription(R.id.unlock_tile, "$label. ${context.getString(R.string.widget_choose_pc)}")
+                val why = if (gone) context.getString(R.string.widget_pc_gone) else label
+                views.setContentDescription(R.id.unlock_tile, "$why. $choose")
             }
             is UnlockTarget.Pc -> {
                 val pc = target.pc

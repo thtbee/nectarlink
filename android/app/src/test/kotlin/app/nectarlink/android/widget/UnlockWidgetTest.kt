@@ -43,7 +43,8 @@ class UnlockWidgetTest {
     fun withOnePcItUnlocksThatOne() {
         val desk = pc()
         assertEquals(UnlockTarget.Pc(desk), UnlockWidget.target(listOf(desk), pickedId = null))
-        assertEquals(UnlockTarget.Pc(desk), UnlockWidget.target(listOf(desk), pickedId = "gone"))
+        // Another one was picked, and isn't paired any more: never this one instead.
+        assertEquals(UnlockTarget.Choose, UnlockWidget.target(listOf(desk), pickedId = "gone"))
     }
 
     @Test

@@ -1160,6 +1160,7 @@
     <string name="widget_power">Живлення</string>
     <string name="widget_power_lock">Заблокувати</string>
     <string name="widget_choose_pc">Виберіть ПК</string>
+    <string name="widget_pc_gone">ПК більше не спарено</string>
     <string name="widget_app_off">NectarLink вимкнено. Відкрийте його, щоб увімкнути.</string>
     <string name="widget_power_offline">Керування живленням з\'являється, поки %1$s підключено.</string>
     <string name="widget_pc_no_pc">Немає спареного ПК</string>

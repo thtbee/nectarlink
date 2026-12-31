@@ -1106,6 +1106,7 @@
     <string name="widget_power">خاموش و روشن</string>
     <string name="widget_power_lock">قفل</string>
     <string name="widget_choose_pc">انتخاب کامپیوتر</string>
+    <string name="widget_pc_gone">کامپیوتر دیگر جفت نیست</string>
     <string name="widget_app_off">‏NectarLink خاموش است. برای روشن کردن بازش کنید.</string>
     <string name="widget_power_offline">گزینه‌های خاموش کردن وقتی %1$s وصل باشد دیده می‌شوند.</string>
     <string name="widget_pc_no_pc">هیچ کامپیوتری جفت نیست</string>

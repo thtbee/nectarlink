@@ -213,6 +213,9 @@ object PcControlModePrefs {
         forget(store(context), pcId)
     }
 
+    /** The mode saved for the PC [old] is [new]'s, unless that one has its own. */
+    fun move(context: Context, old: String, new: String) = move(store(context), old, new)
+
     /** Returns true once, the first time Mouse mode is entered on this phone. */
     fun takeMouseHint(context: Context): Boolean =
         takeMouseHint(store(context))
@@ -226,6 +229,12 @@ object PcControlModePrefs {
 
     internal fun forget(store: Store, pcId: String) {
         store.remove(prefKey(pcId))
+    }
+
+    internal fun move(store: Store, old: String, new: String) {
+        val mode = store.getString(prefKey(old)) ?: return
+        if (store.getString(prefKey(new)) == null) store.putString(prefKey(new), mode)
+        store.remove(prefKey(old))
     }
 
     internal fun takeMouseHint(store: Store): Boolean {

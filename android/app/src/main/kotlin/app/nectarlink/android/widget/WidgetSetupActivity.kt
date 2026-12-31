@@ -152,7 +152,12 @@ internal fun WidgetList(placed: List<Pair<Int, WidgetKind>>, state: CoreState, o
         val several = Widgets.pcs(state).size > 1
         SettingsGroup(null) {
             for ((id, kind) in placed) {
-                val pc = if (several && kind.ofOnePc) Widgets.pcFor(context, id, state)?.name?.takeIf { it.isNotBlank() } else null
+                val pc = when {
+                    !kind.ofOnePc -> null
+                    Widgets.pcIsGone(context, id, state) -> stringResource(R.string.widget_pc_gone)
+                    several -> Widgets.pcFor(context, id, state)?.name?.takeIf { it.isNotBlank() }
+                    else -> null
+                }
                 NavRow(
                     key = "widget.$id",
                     title = stringResource(kind.title),
@@ -223,10 +228,11 @@ internal fun WidgetSetup(widgetId: Int, kind: WidgetKind, state: CoreState, onDo
         }
 
         val pcs = Widgets.pcs(state)
-        if (kind.ofOnePc && pcs.size > 1) {
-            // Unlock PC asks at its first tap until one is picked; the others show the first PC.
-            val current = pcs.firstOrNull { it.id == pcId }?.id
-                ?: if (kind == WidgetKind.UNLOCK) null else Widgets.primaryPc(state)?.id
+        val gone = pcId != null && pcs.none { it.id == pcId }
+        if (kind.ofOnePc && (pcs.size > 1 || gone && pcs.isNotEmpty())) {
+            // Unlock PC asks at its first tap until one is picked; the others show the first PC until then.
+            val current = pcId?.takeUnless { gone }
+                ?: if (gone || kind == WidgetKind.UNLOCK) null else Widgets.primaryPc(state)?.id
             SettingsGroup(stringResource(R.string.widget_choose_pc)) {
                 for (pc in pcs) {
                     RadioOption(

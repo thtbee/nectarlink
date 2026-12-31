@@ -1907,6 +1907,7 @@
     <string name="widget_power">Daya</string>
     <string name="widget_power_lock">Kunci</string>
     <string name="widget_choose_pc">Pilih PC</string>
+    <string name="widget_pc_gone">PC tidak lagi dipasangkan</string>
     <string name="widget_app_off">NectarLink mati. Buka untuk menyalakannya.</string>
     <string name="widget_power_offline">Opsi daya muncul selama %1$s terhubung.</string>
     <string name="widget_pc_no_pc">Belum ada PC yang dipasangkan</string>

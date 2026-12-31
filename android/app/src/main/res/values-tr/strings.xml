@@ -1146,6 +1146,7 @@
     <string name="widget_power">Güç</string>
     <string name="widget_power_lock">Kilitle</string>
     <string name="widget_choose_pc">Bir bilgisayar seç</string>
+    <string name="widget_pc_gone">Bilgisayar artık eşleştirilmiş değil</string>
     <string name="widget_app_off">NectarLink kapalı. Açmak için uygulamayı başlatın.</string>
     <string name="widget_power_offline">Güç seçenekleri %1$s bağlıyken görünür.</string>
     <string name="widget_pc_no_pc">Eşleştirilmiş bilgisayar yok</string>

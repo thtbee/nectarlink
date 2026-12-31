@@ -4,6 +4,7 @@ package app.nectarlink.android.widget
 
 import android.content.Context
 import android.os.Bundle
+import android.view.View
 import android.widget.RemoteViews
 import app.nectarlink.android.R
 import app.nectarlink.android.core.CoreState
@@ -19,6 +20,14 @@ class ActionsWidgetProvider : BloomWidget() {
         val views = RemoteViews(context.packageName, R.layout.widget_actions)
         val paint = WidgetPaint.of(context, config.look, state?.activeMediaColor)
         paint.card(views)
+        if (Widgets.pcIsGone(context, id, state)) {
+            views.setViewVisibility(R.id.act_rows, View.GONE)
+            views.setViewVisibility(R.id.act_gone, View.VISIBLE)
+            paint.text(views, R.id.act_gone, WidgetPalette::onSurface)
+            views.setTextViewText(R.id.act_gone, "${context.getString(R.string.widget_pc_gone)}\n${context.getString(R.string.widget_choose_pc)}")
+            views.setOnClickPendingIntent(R.id.act_root, Widgets.pcPicker(context, id))
+            return views
+        }
 
         val width = Widgets.widthDp(options)
         val height = Widgets.heightDp(options)

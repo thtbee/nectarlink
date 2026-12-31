@@ -157,6 +157,18 @@ internal class HomeLayoutRepository(
         kinds.remove(deviceId)
     }
 
+    /** The layout saved for the device [old] is [new]'s, unless that one has its own. */
+    fun moveDevice(old: String, new: String) {
+        synchronized(lock) {
+            val saved = store.getString(deviceKey(old)) ?: return
+            if (store.getString(deviceKey(new)) == null) {
+                store.edit { putString(deviceKey(new), saved) }
+                flows[new]?.value = loadLocked(new, kinds[new] ?: kinds[old] ?: HomeDeviceKind.PC)
+            }
+            removeDevice(old)
+        }
+    }
+
     /**
      * Resets Home on all devices back to clean defaults (never re-applying legacy folds
      * and never deleting legacy keys). Returns a snapshot for Undo.
@@ -419,6 +431,9 @@ internal object HomeLayoutStore {
 
     fun removeDevice(context: Context, deviceId: String) =
         repository(context).removeDevice(deviceId)
+
+    fun moveDevice(context: Context, old: String, new: String) =
+        repository(context).moveDevice(old, new)
 
     fun setNowPlayingHidden(
         context: Context,

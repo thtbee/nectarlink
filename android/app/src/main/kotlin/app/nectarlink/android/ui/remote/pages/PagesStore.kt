@@ -68,6 +68,22 @@ internal class PagesStore(private val context: Context) {
             }
         }
 
+        /** What's kept for the PC [old] is [new]'s, unless that one has its own. */
+        fun move(context: Context, old: String, new: String) {
+            val prefs = prefs(context)
+            val last = prefs.getString("$LAST_PAGE$old", null)
+            val pages = prefs.getString(PAGES, null)?.let(PagesJson::read)
+            val screen = pages?.screens?.get(old)
+            if (last == null && screen == null) return
+            prefs.edit {
+                remove("$LAST_PAGE$old")
+                if (last != null && !prefs.contains("$LAST_PAGE$new")) putString("$LAST_PAGE$new", last)
+                if (pages != null && screen != null) {
+                    putString(PAGES, PagesJson.write(pages.copy(screens = mapOf(new to screen) + (pages.screens - old))))
+                }
+            }
+        }
+
         /** The page that opens on [pc]: the one asked for, the last one there, or the first that shows. */
         fun opening(pages: ControlPages, changed: Boolean, last: String?): String {
             val standard = pages.shown.firstOrNull { it.kind == PageKind.TOUCHPAD } ?: pages.shown.first()
