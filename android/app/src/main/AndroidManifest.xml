@@ -34,6 +34,9 @@
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
+    <!-- Elevated through Shevery (#1865), a Shizuku under names of its own: it answers the
+         apps that ask for this one. Shizuku's own comes with its library. -->
+    <uses-permission android:name="com.hamondev.shevery.permission.PRIVILEGED_API" />
     <!-- Pause for banking apps: which app is in front (usage access, granted
          by Elevated or in Settings › Usage access). -->
     <uses-permission
@@ -351,7 +354,7 @@
 
         <!-- Shizuku hands NectarLink its Binder through this (Elevated through
              Shizuku, #110). Only callers that may act across users (Shizuku,
-             the system) can reach it. -->
+             the system) can reach it. Shevery (#1865) uses it too. -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
