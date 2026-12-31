@@ -223,8 +223,17 @@ HomeCardFrame {
                             id: nameAtSmallest
                             visible: false
                             role: "displaySmall"
-                            size: 16
+                            // Smaller still, down to 12, for a word that would be broken in two.
+                            readonly property int unbroken: Math.floor(longestWord.drawnSize * (nameTxt.room - 3) / Math.max(1, longestWord.implicitWidth))
+                            size: longestWord.implicitWidth > nameTxt.room && unbroken >= 12 ? unbroken / Theme.textScale : 16
                             text: home.name
+                        }
+                        Txt {
+                            id: longestWord
+                            visible: false
+                            role: "displaySmall"
+                            size: 16
+                            text: home.name.split(/\s+/).reduce((a, b) => b.length > a.length ? b : a, "")
                         }
                         IconButton {
                             id: editNicknameBtn
@@ -245,21 +254,35 @@ HomeCardFrame {
                         // The model is often a code (like "SM-X000"), so only the version.
                         text: home.osVersion.length > 0 ? qsTranslate("HomePage", "Android %1").arg(Format.digits(home.osVersion)) : ""
                     }
+                    // As wide as the chip's text gets while the delay changes, so the chip
+                    // doesn't change its look with every number.
+                    Txt {
+                        id: linkWidest
+                        visible: false
+                        role: "label"
+                        text: home.online ? home.linkText(home.rttMs < 1 || home.rttMs >= 1000 ? 0 : home.rttMs < 100 ? 88 : 888)
+                                          : deviceFrame.linkLine
+                    }
                     Flow {
                         width: parent.width
                         spacing: 6
                         Chip {
                             objectName: "linkChip"
                             restColor: Theme.surfaceContainerHigh
-                            // Never wider than its column: a long one
-                            // ends in "…" left of Now playing.
+                            // Never wider than its column, left of Now playing: without
+                            // room its icon goes first, then all but the word.
+                            readonly property real room: parent.width - 24
+                            readonly property bool whole: deviceFrame.reconnecting || linkWidest.implicitWidth <= room
+                            readonly property real iconRoom: 6 + (Theme.graphite ? Theme.iconXs : Theme.iconSm)
                             width: Math.min(implicitWidth, parent.width)
                             interactive: true
                             onClicked: Diagnostics.runDoctor()
-                            iconPath: home.linkIcon()
-                            text: deviceFrame.linkLine
+                            iconPath: !whole || deviceFrame.reconnecting || linkWidest.implicitWidth + iconRoom <= room
+                                      ? home.linkIcon() : ""
+                            text: whole ? deviceFrame.linkLine : home.linkWord()
                             description: home.online && home.path === "usbnet"
-                                         ? qsTranslate("HomePage", "Connected through the phone's USB tethering") : ""
+                                         ? qsTranslate("HomePage", "Connected through the phone's USB tethering")
+                                         : whole ? "" : deviceFrame.linkLine
                         }
                         // Stays paired, and stays disconnected until Reconnect (GitHub #48).
                         Chip {
