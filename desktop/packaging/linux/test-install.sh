@@ -257,6 +257,12 @@ touch "$rules"
 case "$1" in
     status) echo "Status: active"; cat "$rules" ;;
     allow) echo "$7/$9 ALLOW $3" >> "$rules" ;;
+    prepend)
+        # What was noted by then, for the checks below.
+        cat /root/.local/share/Nectarlink/firewall_verified >> /tmp/noted-first 2>/dev/null
+        { echo "$8/${10} ALLOW $4"; cat "$rules"; } > "$rules.new"
+        mv "$rules.new" "$rules"
+        ;;
     delete) grep -vxF "$8/${10} ALLOW $4" "$rules" > "$rules.new"; mv "$rules.new" "$rules" ;;
 esac
 STANDIN
@@ -272,6 +278,10 @@ check firewall docker.io/library/ubuntu:24.04 '
     cat /tmp/ufw-rules
     grep -qxF "51234/udp ALLOW 192.168.0.0/16" /tmp/ufw-rules
     grep -qxF "51235/udp ALLOW fe80::/10" /tmp/ufw-rules
+    # Before a rule of the user that denies, and noted before the first one.
+    test "$(tail -n 1 /tmp/ufw-rules)" = "22/tcp ALLOW Anywhere"
+    test "$(head -n 1 /tmp/noted-first)" = "earlier 51234"
+    grep -qx 51234 "$share/firewall_verified"
     if grep -E "^(7718/|51235/.* 1)" /tmp/ufw-rules; then
         echo "install.sh opened a port nothing uses" >&2
         exit 1
@@ -289,6 +299,10 @@ rules=/tmp/firewalld-rules
 touch "$rules"
 zone=public
 for arg in "$@"; do
+    case "$arg" in
+        # As firewalld answers where IPv6 is off.
+        --add-rich-rule=*ipv6*) if [ -e /tmp/no-ipv6 ]; then exit 1; fi ;;
+    esac
     case "$arg" in
         --zone=*) zone="${arg#--zone=}" ;;
         --state) echo running ;;
@@ -319,7 +333,10 @@ check firewalld docker.io/library/ubuntu:24.04 '
     export PATH="/standins:$PATH"
     theirs="work rule service name=\"ssh\" accept"
     echo "$theirs" > /tmp/firewalld-rules
+    touch /tmp/no-ipv6
     sh /dist/install.sh
+    grep -qx 7718 /root/.local/share/Nectarlink/firewall_verified
+    rm /tmp/no-ipv6
     cat /tmp/firewalld-rules
     grep -F "home rule" /tmp/firewalld-rules | grep -F "port=\"7718\" protocol=\"udp\" accept"
     if grep "^public" /tmp/firewalld-rules; then

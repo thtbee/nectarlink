@@ -25,6 +25,7 @@ Sheet {
         switch (fix) {
         case "firewall": return qsTr("Allow")
         case "network-settings":
+        case "firewall-settings":
         case "local-network-settings": return qsTr("Open settings")
         case "reconnect": return qsTr("Reconnect")
         case "start-adb": return qsTr("Start adb")

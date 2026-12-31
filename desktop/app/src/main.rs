@@ -419,6 +419,13 @@ fn main() -> ExitCode {
         return if platform::doctor::allow_this_copy() { ExitCode::SUCCESS } else { ExitCode::FAILURE };
     }
     #[cfg(windows)]
+    if let [arg, network] = std::env::args_os().skip(1).collect::<Vec<_>>().as_slice()
+        && arg == platform::doctor::SET_PRIVATE
+    {
+        let set = network.to_str().is_some_and(platform::doctor::set_network_private);
+        return if set { ExitCode::SUCCESS } else { ExitCode::FAILURE };
+    }
+    #[cfg(windows)]
     if let [arg, instance] = std::env::args_os().skip(1).collect::<Vec<_>>().as_slice()
         && arg == platform::wifi_share::READ_ARG
     {

@@ -621,7 +621,9 @@ ports_for() {
     esac
 }
 
-# Prints the commands that open (or with $1 = delete, close) the ports.
+# Prints the commands that open (with $1 = prepend) or close (delete) the ports.
+# In front of the rules that are there: the first that fits decides, and that
+# may be one that denies.
 ufw_rules() {
     for net in $PRIVATE_NETS fe80::/10; do
         for port in $(ports_for "$net"); do
@@ -636,13 +638,14 @@ ufw_rules() {
 firewalld_rules() {
     for zone in $ZONES; do
         for net in $PRIVATE_NETS fe80::/10; do
-            case "$net" in fe80::*) family=ipv6 ;; *) family=ipv4 ;; esac
+            # IPv6 rules are refused where IPv6 is off, and then nothing comes in that way.
+            case "$net" in fe80::*) family=ipv6 may_fail=" || true" ;; *) family=ipv4 may_fail="" ;; esac
             for port in $(ports_for "$net"); do
                 for proto in tcp udp; do
-                    echo "firewall-cmd --permanent --zone=$zone --$1-rich-rule='rule family=\"$family\" source address=\"$net\" port port=\"$port\" protocol=\"$proto\" accept'"
+                    echo "firewall-cmd --permanent --zone=$zone --$1-rich-rule='rule family=\"$family\" source address=\"$net\" port port=\"$port\" protocol=\"$proto\" accept'$may_fail"
                 done
             done
-            echo "firewall-cmd --permanent --zone=$zone --$1-rich-rule='rule family=\"$family\" source address=\"$net\" port port=\"$MDNS_PORT\" protocol=\"udp\" accept'"
+            echo "firewall-cmd --permanent --zone=$zone --$1-rich-rule='rule family=\"$family\" source address=\"$net\" port port=\"$MDNS_PORT\" protocol=\"udp\" accept'$may_fail"
         done
     done
 }
@@ -686,15 +689,22 @@ firewall_kind() {
 }
 
 # Tells the app which ports were opened (it can't read the rules itself). Ones
-# noted before stay, on lines of their own, for the uninstaller to close.
+# noted before stay, on lines of their own, for the uninstaller to close. With
+# $1 = opening, before the first rule, all of them are such: if a step fails,
+# some may be open.
 remember_firewall() {
     [ -n "$TARGET_HOME" ] || return 0
     dir="$(app_data)"
     opened="$(numbers "$OPEN_PORTS $IPV6_PORTS")"
+    noted_before="$(read_file "$dir/firewall_verified")"
+    if [ "$1" = opening ]; then
+        noted_before="$noted_before $opened"
+        opened=""
+    fi
     noted="$opened"
-    for port in $(numbers "$(read_file "$dir/firewall_verified")"); do
-        printf '%s\n' "$opened" | grep -qx "$port" || noted="$noted
-earlier $port"
+    for port in $(numbers "$noted_before"); do
+        printf '%s\n' "$opened" | grep -qx "$port" || noted="${noted:+$noted
+}earlier $port"
     done
     if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
         # The user's shell expands these, so a quote in the folder name stays a quote.
@@ -713,21 +723,23 @@ setup_firewall() {
     case "$(firewall_kind)" in
         ufw)
             say "Opening NectarLink's ports to your local network only"
-            ufw_rules "" | while IFS= read -r rule; do
+            remember_firewall opening
+            ufw_rules prepend | while IFS= read -r rule; do
                 # IPv6 rules fail where ufw has IPv6 turned off; that's fine.
                 # shellcheck disable=SC2086
                 admin $rule || case "$rule" in *fe80::*) ;; *) exit 1 ;; esac
             done || { note "Some rules didn't apply; NectarLink's Settings can fix this later."; return 0; }
-            remember_firewall
+            remember_firewall opened
             good "Ready: phones on your network can reach this PC"
             ;;
         firewalld)
             say "Opening NectarLink's ports to your local network only"
             find_zones
+            remember_firewall opening
             # For good, and in the running firewall: reloading it would drop what
             # other programs (Docker, say) added since it started.
             admin_commands "$(firewalld_rules add; firewalld_rules add | sed 's/ --permanent//')" || { note "Some rules didn't apply; NectarLink's Settings can fix this later."; return 0; }
-            remember_firewall
+            remember_firewall opened
             good "Ready: phones on your network can reach this PC"
             ;;
         *)
