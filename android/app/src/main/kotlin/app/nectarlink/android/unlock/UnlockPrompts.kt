@@ -33,6 +33,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import app.nectarlink.android.BuildConfig
 import app.nectarlink.android.R
+import app.nectarlink.android.notifications.ownGroup
 import app.nectarlink.android.ui.finishOverlay
 import app.nectarlink.android.ui.systemDialog
 import app.nectarlink.core.LinuxUnlockAttempt
@@ -266,6 +267,7 @@ object UnlockPrompts {
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setGroup(ownGroup(TAG, id.toString()))
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(TAG, id, notification) }
     }

@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import app.nectarlink.android.R
+import app.nectarlink.android.notifications.ownGroup
 import app.nectarlink.core.ClipKind
 import app.nectarlink.core.ClipSuggestion
 import app.nectarlink.core.mapsWebUrl
@@ -97,6 +98,7 @@ object LinkNotifications {
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setGroup(ownGroup(TAG, url.hashCode().toString()))
             .build()
         return runCatching {
             createChannel(context)

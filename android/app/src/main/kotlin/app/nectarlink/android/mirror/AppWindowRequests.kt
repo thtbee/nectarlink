@@ -22,6 +22,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import app.nectarlink.android.R
 import app.nectarlink.android.mirror.MirrorRequests.addAnswers
+import app.nectarlink.android.notifications.ownGroup
 import app.nectarlink.android.notifications.questionUri
 import app.nectarlink.android.ui.finishOverlay
 
@@ -141,6 +142,7 @@ internal object AppWindowRequests {
                 )
                 addAnswers(context, question, pcId.hashCode(), no)
             }
+            .setGroup(ownGroup(TAG, pcId))
             .build()
     }
 

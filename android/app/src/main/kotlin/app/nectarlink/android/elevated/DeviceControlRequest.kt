@@ -15,6 +15,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.nectarlink.android.NectarlinkApplication
 import app.nectarlink.android.R
+import app.nectarlink.android.notifications.ownGroup
 import app.nectarlink.android.notifications.questionUri
 
 /**
@@ -53,6 +54,7 @@ object DeviceControlRequest {
             .setAutoCancel(true)
             .addAction(0, context.getString(R.string.action_allow), action(ACTION_ALLOW))
             .addAction(0, context.getString(R.string.action_not_now), action(ACTION_DISMISS))
+            .setGroup(ownGroup(tag(deviceId)))
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(tag(deviceId), NOTIFICATION_ID, notification) }
     }

@@ -28,6 +28,7 @@ import app.nectarlink.android.R
 import app.nectarlink.android.clipboard.PhoneClipboard
 import app.nectarlink.android.elevated.Elevated
 import app.nectarlink.android.mirror.PcInput
+import app.nectarlink.android.notifications.ownGroup
 import app.nectarlink.android.ui.finishOverlay
 import app.nectarlink.android.ui.systemDialog
 import app.nectarlink.core.WifiNetwork
@@ -102,6 +103,7 @@ internal object WifiOffers {
             // The network's name tells where someone is: not on the lock screen.
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(builder(context.getString(R.string.wifi_offer_title_locked, from)).build())
+            .setGroup(ownGroup(TAG, pcId))
             .build()
         return runCatching { NotificationManagerCompat.from(context).notify(TAG, pcId.hashCode(), notification) }.isSuccess
     }
