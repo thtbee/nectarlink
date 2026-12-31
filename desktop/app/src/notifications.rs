@@ -1433,14 +1433,10 @@ pub enum OwnPopupEvent {
 }
 
 /// `id` is the pop-up's. One that's gone was for another chat by now, or was
-/// cleared on the phone: an answer to it isn't sent anywhere.
+/// cleared on the phone: an answer to it isn't sent anywhere, and false says so. The pop-up
+/// keeps what was written then, to copy.
 pub fn on_own_popup(id: u64, event: OwnPopupEvent) -> bool {
-    let Some((device, key, reply)) = own_popups::take(id) else {
-        if let OwnPopupEvent::Reply(text) = event {
-            crate::unsent_replies::tell(crate::messages::chat_reply_problem(&Error::NotFound), false, text);
-        }
-        return false;
-    };
+    let Some((device, key, reply)) = own_popups::take(id) else { return false };
     let device = device.to_string();
     on_toast(match event {
         OwnPopupEvent::Opened => ToastEvent::Opened { device, key },
