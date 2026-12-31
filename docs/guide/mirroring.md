@@ -231,6 +231,16 @@ It needs `Elevated` through Wireless debugging, Shizuku or root, Android 16 or n
 
 If it doesn't come up, the window says which part didn't work. NectarLink asks for the desktop only on that window's display, so the phone's own screen and settings stay as they are.
 
+### When the Connection Drops
+
+If the connection to the phone is lost while its screen or app windows are open on the PC, they come back by themselves once it's there again. Each window stays where it is, says **Waiting for** your phone, and shows the picture again a moment after the phone is back. The phone isn't asked a second time, and says as always that its screen is seen.
+
+- **It needs `Elevated`** running on the phone, and NectarLink from 0.1.9 on both. Otherwise the window says that the connection was lost, and **Try again** (or **Open again** for an app) asks the phone as usual.
+- **It waits up to 45 seconds.** After that, or if the phone doesn't agree, you get the same button.
+- **It doesn't come back** once you close the window, lock the PC or turn off reconnecting to the phone, or when you stopped it on the phone. If the PC has to ask each time, it comes back only while your last **Allow** still counts.
+- An app you have in front on the phone by then stays there.
+- A recording ends when the connection drops, and is saved up to there.
+
 ### Pinning Apps and Putting Them in Order
 
 Right-click an app (or long-press it, or press the Menu key) and choose **Pin to the top** to keep it above the others. A new pin goes last. To change the order:
