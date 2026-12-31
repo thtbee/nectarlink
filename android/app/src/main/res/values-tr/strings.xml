@@ -1673,9 +1673,9 @@
     <string name="update_done_title">NectarLink %1$s sürümüne güncellendi</string>
     <string name="update_done_text">Açmak için dokunun. Bilgisayarlarınız kendiliğinden yeniden bağlanır.</string>
     <string name="update_auto_title">Güncellemeleri otomatik kur</string>
-    <string name="update_auto_text">GitHub\'dan, Wi-Fi üzerinden arka planda. Mobil veride bir bildirim alırsınız.</string>
+    <string name="update_auto_text">Wi-Fi üzerinden arka planda. Mobil veride bir bildirim alırsınız.</string>
     <string name="update_check_auto_title">Güncellemeleri otomatik denetle</string>
-    <string name="update_check_auto_text">GitHub\'da, günde bir kez, Nightly\'de saatte bir.</string>
+    <string name="update_check_auto_text">Günde bir kez, Nightly\'de saatte bir.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Güncelleme kanalı</string>

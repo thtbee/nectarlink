@@ -1675,9 +1675,9 @@
     <string name="update_done_title">O NectarLink foi atualizado para a versão %1$s</string>
     <string name="update_done_text">Toque para abrir. Seus PCs vão se reconectar automaticamente.</string>
     <string name="update_auto_title">Instalar atualizações automaticamente</string>
-    <string name="update_auto_text">Do GitHub, em segundo plano pelo Wi-Fi. Nos dados móveis, uma notificação avisa você.</string>
+    <string name="update_auto_text">Em segundo plano pelo Wi-Fi. Nos dados móveis, uma notificação avisa você.</string>
     <string name="update_check_auto_title">Verificar atualizações automaticamente</string>
-    <string name="update_check_auto_text">No GitHub, uma vez por dia, ou a cada hora no Nightly.</string>
+    <string name="update_check_auto_text">Uma vez por dia, ou a cada hora no Nightly.</string>
     <string name="update_nightly">Nightly %1$d</string>
     <string name="update_nightly_named">Nightly %1$d (%2$s)</string>
     <string name="update_channel_title">Canal de atualização</string>
