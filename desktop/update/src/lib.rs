@@ -19,10 +19,10 @@ pub mod installed;
 pub mod offer;
 #[cfg(windows)]
 pub mod open;
+pub mod own_place;
 pub mod previous;
 pub mod prompts;
 pub mod result;
-pub mod second_place;
 #[cfg(windows)]
 pub mod service;
 pub mod shared;

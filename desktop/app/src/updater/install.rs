@@ -119,12 +119,12 @@ pub enum StageError {
     Folder(String),
 }
 
-impl From<second_place::Failed> for StageError {
-    fn from(failed: second_place::Failed) -> StageError {
+impl From<own_place::Failed> for StageError {
+    fn from(failed: own_place::Failed) -> StageError {
         match failed {
-            second_place::Failed::Network(e) => StageError::Network(e),
-            second_place::Failed::Damaged => StageError::Damaged,
-            second_place::Failed::Disk(e) => StageError::Disk(e),
+            own_place::Failed::Network(e) => StageError::Network(e),
+            own_place::Failed::Damaged => StageError::Damaged,
+            own_place::Failed::Disk(e) => StageError::Disk(e),
         }
     }
 }
