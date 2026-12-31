@@ -12,7 +12,8 @@
 //! **Only for me** (#901) needs no administrator: the window runs setup.exe with its own rights
 //! and `/ONLYME`, which installs into `%LOCALAPPDATA%\Programs\Nectarlink`
 //! (`nectarlink_update::win::scope`). From one kind to the other, the new copy is installed first
-//! and the old one then removed, without this user's data. Both use the same data folder.
+//! and the old one then removed, without this user's data. Both use the same data folder. With both
+//! there already, only the chosen one changes.
 //!
 //! Removing (Windows Settings > Apps) runs the installed app with `--remove`.
 //! A program can't delete its own folder, so it first copies itself to a
@@ -142,14 +143,30 @@ pub enum Kind {
     Move,
 }
 
+/// Whether the copy for everyone takes the place of this account's own: when it's a new one, or was
+/// `asked` for from the own one, and the window says so. Any other time each is updated by itself.
+fn replaces_own(for_everyone: bool, asked: bool) -> bool {
+    !for_everyone || asked
+}
+
 /// How installing for `who` relates to the copies that are there, and the version of the one it's
-/// about.
+/// about. `asked_for_everyone`: see [`Mode::Install`].
 pub fn kind_for<'a>(
     who: Who,
     for_everyone: Option<&'a str>,
     for_me: Option<&'a str>,
+    asked_for_everyone: bool,
     this: &str,
 ) -> (Kind, Option<&'a str>) {
+    // Both are there, and the own one goes.
+    if who == Who::Everyone
+        && for_everyone.is_some()
+        && for_me.is_some()
+        && replaces_own(true, asked_for_everyone)
+    {
+        let newer = [for_everyone, for_me].into_iter().find(|copy| kind(*copy, this) == Kind::Older);
+        return newer.map_or((Kind::Move, for_me), |newer| (Kind::Older, newer));
+    }
     let (chosen, other) = match who {
         Who::Everyone => (for_everyone, for_me),
         Who::OnlyMe => (for_me, for_everyone),
@@ -294,19 +311,22 @@ pub fn has_desktop_shortcut() -> bool {
     false
 }
 
-/// Installs from `installer` for `who`, and then removes this account's copy of the other kind. Its
-/// data stays: both kinds use the same.
+/// Installs from `installer` for `who`, and then removes the copy of the other kind if this one
+/// takes its place. This account's data stays: both kinds use the same.
 #[cfg(windows)]
 pub fn install_for(
     who: Who,
+    asked_for_everyone: bool,
     installer: &Path,
     desktop_shortcut: bool,
     placement: Option<&Placement>,
     mut on_event: impl FnMut(Event),
 ) -> Outcome {
     if who == Who::Everyone {
+        let replaces = replaces_own(installed().is_some(), asked_for_everyone);
         let outcome = install(installer, desktop_shortcut, placement, on_event);
         if outcome == Outcome::Done
+            && replaces
             && let Some(mine) = installed_for_me()
         {
             remove_own_copy(&mine.dir);
@@ -342,6 +362,7 @@ pub fn install_for(
 #[cfg(not(windows))]
 pub fn install_for(
     _who: Who,
+    _asked_for_everyone: bool,
     installer: &Path,
     desktop_shortcut: bool,
     placement: Option<&Placement>,
@@ -905,16 +926,33 @@ mod tests {
 
     #[test]
     fn choosing_the_other_kind_is_a_move() {
-        let everyones = |who| kind_for(who, Some("0.1.9"), None, "0.1.10");
+        let everyones = |who| kind_for(who, Some("0.1.9"), None, false, "0.1.10");
         assert_eq!(everyones(Who::Everyone), (Kind::Update, Some("0.1.9")));
         assert_eq!(everyones(Who::OnlyMe), (Kind::Move, Some("0.1.9")));
-        let mine = |who, this| kind_for(who, None, Some("0.1.9"), this);
+        let mine = |who, this| kind_for(who, None, Some("0.1.9"), false, this);
         assert_eq!(mine(Who::OnlyMe, "0.1.9"), (Kind::Reinstall, Some("0.1.9")));
         assert_eq!(mine(Who::Everyone, "0.1.9"), (Kind::Move, Some("0.1.9")));
         assert_eq!(mine(Who::Everyone, "0.1.8"), (Kind::Older, Some("0.1.9")), "the data is newer");
-        assert_eq!(kind_for(Who::OnlyMe, None, None, "0.1.9"), (Kind::Fresh, None));
-        let both = kind_for(Who::OnlyMe, Some("0.1.10"), Some("0.1.9"), "0.1.10");
+        assert_eq!(kind_for(Who::OnlyMe, None, None, false, "0.1.9"), (Kind::Fresh, None));
+        let both = kind_for(Who::OnlyMe, Some("0.1.10"), Some("0.1.9"), false, "0.1.10");
         assert_eq!(both, (Kind::Update, Some("0.1.9")));
+    }
+
+    #[test]
+    fn with_both_there_the_own_copy_only_goes_when_the_window_says_so() {
+        let everyone = |mine, asked| kind_for(Who::Everyone, Some("0.1.9"), Some(mine), asked, "0.1.10");
+        assert_eq!(everyone("0.1.9", false), (Kind::Update, Some("0.1.9")));
+        assert_eq!(everyone("0.1.11", false), (Kind::Update, Some("0.1.9")), "a newer own one stays");
+        assert!(!replaces_own(true, false));
+        // **Install for everyone** in the own copy.
+        assert!(replaces_own(true, true));
+        assert_eq!(everyone("0.1.9", true), (Kind::Move, Some("0.1.9")));
+        assert_eq!(everyone("0.1.11", true), (Kind::Older, Some("0.1.11")));
+        let newer = kind_for(Who::Everyone, Some("0.1.11"), Some("0.1.9"), true, "0.1.10");
+        assert_eq!(newer, (Kind::Older, Some("0.1.11")));
+        // None for everyone yet: the window says that this one takes its place.
+        assert!(replaces_own(false, false));
+        assert_eq!(kind_for(Who::Everyone, None, Some("0.1.9"), false, "0.1.10").0, Kind::Move);
     }
 
     #[test]
