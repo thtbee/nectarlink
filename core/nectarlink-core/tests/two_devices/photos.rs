@@ -1075,3 +1075,17 @@ async fn an_older_phone_isnt_asked_for_parts() {
     assert!(matches!(part, Err(Error::Unsupported)), "{part:?}");
     assert!(phone.platform.photo_shows.lock().unwrap().is_empty());
 }
+
+/// Moving photos to the trash can take a phone a while: everything else goes on meanwhile.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_slow_delete_of_photos_holds_nothing_up() {
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::PHOTOS_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::PHOTOS_READ]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let (node, phone_id) = (pc.node.clone(), phone.node.device_id());
+    let ask = async move { node.photos_delete(phone_id, vec!["media:1".into()]).await };
+    let (answers, deleted) =
+        with_timeout("the delete", answers_during(&pc, &phone, "photo_delete", ask)).await;
+    assert!(answers, "the phone answered nothing while it deleted a photo");
+    assert_eq!(deleted.unwrap(), 1);
+}

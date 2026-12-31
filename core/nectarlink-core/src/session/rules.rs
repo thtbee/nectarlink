@@ -190,9 +190,8 @@ pub(crate) fn rules_of(t: &str) -> Option<Rules> {
         types::PHOTOS_CHANGED => rules(InOrder, Heavy, PhoneFromPc),
         types::PHOTOS_BACKUP_NOW => rules(InOrder, Heavy, PhoneFromPc),
         types::PHOTOS_BACKUP_STATE => rules(InOrder, Heavy, PhoneFromPc),
-        // Asks the phone's owner first while the phone can't tell if it's near (#862), as do
-        // `phone.toggle.set` and `mic.start`.
-        types::PHOTOS_DELETE => rules(InOrderOrAsks, Heavy, PhoneFromPc),
+        // Up to 24 photos, each asked of Android by itself.
+        types::PHOTOS_DELETE => rules(Beside, Heavy, PhoneFromPc),
         types::PHOTOS_DELETED => rules(InOrder, Heavy, PhoneFromPc),
 
         types::CALL_STATE => rules(InOrder, Light, PhoneFromPc),

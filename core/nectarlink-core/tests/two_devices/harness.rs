@@ -1157,6 +1157,7 @@ impl Platform for RecordingPlatform {
             .collect())
     }
     fn photo_delete(&self, ids: &[String]) -> Result<u32, String> {
+        self.hold("photo_delete");
         if ids.iter().any(|id| id == "overcount") {
             return Ok(u32::MAX);
         }
