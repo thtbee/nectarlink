@@ -546,10 +546,16 @@ fn replies_show_until_their_notification_goes() {
     s.apply(&NodeEvent::NotificationPosted { device: phone, notification: note("a", 10) });
     s.reply_sending(phone, "a", "On my way");
     s.reply_sending(phone, "a", "Five minutes");
-    s.reply_done(phone, "a", "On my way", true);
-    s.reply_done(phone, "a", "Five minutes", false);
-    let replies = &s.replies[&(phone, "a".to_owned())];
-    assert_eq!(replies, &[SentReply { text: "On my way".into(), pending: false }], "failed ones are dropped");
+    s.reply_done(phone, "a", "On my way", ReplyState::Sent);
+    s.reply_done(phone, "a", "Five minutes", ReplyState::Failed);
+    let reply = |text: &str, state| SentReply { text: text.into(), state };
+    let sent = reply("On my way", ReplyState::Sent);
+    let replies = |s: &AppState| s.replies[&(phone, "a".to_owned())].clone();
+    assert_eq!(replies(&s), [sent.clone(), reply("Five minutes", ReplyState::Failed)], "none is lost");
+    // Sent again, and this time it goes out.
+    s.reply_sending(phone, "a", "Five minutes");
+    s.reply_done(phone, "a", "Five minutes", ReplyState::Sent);
+    assert_eq!(replies(&s), [sent, reply("Five minutes", ReplyState::Sent)]);
 
     s.apply(&NodeEvent::NotificationRemoved { device: phone, key: "a".into() });
     assert!(s.replies.is_empty());

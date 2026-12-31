@@ -38,7 +38,7 @@ It counts the same texts and calls as the rail's badges, and clears as you read 
 ### Replying Inline and Running Notification Actions
 
 1. When a notification supports direct reply (such as a chat message or email), click **Reply** on the notification card in the app or type directly into the Windows notification popup.
-2. Type your response and press **Enter** or click **Send**. Your phone sends the reply through the original app's `RemoteInput` handler immediately.
+2. Type your response and press **Enter** or click **Send**. Your phone sends the reply through the original app's `RemoteInput` handler immediately. If it doesn't reach the phone, a notification on the PC says so, with your text and **Copy text**, and it stays under the phone's notification as **Not sent** while that's there.
 3. Action buttons attached to the notification on your phone (such as **Mark as read**, **Archive**, **Remind me**, or **Snooze**) appear as buttons on both the Windows popup and the card in NectarLink. Click any action button to run it on the phone.
 
 ### Live Updates, Progress Bars, and Timers

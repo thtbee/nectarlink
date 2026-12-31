@@ -228,7 +228,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("CallsPage", "No phone is paired with this PC over Bluetooth."), // desktop/app/src/linux/bt_hfp.rs
     QT_TRANSLATE_NOOP("CallsPage", "Pair your phone in this PC's Bluetooth settings to hear calls on this PC."), // desktop/app/src/linux/bt_hfp.rs
     QT_TRANSLATE_NOOP("Chat", "A note can have up to 8192 characters."), // desktop/app/src/chat.rs
-    QT_TRANSLATE_NOOP("Chat", "Copy text"), // desktop/app/src/chat.rs
+    QT_TRANSLATE_NOOP("Chat", "Copy text"), // desktop/app/src/bridge/app/toasts.rs
     QT_TRANSLATE_NOOP("Chat", "Couldn't clear chat."), // desktop/app/src/bridge/chat.rs
     QT_TRANSLATE_NOOP("Chat", "New note"), // desktop/app/src/chat.rs
     QT_TRANSLATE_NOOP("Chat", "Saved %1."), // desktop/app/src/bridge/chat.rs
@@ -850,6 +850,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Messages", "To reply to a group, update NectarLink on the phone."), // desktop/app/src/messages/actions.rs
     QT_TRANSLATE_NOOP("Messages", "To text a group, update NectarLink on the phone."), // desktop/app/src/messages/actions.rs
     QT_TRANSLATE_NOOP("Messages", "Too large to send. The limit is 900 KB."), // desktop/app/src/messages/actions.rs
+    QT_TRANSLATE_NOOP("MessagesPage", "May not have gone out. Check on the phone."), // desktop/app/src/unsent_replies.rs
     QT_TRANSLATE_NOOP("Mirror", "%1 can't share its screen yet. That needs iOS 27 or later and an up-to-date NectarLink."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "%1 couldn't ask to share its screen. Allow NectarLink's notifications on the phone, or open NectarLink there, then try again."), // desktop/app/src/mirror/mod.rs
     QT_TRANSLATE_NOOP("Mirror", "%1 couldn't show its screen."), // desktop/app/src/mirror/pc.rs

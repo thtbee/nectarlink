@@ -500,7 +500,8 @@ pub(crate) fn no_answer() -> String {
     tr!("Messages", "The phone didn't answer. Check there if your text went out before you send it again.")
 }
 
-fn chat_reply_problem(error: &Error) -> String {
+/// Why a reply to a chat wasn't sent.
+pub(crate) fn chat_reply_problem(error: &Error) -> String {
     match error {
         Error::Denied => tr!("Messages", "Notifications are turned off for this phone."),
         Error::Timeout => no_answer(),
@@ -574,7 +575,7 @@ fn send_chat_reply(device: DeviceId, thread_id: String, body: String) -> bool {
     }
     changed();
     core_host::spawn(async move {
-        let result = node.reply_chat_thread(device, &thread_id, text).await;
+        let result = node.reply_chat_thread(device, &thread_id, text.clone()).await;
         let refreshed_threads = chat_threads_of(&node, device);
         let refreshed_messages = node.chat_messages(device, &thread_id, PAGE);
         state(|s| {
@@ -604,7 +605,8 @@ fn send_chat_reply(device: DeviceId, thread_id: String, body: String) -> bool {
         });
         changed();
         if let Err(e) = result {
-            crate::bridge::app::show_message(chat_reply_problem(&e));
+            let unsure = matches!(e, Error::Timeout);
+            crate::unsent_replies::tell_if_unseen(chat_reply_problem(&e), unsure, text);
         }
     });
     true
@@ -727,6 +729,7 @@ fn send_text(device: DeviceId, thread: Option<String>, to: Vec<String>, name: St
     core_host::spawn(async move {
         let group = to.len() > 1;
         let on_sim = sim.is_some();
+        let text = body.clone();
         let result = if group {
             node.send_group_sms(device, to.clone(), body, attachments, sim).await
         } else {
@@ -781,7 +784,7 @@ fn send_text(device: DeviceId, thread: Option<String>, to: Vec<String>, name: St
                 reload();
             }
             Err(e) => {
-                crate::bridge::app::show_message(send_problem(&e, group));
+                crate::unsent_replies::tell_if_unseen(send_problem(&e, group), unsure, text);
                 // Still connected: its list says now. Else it's read when it's back.
                 if (unsure || on_sim) && node.session_epoch(&device).is_some() {
                     reload();

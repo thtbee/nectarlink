@@ -1022,6 +1022,8 @@ impl qobject::AppController {
                     tracing::warn!(error = %e, address, "can't open the page");
                 }
             }
+            #[cfg(not(target_os = "linux"))]
+            Some(ToastAction::Copy(text)) => crate::unsent_replies::copy(&text),
             _ => crate::clipboard::run_last_suggestion(),
         }
     }

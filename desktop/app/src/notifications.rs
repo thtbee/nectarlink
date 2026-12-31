@@ -21,7 +21,7 @@ use nectarlink_core::{DataKey, DeviceId, Error, KeyProtector, NodeEvent, Notific
 use crate::{
     core_host, icons, own_popups,
     platform::toast::{self, Toast, ToastEvent},
-    state::{AppRule, Changes},
+    state::{AppRule, Changes, ReplyState},
 };
 
 /// Local toast action ID for copying a detected one-time code.
@@ -1221,6 +1221,15 @@ pub fn on_toast(event: ToastEvent) {
         {
             return crate::chat::on_toast(&event);
         }
+        // A reply that wasn't sent: copy it.
+        ToastEvent::Opened { device, .. }
+        | ToastEvent::Action { device, .. }
+        | ToastEvent::Reply { device, .. }
+        | ToastEvent::Dismissed { device, .. }
+            if device == crate::unsent_replies::TOAST_GROUP =>
+        {
+            return crate::unsent_replies::on_toast(&event);
+        }
         // An adb command that ended: opening shows its page.
         ToastEvent::Opened { device, .. }
         | ToastEvent::Action { device, .. }
@@ -1427,11 +1436,8 @@ pub enum OwnPopupEvent {
 /// cleared on the phone: an answer to it isn't sent anywhere.
 pub fn on_own_popup(id: u64, event: OwnPopupEvent) -> bool {
     let Some((device, key, reply)) = own_popups::take(id) else {
-        if matches!(event, OwnPopupEvent::Reply(_)) {
-            crate::bridge::app::show_message(tr!(
-                "Messages",
-                "Couldn't send that reply. The notification is gone from your phone, or shows another chat now."
-            ));
+        if let OwnPopupEvent::Reply(text) = event {
+            crate::unsent_replies::tell(crate::messages::chat_reply_problem(&Error::NotFound), false, text);
         }
         return false;
     };
@@ -1563,14 +1569,13 @@ fn run_popup_action(device: &str, key: String, action: String, reply: Option<Str
     });
     if moved_on {
         take_down(id, &key);
-        crate::bridge::app::show_message(if reply.is_some() {
-            tr!(
-                "Messages",
-                "Couldn't send that reply. The notification is gone from your phone, or shows another chat now."
-            )
-        } else {
-            tr!("Notifications", "That notification is gone from the phone.")
-        });
+        match reply {
+            Some(text) => {
+                let problem = crate::messages::chat_reply_problem(&Error::NotFound);
+                crate::unsent_replies::tell(problem, false, text);
+            }
+            None => report(&Error::NotFound),
+        }
         return;
     }
     run_action_as(device, key, action, reply, shown);
@@ -1589,7 +1594,13 @@ fn run_action_as(
     reply: Option<String>,
     shown: Option<NotificationShown>,
 ) {
-    let (Ok(device), Some(node)) = (device.parse::<DeviceId>(), core_host::node()) else { return };
+    let Ok(device) = device.parse::<DeviceId>() else { return };
+    let Some(node) = core_host::node() else {
+        if let Some(text) = reply {
+            crate::unsent_replies::tell(reply_problem(&Error::Offline), false, text);
+        }
+        return;
+    };
     // Acted on here: it's been looked at (#1104).
     crate::badges::notification_seen(device, &key);
     let hub = &core_host::host().hub;
@@ -1606,17 +1617,35 @@ fn run_action_as(
             None => node.run_notification_action(device, key.clone(), action, reply.clone()).await,
         };
         if let Some(text) = &reply {
-            core_host::host().hub.update(|s| s.reply_done(device, &key, text, result.is_ok()));
+            core_host::host().hub.update(|s| s.reply_done(device, &key, text, reply_state(&result)));
         }
-        match result {
-            Ok(()) => {}
+        match (result, reply) {
+            (Ok(()), _) => {}
             // It may be out already: not to be written again before a look.
-            Err(Error::Timeout) if reply.is_some() => {
-                crate::bridge::app::show_message(crate::messages::no_answer());
+            (Err(e), Some(text)) => {
+                crate::unsent_replies::tell(reply_problem(&e), matches!(e, Error::Timeout), text);
             }
-            Err(e) => report(&e),
+            (Err(e), None) => report(&e),
         }
     });
+}
+
+fn reply_state(result: &Result<(), Error>) -> ReplyState {
+    match result {
+        Ok(()) => ReplyState::Sent,
+        Err(Error::Timeout) => ReplyState::Unsure,
+        Err(_) => ReplyState::Failed,
+    }
+}
+
+/// Why a reply wasn't sent, for the user.
+fn reply_problem(error: &Error) -> String {
+    match error {
+        Error::NotFound | Error::Denied | Error::Timeout | Error::Offline | Error::NotPaired => {
+            crate::messages::chat_reply_problem(error)
+        }
+        other => crate::bridge::app::describe(other),
+    }
 }
 
 fn report(error: &Error) {
@@ -1640,6 +1669,15 @@ mod tests {
         assert!(!pops_up_as_own(false, true, false), "picked out again");
         assert!(!pops_up_as_own(true, false, true), "silent on the phone");
         assert!(pops_up_as_own(true, true, true), "a silent change to the one that's up");
+    }
+
+    #[test]
+    fn a_reply_with_no_answer_may_have_gone_out() {
+        assert_eq!(reply_state(&Ok(())), ReplyState::Sent);
+        assert_eq!(reply_state(&Err(Error::Timeout)), ReplyState::Unsure);
+        assert_eq!(reply_state(&Err(Error::Offline)), ReplyState::Failed);
+        assert_eq!(reply_problem(&Error::Offline), "The phone isn't connected.");
+        assert!(reply_problem(&Error::NotFound).starts_with("Couldn't send that reply."));
     }
 
     #[test]

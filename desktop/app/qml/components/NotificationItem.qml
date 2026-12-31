@@ -619,7 +619,9 @@ Item {
         Repeater {
             model: item.sent
             delegate: Row {
+                id: sentReply
                 required property var modelData
+                readonly property string problem: modelData.problem || ""
                 width: content.width
                 spacing: 6
                 opacity: modelData.pending ? 0.55 : 1
@@ -627,16 +629,20 @@ Item {
                 Icon {
                     size: 16
                     anchors.verticalCenter: parent.verticalCenter
-                    name: modelData.pending ? Icons.send : Icons.check
-                    color: Theme.primary
+                    name: sentReply.problem.length > 0 ? Icons.warning : modelData.pending ? Icons.send : Icons.check
+                    color: sentReply.problem.length > 0 ? Theme.error : Theme.primary
                 }
                 Txt {
+                    objectName: "sentReply"
                     width: parent.width - 22
                     role: "bodySmall"
                     muted: true
                     wrapMode: Text.Wrap
-                    maximumLineCount: 3
-                    text: modelData.pending ? qsTr("Sending: %1").arg(modelData.text) : qsTr("You: %1").arg(modelData.text)
+                    // What wasn't sent is to be read whole.
+                    maximumLineCount: sentReply.problem.length > 0 ? 100 : 3
+                    text: sentReply.problem === "failed" ? qsTranslate("MessagesPage", "Not sent") + " · " + modelData.text
+                        : sentReply.problem === "unsure" ? qsTranslate("MessagesPage", "May not have gone out. Check on the phone.") + "\n" + modelData.text
+                        : modelData.pending ? qsTr("Sending: %1").arg(modelData.text) : qsTr("You: %1").arg(modelData.text)
                 }
             }
         }

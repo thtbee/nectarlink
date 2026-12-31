@@ -196,8 +196,19 @@ pub struct HistoryEntry {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SentReply {
     pub text: String,
+    pub state: ReplyState,
+}
+
+/// What became of a reply.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReplyState {
     /// Still on its way to the phone.
-    pub pending: bool,
+    Pending,
+    Sent,
+    /// It didn't go out.
+    Failed,
+    /// The phone got it and never answered: it may have gone out.
+    Unsure,
 }
 
 /// A file transfer as the UI shows it.
