@@ -1498,7 +1498,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 }
                 pcMirror.failedThere(event.id)
             }
-            is Event.PcMirrorRefused -> pcMirror.refusedThere(event.id)
+            is Event.PcMirrorRefused -> pcScreenRefused(event.id)
             is Event.OtherPhoneInUse -> sayAnywhere(
                 context.getString(
                     if (event.camera) R.string.webcam_other_phone else R.string.mic_other_phone,
@@ -3877,6 +3877,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
 
     /** [pcId] ended this phone's view of it. */
     internal fun pcScreenStopped(pcId: String) = pcMirror.stoppedThere(pcId)
+
+    /** The user of [pcId] said no to this phone, or didn't answer. */
+    internal fun pcScreenRefused(pcId: String) = pcMirror.refusedThere(pcId)
 
     /** Stops an active PC-to-phone screen mirror session (`mirror.stop`, session 0). */
     fun stopPcMirror(id: String) = pcMirror.stopPcMirror(id)
