@@ -915,7 +915,7 @@ bool font_family_installed(rust::Str family)
     return QFontDatabase::hasFamily(QString::fromUtf8(family.data(), static_cast<qsizetype>(family.size())));
 }
 
-void trim_memory_caches()
+void trim_memory_caches(bool compact_heap, bool trim_working_set)
 {
     clear_idle_video_frames();
     QPixmapCache::clear();
@@ -932,13 +932,23 @@ void trim_memory_caches()
 #endif
 #ifdef _WIN32
     _heapmin();
-    // Only compact the default process heap: `GetProcessHeaps` also returns
-    // private heaps owned by Windows, drivers and libraries (some created with
-    // `HEAP_NO_SERIALIZE` or destroyed concurrently by another thread), so
-    // compacting them here can corrupt the heap (`c0000374`) or fault in
-    // `ntdll.dll` (`c0000005`) (#1178, #1259).
-    if (HANDLE processHeap = GetProcessHeap())
-        HeapCompact(processHeap, 0);
-    SetProcessWorkingSetSize(GetCurrentProcess(), static_cast<SIZE_T>(-1), static_cast<SIZE_T>(-1));
+    // Skip process-wide heap compaction while a low-level mouse hook is
+    // watching so blocking on the process heap lock cannot push WH_MOUSE_LL
+    // past Windows' LowLevelHooksTimeout. Still allow cold working-set pages
+    // to be trimmed when not actively controlling a remote device.
+    if (compact_heap) {
+        // Only compact the default process heap: `GetProcessHeaps` also returns
+        // private heaps owned by Windows, drivers and libraries (some created with
+        // `HEAP_NO_SERIALIZE` or destroyed concurrently by another thread), so
+        // compacting them here can corrupt the heap (`c0000374`) or fault in
+        // `ntdll.dll` (`c0000005`) (#1178, #1259).
+        if (HANDLE processHeap = GetProcessHeap())
+            HeapCompact(processHeap, 0);
+    }
+    if (trim_working_set)
+        SetProcessWorkingSetSize(GetCurrentProcess(), static_cast<SIZE_T>(-1), static_cast<SIZE_T>(-1));
+#else
+    (void)compact_heap;
+    (void)trim_working_set;
 #endif
 }

@@ -15,7 +15,12 @@ use std::{
 use windows::{
     Win32::{
         Foundation::{
-            CloseHandle, ERROR_ALREADY_EXISTS, ERROR_FILE_NOT_FOUND, GetLastError, HANDLE, WAIT_OBJECT_0,
+            CloseHandle, ERROR_ACCESS_DENIED, ERROR_ALREADY_EXISTS, ERROR_FILE_NOT_FOUND, GetLastError,
+            HANDLE, HLOCAL, LocalFree, WAIT_OBJECT_0,
+        },
+        Security::{
+            Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1},
+            PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES,
         },
         System::Threading::{
             CreateEventW, CreateMutexW, EVENT_MODIFY_STATE, INFINITE, OpenEventW, OpenMutexW,
@@ -66,21 +71,75 @@ fn names(data_dir: &Path) -> Names {
     }
 }
 
+struct SecurityDescriptor(PSECURITY_DESCRIPTOR);
+
+impl Drop for SecurityDescriptor {
+    fn drop(&mut self) {
+        // SAFETY: allocated by ConvertStringSecurityDescriptorToSecurityDescriptorW.
+        unsafe { LocalFree(Some(HLOCAL(self.0.0))) };
+    }
+}
+
+/// Builds a security descriptor granting the current user, SYSTEM, and
+/// Administrators full access with a Medium integrity label so a non-elevated
+/// second launch can still open and signal an elevated primary instance.
+fn current_user_security_descriptor() -> Option<SecurityDescriptor> {
+    let sid = super::unlock::current_user_sid()?;
+    if !sid.starts_with("S-") || sid.len() <= 2 || !sid[2..].bytes().all(|b| b.is_ascii_digit() || b == b'-') {
+        return None;
+    }
+    for sddl in [
+        format!("D:P(A;;GA;;;{sid})(A;;GA;;;SY)(A;;GA;;;BA)S:(ML;;NW;;;ME)"),
+        format!("D:P(A;;GA;;;{sid})(A;;GA;;;SY)(A;;GA;;;BA)"),
+    ] {
+        let wide = HSTRING::from(sddl);
+        let mut descriptor = PSECURITY_DESCRIPTOR::default();
+        // SAFETY: `descriptor` is freed in `SecurityDescriptor::drop`.
+        if unsafe {
+            ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                &wide,
+                SDDL_REVISION_1,
+                &mut descriptor,
+                None,
+            )
+        }
+        .is_ok()
+        {
+            return Some(SecurityDescriptor(descriptor));
+        }
+    }
+    None
+}
+
 pub fn acquire(data_dir: &Path) -> windows::core::Result<Instance> {
     let names = names(data_dir);
-    // SAFETY: plain kernel object calls with valid names; handles are closed
-    // in Drop (or below for the secondary instance).
+    let sd = current_user_security_descriptor();
+    let sa = sd.as_ref().map(|d| SECURITY_ATTRIBUTES {
+        nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
+        lpSecurityDescriptor: d.0.0,
+        bInheritHandle: false.into(),
+    });
+    let sa_ptr = sa.as_ref().map(std::ptr::from_ref);
+    // SAFETY: plain kernel object calls with valid names; `sa` and `sd` outlive
+    // the calls; handles are closed in Drop (or below for the secondary instance).
     unsafe {
-        let mutex = CreateMutexW(None, true, &names.mutex)?;
+        let mutex = match CreateMutexW(sa_ptr, true, &names.mutex) {
+            Ok(m) => m,
+            // An older elevated copy holds the mutex without a Medium-IL label.
+            Err(e) if e.code() == ERROR_ACCESS_DENIED.to_hresult() => {
+                return Ok(Instance::Secondary);
+            }
+            Err(e) => return Err(e),
+        };
         if GetLastError() == ERROR_ALREADY_EXISTS {
             let _ = CloseHandle(mutex);
             return Ok(Instance::Secondary);
         }
         // Auto-reset: each SetEvent wakes the waiter once.
-        let activate = CreateEventW(None, false, false, &names.activate).inspect_err(|_| {
+        let activate = CreateEventW(sa_ptr, false, false, &names.activate).inspect_err(|_| {
             let _ = CloseHandle(mutex);
         })?;
-        let quit = CreateEventW(None, false, false, &names.quit).inspect_err(|_| {
+        let quit = CreateEventW(sa_ptr, false, false, &names.quit).inspect_err(|_| {
             let _ = CloseHandle(activate);
             let _ = CloseHandle(mutex);
         })?;
@@ -100,6 +159,7 @@ pub fn is_held(data_dir: &Path) -> Option<bool> {
             Some(true)
         }
         Err(e) if e.code() == ERROR_FILE_NOT_FOUND.to_hresult() => Some(false),
+        Err(e) if e.code() == ERROR_ACCESS_DENIED.to_hresult() => Some(true),
         Err(_) => None,
     }
 }

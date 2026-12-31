@@ -37,12 +37,13 @@ use windows::{
                 NOTIFYICONIDENTIFIER, Shell_NotifyIconGetRect, Shell_NotifyIconW,
             },
             WindowsAndMessaging::{
-                AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyIcon, DestroyMenu,
-                DestroyWindow, GetCursorPos, HICON, HMENU, KillTimer, MF_GRAYED, MF_SEPARATOR, MF_STRING,
-                PostMessageW, RegisterClassExW, RegisterWindowMessageW, SetForegroundWindow, SetTimer,
-                TPM_BOTTOMALIGN, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenuEx, WINDOW_EX_STYLE, WM_APP,
-                WM_CONTEXTMENU, WM_LBUTTONDBLCLK, WM_MBUTTONDBLCLK, WM_MBUTTONUP, WM_NULL, WM_SETTINGCHANGE,
-                WM_TIMER, WNDCLASSEXW, WS_EX_TOOLWINDOW, WS_POPUP,
+                AppendMenuW, ChangeWindowMessageFilterEx, CreatePopupMenu, CreateWindowExW, DefWindowProcW,
+                DestroyIcon, DestroyMenu, DestroyWindow, GetCursorPos, HICON, HMENU, KillTimer, MF_GRAYED,
+                MF_SEPARATOR, MF_STRING, MSGFLT_ALLOW, PostMessageW, RegisterClassExW,
+                RegisterWindowMessageW, SetForegroundWindow, SetTimer, TPM_BOTTOMALIGN, TPM_RETURNCMD,
+                TPM_RIGHTBUTTON, TrackPopupMenuEx, WINDOW_EX_STYLE, WM_APP, WM_CONTEXTMENU,
+                WM_LBUTTONDBLCLK, WM_MBUTTONDBLCLK, WM_MBUTTONUP, WM_NULL, WM_SETTINGCHANGE, WM_TIMER,
+                WNDCLASSEXW, WS_EX_TOOLWINDOW, WS_POPUP,
             },
         },
     },
@@ -115,10 +116,11 @@ impl MediaTray {
             };
             // Registering again (the icon turned off and on) fails harmlessly.
             RegisterClassExW(&class);
-            TASKBAR_CREATED.with(|t| t.set(RegisterWindowMessageW(w!("TaskbarCreated"))));
+            let taskbar_created = RegisterWindowMessageW(w!("TaskbarCreated"));
+            TASKBAR_CREATED.with(|t| t.set(taskbar_created));
             // A hidden top-level window (not message-only), so it hears that
             // Explorer restarted and that the taskbar went light or dark.
-            CreateWindowExW(
+            let hwnd = CreateWindowExW(
                 WS_EX_TOOLWINDOW | WINDOW_EX_STYLE(0),
                 w!("Nectarlink.MediaTrayWindow"),
                 w!("Nectarlink media"),
@@ -131,7 +133,15 @@ impl MediaTray {
                 None,
                 Some(instance.into()),
                 None,
-            )?
+            )?;
+            // Allow tray callbacks and shell broadcasts from medium-integrity
+            // Explorer when running elevated (UIPI drops >= WM_USER otherwise).
+            let _ = ChangeWindowMessageFilterEx(hwnd, CALLBACK_MESSAGE, MSGFLT_ALLOW, None);
+            let _ = ChangeWindowMessageFilterEx(hwnd, WM_SETTINGCHANGE, MSGFLT_ALLOW, None);
+            if taskbar_created != 0 {
+                let _ = ChangeWindowMessageFilterEx(hwnd, taskbar_created, MSGFLT_ALLOW, None);
+            }
+            hwnd
         };
         HANDLER.with(|h| *h.borrow_mut() = Some(Box::new(handler)));
         MEDIA_HWND.store(hwnd.0 as isize, Ordering::Release);
