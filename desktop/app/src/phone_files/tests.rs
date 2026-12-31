@@ -17,6 +17,49 @@ fn a_disk_thumbnail_only_returns_to_the_same_visible_file() {
     assert!(!s.wants_thumb(0, 0, &key));
 }
 
+/// Files that keep arriving in the folder shown: it's listed once at a time, every answer
+/// counts, and what changed meanwhile is listed once more after a moment.
+#[test]
+fn a_folder_that_keeps_changing_is_listed_one_at_a_time() {
+    let start = Instant::now();
+    let mut folder = Folder { status: Status::Ready, ..Folder::default() };
+    assert!(folder.note_change(), "the first change lists it");
+    folder.ask(start);
+    folder.refreshing = true;
+    let visit = folder.visit;
+    for _ in 0..20 {
+        assert!(!folder.note_change(), "it's being listed");
+    }
+    assert_eq!(folder.visit, visit, "so the answer on its way still counts");
+
+    folder.refreshing = false;
+    let rest = folder.rest(start + Duration::from_secs(1));
+    assert_eq!(rest, Duration::from_secs(4), "longer than the listing took");
+    assert!(!folder.note_change(), "and it's left alone for that long");
+    assert!(folder.rested(visit), "then once more, for all of them");
+
+    folder.ask(start);
+    let visit = folder.visit;
+    folder.rest(start);
+    assert!(!folder.rested(visit), "nothing changed since");
+    assert!(folder.note_change(), "a later change lists it at once");
+
+    // Listed anew meanwhile, by hand say: the rest before that is over without a word.
+    folder.ask(start);
+    folder.rest(start);
+    assert!(!folder.note_change());
+    assert!(!folder.rested(visit));
+    assert!(folder.rested(folder.visit));
+    // A change while a folder opens isn't missed.
+    let mut opening = Folder { status: Status::Loading, ..Folder::default() };
+    assert!(!opening.note_change());
+    opening.status = Status::Ready;
+    assert!(opening.rested(0));
+    // One that can't be read isn't asked for again and again.
+    let mut failed = Folder { status: Status::Failed, ..Folder::default() };
+    assert!(!failed.note_change() && !failed.rested(0));
+}
+
 fn file(name: &str, size: u64, modified: i64) -> StorageEntry {
     StorageEntry { name: name.into(), size, modified, is_dir: false }
 }
