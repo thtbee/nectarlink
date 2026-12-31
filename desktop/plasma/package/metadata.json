@@ -29,7 +29,7 @@
         "Id": "org.nectarlink.phone",
         "License": "GPL-3.0-or-later",
         "Name": "NectarLink",
-        "Version": "0.1.7",
+        "Version": "0.1.8",
         "Website": "https://nectarlink.org"
     },
     "Keywords": "phone;battery;android;ring;clipboard;files;",

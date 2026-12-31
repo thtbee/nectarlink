@@ -4,13 +4,62 @@ All notable changes to NectarLink. Versions follow
 [semantic versioning](https://semver.org); before 1.0, a minor version may
 change things that need a step from you, and its notes say so.
 
-## 0.1.8 (unreleased)
+## 0.1.8 (2026-12-31)
 
-**On a Mac,** macOS stops NectarLink once more after this update: click **Done**, then **Open Anyway** in **System
-Settings › Privacy & Security**. It then asks for your password before NectarLink may use its key in your Keychain.
-Choose **Always Allow** to keep your pairings; if you chose **Deny**, click **Try again** in NectarLink. If a
-permission stops working, remove NectarLink from its list there with **−**, even if it shows as on, and add it again
-with **+**.
+See another Android phone's screen on your phone or tablet, or another PC's screen on this one, and use a laptop as
+one more monitor. Arrange phones, tablets and PCs around your monitors, and the mouse and keyboard of a Windows PC,
+and now of a Mac too, go over to them.
+
+Control PC takes your own buttons, pages and gestures, and the gamepad is redesigned. Your phone and PC can share a
+Wi-Fi network, calls can play on a speaker of their own on Windows and a Mac, and chat notes wait until the other
+device is back. There's a widget for KDE Plasma 6, and NectarLink now also speaks Persian.
+
+With USB debugging set up, the connection moves onto a USB cable when you plug it in, and back to the network when you
+unplug it. Files go faster over Wi-Fi, and updates arrive also when GitHub can't be reached. The PC app has one slim
+bar at the top and smoother animations, and the texts of both apps are shorter.
+
+**Update both your PC and your phone.** Most of what's new needs 0.1.8 on both.
+
+**Before you update:** on Windows, the update needs up to 400 MB of free space. The PC app keeps a copy of its
+database for up to 30 days, which you need to [go back to
+0.1.7](https://github.com/thtbee/nectarlink/blob/main/docs/guide/troubleshooting.md#going-back-to-an-older-version).
+Unpairing a device or **Clear everything** deletes that copy.
+
+**After you update:** if you look at your PC's folders from your phone (**Your PC in your pocket**), turn on **See
+this PC's folders** for that phone in **Settings › Files** on the PC. Scripts that overwrite a file with `nectarlink
+storage put` now need `--force`.
+
+**On a Mac,** install the update yourself: quit NectarLink from the menu bar and put the new version over the old one.
+macOS stops it once: click **Done**, then **Open Anyway** in **System Settings › Privacy & Security**. It then asks
+for your Mac's password before NectarLink may use its key in your Keychain. Choose **Always Allow**, so it doesn't ask
+at every start; if you chose **Deny**, click **Try again** in NectarLink. If a permission stops working, remove
+NectarLink from its list in **Privacy & Security** with **−**, even if it shows as on, and add it again with **+**.
+
+### Downloads
+
+| Download | For | Needs |
+|---|---|---|
+| [Nectarlink-0.1.8-x64-setup.exe](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-x64-setup.exe) | Windows | Windows 10 (2004+) or 11, 64-bit Intel or AMD |
+| [Nectarlink-0.1.8-arm64-setup.exe](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-arm64-setup.exe) | Windows on ARM | Windows 11 on ARM (Snapdragon) |
+| [Nectarlink-0.1.8-macos-universal.dmg](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-macos-universal.dmg) | Mac (preview) | macOS 14.4 or newer, Apple silicon or Intel |
+| [nectarlink_0.1.8_amd64.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/nectarlink_0.1.8_amd64.deb) | Ubuntu, Debian | Ubuntu 24.04 or newer, Debian 13, 64-bit Intel or AMD |
+| [nectarlink_0.1.8_arm64.deb](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/nectarlink_0.1.8_arm64.deb) | Ubuntu, Debian | Ubuntu 24.04 or newer, Debian 13, 64-bit ARM |
+| [nectarlink-0.1.8-1.x86_64.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/nectarlink-0.1.8-1.x86_64.rpm) | Fedora, openSUSE | Fedora 40 or newer, 64-bit Intel or AMD |
+| [nectarlink-0.1.8-1.aarch64.rpm](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/nectarlink-0.1.8-1.aarch64.rpm) | Fedora, openSUSE | Fedora 40 or newer, 64-bit ARM |
+| [Nectarlink-0.1.8-x86_64.AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-x86_64.AppImage) | Other Linux | A distribution from 2024 or newer (glibc 2.39), 64-bit Intel or AMD |
+| [Nectarlink-0.1.8-aarch64.AppImage](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-aarch64.AppImage) | Other Linux | A distribution from 2024 or newer (glibc 2.39), 64-bit ARM |
+| [Nectarlink-0.1.8-linux-x86_64.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-linux-x86_64.tar.gz) | Other Linux | As the x86_64 AppImage |
+| [Nectarlink-0.1.8-linux-aarch64.tar.gz](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-linux-aarch64.tar.gz) | Other Linux | As the aarch64 AppImage |
+| [Nectarlink-0.1.8-linux-x86_64-cli.tar.xz](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-linux-x86_64-cli.tar.xz) | A Linux server (the `nectarlink` command only) | glibc 2.39 or newer, 64-bit Intel or AMD |
+| [Nectarlink-0.1.8-linux-aarch64-cli.tar.xz](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-linux-aarch64-cli.tar.xz) | A Linux server (the `nectarlink` command only) | glibc 2.39 or newer, 64-bit ARM |
+| [Nectarlink-0.1.8-plasma.plasmoid](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-plasma.plasmoid) | The KDE Plasma widget, for the AppImage | Plasma 6. The other Linux packages have it inside |
+| [Nectarlink-0.1.8-android.apk](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-android.apk) | Android | Android 8.0 or newer |
+| [Nectarlink-0.1.8-android-arm64-v8a.apk](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-android-arm64-v8a.apk) | Android, a smaller download | As above, for 64-bit processors. When in doubt, take the one above |
+| [Nectarlink-0.1.8-android-armeabi-v7a.apk](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/Nectarlink-0.1.8-android-armeabi-v7a.apk) | Android, a smaller download | As above, for older 32-bit processors |
+
+All are listed with their SHA-256 hashes in [SHA256SUMS.txt](https://github.com/thtbee/nectarlink/releases/download/v0.1.8/SHA256SUMS.txt).
+On Linux, `curl -fsSL https://github.com/thtbee/nectarlink/releases/latest/download/install.sh | sh`
+picks the right one. Installed copies update themselves; the Mac app doesn't yet.
 
 ### New
 
