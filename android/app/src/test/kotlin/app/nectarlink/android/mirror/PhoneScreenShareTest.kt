@@ -594,7 +594,7 @@ class PhoneScreenShareTest {
             PhoneScreenShare.started(app, PhoneScreenShare.question(7)!!)
             assertTrue(MirrorService.busyForAnother(app, fromPc()))
             assertEquals(listOf("pc"), refused.toList())
-            assertFalse("its sound isn't the screen", MirrorService.busyForAnother(app, fromPc(soundOnly = true)))
+            assertTrue("Android captures one thing at a time", MirrorService.busyForAnother(app, fromPc(soundOnly = true)))
         } finally {
             MirrorConsentActivity.onRefused = tellPc
         }
