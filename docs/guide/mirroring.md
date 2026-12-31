@@ -217,6 +217,20 @@ The other way round, tap the app's icon on the phone while its window is open: t
 
 If you started `Elevated` with a cable and pull it out, app windows come back by themselves a few seconds later. An app you have in front on the phone by then stays there, and its window on the PC closes.
 
+### The Phone's Desktop in a Window (Trial)
+
+Some phones have a desktop of their own for a monitor: Samsung DeX, or Android's desktop mode. NectarLink can ask for it in a window on your PC. This is a trial: it's off, it hasn't been tried on many phones, and on some it won't come up.
+
+It needs `Elevated` through Wireless debugging, Shizuku or root, Android 16 or newer, and a phone that says it has a desktop. With such a phone connected, turn on **Phone's desktop in a window** in **Settings › Screen**. Without one, the switch isn't there. **Apps** then has a button for it beside the search box.
+
+- Apps open as windows inside the desktop. The mouse is a mouse there: hover, right-click, middle-click and the wheel. `Esc` is **Back**.
+- The desktop follows the size of its window. Hold `Ctrl` and turn the wheel to make everything on it bigger or smaller.
+- The phone's sound comes along, as with app windows.
+- Closing the window closes the apps in it, also one that came over from the phone's screen. Save your work first.
+- NectarLink's own settings don't open there. They're for the phone's own screen.
+
+If it doesn't come up, the window says which part didn't work. NectarLink asks for the desktop only on that window's display, so the phone's own screen and settings stay as they are.
+
 ### Pinning Apps and Putting Them in Order
 
 Right-click an app (or long-press it, or press the Menu key) and choose **Pin to the top** to keep it above the others. A new pin goes last. To change the order:

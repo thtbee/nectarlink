@@ -704,6 +704,27 @@ Item {
             })
         }
 
+        // The phone's desktop takes the mouse as one with the setting off, and always has its window's size.
+        function test_a_desktop_has_a_mouse_and_its_windows_size() {
+            const size = Qt.size(mirror.width, mirror.height)
+            withMouse({ app: true, desktop: true, title: "Desktop", pkg: "app.nectarlink.desktop" }, () => {
+                Preferences.mirrorMouse = false
+                verify(mirror.phoneDesktop)
+                verify(mirror.realMouse)
+                verify(mirror.flexible)
+                compare(mirror.minimumWidth, 640)
+                verify(!find(mirror.contentItem, (i) => i.label === "Flex mode").shown)
+            })
+            compare(mirror.minimumWidth, 240)
+            verify(!mirror.realMouse)
+            // It grew to a desktop's least size: the next test has it as it was.
+            mirror.width = size.width
+            mirror.height = size.height
+            mirror.sizeSettled()
+            mirror.resizing = false
+            tryVerify(() => video().width === size.width, 1000)
+        }
+
         function test_a_real_mouse_hovers_clicks_and_turns() {
             withMouse({}, (v) => {
                 verify(mirror.realMouse)
