@@ -212,7 +212,7 @@ Windows N and KN editions (for example Windows 11 Pro N or Enterprise N LTSC) co
 1. Open NectarLink on your PC and go to **Settings › Camera**.
 2. Check the **Virtual camera add-on** row. If it shows **Set up** instead of **Ready**, click **Set up** and approve the Windows Administrator prompt.
 3. Close the app you want to use the camera in (Zoom, Teams, OBS or your browser) and open it again, so it reads its list of cameras again.
-4. On Windows 10, the camera only shows in 64-bit apps that find cameras through DirectShow. A 32-bit app, or one that only looks for Media Foundation cameras, won't list it.
+4. On Windows 10, the camera only shows in 64-bit apps that find cameras through DirectShow. A 32-bit app, or one that only looks for Media Foundation cameras, such as Windows' own Camera app, won't list it.
 
 ### Clicking "Start webcam" on the PC Stays on "Starting camera"
 
@@ -222,8 +222,15 @@ Windows N and KN editions (for example Windows 11 Pro N or Enterprise N LTSC) co
 
 1. In PC **Settings › Camera**, check that **Start when an app opens the camera** is on, **Source** is **Camera**, and the chosen phone is connected.
 2. Look at the phone: unless you let this PC start its camera without asking, it waits for a tap on the request.
-3. If you just updated NectarLink, restart your PC. Windows can keep the previous version's camera loaded while an app uses it, and one from before 0.1.8 can't tell NectarLink that it's in use. The camera itself still works when you start it by hand.
+3. If you updated NectarLink while an app had a camera open, restart your PC. Windows can keep the previous version's camera loaded then, and one from before 0.1.8 can't tell NectarLink that it's in use. The camera itself still works when you start it by hand.
 4. After you stop the webcam or decline the request, close the camera in the app and open it again.
+
+### The Phone's Microphone Doesn't Start When an App Opens It
+
+1. In PC **Settings › Sound and media**, check that **Start when an app opens the microphone** is on, and that **Output** is a virtual audio cable or virtual microphone.
+2. In the app, pick the microphone at the other end: **CABLE Output** with VB-CABLE, `NectarLink Phone Microphone` on Linux.
+3. Check that the phone is connected over a network or a cable, and look at it: unless you let this PC start its microphone without asking, it waits for a tap on the request.
+4. After you stop the microphone or decline the request, close it in the app and open it again.
 
 ## 8. NectarLink on the PC Says It Can't Open Its Key
 
