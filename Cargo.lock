@@ -2596,6 +2596,7 @@ version = "0.1.8"
 dependencies = [
  "blake3",
  "bytes",
+ "curve25519-dalek",
  "data-encoding",
  "iroh",
  "iroh-mdns-address-lookup",
@@ -2660,6 +2661,7 @@ dependencies = [
  "embed-resource",
  "hostname",
  "ignore",
+ "iroh",
  "libc",
  "material-colors",
  "miniz_oxide 0.9.1",

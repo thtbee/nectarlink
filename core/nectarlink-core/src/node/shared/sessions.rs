@@ -292,6 +292,7 @@ impl Shared {
         lock(&self.pc_camera_views).remove(peer);
         lock(&self.watch_offers).remove(peer);
         lock(&self.pens).remove_peer(peer);
+        self.secure_desktop.on_peer_disconnected(self, peer);
         lock(&self.storage).remove_peer(peer);
         lock(&self.remote).session_over(peer);
         self.toggles.remove_peer(peer);
@@ -320,7 +321,7 @@ impl Shared {
 
     /// Ends what this device was sending `peer` (its screen, app windows,
     /// sound) on the platform's side.
-    fn stop_outgoing_mirrors(&self, peer: DeviceId) {
+    pub(crate) fn stop_outgoing_mirrors(&self, peer: DeviceId) {
         let outgoing = self.take_outgoing_mirror_sessions(&peer);
         if outgoing.is_empty() {
             return;

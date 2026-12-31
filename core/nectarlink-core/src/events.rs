@@ -462,4 +462,49 @@ pub enum NodeEvent {
         peer_name: String,
         dropped_count: u32,
     },
+    /// Phone side: a UAC consent prompt on a paired Windows PC started a live,
+    /// authenticated session (its first record decrypted). Unarmed until the
+    /// user taps Allow control.
+    SecureDesktopActive {
+        device: DeviceId,
+        session_id: [u8; 16],
+        width: u32,
+        height: u32,
+    },
+    /// Phone side: one authenticated picture of that prompt.
+    SecureDesktopFrame {
+        device: DeviceId,
+        session_id: [u8; 16],
+        width: u32,
+        height: u32,
+        jpeg: Vec<u8>,
+    },
+    /// Phone side: the helper went quiet (`live` false: the picture is stale and
+    /// control was withdrawn) or came back.
+    SecureDesktopLive {
+        device: DeviceId,
+        session_id: [u8; 16],
+        live: bool,
+    },
+    /// Phone side: the session ended.
+    SecureDesktopEnded {
+        device: DeviceId,
+        session_id: [u8; 16],
+        reason: String,
+    },
+    /// Phone side: a PC's elevated setup step asks to enroll this phone and
+    /// shows a code on its screen: ask the user to type it here. `replaces_pin`
+    /// when this phone already trusts another key for that PC; `retry` after
+    /// a code that didn't match (the PC now shows a new one).
+    SecureDesktopEnrollAsk {
+        device: DeviceId,
+        replaces_pin: bool,
+        retry: bool,
+    },
+    /// Phone side: enrollment finished (`enrolled`) or stopped, with a reason.
+    SecureDesktopEnrollEnded {
+        device: DeviceId,
+        enrolled: bool,
+        reason: String,
+    },
 }

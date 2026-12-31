@@ -214,6 +214,7 @@ impl Node {
         }
         if toggle == crate::remote::TOGGLE && !enabled {
             lock(&self.shared.pc_control_sessions).remove(&peer);
+            self.shared.platform.secure_desktop_peer_gone(&peer);
         }
         // Only the switch that counts for this kind of device: `pc_mirror`
         // left on for a PC says nothing about what it may see.
