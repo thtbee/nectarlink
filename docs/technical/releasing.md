@@ -138,7 +138,8 @@ nightly.
 
 `nightly.yml` runs only when started by hand (Actions, or
 `gh workflow run Nightly`, with `-f summary="..."` for the paragraph that
-opens its notes; without one it's written from the commits). When `main` changed (more than docs) since
+opens its notes; without one it's written from the commits). The iPhone app's commits stay out
+of the notes, and of a canary's, until `IPHONE_APP_IS_OUT` in `release-notes.py` is true. When `main` changed (more than docs) since
 the last nightly and CI passed on it, it builds `<next>-nightly.N` with
 `build.yml`, publishes it as a pre-release named for a flower
 (`nightly-name.py`, "Golden Lavender"), points the nightly feed at it and keeps

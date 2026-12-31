@@ -38,6 +38,14 @@ TWO_REFS = re.compile(r"(\(#\d+\)) \(#\d+\)$")
 # A changelog item's first, bold sentence: "- **Does this.** More..." -> "Does this".
 BOLD = re.compile(r"^- \*\*(.+?)\.?\*\*")
 
+# Set to True once people can get the iPhone app: until then the notes of a nightly or a canary,
+# and what Discord says of them, leave its commits out.
+IPHONE_APP_IS_OUT = False
+# What belongs to it, by the commit's scope or the words only it has: a doorbell wakes it, and
+# a visit is the short connection it makes then. In the core only its share sheet has a part.
+IPHONE_SCOPE = re.compile(r"^\w+\((?:(?:ios|iphone)[^)]*\)|(?:core|ffi)\).*\bshare sheet)", re.IGNORECASE)
+IPHONE_WORDS = re.compile(r"\b(?:iPhones?|iOS|doorbells?|visits?|Live Photos?)\b", re.IGNORECASE)
+
 HIGHLIGHTS = 3
 # GitHub's limit is 125,000 characters; room for what GitHub or a person adds.
 MAX_NOTES = 120_000
@@ -52,6 +60,8 @@ def typed_changes(subjects: list[str]) -> list[tuple[str, str]]:
         if not match:
             continue
         kind, text = match.groups()
+        if not IPHONE_APP_IS_OUT and (IPHONE_SCOPE.match(subject.strip()) or IPHONE_WORDS.search(text)):
+            continue
         text = TWO_REFS.sub(r"\1", text)
         text = text[0].upper() + text[1:]
         if text in seen:

@@ -5,6 +5,7 @@
 import importlib.util
 import pathlib
 import unittest
+import unittest.mock
 
 spec = importlib.util.spec_from_file_location(
     "release_notes", pathlib.Path(__file__).with_name("release-notes.py")
@@ -51,6 +52,23 @@ class CommitNotes(unittest.TestCase):
     def test_a_squash_merge_keeps_only_the_issue_number(self):
         changes = notes.typed_changes(["fix(desktop): show the pointer (#781) (#795)"])
         self.assertEqual(changes, [("fix", "Show the pointer (#781)")])
+
+    def test_the_iphone_app_is_left_out_until_people_can_get_it(self):
+        iphone = [
+            "feat(ios): the PC's outputs, each with its own volume (#1731)",
+            "fix(iphone): its rows stay out of Settings' search",
+            "feat(desktop): an iPhone's texts over Bluetooth",
+            "fix(core): a visit has one question",
+            "fix(core): only so many doorbell setups at once",
+            "fix(core): a share sheet stays on this network while it sends",
+        ]
+        others = ["feat(desktop): previous versions, and audio of its own", "fix(android): one tap in the share sheet sends once"]
+        out = notes.commits_notes("nightly", iphone + others)
+        self.assertEqual(out, notes.commits_notes("nightly", others))
+        self.assertIn("(2 changes)", out)
+        self.assertEqual(notes.commits_notes("canary", iphone), "")
+        with unittest.mock.patch.object(notes, "IPHONE_APP_IS_OUT", True):
+            self.assertEqual(len(notes.typed_changes(iphone + others)), 8)
 
     def test_names_keep_their_capital(self):
         self.assertEqual(notes.lower_first("PC screen on the phone"), "PC screen on the phone")
