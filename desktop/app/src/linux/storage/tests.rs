@@ -894,6 +894,35 @@ mod fuse_requests {
     }
 
     #[test]
+    fn free_space_is_that_of_the_storage_asked_about() {
+        let mut k = Kernel::new("space");
+        let space = |free: u64, total: u64| Some(StorageSpace { free: free << 30, total: total << 30 });
+        {
+            let mut state = lock(&k.state);
+            state.note_space("", space(200, 256));
+            state.note_space("DCIM/Camera", space(200, 256));
+            state.note_space("SD card/Films", space(2, 64));
+            let folder = || InodeMeta { is_dir: true, size: 4096, modified_ms: 0 };
+            assert_eq!(state.intern_path("SD card", folder()), 4);
+            assert_eq!(state.intern_path("Music", folder()), 5);
+        }
+        let mut gigabytes = |ino: u64| {
+            let statfs: FuseKStatfs = k.call(FUSE_STATFS, ino, &[]).read();
+            assert_eq!(statfs.bfree, statfs.bavail);
+            let bytes = |blocks: u64| (blocks * u64::from(statfs.bsize)) >> 30;
+            (bytes(statfs.bfree), bytes(statfs.blocks))
+        };
+        assert_eq!(gigabytes(FUSE_ROOT_ID), (200, 256));
+        assert_eq!(gigabytes(3), (200, 256), "a file in a folder that was listed");
+        assert_eq!(gigabytes(4), (2, 64), "the card");
+        assert_eq!(gigabytes(5), (1 << 20, 1 << 20), "one nobody opened yet");
+        // The phone can't say any more.
+        lock(&k.state).note_space("DCIM", None);
+        let statfs: FuseKStatfs = k.call(FUSE_STATFS, 2, &[]).read();
+        assert_eq!(statfs.bfree, 1 << 38);
+    }
+
+    #[test]
     fn init_statfs_and_the_requests_answered_at_once() {
         let mut k = Kernel::new("session");
         let init = FuseInitIn { major: 7, minor: 31, max_readahead: 4096, flags: 0xffff_ffff };
@@ -910,7 +939,8 @@ mod fuse_requests {
         assert_eq!(k.call(FUSE_INIT, 0, &[0; 4]), Reply::err(libc::EINVAL));
 
         let statfs: FuseKStatfs = k.call(FUSE_STATFS, FUSE_ROOT_ID, &[]).read();
-        assert_eq!((statfs.blocks, statfs.bfree, statfs.bavail), (16 << 20, 8 << 20, 8 << 20));
+        // Nothing known yet: nothing is refused that would fit.
+        assert_eq!((statfs.blocks, statfs.bfree, statfs.bavail), (1 << 38, 1 << 38, 1 << 38));
         assert_eq!((statfs.files, statfs.ffree), (1_000_000, 900_000));
         assert_eq!((statfs.bsize, statfs.namelen, statfs.frsize), (4096, 255, 4096));
 

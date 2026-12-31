@@ -810,6 +810,10 @@ impl core::Platform for PlatformAdapter {
     fn storage_id(&self, path: &str) -> Option<String> {
         self.0.storage_id(path.to_owned())
     }
+    fn storage_space(&self, path: &str) -> Option<core::StorageSpace> {
+        let space = self.0.storage_space(path.to_owned())?;
+        Some(core::StorageSpace { free: space.free, total: space.total })
+    }
     fn storage_open_read(&self, path: &str) -> Result<core::StorageReadFile, core::StorageError> {
         let file = self.0.storage_open_read(path.to_owned())?;
         let outgoing = file_to_send(file.source).map_err(|e| core::StorageError::Failed(e.to_string()))?;

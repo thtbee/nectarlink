@@ -243,7 +243,7 @@ fn storage_list_reply_sorts_dirs_first_case_insensitively_with_tiebreak() {
         entry("docs", true),
         entry("../bad", false),
     ];
-    let env = build_storage_list_reply(raw, None, 0, Some(7), MAX_FRAME_LEN).unwrap();
+    let env = build_storage_list_reply(raw, (None, None), 0, Some(7), MAX_FRAME_LEN).unwrap();
     assert_eq!(env.re, Some(7));
     let body: StorageEntries = env.expect_body(types::STORAGE_ENTRIES).unwrap();
     assert!(!body.more);
@@ -275,12 +275,22 @@ fn storage_list_reply_pages_within_frame_limit_and_matches_wire_format() {
         .collect();
 
     // Borrowed serialization matches owned `StorageEntries` byte for byte.
-    for (more, storage) in [(false, None), (true, None), (false, Some("1A2B-3C4D"))] {
-        let owned = StorageEntries { entries: raw[..3].to_vec(), more, storage: storage.map(str::to_owned) };
+    let some = Some(StorageSpace { free: 7, total: 9 });
+    for (more, storage, space) in
+        [(false, None, None), (true, None, None), (false, Some("1A2B-3C4D"), None), (true, Some("id"), some)]
+    {
+        let owned =
+            StorageEntries { entries: raw[..3].to_vec(), more, storage: storage.map(str::to_owned), space };
         let owned = Envelope::new(types::STORAGE_ENTRIES, &owned).unwrap().reply_to(Some(9));
-        let borrowed = StorageEntriesRef { entries: &raw[..3], more, storage };
+        let borrowed = StorageEntriesRef { entries: &raw[..3], more, storage, space };
         let borrowed = Envelope::new(types::STORAGE_ENTRIES, &borrowed).unwrap().reply_to(Some(9));
         assert_eq!(borrowed.to_cbor(), owned.to_cbor());
+    }
+
+    // Numbers that can't be are none.
+    for (free, total, wanted) in [(7, 9, some), (9, 7, None), (0, 0, None)] {
+        let entries = StorageEntries { space: Some(StorageSpace { free, total }), ..Default::default() };
+        assert_eq!(entries.storage_space(), wanted);
     }
 
     // Paginating under a tight frame budget preserves offset, more, and order.
@@ -288,8 +298,9 @@ fn storage_list_reply_pages_within_frame_limit_and_matches_wire_format() {
     let mut collected = Vec::new();
     let mut pages = 0usize;
     loop {
-        let env = build_storage_list_reply(raw.clone(), Some("id"), collected.len() as u64, Some(1), limit)
-            .unwrap();
+        let env =
+            build_storage_list_reply(raw.clone(), (Some("id"), None), collected.len() as u64, Some(1), limit)
+                .unwrap();
         assert!(env.to_cbor().len() <= limit);
         let body: StorageEntries = env.expect_body(types::STORAGE_ENTRIES).unwrap();
         assert!(!body.entries.is_empty());
@@ -304,7 +315,7 @@ fn storage_list_reply_pages_within_frame_limit_and_matches_wire_format() {
     assert_eq!(collected, raw);
 
     // Offset past the end returns an empty page with `more = false`.
-    let tail = build_storage_list_reply(raw, None, 100, Some(2), limit).unwrap();
+    let tail = build_storage_list_reply(raw, (None, None), 100, Some(2), limit).unwrap();
     let tail_body: StorageEntries = tail.expect_body(types::STORAGE_ENTRIES).unwrap();
     assert!(tail_body.entries.is_empty());
     assert!(!tail_body.more);

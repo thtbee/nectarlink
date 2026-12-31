@@ -35,6 +35,7 @@ import app.nectarlink.core.FileToSend
 import app.nectarlink.core.StorageEntry
 import app.nectarlink.core.StorageFailure
 import app.nectarlink.core.StorageReadFile
+import app.nectarlink.core.StorageSpace
 import app.nectarlink.core.StorageWriteDone
 import java.io.File
 import java.io.FileInputStream
@@ -544,6 +545,18 @@ class PhoneStorage(
         if (path.isEmpty()) return null
         val folder = runCatching { splitSafPath(safFolders(context), path).first }.getOrNull() ?: return null
         return treeStorageId(folder.uri)
+    }
+
+    /** How much room the storage has that [path] is on, or `null` when it isn't known which one that is. */
+    fun spaceOf(path: String): StorageSpace? {
+        if (!isValidDirPath(path)) return null
+        val root = if (hasAllFilesAccess(context)) {
+            removableVolumes().firstOrNull { it.name == path.substringBefore('/') }?.dir ?: sharedRoot()
+        } else {
+            if (idOf(path) != INTERNAL_ID) return null
+            sharedRoot()
+        }
+        return spaceOn(root)
     }
 
     /** [locate], where a card that was here before and isn't now is gone, not a folder to make. */
@@ -1313,6 +1326,13 @@ class PhoneStorage(
 
         /** The ID of the phone's own storage: it's always the same one. */
         internal const val INTERNAL_ID = "internal"
+
+        /** The room on the disk [root] is on. A disk that says nothing has 0 bytes in all. */
+        internal fun spaceOn(root: File): StorageSpace? {
+            val total = root.totalSpace
+            if (total <= 0L) return null
+            return StorageSpace(free = root.usableSpace.coerceIn(0L, total).toULong(), total = total.toULong())
+        }
 
         /**
          * The ID of the storage a picked folder is on. Android's own file provider names it
