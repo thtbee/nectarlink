@@ -124,6 +124,14 @@ static INSTALLED_DIR: Mutex<Option<PathBuf>> = Mutex::new(None);
 /// The folder the user picked, when not Program Files.
 static PLACEMENT: Mutex<Option<setup::Placement>> = Mutex::new(None);
 
+/// Why the uninstall window runs from the installed folder, which it couldn't leave.
+static NOT_HANDED_OVER: OnceLock<std::io::Error> = OnceLock::new();
+
+/// The uninstall window opens with why it can't go on, before QML loads.
+pub fn not_handed_over(error: std::io::Error) {
+    let _ = NOT_HANDED_OVER.set(error);
+}
+
 /// Sets what the window is for, before QML loads.
 pub fn set_mode(mode: Mode) {
     let _ = MODE.set(mode);
@@ -149,6 +157,10 @@ impl cxx_qt::Initialize for qobject::Setup {
                 self.as_mut().set_has_texts_backup(setup::has_texts_backup());
                 self.as_mut().set_other_copy_stays(setup::other_copy_stays(installed));
                 self.as_mut().set_mode(QString::from("remove"));
+                if let Some(error) = NOT_HANDED_OVER.get() {
+                    self.as_mut().set_message(QString::from(&setup::why_not_handed_over(error)));
+                    self.as_mut().set_phase(QString::from("failed"));
+                }
             }
             mode => {
                 let (everyones, mine) = (setup::installed(), setup::installed_for_me());
@@ -286,7 +298,12 @@ impl qobject::Setup {
                     placement.as_ref(),
                     report,
                 ),
-                Mode::Remove { installed } => setup::remove(installed, report),
+                // From the installed folder only when that couldn't be left at the start.
+                Mode::Remove { installed } => match setup::hand_over_removal(installed) {
+                    Ok(true) => std::process::exit(0),
+                    Ok(false) => setup::remove(installed, report),
+                    Err(e) => Outcome::Failed(setup::why_not_handed_over(&e)),
+                },
             };
             if outcome == Outcome::Done && !removing {
                 let copy = match who {
