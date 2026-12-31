@@ -5,9 +5,13 @@ package app.nectarlink.android.ui.remote
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntSize
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 
 /**
  * Where each control lies, and the touches it takes, for a screen of [size] in pixels. The numbers
@@ -24,14 +28,18 @@ import kotlin.math.min
  * [overPicture] is for the pad over the PC's picture. Back and Start then lie beside the bar at the
  * top, or under it where the shoulder buttons leave too little room, and Home at the bottom: their
  * usual places are the middle of the picture, where games put what one looks at.
+ *
+ * [arrangement] is what somebody moved, resized or hid. Those parts have a [spot]; all the places
+ * below are the usual ones, and a part without a spot is there, drawn and touched as ever.
  */
 internal class PadLayout(
     private val size: IntSize,
     density: Float,
     scale: Float = 1f,
-    cutouts: List<Rect> = emptyList(),
-    topInset: Float = 0f,
+    private val cutouts: List<Rect> = emptyList(),
+    private val topInset: Float = 0f,
     overPicture: Boolean = false,
+    val arrangement: PadArrangement = PadArrangement.USUAL,
 ) {
     /** One dp, in pixels. */
     val dp = density
@@ -83,6 +91,9 @@ internal class PadLayout(
 
     /** How far in from each side the controls are moved, for a cut-out. */
     private val aside: Float
+
+    /** What a moved part's height is counted from: the bottom edge, or on a tablet as far under the hands as on a phone. */
+    private val ground: Float
 
     /** How far the trigger's finger slides down for a full press, when it can be pressed partway. */
     val triggerTravel: Float
@@ -178,6 +189,7 @@ internal class PadLayout(
         }
         start = mirrored(back)
 
+        ground = (cy + 168f * unit) * dp
         triggerTravel = 48f * u
     }
 
@@ -214,8 +226,294 @@ internal class PadLayout(
         PadSnapshot.B to Offset(face.x + faceSpread, face.y),
     )
 
+    // ---- Parts somebody moved, resized or hid ----
+
+    /** Where a changed part is on this screen, how big against its usual size, and whether it's hidden. */
+    class Spot(val center: Offset, val scale: Float, val hidden: Boolean)
+
+    /** A disc ([round], [halfWidth] is its radius) or a box around [center]. */
+    private class Shape(val center: Offset, val halfWidth: Float, val halfHeight: Float, val round: Boolean) {
+        /** How far [p] is outside, below 0 inside. */
+        fun distance(p: Offset): Float {
+            if (round) return (p - center).getDistance() - halfWidth
+            val dx = abs(p.x - center.x) - halfWidth
+            val dy = abs(p.y - center.y) - halfHeight
+            return if (dx <= 0f && dy <= 0f) max(dx, dy) else hypot(max(dx, 0f), max(dy, 0f))
+        }
+
+        /** The free pixels to [other], below 0 when they overlap. */
+        fun gap(other: Shape): Float = when {
+            other.round -> distance(other.center) - other.halfWidth
+            round -> other.gap(this)
+            else -> max(
+                abs(center.x - other.center.x) - halfWidth - other.halfWidth,
+                abs(center.y - other.center.y) - halfHeight - other.halfHeight,
+            )
+        }
+
+        fun rect() = Rect(center.x - halfWidth, center.y - halfHeight, center.x + halfWidth, center.y + halfHeight)
+    }
+
+    private fun shape(rect: Rect) = Shape(rect.center, rect.width / 2f, rect.height / 2f, round = false)
+    private fun disc(center: Offset, radius: Float) = Shape(center, radius, radius, round = true)
+
+    /** The middle of [part] where it usually is. */
+    fun home(part: PadPart): Offset = when (part) {
+        PadPart.LT -> lt.center
+        PadPart.LB -> lb.center
+        PadPart.RB -> rb.center
+        PadPart.RT -> rt.center
+        PadPart.BACK -> back
+        PadPart.GUIDE -> guide
+        PadPart.START -> start
+        PadPart.DPAD -> dpad
+        PadPart.FACES -> face
+        PadPart.LEFT_STICK -> leftStick
+        PadPart.RIGHT_STICK -> rightStick
+    }
+
+    private fun isShoulder(part: PadPart) = part <= PadPart.RT
+    private fun isSmall(part: PadPart) = part in PadPart.BACK..PadPart.START
+    private fun isStick(part: PadPart) = part >= PadPart.LEFT_STICK
+
+    /** What's drawn of [part] at [center]. */
+    private fun drawn(part: PadPart, center: Offset, scale: Float): Shape = when {
+        isShoulder(part) -> Shape(center, (lt.width / 2f + 5f * u) * scale, (lt.height / 2f + 5f * u) * scale, round = false)
+        isSmall(part) -> disc(center, smallRadius * scale)
+        part == PadPart.DPAD -> disc(center, dpadWell * scale)
+        part == PadPart.FACES -> disc(center, (faceSpread + faceWell) * scale)
+        else -> disc(center, stickRadius * scale)
+    }
+
+    /**
+     * What of [part] is its alone, and no other part's may lie on: a button's 48 dp or more, the whole
+     * of the d-pad's and A B X Y's keys, and the inner half of a stick, whose thumb lands on it from
+     * anywhere around.
+     */
+    private fun core(part: PadPart, center: Offset, scale: Float): Shape = when {
+        isShoulder(part) -> Shape(center, max(lt.width / 2f * scale, 24f * dp), max(lt.height / 2f * scale, 24f * dp), round = false)
+        isSmall(part) -> disc(center, max(smallRadius * scale, 24f * dp))
+        part == PadPart.DPAD -> disc(center, max(dpadRadius * scale, 24f * dp))
+        part == PadPart.FACES -> disc(center, (faceSpread + faceRadius) * scale)
+        else -> disc(center, max(stickRadius * 0.5f * scale, 24f * dp))
+    }
+
+    /** Where a landing still counts for [part] when nothing nearer claims it. */
+    private fun reach(part: PadPart, center: Offset, scale: Float): Shape = when {
+        isShoulder(part) -> {
+            val core = core(part, center, scale).rect()
+            // Up to an edge of the screen that's near, as the usual ones have it.
+            fun near(gap: Float) = if (gap <= 24f * dp) gap else 8f * dp
+            shape(Rect(core.left - near(core.left), core.top - near(core.top), core.right + near(size.width - core.right), core.bottom + 8f * dp))
+        }
+        isSmall(part) -> disc(center, max(smallReach * scale, 24f * dp))
+        part == PadPart.DPAD -> disc(center, max(dpadReach * scale, 24f * dp))
+        part == PadPart.FACES -> disc(center, faceReach * scale)
+        else -> disc(center, max(stickRadius * scale, 24f * dp))
+    }
+
+    /** What the bar at the top takes, or the PC's name: no part can be put there. */
+    private val taken: Rect = run {
+        val half = max(2f * BAR_HEIGHT * dp, if (overPicture) 0f else min(freeAtTop, 220f * dp) / 2f)
+        Rect(size.width / 2f - half, 0f, size.width / 2f + half, barTop + BAR_HEIGHT * dp)
+    }
+
+    /** [size] percent as a scale here: A B X Y never get keys under 48 dp, or under their usual size where that's less. */
+    private fun scaleOf(part: PadPart, size: Int): Float {
+        val least = if (part == PadPart.FACES && faceRadius > 0f) min(1f, 24f * dp / faceRadius) else 0f
+        return max(size / 100f, least)
+    }
+
+    /** [center] moved in so that all of [part] is on the screen. */
+    private fun onScreen(part: PadPart, center: Offset, scale: Float): Offset {
+        val shape = drawn(part, center, scale)
+        fun within(at: Float, half: Float, from: Float, to: Float) =
+            if (to - from <= 2f * half) (from + to) / 2f else at.coerceIn(from + half, to - half)
+        val margin = 2f * dp
+        return Offset(
+            within(center.x, shape.halfWidth, margin, size.width - margin),
+            within(center.y, shape.halfHeight, topInset + margin, size.height - margin),
+        )
+    }
+
+    /**
+     * The place nearest to [wanted] where [part] can be: on the screen, not under the camera or the bar,
+     * and with its core clear of all [others]. [slack] pixels of overlap are let pass, for places that
+     * were rounded when they were saved. Null when there's no room.
+     */
+    private fun settle(part: PadPart, wanted: Offset, scale: Float, others: List<Shape>, slack: Float): Offset? {
+        fun fits(at: Offset): Boolean {
+            val all = drawn(part, at, scale)
+            val core = core(part, at, scale)
+            return cutouts.none { !it.isEmpty && all.gap(shape(it)) < -slack } &&
+                all.gap(shape(taken)) >= -slack &&
+                others.none { core.gap(it) < -slack }
+        }
+        val first = onScreen(part, wanted, scale)
+        if (fits(first)) return first
+        val step = 4f * dp
+        val furthest = hypot(size.width.toFloat(), size.height.toFloat())
+        var away = step
+        while (away <= furthest) {
+            var best: Offset? = null
+            var least = Float.MAX_VALUE
+            for (turn in 0 until 24) {
+                val angle = turn * PI.toFloat() / 12f
+                val at = onScreen(part, wanted + Offset(cos(angle), sin(angle)) * away, scale)
+                val distance = (at - wanted).getDistance()
+                if (distance < least && fits(at)) {
+                    best = at
+                    least = distance
+                }
+            }
+            if (best != null) return best
+            away += step
+        }
+        return null
+    }
+
+    private fun at(place: PadPlace): Offset {
+        val x = when (place.from) {
+            PadEdge.LEFT -> aside * dp + place.x * u
+            PadEdge.MIDDLE -> size.width / 2f + place.x * u
+            PadEdge.RIGHT -> size.width - aside * dp - place.x * u
+        }
+        return Offset(x, ground - place.y * u)
+    }
+
+    private fun placeOf(center: Offset): PadPlace {
+        val fromMiddle = center.x - size.width / 2f
+        val y = (ground - center.y) / u
+        return when {
+            abs(fromMiddle) <= 70f * u -> PadPlace(PadEdge.MIDDLE, fromMiddle / u, y)
+            fromMiddle < 0f -> PadPlace(PadEdge.LEFT, (center.x - aside * dp) / u, y)
+            else -> PadPlace(PadEdge.RIGHT, (size.width - aside * dp - center.x) / u, y)
+        }
+    }
+
+    private val spots: Array<Spot?> = arrayOfNulls<Spot>(PadPart.entries.size).also { spots ->
+        if (arrangement.isUsual || u <= 0f) return@also
+        val changed = PadPart.entries.filter { !arrangement[it].isNone }
+        // What nobody changed stays where it is, and the others keep clear of it.
+        val cores = PadPart.entries.filter { it !in changed }.mapTo(ArrayList()) { core(it, home(it), 1f) }
+        for (part in changed) {
+            val tweak = arrangement[part]
+            val wanted = tweak.place?.let(::at) ?: home(part)
+            var scale = scaleOf(part, tweak.size)
+            // Without any room for it: still on the screen, and beside the bar and the camera.
+            var center = settle(part, wanted, scale, emptyList(), slack = dp) ?: onScreen(part, wanted, scale)
+            if (!tweak.hidden) {
+                // On a smaller screen than it was arranged for, a part that finds no room gets smaller.
+                for (percent in tweak.size downTo PadArrangement.SIZES.first step PadArrangement.SIZE_STEP) {
+                    val room = settle(part, wanted, scaleOf(part, percent), cores, slack = dp) ?: continue
+                    scale = scaleOf(part, percent)
+                    center = room
+                    break
+                }
+                cores += core(part, center, scale)
+            }
+            spots[part.ordinal] = Spot(center, scale, tweak.hidden)
+        }
+    }
+
+    /** Where [part] is if somebody changed it, or null where it's as usual. */
+    fun spot(part: PadPart): Spot? = spots[part.ordinal]
+
+    fun isHidden(part: PadPart): Boolean = spot(part)?.hidden == true
+
+    private fun center(part: PadPart): Offset = spot(part)?.center ?: home(part)
+    private fun scale(part: PadPart): Float = spot(part)?.scale ?: 1f
+
+    /** All that's drawn of [part] lies in this. */
+    fun bounds(part: PadPart): Rect = drawn(part, center(part), scale(part)).rect()
+
+    /** [p] on the screen, as if [part] were where it usually is and of its usual size. */
+    fun toUsual(part: PadPart, p: Offset): Offset {
+        val spot = spot(part) ?: return p
+        return home(part) + (p - spot.center) / spot.scale
+    }
+
+    /** The part a finger at [p] means: the one whose core it's on, or else the nearest within reach. */
+    private fun nearest(p: Offset, among: List<PadPart>): PadPart? = among
+        .filter { reach(it, center(it), scale(it)).distance(p) <= 0f }
+        .minByOrNull { core(it, center(it), scale(it)).distance(p) }
+
+    /** The part at [p] while the pad is arranged; one that's hidden only where no other is. */
+    fun partAt(p: Offset): PadPart? {
+        val (hidden, there) = PadPart.entries.partition(::isHidden)
+        return nearest(p, there) ?: nearest(p, hidden)
+    }
+
+    private fun coresBut(part: PadPart): List<Shape> =
+        PadPart.entries.filter { it != part && !isHidden(it) }.map { core(it, center(it), scale(it)) }
+
+    /** The arrangement with [part] as near to [to] as it can be, or as it is where there's no room at all. */
+    fun moved(part: PadPart, to: Offset): PadArrangement {
+        if (u <= 0f) return arrangement
+        val center = settle(part, to, scale(part), coresBut(part), slack = 0f) ?: return arrangement
+        return arrangement.with(part, arrangement[part].copy(place = placeOf(center)))
+    }
+
+    /** The arrangement with [part] moved by [steps] of 16 dp to the right and down. */
+    fun nudged(part: PadPart, right: Int, down: Int): PadArrangement =
+        moved(part, center(part) + Offset(right * 16f * dp, down * 16f * dp))
+
+    /** The arrangement with [part] a size larger or smaller, or null when it can't be. It moves aside for others. */
+    fun resized(part: PadPart, larger: Boolean): PadArrangement? {
+        val tweak = arrangement[part]
+        val percent = tweak.size + if (larger) PadArrangement.SIZE_STEP else -PadArrangement.SIZE_STEP
+        val scale = scaleOf(part, percent)
+        if (percent !in PadArrangement.SIZES || scale == scaleOf(part, tweak.size)) return null
+        return refitted(part, tweak.copy(size = percent), scale)
+    }
+
+    /** The arrangement with [part] hidden, or back; null when there's no room for it any more. */
+    fun hidden(part: PadPart, hidden: Boolean): PadArrangement? {
+        val tweak = arrangement[part].copy(hidden = hidden)
+        return if (hidden) arrangement.with(part, tweak) else refitted(part, tweak, scaleOf(part, tweak.size))
+    }
+
+    private fun refitted(part: PadPart, tweak: PadTweak, scale: Float): PadArrangement? {
+        if (u <= 0f) return null
+        val now = center(part)
+        val center = settle(part, now, scale, coresBut(part), slack = 0f) ?: return null
+        val place = if ((center - now).getDistance() < 0.5f) tweak.place else placeOf(center)
+        return arrangement.with(part, tweak.copy(place = place))
+    }
+
+    private fun control(part: PadPart): PadControl = when (part) {
+        PadPart.LT -> PadControl.LeftTrigger
+        PadPart.LB -> PadControl.Button(PadSnapshot.LB)
+        PadPart.RB -> PadControl.Button(PadSnapshot.RB)
+        PadPart.RT -> PadControl.RightTrigger
+        PadPart.BACK -> PadControl.Button(PadSnapshot.BACK)
+        PadPart.GUIDE -> PadControl.Button(PadSnapshot.GUIDE)
+        PadPart.START -> PadControl.Button(PadSnapshot.START)
+        PadPart.DPAD -> PadControl.Dpad
+        PadPart.FACES -> PadControl.Faces
+        PadPart.LEFT_STICK -> PadControl.LeftStick
+        PadPart.RIGHT_STICK -> PadControl.RightStick
+    }
+
+    /**
+     * [controlAt] for a pad somebody arranged. A finger on a part's core has that part, always: cores
+     * don't overlap. Where only the rims do, it has the one whose core is nearer. Right beside a button
+     * is nothing, and anywhere else a stick starts under the thumb, the nearest on that half.
+     */
+    private fun arrangedAt(p: Offset): PadControl? {
+        val there = PadPart.entries.filterNot(::isHidden)
+        nearest(p, there)?.let { return control(it) }
+        val besideButton = there.any { !isStick(it) && reach(it, center(it), scale(it)).distance(p) < 12f * dp }
+        if (besideButton || shape(taken).distance(p) < 8f * dp) return null
+        val onLeft = p.x < size.width / 2f
+        return there.filter { isStick(it) && (center(it).x < size.width / 2f) == onLeft }
+            .minByOrNull { (center(it) - p).getDistance() }
+            ?.let(::control)
+    }
+
     /** What a finger landing at [p] takes: a near miss is that button or nothing, never a stick. */
     fun controlAt(p: Offset): PadControl? {
+        if (!arrangement.isUsual) return arrangedAt(p)
         val onLeft = p.x < size.width / 2f
         // As far in from its own side, so both halves are asked the same.
         val x = if (onLeft) p.x else size.width - p.x
@@ -240,11 +538,12 @@ internal class PadLayout(
     val faceSlop = 8f * u
 
     /**
-     * The keys a finger on A B X Y holds at [p], or 0 once it slid off them. A landing is one key, the
+     * The keys a finger on A B X Y holds at [at], or 0 once it slid off them. A landing is one key, the
      * nearest. One that [slid] holds each key it is close to, so from X to A there's a stretch with
      * both (run and jump). The keys lie so that this is never three, nor two opposite ones.
      */
-    fun facesAt(p: Offset, slid: Boolean): Int {
+    fun facesAt(at: Offset, slid: Boolean): Int {
+        val p = toUsual(PadPart.FACES, at)
         if ((p - face).getDistance() > faceHold) return 0
         var held = 0
         var nearest = 0
@@ -260,16 +559,21 @@ internal class PadLayout(
         return if (slid && held != 0) held else nearest
     }
 
-    /** The d-pad's buttons for a finger that landed on it and is now at [p], however far that is. */
-    fun dpadAt(p: Offset): Int = GamepadMath.dpad(p.x - dpad.x, p.y - dpad.y, dpadRadius * 0.25f)
+    /** The d-pad's buttons for a finger that landed on it and is now at [at], however far that is. */
+    fun dpadAt(at: Offset): Int {
+        val p = toUsual(PadPart.DPAD, at)
+        return GamepadMath.dpad(p.x - dpad.x, p.y - dpad.y, dpadRadius * 0.25f)
+    }
 
     /**
      * A stick whose finger landed at [from] and is now at [at]. All the way takes [stickRadius], or
-     * less towards an edge that is nearer, so it can always be pushed all the way.
+     * less towards an edge that is nearer, so it can always be pushed all the way. A larger stick takes
+     * a longer way, and [left] says which one it is.
      */
-    fun stickAt(from: Offset, at: Offset): Pair<Int, Int> {
-        fun room(toEdge: Float) = (toEdge - 6f * dp).coerceIn(min(12f * dp, stickRadius), stickRadius)
-        if (stickRadius <= 0f) return 0 to 0
+    fun stickAt(from: Offset, at: Offset, left: Boolean = true): Pair<Int, Int> {
+        val radius = stickRadius * scale(if (left) PadPart.LEFT_STICK else PadPart.RIGHT_STICK)
+        fun room(toEdge: Float) = (toEdge - 6f * dp).coerceIn(min(12f * dp, radius), radius)
+        if (radius <= 0f) return 0 to 0
         val dx = at.x - from.x
         val dy = at.y - from.y
         return GamepadMath.stick(

@@ -253,6 +253,14 @@ internal class PadPainter(
         outer = if (graphite) 3f * dp else dpadHalf * 0.85f,
         inner = if (graphite) 2f * dp else dpadHalf * 0.4f,
     )
+
+    // For a shoulder button that isn't beside the other one any more.
+    private val ownTrays = arrayOf(
+        PadPart.LT to tray(layout.lt.inflate(5f * u), left = true),
+        PadPart.LB to tray(layout.lb.inflate(5f * u), left = true),
+        PadPart.RB to tray(layout.rb.inflate(5f * u), left = false),
+        PadPart.RT to tray(layout.rt.inflate(5f * u), left = false),
+    )
     private val leftTray = tray(layout.leftTray, left = true)
     private val rightTray = tray(layout.rightTray, left = false)
     private val petals = Path().apply {
@@ -298,42 +306,92 @@ internal class PadPainter(
     private val scratch = Path()
     private val press = Press()
 
-    fun DrawScope.draw(pad: PadSnapshot, touches: PadTouches, live: Boolean, time: Long) {
+    /**
+     * Draws [pad]. The places are those of [arranged], which differs from this painter's layout only in
+     * what somebody changed. While they do ([arranging]), hidden parts are there as outlines.
+     */
+    fun DrawScope.draw(
+        pad: PadSnapshot,
+        touches: PadTouches?,
+        live: Boolean,
+        time: Long,
+        arranged: PadLayout = layout,
+        arranging: Boolean = false,
+    ) {
         motion.moving = false
         val on = motion.ease(motion.live, if (live) 1f else 0f, time, FILL_MS, EMPTY_MS)
         if (!graphite && !colors.overPicture && on > 0f) {
-            drawPath(leftTray, colors.well, on)
-            drawPath(rightTray, colors.well, on)
-            drawCircle(colors.well, layout.dpadWell, layout.dpad, on)
-            drawPath(petals, colors.well, on)
+            val leftAsUsual = arranged.spot(PadPart.LT) == null && arranged.spot(PadPart.LB) == null
+            val rightAsUsual = arranged.spot(PadPart.RB) == null && arranged.spot(PadPart.RT) == null
+            if (leftAsUsual) drawPath(leftTray, colors.well, on)
+            if (rightAsUsual) drawPath(rightTray, colors.well, on)
+            if (!leftAsUsual || !rightAsUsual) for ((part, tray) in ownTrays) {
+                val asUsual = if (part == PadPart.LT || part == PadPart.LB) leftAsUsual else rightAsUsual
+                if (!asUsual && !arranged.isHidden(part)) placed(part, arranged, arranging, on) { drawPath(tray, colors.well, on) }
+            }
+            if (!arranged.isHidden(PadPart.DPAD)) {
+                placed(PadPart.DPAD, arranged, arranging, on) { drawCircle(colors.well, layout.dpadWell, layout.dpad, on) }
+            }
+            if (!arranged.isHidden(PadPart.FACES)) placed(PadPart.FACES, arranged, arranging, on) { drawPath(petals, colors.well, on) }
         }
 
         if (pad.lt > 0) motion.ltPull = pad.lt
         if (pad.rt > 0) motion.rtPull = pad.rt
         pressing(motion.lt, pad.lt > 0, time)
-        shoulder(layout.lt, ltLabel, on, motion.ltPull / 255f, outerLeft = true)
+        placed(PadPart.LT, arranged, arranging, on) { shoulder(layout.lt, ltLabel, it, motion.ltPull / 255f, outerLeft = true) }
         pressing(motion.keys[keyOf(PadSnapshot.LB)], pad.buttons and PadSnapshot.LB != 0, time)
-        shoulder(layout.lb, lbLabel, on)
+        placed(PadPart.LB, arranged, arranging, on) { shoulder(layout.lb, lbLabel, it) }
         pressing(motion.keys[keyOf(PadSnapshot.RB)], pad.buttons and PadSnapshot.RB != 0, time)
-        shoulder(layout.rb, rbLabel, on)
+        placed(PadPart.RB, arranged, arranging, on) { shoulder(layout.rb, rbLabel, it) }
         pressing(motion.rt, pad.rt > 0, time)
-        shoulder(layout.rt, rtLabel, on, motion.rtPull / 255f, outerRight = true)
+        placed(PadPart.RT, arranged, arranging, on) { shoulder(layout.rt, rtLabel, it, motion.rtPull / 255f, outerRight = true) }
 
-        small(PadSnapshot.BACK, layout.back, backIcon, pad, on, time)
-        small(PadSnapshot.GUIDE, layout.guide, homeIcon, pad, on, time)
-        small(PadSnapshot.START, layout.start, startIcon, pad, on, time)
+        placed(PadPart.BACK, arranged, arranging, on) { small(PadSnapshot.BACK, layout.back, backIcon, pad, it, time, arranging) }
+        placed(PadPart.GUIDE, arranged, arranging, on) { small(PadSnapshot.GUIDE, layout.guide, homeIcon, pad, it, time, arranging) }
+        placed(PadPart.START, arranged, arranging, on) { small(PadSnapshot.START, layout.start, startIcon, pad, it, time, arranging) }
 
-        dpad(pad, on, time)
-        for (face in faces) face(face, pad, on, time)
+        placed(PadPart.DPAD, arranged, arranging, on) { dpad(pad, it, time) }
+        placed(PadPart.FACES, arranged, arranging, on) { for (face in faces) face(face, pad, it, time) }
 
-        val left = touches.stickOrigin(left = true)
+        val left = touches?.stickOrigin(left = true)?.let { arranged.toUsual(PadPart.LEFT_STICK, it) }
         if (left != null) motion.leftFrom = left
         pressing(motion.keys[keyOf(PadSnapshot.LTHUMB)], pad.buttons and PadSnapshot.LTHUMB != 0, time)
-        stick(layout.leftStick, left, motion.leftFrom, motion.leftStick, pad.lx, pad.ly, on, time)
-        val right = touches.stickOrigin(left = false)
+        placed(PadPart.LEFT_STICK, arranged, arranging, on) {
+            stick(layout.leftStick, left, motion.leftFrom, motion.leftStick, pad.lx, pad.ly, it, time)
+        }
+        val right = touches?.stickOrigin(left = false)?.let { arranged.toUsual(PadPart.RIGHT_STICK, it) }
         if (right != null) motion.rightFrom = right
         pressing(motion.keys[keyOf(PadSnapshot.RTHUMB)], pad.buttons and PadSnapshot.RTHUMB != 0, time)
-        stick(layout.rightStick, right, motion.rightFrom, motion.rightStick, pad.rx, pad.ry, on, time)
+        placed(PadPart.RIGHT_STICK, arranged, arranging, on) {
+            stick(layout.rightStick, right, motion.rightFrom, motion.rightStick, pad.rx, pad.ry, it, time)
+        }
+    }
+
+    /**
+     * Draws [part] with [block], which draws it where it usually is, at its place in [arranged].
+     * [block] gets how far it's filled: [on], or not at all for a hidden one.
+     */
+    private inline fun DrawScope.placed(
+        part: PadPart,
+        arranged: PadLayout,
+        arranging: Boolean,
+        on: Float,
+        block: DrawScope.(on: Float) -> Unit,
+    ) {
+        val spot = arranged.spot(part)
+        when {
+            spot == null -> block(on)
+            !spot.hidden || arranging -> {
+                val home = layout.home(part)
+                val canvas = drawContext.canvas
+                canvas.save()
+                canvas.translate(spot.center.x, spot.center.y)
+                canvas.scale(spot.scale, spot.scale)
+                canvas.translate(-home.x, -home.y)
+                block(if (spot.hidden) 0f else on)
+                canvas.restore()
+            }
+        }
     }
 
     /** Works out [press] for the control [value] belongs to. */
@@ -404,10 +462,17 @@ internal class PadPainter(
         }
     }
 
-    /** Back, Home or Start. There only while it plays. */
-    private fun DrawScope.small(bit: Int, center: Offset, icon: Path, pad: PadSnapshot, on: Float, time: Long) {
+    /** Back, Home or Start. There only while it plays, and as an [outline] while the pad is arranged. */
+    private fun DrawScope.small(bit: Int, center: Offset, icon: Path, pad: PadSnapshot, on: Float, time: Long, outline: Boolean) {
         pressing(motion.keys[keyOf(bit)], pad.buttons and bit != 0, time)
-        if (on <= 0f) return
+        if (on <= 0f) {
+            if (outline) {
+                drawCircle(colors.dim, layout.smallRadius, center)
+                drawCircle(colors.faint, layout.smallRadius, center, style = hairline)
+                moved(center) { drawPath(icon, colors.faintLetter, style = iconStroke) }
+            }
+            return
+        }
         val r = layout.smallRadius
         val corner = CornerRadius(if (graphite) r else r * (1f - 0.4f * press.shape))
         val at = Offset(center.x - r, center.y - r)

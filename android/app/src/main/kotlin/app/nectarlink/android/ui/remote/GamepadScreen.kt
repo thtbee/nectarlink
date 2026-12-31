@@ -44,6 +44,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -155,6 +156,9 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
     var controlsHidden by remember { mutableStateOf(false) }
     var autoHidden by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf(false) }
+    // The parts as somebody arranges them now, as they'd be saved; null while nobody does.
+    var draft by rememberSaveable { mutableStateOf<String?>(null) }
+    val arranging = draft != null
     var revealedManuallyAtMs by remember { mutableLongStateOf(0L) }
     val autoHide by remember(context) { GamepadPrefs.autoHideControls(context) }.collectAsStateWithLifecycle()
     val options by remember(context) { GamepadPrefs.options(context) }.collectAsStateWithLifecycle()
@@ -164,7 +168,15 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
     // Plug the controller in, and keep asking while visible and the PC hasn't allowed it yet.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val blocked = padBlockedBy(device.link)
-    LaunchedEffect(device.id, blocked, attempt, lifecycle) {
+    LaunchedEffect(device.id, blocked, attempt, lifecycle, arranging) {
+        // Nothing is plugged in while the pad is arranged; it plays again after.
+        if (arranging) {
+            access = null
+            touchRef.set(PadSnapshot())
+            shown = PadSnapshot()
+            core.remotePadOff(device.id)
+            return@LaunchedEffect
+        }
         if (blocked != null) {
             access = blocked
             return@LaunchedEffect
@@ -184,7 +196,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
     // PC's controller is unplugged and nothing more is sent; coming back plugs it in again.
     val lifecycleState by lifecycle.currentStateFlow.collectAsState()
     val onScreen = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
-    val allowed = access == Core.PadAccess.Allowed && onScreen
+    val allowed = access == Core.PadAccess.Allowed && onScreen && !arranging
     val sending by rememberUpdatedState(allowed)
     LaunchedEffect(device.id, onScreen) {
         if (!onScreen) {
@@ -203,7 +215,7 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
             if (PhysicalGamepadMapper.shouldAutoHide(
                     autoHideEnabled = currentAutoHide,
                     currentlyHidden = currentControlsHidden,
-                    choosing = choosing,
+                    choosing = choosing || arranging,
                     activePhysicalInput = true,
                     nowMs = now,
                     revealedManuallyAtMs = revealedManuallyAtMs,
@@ -318,6 +330,8 @@ internal fun GamepadScreen(device: Device, core: Core, onClose: () -> Unit) {
         },
         onClose = onClose,
         rumbling = rumbling,
+        draft = draft?.let(PadArrangement::read),
+        onDraft = { draft = it?.write() },
     )
 }
 
@@ -347,6 +361,8 @@ internal fun GamepadContent(
     onOpenDownload: () -> Unit,
     onClose: () -> Unit,
     rumbling: () -> Boolean = { false },
+    draft: PadArrangement? = null,
+    onDraft: (PadArrangement?) -> Unit = {},
 ) {
     val reducedMotion = LocalReducedMotion.current
     val colors = MaterialTheme.colorScheme
@@ -355,7 +371,7 @@ internal fun GamepadContent(
     val latestChoosing by rememberUpdatedState(choosing)
     val latestHidden by rememberUpdatedState(controlsHidden)
     var size by remember { mutableStateOf(IntSize.Zero) }
-    val layout = rememberPadLayout(size, options.size / 100f)
+    val layout = rememberPadLayout(size, options.size / 100f, arrangement = options.arrangement)
     val padDesc = stringResource(R.string.gamepad_title, pcName)
     BackHandler(enabled = choosing) { onChoosing(false) }
 
@@ -365,6 +381,21 @@ internal fun GamepadContent(
             modifier = Modifier.fillMaxSize(),
         ) {}
         if (size == IntSize.Zero) return@Box
+        if (draft != null) {
+            PadArranger(
+                draft = draft,
+                onDraft = onDraft,
+                saved = options.arrangement,
+                scale = options.size / 100f,
+                overPicture = null,
+                onDone = {
+                    onOptions(options.copy(arrangement = draft))
+                    onDraft(null)
+                },
+                onClose = { onDraft(null) },
+            )
+            return@Box
+        }
 
         AnimatedVisibility(
             visible = !controlsHidden,
@@ -440,6 +471,10 @@ internal fun GamepadContent(
                 },
                 onLeave = onClose,
                 onDone = { onChoosing(false) },
+                onCustomize = {
+                    onChoosing(false)
+                    onDraft(options.arrangement)
+                },
             )
         }
     }

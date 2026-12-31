@@ -639,6 +639,14 @@
     <string name="gamepad_visibility_faint">Soluk</string>
     <string name="gamepad_visibility_medium">Orta</string>
     <string name="gamepad_visibility_strong">Belirgin</string>
+    <string name="gamepad_left_stick">Sol çubuk</string>
+    <string name="gamepad_right_stick">Sağ çubuk</string>
+    <string name="gamepad_dpad">Yön tuşları</string>
+    <string name="gamepad_customize_hint">Taşımak için bir parçayı sürükleyin. Boyutunu değiştirmek veya gizlemek için dokunun.</string>
+    <string name="gamepad_move_left">Sola taşı</string>
+    <string name="gamepad_move_right">Sağa taşı</string>
+    <string name="gamepad_save_changes">Değişiklikler kaydedilsin mi?</string>
+    <string name="gamepad_discard">Vazgeç</string>
     <string name="gamepad_leave">Çık</string>
     <string name="gamepad_reconnects">Kendiliğinden yeniden bağlanır.</string>
     <string name="gamepad_intro">Başparmaklar çubuklarda, işaret parmakları üstte. Tıklamak için çubuğa iki kez dokunup basılı tutun.</string>

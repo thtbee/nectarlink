@@ -137,7 +137,7 @@ internal fun GamepadMessage(title: String?, text: String?, waiting: Boolean, mod
 }
 
 @Composable
-private fun PadCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun PadCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val graphite = LocalGraphiteTheme.current
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -152,7 +152,7 @@ private fun PadCard(modifier: Modifier = Modifier, content: @Composable ColumnSc
 }
 
 @Composable
-private fun CardTitle(text: String) {
+internal fun CardTitle(text: String) {
     val type = MaterialTheme.typography
     Text(
         text,
@@ -217,6 +217,7 @@ internal fun GamepadOptionsPanel(
     onHideControls: () -> Unit,
     onLeave: () -> Unit,
     onDone: () -> Unit,
+    onCustomize: () -> Unit,
     /** The pad lies over the PC's picture, where how solid it is can be picked. */
     overPicture: Boolean = false,
 ) {
@@ -256,6 +257,7 @@ internal fun GamepadOptionsPanel(
                 Modifier.fillMaxWidth().padding(top = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                OutlinedButton(onClick = onCustomize) { Text(stringResource(R.string.desk_customize)) }
                 OutlinedButton(onClick = onHideControls) { Text(stringResource(R.string.gamepad_hide_controls)) }
                 OutlinedButton(onClick = onLeave) { Text(stringResource(R.string.gamepad_leave)) }
                 Button(onClick = onDone) { Text(stringResource(R.string.action_done)) }
