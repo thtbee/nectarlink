@@ -226,7 +226,7 @@ fn the_phone_camera_ends_the_webcams_own_screen_share_and_local_workers() {
     let phone = DeviceId([4; 32]);
     let mut s =
         State { phase: streaming(Source::PhoneScreen, Some(phone)), owns_mirror: true, ..State::default() };
-    let (screen, local) = yield_to_camera(&mut s);
+    let (screen, local) = yield_to_camera(&mut s, phone);
     assert_eq!(screen, Some(RemoteStop::Screen(phone)));
     assert!(local.is_none());
     assert!(!s.owns_mirror);
@@ -234,12 +234,12 @@ fn the_phone_camera_ends_the_webcams_own_screen_share_and_local_workers() {
     // A mirror window's share isn't the webcam's to stop.
     let mut s =
         State { phase: streaming(Source::PhoneScreen, Some(phone)), owns_mirror: false, ..State::default() };
-    assert_eq!(yield_to_camera(&mut s).0, None);
+    assert_eq!(yield_to_camera(&mut s, phone).0, None);
 
     let worker = StopSignal::new();
     let mut s =
         State { phase: streaming(Source::PcWindow, None), local_stop: Some(worker), ..State::default() };
-    let (screen, local) = yield_to_camera(&mut s);
+    let (screen, local) = yield_to_camera(&mut s, phone);
     assert_eq!(screen, None);
     assert!(local.is_some());
 }
@@ -285,6 +285,25 @@ fn a_second_phone_doesnt_take_over_from_the_first() {
     assert!(!on(Phase::Ended { reason: "no".into() }));
     // A window or a file of this PC gives way, as before.
     assert!(!on(streaming(Source::PcWindow, None)));
+}
+
+#[test]
+fn a_phone_nobody_picked_gives_way_to_one_started_by_hand() {
+    let (asked, started) = (DeviceId([9; 32]), DeviceId([10; 32]));
+    let mut s = State {
+        phase: Phase::Asking { source: Source::Camera, device: Some(asked) },
+        asked_by_itself: true,
+        ..State::default()
+    };
+    assert!(!another_phone_is_on(&s, started));
+    // The request on the other phone goes with it.
+    assert_eq!(yield_to_camera(&mut s, started).0, Some(RemoteStop::Camera(asked)));
+    // Not once its user said yes: then it's in use, perhaps in a meeting.
+    s.phase = streaming(Source::Camera, Some(asked));
+    assert!(another_phone_is_on(&s, started));
+    // Its own stream is what was asked for.
+    s.phase = Phase::Asking { source: Source::Camera, device: Some(asked) };
+    assert_eq!(yield_to_camera(&mut s, asked).0, None);
 }
 
 #[test]

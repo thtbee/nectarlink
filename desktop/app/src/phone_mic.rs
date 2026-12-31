@@ -357,6 +357,7 @@ pub fn on_event(event: &NodeEvent) {
         && let Some(node) = core_host::node()
     {
         let device = *device;
+        second_phone::say_in_use(second_phone::Use::Microphone, device);
         core_host::spawn(async move { node.mic_stop(device).await });
     }
     set_phase(after(before, event));
