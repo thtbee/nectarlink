@@ -636,6 +636,14 @@
     <string name="gamepad_visibility_faint">کم‌رنگ</string>
     <string name="gamepad_visibility_medium">متوسط</string>
     <string name="gamepad_visibility_strong">پررنگ</string>
+    <string name="gamepad_left_stick">دسته چپ</string>
+    <string name="gamepad_right_stick">دسته راست</string>
+    <string name="gamepad_dpad">دکمه‌های جهت</string>
+    <string name="gamepad_customize_hint">برای جابه‌جایی، هر بخش را بکشید. برای تغییر اندازه یا پنهان کردن، روی آن بزنید.</string>
+    <string name="gamepad_move_left">انتقال به چپ</string>
+    <string name="gamepad_move_right">انتقال به راست</string>
+    <string name="gamepad_save_changes">تغییرات ذخیره شود؟</string>
+    <string name="gamepad_discard">صرف‌نظر</string>
     <string name="gamepad_leave">خروج</string>
     <string name="gamepad_reconnects">خودش دوباره وصل می‌شود.</string>
     <string name="gamepad_intro">شست‌ها روی استیک‌ها، انگشت‌های اشاره بالا. برای کلیک، دو بار روی استیک بزنید و نگه دارید.</string>

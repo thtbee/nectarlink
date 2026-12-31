@@ -93,7 +93,7 @@ internal class PadTouches(private val layout: PadLayout, var partway: Boolean = 
                 is Touch.Face -> buttons = buttons or t.bits
                 is Touch.Dpad -> buttons = buttons or t.bits
                 is Touch.Stick -> {
-                    val (x, y) = layout.stickAt(t.origin, t.at)
+                    val (x, y) = layout.stickAt(t.origin, t.at, t.left)
                     if (t.left) {
                         lx = x
                         ly = y

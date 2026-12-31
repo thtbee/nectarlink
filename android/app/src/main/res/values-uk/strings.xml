@@ -649,6 +649,14 @@
     <string name="gamepad_visibility_faint">Слабка</string>
     <string name="gamepad_visibility_medium">Середня</string>
     <string name="gamepad_visibility_strong">Сильна</string>
+    <string name="gamepad_left_stick">Лівий стік</string>
+    <string name="gamepad_right_stick">Правий стік</string>
+    <string name="gamepad_dpad">Хрестовина</string>
+    <string name="gamepad_customize_hint">Перетягніть елемент, щоб перемістити його. Торкніться, щоб змінити розмір або приховати.</string>
+    <string name="gamepad_move_left">Перемістити вліво</string>
+    <string name="gamepad_move_right">Перемістити вправо</string>
+    <string name="gamepad_save_changes">Зберегти зміни?</string>
+    <string name="gamepad_discard">Не зберігати</string>
     <string name="gamepad_leave">Вийти</string>
     <string name="gamepad_reconnects">Підключиться знову саме.</string>
     <string name="gamepad_intro">Великі пальці на стіках, вказівні зверху. Щоб натиснути стік, торкніться його двічі й утримуйте.</string>

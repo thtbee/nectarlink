@@ -603,6 +603,14 @@
     <string name="gamepad_visibility_faint">Faible</string>
     <string name="gamepad_visibility_medium">Moyenne</string>
     <string name="gamepad_visibility_strong">Forte</string>
+    <string name="gamepad_left_stick">Stick gauche</string>
+    <string name="gamepad_right_stick">Stick droit</string>
+    <string name="gamepad_dpad">Croix directionnelle</string>
+    <string name="gamepad_customize_hint">Faites glisser un élément pour le déplacer. Touchez-le pour changer sa taille ou le masquer.</string>
+    <string name="gamepad_move_left">Déplacer à gauche</string>
+    <string name="gamepad_move_right">Déplacer à droite</string>
+    <string name="gamepad_save_changes">Enregistrer les modifications ?</string>
+    <string name="gamepad_discard">Abandonner</string>
     <string name="gamepad_leave">Quitter</string>
     <string name="gamepad_reconnects">La connexion revient toute seule.</string>
     <string name="gamepad_intro">Pouces sur les sticks, index en haut. Touchez un stick deux fois et maintenez pour cliquer.</string>

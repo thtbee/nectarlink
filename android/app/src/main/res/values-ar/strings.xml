@@ -644,6 +644,14 @@
     <string name="gamepad_visibility_faint">خافت</string>
     <string name="gamepad_visibility_medium">متوسط</string>
     <string name="gamepad_visibility_strong">قوي</string>
+    <string name="gamepad_left_stick">العصا اليسرى</string>
+    <string name="gamepad_right_stick">العصا اليمنى</string>
+    <string name="gamepad_dpad">لوحة الاتجاهات</string>
+    <string name="gamepad_customize_hint">اسحب أي جزء لنقله. اضغط عليه لتغيير حجمه أو إخفائه.</string>
+    <string name="gamepad_move_left">نقل لليسار</string>
+    <string name="gamepad_move_right">نقل لليمين</string>
+    <string name="gamepad_save_changes">هل تريد حفظ التغييرات؟</string>
+    <string name="gamepad_discard">تجاهل</string>
     <string name="gamepad_leave">خروج</string>
     <string name="gamepad_reconnects">يعيد الاتصال تلقائياً.</string>
     <string name="gamepad_intro">الإبهامان على العصاتين، والسبّابتان في الأعلى. انقر على العصا مرتين مع الاستمرار للضغط عليها.</string>

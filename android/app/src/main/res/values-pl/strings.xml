@@ -649,6 +649,14 @@
     <string name="gamepad_visibility_faint">Słaba</string>
     <string name="gamepad_visibility_medium">Średnia</string>
     <string name="gamepad_visibility_strong">Mocna</string>
+    <string name="gamepad_left_stick">Lewy drążek</string>
+    <string name="gamepad_right_stick">Prawy drążek</string>
+    <string name="gamepad_dpad">Krzyżak</string>
+    <string name="gamepad_customize_hint">Przeciągnij element, aby go przenieść. Dotknij go, aby zmienić rozmiar lub ukryć.</string>
+    <string name="gamepad_move_left">Przesuń w lewo</string>
+    <string name="gamepad_move_right">Przesuń w prawo</string>
+    <string name="gamepad_save_changes">Zapisać zmiany?</string>
+    <string name="gamepad_discard">Odrzuć</string>
     <string name="gamepad_leave">Wyjdź</string>
     <string name="gamepad_reconnects">Połączy się ponownie samo.</string>
     <string name="gamepad_intro">Kciuki na gałkach, palce wskazujące u góry. Stuknij gałkę dwa razy i przytrzymaj, aby ją wcisnąć.</string>

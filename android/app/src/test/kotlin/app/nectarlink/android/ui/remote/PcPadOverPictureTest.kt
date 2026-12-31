@@ -161,6 +161,26 @@ class PcPadOverPictureTest {
     }
 
     @Test
+    fun `nothing is plugged in while the pad is arranged, and it plays again after`() {
+        fullScreen()
+        press(R.string.gamepad_open)
+        press(R.string.gamepad_options, "Studio PC")
+        compose.onNodeWithText(app.getString(R.string.desk_customize)).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        scene.sent()
+        assertEquals(1, scene.unplugged)
+        val before = scene.pads.size
+        compose.mainClock.advanceTimeBy(1_000)
+        scene.sent()
+        assertEquals(before, scene.pads.size)
+        // Nothing changed: Back asks nothing, and the pad is there again.
+        back()
+        pad().assertExists()
+        assertEquals(PadSnapshot(), onPc())
+        assertEquals("plugged in anew", 2, scene.pads.count { it.second })
+    }
+
+    @Test
     fun `a PC that takes no controller has no Gamepad button`() {
         fullScreen(ControlPcScene.pc(features = listOf("input.remote"), os = "macos"))
         button(R.string.pc_mirror_exit_fullscreen).assertExists()

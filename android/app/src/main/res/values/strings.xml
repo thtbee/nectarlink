@@ -675,6 +675,15 @@
     <string name="gamepad_visibility_faint">Faint</string>
     <string name="gamepad_visibility_medium">Medium</string>
     <string name="gamepad_visibility_strong">Strong</string>
+    <!-- Customize: moving, resizing and hiding the parts of the Gamepad -->
+    <string name="gamepad_left_stick">Left stick</string>
+    <string name="gamepad_right_stick">Right stick</string>
+    <string name="gamepad_dpad">D-pad</string>
+    <string name="gamepad_customize_hint">Drag a part to move it. Tap it to resize or hide it.</string>
+    <string name="gamepad_move_left">Move left</string>
+    <string name="gamepad_move_right">Move right</string>
+    <string name="gamepad_save_changes">Save your changes?</string>
+    <string name="gamepad_discard">Discard</string>
     <!-- A button that closes the Gamepad -->
     <string name="gamepad_leave">Leave</string>
     <!-- Under "Desk PC is offline" -->

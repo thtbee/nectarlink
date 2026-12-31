@@ -307,6 +307,18 @@ class SettingsFileTest {
                 ),
             ).changes,
         )
+        // As the app writes it, without what it doesn't know. What isn't an arrangement is left out.
+        val mine = """{"parts":{"rb":{"hidden":true}}}"""
+        assertEquals(
+            mapOf(setting("screen.gamepadArrangement") to mine, setting("screen.gamepadArrangementOverPicture") to mine),
+            found(
+                file(
+                    "screen.gamepadArrangement" to mine,
+                    "screen.gamepadArrangementOverPicture" to """{"parts":{"rb":{"hidden":true,"glow":1},"paddle":{}}}""",
+                ),
+            ).changes,
+        )
+        assertTrue(found(file("screen.gamepadArrangement" to "[]", "screen.gamepadArrangementOverPicture" to 5)).changes.isEmpty())
         assertTrue(found(file("screen.gamepadSize" to 300, "screen.gamepadVisibility" to 1, "screen.gamepadVibration" to "no")).changes.isEmpty())
     }
 
