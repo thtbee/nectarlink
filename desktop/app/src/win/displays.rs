@@ -239,7 +239,7 @@ impl KnownLabels {
 }
 
 /// Whether Windows didn't say which monitor is which the last time [`monitors`]
-/// asked, for one that isn't known from before.
+/// asked, known from before or not.
 static UNKNOWN: AtomicBool = AtomicBool::new(false);
 
 pub fn monitors_unknown() -> bool {
@@ -271,8 +271,8 @@ pub fn monitors() -> Vec<Monitor> {
         };
         now.push((device, monitor));
     }
-    let (monitors, all_known) = KNOWN.lock().unwrap_or_else(|e| e.into_inner()).complete(now);
-    UNKNOWN.store(!all_known, Ordering::Release);
+    let (monitors, all_said) = KNOWN.lock().unwrap_or_else(|e| e.into_inner()).complete(now);
+    UNKNOWN.store(!all_said, Ordering::Release);
     monitors
 }
 
