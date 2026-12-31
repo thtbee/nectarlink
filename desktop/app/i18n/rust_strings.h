@@ -1281,6 +1281,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Storage", "%1 couldn't be saved on %2"), // desktop/app/src/linux/storage/kept.rs
     QT_TRANSLATE_NOOP("Storage", "%1 files are waiting for %2"), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "%1 files never reached %2"), // desktop/app/src/linux/storage/kept.rs
+    QT_TRANSLATE_NOOP("Storage", "%1 files on %2 are different ones now"), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "%1's files aren't shared with this PC"), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "%1's folders can't be changed from here"), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "1 file is waiting for %1"), // desktop/app/src/storage/imp/win.rs
@@ -1297,6 +1298,7 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Storage", "Some files weren't copied. Make room on the phone, then copy them again."), // desktop/app/src/linux/storage/kept.rs
     QT_TRANSLATE_NOOP("Storage", "Still on this PC, in %1."), // desktop/app/src/linux/storage/kept.rs
     QT_TRANSLATE_NOOP("Storage", "The one you downloaded before is in %1."), // desktop/app/src/storage/imp/win.rs
+    QT_TRANSLATE_NOOP("Storage", "The ones you downloaded before are in %1."), // desktop/app/src/storage/imp/win.rs
     QT_TRANSLATE_NOOP("Storage", "The phone's folder isn't available"), // desktop/app/src/storage/imp/mod.rs
     QT_TRANSLATE_NOOP("Storage", "There's no room left on %1"), // desktop/app/src/linux/storage/kept.rs
     QT_TRANSLATE_NOOP("Storage", "Unsaved file"), // desktop/app/src/linux/storage/kept.rs
