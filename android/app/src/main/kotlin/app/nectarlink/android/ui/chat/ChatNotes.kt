@@ -130,6 +130,32 @@ val CHAT_KINDS: List<TimelineKind> = listOf(
 /** The timeline kinds the chat shows as attachments. */
 private val ATTACHMENT_KINDS = setOf(TimelineKind.FILE, TimelineKind.PHOTO, TimelineKind.RECORDING)
 
+/**
+ * Whether [entry] belongs in the chat. A photo that a PC fetched, to show it in its Photos page or
+ * to save it, is only on the timeline: nobody here sent it. It went as a transfer, unlike a
+ * picture taken on this phone for the PC.
+ */
+fun isInChat(entry: TimelineEntry): Boolean =
+    entry.kind != TimelineKind.PHOTO || entry.incoming || entry.refId == null
+
+/**
+ * The newest [limit] entries the chat shows of one timeline read, newest first, and whether there
+ * are more. [page] reads on from the entry with that number; null when it can't be read. What the
+ * chat leaves out doesn't count, or many photos in a row would look like the chat's end.
+ */
+fun newestInChat(limit: Int, page: (offset: Int) -> Pair<List<TimelineEntry>, Boolean>?): Pair<List<TimelineEntry>, Boolean>? {
+    val shown = ArrayList<TimelineEntry>()
+    var read = 0
+    var hasMore = true
+    while (hasMore && shown.size < limit) {
+        val (entries, more) = page(read) ?: return null
+        entries.filterTo(shown, ::isInChat)
+        read += entries.size
+        hasMore = more && entries.isNotEmpty()
+    }
+    return shown.take(limit) to (hasMore || shown.size > limit)
+}
+
 /** What a tap on an attachment offers. */
 enum class AttachmentAction { Open, Share, Remove, Cancel }
 
@@ -235,7 +261,7 @@ fun chatItems(
     val notes = chatNotes(entries, deviceId)
     notes.forEach { seen += it.entryId }
     val attachments = entries.asSequence()
-        .filter { it.kind in ATTACHMENT_KINDS && it.deviceId == deviceId }
+        .filter { it.kind in ATTACHMENT_KINDS && it.deviceId == deviceId && isInChat(it) }
         .filter { seen.add(it.id) }
         .map { entry ->
             ChatAttachment(

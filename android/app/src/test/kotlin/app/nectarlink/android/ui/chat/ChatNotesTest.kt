@@ -191,6 +191,32 @@ class ChatNotesTest {
     }
 
     @Test
+    fun `a photo a PC fetched isn't in the chat, one taken here for it is`() {
+        val fetched = file(1, timestamp = 100, kind = TimelineKind.PHOTO, incoming = false, title = "IMG_1.jpg")
+        val taken = file(2, timestamp = 200, kind = TimelineKind.PHOTO, incoming = false, title = "Photo.jpg", target = "").copy(refId = null)
+        val sent = file(3, timestamp = 300, incoming = false, title = "IMG_1.jpg")
+        assertEquals(listOf(2L, 3L), chatItems(listOf(sent, taken, fetched), "pc").map { it.entryId })
+    }
+
+    @Test
+    fun `photos a PC fetched don't hide the older ones behind them`() {
+        fun photo(id: Long, fetched: Boolean) =
+            file(id, timestamp = id, kind = TimelineKind.PHOTO, incoming = false).let { if (fetched) it else it.copy(refId = null) }
+        // Newest first: 120 fetched, then three that were taken here.
+        val all = (123L downTo 1L).map { photo(it, fetched = it > 3) }
+        val offsets = mutableListOf<Int>()
+        fun read(limit: Int) = newestInChat(limit) { offset ->
+            offsets += offset
+            all.drop(offset).take(50) to (offset + 50 < all.size)
+        }
+        assertEquals(listOf(3L, 2L) to true, read(2)?.let { (entries, more) -> entries.map { it.id } to more })
+        assertEquals(listOf(0, 50, 100), offsets)
+        assertEquals(listOf(3L, 2L, 1L) to false, read(10)?.let { (entries, more) -> entries.map { it.id } to more })
+        assertNull(newestInChat(10) { null })
+        assertEquals(emptyList<Long>() to false, newestInChat(10) { emptyList<TimelineEntry>() to false }?.let { (entries, more) -> entries.map { it.id } to more })
+    }
+
+    @Test
     fun `at the same second the older entry comes first, and each entry shows once`() {
         val timeline = listOf(
             file(3, timestamp = 100),
