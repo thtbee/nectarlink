@@ -265,6 +265,35 @@ fn the_phone_camera_ends_the_webcams_own_screen_share_and_local_workers() {
 }
 
 #[test]
+fn a_local_worker_that_was_stopped_leaves_what_came_after_it_alone() {
+    let phone = DeviceId([11; 32]);
+    let on = |source| State {
+        phase: streaming(source, None),
+        local_stop: Some(StopSignal::new()),
+        local_gen: 5,
+        ..State::default()
+    };
+    // The phone's camera takes over, started on the phone.
+    let mut s = on(Source::PcWindow);
+    assert!(yield_to_camera(&mut s, phone).1.is_some());
+    s.phase = streaming(Source::Camera, Some(phone));
+    assert!(!local_over(&mut s, 5, true, Ok(())));
+    assert_eq!(s.phase, streaming(Source::Camera, Some(phone)));
+    // The phone's screen was picked here, and is asked for.
+    let mut s = on(Source::VideoFile);
+    assert!(take_active(&mut s).1.is_some());
+    let asking = Phase::Asking { source: Source::PhoneScreen, device: Some(phone) };
+    (s.phase, s.owns_mirror) = (asking.clone(), true);
+    assert!(!local_over(&mut s, 5, true, Err("late".into())));
+    assert_eq!((s.phase, s.owns_mirror), (asking, true));
+    // One that ends by itself says why.
+    let mut s = on(Source::PcWindow);
+    assert!(local_over(&mut s, 5, false, Err("closed".into())));
+    assert_eq!(s.phase, Phase::Ended { reason: "closed".into() });
+    assert!(s.local_stop.is_none());
+}
+
+#[test]
 fn the_mirror_tap_runs_only_while_the_webcam_takes_a_windows_pictures() {
     let phone = DeviceId([5; 32]);
     let mut s = State {
