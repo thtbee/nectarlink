@@ -733,6 +733,7 @@ fn sd_enroll_phones(rng: &mut Rng) -> Result<Vec<crate::messages::SdEnrollPhone>
         .map(|_| crate::messages::SdEnrollPhone {
             session: fixed(rng),
             phone_key: fixed(rng),
+            answer_key: fixed(rng),
             share: fixed(rng),
         })
         .collect())
@@ -764,53 +765,22 @@ fn sd_enroll_ends(rng: &mut Rng) -> Result<Vec<crate::messages::SdEnrollEnd>, St
         .collect())
 }
 
-/// Inputs on a consent prompt (`sd.packet`, encrypted inside).
-fn sd_inputs(rng: &mut Rng) -> Result<Vec<crate::messages::SdInput>, String> {
-    use crate::messages::SdInput;
-    let mut out = Vec::new();
-    for _ in 0..3 {
-        out.push(SdInput::MoveRel { dx: rng.f32(), dy: rng.f32() });
-        out.push(SdInput::MoveAbs { x: rng.f32(), y: rng.f32() });
-        out.push(SdInput::Button { button: arb::<MouseButton>(rng)?, action: arb::<ButtonAction>(rng)? });
-        out.push(SdInput::Scroll { dx: rng.f32(), dy: rng.f32() });
-        out.push(SdInput::Key { key: rng.text() });
-        out.push(SdInput::Tap { x: rng.f32(), y: rng.f32(), button: arb::<MouseButton>(rng)? });
-        out.push(SdInput::ScrollAt { x: rng.f32(), y: rng.f32(), dx: rng.f32(), dy: rng.f32() });
-    }
-    let mut seen = [false; 7];
-    for input in &out {
-        seen[match input {
-            SdInput::MoveRel { .. } => 0,
-            SdInput::MoveAbs { .. } => 1,
-            SdInput::Button { .. } => 2,
-            SdInput::Scroll { .. } => 3,
-            SdInput::Key { .. } => 4,
-            SdInput::Tap { .. } => 5,
-            SdInput::ScrollAt { .. } => 6,
-        }] = true;
-    }
-    if seen.contains(&false) {
-        return Err("an SdInput variant has no sample".into());
-    }
-    Ok(out)
-}
-
+/// A phone's answers (`sd.packet`, encrypted inside).
 fn sd_phone_payloads(rng: &mut Rng) -> Result<Vec<crate::messages::SdPhonePayload>, String> {
     use crate::messages::SdPhonePayload;
     let mut out = Vec::new();
-    for input in sd_inputs(rng)? {
-        out.push(SdPhonePayload::Input { input, ack: rng.next_u64() });
-    }
     for _ in 0..3 {
-        out.push(SdPhonePayload::Grant { frame_seq: rng.next_u64() });
+        let sig = (0..rng.below(72)).map(|_| rng.byte()).collect();
+        out.push(SdPhonePayload::Yes { ack: rng.next_u64(), sig });
+        out.push(SdPhonePayload::No { ack: rng.next_u64() });
         out.push(SdPhonePayload::Ping { ack: rng.next_u64() });
         out.push(SdPhonePayload::Close);
     }
     let mut seen = [false; 4];
     for payload in &out {
         seen[match payload {
-            SdPhonePayload::Grant { .. } => 0,
-            SdPhonePayload::Input { .. } => 1,
+            SdPhonePayload::Yes { .. } => 0,
+            SdPhonePayload::No { .. } => 1,
             SdPhonePayload::Ping { .. } => 2,
             SdPhonePayload::Close => 3,
         }] = true;
@@ -959,7 +929,6 @@ fn registry() -> Vec<(&'static str, Check, Typed)> {
         SdEnrollDone => sd_enroll_dones,
         SdEnrollEnd => sd_enroll_ends,
         SdHostPayload => sd_host_payloads,
-        SdInput => sd_inputs,
         SdPhonePayload => sd_phone_payloads,
     ]
 }

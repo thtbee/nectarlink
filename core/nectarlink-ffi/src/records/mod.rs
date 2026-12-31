@@ -321,12 +321,14 @@ pub enum Event {
         locked: bool,
     },
     /// A UAC consent prompt on a paired Windows PC started a live,
-    /// authenticated session. Unarmed until the user taps Allow control.
+    /// authenticated session. `yes_to_sign` is what this phone's answer key signs,
+    /// after the owner's finger, to say Yes to it (`answer_secure_desktop`).
     SecureDesktopActive {
         id: String,
         session_id: Vec<u8>,
         width: u32,
         height: u32,
+        yes_to_sign: Vec<u8>,
     },
     /// One authenticated picture of that prompt (JPEG).
     SecureDesktopFrame {
@@ -336,8 +338,8 @@ pub enum Event {
         height: u32,
         jpeg: Vec<u8>,
     },
-    /// The PC went quiet (`live` false: the picture is stale and control was
-    /// withdrawn, so Allow control is needed again) or came back.
+    /// The PC went quiet (`live` false: the picture is stale, and no answer is
+    /// sent) or came back.
     SecureDesktopLive {
         id: String,
         session_id: Vec<u8>,
@@ -350,9 +352,10 @@ pub enum Event {
         reason: String,
     },
     /// A paired PC's setup step asks to enroll this phone for its admin
-    /// prompts and shows a code on its screen: ask the user to type it here
-    /// (`submit_secure_desktop_code`). `replaces_pin` when this phone trusts
-    /// another key for that PC; `retry` after a code that didn't match.
+    /// prompts and shows a code on its screen. Any paired PC can ask, so the code
+    /// box opens only once the owner says so (`open_secure_desktop_code`), and what's
+    /// typed goes to `submit_secure_desktop_code`. `replaces_pin` when this phone
+    /// trusts another key for that PC; `retry` after a code that didn't match.
     SecureDesktopEnrollAsk {
         id: String,
         replaces_pin: bool,

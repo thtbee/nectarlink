@@ -28,22 +28,16 @@ impl Node {
         crate::remote::input(&self.shared, &session, input).await
     }
 
-    /// Phone side: arms the live consent-prompt session after the user tapped
-    /// Allow control, with a `Grant` naming the newest picture. `Denied` when
-    /// there's no live picture yet.
-    pub async fn arm_secure_desktop(&self, pc: DeviceId, session_id: [u8; 16]) -> Result<()> {
-        crate::secure_desktop::arm(&self.shared, pc, session_id).await
-    }
-
-    /// Phone side: sends one encrypted pointer or key action on an armed
-    /// session. `Denied` when not armed or the picture went stale.
-    pub async fn send_secure_desktop_input(
+    /// Phone side: the owner's answer to the administrator prompt. `yes` is the
+    /// answer key's signature over the bytes the prompt's event gave; without it
+    /// it's a No. `Denied` when there's no live picture.
+    pub async fn answer_secure_desktop(
         &self,
         pc: DeviceId,
         session_id: [u8; 16],
-        input: crate::SdInput,
+        yes: Option<Vec<u8>>,
     ) -> Result<()> {
-        crate::secure_desktop::send_input(&self.shared, pc, session_id, input).await
+        crate::secure_desktop::answer(&self.shared, pc, session_id, yes).await
     }
 
     /// Phone side: stops the active secure-desktop session with `pc`.
@@ -51,10 +45,21 @@ impl Node {
         crate::secure_desktop::stop(&self.shared, pc, session_id).await
     }
 
-    /// Phone side: the user typed the code `pc` shows. `Denied` when it isn't
-    /// six digits, `NotFound` when `pc` isn't asking.
-    pub async fn submit_secure_desktop_code(&self, pc: DeviceId, code: String) -> Result<()> {
-        crate::secure_desktop::submit_code(&self.shared, pc, &code).await
+    /// Phone side: the owner opened the code box for `pc`. `NotFound` when it isn't asking.
+    pub async fn open_secure_desktop_code(&self, pc: DeviceId) -> Result<()> {
+        crate::secure_desktop::open_code(&self.shared, pc).await
+    }
+
+    /// Phone side: the user typed the code `pc` shows. `answer_key` is the public
+    /// half of a new keystore key that signs this phone's Yes. `Denied` when the
+    /// code isn't six digits, `NotFound` when `pc` isn't asking.
+    pub async fn submit_secure_desktop_code(
+        &self,
+        pc: DeviceId,
+        code: String,
+        answer_key: [u8; 65],
+    ) -> Result<()> {
+        crate::secure_desktop::submit_code(&self.shared, pc, &code, &answer_key).await
     }
 
     /// Phone side: the user cancelled the enrollment code dialog for `pc`.
