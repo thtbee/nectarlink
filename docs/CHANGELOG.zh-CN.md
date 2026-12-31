@@ -1031,10 +1031,10 @@ missing.
   窗口较矮时，侧边栏中的手机仍会显示
 - Send more than 10 GB from the phone at once
   可从手机一次发送超过 10 GB 的文件
-- Only the drive you save to needs free space
-  只有保存位置所在的磁盘需要可用空间
-- The Mac webcam fix is for builds signed with an Apple Developer ID
-  Mac 摄像头修复仅适用于带 Apple Developer ID 签名的版本
+- Incoming files usually go straight to the drive you save them on
+  收到的文件通常会直接写入你选择的保存磁盘
+- Using the phone as a webcam on a Mac isn't in this preview yet
+  此 Mac 预览版尚不支持将手机用作摄像头
 - Nectar Island stays in its place during calls
   通话时 Nectar Island 会保持在原来的位置
 - App windows say when the phone refuses their taps

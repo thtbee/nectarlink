@@ -15,10 +15,10 @@ Wi-Fi network, calls can play on a speaker of their own on Windows and a Mac, an
 device is back. There's a widget for KDE Plasma 6, and NectarLink now also speaks Persian.
 
 With USB debugging set up, the connection moves onto a USB cable when you plug it in, and back to the network when you
-unplug it. Files go faster over Wi-Fi, and updates arrive also when GitHub can't be reached. The PC app has one slim
+unplug it. Files go faster over Wi-Fi, and updates still arrive when GitHub can't be reached. The PC app has one slim
 bar at the top and smoother animations, and the texts of both apps are shorter.
 
-**Update both your PC and your phone.** Most of what's new needs 0.1.8 on both.
+**Update both your PC and your phone.** What's new between two devices needs 0.1.8 on both.
 
 **Before you update:** on Windows, the update needs up to 400 MB of free space. The PC app keeps a copy of its
 database for up to 30 days, which you need to [go back to
@@ -74,8 +74,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **Share a Wi-Fi network between your phone and PC,** so you don't type its password again. On Windows, pick a
   network it knows (Windows asks you first) or type one; on Linux and a Mac, type it. On the phone, scan the network's
   QR code or type it. One network at a time, never a sync: the other device asks before it saves it, and NectarLink
-  doesn't keep the password. Android 11 or later, Windows and Linux with NetworkManager save it for you; elsewhere you
-  copy the password. Both apps need this version. Thanks to [@jerrywoo96](https://github.com/jerrywoo96) for the idea
+  doesn't keep the password. Android 11 or later, Windows and Linux with NetworkManager save it for you; elsewhere
+  NectarLink copies the password and opens the Wi-Fi settings. Both apps need this version. Thanks to [@jerrywoo96](https://github.com/jerrywoo96) for the idea
   ([#1781](https://github.com/thtbee/nectarlink/issues/1781)).
 - **Paste files and pictures into Chat.** Copy files or a screenshot on the PC and press `Ctrl+V` in the chat:
   NectarLink shows what it is, how large, and which device it goes to, and sends it when you press Enter. Text still
@@ -147,9 +147,8 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
   only from the PC: not from a phone, an AI agent or the Deck. Thanks to
   [@s-shahriar](https://github.com/s-shahriar) for the idea
   ([#1733](https://github.com/thtbee/nectarlink/issues/1733)).
-- **Track an adb command's progress.** The adb page shows how long a command has been running. Installs, pushes and
-  pulls have a bar with how much is copied and how fast, when the phone tells, and an install says when the phone goes
-  on to install it. The command goes on when you leave the page: **adb** in the sidebar has a dot meanwhile, and a
+- **Track an adb command's progress.** The adb page shows how long a command has been running. For installs, pushes
+  and pulls it also shows progress and speed when it can, and an install says when the phone goes on to install it. The command goes on when you leave the page: **adb** in the sidebar has a dot meanwhile, and a
   notification says when it's done if you're in another window. You can also pause the output, show only the lines
   with a text in them, and save all of it to a file. Thanks to [@s-shahriar](https://github.com/s-shahriar) for the
   idea ([#1804](https://github.com/thtbee/nectarlink/issues/1804)).
@@ -1516,11 +1515,12 @@ picks the right one. Installed copies update themselves; the Mac app doesn't yet
 - **Send more than 10 GB from the phone at once.** Files and folders you pick are no longer copied first, so they need
   no extra space on the phone. When something is too large to wait in the queue, NectarLink says so and what the limit
   is. Thanks to [@SUZQC](https://github.com/SUZQC) ([#1427](https://github.com/thtbee/nectarlink/issues/1427)).
-- **Only the drive you save to needs free space.** Files on their way to the PC were kept on the system drive first,
-  so a full one stopped them even when the other had room. Thanks to [@SUZQC](https://github.com/SUZQC)
+- **Incoming files usually go straight to the drive you save them on.** They were kept on the system drive first, so
+  a full one stopped them even when the other had room. If NectarLink can't make a temporary folder on that drive,
+  it still needs space where it keeps its data. Thanks to [@SUZQC](https://github.com/SUZQC)
   ([#1427](https://github.com/thtbee/nectarlink/issues/1427)).
-- **The Mac webcam fix is for builds signed with an Apple Developer ID.** The Mac preview here still can't use your
-  phone as a webcam. Thanks to [@farfromrefug](https://github.com/farfromrefug)
+- **Using the phone as a webcam on a Mac isn't in this preview yet.** It needs a build signed with an Apple
+  Developer ID. For those builds the picture is fixed. Thanks to [@farfromrefug](https://github.com/farfromrefug)
   ([#1496](https://github.com/thtbee/nectarlink/pull/1496)).
 - **Nectar Island stays in its place during calls.** On Windows it could move to the left side of
   the screen during a call and stay there, in the way, with its buttons out of reach. It now goes
