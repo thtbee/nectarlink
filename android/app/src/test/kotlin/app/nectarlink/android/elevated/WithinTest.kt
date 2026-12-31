@@ -9,6 +9,11 @@ import org.junit.Test
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withTimeout
 
 class WithinTest {
     @Test
@@ -33,5 +38,31 @@ class WithinTest {
         }
         assertTrue(gaveUp.await(5, TimeUnit.SECONDS))
         never.countDown()
+    }
+
+    /** What Quit asks for while a start holds the lock: it goes on at once, and the helper stops afterwards. */
+    @Test
+    fun aStopComesOnceTheLockIsFree() = runBlocking {
+        val lock = Mutex(locked = true)
+        var stops = 0
+        val stopping = CoroutineScope(Dispatchers.IO).stopOnceFree(lock, wanted = { true }) { stops++ }
+        assertEquals(0, stops)
+        lock.unlock()
+        withTimeout(5_000) { stopping.join() }
+        assertEquals(1, stops)
+        assertTrue("it lets go of the lock", lock.tryLock())
+    }
+
+    @Test
+    fun aStopThatsNoLongerWantedLeavesTheNewerStart() = runBlocking {
+        val lock = Mutex(locked = true)
+        var held = true
+        var stops = 0
+        val stopping = CoroutineScope(Dispatchers.IO).stopOnceFree(lock, wanted = { held }) { stops++ }
+        // Opened again before the lock was free.
+        held = false
+        lock.unlock()
+        withTimeout(5_000) { stopping.join() }
+        assertEquals(0, stops)
     }
 }

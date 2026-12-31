@@ -677,7 +677,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         }
         app.nectarlink.android.diag.Crashes.noteExits(context)
         // Today's count, and a report that couldn't be sent before; off the start path.
-        currentRunScope.launch(Dispatchers.IO) { runCatching { app.nectarlink.android.diag.Reports.followUp(context) } }
+        run.beside.launch(Dispatchers.IO) { runCatching { app.nectarlink.android.diag.Reports.followUp(context) } }
         // Notification access on but the listener never connected (HyperOS, #1625).
         currentRunScope.launch(Dispatchers.IO) {
             runCatching { app.nectarlink.android.notifications.ListenerReconnect.watch(context) }
@@ -912,7 +912,7 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
         started.updatePower(powerLevel(), capabilities(NotificationListener.hasAccess(context)))
         clipboard.onRunStarted()
         // Elevated, when set up and wireless debugging is on.
-        currentRunScope.launch { Elevated.start() }
+        run.beside.launch { Elevated.start() }
         currentRunScope.launch(Dispatchers.Main) {
             // Allow first Compose frame to draw before registering BroadcastReceivers and ContentObservers on Main.
             delay(48L)
@@ -985,7 +985,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                     app.nectarlink.android.banking.AssistOnDemand.typing(context, pcId, false)
                 }
                 app.nectarlink.android.banking.AssistOnDemand.noPointers(context)
-                runCatching { Elevated.stop() }
+                // Not waited for: a start of it that's under way can take half a minute.
+                Elevated.stopSoon()
 
                 withContext(monitors) {
                     battery.stop()

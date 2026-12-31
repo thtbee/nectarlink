@@ -11,6 +11,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.ensureActive
@@ -40,6 +42,12 @@ internal class CoreRun(
 
     /** Everything that lasts as long as the run: its collectors, monitors and loops. */
     val scope = CoroutineScope(appScope.coroutineContext + job)
+
+    /**
+     * For what starts with the run and may block for long, and does without this run's node: it's
+     * cancelled with the run, but a stop doesn't wait for it.
+     */
+    val beside = CoroutineScope(appScope.coroutineContext + SupervisorJob())
 
     /** The start, which others wait for before they look for the node. */
     @Volatile var start: Job? = null
@@ -131,6 +139,7 @@ internal class CoreRun(
 
     /** Ends what works on the node, and waits for it. The node stays up. */
     suspend fun cancel() {
+        beside.cancel()
         job.cancelAndJoin()
         start?.cancelAndJoin()
     }
@@ -191,6 +200,7 @@ internal class CoreRuns(
                 // One that couldn't start left the collectors from before the node, for ever.
                 // Not waited for: a report on its way out may take its time.
                 last?.job?.cancel()
+                last?.beside?.cancel()
                 lastStart = token.startSeq
                 val run = CoreRun(lock, scope, backlog, stopAsked = { guard.isCancelled(token) }, closeNode)
                 current = run

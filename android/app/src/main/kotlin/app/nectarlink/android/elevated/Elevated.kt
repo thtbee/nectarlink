@@ -1768,13 +1768,26 @@ object Elevated {
 
     /** Stops the helper and disconnects, and keeps it stopped until [start]. */
     suspend fun stop() = withContext(Dispatchers.IO) {
+        keepStopped()
+        lock.withLock { stopLocked() }
+    }
+
+    /**
+     * [stop] without waiting for a start that's under way: nothing starts any more, and the helper
+     * stops once that start is over. Not if something called [start] since: that one keeps it.
+     */
+    fun stopSoon(): Job {
+        keepStopped()
+        return scope.stopOnceFree(lock, wanted = { held }) { stopLocked() }
+    }
+
+    private fun keepStopped() {
         setHeld(true)
         cancelRetry()
         usbStartJob?.cancel()
         usbStartJob = null
         restarts.reset()
         usbEndedAt = null
-        lock.withLock { stopLocked() }
     }
 
     /** Stops the helper while paused for a banking app; [onNetworkChanged] starts it again when resumed. */
