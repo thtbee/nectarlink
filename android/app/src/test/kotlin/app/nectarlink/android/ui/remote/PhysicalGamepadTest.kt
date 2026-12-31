@@ -492,9 +492,12 @@ class PhysicalGamepadTest {
         val values = HashMap<String, Any>()
         val store = store(values)
         assertEquals(GamepadOptions(size = 100, vibration = true, partway = false, introSeen = false), GamepadPrefs.loadOptions(store))
-        val mine = GamepadOptions(size = 110, vibration = false, partway = true, introSeen = true)
+        val mine = GamepadOptions(size = 110, vibration = false, partway = true, rumble = false, introSeen = true)
         GamepadPrefs.saveOptions(store, mine)
         assertEquals(mine, GamepadPrefs.loadOptions(store))
+        // From before there was rumble: it follows the vibration somebody turned off.
+        values.remove(GamepadPrefs.RUMBLE)
+        assertEquals(false, GamepadPrefs.loadOptions(store).rumble)
         assertEquals(listOf(90, 100, 110), GamepadOptions.SIZES)
         values[GamepadPrefs.SIZE] = 300
         assertEquals(100, GamepadPrefs.loadOptions(store).size)

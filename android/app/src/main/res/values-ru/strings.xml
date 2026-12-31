@@ -628,6 +628,8 @@
     <string name="gamepad_vibration">Вибрация</string>
     <string name="gamepad_partway">Неполное нажатие курков</string>
     <string name="gamepad_partway_hint">Проведите вниз, чтобы нажать сильнее</string>
+    <string name="gamepad_rumble">Вибрация из игры</string>
+    <string name="gamepad_rumble_hint">Вибрирует вместе с игрой</string>
     <string name="gamepad_leave">Выйти</string>
     <string name="gamepad_reconnects">Подключится снова само.</string>
     <string name="gamepad_intro">Большие пальцы на стиках, указательные сверху. Чтобы нажать стик, коснитесь его дважды и удерживайте.</string>

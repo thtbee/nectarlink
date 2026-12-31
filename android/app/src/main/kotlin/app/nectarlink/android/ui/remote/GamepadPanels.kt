@@ -254,6 +254,9 @@ internal fun GamepadOptionsPanel(
             SwitchLine(stringResource(R.string.gamepad_partway), stringResource(R.string.gamepad_partway_hint), options.partway) {
                 onOptions(options.copy(partway = it))
             }
+            SwitchLine(stringResource(R.string.gamepad_rumble), stringResource(R.string.gamepad_rumble_hint), options.rumble) {
+                onOptions(options.copy(rumble = it))
+            }
             if (autoHide != null) SwitchLine(stringResource(R.string.settings_gamepad_auto_hide), null, autoHide, onAutoHide)
             FlowRow(
                 Modifier.fillMaxWidth().padding(top = 12.dp),

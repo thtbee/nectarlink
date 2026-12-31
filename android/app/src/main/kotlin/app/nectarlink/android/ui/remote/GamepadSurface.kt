@@ -63,6 +63,8 @@ private fun View.cutouts(): List<Rect> {
  * composes nothing. It's filled while [live], and outlines while nothing pressed on it can play.
  * While it doesn't take touches ([takesTouches]) it holds nothing: it still fades out after its
  * controls were hidden, and a finger that lands meanwhile would never be seen lifting.
+ * While a game makes the phone vibrate ([rumbling]) a press has no click of its own: Android would
+ * end the game's vibration for it.
  */
 @Composable
 internal fun GamepadSurface(
@@ -76,6 +78,7 @@ internal fun GamepadSurface(
     partway: Boolean = false,
     vibration: Boolean = true,
     onFirstTouch: () -> Unit = {},
+    rumbling: () -> Boolean = { false },
 ) {
     val view = LocalView.current
     val density = LocalDensity.current.density
@@ -87,6 +90,7 @@ internal fun GamepadSurface(
     val latestOnTouch by rememberUpdatedState(onTouch)
     val latestOnFirstTouch by rememberUpdatedState(onFirstTouch)
     val latestVibration by rememberUpdatedState(vibration)
+    val latestRumbling by rememberUpdatedState(rumbling)
     val latestLive by rememberUpdatedState(live)
     val latestTakesTouches by rememberUpdatedState(takesTouches)
 
@@ -155,7 +159,7 @@ internal fun GamepadSurface(
                         if (after != before) {
                             // Before the click under the thumb: that call can take a moment.
                             latestOnTouch(after)
-                            if (latestVibration && latestLive) {
+                            if (latestVibration && latestLive && !latestRumbling()) {
                                 padClick(before, after)?.let { view.performHapticFeedback(it) }
                             }
                         }

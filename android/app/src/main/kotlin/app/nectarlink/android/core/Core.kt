@@ -104,6 +104,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.android.asCoroutineDispatcher
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -625,6 +626,14 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
     val pcMirrorConfig: StateFlow<PcMirrorConfigState?> = _pcMirrorConfig.asStateFlow()
     private val _pcMirrorCaptureFailed = MutableStateFlow<String?>(null)
     val pcMirrorCaptureFailed: StateFlow<String?> = _pcMirrorCaptureFailed.asStateFlow()
+    private val _padRumble = MutableSharedFlow<app.nectarlink.android.ui.remote.PadRumble>(
+        extraBufferCapacity = 8,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+
+    /** How a game on a PC wants this phone's controller there to vibrate; each one replaces the last. */
+    internal val padRumble: SharedFlow<app.nectarlink.android.ui.remote.PadRumble> = _padRumble.asSharedFlow()
+
     private val _pcMirrorSecureScreen = MutableStateFlow<PcMirrorSecureScreenState?>(null)
     val pcMirrorSecureScreen: StateFlow<PcMirrorSecureScreenState?> = _pcMirrorSecureScreen.asStateFlow()
 
@@ -1495,6 +1504,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             is Event.PcOutputs -> if (event.id in openPcOutputs) {
                 _pcOutputs.update { it + (event.id to event.outputs) }
             }
+            is Event.PadRumble -> _padRumble.tryEmit(
+                app.nectarlink.android.ui.remote.PadRumble(event.id, event.strong.toInt(), event.weak.toInt()),
+            )
             is Event.PhoneScreenOver -> _phoneScreenOver.tryEmit(event.id to event.why)
             is Event.PhoneScreenTouchBlocked -> _phoneScreenTouchBlocked.value = event.id
             is Event.PcMirrorSecureScreen -> {
@@ -3053,6 +3065,8 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
             listOf(CapabilityIds.MIRROR_CAPTURE_PHONE, CapabilityIds.MIRROR_VIEW_PHONE) +
             // Shows a paired phone's or tablet's notifications.
             listOf(CapabilityIds.NOTIFY_SHOW) +
+            // Vibrates as a game on the PC asks this phone's Gamepad to (#741).
+            listOf(CapabilityIds.INPUT_RUMBLE) +
             // Sends its home-screen wallpaper to a PC that shows it, or says why it can't.
             listOf(app.nectarlink.android.wallpaper.PhoneWallpaper.CAPABILITY) +
             // Phone as microphone: asks for the permission when a PC first wants it.

@@ -626,6 +626,8 @@
     <string name="gamepad_vibration">振動</string>
     <string name="gamepad_partway">トリガーを途中まで押す</string>
     <string name="gamepad_partway_hint">下にスライドすると強く押せます</string>
+    <string name="gamepad_rumble">ゲームの振動</string>
+    <string name="gamepad_rumble_hint">ゲームに合わせて振動します</string>
     <string name="gamepad_leave">終了</string>
     <string name="gamepad_reconnects">自動的に再接続します。</string>
     <string name="gamepad_intro">親指はスティック、人差し指は上のボタンへ。スティックを2回タップして長押しすると押し込めます。</string>

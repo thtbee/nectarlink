@@ -297,8 +297,9 @@ class SettingsFileTest {
                 setting("screen.gamepadSize") to 110,
                 setting("screen.gamepadVibration") to false,
                 setting("screen.gamepadTriggersPartway") to true,
+                setting("screen.gamepadRumble") to false,
             ),
-            found(file("screen.gamepadSize" to 110, "screen.gamepadVibration" to false, "screen.gamepadTriggersPartway" to true)).changes,
+            found(file("screen.gamepadSize" to 110, "screen.gamepadVibration" to false, "screen.gamepadTriggersPartway" to true, "screen.gamepadRumble" to false)).changes,
         )
         assertTrue(found(file("screen.gamepadSize" to 300, "screen.gamepadVibration" to "no")).changes.isEmpty())
     }

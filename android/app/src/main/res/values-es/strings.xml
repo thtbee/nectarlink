@@ -638,6 +638,8 @@
     <string name="gamepad_vibration">Vibración</string>
     <string name="gamepad_partway">Pulsar los gatillos a medias</string>
     <string name="gamepad_partway_hint">Desliza hacia abajo para pulsar más fuerte</string>
+    <string name="gamepad_rumble">Vibración del juego</string>
+    <string name="gamepad_rumble_hint">Vibra junto con el juego</string>
     <string name="gamepad_leave">Salir</string>
     <string name="gamepad_reconnects">Se vuelve a conectar solo.</string>
     <string name="gamepad_intro">Pulgares en los sticks, índices arriba. Toca un stick dos veces y mantén para pulsarlo.</string>
