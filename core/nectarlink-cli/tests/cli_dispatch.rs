@@ -764,7 +764,10 @@ fn phone_data_and_files_from_a_pc() {
     let hello = pair.tmp.path().join("hello.txt");
     std::fs::write(&hello, "hello\n").expect("write hello.txt");
     let hello = hello.to_str().unwrap();
-    let got = pair.tmp.path().join("got.txt");
+    // One is there already, in a folder of its own.
+    let got = pair.tmp.path().join("got").join("got.txt");
+    std::fs::create_dir(got.parent().unwrap()).expect("make a folder for it");
+    std::fs::write(&got, "older and longer\n").expect("write got.txt");
     let got_arg = got.to_str().unwrap();
     let thumbs = pair.tmp.path().join("thumbs");
     let thumbs = thumbs.to_str().unwrap();
@@ -803,6 +806,8 @@ fn phone_data_and_files_from_a_pc() {
         t.run("pc", pc, args);
     }
     assert_eq!(std::fs::read_to_string(&got).expect("the file from the phone"), "hello\n");
+    let beside = std::fs::read_dir(got.parent().unwrap()).unwrap().count();
+    assert_eq!(beside, 1, "nothing is left beside it");
     let shown = phone.kill();
     t.note(&format!("==> what the phone printed <==\n{shown}\n"));
     assert_transcript("phone-data", PHONE_DATA, &t.out);
@@ -2001,10 +2006,10 @@ Created Notes/
 Uploaded Notes/hello.txt (6 bytes).
 --- stderr
 
-==> [pc] nectarlink storage "Test Phone" get Notes/hello.txt <tmp>/got.txt <==
+==> [pc] nectarlink storage "Test Phone" get Notes/hello.txt <tmp>/got/got.txt <==
 [exit 0]
 --- stdout
-Saved <tmp>/got.txt (6 bytes).
+Saved <tmp>/got/got.txt (6 bytes).
 --- stderr
 
 ==> [pc] nectarlink storage "Test Phone" mv Notes/hello.txt Notes/hi.txt <==
