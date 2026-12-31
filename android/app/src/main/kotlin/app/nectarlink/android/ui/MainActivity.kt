@@ -47,6 +47,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/**
+ * Whether Recents opens the app again after Back closed it. Android then hands over the intent that
+ * once started it, such as a widget's Control PC or a chat's notification: that was answered already.
+ */
+internal fun reopenedFromRecents(intent: Intent?): Boolean =
+    intent != null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+
 class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
     @Volatile
     private var volumeButtons: VolumeButtons? = null
@@ -93,7 +100,7 @@ class MainActivity : ComponentActivity(), PhysicalGamepadInputHost {
 
         if (savedInstanceState != null) {
             pendingPairingLink = savedInstanceState.getString(STATE_PENDING_PAIRING_LINK)
-        } else {
+        } else if (!reopenedFromRecents(intent)) {
             handlePairingLink(intent)
             handleScreenIntent(intent)
             handleReportsIntent(intent)
