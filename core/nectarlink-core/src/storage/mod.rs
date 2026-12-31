@@ -64,6 +64,9 @@ const WRITE_PIECE: usize = 1024 * 1024;
 /// How long a save waits for the other device to come back, as a send does.
 const SAVE_WAITS_FOR: Duration = Duration::from_secs(10 * 60);
 const SAVE_PROGRESS_EVERY: Duration = Duration::from_millis(200);
+const NOTE_MOVED_EVERY: Duration = Duration::from_secs(10);
+/// How long reading a file here before it's sent counts as moving ([`still_moving`]).
+const HASHES_FOR: Duration = Duration::from_secs(10 * 60);
 const FINISHED_SAVES_KEPT: usize = 64;
 const MAX_OPEN_FOLDERS_PER_PEER: usize = 256;
 const CHANGED_DEBOUNCE: Duration = Duration::from_millis(250);
@@ -134,6 +137,8 @@ pub(crate) struct StorageState {
     saves: HashMap<String, Transfer>,
     save_order: VecDeque<String>,
     finished_saves: VecDeque<String>,
+    /// See [`crate::Node::storage_moved_at`].
+    pub(crate) moved: Option<Instant>,
 }
 
 /// When a PC was last told that a folder changed, and whether it did again since.
@@ -435,6 +440,27 @@ pub(crate) async fn notify_changed(shared: &Arc<Shared>, path: String) {
 
 fn state(shared: &Shared) -> std::sync::MutexGuard<'_, StorageState> {
     shared.storage.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Part of a file just went across, or was made ready to.
+fn note_moved(shared: &Shared) {
+    state(shared).moved = Some(Instant::now());
+}
+
+/// Does `work` on a copy while nothing of it goes across: reading a big file here, or the other
+/// device putting one in its place. Counts as moving, for up to `limit`.
+async fn still_moving<T>(shared: &Shared, limit: Duration, work: impl Future<Output = T>) -> T {
+    let until = tokio::time::Instant::now() + limit;
+    tokio::pin!(work);
+    loop {
+        tokio::select! {
+            biased;
+            done = &mut work => return done,
+            () = tokio::time::sleep(NOTE_MOVED_EVERY), if tokio::time::Instant::now() < until => {
+                note_moved(shared);
+            }
+        }
+    }
 }
 
 async fn tell_changed(shared: &Arc<Shared>, peers: Vec<DeviceId>, path: String) {

@@ -516,6 +516,7 @@ fn what_people_do_with_the_phones_folder() {
     std::fs::copy(std::env::current_exe().unwrap(), &explorer).unwrap();
     let mut pc = Pc { registered, two, phone, out, explorer, case: String::new(), failed: Vec::new() };
 
+    copies(&mut pc);
     deletes(&mut pc);
     recycles(&mut pc);
     moves(&mut pc);
@@ -537,6 +538,14 @@ const MIXED: &[(&str, &str)] =
     &[("a.txt", "a"), ("cloud.txt", "cloud"), ("Sub/b.txt", "bb"), ("Sub/cloud.txt", "cloud2")];
 /// A name NTFS takes and no Windows program does, so the PC leaves it out.
 const CANT_SHOW: &str = "Call.";
+
+fn copies(pc: &mut Pc) {
+    let now = || if moving::copying() { "copying" } else { "quiet" };
+    pc.case("an update waits for a copy", &[("a.txt", "a")]);
+    pc.check("before", now(), "quiet");
+    pc.opens(&[], &["a.txt"]);
+    pc.check("after", now(), "copying");
+}
 
 fn deletes(pc: &mut Pc) {
     pc.case("edited on the phone, which says so", &[("a.txt", "a"), ("cloud.txt", "cloud")]);

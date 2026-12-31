@@ -453,9 +453,17 @@ pub(super) fn quiet_for(locked: bool, waits: Option<Duration>, window: bool) -> 
     }
 }
 
+/// Whether `copying` in the phone's folder or a folder sync holds an update back that has been
+/// downloaded for as long as `waits`. Not for ever: a program can read or write there every minute.
+pub(super) fn holds_back(copying: bool, waits: Option<Duration>) -> bool {
+    const AT_MOST: Duration = Duration::from_secs(3 * 24 * 3600);
+    copying && waits.is_none_or(|waits| waits < AT_MOST)
+}
+
 /// Nobody has used the PC for a while, and nothing is going on that an update
 /// would cut off: what quitting would ask about ([`crate::quit::gather`]), a
-/// screen or webcam still starting, or a call.
+/// screen or webcam still starting, a call, or files on their way in the phone's folder or a
+/// folder sync.
 pub(super) fn quiet() -> bool {
     // The update closes every copy on the PC, and the rest speaks for this
     // account only: another one may be in the middle of something. One that's
@@ -484,7 +492,8 @@ pub(super) fn quiet_here() -> bool {
     });
     let calling = crate::calls::active_or_ringing(None).is_some();
     let webcam = !matches!(crate::webcam::phase(), crate::webcam::Phase::Idle);
-    !(mirroring || calling || webcam || crate::pc_mirror::is_active())
+    let copying = holds_back(crate::storage::moving::copying(), waits);
+    !(mirroring || calling || webcam || copying || crate::pc_mirror::is_active())
         && crate::quit::gather(false).is_empty()
 }
 

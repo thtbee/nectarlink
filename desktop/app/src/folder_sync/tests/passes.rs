@@ -328,6 +328,25 @@ async fn a_phone_file_that_changes_during_a_pass_is_left_for_the_next() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn an_update_waits_between_two_files_of_a_pass() {
+    let two = Two::start().await;
+    let mut s = Folders::new(&two, "update", MODE_TWO_WAY, true);
+    write(&s.pc, "to the phone.txt", "from the PC");
+    write(&s.phone, "to the PC.txt", "from the phone");
+    let moving = std::cell::Cell::new(false);
+    let report = s
+        .run(read_dir, |_| {
+            // Asked before each file: the first has gone across by the second.
+            moving.set(SYNC.is_moving(two.pc.storage_moved_at(), Instant::now()));
+            GoOn::Yes
+        })
+        .await;
+    assert_eq!((report.copied, report.failed), (2, 0));
+    assert!(moving.get());
+    two.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn deletions_go_across_only_while_the_rule_says_so() {
     let two = Two::start().await;
     let mut s = Folders::new(&two, "deletes", MODE_TWO_WAY, true);

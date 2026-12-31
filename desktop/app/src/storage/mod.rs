@@ -63,4 +63,6 @@ mod imp {
     }
 }
 
+pub(crate) mod moving;
+
 pub use imp::*;

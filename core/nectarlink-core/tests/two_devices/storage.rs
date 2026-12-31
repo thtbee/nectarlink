@@ -830,6 +830,51 @@ async fn a_save_goes_on_after_the_connection_dropped() {
     assert_eq!(std::fs::read_dir(into.path()).unwrap().count(), 1, "no part of it is left");
 }
 
+/// An update of the PC app waits while files go across, and not for one that hangs.
+#[tokio::test(flavor = "multi_thread")]
+async fn it_shows_when_part_of_a_file_last_went_across() {
+    use nectarlink_core::{FolderStorage, STORAGE_READ, STORAGE_WRITE};
+
+    let mut pc = device("Desktop", DeviceKind::Desktop).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[STORAGE_READ, STORAGE_WRITE]).await;
+    let (root, here) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    // Several pieces of it.
+    std::fs::write(root.path().join("film.mp4"), vec![1; 512 * 1024]).unwrap();
+    *phone.platform.storage.lock().unwrap() = Some(FolderStorage::new(root.path()));
+    pair_qr(&mut pc, &mut phone).await;
+    let (pc_id, phone_id) = (pc.node.device_id(), phone.node.device_id());
+    phone.node.set_device_toggle(pc_id, "storage", true).unwrap();
+
+    with_timeout("list", pc.node.storage_list(phone_id, "")).await.unwrap();
+    assert_eq!(pc.node.storage_moved_at(), None, "looking into a folder is no copy");
+
+    let part = here.path().join("film");
+    let file = tokio::fs::File::create(&part).await.unwrap();
+    let mut hold = pc.node.hold_at("fetch.read");
+    let looks = async {
+        with_timeout("some of it is here", hold.reached()).await;
+        let moved = pc.node.storage_moved_at();
+        assert!(moved.is_some());
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert_eq!(pc.node.storage_moved_at(), moved, "nothing comes while it hangs");
+        hold.release();
+        moved
+    };
+    let fetch = pc.node.storage_fetch(phone_id, "film.mp4", file, part.clone(), WAIT, || true);
+    let (fetched, first) = with_timeout("fetch", async { tokio::join!(fetch, looks) }).await;
+    assert_eq!(fetched.unwrap().version.size, 512 * 1024);
+    let fetched_at = pc.node.storage_moved_at();
+    assert!(fetched_at > first);
+
+    let sent = pc.node.storage_write_over(phone_id, "back.mp4", &part, vec![]);
+    with_timeout("send", sent).await.unwrap();
+    let sent_at = pc.node.storage_moved_at();
+    assert!(sent_at > fetched_at);
+    let same = with_timeout("compare", pc.node.storage_same_content(phone_id, "back.mp4", &part)).await;
+    assert!(same.unwrap().is_some());
+    assert!(pc.node.storage_moved_at() > sent_at);
+}
+
 /// What's here of a file that changed meanwhile doesn't go with what's there now, and a
 /// device that may not be used, or doesn't come back, ends the wait.
 #[tokio::test(flavor = "multi_thread")]

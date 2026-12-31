@@ -677,6 +677,9 @@ with **+**.
   button to try again. Before, it closed without a word.
 - **An automatic update of the PC app no longer closes it when you've just come back.** It looks again once the
   update is downloaded and right before it installs, and also waits while this PC's mouse is on a device beside it.
+- **An automatic update waits while files are copied from or to the phone's folder in File Explorer,** and while a
+  folder sync copies. It could stop the copy in the middle once you had left the PC. A copy that hasn't moved for a
+  minute no longer holds it up. Windows.
 - **The phone goes on looking for updates when Android never finished one,** as when its question was swiped away.
   Before, NectarLink said "Installing" until it was closed. A download that broke off goes on after an hour, not a day.
 - **After an update, the phone reconnects by itself also when its first start takes long.**

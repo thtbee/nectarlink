@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 
 use nectarlink_core::{DeviceId, NodeEvent};
 
+#[cfg(windows)]
+use super::moving;
 use crate::{core_host, platform};
 
 mod deleting;

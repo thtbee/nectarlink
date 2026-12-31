@@ -1420,6 +1420,7 @@ unsafe extern "system" fn on_fetch_data(
                 if buf.is_empty() {
                     break;
                 }
+                moving::FOLDER.moved();
                 let len = buf.len() as u64;
                 let completed = (current_offset + len).min(total_size);
                 // SAFETY: valid connection_key and transfer_key during active fetch.
@@ -3509,6 +3510,7 @@ async fn upload_local_item(root: &Arc<ActiveRoot>, rel: &str, full_path: &Path) 
     }
     // Never closed, so there's always a permit to wait for.
     let slot = root.upload_slots.acquire().await;
+    let _under_way = moving::FOLDER.begin();
     // The phone is asked for every file. One it has that nobody saw here, or
     // that was edited there since, never makes way for the one here.
     let base = match placeholder_version(full_path) {
@@ -3574,6 +3576,8 @@ fn on_phone_now(
     before: FileStamp,
     version: Option<PhoneVersion>,
 ) -> Sent {
+    // The next one may take a moment to begin.
+    moving::FOLDER.moved();
     // Before it's marked: a program may put a new file in its place right after.
     match version {
         Some(version) => lock(&root.known).note(rel, version),
@@ -3622,6 +3626,7 @@ async fn keep_both(
         Ok(copy) => copy,
         Err(e) => return not_sent(root, &e),
     };
+    moving::FOLDER.moved();
     lock(&root.uncompared).remove(rel);
     // A placeholder shows the phone's version from now on. A plain file makes
     // way for one, which the reading below adds.

@@ -383,6 +383,8 @@ missing.
   电脑应用无法启动时会给出提示
 - An automatic update of the PC app no longer closes it when you've just come back
   你刚回到电脑前时，自动更新不再关闭电脑应用
+- An automatic update waits while files are copied from or to the phone's folder in File Explorer
+  在文件资源管理器中与手机文件夹互相复制文件时，自动更新会等待
 - The phone goes on looking for updates when Android never finished one
   安卓未完成某次更新时，手机仍会继续检查更新
 - After an update, the phone reconnects by itself also when its first start takes long

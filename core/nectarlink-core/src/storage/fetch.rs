@@ -239,6 +239,7 @@ impl<F: Fn() -> bool> Fetch<'_, F> {
                 hasher.update(&chunk);
             }
             *done += chunk.len() as u64;
+            note_moved(self.shared);
             #[cfg(feature = "test-support")]
             self.shared.holds.pass("fetch.read").await;
             if last_told.elapsed() >= SAVE_PROGRESS_EVERY {

@@ -1139,6 +1139,15 @@ fn a_locked_pc_is_quiet_soon_and_an_update_that_waited_a_day_takes_a_short_pause
 }
 
 #[test]
+fn an_update_waits_for_a_copy_but_not_for_days() {
+    let days = |n: u64| Some(Duration::from_secs(n * 24 * 3600));
+    assert!(!holds_back(false, days(0)));
+    assert!(holds_back(true, None));
+    assert!(holds_back(true, days(2)));
+    assert!(!holds_back(true, days(3)));
+}
+
+#[test]
 fn a_click_waits_for_the_download_thats_under_way() {
     static TURN: Mutex<()> = Mutex::new(());
     let ahead = TURN.lock().unwrap();
