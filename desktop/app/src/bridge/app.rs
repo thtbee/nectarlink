@@ -505,7 +505,9 @@ pub mod qobject {
         #[qsignal]
         fn island_cover_found(self: Pin<&mut AppController>, cover: i32);
         /// Whether the window titled `title` floats on niri, answering `lookOnNiri`.
+        /// Only on Linux.
         #[qsignal]
+        #[allow(dead_code)]
         fn niri_window_found(self: Pin<&mut AppController>, title: QString, floating: bool);
         /// Show the main window (tray click, second launch).
         #[qsignal]

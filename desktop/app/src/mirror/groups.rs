@@ -132,7 +132,7 @@ mod tests {
             id: "updates".into(),
             device: "abc".into(),
             name: "Updates".into(),
-            apps: ["com.b", "com.gone", "com.a@10", "com.off", "com.a"].map(str::to_owned).to_vec(),
+            apps: ["com.b", "com.gone", "com.a.10", "com.off", "com.a"].map(str::to_owned).to_vec(),
         };
         let phone = [
             app("com.a", "Alpha", None, false),
