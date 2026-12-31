@@ -210,6 +210,7 @@ impl core::Platform for PlatformAdapter {
             no_prompt: options.no_prompt,
             notification_key: options.notification_key.clone(),
             continue_open: options.continue_open,
+            run: options.run,
         };
         if self.0.mirror_requested(peer.to_string(), options) {
             Ok(())
@@ -246,6 +247,9 @@ impl core::Platform for PlatformAdapter {
     }
     fn mirror_stop_requested(&self, peer: &DeviceId, session: u32) {
         self.0.mirror_stop_requested(peer.to_string(), session);
+    }
+    fn mirror_run_stopped(&self, peer: &DeviceId, session: u32, run: u64, asked_here: bool) {
+        self.0.mirror_run_stopped(peer.to_string(), session, run, asked_here);
     }
     fn mirror_keyframe_requested(&self, peer: &DeviceId, session: u32) {
         self.0.mirror_keyframe_requested(peer.to_string(), session);
