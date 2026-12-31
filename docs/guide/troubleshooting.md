@@ -100,7 +100,7 @@ On Android 13 and newer, if you install an APK downloaded from a browser or GitH
 
 The same files are on the project's own address, `downloads.nectarlink.org`. Pick yours under **GitHub slow or not opening?** on [nectarlink.org/download](https://nectarlink.org/download#mirror). They match the release's `SHA256SUMS.txt`, which is there too.
 
-From 0.1.8 on, the PC and phone apps get their updates from there by themselves when GitHub doesn't answer, and so does the install command for Linux. If its address on GitHub doesn't open either, run this one (from 0.1.8 on):
+The PC and phone apps get their updates from there first, and in 0.1.8 when GitHub doesn't answer. So does the install command for Linux. If its address on GitHub doesn't open either, run this one (from 0.1.8 on):
 
 ```bash
 curl -fsSL https://downloads.nectarlink.org/install.sh | sh
