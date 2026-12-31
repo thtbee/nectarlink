@@ -41,6 +41,8 @@ missing.
   两台电脑共用一个指针
 - Keep the mouse on this PC
   可让鼠标留在这台电脑上
+- The phone's Features guide
+  手机功能指南新增手柄、管理员提示和主屏幕小组件的说明
 - Keys on that PC
   从 Mac 控制电脑时，按键可按电脑键盘的位置排列
 - Pop-ups that stay
@@ -122,6 +124,10 @@ missing.
   关于 GitHub 点星和 Discord 的提示只在首页显示
 - The webcam and phone unlock also work in a folder you chose for NectarLink on Windows
   NectarLink 装在自选文件夹时，也可设置摄像头和手机解锁
+- What you did with conversations and what AI agents did is encrypted on the PC
+  电脑上的对话标记和 AI 代理活动现已加密
+- Settings' search shows only what's there
+  设置搜索只显示当前系统和设备上实际有的选项
 
 ### Fixed
 
@@ -137,6 +143,8 @@ missing.
   手柄的 A 键与其他按键外观一致
 - Opening an app on the phone while its window is open on the PC
   应用在电脑窗口中打开时，在手机上打开会接着刚才的位置
+- When the phone can't open an app in a window
+  手机无法在窗口中打开应用时，窗口会一直显示原因
 - An app that allows only one copy goes back to the phone when its window closes
   只允许运行一份的应用，在窗口关闭后会回到手机上
 - After you pull the cable, an app you have open on the phone stays there
@@ -167,6 +175,12 @@ missing.
   更新后无需重启电脑即可使用新的摄像头
 - A phone you start as the webcam by hand takes over
   手动启动的手机摄像头优先于仅因应用而被询问的手机
+- A phone that takes over as the webcam from a window or a video file shows on the PC
+  手机接替窗口或视频作为摄像头时，电脑会显示并可停止
+- The virtual camera stays in other apps when you cancel removing it
+  取消移除虚拟摄像头后，其他应用仍可使用它
+- The phone's camera comes back in a call after a lost connection
+  连接短暂中断后，由应用启动的手机摄像头和麦克风会自动恢复
 - When another phone is already the webcam or microphone, the phone says so
   电脑正在使用另一部手机的摄像头或麦克风时，手机会说明
 - The webcam's picture stays on Home when you switch phones
@@ -195,10 +209,18 @@ missing.
   “手机响铃时”和“通话结束时”每次通话只运行一次
 - Mac: a reply you type in a pop-up from before NectarLink was restarted isn't sent
   Mac：重启前留下的弹窗中输入的回复不会发送，并会提示
+- A reply that doesn't reach the phone is no longer lost
+  没有送达手机的回复不再丢失，原文可以复制
 - Files you send while another one is paused
   暂停一个文件的传输后，之后发送的文件会立即传输
 - Files that wait to be sent and change meanwhile
   等待发送的文件发生更改时，不再显示为已取消
+- A paused transfer stays paused when NectarLink restarts
+  暂停的传输在 NectarLink 重启后仍保持暂停
+- A paused transfer isn't lost
+  手机重装 NectarLink 并重新配对后，暂停的传输不会丢失
+- A file you save from the PC waits when the phone leaves the Wi-Fi
+  手机离开 Wi-Fi 时，正在保存的电脑文件会等待，恢复后继续
 - Saving files from the phone goes on after the connection drops
   连接断开后，从手机保存的文件会从断开处继续；空间不够时会提前提示
 - nectarlink storage get
@@ -221,10 +243,20 @@ missing.
   取出手机的 SD 卡后，已下载到电脑的文件会保留
 - Folder sync stops when the phone's SD card is pulled out
   取出手机的 SD 卡后，文件夹同步会停止
+- Folder sync leaves the PC's disk alone while the phone it syncs with is away
+  要同步的手机不在时，文件夹同步不再反复读取电脑硬盘
 - A file you had in a folder you picked on the phone no longer stays hidden
   保存到手机所选文件夹中途中断时，旧文件不再被隐藏
 - Photo backup fetches a photo again that the PC couldn't save at that moment
   照片备份会重新获取电脑当时无法保存的照片
+- Photo backup goes on past a video that doesn't fit on the drive
+  照片备份遇到放不下的视频时，会继续备份较小的项目和新照片
+- The PC app no longer stutters while photo backup copies to a slow disk
+  照片备份写入慢速硬盘时，电脑应用不再卡顿
+- Files on the PC keeps up while many files arrive in the folder you have open
+  手机文件夹不断收到文件时，电脑上的列表会持续更新
+- Folders with tens of thousands of files open faster
+  含数万个文件的手机文件夹打开更快
 - Linux: file managers show the phone's real free space
   Linux：文件管理器会显示手机的实际可用空间
 - Linux: removing a folder with many photos
@@ -237,10 +269,20 @@ missing.
   NectarLink 会定期检查手机上的连接，被关闭时重新启动
 - Stop in Android's list of active apps also works on phones that note it late
   在记录较慢的手机上，Android 活动应用列表中的“停止”也有效
+- Quit on the phone ends the connection at once
+  在手机上选择“退出”会立即断开连接
+- Opening NectarLink from Recents
+  从最近任务打开时显示首页，而不是之前通知打开的页面
+- A home-screen widget only ever acts on the PC you picked for it
+  主屏幕小组件只操作你选定的电脑，重新配对后仍跟随它
+- The Power menu of the phone's widgets
+  手机小组件的电源菜单可滚动，并会提示 NectarLink 已关闭
 - A pairing that worked on the PC no longer shows as failed on the phone
   电脑上已成功的配对不会再在手机上显示为失败
 - Two PCs with a copy of the same Windows both stay paired with your phone
   使用同一 Windows 副本的两台电脑可以同时保持配对
+- A phone you pair again keeps the choices for its app windows, its texts backup and its shortcuts
+  重新配对的手机会保留应用窗口选项、短信备份和快捷方式
 - Connection Doctor on Linux says when the firewall is open for home networks only
   Linux 上的连接诊断会说明防火墙是否只对家庭网络开放
 - NectarLink's firewall rules on Linux go before ones that deny
@@ -249,6 +291,10 @@ missing.
   在一个 Windows 账户中关闭手机解锁，不再影响其他账户
 - After too many tries to unlock the PC, the phone says to wait
   解锁尝试次数过多时，手机会提示等待
+- "Allow once?" on the phone comes up once
+  电脑重新连接后，手机不再重复询问“允许一次”
+- Turning on the PC's Bluetooth from the phone
+  从手机打开电脑的蓝牙时，触控板等操作不再需要等待
 - Setup on Windows opens in the middle of the screen
   Windows 安装程序在屏幕中央打开，按钮文字更清晰
 - Only one setup runs at a time on Windows
@@ -257,6 +303,14 @@ missing.
   更新中断且新程序被杀毒软件移走时，会恢复到原来的版本
 - An automatic update no longer waits for days while files are copied in the phone's folder
   在手机文件夹中复制文件时，自动更新不再等待多日
+- An automatic update waits while you play with the phone as gamepad
+  用手机当手柄玩游戏时，自动更新会等待
+- Uninstalling on Windows says when the drive is too full for it
+  在 Windows 上卸载时，如果磁盘空间不足，会给出提示
+- Going back to an older version keeps the settings it doesn't know
+  退回旧版本时，会保留它不认识的设置，再次更新后即可恢复
+- Importing settings no longer turns on Phone as speaker
+  导入设置不再开启“手机作为扬声器”
 - Uninstalling NectarLink with a very full phone's folder
   手机文件夹很满时卸载并重新安装，重启后不再缺少文件
 - Cut-off texts on the PC's Home
@@ -283,6 +337,8 @@ missing.
   从手机使用“显示桌面”和 F11 在 Mac 上有效
 - Deck uses a Mac's words on a Mac
   Deck 在 Mac 上使用 Mac 的说法
+- Shortcuts can be recorded with a Greek, Cyrillic or Arabic keyboard layout
+  使用希腊、西里尔或阿拉伯键盘布局时也能录制快捷键
 
 ## 0.1.8
 

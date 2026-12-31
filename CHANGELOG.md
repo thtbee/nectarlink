@@ -74,7 +74,8 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
 - **Your phone's own desktop in a window (trial).** Samsung DeX or Android's desktop mode, with its apps as windows,
   a real mouse and sound. It's off by default. **Phone's desktop in a window** in **Settings › Screen** shows only
   with a phone on Android 16 or newer that says it has a desktop, with Elevated on. It may not come up on every
-  phone; the window then says what didn't work.
+  phone; the window then says what didn't work. When the connection drops for a moment, its apps stay open and the
+  window goes on with them.
 - **One pointer for two computers.** With the mouse of one on the other, either mouse moves the pointer and takes it
   back over the edge. Put each computer at the other's edge, with this version on both. A Linux PC takes the other's
   mouse but doesn't send its own. Thanks to [@ManuZhu0728](https://github.com/ManuZhu0728) for the idea
@@ -83,14 +84,16 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   over to any device until you turn it off. On Windows it can have a shortcut too, which also brings the mouse back.
   Thanks to [@ManuZhu0728](https://github.com/ManuZhu0728) for the idea
   ([#432](https://github.com/thtbee/nectarlink/discussions/432)).
+- **The phone's Features guide** has pages for the Gamepad, administrator prompts and home screen widgets.
 - **Keys on that PC.** From a Mac, Control, Option and Command can sit where a PC's keyboard has them: pick **As on a
   PC** on the PC's card in **Settings › Control**. Thanks to [@herman925](https://github.com/herman925) for the idea
   ([#1807](https://github.com/thtbee/nectarlink/issues/1807)).
 - **Pop-ups that stay.** For the phone apps you pick, NectarLink shows a pop-up of its own instead of the system's,
   for 15 seconds, a minute or until you close it, with the notification's buttons, reply and code. They wait while
-  the PC is locked, on Do Not Disturb or showing something full screen. **Settings › Notifications › Pop-ups that
-  stay**, on Windows and Linux, except GNOME with Wayland. Thanks to [@zzzbruno](https://github.com/zzzbruno) for the
-  idea ([#1732](https://github.com/thtbee/nectarlink/discussions/1732)).
+  the PC is locked, on Do Not Disturb or showing something full screen. On Wayland, except Hyprland, you still hear
+  their sound then, and they show afterwards. **Settings › Notifications › Pop-ups that stay**, on Windows and Linux,
+  except GNOME with Wayland. Thanks to [@zzzbruno](https://github.com/zzzbruno) for the idea
+  ([#1732](https://github.com/thtbee/nectarlink/discussions/1732)).
 - **Clear your phone's notifications from the tray.** Right-click NectarLink's tray icon and pick **Clear phone
   notifications…**. It asks first, because they go on the phone too. Thanks to [@dnet890](https://github.com/dnet890)
   and [@h897105167](https://github.com/h897105167) for the idea
@@ -112,9 +115,9 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   ([#1848](https://github.com/thtbee/nectarlink/pull/1848)).
 - **The phone's microphone starts when an app opens it,** and stops when the last one closes it. Turn on **Start when
   an app opens the microphone** in **Settings › Sound and media**, on Windows with a virtual audio cable such as
-  VB-CABLE, and on Linux. The phone asks first, unless you let this PC start its microphone without asking. Thanks to
-  [@biswassudipta05](https://github.com/biswassudipta05) for the idea
-  ([#1665](https://github.com/thtbee/nectarlink/issues/1665)).
+  VB-CABLE, and on Linux. The phone asks first, unless you let this PC start its microphone without asking. With more
+  than one phone, **Phone** sets whose it is. Thanks to [@biswassudipta05](https://github.com/biswassudipta05) for
+  the idea ([#1665](https://github.com/thtbee/nectarlink/issues/1665)).
 - **Skip in a track with the mouse wheel over the media tray icon.** Set **Media icon mouse wheel** to **Skip in the
   track** in **Settings › General**. Windows and Linux. Thanks to [@jed84](https://github.com/jed84) for the idea
   ([#1854](https://github.com/thtbee/nectarlink/issues/1854)).
@@ -221,6 +224,9 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   pages.
 - **The webcam and phone unlock also work in a folder you chose for NectarLink on Windows,** if only administrators
   can change it.
+- **What you did with conversations and what AI agents did is encrypted on the PC,** and **Clear everything** removes
+  it too.
+- **Settings' search shows only what's there** on your system and with your devices.
 
 ### Fixed
 
@@ -243,6 +249,7 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   see-through. Thanks to Salme Bale.
 - **Opening an app on the phone while its window is open on the PC** goes on where you were, instead of starting at
   its first screen.
+- **When the phone can't open an app in a window,** the window goes on saying why.
 - **An app that allows only one copy goes back to the phone when its window closes,** with Android 12 or newer.
 - **After you pull the cable, an app you have open on the phone stays there** instead of moving back to the PC.
 - **App windows start over faster,** as soon as the phone has closed the old one, with this version on both.
@@ -269,6 +276,10 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   ([#1665](https://github.com/thtbee/nectarlink/issues/1665)).
 - **A phone you start as the webcam by hand takes over** from one that was only asked because an app opened the
   camera. Windows.
+- **A phone that takes over as the webcam from a window or a video file shows on the PC,** with **Stop**.
+- **The virtual camera stays in other apps when you cancel removing it.**
+- **The phone's camera comes back in a call after a lost connection,** when an app on the PC started it. So does the
+  microphone.
 - **When another phone is already the webcam or microphone, the phone says so.** It didn't say why the PC didn't take
   its own.
 - **The webcam's picture stays on Home when you switch phones** while a window or a video file is the webcam.
@@ -290,9 +301,15 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   call is over.
 - **Mac: a reply you type in a pop-up from before NectarLink was restarted isn't sent,** and NectarLink says so. The
   pop-up may show another chat by then.
+- **A reply that doesn't reach the phone is no longer lost.** NectarLink says so, also with its window closed, and
+  gives you your text back to copy.
 - **Files you send while another one is paused** go right away and no longer wait for it.
 - **Files that wait to be sent and change meanwhile** no longer show as cancelled, and don't arrive twice when only
   the answer got lost.
+- **A paused transfer stays paused when NectarLink restarts,** and pausing works while the other device is away.
+- **A paused transfer isn't lost** when you reinstall NectarLink on the phone and pair it again.
+- **A file you save from the PC waits when the phone leaves the Wi-Fi** and goes on when it's back, while **Remote PC
+  file access** is off.
 - **Saving files from the phone goes on after the connection drops.** Save to PC, a file dragged out of the phone's
   window and one attached to a message wait for the phone and go on where they were. When they don't fit on the PC, they
   say so before they start.
@@ -312,10 +329,18 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
 - **Files you downloaded from the phone's folder stay on the PC when its SD card is out** or another one is in, or
   when a folder is gone or was emptied on the phone.
 - **Folder sync stops when the phone's SD card is pulled out,** and no longer sends each remaining file for nothing.
+- **Folder sync leaves the PC's disk alone while the phone it syncs with is away.**
 - **A file you had in a folder you picked on the phone no longer stays hidden** when saving a new one over it was cut
   off.
 - **Photo backup fetches a photo again that the PC couldn't save at that moment,** because it was out of memory,
   without restarting NectarLink.
+- **Photo backup goes on past a video that doesn't fit on the drive,** or an item the phone can't send, and still
+  copies the smaller ones and new photos.
+- **The PC app no longer stutters while photo backup copies to a slow disk.**
+- **Files on the PC keeps up while many files arrive in the folder you have open,** and Explorer reads such a folder
+  less often.
+- **Folders with tens of thousands of files open faster,** and one that takes the phone long to read is waited for.
+  Both need 0.1.9 on the phone and the PC.
 - **Linux: file managers show the phone's real free space,** so copies over 32 GB work. The phone needs this version
   for the real number.
 - **Linux: removing a folder with many photos** no longer holds up the phone's other folders.
@@ -324,16 +349,27 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
 - **NectarLink looks about every 15 minutes whether its connection still runs on the phone,** and starts it again if
   the phone closed it. That needs unrestricted battery use, and it never wakes the phone.
 - **Stop in Android's list of active apps also works on phones that note it late:** NectarLink stays off there too.
+- **Quit on the phone ends the connection at once,** also while NectarLink still waits for a server or for Elevated
+  to start.
+- **Opening NectarLink from Recents** shows Home, not the page a notification opened before.
+- **A home-screen widget only ever acts on the PC you picked for it.** After that PC is paired again it goes along,
+  and otherwise it asks for another.
+- **The Power menu of the phone's widgets** scrolls when the phone is sideways, and says when NectarLink is off.
 - **A pairing that worked on the PC no longer shows as failed on the phone** when the PC's last answer got lost on
   the way. Both apps need this version.
 - **Two PCs with a copy of the same Windows both stay paired with your phone.** Pairing one used to remove the other.
   The phone and both PCs need this version.
+- **A phone you pair again keeps the choices for its app windows, its texts backup and its shortcuts.**
 - **Connection Doctor on Linux says when the firewall is open for home networks only** and this PC is on another one,
   and when your phone's folder couldn't be mounted.
 - **NectarLink's firewall rules on Linux go before ones that deny.** An update opens the port that's in use, and
   uninstalling also closes ports from a setup that stopped half way.
 - **Turning off Unlock this PC with the phone in one Windows account** leaves it on for the other accounts on the PC.
 - **After too many tries to unlock the PC, the phone says to wait** instead of telling you to restart NectarLink.
+- **"Allow once?" on the phone comes up once,** also when the PC loses the connection and comes back, and **Not now**
+  counts then too.
+- **Turning on the PC's Bluetooth from the phone** no longer holds up the touchpad and everything else until the PC
+  is done.
 - **Setup on Windows opens in the middle of the screen,** its main button is readable in the light look, and it says
   in your language when there's too little space. Uninstalling uses the language you chose in the app.
 - **Only one setup runs at a time on Windows,** also with NectarLink in a folder of your own.
@@ -341,6 +377,10 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
   meanwhile. Windows.
 - **An automatic update no longer waits for days while files are copied in the phone's folder,** when there's a new
   version every day or two. Windows.
+- **An automatic update waits while you play with the phone as gamepad.**
+- **Uninstalling on Windows says when the drive is too full for it,** instead of doing nothing.
+- **Going back to an older version keeps the settings it doesn't know,** for when you update again.
+- **Importing settings no longer turns on Phone as speaker.**
 - **Uninstalling NectarLink with a very full phone's folder** and installing it again before a restart no longer
   leaves it without files after that restart. Windows.
 - **Cut-off texts on the PC's Home:** the connection, the phone's name with larger text and the player's app are
@@ -360,6 +400,7 @@ File Explorer stay on the PC when you turn the phone off or unpair it.
 - **This PC's key says when you have to make a wallet or keyring first,** on Linux.
 - **Show desktop and F11 from a phone work on a Mac.**
 - **Deck uses a Mac's words on a Mac.**
+- **Shortcuts can be recorded with a Greek, Cyrillic or Arabic keyboard layout** on Windows and Linux.
 
 ## 0.1.8 (2026-12-31)
 
