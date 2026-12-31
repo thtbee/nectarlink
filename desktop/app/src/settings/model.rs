@@ -433,6 +433,10 @@ pub struct Settings {
     /// "flyout" (default, as before the setting) or "off".
     #[serde(default = "default_media_tray_hover", alias = "media_tray_hover")]
     pub media_tray_hover: String,
+    /// What scrolling over the media tray icon does (#1854): "none" (default) or
+    /// "skip" (back and forward in the track, by [`Settings::skip_seconds`]).
+    #[serde(default = "default_media_tray_wheel", alias = "media_tray_wheel")]
+    pub media_tray_wheel: String,
     /// What left-clicking the media tray icon does (#1100): a [`TrayClickAction`]
     /// key, "play_pause" by default.
     #[serde(default = "default_media_tray_left_click", alias = "media_tray_left_click")]
@@ -1176,6 +1180,7 @@ impl Default for Settings {
             media_tray: false,
             media_tray_keep: false,
             media_tray_hover: default_media_tray_hover(),
+            media_tray_wheel: default_media_tray_wheel(),
             media_tray_left_click: default_media_tray_left_click(),
             media_tray_double_click: default_media_tray_double_click(),
             media_tray_middle_click: default_media_tray_middle_click(),
@@ -1438,6 +1443,7 @@ impl Settings {
         self.tray_wheel = normalize_tray_wheel(&self.tray_wheel);
         self.tray_hover = normalize_tray_hover(&self.tray_hover);
         self.media_tray_hover = normalize_media_tray_hover(&self.media_tray_hover);
+        self.media_tray_wheel = normalize_media_tray_wheel(&self.media_tray_wheel);
         self.webcam_camera = normalize_webcam_camera(&self.webcam_camera);
         self.webcam_source = normalize_webcam_source(&self.webcam_source);
         self.webcam_file = self.webcam_file.take().map(|p| p.trim().to_owned()).filter(|p| !p.is_empty());

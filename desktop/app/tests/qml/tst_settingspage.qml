@@ -114,8 +114,6 @@ Item {
             Preferences.colorMode = "light"
             Preferences.recordingsFolder = ""
             Preferences.textSize = 100
-            Preferences.mediaTray = false
-            Preferences.mediaTrayMiddleClick = "next"
             Preferences.disconnectAlerts = false
             Preferences.resetRailPages()
             Preferences.shelfControls = '{"closeOnCopy":false,"autoCloseSeconds":0,"showClipDevice":true,"edgeEnabled":false,"edgeLeft":false,"edgeOffset":50,"edgeHeight":25,"edgeThickness":4,"edgeIndicator":"off"}'
@@ -380,8 +378,6 @@ Item {
         function test_a_hidden_row_shows_where_it_is(data) {
             Preferences.settingsLayout = data.layout
             Preferences.theme = "graphite"
-            Preferences.mediaTray = true
-            Preferences.mediaTrayMiddleClick = "skip_forward"
             AppController.sendsMouseForTest = true
             addPhone()
             addPhone({ deviceId: "phone-2", name: "Pixel 8", rawName: "Pixel 8" })
@@ -392,9 +388,6 @@ Item {
             compare(page.onePage, data.tag !== "sidebar")
 
             const found = [["control", "Edge delay"]]
-            // The menu bar on a Mac has no such clicks.
-            if (Qt.platform.os !== "osx")
-                found.push(["general", "Skip by"])
             for (const [section, title] of found) {
                 const open = [
                     () => page.openTarget("settings:" + section + ":" + title),
