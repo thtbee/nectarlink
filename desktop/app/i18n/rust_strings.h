@@ -1283,9 +1283,13 @@ static const char *const nectarlink_rust_strings[] = {
     QT_TRANSLATE_NOOP("Shortcuts", "Scan document with phone"), // desktop/app/src/linux/tray/portal_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Take photo with phone"), // desktop/app/src/linux/tray/portal_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "That device has no place at the monitors connected now. Put it at one in Settings › Control."), // desktop/app/src/beside_shortcuts.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "The mouse can go over again"), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "The mouse can't go over to %1 yet"), // desktop/app/src/beside_shortcuts.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "The mouse stays on this PC"), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "The phone can't take the mouse right now. Check that Elevated is on."), // desktop/app/src/beside_shortcuts.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "To let it go over again, press %1."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "To lock the phone from this PC, turn on Assist or Elevated on it and let this PC mirror it."), // desktop/app/src/beside_shortcuts.rs
+    QT_TRANSLATE_NOOP("Shortcuts", "Turn off Keep the mouse on this PC in Settings › Control to let it go over again."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Update NectarLink on the other device to use the mouse there from this edge."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Shortcuts", "Update NectarLink on the phone to lock it from this PC."), // desktop/app/src/beside_shortcuts.rs
     QT_TRANSLATE_NOOP("Storage", "%1 changed on both devices"), // desktop/app/src/storage/imp/saving.rs
