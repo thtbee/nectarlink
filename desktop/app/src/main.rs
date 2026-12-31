@@ -251,10 +251,8 @@ fn run_setup_window(mode: setup::Mode) -> ExitCode {
         match setup::hand_over_removal(installed) {
             Ok(true) => return ExitCode::SUCCESS,
             Ok(false) => {}
-            Err(e) => {
-                eprintln!("nectarlink: {e}");
-                return ExitCode::FAILURE;
-            }
+            // The window says so, and can try again.
+            Err(e) => bridge::setup::not_handed_over(e),
         }
     }
     bridge::setup::set_mode(mode);

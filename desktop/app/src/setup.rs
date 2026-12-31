@@ -749,8 +749,8 @@ pub fn open_app(dir: &Path) -> Result<(), String> {
 /// in a temporary folder, so the installed one can be deleted. `Ok(true)`
 /// when the copy took over and this process should exit.
 #[cfg(windows)]
-pub fn hand_over_removal(installed: &Path) -> Result<bool, String> {
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+pub fn hand_over_removal(installed: &Path) -> std::io::Result<bool> {
+    let exe = std::env::current_exe()?;
     let temp = std::env::temp_dir();
     if exe.starts_with(&temp)
         || (cfg!(debug_assertions) && std::env::var_os("NECTARLINK_SETUP_PREVIEW").is_some())
@@ -758,22 +758,35 @@ pub fn hand_over_removal(installed: &Path) -> Result<bool, String> {
         return Ok(false);
     }
     let copy = temp.join(format!("Nectarlink-uninstall-{}", std::process::id()));
-    copy_tree(installed, &copy).map_err(|e| format!("can't prepare removal: {e}"))?;
-    let app = copy.join(APP_EXE);
     let renamed = copy.join(SETUP_COPY_NAME);
-    std::fs::rename(&app, &renamed).map_err(|e| e.to_string())?;
-    std::process::Command::new(&renamed)
-        .arg(REMOVE_ARG)
-        .arg(INSTALLED_ARG)
-        .arg(installed)
-        .current_dir(&copy)
-        .spawn()
-        .map_err(|e| e.to_string())?;
-    Ok(true)
+    let started = copy_app(installed, &copy)
+        .and_then(|()| std::fs::rename(copy.join(APP_EXE), &renamed))
+        .and_then(|()| {
+            std::process::Command::new(&renamed)
+                .arg(REMOVE_ARG)
+                .arg(INSTALLED_ARG)
+                .arg(installed)
+                .current_dir(&copy)
+                .spawn()
+        });
+    if started.is_err() {
+        // Its room is needed for the next try.
+        let _ = std::fs::remove_dir_all(&copy);
+    }
+    started.map(|_| true)
+}
+
+/// Why [`hand_over_removal`] didn't work, for the user.
+pub fn why_not_handed_over(error: &std::io::Error) -> String {
+    if error.kind() == std::io::ErrorKind::StorageFull {
+        tr!("Setup", "Not enough space on the disk.")
+    } else {
+        tr!("Setup", "Couldn't start setup: %1", error)
+    }
 }
 
 #[cfg(not(windows))]
-pub fn hand_over_removal(_installed: &Path) -> Result<bool, String> {
+pub fn hand_over_removal(_installed: &Path) -> std::io::Result<bool> {
     // On Unix, open executables can be unlinked while running, and `installed`
     // may be `/usr/bin` which must never be copied into `/tmp`.
     Ok(false)
@@ -828,11 +841,28 @@ pub fn delete_own_copy_later() {
         .spawn();
 }
 
+/// The app in `from` as its uninstall window needs it: without the version before and what else an
+/// update keeps there.
+#[cfg(any(windows, test))]
+fn copy_app(from: &Path, to: &Path) -> std::io::Result<()> {
+    use nectarlink_update::swap::{NEW, PREVIOUS, UNDONE};
+    copy_all_but(&[NEW, PREVIOUS, UNDONE, "updater"], from, to)
+}
+
 #[cfg(any(windows, test))]
 fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
+    copy_all_but(&[], from, to)
+}
+
+/// `left_out`: names in `from` itself.
+#[cfg(any(windows, test))]
+fn copy_all_but(left_out: &[&str], from: &Path, to: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(to)?;
     for entry in std::fs::read_dir(from)? {
         let entry = entry?;
+        if left_out.iter().any(|name| entry.file_name().eq_ignore_ascii_case(name)) {
+            continue;
+        }
         let target = to.join(entry.file_name());
         let kind = entry.file_type()?;
         if kind.is_dir() {
@@ -1040,6 +1070,30 @@ mod tests {
         copy_tree(&from, &base.join("to")).unwrap();
         assert_eq!(std::fs::read(base.join("to/qml/QtQuick/qmldir")).unwrap(), b"q");
         std::fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn the_uninstall_window_takes_only_the_app_with_it() {
+        let base = tempfile::tempdir().unwrap();
+        let from = base.path().join("Nectarlink");
+        for file in ["a.dll", "previous/a.dll", "new/a.dll", "undone/a.dll", "updater/u.exe", "qml/new/b.qml"]
+        {
+            let file = from.join(file);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, "x").unwrap();
+        }
+        let to = base.path().join("to");
+        copy_app(&from, &to).unwrap();
+        assert!(to.join("a.dll").is_file() && to.join("qml/new/b.qml").is_file());
+        assert_eq!(std::fs::read_dir(&to).unwrap().count(), 2);
+    }
+
+    #[test]
+    fn a_full_drive_is_said_when_uninstalling() {
+        let full = std::io::Error::from(std::io::ErrorKind::StorageFull);
+        assert_eq!(why_not_handed_over(&full), "Not enough space on the disk.");
+        let other = why_not_handed_over(&std::io::Error::other("no access"));
+        assert!(other.contains("no access"), "{other}");
     }
 
     #[test]
