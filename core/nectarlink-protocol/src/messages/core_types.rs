@@ -134,6 +134,7 @@ pub mod types {
     pub const SMS_MARK_READ: &str = "sms.mark_read";
     pub const SMS_MARK_UNREAD: &str = "sms.mark_unread";
     pub const SMS_DELETE: &str = "sms.delete";
+    pub const SMS_SEARCH: &str = "sms.search";
     /// PC → phone: a page of the phone's texts, picture messages or call
     /// history, whole rows, for a backup on the PC (#755).
     pub const BACKUP_LIST: &str = "backup.list";

@@ -76,6 +76,7 @@ rest on a server.
 | `sms.send` | Sends texts when a PC asks ([messages](sms.md)) | SMS permission |
 | `sms.sims` | Lists the SIMs it texts from and sends on the one a PC picks ([messages](sms.md)) | SMS and phone permissions |
 | `sms.group` | Sends one group text (MMS) to several numbers ([messages](sms.md)) | SMS permission, and a phone that sends MMS |
+| `sms.history` | Gives all its conversations page by page and looks through all their texts ([messages](sms.md)) | SMS permission |
 | `sms.mark_read` | Marks a conversation's texts read in the phone's messages when a PC asks ([messages](sms.md)) | SMS permission, and notification access or Elevated |
 | `sms.mark_unread` | Marks a conversation's latest received text unread in the phone's messages when a PC asks ([messages](sms.md)) | SMS permission and Elevated |
 | `sms.delete` | Deletes a conversation or some of its messages from the phone's messages when a PC asks, only after its user chose it ([messages](sms.md)) | SMS permission and Elevated |

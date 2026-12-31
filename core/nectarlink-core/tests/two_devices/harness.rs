@@ -72,6 +72,8 @@ pub(super) struct RecordingPlatform {
     pub(super) texts: Mutex<Vec<(Vec<String>, String)>>,
     /// The date of a text newer than the usual ones in every conversation; 0 for none.
     pub(super) newest_text: std::sync::atomic::AtomicI64,
+    /// How many conversations it has, two of each date; 0 for the usual five.
+    pub(super) many_conversations: std::sync::atomic::AtomicU32,
     pub(super) mms_sent: Mutex<Vec<MmsRecord>>,
     pub(super) marked_read: Mutex<Vec<String>>,
     pub(super) marked_unread: Mutex<Vec<(String, Option<String>)>>,
@@ -223,6 +225,21 @@ pub(super) struct RecordingPlatform {
 }
 
 impl RecordingPlatform {
+    fn conversations(&self) -> Vec<nectarlink_core::SmsThread> {
+        (0..self.many_conversations.load(std::sync::atomic::Ordering::Relaxed))
+            .map(|i| nectarlink_core::SmsThread {
+                id: (1000 - i).to_string(),
+                addresses: vec![format!("+15550{}", 1000 - i)],
+                names: vec![],
+                snippet: format!("text {i}"),
+                date: 1_790_000_000_000 - i64::from(i / 2),
+                unread: 0,
+                fresh: Some(0),
+                photo: None,
+            })
+            .collect()
+    }
+
     fn hold(&self, call: &str) {
         let held = self.held.lock().unwrap().clone();
         if let Some((name, barrier)) = held
@@ -721,6 +738,10 @@ impl Platform for RecordingPlatform {
         ])
     }
     fn sms_threads(&self, limit: u32) -> Result<Vec<nectarlink_core::SmsThread>, String> {
+        let many = self.conversations();
+        if !many.is_empty() {
+            return Ok(many.into_iter().take(limit as usize).collect());
+        }
         let thread = |i: u32| nectarlink_core::SmsThread {
             id: i.to_string(),
             addresses: vec![format!("+1555010{i}")],
@@ -754,6 +775,54 @@ impl Platform for RecordingPlatform {
         let late = (late > 0 && before.is_none_or(|b| late < b)).then_some(late);
         let older = (0..before.unwrap_or(100).min(100)).rev();
         Ok(late.into_iter().chain(older).take(limit as usize).map(message).collect())
+    }
+    fn sms_threads_before(
+        &self,
+        before: &nectarlink_core::SmsPlace,
+        limit: u32,
+    ) -> Result<Vec<nectarlink_core::SmsThread>, String> {
+        let after = |t: &nectarlink_core::SmsThread| before.is_followed_by(t.date, &t.id);
+        Ok(self.conversations().into_iter().filter(after).take(limit as usize).collect())
+    }
+    fn sms_threads_with(&self, people: &[String]) -> Result<Vec<nectarlink_core::SmsThread>, String> {
+        Ok(self.conversations().into_iter().filter(|t| t.addresses == people).collect())
+    }
+    // Conversation 1's texts, as `sms_messages` gives them.
+    fn sms_search(
+        &self,
+        text: &str,
+        before: Option<&nectarlink_core::SmsPlace>,
+        limit: u32,
+    ) -> Result<nectarlink_core::SmsResults, String> {
+        let found: Vec<_> = self
+            .sms_messages("1", None, u32::MAX)?
+            .into_iter()
+            .filter(|m| m.body.contains(text))
+            .map(|m| nectarlink_core::SmsFound {
+                thread: "1".into(),
+                message: format!("sms:{}", m.date),
+                date: m.date,
+                outgoing: m.outgoing,
+                text: m.body,
+            })
+            .filter(|f| before.is_none_or(|b| b.is_followed_by(f.date, &f.message)))
+            .take(limit as usize)
+            .collect();
+        let late = self.newest_text.load(std::sync::atomic::Ordering::SeqCst);
+        let thread = nectarlink_core::SmsThread {
+            id: "1".into(),
+            addresses: vec!["+15550100".into()],
+            names: vec![],
+            snippet: format!("at {late}"),
+            date: late.max(99),
+            unread: 1,
+            fresh: None,
+            photo: None,
+        };
+        Ok(nectarlink_core::SmsResults {
+            threads: found.first().map(|_| thread).into_iter().collect(),
+            found,
+        })
     }
     fn sms_send(&self, to: &[String], body: &str) -> Result<(), String> {
         self.texts.lock().unwrap().push((to.to_vec(), body.to_owned()));

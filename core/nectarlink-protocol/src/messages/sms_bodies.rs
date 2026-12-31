@@ -28,6 +28,14 @@ pub mod sms {
     /// Offered by phones that delete a conversation or messages from the
     /// phone's own messages when a PC asks (`sms.delete`).
     pub const DELETE: &str = "sms.delete";
+    /// Offered by phones that give all their conversations page by page (`sms.threads`'s
+    /// `before`), those with certain people (its `with`), and look through all their texts
+    /// (`sms.search`).
+    pub const HISTORY: &str = "sms.history";
+    /// Words to look for with `sms.search`: at most this many bytes.
+    pub const MAX_SEARCH_BYTES: usize = 256;
+    /// The piece of a message `sms.search` answers with: about this many characters.
+    pub const PIECE_CHARS: usize = 160;
     /// Most messages one `sms.delete` names.
     pub const MAX_DELETE: usize = 100;
     /// Most conversations or messages in one answer.
@@ -132,10 +140,63 @@ impl std::fmt::Debug for SmsMessage {
     }
 }
 
-/// Body of `sms.threads`: the latest conversations, newest first.
+/// Where a page ended: the date and ID of its last conversation or message. Lists run from the
+/// newest on and, of one date, from the higher number (a picture message before a text), so
+/// nothing is left out or given twice when dates repeat.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SmsPlace {
+    /// Unix milliseconds.
+    pub date: i64,
+    pub id: String,
+}
+
+impl SmsPlace {
+    /// What the lists go by, the greatest first.
+    pub fn order(date: i64, id: &str) -> (i64, bool, u64) {
+        let digits = id.strip_prefix("sms:").or_else(|| id.strip_prefix("mms:")).unwrap_or(id);
+        (date, id.starts_with("mms:"), digits.parse().unwrap_or(0))
+    }
+
+    /// Whether what has this `date` and `id` comes after this place.
+    pub fn is_followed_by(&self, date: i64, id: &str) -> bool {
+        Self::order(date, id) < Self::order(self.date, &self.id)
+    }
+}
+
+/// Body of `sms.threads`: the latest conversations, newest first; those after `before`; or only
+/// those with exactly the people of `with`. The last two only to a phone offering `sms.history`:
+/// one from before it gives the latest anyway.
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SmsThreadsGet {
     pub limit: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<SmsPlace>,
+    /// Their numbers, however they're written.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub with: Vec<String>,
+}
+
+/// Never prints numbers (protocol v0 §11).
+impl std::fmt::Debug for SmsThreadsGet {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SmsThreadsGet")
+            .field("limit", &self.limit)
+            .field("before", &self.before)
+            .field("with", &self.with.len())
+            .finish()
+    }
+}
+
+impl SmsThreadsGet {
+    pub fn is_valid(&self) -> bool {
+        self.before.as_ref().is_none_or(|b| SmsMarkRead { thread: b.id.clone() }.is_valid())
+            && (self.before.is_none() || self.with.is_empty())
+            && self.with.len() <= sms::MAX_RECIPIENTS
+            && self
+                .with
+                .iter()
+                .all(|a| (1..=64).contains(&a.trim().len()) && !a.chars().any(char::is_control))
+    }
 }
 
 /// Answer to `sms.threads`.
@@ -158,6 +219,78 @@ pub struct SmsMessagesGet {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SmsMessages {
     pub messages: Vec<SmsMessage>,
+}
+
+/// Body of `sms.search`: messages that have `text` in them, in every conversation, newest first;
+/// those after `before`. Only to a phone offering `sms.history`.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SmsSearch {
+    pub text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<SmsPlace>,
+    pub limit: u32,
+}
+
+/// Never prints what is looked for (protocol v0 §11).
+impl std::fmt::Debug for SmsSearch {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SmsSearch")
+            .field("bytes", &self.text.len())
+            .field("before", &self.before)
+            .field("limit", &self.limit)
+            .finish()
+    }
+}
+
+impl SmsSearch {
+    pub fn is_valid(&self) -> bool {
+        !self.text.trim().is_empty()
+            && self.text.len() <= sms::MAX_SEARCH_BYTES
+            && !self.text.chars().any(char::is_control)
+            && self.before.as_ref().is_none_or(|b| is_message_id(&b.id))
+    }
+}
+
+/// A message `sms.search` found.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SmsFound {
+    pub thread: String,
+    /// The message's ID, as `sms.messages` lists it.
+    pub message: String,
+    /// Unix milliseconds.
+    pub date: i64,
+    /// Sent from this phone (false: received).
+    #[serde(default)]
+    pub outgoing: bool,
+    /// A short piece of it, around what was looked for.
+    #[serde(default)]
+    pub text: String,
+}
+
+impl SmsFound {
+    pub fn place(&self) -> SmsPlace {
+        SmsPlace { date: self.date, id: self.message.clone() }
+    }
+}
+
+/// Never prints text (protocol v0 §11).
+impl std::fmt::Debug for SmsFound {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SmsFound")
+            .field("thread", &self.thread)
+            .field("message", &self.message)
+            .field("outgoing", &self.outgoing)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Answer to `sms.search`. With nothing found, there's no more.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SmsResults {
+    pub found: Vec<SmsFound>,
+    /// The conversations they're in, each once, as `sms.threads` lists them.
+    #[serde(default)]
+    pub threads: Vec<SmsThread>,
 }
 
 /// An image attachment sent with `sms.send` (MMS).

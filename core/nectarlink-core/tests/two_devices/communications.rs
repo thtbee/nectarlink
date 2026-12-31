@@ -209,6 +209,68 @@ async fn the_pc_backs_up_contacts_once_both_allow_it_and_reads_them_only_when_th
     assert!(matches!(off, Err(Error::Denied)), "{off:?}");
 }
 
+/// Every conversation, however old, a page at a time, with two of each date; those with somebody;
+/// and what a phone that only lists its latest says.
+#[tokio::test(flavor = "multi_thread")]
+async fn older_conversations_come_page_by_page_and_all_texts_are_searched() {
+    let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::SMS_SHOW]).await;
+    let mut phone = device_with("Pixel", DeviceKind::Phone, &[nectarlink_core::SMS_READ]).await;
+    pair_qr(&mut pc, &mut phone).await;
+    let phone_id = phone.node.device_id();
+    phone.platform.many_conversations.store(150, std::sync::atomic::Ordering::Relaxed);
+
+    let first = with_timeout("latest", pc.node.sms_threads(phone_id, 60)).await.unwrap();
+    assert_eq!(first.len(), 60);
+    let after = |t: &nectarlink_core::SmsThread| nectarlink_core::SmsPlace { date: t.date, id: t.id.clone() };
+    let place = after(&first[59]);
+    let somebody = vec!["+15550900".to_owned()];
+    // An older app would answer with its latest again: it isn't asked.
+    let old = with_timeout("older", pc.node.sms_threads_before(phone_id, place.clone(), 60)).await;
+    assert!(matches!(old, Err(Error::Unsupported)), "{old:?}");
+    let old = with_timeout("with", pc.node.sms_threads_with(phone_id, somebody.clone())).await;
+    assert!(matches!(old, Err(Error::Unsupported)), "{old:?}");
+    let old = with_timeout("search", pc.node.sms_search(phone_id, "at".into(), None, 60)).await;
+    assert!(matches!(old, Err(Error::Unsupported)), "{old:?}");
+
+    let caps = vec![nectarlink_core::SMS_READ.into(), nectarlink_core::SMS_HISTORY.into()];
+    phone.node.update_power(PowerLevel::NotApplicable, caps).await;
+    let mut all = first;
+    let mut place = place;
+    // A page ends between the two of a date: neither is left out, nor given twice.
+    for (limit, more) in [(59, 59), (60, 31), (60, 0)] {
+        let page = loop {
+            match with_timeout("page", pc.node.sms_threads_before(phone_id, place.clone(), limit)).await {
+                Ok(page) => break page,
+                // Until the PC has heard what the phone offers now.
+                Err(Error::Unsupported) => tokio::time::sleep(std::time::Duration::from_millis(20)).await,
+                Err(e) => panic!("{e}"),
+            }
+        };
+        assert_eq!(page.len(), more);
+        all.extend(page);
+        place = after(all.last().unwrap());
+    }
+    let mut ids: Vec<&str> = all.iter().map(|t| t.id.as_str()).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    assert_eq!((all.len(), ids.len()), (150, 150));
+
+    let theirs = with_timeout("with", pc.node.sms_threads_with(phone_id, somebody)).await.unwrap();
+    assert_eq!(theirs.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["900"]);
+    let nobody = pc.node.sms_threads_with(phone_id, vec!["+15551".into()]);
+    assert!(with_timeout("nobody", nobody).await.unwrap().is_empty());
+
+    // A search goes on from its last message, until nothing comes.
+    let search = |before| pc.node.sms_search(phone_id, "at 9".into(), before, 6);
+    let first = with_timeout("search", search(None)).await.unwrap();
+    assert_eq!(first.found.iter().map(|f| f.date).collect::<Vec<_>>(), [99, 98, 97, 96, 95, 94]);
+    assert_eq!((first.threads.len(), first.found[0].text.as_str()), (1, "at 99"));
+    let next = with_timeout("more", search(first.found.last().map(|f| f.place()))).await.unwrap();
+    assert_eq!(next.found.iter().map(|f| f.date).collect::<Vec<_>>(), [93, 92, 91, 90, 9]);
+    let end = with_timeout("end", search(next.found.last().map(|f| f.place()))).await.unwrap();
+    assert_eq!(end, Default::default());
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn the_pc_reads_and_sends_texts_through_the_phone() {
     let mut pc = device_with("Desktop", DeviceKind::Desktop, &[nectarlink_core::SMS_SHOW]).await;

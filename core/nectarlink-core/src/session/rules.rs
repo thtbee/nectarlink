@@ -224,6 +224,7 @@ pub(crate) fn rules_of(t: &str) -> Option<Rules> {
         types::SMS_MARK_READ => rules(Beside, Light, PhoneFromPc),
         types::SMS_MARK_UNREAD => rules(Beside, Light, PhoneFromPc),
         types::SMS_DELETE => rules(Beside, Light, PhoneFromPc),
+        types::SMS_SEARCH => rules(Beside, Light, PhoneFromPc),
 
         // A backup reads the whole of a phone's messages and call history.
         types::BACKUP_LIST => rules(Beside, Heavy, PhoneFromPc),

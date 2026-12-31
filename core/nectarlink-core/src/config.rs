@@ -775,6 +775,34 @@ pub trait Platform: Send + Sync + 'static {
         Err("this device has no messages".into())
     }
 
+    /// The conversations after `before`, in the order of
+    /// [`SmsPlace::order`](nectarlink_protocol::messages::SmsPlace::order), the greatest first
+    /// (a PC asked; offered as `sms.history`).
+    fn sms_threads_before(
+        &self,
+        _before: &crate::SmsPlace,
+        _limit: u32,
+    ) -> Result<Vec<crate::SmsThread>, String> {
+        Err("this device has no messages".into())
+    }
+
+    /// The conversations with exactly `people`, their numbers however they're written (a PC
+    /// asked; offered as `sms.history`).
+    fn sms_threads_with(&self, _people: &[String]) -> Result<Vec<crate::SmsThread>, String> {
+        Err("this device has no messages".into())
+    }
+
+    /// The messages with `text` in them after `before`, in the same order, each with its whole
+    /// text, and the conversations they're in (a PC asked; offered as `sms.history`).
+    fn sms_search(
+        &self,
+        _text: &str,
+        _before: Option<&crate::SmsPlace>,
+        _limit: u32,
+    ) -> Result<crate::SmsResults, String> {
+        Err("this device has no messages".into())
+    }
+
     /// Send a text (checked: 1-20 recipients, not empty).
     fn sms_send(&self, _to: &[String], _body: &str) -> Result<(), String> {
         Err("this device doesn't send texts".into())

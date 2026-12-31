@@ -110,6 +110,7 @@ sms.sims                     beside  -     -        -     bluetooth  -      -   
 sms.mark_read                beside  -     -        -     bluetooth  -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
 sms.mark_unread              beside  -     -        -     bluetooth  -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
 sms.delete                   beside  -     -        -     bluetooth  -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
+sms.search                   beside  -     -        -     bluetooth  -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
 backup.list                  beside  -     -        -     -          -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
 backup.part                  beside  -     -        -     -          -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?
 backup.contacts              beside  -     -        -     -          -      -         -             phone<pc          pc<pc,phone,?  ?<pc,phone,?

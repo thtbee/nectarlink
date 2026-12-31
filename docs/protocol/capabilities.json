@@ -796,6 +796,11 @@
       "sent_by": ["phone/android"]
     },
     {
+      "id": "sms.history",
+      "doc": "Gives all its conversations page by page and looks through all their texts",
+      "sent_by": ["phone/android"]
+    },
+    {
       "id": "sms.mark_read",
       "doc": "Marks a conversation's texts read in the phone's messages when a PC asks",
       "sent_by": ["phone/android"]
