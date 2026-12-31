@@ -1482,8 +1482,9 @@ class Core(context: Context, private val scope: CoroutineScope) : EventListener 
                 if (_pcMirrorSecureScreen.value?.pcId == event.id) {
                     _pcMirrorSecureScreen.value = null
                 }
-                _pcMirrorCaptureFailed.value = event.id
+                pcMirror.failedThere(event.id)
             }
+            is Event.PcMirrorRefused -> pcMirror.refusedThere(event.id)
             // Core keeps them only while the list is open on this phone.
             is Event.PcOutputs -> if (event.id in openPcOutputs) {
                 _pcOutputs.update { it + (event.id to event.outputs) }

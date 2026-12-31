@@ -10,6 +10,7 @@ import app.nectarlink.core.PenSample
 import app.nectarlink.core.TouchPhase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -48,14 +49,30 @@ internal class CoreMirror(
     private val backlog: InputBacklog = InputBacklog(),
     /** Tells the typing fields that a PC missed some of what was typed. */
     private val typingLost: (String) -> Unit = {},
+    /** How long a PC's question may go without an answer ([Why.ASKING]). */
+    private val answerMs: Long = ANSWER_MS,
 ) {
     // Guarded by lock and cleared when the current core run stops.
     private var lastRequest: Job? = null
 
     @Volatile private var penFailureLogged = false
 
-    /** A PC that stopped showing its screen here ([stopped]), or refused to. */
-    data class Held(val pcId: String, val stopped: Boolean)
+    /** Why a PC isn't asked for its screen or webcam again by itself. */
+    enum class Why {
+        /** It stopped showing it here. */
+        STOPPED,
+
+        /** Its user said no, or didn't answer. It doesn't ask again for a minute. */
+        REFUSED,
+
+        /** It asks its user now. A yes is the picture. */
+        ASKING,
+    }
+
+    data class Held(val pcId: String, val why: Why)
+
+    /** Ends [Why.ASKING] with a PC that doesn't say how it ended. */
+    @Volatile private var answerTimer: Job? = null
 
     private val _held = MutableStateFlow<Held?>(null)
 
@@ -67,7 +84,17 @@ internal class CoreMirror(
 
     private fun isHeld(id: String) = _held.value?.pcId == id
 
-    private fun letGo(id: String) = _held.update { it?.takeIf { held -> held.pcId != id } }
+    private fun isAsking(id: String) = _held.value == Held(id, Why.ASKING)
+
+    private fun letGo(id: String) {
+        stopAsking(id)
+        _held.update { it?.takeIf { held -> held.pcId != id } }
+    }
+
+    private fun stopAsking(id: String) {
+        if (isAsking(id)) answerTimer?.cancel()
+        _held.update { it?.takeIf { held -> held != Held(id, Why.ASKING) } }
+    }
 
     // Order just the screen requests, so a resumed view cannot overtake its stop
     // and a slow mirror reply does not hold up remote input.
@@ -95,6 +122,8 @@ internal class CoreMirror(
         synchronized(lock) {
             lastRequest = null
         }
+        // Its timer went with the run.
+        _held.update { it?.takeIf { held -> held.why != Why.ASKING } }
     }
 
     /**
@@ -118,11 +147,11 @@ internal class CoreMirror(
         byPerson: Boolean,
     ): Job? {
         if (byPerson) letGo(id)
+        viewing = id.takeIf { watch == null }
         if (isHeld(id)) {
-            captureFailed.value = id
+            if (!isAsking(id)) captureFailed.value = id
             return null
         }
-        viewing = id.takeIf { watch == null }
         return enqueue { node ->
             // Stopped there while this waited its turn.
             if (!byPerson && isHeld(id)) return@enqueue
@@ -160,16 +189,43 @@ internal class CoreMirror(
             )
         } catch (e: NectarlinkException) {
             val stopped = saysStopped(e)
-            if (watch == null && (stopped || e is NectarlinkException.Denied)) _held.value = Held(id, stopped)
-            if (window != null || !startMayStillCome(e, camera)) captureFailed.value = id
-            if (!stopped) host.message(host.describe(e))
+            val asking = e is NectarlinkException.Denied && watch == null
+            if (stopped && watch == null) _held.value = Held(id, Why.STOPPED)
+            if (asking) awaitAnswer(id)
+            if (!startMayStillCome(e, camera = camera, watching = watch != null, window = window != null)) captureFailed.value = id
+            if (!stopped && !asking) host.message(host.describe(e))
         }
+    }
+
+    /** [id] answered that this phone may not see it yet: it asks its user. */
+    internal fun awaitAnswer(id: String) {
+        // How that ended can get here before the answer itself.
+        if (captureFailed.value == id) return
+        _held.value = Held(id, Why.ASKING)
+        answerTimer?.cancel()
+        answerTimer = host.runScope?.launch {
+            delay(answerMs)
+            if (isAsking(id)) refusedThere(id)
+        }
+    }
+
+    /** The user of [id] said no, nobody answered there, or it doesn't ask again yet. */
+    fun refusedThere(id: String) {
+        if (viewing != id) return
+        _held.value = Held(id, Why.REFUSED)
+        captureFailed.value = id
+    }
+
+    /** [id] couldn't start or go on: no answer is waited for any more. */
+    fun failedThere(id: String) {
+        stopAsking(id)
+        captureFailed.value = id
     }
 
     /** `mirror.stop` from [id]: its user stopped sharing, or another device has its screen now. */
     fun stoppedThere(id: String) {
         if (viewing != id) return
-        _held.value = Held(id, stopped = true)
+        _held.value = Held(id, Why.STOPPED)
         if (secureScreen.value?.pcId == id) secureScreen.value = null
         captureFailed.value = id
     }
@@ -240,6 +296,9 @@ internal class CoreMirror(
 
     private companion object {
         const val TAG = "Nectarlink"
+
+        /** A PC's question stays open for a minute; one from before 0.1.9 doesn't say when it's over. */
+        const val ANSWER_MS = 65_000L
     }
 }
 
@@ -248,9 +307,13 @@ internal fun saysStopped(e: NectarlinkException): Boolean =
     e is NectarlinkException.Internal && listOf("STOPPED:", "IN_USE:").any(e.reason::startsWith)
 
 /**
- * Whether [e] isn't a failure yet: a webcam the PC hasn't allowed is waiting on its prompt, and a
- * screen says itself that its PC is away. Once allowed, the stream arrives without asking again,
- * and that ends a failure shown for a screen too.
+ * Whether [e] isn't a failure yet: a PC that hasn't allowed its screen, a window or its webcam
+ * asks its user now, and once allowed, the stream arrives without asking again. It doesn't ask
+ * about a player ([watching]). A screen says itself that its PC is away.
  */
-internal fun startMayStillCome(e: NectarlinkException, camera: Boolean): Boolean =
-    if (camera) e is NectarlinkException.Denied else e is NectarlinkException.Offline
+internal fun startMayStillCome(e: NectarlinkException, camera: Boolean, watching: Boolean, window: Boolean): Boolean =
+    when (e) {
+        is NectarlinkException.Denied -> !watching
+        is NectarlinkException.Offline -> !camera && !window
+        else -> false
+    }
